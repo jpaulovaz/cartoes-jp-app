@@ -1,41 +1,32 @@
-# AcerttaPay 5.0.0 - Instalação (pacote corrigido)
+# AcerttaPay 5.0.1 — Hotfix de inicialização
 
-ATENÇÃO: Este pacote SUBSTITUI `AcerttaPay_5.0.0_Atualizacao.zip`.
-Não instale o pacote anterior: ele removia indevidamente o Pix dos resumos por WhatsApp.
+**Aplicável somente à versão 5.0.0 corrigida já instalada.** Não aplique sobre 4.14.16.
 
-Esta atualização pressupõe a versão 4.14.16 **ainda não atualizada**. Se você já instalou o ZIP anterior, primeiro restaure **código e banco da versão 4.14.16** pelo mesmo backup, e só depois aplique este pacote.
+Corrige variáveis ausentes no agendador financeiro e referência antiga no salvamento de distribuição de compras.
+Esta atualização não executa migração de banco, não remove dados e mantém PIX/WhatsApp, amizades e rateios.
 
-## Instalação em pré-produção
+## Instalação no servidor
 
-1. Pare a aplicação (PM2, systemd ou Docker conforme seu ambiente).
-2. Faça backup completo do diretório atual, incluindo `.env`, `data/app.db`, eventuais arquivos `-wal`/`-shm` e os arquivos de configuração. Nunca apague manualmente arquivos SQLite ativos.
-3. A partir da raiz do projeto (onde está `package.json`):
+1. Faça uma cópia de segurança dos arquivos atuais (e preserve seu backup do banco existente).
+2. Copie o ZIP ao servidor e execute:
 
-```sh
-unzip -o /caminho/AcerttaPay_5.0.0_Atualizacao_Corrigida.zip -d /caminho/do/acerttapay
-cd /caminho/do/acerttapay
-sh REMOVER_OBSOLETOS_V5.sh
-npm test
-npm run migrate
+```bash
+cd /opt/cartoes-jp-app
+pm2 stop acerttapay
+unzip -o /caminho/AcerttaPay_5.0.1_Hotfix.zip -d /opt/cartoes-jp-app
+npm run verify:refactor
+pm2 restart acerttapay
+pm2 logs acerttapay --lines 60
 ```
 
-4. Reinicie o aplicativo e confira as operações abaixo em pré-produção.
+**Não execute `REMOVER_OBSOLETOS_V5.sh` outra vez**, não é necessário reinstalar dependências nem repetir manualmente a migração. A inicialização do aplicativo ainda poderá verificar suas migrações normalmente.
 
-`npm test` é uma verificação **estática** enquanto a suíte de caracterização estiver ausente. Não substitui teste real. A inicialização normal também roda migrações: nunca inicie a v5 sem backup completo.
+## Verificações após reiniciar
 
-## Checklist essencial
+- Abra o aplicativo e acesse a página inicial.
+- Confira o registro de compras e a distribuição por pessoa (inclusive edição em lote).
+- Confirme que o fechamento de competências continua bloqueando edições, quando aplicável.
+- Confira as configurações PIX e a prévia de resumo pelo WhatsApp.
+- Se o PM2 indicar reinicializações repetidas, procure novos erros com `pm2 logs acerttapay --lines 100`.
 
-- Configurações > Pix: chave anteriormente cadastrada aparece e pode ser salva.
-- Fechamento > Distribuição por pessoa > Enviar no WhatsApp: resumo da pessoa abre e mostra os lançamentos corretos.
-- Com a chave Pix ativa, a prévia contém QR Code, quando a dependência estiver instalada, e código copia e cola.
-- Via Evolution API, a imagem é enviada e a **segunda mensagem** contém o código Pix. Faça um teste para seu próprio número antes de enviar a terceiros.
-- Compras, parcelas, faturas, pessoas, amizades e meses fechados permanecem acessíveis.
-- A aba Acertos e as confirmações de cobranças entre usuários não aparecem.
-
-O banco é migrado de forma destrutiva quanto aos **dados de cobranças compartilhadas**. A v5 preserva as colunas `people.pix_*`, modelos `whatsapp.summary.*`, compras, alocações e amizades. A restauração exige código e banco antigos **juntos**.
-
-Se utiliza n8n em outro servidor, remova/desative o antigo workflow Acertos 4.1 nessa instalação separadamente; o ZIP não o altera remotamente.
-
-## Limites da validação
-
-Foram executados teste estrutural de JS/EJS/JSON, aplicação incremental sobre uma cópia do projeto, teste de geração EMV Pix e simulação SQLite da remoção de tabelas sociais usando cópia do backup. Não foram executados login real, interface no navegador nem envio efetivo pela Evolution API neste ambiente. Homologue antes de atualizar a produção.
+O teste estrutural e as verificações estáticas não substituem homologação em pré-produção.

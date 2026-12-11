@@ -1,0 +1,7 @@
+server.runtime.js
+package.json
+public/sw.js
+scripts/verify-refactor.js
+INSTALACAO.md
+CHANGELOG_GITHUB.md
+ARQUIVOS_DO_HOTFIX.txt

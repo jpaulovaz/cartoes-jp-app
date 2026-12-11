@@ -499,6 +499,8 @@ let scheduledDuePushSweepRunning = false;
 let duePushSchedulerInitialHandle = null;
 let duePushSchedulerIntervalHandle = null;
 let scheduledMonthlyFinanceAlertSweepRunning = false;
+let financeDateAlertSchedulerInitialHandle = null;
+let financeDateAlertSchedulerIntervalHandle = null;
 let recurringSweepRunning = false;
 let recurringSchedulerInitialHandle = null;
 let recurringSchedulerIntervalHandle = null;
@@ -11748,7 +11750,6 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
       ok: true,
       affected_count: targetRows.length,
       source_count: sourceRows.length,
-      delivery_mode: dispatchResult.deliveryMode,
       message
     });
   } catch (error) {

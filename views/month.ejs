@@ -1551,16 +1551,8 @@ Tente novamente em instantes.`,
 
         const summary = document.createElement('div');
         summary.className = 'rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-200';
-        summary.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200">Edição segura</span><span class="inline-flex items-center rounded-full bg-slate-900/5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-600 dark:bg-slate-100/10 dark:text-slate-300">${escapeHtml(item.recurring_rule_id ? 'Recorrente' : (item.has_future_installments ? 'Parcelada' : 'Única'))}</span></div><div class="mt-2 text-sm font-bold text-slate-900 dark:text-slate-100">${escapeHtml(formatMoney(item.amount_cents))} · ${escapeHtml(formatMonthLabel(item.month, item.year))}</div><p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">Revise os dados do lançamento. Se houver parcelas ou recorrência, o alcance será confirmado antes de salvar.</p>${item.card_name ? `<div class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cartão atual: ${escapeHtml(item.card_name)}</div>` : ''}</div>`;
+        summary.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200">Edição segura</span><span class="inline-flex items-center rounded-full bg-slate-900/5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-600 dark:bg-slate-100/10 dark:text-slate-300">${escapeHtml(item.recurring_rule_id ? 'Recorrente' : (item.has_future_installments ? 'Parcelada' : 'Única'))}</span></div><div class="mt-2 text-sm font-bold text-slate-900 dark:text-slate-100">${escapeHtml(formatMoney(item.amount_cents))} · ${escapeHtml(formatMonthLabel(item.month, item.year))}</div><p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">${item.import_id ? 'Esta edição vale só para esta parcela.' : 'Revise os dados do lançamento. Se houver parcelas ou recorrência, o alcance será confirmado antes de salvar.'}</p>${item.card_name ? `<div class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cartão atual: ${escapeHtml(item.card_name)}</div>` : ''}</div>`;
         wrapper.appendChild(summary);
-
-        if (item.import_id && !item.can_edit_purchase) {
-          const warning = document.createElement('div');
-          warning.className = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100';
-          warning.textContent = 'Compras importadas ainda não entram na edição completa. Por enquanto, esse ajuste segue no combo excluir e lançar de novo.';
-          wrapper.appendChild(warning);
-          return { wrapper, form: null, submitButtonLabel: 'Fechar' };
-        }
 
         const form = document.createElement('form');
         form.className = 'space-y-4';
@@ -1746,7 +1738,7 @@ Tente novamente em instantes.`,
                   return false;
                 }
                 let scope = 'single';
-                if (item.has_future_installments || item.recurring_rule_id) {
+                if (!item.import_id && (item.has_future_installments || item.recurring_rule_id)) {
                   scope = await resolveSelectionScope([item], {
                     actionLabel: 'salvar essa edição',
                     subjectLabel: 'edição',
@@ -2272,7 +2264,7 @@ Tente novamente em instantes.`,
                   showAllocMessage('Dê um nome para a nova categoria antes de salvar.', 'warning');
                   return false;
                 }
-                const scope = await resolveSelectionScope(items, { actionLabel: 'mudar a categoria', subjectLabel: items.length > 1 ? 'categorias' : 'categoria', includeRecurring: true });
+                const scope = await resolveSelectionScope(items.filter((item) => !item.import_id), { actionLabel: 'mudar a categoria', subjectLabel: items.length > 1 ? 'categorias' : 'categoria', includeRecurring: true });
                 if (!scope) return false;
                 const ok = await postBulkAction(`/month/${currentYear}/${currentMonth}/bulk/category`, {
                   txn_ids: txnIds,
@@ -2405,7 +2397,7 @@ Tente novamente em instantes.`,
                   showAllocMessage('Escolha uma fatura diferente do mês atual.', 'warning');
                   return false;
                 }
-                const scope = await resolveSelectionScope(items, { actionLabel: 'mover para outra fatura', moveAction: true });
+                const scope = await resolveSelectionScope(items.filter((item) => !item.import_id), { actionLabel: 'mover para outra fatura', moveAction: true });
                 if (!scope) return false;
                 const ok = await postBulkAction(`/month/${currentYear}/${currentMonth}/bulk/move`, {
                   txn_ids: txnIds,

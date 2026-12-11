@@ -1,10 +1,18 @@
-## AcerttaPay v5.0.4 — Correção visual
+# AcerttaPay 5.1.0 — Edição de compras importadas
 
-### Corrigido
-- Restauradas as classes de aparência da versão original no cabeçalho.
-- Corrigida a borda escura que aparecia indevidamente nos painéis de Resumo e Detalhamento.
-- Atualizado o cache da PWA para a versão 5.0.4.
-- Atualizado o validador estrutural para a versão 5.0.4.
-- Adicionada verificação automática das classes e variáveis visuais.
+### Novidades
+- Compras importadas por CSV ou PDF agora podem ser editadas pelo editor existente.
+- Para compras importadas, valor, data, descrição, cartão, categoria e competência afetam apenas o lançamento selecionado, sem propagar para outras parcelas.
+- A origem original é preservada para reconhecer reimportações da mesma fatura e manter correções feitas manualmente.
+- Parcelas futuras projetadas com diferenças de centavos passam a aparecer como possíveis coincidências na revisão da importação, sem sobrescrita automática.
 
-**Sem mudanças no banco de dados ou nas funções financeiras.** Instalação incremental sobre v5.0.3.
+### Preservado
+- Pergunta sobre atribuir a compra por pessoa apenas no mês ou também nos próximos.
+- Comportamento das compras manuais, pagamentos por pessoa e bloqueio de competências fechadas.
+- Layout original de Resumo, Detalhamento e controles de compras.
+- PIX, WhatsApp, amizades e todas as funções não envolvidas nesta mudança.
+
+### Técnico
+- Nova versão: 5.1.0 (minor).
+- Sem migração de banco e sem novas dependências.
+- Verificadores de identidade de importação, edição mensal e regressão da interface incluídos.

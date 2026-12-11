@@ -19,7 +19,8 @@ function createImportRepository(deps = {}) {
     getMonthLockMessage,
     getTransactionScopeRowsByIds,
     syncEqualAllocationsForEditedTransactions,
-    buildImportConfirmationMessage
+    buildImportConfirmationMessage,
+    validateEditedImportedReimport
   } = deps;
 
   function findActiveCardById(userId, cardId) {
@@ -34,6 +35,10 @@ function createImportRepository(deps = {}) {
       let importedCurrentCount = 0;
       let futureCreatedCount = 0;
       let blockedFutureExpansionCount = 0;
+
+      if (typeof validateEditedImportedReimport === 'function') {
+        validateEditedImportedReimport(userId, preview, transactionPayload.importedItems || []);
+      }
 
       const ensureImportRecord = () => {
         if (importId) return importId;

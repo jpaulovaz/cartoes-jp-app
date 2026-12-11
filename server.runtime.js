@@ -11,6 +11,13 @@ const dayjs = require("dayjs");
 const utc = require('dayjs/plugin/utc');
 const timezone = require('dayjs/plugin/timezone');
 const BetterSqlite3 = require('better-sqlite3');
+const {
+  ORIGINAL_KEY: IMPORT_EDIT_ORIGIN_KEY,
+  originalForTransaction,
+  preserveOriginalImportedTransaction,
+  originalIdentityKeys,
+  previewItemIdentity
+} = require('./src/importEditIdentity');
 
 let webPush = null;
 try {
@@ -7815,6 +7822,8 @@ function getRecurringCategoryScopeRows(userId, txnRow, scope = 'single') {
 
 function getPurchaseCategoryScopeRows(userId, txnRow, scope = 'single') {
   if (!txnRow) return [];
+  // Category changes on imported purchases are financial edits: this month only.
+  if (Number(txnRow.import_id || 0) > 0) return [txnRow];
   if (Number(txnRow.recurring_rule_id || 0) > 0) {
     return getRecurringCategoryScopeRows(userId, txnRow, scope);
   }
@@ -7967,15 +7976,6 @@ function buildImportOverwriteDescription(userId, txnRow, nextBaseDescription, pr
 }
 
 
-function isEditableImportedInstallmentTxn(txnRow) {
-  if (!txnRow || Number(txnRow.import_id || txnRow.importId || 0) <= 0) return false;
-  return !!resolveImportInstallmentMeta({
-    rawJson: txnRow.raw_json,
-    description: txnRow.description,
-    amountCents: txnRow.amount_cents || txnRow.amountCents || 0
-  });
-}
-
 function getEditableTransactionScopeRows(userId, txnRow, scope = 'single') {
   if (!txnRow) return [];
   if (Number(txnRow.recurring_rule_id || 0) > 0) {
@@ -8066,12 +8066,13 @@ function buildMoveTargets(userId, sourceRows, targetMonth, targetYear, scope = '
 
   (sourceRows || []).forEach(sourceRow => {
     const delta = getMonthDelta(sourceRow.year, sourceRow.month, targetYear, targetMonth);
-    const rowsToMove = normalizedScope === 'future'
+    const effectiveScope = Number(sourceRow.import_id || 0) > 0 ? 'single' : normalizedScope;
+    const rowsToMove = effectiveScope === 'future'
       ? getInstallmentScopeRows(userId, sourceRow, 'future')
       : [sourceRow];
 
     rowsToMove.forEach(targetRow => {
-      const shifted = normalizedScope === 'future'
+      const shifted = effectiveScope === 'future'
         ? shiftMonth(targetRow.year, targetRow.month, delta)
         : { month: Number(targetMonth), year: Number(targetYear) };
 
@@ -9302,7 +9303,8 @@ function mapImportExistingRow(userId, row) {
     recurringRuleId: Number(row.recurring_rule_id || 0) || null,
     raw,
     installment,
-    normalizedBaseDescription: normalizeImportDuplicateText((installment && installment.baseDescription) || stripTrailingInstallmentMarker(row.description))
+    normalizedBaseDescription: normalizeImportDuplicateText((installment && installment.baseDescription) || stripTrailingInstallmentMarker(row.description)),
+    editedOriginal: originalForTransaction(row)
   };
 
   mapped.overwriteBadgeLabel = mapped.overwriteEligible
@@ -9355,6 +9357,87 @@ function getExistingImportMonthRows(userId, cardId, month, year) {
   return getExistingImportRowsForCardDueRange(userId, cardId, month, year, month, year);
 }
 
+function getEditedImportedRowsForOriginalPeriod(userId, cardId, month, year) {
+  const candidates = db.prepare(`
+    SELECT id, raw_json FROM transactions
+    WHERE user_id = ? AND import_id IS NOT NULL AND raw_json LIKE ?
+  `).all(userId, `%"${IMPORT_EDIT_ORIGIN_KEY}"%`);
+
+  return candidates.filter(({raw_json}) => {
+    const origin = originalForTransaction({ raw_json });
+    return origin && Number(origin.cardId || 0) === Number(cardId || 0)
+      && Number(origin.month || 0) === Number(month || 0)
+      && Number(origin.year || 0) === Number(year || 0);
+  }).map(({id}) => getImportOverwriteTargetRow(userId, id))
+    .filter(Boolean)
+    .map((row) => mapImportExistingRow(userId, row));
+}
+
+function getImportMatchesForItem(item, byDayAmount, byEditedIdentity, cardId, month, year, existingMonthRows = []) {
+  const byDay = byDayAmount.get(buildImportDayAmountKey({ txnDate: item.isoDate, amountCents: item.amountCents })) || [];
+  const originKey = previewItemIdentity(item, cardId, month, year);
+  const bySource = byEditedIdentity.get(originKey) || [];
+  let matches = Array.from(new Map([...byDay, ...bySource].map((row) => [Number(row.id), row])).values());
+
+  // Future installments generated from an earlier statement may differ by a cent.
+  // They remain a possible duplicate for human review, never an automatic overwrite.
+  if (!matches.length && item.installment && Number(item.installment.total || 0) > 1) {
+    const expectedBase = normalizeImportDuplicateText(item.installment.baseDescription);
+    const itemCardNumber = normalizeImportCardNumber(item.cardNumber);
+    matches = existingMonthRows.filter((row) => {
+      if (!row.isImported || !row.installment) return false;
+      if (Number(row.installment.position || 0) !== Number(item.installment.position || 0)
+          || Number(row.installment.total || 0) !== Number(item.installment.total || 0)) return false;
+      if (Number(row.cardId || 0) !== Number(cardId || 0)) return false;
+      if (row.normalizedBaseDescription !== expectedBase) return false;
+      const existingCardNumber = normalizeImportCardNumber(row.cardNumber);
+      return !itemCardNumber || !existingCardNumber || existingCardNumber === itemCardNumber;
+    });
+  }
+  return matches.sort(compareImportExistingMatches);
+}
+
+// Enforce source-instance multiplicity even if a preview has been manually overridden.
+// Example: the statement has two identical purchases and one was already edited => only one new row can enter.
+function validateEditedImportedReimport(userId, preview, importedItems) {
+  if (!Array.isArray(importedItems) || !importedItems.length) return;
+  const cardId = Number(preview.cardId || 0);
+  const month = Number(preview.month || 0);
+  const year = Number(preview.year || 0);
+  const edited = getEditedImportedRowsForOriginalPeriod(userId, cardId, month, year);
+  if (!edited.length) return;
+  const existingCounts = new Map();
+  const addExisting = (key, id) => {
+    if (!existingCounts.has(key)) existingCounts.set(key, new Set());
+    existingCounts.get(key).add(id);
+  };
+  for (const row of [...edited, ...getExistingImportMonthRows(userId, cardId, month, year)]) {
+    if (row.editedOriginal) {
+      for (const key of originalIdentityKeys(row.editedOriginal)) addExisting(key, row.id);
+    } else {
+      const key = previewItemIdentity({isoDate:row.txnDate,description:row.description,amountCents:row.amountCents,cardNumber:row.cardNumber}, row.cardId, row.month, row.year);
+      addExisting(key, row.id);
+    }
+  }
+  const editedKeys = new Set(edited.flatMap((row) => originalIdentityKeys(row.editedOriginal)));
+  const sourceCounts = new Map();
+  for (const item of preview.items || []) {
+    const key = previewItemIdentity(item, cardId, month, year);
+    sourceCounts.set(key, (sourceCounts.get(key) || 0) + 1);
+  }
+  const selectedCounts = new Map();
+  for (const item of importedItems) {
+    const key = previewItemIdentity(item, cardId, month, year);
+    selectedCounts.set(key, (selectedCounts.get(key) || 0) + 1);
+  }
+  for (const [key, count] of selectedCounts) {
+    const existing = existingCounts.get(key)?.size || 0;
+    if (editedKeys.has(key) && existing + count > (sourceCounts.get(key) || 0)) {
+      throw new Error('Essa compra já foi importada e editada. A correção foi mantida, sem criar uma cópia.');
+    }
+  }
+}
+
 function countExactExistingMatchesForImportItem(item, matches, cardId, month, year) {
   if (!Array.isArray(matches) || !matches.length) return 0;
 
@@ -9368,6 +9451,7 @@ function countExactExistingMatchesForImportItem(item, matches, cardId, month, ye
     cardNumber: item.cardNumber
   });
 
+  const sourceIdentity = previewItemIdentity(item, cardId, month, year);
   return matches.reduce((total, row) => {
     const candidateFingerprint = buildImportDuplicateFingerprint({
       cardId,
@@ -9378,7 +9462,8 @@ function countExactExistingMatchesForImportItem(item, matches, cardId, month, ye
       amountCents: row.amountCents,
       cardNumber: row.cardNumber
     });
-    return total + (candidateFingerprint === fingerprint ? 1 : 0);
+    const matchesEditedOrigin = originalIdentityKeys(row.editedOriginal).includes(sourceIdentity);
+    return total + (candidateFingerprint === fingerprint || matchesEditedOrigin ? 1 : 0);
   }, 0);
 }
 
@@ -9507,6 +9592,14 @@ function buildImportPreviewData({ userId, cardId, cardName, month, year, origina
   const items = txns.map((txn, index) => buildImportPreviewItem(txn, index));
   const itemMap = new Map(items.map((item) => [item.id, item]));
   const existingRows = getExistingImportMonthRows(userId, cardId, month, year);
+  const editedSourceRows = getEditedImportedRowsForOriginalPeriod(userId, cardId, month, year);
+  const editedByIdentity = new Map();
+  editedSourceRows.forEach((row) => {
+    originalIdentityKeys(row.editedOriginal).forEach((identity) => {
+      if (!editedByIdentity.has(identity)) editedByIdentity.set(identity, []);
+      editedByIdentity.get(identity).push(row);
+    });
+  });
   const maxFutureOffset = items.reduce((maxOffset, item) => {
     const installment = item.installment || null;
     if (!installment) return maxOffset;
@@ -9561,7 +9654,7 @@ function buildImportPreviewData({ userId, cardId, cardName, month, year, origina
     if (!groupItems.length) continue;
 
     const representative = groupItems[0];
-    const existingMatches = existingByDayAmount.get(buildImportDayAmountKey({ txnDate: representative.isoDate, amountCents: representative.amountCents })) || [];
+    const existingMatches = getImportMatchesForItem(representative, existingByDayAmount, editedByIdentity, cardId, month, year, existingRows);
     const defaultKeepCount = Math.max(0, Math.min(groupItems.length, groupItems.length - existingMatches.length));
     const exactMatchCount = countExactExistingMatchesForImportItem(representative, existingMatches, cardId, month, year);
     const groupId = `csv_group_${csvDuplicateGroups.length + 1}`;
@@ -9596,9 +9689,7 @@ function buildImportPreviewData({ userId, cardId, cardName, month, year, origina
   for (const item of sortedItems) {
     if (csvGroupIdByItemId.has(item.id)) continue;
 
-    const existingMatches = (existingByDayAmount.get(buildImportDayAmountKey({ txnDate: item.isoDate, amountCents: item.amountCents })) || [])
-      .slice()
-      .sort(compareImportExistingMatches);
+    const existingMatches = getImportMatchesForItem(item, existingByDayAmount, editedByIdentity, cardId, month, year, existingRows);
     if (existingMatches.length) {
       const exactMatchCount = countExactExistingMatchesForImportItem(item, existingMatches, cardId, month, year);
       const overwriteCandidates = existingMatches.filter((match) => match.overwriteEligible);
@@ -9986,6 +10077,7 @@ registerImportRoutes(app, {
   getTransactionScopeRowsByIds,
   syncEqualAllocationsForEditedTransactions,
   buildImportConfirmationMessage,
+  validateEditedImportedReimport,
   createNotification,
   setFlash
 });
@@ -11358,7 +11450,7 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
   });
   const isClosed = isMonthClosed(userId, txn.month, txn.year);
   const hasFutureInstallmentsForTxn = hasFutureInstallments(userId, txn);
-  const canEditPurchase = !Number(txn.import_id || 0) || isEditableImportedInstallmentTxn(txn);
+  const canEditPurchase = true;
   const initialSplitMode = inferAllocationMode(Number(txn.amount_cents || 0), allocationRows);
   const purchaseCategories = getPurchaseCategories(userId, {
     includeIds: txn.purchase_category_id ? [txn.purchase_category_id] : []
@@ -11406,15 +11498,14 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
   };
 
   if (!txn) return res.status(404).send("Transação não encontrada.");
-  const allowImportedEdit = isEditableImportedInstallmentTxn(txn);
-  if (Number(txn.import_id || 0) > 0 && !allowImportedEdit) {
-    return respondError(409, 'Compras importadas ainda não entram na edição completa. Por enquanto, esse ajuste segue no combo excluir e lançar de novo.');
-  }
   if (isMonthClosed(userId, txn.month, txn.year)) {
     return respondError(423, getMonthLockMessage(txn.month, txn.year));
   }
 
-  const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
+  // Imported purchases always edit one transaction. Allocation-only routes keep their scope choice.
+  const applyScope = Number(txn.import_id || 0) > 0
+    ? 'single'
+    : String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getEditableTransactionScopeRows(userId, txn, applyScope);
 
   const lockedTarget = targetRows.find((row) => isMonthClosed(userId, row.month, row.year));
@@ -11533,7 +11624,7 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     let nextDescription = description;
     const installmentMeta = installmentMetaByTxnId.get(Number(row.id || 0));
     if (installmentMeta && Number(installmentMeta.total || 1) > 1) {
-      nextDescription = formatInstallmentDescription(description, installmentMeta.position, installmentMeta.total);
+      nextDescription = formatInstallmentDescription(baseDescriptionForInstallments || description, installmentMeta.position, installmentMeta.total);
     }
 
     return String(row.txn_date || '') !== String(nextTxnDate || '')
@@ -11581,7 +11672,8 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
 
   const updateTxn = db.prepare(`
     UPDATE transactions
-    SET txn_date = ?, description = ?, amount_cents = ?, card_id = ?, due_month = ?, due_year = ?, purchase_category_id = ?
+    SET txn_date = ?, description = ?, amount_cents = ?, card_id = ?, due_month = ?, due_year = ?, purchase_category_id = ?,
+        raw_json = COALESCE(?, raw_json)
     WHERE id = ? AND user_id = ?
   `);
   const updateRule = db.prepare(`
@@ -11617,7 +11709,11 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
         nextDescription = formatInstallmentDescription(baseDescriptionForInstallments || description, installmentMeta.position, installmentMeta.total);
       }
 
-      updateTxn.run(nextTxnDate, nextDescription, amountCents, cardIdNum, nextDueMonth, nextDueYear, purchaseCategoryId, row.id, userId);
+      // The source statement values stay immutable so a later re-import can find this row.
+      const importedOriginalRaw = Number(row.import_id || 0) > 0
+        ? preserveOriginalImportedTransaction(getImportOverwriteTargetRow(userId, row.id), nowIso())
+        : null;
+      updateTxn.run(nextTxnDate, nextDescription, amountCents, cardIdNum, nextDueMonth, nextDueYear, purchaseCategoryId, importedOriginalRaw, row.id, userId);
     });
 
     if (isRecurring && futureScope) {
@@ -11667,7 +11763,9 @@ app.post("/txn/:id/category", ensureAuthenticated, (req, res) => {
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
 
-  const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
+  const applyScope = Number(txn.import_id || 0) > 0
+    ? 'single'
+    : String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getPurchaseCategoryScopeRows(userId, txn, applyScope);
   const lockedTarget = targetRows.find((row) => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
@@ -11971,12 +12069,15 @@ app.post("/month/:year/:month/bulk/move", ensureAuthenticated, (req, res) => {
 
   const updateTxn = db.prepare(`
     UPDATE transactions
-    SET due_month = ?, due_year = ?
+    SET due_month = ?, due_year = ?, raw_json = COALESCE(?, raw_json)
     WHERE id = ? AND user_id = ?
   `);
   db.transaction(() => {
     moveTargets.forEach(targetTxn => {
-      updateTxn.run(targetTxn.target_month, targetTxn.target_year, targetTxn.id, userId);
+      const originalRaw = Number(targetTxn.import_id || 0) > 0
+        ? preserveOriginalImportedTransaction(getImportOverwriteTargetRow(userId, targetTxn.id), nowIso())
+        : null;
+      updateTxn.run(targetTxn.target_month, targetTxn.target_year, originalRaw, targetTxn.id, userId);
     });
   })();
 

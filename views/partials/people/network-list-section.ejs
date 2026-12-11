@@ -28,22 +28,17 @@
         <% contactList.forEach((p) => {
              const isHighlighted = highlightedFriendRequestId && Number(p.incoming_friend_request_id || 0) === Number(highlightedFriendRequestId);
              const personState = getNetworkState(p);
-             const pixState = getPixStateMeta(p);
              const profileSignatureMeta = getSignatureVibeMeta(p.profile_signature_vibe);
              const profileSignatureVisible = p.friendship_active && !!(p.profile_signature_text || p.profile_signature_vibe);
              let personHintText = '';
              if (!p.email) {
                personHintText = 'Com e-mail, fica mais fácil localizar esse contato no app.';
              } else if (!p.has_app_user) {
-               personHintText = 'Este contato ainda não foi encontrado no app. Se entrar depois, o perfil passa a centralizar o Pix.';
+               personHintText = 'Este contato ainda não está no aplicativo.';
              } else if (p.friendship_active && !p.active) {
-               personHintText = 'A relação está ativa, mas este contato está pausado.';
-             } else if (p.friendship_active && p.linked_user_pix_ready) {
-               personHintText = 'Quando houver pagamento, o app usa o Pix do perfil.';
-             } else if (p.friendship_active && p.linked_user_pix_enabled && !p.linked_user_pix_ready) {
-               personHintText = 'A relação está ativa, mas o Pix ainda está em validação.';
+               personHintText = 'A amizade está ativa, mas este contato está pausado.';
              } else if (p.friendship_active) {
-               personHintText = 'A relação está ativa. Falta apenas configurar o Pix.';
+               personHintText = 'Vocês já são amigos no aplicativo.';
              } else if (p.friendship_state === 'pending_sent') {
                personHintText = 'Convite enviado. Aguardando retorno.';
              } else if (p.friendship_state === 'pending_received') {
@@ -51,7 +46,7 @@
              } else if (!p.active) {
                personHintText = 'Este contato usa o app, mas está pausado.';
              } else {
-               personHintText = 'O app já encontrou este contato. Se fizer sentido, envie um convite.';
+               personHintText = 'O app já encontrou este contato. Se quiser, envie um convite.';
              }
         %>
           <article
@@ -130,7 +125,7 @@
 
               <div class="op-network-card-actions grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <% if (p.friendship_state === 'active') { %>
-                  <form method="post" action="/people/<%= p.id %>/unfriend" class="min-w-0" data-confirm-prompt="Desfazer amizade com <%= p.name %>? O histórico continua salvo, mas novas cobranças entre vocês param na hora.">
+                  <form method="post" action="/people/<%= p.id %>/unfriend" class="min-w-0" data-confirm-prompt="Desfazer amizade com <%= p.name %>? A amizade será desfeita, mas seu histórico financeiro continua salvo.">
                     <button class="<%= personActionMatchComprasClass %> border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-slate-900 dark:text-rose-300 dark:hover:bg-rose-900/20">
                       <span class="<%= personActionMatchComprasLabelClass %>">Desfazer amizade</span>
                     </button>
@@ -182,7 +177,7 @@
                     <span class="<%= personActionMatchComprasLabelClass %>"><%= p.active ? 'Desativar' : 'Reativar' %></span>
                   </button>
                 </form>
-                <form method="post" action="/people/<%= p.id %>/delete" class="min-w-0" data-confirm-prompt="Excluir <%= p.name %> da sua lista ativa? O passado continua salvo, mas a exclusão trava se ainda houver valor em aberto, Pix do mês em andamento ou cobrança guardada para enviar depois." data-confirm-phrase="Eu confirmo">
+                <form method="post" action="/people/<%= p.id %>/delete" class="min-w-0" data-confirm-prompt="Excluir <%= p.name %> da sua lista ativa? Compras e distribuições antigas continuam registradas." data-confirm-phrase="Eu confirmo">
                   <button class="<%= personActionMatchComprasClass %> border-red-200 bg-white text-red-700 hover:bg-red-50 dark:border-red-900 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-900/20">
                     <span class="<%= personActionMatchComprasLabelClass %>">Excluir da lista</span>
                   </button>
@@ -190,14 +185,6 @@
               </div>
 
               <div class="op-network-card-insights grid gap-3 xl:grid-cols-2">
-                <div class="rounded-xl border border-cyan-200/70 bg-cyan-50/80 px-4 py-3.5 shadow-sm dark:border-cyan-900/50 dark:bg-cyan-950/20">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600/80 dark:text-cyan-300/80">Pix nas cobranças</div>
-                    <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold <%= pixState.badgeClasses %>"><%= pixState.label %></span>
-                  </div>
-                  <p class="mt-2 text-[13px] font-medium leading-5 text-slate-600 dark:text-slate-300"><%= pixState.summary %></p>
-                </div>
-
                 <div class="rounded-xl border border-cyan-100/70 bg-slate-50/90 px-4 py-3.5 shadow-sm shadow-cyan-100/10 dark:border-slate-700 dark:bg-slate-900/70 sm:px-5">
                   <div class="flex items-start gap-3">
                     <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white/95 text-cyan-600 shadow-sm ring-1 ring-cyan-100 dark:bg-slate-800 dark:text-cyan-300 dark:ring-slate-700" aria-hidden="true">
@@ -218,7 +205,7 @@
       </div>
     <% } else { %>
       <div class="op-network-empty-state mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900/50">
-        <div class="text-sm font-medium text-slate-500 dark:text-slate-400">Sua rede ainda está vazia. Quando quiser, comece adicionando quem participa das suas divisões e acertos.</div>
+        <div class="text-sm font-medium text-slate-500 dark:text-slate-400">Sua rede ainda está vazia. Quando quiser, comece adicionando seus contatos.</div>
         <button type="button" onclick="openContactComposeModal(this)" class="mt-4 inline-flex items-center justify-center rounded-2xl border border-cyan-600 bg-cyan-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-cyan-700 dark:border-cyan-500 dark:bg-cyan-500 dark:hover:bg-cyan-400">Adicionar contato</button>
       </div>
     <% } %>

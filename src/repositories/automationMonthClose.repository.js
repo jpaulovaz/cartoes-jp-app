@@ -84,20 +84,19 @@ function createAutomationMonthCloseRepository() {
         COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) AS profile_kind,
         COALESCE(SUM(COALESCE(a.share_cents, 0)), 0) AS total_cents,
         COUNT(DISTINCT t.id) AS purchase_count,
-        COALESCE(pp.paid_cents, 0) AS paid_cents
+        0 AS paid_cents
       FROM allocations a
       JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
       JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id
       LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-      LEFT JOIN person_payments pp ON pp.person_id = p.id AND pp.user_id = p.user_id AND pp.month = ? AND pp.year = ?
       WHERE a.user_id = ?
         AND COALESCE(t.due_month, i.month) = ?
         AND COALESCE(t.due_year, i.year) = ?
         AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
       GROUP BY p.id
-      HAVING total_cents > 0 OR COALESCE(pp.paid_cents, 0) > 0
+      HAVING total_cents > 0
       ORDER BY profile_kind = 'self' DESC, total_cents DESC, lower(p.name), p.id ASC
-    `).all(Number(month || 0), Number(year || 0), Number(userId || 0), Number(month || 0), Number(year || 0)).map((row) => {
+    `).all(Number(userId || 0), Number(month || 0), Number(year || 0)).map((row) => {
       const totalCents = Number(row.total_cents || 0);
       const paidCents = Number(row.paid_cents || 0);
       return {
@@ -144,81 +143,6 @@ function createAutomationMonthCloseRepository() {
       paid_cents: Number(row.paid_cents || 0),
       open_cents: Math.max(0, Number(row.total_cents || 0) - Number(row.paid_cents || 0)),
       item_count: Number(row.item_count || 0)
-    }));
-  }
-
-  function getDraftQueues(userId, month, year) {
-    return db.prepare(`
-      SELECT
-        q.id,
-        q.receiver_user_id,
-        COALESCE(NULLIF(q.receiver_name_snapshot, ''), u.name, u.email, 'Contato') AS receiver_name,
-        q.item_count,
-        q.total_cents,
-        q.updated_at
-      FROM shared_debt_send_queues q
-      LEFT JOIN users u ON u.id = q.receiver_user_id
-      WHERE q.requester_user_id = ?
-        AND q.source_due_month = ?
-        AND q.source_due_year = ?
-        AND q.status = 'draft'
-        AND COALESCE(q.total_cents, 0) > 0
-      ORDER BY q.total_cents DESC, lower(receiver_name), q.id ASC
-    `).all(Number(userId || 0), Number(month || 0), Number(year || 0)).map((row) => ({
-      ...row,
-      id: Number(row.id || 0),
-      item_count: Number(row.item_count || 0),
-      total_cents: Number(row.total_cents || 0)
-    }));
-  }
-
-  function getSharedDebtPending(userId, month, year) {
-    const statuses = ['pending', 'accepted', 'rejected_by_receiver', 'rejection_contested_by_sender'];
-    const outgoing = db.prepare(`
-      SELECT
-        r.id,
-        'outgoing' AS direction,
-        COALESCE(NULLIF(r.receiver_name_snapshot, ''), receiver.name, receiver.email, 'Contato') AS person_name,
-        r.status,
-        r.description_snapshot,
-        COALESCE(r.amount_cents, 0) AS amount_cents,
-        MAX(COALESCE(r.amount_cents, 0) - COALESCE(r.amount_paid_cents, 0), 0) AS open_cents
-      FROM shared_debt_requests r
-      LEFT JOIN users receiver ON receiver.id = r.receiver_user_id
-      WHERE r.requester_user_id = ?
-        AND COALESCE(r.source_due_month, CAST(strftime('%m', r.created_at) AS INTEGER)) = ?
-        AND COALESCE(r.source_due_year, CAST(strftime('%Y', r.created_at) AS INTEGER)) = ?
-        AND r.status IN (${statuses.map(() => '?').join(', ')})
-        AND COALESCE(r.request_kind, 'card') IN ('card', 'manual')
-        AND MAX(COALESCE(r.amount_cents, 0) - COALESCE(r.amount_paid_cents, 0), 0) > 0
-      ORDER BY open_cents DESC, lower(person_name), r.id ASC
-    `).all(Number(userId || 0), Number(month || 0), Number(year || 0), ...statuses);
-
-    const incoming = db.prepare(`
-      SELECT
-        r.id,
-        'incoming' AS direction,
-        COALESCE(requester.name, requester.email, 'Contato') AS person_name,
-        r.status,
-        r.description_snapshot,
-        COALESCE(r.amount_cents, 0) AS amount_cents,
-        MAX(COALESCE(r.amount_cents, 0) - COALESCE(r.amount_paid_cents, 0), 0) AS open_cents
-      FROM shared_debt_requests r
-      LEFT JOIN users requester ON requester.id = r.requester_user_id
-      WHERE r.receiver_user_id = ?
-        AND COALESCE(r.source_due_month, CAST(strftime('%m', r.created_at) AS INTEGER)) = ?
-        AND COALESCE(r.source_due_year, CAST(strftime('%Y', r.created_at) AS INTEGER)) = ?
-        AND r.status IN (${statuses.map(() => '?').join(', ')})
-        AND COALESCE(r.request_kind, 'card') IN ('card', 'manual')
-        AND MAX(COALESCE(r.amount_cents, 0) - COALESCE(r.amount_paid_cents, 0), 0) > 0
-      ORDER BY open_cents DESC, lower(person_name), r.id ASC
-    `).all(Number(userId || 0), Number(month || 0), Number(year || 0), ...statuses);
-
-    return outgoing.concat(incoming).map((row) => ({
-      ...row,
-      id: Number(row.id || 0),
-      amount_cents: Number(row.amount_cents || 0),
-      open_cents: Number(row.open_cents || 0)
     }));
   }
 
@@ -329,8 +253,6 @@ function createAutomationMonthCloseRepository() {
     getCardReadiness,
     getPersonReadiness,
     getOpenMonthlyFinances,
-    getDraftQueues,
-    getSharedDebtPending,
     getPurchasesWithoutParticipants,
     getUncategorizedPurchases,
     closeMonth,

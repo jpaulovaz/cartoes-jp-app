@@ -114,19 +114,6 @@ const {
   buildWelcomeEmailTemplate,
   buildTestEmailTemplate
 } = require('./src/emailTemplates');
-const {
-  PRIVATE_DEBT_STATUS_OPEN,
-  PRIVATE_DEBT_STATUS_SETTLED,
-  PRIVATE_DEBT_STATUS_CANCELLED,
-  PRIVATE_DEBT_ARCHIVABLE_STATUSES,
-  buildPrivateDebtPersonSnapshots,
-  mapPrivateDebtReminderRow,
-  sanitizePrivateDebtDescription,
-  sanitizePrivateDebtNote,
-  normalizePrivateDebtPaymentDate,
-  normalizePrivateDebtPromisedPaymentDate,
-  canArchivePrivateDebtStatus
-} = require('./src/privateDebtReminders');
 const { getMessageCatalog } = require('./src/messageCatalog');
 const { resolveMessage } = require('./src/messageResolver');
 const {
@@ -141,7 +128,7 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAutomationOperationsRoutes, registerAdminMessagesRoutes, registerAutomationApiRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerSharedDebtsRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAutomationOperationsRoutes, registerAdminMessagesRoutes, registerAutomationApiRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
 
 // Migração oficial executada explicitamente pelo bootstrap do runtime.
 // Seed opcional permanece fora do bootstrap automático.
@@ -216,29 +203,17 @@ function getCardBrandMeta(value) {
 const { parseCsvByCardName } = require("./src/importers");
 const { formatBRLFromCents, parseMonthYear, toISOFromBRDate, centsFromPtBrMoney } = require("./src/utils");
 const { buildMonthTransactionsCsv } = require("./src/monthTransactionsCsv");
-const { createSharedPurchaseProjectionService } = require("./src/services/sharedPurchaseProjection.service");
 const { createAutomationApiService } = require("./src/services/automationApi.service");
 const {
-  PIX_DEFAULT_STATE,
-  PIX_DEFAULT_CITY,
-  PIX_STATE_OPTIONS,
-  PIX_CITY_SUGGESTIONS_BY_STATE,
-  PIX_ALL_CITY_SUGGESTIONS,
-  normalizePixState,
-  guessPixStateByCity
-} = require("./src/brazil-locations");
+  PIX_DEFAULT_STATE, PIX_DEFAULT_CITY, PIX_STATE_OPTIONS,
+  PIX_CITY_SUGGESTIONS_BY_STATE, PIX_ALL_CITY_SUGGESTIONS,
+  normalizePixState, guessPixStateByCity
+} = require('./src/brazil-locations');
 const {
-  PIX_KEY_TYPE_LABELS,
-  normalizePixKeyType,
-  normalizePixKeyValue,
-  formatPixKeyValueForInput,
-  validatePixProfile,
-  sanitizePixText,
-  sanitizeTxid,
-  buildPixPayload,
-  buildSharedDebtPixTxid,
-  buildSharedDebtCardMonthlyPixTxid
-} = require("./src/pix");
+  normalizePixKeyType, normalizePixKeyValue, formatPixKeyValueForInput,
+  validatePixProfile, sanitizePixText, sanitizeTxid, buildPixPayload
+} = require('./src/pix');
+
 const formatDateBR = (dateStr) => { if (!dateStr) return "-"; return dayjs(dateStr).format("DD/MM/YYYY"); };
 const { computeDueDate } = require("./src/dueDate");
 
@@ -248,13 +223,13 @@ const EFFECTIVE_DUE_YEAR_SQL = "COALESCE(t.due_year, i.year)";
 const PROFILE_SIGNATURE_MAX_LENGTH = 60;
 const PROFILE_SIGNATURE_VIBE_OPTIONS = Object.freeze([
   { code: 'paga_direitinho', label: 'Paga direitinho' },
-  { code: 'cobra_com_jeitinho', label: 'Cobra com jeitinho' },
+  { code: 'cobra_com_jeitinho', label: 'Contas em ordem' },
   { code: 'topa_dividir', label: 'Topa dividir' },
-  { code: 'pix_sempre_pronto', label: 'Pix sempre pronto' },
+  { code: 'sempre_organizado', label: 'Sempre organizado' },
   { code: 'acerta_rapidinho', label: 'Acerta rapidinho' },
   { code: 'divide_na_boa', label: 'Divide na boa' },
   { code: 'ta_em_dia', label: 'Tá em dia' },
-  { code: 'bom_de_acerto', label: 'Bom de acerto' }
+  { code: 'bom_com_numeros', label: 'Bom com números' }
 ]);
 const PROFILE_SIGNATURE_VIBE_MAP = new Map(PROFILE_SIGNATURE_VIBE_OPTIONS.map((option) => [option.code, option]));
 
@@ -408,7 +383,6 @@ function replaceAllocationsForTransactions(userId, targetRows, allocationPlan) {
 
   db.transaction(() => {
     (targetRows || []).forEach((targetTxn) => {
-      clearSharedDebtAllocationLinksForTransaction(userId, targetTxn.id);
       del.run(targetTxn.id, userId);
 
       const shareMap = allocationPlan.shareMapsByTxnId.get(Number(targetTxn.id)) || {};
@@ -421,58 +395,7 @@ function replaceAllocationsForTransactions(userId, targetRows, allocationPlan) {
 
 
 const app = express();
-const sharedPurchaseProjectionService = createSharedPurchaseProjectionService({ db });
 const automationApiService = createAutomationApiService({ db });
-
-function getAcceptedSharedPurchaseProjections(userId, month, year, options = {}) {
-  return sharedPurchaseProjectionService.getAcceptedSharedPurchaseProjections(userId, month, year, options);
-}
-
-function getAcceptedSharedPurchaseProjectionSummary(userId, month, year, options = {}) {
-  return sharedPurchaseProjectionService.getAcceptedSharedPurchaseProjectionSummary(userId, month, year, options);
-}
-
-function getAcceptedSharedPurchaseProjectionPeriods(userId, options = {}) {
-  if (!sharedPurchaseProjectionService || typeof sharedPurchaseProjectionService.getAcceptedSharedPurchaseProjectionPeriods !== 'function') return [];
-  return sharedPurchaseProjectionService.getAcceptedSharedPurchaseProjectionPeriods(userId, options);
-}
-
-function buildEmptySharedPurchaseProjectionSummary(month, year, extra = {}) {
-  return {
-    enabled: sharedPurchaseProjectionService.isEnabled(),
-    month: Number(month || 0),
-    year: Number(year || 0),
-    count: 0,
-    totalCents: 0,
-    confirmedPaidCents: 0,
-    pendingReportedCents: 0,
-    openCents: 0,
-    remainingCents: 0,
-    hasItems: false,
-    byRequester: [],
-    byCategory: [],
-    rows: [],
-    ...extra
-  };
-}
-
-function getAcceptedSharedPurchaseProjectionSummarySafe(userId, month, year, options = {}) {
-  try {
-    return getAcceptedSharedPurchaseProjectionSummary(userId, month, year, options);
-  } catch (error) {
-    console.warn('[shared-purchase-projections] Falha ao carregar projecoes aceitas:', error?.message || error);
-    return buildEmptySharedPurchaseProjectionSummary(month, year, { error: true });
-  }
-}
-
-function getAcceptedSharedPurchaseProjectionPeriodsSafe(userId, options = {}) {
-  try {
-    return getAcceptedSharedPurchaseProjectionPeriods(userId, options);
-  } catch (error) {
-    console.warn('[shared-purchase-projections] Falha ao carregar competencias com projecoes:', error?.message || error);
-    return [];
-  }
-}
 
 const upload = multer({ storage: multer.memoryStorage() });
 const backupRestoreUpload = multer({
@@ -575,10 +498,7 @@ let googleAuthConfigured = false;
 let scheduledDuePushSweepRunning = false;
 let duePushSchedulerInitialHandle = null;
 let duePushSchedulerIntervalHandle = null;
-let scheduledManualDebtDueSweepRunning = false;
 let scheduledMonthlyFinanceAlertSweepRunning = false;
-let manualDebtDueSchedulerInitialHandle = null;
-let manualDebtDueSchedulerIntervalHandle = null;
 let recurringSweepRunning = false;
 let recurringSchedulerInitialHandle = null;
 let recurringSchedulerIntervalHandle = null;
@@ -728,13 +648,6 @@ function getCardDueTodayPushRuntimeConfig() {
 function getMonthlyFinanceDateAlertRuntimeConfig() {
   return {
     enabled: getSettingBoolean('MONTHLY_FINANCE_DATE_ALERT_ENABLED', true),
-    ...getAutomaticAlertScheduleRuntimeConfig()
-  };
-}
-
-function getDateDrivenAlertRuntimeConfig() {
-  return {
-    enabled: getSettingBoolean('DATE_DRIVEN_ALERTS_ENABLED', true),
     ...getAutomaticAlertScheduleRuntimeConfig()
   };
 }
@@ -1126,10 +1039,6 @@ async function sendAdminTestEmail({ recipientEmail, createdByUser, req }) {
 function getInactivityTimeoutMs() {
   const minutes = getSettingInt('INACTIVITY_TIMEOUT_MINUTES', 0);
   return minutes > 0 ? Math.round(minutes * 60 * 1000) : 0;
-}
-
-function isFriendshipGateEnabled() {
-  return getSettingBoolean('FRIENDSHIP_GATE_SHARED_DEBT_ENABLED', true);
 }
 
 function isPushConfigured() {
@@ -2055,15 +1964,24 @@ function clearCardDueTodayPushScheduler() {
   }
 }
 
-function clearManualDebtDueScheduler() {
-  if (manualDebtDueSchedulerInitialHandle) {
-    clearTimeout(manualDebtDueSchedulerInitialHandle);
-    manualDebtDueSchedulerInitialHandle = null;
-  }
-  if (manualDebtDueSchedulerIntervalHandle) {
-    clearInterval(manualDebtDueSchedulerIntervalHandle);
-    manualDebtDueSchedulerIntervalHandle = null;
-  }
+function clearFinanceDateAlertScheduler() {
+  if (financeDateAlertSchedulerInitialHandle) clearTimeout(financeDateAlertSchedulerInitialHandle);
+  if (financeDateAlertSchedulerIntervalHandle) clearInterval(financeDateAlertSchedulerIntervalHandle);
+  financeDateAlertSchedulerInitialHandle = null;
+  financeDateAlertSchedulerIntervalHandle = null;
+}
+
+function restartFinanceDateAlertScheduler() {
+  clearFinanceDateAlertScheduler();
+  if (!getMonthlyFinanceDateAlertRuntimeConfig().enabled) return;
+  const cadence = getAutomaticAlertScheduleRuntimeConfig();
+  const intervalMs = Math.max(1, cadence.checkIntervalMinutes) * 60 * 1000;
+  financeDateAlertSchedulerInitialHandle = setTimeout(() => {
+    runMonthlyFinanceDateAlertSweep().catch((error) => console.error('[finance-date]', error.message));
+  }, 15000);
+  financeDateAlertSchedulerIntervalHandle = setInterval(() => {
+    runMonthlyFinanceDateAlertSweep().catch((error) => console.error('[finance-date]', error.message));
+  }, intervalMs);
 }
 
 function clearRecurringScheduler() {
@@ -2121,27 +2039,6 @@ function restartRecurringScheduler() {
   }, intervalMs);
 }
 
-function restartManualDebtDueScheduler() {
-  clearManualDebtDueScheduler();
-
-  const scheduleConfig = getAutomaticAlertScheduleRuntimeConfig();
-  const dateDrivenConfig = getDateDrivenAlertRuntimeConfig();
-  const monthlyFinanceConfig = getMonthlyFinanceDateAlertRuntimeConfig();
-  if (!dateDrivenConfig.enabled && !monthlyFinanceConfig.enabled) {
-    return;
-  }
-
-  const intervalMs = Math.max(1, scheduleConfig.checkIntervalMinutes) * 60 * 1000;
-
-  manualDebtDueSchedulerInitialHandle = setTimeout(() => {
-    runDateDrivenAlertSweep().catch(err => console.error('Falha no agendamento inicial dos alertas do dia:', err?.message || err));
-  }, 15000);
-
-  manualDebtDueSchedulerIntervalHandle = setInterval(() => {
-    runDateDrivenAlertSweep().catch(err => console.error('Falha no agendamento recorrente dos alertas do dia:', err?.message || err));
-  }, intervalMs);
-}
-
 function restartCardDueTodayPushScheduler() {
   clearCardDueTodayPushScheduler();
 
@@ -2167,7 +2064,7 @@ function refreshRuntimeSettings({ restartScheduler = true } = {}) {
   configureGoogleStrategy();
   if (restartScheduler) {
     restartCardDueTodayPushScheduler();
-    restartManualDebtDueScheduler();
+    restartFinanceDateAlertScheduler();
     restartRecurringScheduler();
     restartBackupScheduler();
   }
@@ -2201,7 +2098,6 @@ function buildPushAdminState() {
   const scheduleConfig = getAutomaticAlertScheduleRuntimeConfig();
   const cardDueConfig = getCardDueTodayPushRuntimeConfig();
   const monthlyFinanceConfig = getMonthlyFinanceDateAlertRuntimeConfig();
-  const dateDrivenConfig = getDateDrivenAlertRuntimeConfig();
   const pushReady = isPushConfigured();
 
   const buildRoutineMeta = ({ key, title, description, scopeLabel, enabled, usesInternalNotification, channelLabel, helperText, fieldKeys }) => {
@@ -2269,20 +2165,8 @@ function buildPushAdminState() {
         ? 'Usa a agenda automática e também tenta tocar o sininho quando o navegador estiver pronto.'
         : 'Sem VAPID, continua deixando aviso dentro do app para não sumir no mapa.',
       fieldKeys: ['MONTHLY_FINANCE_DATE_ALERT_ENABLED']
-    }),
-    buildRoutineMeta({
-      key: 'date_driven_alerts',
-      title: 'Datas combinadas',
-      description: 'Cobre cobranças avulsas com data e lembretes privados com data combinada.',
-      scopeLabel: 'Cobranças avulsas e lembretes privados',
-      enabled: !!dateDrivenConfig.enabled,
-      usesInternalNotification: true,
-      channelLabel: 'Aviso interno + push web',
-      helperText: pushReady
-        ? 'Usa a mesma agenda automática e deixa o histórico salvo na central do app.'
-        : 'Mesmo sem push web, segue avisando na central do app quando o dia combinado chega.',
-      fieldKeys: ['DATE_DRIVEN_ALERTS_ENABLED']
     })
+
   ];
 
   const activeCount = routines.filter((routine) => routine.enabled).length;
@@ -2813,8 +2697,8 @@ function ensureSelfPerson(userId, preferredName, preferredEmail = null) {
       const createdAt = nowIso();
       const targetName = buildUniqueSelfPersonName(safeUserId, safeName);
       const inserted = db.prepare(`
-        INSERT INTO people (user_id, name, phone, email, pix_enabled, pix_key_type, pix_key_value, pix_city, pix_state, pix_label, pix_updated_at, active, is_owner, profile_kind, created_at)
-        VALUES (?, ?, NULL, ?, 0, NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, 'self', ?)
+        INSERT INTO people (user_id, name, phone, email, active, is_owner, profile_kind, created_at)
+        VALUES (?, ?, NULL, ?, 1, 1, 'self', ?)
       `).run(safeUserId, targetName, safeEmail, createdAt);
 
       target = {
@@ -3015,46 +2899,9 @@ function safeRenderView(res, view, locals = {}) {
 }
 
 const USER_NOTIFICATION_PREFERENCE_GROUPS = Object.freeze([
-  {
-    key: 'friendship_activity',
-    title: 'Amizades',
-    description: 'Pedidos, aceitações, recusas e quando uma amizade muda de fase por aqui.'
-  },
-  {
-    key: 'shared_debt_new',
-    title: 'Novas cobranças e lembretes',
-    description: 'Quando chega cobrança compartilhada, envio em lote ou lembrete avulso novo.'
-  },
-  {
-    key: 'shared_debt_updates',
-    title: 'Atualizações e respostas de cobranças',
-    description: 'Quando alguém atualiza, aceita, recusa ou pede uma segunda olhada.'
-  },
-  {
-    key: 'shared_debt_payments',
-    title: 'Pagamentos',
-    description: 'Quando alguém marca como pago ou confirma que o valor já caiu certinho.'
-  },
-  {
-    key: 'monthly_pix_updates',
-    title: 'Pix do mês',
-    description: 'Avisos sobre Pix informado, confirmado ou devolvido para revisão.'
-  },
-  {
-    key: 'card_due_today',
-    title: 'Vencimento da fatura',
-    description: 'Lembretes do dia em que uma fatura vence neste aparelho.'
-  },
-  {
-    key: 'finance_date_alerts',
-    title: 'Datas do mês',
-    description: 'Avisos quando chega o dia marcado nas suas entradas e saídas.'
-  },
-  {
-    key: 'due_date_alerts',
-    title: 'Datas combinadas',
-    description: 'Lembretes automáticos de cobranças avulsas e lembretes privados quando o dia combinado chega.'
-  }
+  { key: 'friendship_activity', title: 'Amizades', description: 'Convites, aceitações e novidades de amizades.' },
+  { key: 'card_due_today', title: 'Vencimento da fatura', description: 'Lembretes no dia do vencimento.' },
+  { key: 'finance_date_alerts', title: 'Datas do mês', description: 'Avisos sobre suas entradas e saídas.' }
 ]);
 
 const USER_NOTIFICATION_PREFERENCE_KEYS = USER_NOTIFICATION_PREFERENCE_GROUPS.map((group) => group.key);
@@ -3082,8 +2929,7 @@ function getUserNotificationPreferences(userId) {
   if (!safeUserId) return getDefaultUserNotificationPreferences(null);
 
   const row = db.prepare(`
-    SELECT user_id, friendship_activity, shared_debt_new, shared_debt_updates,
-           shared_debt_payments, monthly_pix_updates, card_due_today, finance_date_alerts, due_date_alerts, updated_at
+    SELECT user_id, friendship_activity, card_due_today, finance_date_alerts, updated_at
     FROM user_notification_preferences
     WHERE user_id = ?
     LIMIT 1
@@ -3121,31 +2967,14 @@ function upsertUserNotificationPreferences(userId, overrides = {}) {
 
   db.prepare(`
     INSERT INTO user_notification_preferences (
-      user_id, friendship_activity, shared_debt_new, shared_debt_updates,
-      shared_debt_payments, monthly_pix_updates, card_due_today, finance_date_alerts, due_date_alerts, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      user_id, friendship_activity, card_due_today, finance_date_alerts, updated_at
+    ) VALUES (?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       friendship_activity = excluded.friendship_activity,
-      shared_debt_new = excluded.shared_debt_new,
-      shared_debt_updates = excluded.shared_debt_updates,
-      shared_debt_payments = excluded.shared_debt_payments,
-      monthly_pix_updates = excluded.monthly_pix_updates,
       card_due_today = excluded.card_due_today,
       finance_date_alerts = excluded.finance_date_alerts,
-      due_date_alerts = excluded.due_date_alerts,
       updated_at = excluded.updated_at
-  `).run(
-    next.user_id,
-    next.friendship_activity,
-    next.shared_debt_new,
-    next.shared_debt_updates,
-    next.shared_debt_payments,
-    next.monthly_pix_updates,
-    next.card_due_today,
-    next.finance_date_alerts,
-    next.due_date_alerts,
-    next.updated_at
-  );
+  `).run(next.user_id, next.friendship_activity, next.card_due_today, next.finance_date_alerts, next.updated_at);
 
   return next;
 }
@@ -3175,10 +3004,6 @@ function resolveNotificationPreferenceGroupKey({ groupKey = null, type = null, t
 
   if (safeType === 'friend_request' || safeType === 'friendship_update') return 'friendship_activity';
   if (safeType === 'monthly_finance_date' || safeRelatedType === 'monthly_finance') return 'finance_date_alerts';
-  if (safeRelatedType === 'shared_debt_payment_intent' || safeTitle.includes('pix do mes') || safeTitle.includes('pix do mês')) return 'monthly_pix_updates';
-  if (safeTitle.includes('pagamento')) return 'shared_debt_payments';
-  if (safeTitle.includes('atualiz') || safeTitle.includes('aceit') || safeTitle.includes('recus') || safeTitle.includes('contest') || safeTitle.includes('revis')) return 'shared_debt_updates';
-  if (safeType === 'shared_debt_batch' || safeType === 'shared_debt_request') return 'shared_debt_new';
 
   return null;
 }
@@ -4122,10 +3947,9 @@ const SQLITE_UNIQUE_MESSAGE_MAP = {
   'users.google_id': 'Essa conta do Google já está ligada a outro acesso por aqui.',
   'allocations.transaction_id, allocations.person_id': 'Essa pessoa já entrou nessa divisão. Não precisa chamar duas vezes para a mesma compra.',
   'card_statements.card_id, card_statements.month, card_statements.year': 'Esse resumo do cartão já estava guardado por aqui.',
-  'person_payments.person_id, person_payments.month, person_payments.year': 'Esse pagamento dessa pessoa já foi lançado neste mês.',
   'closed_months.user_id, closed_months.month, closed_months.year': 'Esse mês já estava fechado por aqui.',
   'person_app_links.owner_user_id, person_app_links.person_id': 'Esse vínculo com o app já estava amarrado por aqui.',
-  'shared_debt_archives.request_id, shared_debt_archives.user_id': 'Esse lembrete já estava arquivado para essa pessoa.'
+
 };
 
 function wantsJsonErrorResponse(req) {
@@ -4912,60 +4736,7 @@ function getUserPixProfile(userId) {
   return getUserPixProfilesByUserIds([userId]).get(Number(userId || 0)) || null;
 }
 
-function buildManualSharedDebtPixShareText({ creditorName, amountCents, description, payload } = {}) {
-  const safeCreditorName = String(creditorName || 'quem vai receber').trim() || 'quem vai receber';
-  const safeDescription = String(description || 'o combinado').trim() || 'o combinado';
-  const safePayload = String(payload || '').trim();
-  const fallbackTitle = safeCreditorName ? `Acerto com Pix de ${safeCreditorName}` : 'Acerto com Pix';
-  const fallbackBody = [
-    `Oi! Ficou pendente ${formatBRLFromCents(amountCents)} referente a ${safeDescription}.`,
-    `Para facilitar, já deixei o Pix copia e cola de ${safeCreditorName} aqui embaixo:`,
-    safePayload,
-    'Depois me avisa por aqui quando pagar 💸'
-  ].filter(Boolean).join('\n\n');
-  const resolved = resolveCatalogText('pix.manual_request.share', {
-    credor: safeCreditorName,
-    valor: formatBRLFromCents(amountCents),
-    descricao: safeDescription,
-    pix_payload: safePayload
-  }, {
-    fallbackTitle,
-    fallbackBody
-  });
 
-  return {
-    title: resolved.title || fallbackTitle,
-    text: resolved.body || fallbackBody
-  };
-}
-
-
-function buildSharedDebtCardMonthlyPixShareText({ creditorName, amountCents, month, year, payload } = {}) {
-  const safeCreditorName = String(creditorName || 'quem vai receber').trim() || 'quem vai receber';
-  const periodLabel = month && year ? monthLabel(month, year) : 'este mês';
-  const safePayload = String(payload || '').trim();
-  const fallbackTitle = safeCreditorName ? `Pix do mês para ${safeCreditorName}` : 'Pix do mês';
-  const fallbackBody = [
-    `Oi! Separei ${formatBRLFromCents(amountCents)} para acertar ${periodLabel} por aqui.`,
-    `Para facilitar, já deixei o Pix copia e cola de ${safeCreditorName} logo abaixo:`,
-    safePayload,
-    'Depois me avisa no app quando fizer o Pix 💸'
-  ].filter(Boolean).join('\n\n');
-  const resolved = resolveCatalogText('pix.monthly_settlement.share', {
-    credor: safeCreditorName,
-    valor: formatBRLFromCents(amountCents),
-    periodo: periodLabel,
-    pix_payload: safePayload
-  }, {
-    fallbackTitle,
-    fallbackBody
-  });
-
-  return {
-    title: resolved.title || fallbackTitle,
-    text: resolved.body || fallbackBody
-  };
-}
 
 function coerceMoneyValueToCents(rawValue, fallback = 0) {
   if (rawValue === null || rawValue === undefined || rawValue === '') {
@@ -4988,1484 +4759,6 @@ function coerceMoneyValueToCents(rawValue, fallback = 0) {
 
   return Math.max(0, Number(fallback || 0));
 }
-
-function getSharedDebtCardMonthlySettlementRowById(settlementId) {
-  const safeSettlementId = Number(settlementId || 0);
-  if (!safeSettlementId) return null;
-  return db.prepare(`
-    SELECT *
-    FROM shared_debt_monthly_settlements
-    WHERE id = ?
-      AND request_kind = 'card'
-    LIMIT 1
-  `).get(safeSettlementId);
-}
-
-function getSharedDebtCardMonthlySettlementSnapshotById(settlementId) {
-  const settlementRow = getSharedDebtCardMonthlySettlementRowById(settlementId);
-  if (!settlementRow) return null;
-  return getSharedDebtCardMonthlySettlementSnapshot({
-    requesterUserId: settlementRow.requester_user_id,
-    receiverUserId: settlementRow.receiver_user_id,
-    month: settlementRow.month,
-    year: settlementRow.year
-  });
-}
-
-function buildSharedDebtCardMonthlyIntentPreview(snapshot, rawAmountCents, options = {}) {
-  const safeSnapshot = snapshot || null;
-  const openCents = Math.max(0, Number(safeSnapshot?.openCents || 0));
-  const maxAmountCents = options && Number.isFinite(Number(options.maxAmountCents))
-    ? Math.max(0, Number(options.maxAmountCents || 0))
-    : openCents;
-  const requestedAmount = Math.max(0, Math.min(maxAmountCents, Number(rawAmountCents || 0)));
-  const rows = (Array.isArray(safeSnapshot?.requestRows) ? safeSnapshot.requestRows : []).map((row) => {
-    const totalCents = Math.max(0, Number(row?.amount_cents || 0));
-    const paidCents = Math.min(totalCents, Math.max(0, Number(row?.amount_paid_cents || (row?.status === 'settled' ? totalCents : 0))));
-    return {
-      id: Number(row?.id || 0),
-      description: String(row?.description_snapshot || 'Acerto do mês').trim() || 'Acerto do mês',
-      pendingCents: Math.max(0, totalCents - paidCents),
-      totalCents,
-      paidCents,
-      txnDate: row?.source_txn_date_snapshot || row?.created_at || null
-    };
-  }).filter((row) => row.pendingCents > 0);
-
-  let remainingToAllocate = requestedAmount;
-  let fullySettledCount = 0;
-  let touchedCount = 0;
-  let partialRow = null;
-  let allocatedCents = 0;
-  const allocationRows = [];
-
-  for (const row of rows) {
-    if (remainingToAllocate <= 0) break;
-    const appliedCents = Math.min(row.pendingCents, remainingToAllocate);
-    if (appliedCents <= 0) continue;
-
-    touchedCount += 1;
-    allocatedCents += appliedCents;
-    remainingToAllocate -= appliedCents;
-
-    const resultingPendingCents = Math.max(0, row.pendingCents - appliedCents);
-    const resultingPaidCents = Math.min(row.totalCents, row.paidCents + appliedCents);
-
-    allocationRows.push({
-      id: row.id,
-      description: row.description,
-      txnDate: row.txnDate,
-      totalCents: row.totalCents,
-      beforePaidCents: row.paidCents,
-      beforePendingCents: row.pendingCents,
-      appliedCents,
-      afterPaidCents: resultingPaidCents,
-      afterPendingCents: resultingPendingCents,
-      settlesRequest: resultingPendingCents <= 0
-    });
-
-    if (appliedCents >= row.pendingCents) {
-      fullySettledCount += 1;
-      continue;
-    }
-
-    partialRow = {
-      id: row.id,
-      description: row.description,
-      beforeCents: row.pendingCents,
-      appliedCents,
-      remainingCents: resultingPendingCents,
-      txnDate: row.txnDate
-    };
-    break;
-  }
-
-  let summary = 'Escolha um valor para eu te mostrar como isso vai se espalhar nas compras do mês.';
-  if (requestedAmount > 0 && rows.length === 0) {
-    summary = 'Não encontrei compras aceitas em aberto para esse mês.';
-  } else if (requestedAmount > 0 && fullySettledCount > 0 && !partialRow && requestedAmount >= maxAmountCents) {
-    summary = `Esse valor fecha ${formatCountLabel(fullySettledCount, 'cobrança', 'cobranças')} e deixa o mês redondinho.`;
-  } else if (requestedAmount > 0 && fullySettledCount > 0 && !partialRow) {
-    summary = `Esse valor fecha ${formatCountLabel(fullySettledCount, 'cobrança', 'cobranças')} e o restante do mês continua em aberto.`;
-  } else if (requestedAmount > 0 && fullySettledCount > 0 && partialRow) {
-    summary = `Esse valor fecha ${formatCountLabel(fullySettledCount, 'cobrança', 'cobranças')} e deixa 1 com ${formatBRLFromCents(partialRow.remainingCents)} em aberto.`;
-  } else if (requestedAmount > 0 && partialRow) {
-    summary = `Esse valor entra em 1 cobrança e deixa ${formatBRLFromCents(partialRow.remainingCents)} em aberto.`;
-  } else if (requestedAmount > 0) {
-    summary = 'Esse valor começa a andar nas compras mais antigas do mês.';
-  }
-
-  return {
-    amountCents: requestedAmount,
-    openCents,
-    maxAmountCents,
-    allocatedCents,
-    remainingToAllocateCents: Math.max(0, remainingToAllocate),
-    fullySettledCount,
-    touchedCount,
-    partialRow,
-    summary,
-    rows: rows.map((row) => ({
-      id: row.id,
-      description: row.description,
-      pendingCents: row.pendingCents,
-      totalCents: row.totalCents,
-      paidCents: row.paidCents,
-      txnDate: row.txnDate
-    })),
-    allocationRows
-  };
-}
-
-function buildSharedDebtCardMonthlyIntentDisplayRows(snapshot) {
-  const safeSnapshot = snapshot || null;
-  const rows = Array.isArray(safeSnapshot?.intentRows) ? safeSnapshot.intentRows : [];
-  const maxConfirmableCents = Math.max(0, Number(safeSnapshot?.totalAcceptedCents || 0) - Number(safeSnapshot?.confirmedCents || 0));
-  const periodLabel = monthLabel(safeSnapshot?.month, safeSnapshot?.year);
-
-  return rows
-    .map((row) => {
-      const normalizedStatus = normalizeSharedDebtPaymentIntentStatus(row?.status);
-      const amountCents = Math.max(0, Number(row?.amount_cents || 0));
-      const preview = normalizedStatus === 'reported'
-        ? buildSharedDebtCardMonthlyIntentPreview(safeSnapshot, amountCents, { maxAmountCents: maxConfirmableCents })
-        : null;
-      const payerNote = String(row?.payer_note || '').trim() || null;
-      const creditorNote = String(row?.creditor_note || '').trim() || null;
-      const activityAt = normalizedStatus === 'confirmed'
-        ? (row?.confirmed_at || row?.updated_at || row?.reported_at || row?.created_at || null)
-        : normalizedStatus === 'rejected'
-          ? (row?.rejected_at || row?.updated_at || row?.reported_at || row?.created_at || null)
-          : normalizedStatus === 'reported'
-            ? (row?.reported_at || row?.updated_at || row?.created_at || null)
-            : normalizedStatus === 'cancelled'
-              ? (row?.cancelled_at || row?.updated_at || row?.generated_at || row?.created_at || null)
-              : (row?.generated_at || row?.updated_at || row?.created_at || null);
-      const historyLabel = normalizedStatus === 'reported'
-        ? 'Pix avisado'
-        : normalizedStatus === 'confirmed'
-          ? 'Recebimento confirmado'
-          : normalizedStatus === 'rejected'
-            ? 'Pix voltou para revisão'
-            : normalizedStatus === 'cancelled'
-              ? 'Tentativa substituída'
-              : 'Pix gerado';
-      const historySummary = normalizedStatus === 'reported'
-        ? (preview?.summary || 'Esse valor foi avisado e agora está aguardando confirmação nessa carteira.')
-        : normalizedStatus === 'confirmed'
-          ? `Esse valor já entrou como confirmado na carteira de ${periodLabel}.`
-          : normalizedStatus === 'rejected'
-            ? 'Esse aviso voltou para o saldo aberto dessa carteira.'
-            : normalizedStatus === 'cancelled'
-              ? 'Essa tentativa ficou para trás quando um novo código entrou em cena.'
-              : 'Essa tentativa de Pix ficou registrada nessa carteira.';
-
-      return {
-        ...row,
-        status: normalizedStatus,
-        payer_note: payerNote,
-        creditor_note: creditorNote,
-        amountCents,
-        amountFormatted: formatBRLFromCents(amountCents),
-        reportedAtLabel: row?.reported_at ? formatDateBR(row.reported_at) : null,
-        reportedAtTimeLabel: row?.reported_at ? dayjs(row.reported_at).format('HH:mm') : null,
-        confirmedAtLabel: row?.confirmed_at ? formatDateBR(row.confirmed_at) : null,
-        confirmedAtTimeLabel: row?.confirmed_at ? dayjs(row.confirmed_at).format('HH:mm') : null,
-        rejectedAtLabel: row?.rejected_at ? formatDateBR(row.rejected_at) : null,
-        rejectedAtTimeLabel: row?.rejected_at ? dayjs(row.rejected_at).format('HH:mm') : null,
-        activityAt,
-        activityAtLabel: activityAt ? formatDateBR(activityAt) : null,
-        activityAtTimeLabel: activityAt ? dayjs(activityAt).format('HH:mm') : null,
-        historyLabel,
-        historySummary,
-        historyNote: normalizedStatus === 'reported' ? payerNote : creditorNote,
-        preview,
-        canConfirm: normalizedStatus === 'reported' && !!preview && Number(preview.allocatedCents || 0) > 0,
-        isStale: normalizedStatus === 'reported' && !!preview && Number(preview.allocatedCents || 0) !== amountCents
-      };
-    })
-    .sort((a, b) => String(b?.activityAt || b?.updated_at || b?.created_at || '').localeCompare(String(a?.activityAt || a?.updated_at || a?.created_at || '')));
-}
-
-function buildSharedDebtCardMonthlyIntentResultSummary(preview) {
-  const safePreview = preview || null;
-  const allocatedCents = Math.max(0, Number(safePreview?.allocatedCents || 0));
-  if (!allocatedCents) {
-    return 'Esse Pix não encontrou saldo em aberto para distribuir agora.';
-  }
-  return safePreview?.summary || `Esse Pix entra com ${formatBRLFromCents(allocatedCents)} nessa carteira do mês.`;
-}
-
-function cancelSharedDebtGeneratedMonthlyIntents(settlementId, receiverUserId, keepIntentId = null) {
-  const safeSettlementId = Number(settlementId || 0);
-  const safeReceiverId = Number(receiverUserId || 0);
-  const safeKeepIntentId = Number(keepIntentId || 0) || null;
-  if (!safeSettlementId || !safeReceiverId) return 0;
-
-  const now = nowIso();
-  const params = [now, now, safeSettlementId, safeReceiverId];
-  let sql = `
-    UPDATE shared_debt_payment_intents
-    SET status = 'cancelled',
-        cancelled_at = COALESCE(cancelled_at, ?),
-        updated_at = ?
-    WHERE settlement_id = ?
-      AND receiver_user_id = ?
-      AND status = 'generated'
-  `;
-
-  if (safeKeepIntentId) {
-    sql += ` AND id <> ?`;
-    params.push(safeKeepIntentId);
-  }
-
-  return db.prepare(sql).run(...params).changes || 0;
-}
-
-function attachSharedDebtPixMeta(items = [], currentUserId = null) {
-  const rows = Array.isArray(items) ? items : [];
-  const requesterIds = rows.map((item) => Number(item?.requester_user_id || 0)).filter(Boolean);
-  const pixProfiles = getUserPixProfilesByUserIds(requesterIds);
-
-  return rows.map((item) => {
-    const requestKind = normalizeSharedDebtRequestKind(item?.request_kind);
-    const status = String(item?.status || 'pending').trim().toLowerCase();
-    const totalCents = Math.max(0, Number(item?.amount_cents || 0));
-    let paidCents = Math.max(0, Number(item?.amount_paid_cents || 0));
-    if (status === 'settled' && paidCents < totalCents) paidCents = totalCents;
-    if (paidCents > totalCents) paidCents = totalCents;
-    const pendingCents = Math.max(0, totalCents - paidCents);
-    const creditorProfile = pixProfiles.get(Number(item?.requester_user_id || 0)) || null;
-    const currentUserIsCreditor = Number(item?.requester_user_id || 0) === Number(currentUserId || 0);
-    const paymentWaitingConfirmation = status === 'accepted' && !!item?.payment_marked_at;
-
-    let pixAvailable = false;
-    let pixUnavailableReason = null;
-
-    if (requestKind !== 'manual') {
-      pixUnavailableReason = 'Nesta fase, o Pix mora só nos lembretes avulsos.';
-    } else if (!['pending', 'accepted'].includes(status)) {
-      pixUnavailableReason = 'Esse lembrete já saiu da fase de pagamento.';
-    } else if (paymentWaitingConfirmation) {
-      pixUnavailableReason = 'O pagamento já foi marcado como feito e agora só falta a confirmação final.';
-    } else if (!pendingCents) {
-      pixUnavailableReason = 'Esse lembrete já está com o valor fechado por aqui.';
-    } else if (!creditorProfile || !creditorProfile.pixEnabled) {
-      pixUnavailableReason = currentUserIsCreditor
-        ? 'Configure seu Pix em Minha Rede para liberar o copia e cola deste lembrete.'
-        : 'Quem enviou ainda não deixou um Pix prontinho por aqui.';
-    } else if (!creditorProfile.pixValid) {
-      pixUnavailableReason = currentUserIsCreditor
-        ? (creditorProfile.pixReason || 'Seu Pix ainda precisa de um ajuste em Minha Rede.')
-        : 'Quem enviou começou a configurar o Pix, mas ainda falta acertar um detalhe.';
-    } else {
-      pixAvailable = true;
-    }
-
-    return {
-      ...item,
-      amount_paid_cents: paidCents,
-      amount_pending_cents: pendingCents,
-      pix_available: pixAvailable,
-      pix_unavailable_reason: pixUnavailableReason,
-      pix_masked_key: creditorProfile?.pixMaskedKey || null,
-      pix_key_type_label: creditorProfile?.pixKeyTypeLabel || null,
-      pix_creditor_name: creditorProfile?.ownerName || item?.requester_name || item?.requester_email || 'Quem vai receber',
-      pix_creditor_city: creditorProfile?.pixCity || null,
-      pix_creditor_profile_ready: !!creditorProfile?.pixValid,
-      pix_creditor_has_profile: !!creditorProfile?.pixEnabled,
-      pix_is_current_user_creditor: currentUserIsCreditor,
-      pix_qr_supported: !!QRCode
-    };
-  });
-}
-
-function normalizeSharedDebtRequestKind(value) {
-  const normalized = String(value || '').trim().toLowerCase();
-  if (['card', 'manual'].includes(normalized)) return normalized;
-  return 'card';
-}
-
-function normalizeSharedDebtOriginKind(value) {
-  const normalized = String(value || '').trim().toLowerCase();
-  if (['single', 'multiple', 'installment', 'mixed', 'manual'].includes(normalized)) return normalized;
-  return 'single';
-}
-
-function normalizeSharedDebtDispatchMode(value) {
-  return String(value || '').trim().toLowerCase() === 'draft' ? 'draft' : 'send_now';
-}
-
-function normalizeSharedDebtSendQueueStatus(value) {
-  const normalized = String(value || '').trim().toLowerCase();
-  if (['draft', 'sent', 'cancelled'].includes(normalized)) return normalized;
-  return 'draft';
-}
-
-function normalizeSharedDebtQueueActionKind(value) {
-  const normalized = String(value || '').trim().toLowerCase();
-  if (['create', 'update', 'cancel'].includes(normalized)) return normalized;
-  return 'create';
-}
-
-function canRecreateSharedDebtDraftFromHistory(row) {
-  const status = String(row?.status || '').trim().toLowerCase();
-  if (!status) return true;
-  return ['cancelled', 'rejection_accepted_by_sender'].includes(status);
-}
-
-function detectSharedDebtOriginKindFromRows(rows) {
-  const cleanRows = Array.from(new Map(
-    (rows || [])
-      .map(row => (row && typeof row === 'object') ? row : null)
-      .filter(Boolean)
-      .map(row => [Number(row.id || 0), row])
-  ).values()).filter(row => Number(row.id || 0) > 0);
-
-  if (cleanRows.length <= 1) return 'single';
-
-  const rootKeys = new Set();
-  let installmentLikeCount = 0;
-
-  cleanRows.forEach(row => {
-    const rootId = Number(row.parent_txn_id || row.id || 0);
-    if (rootId) rootKeys.add(rootId);
-
-    const description = String(row.description || row.description_snapshot || '').trim();
-    const looksLikeInstallment = Number(row.parent_txn_id || 0) > 0 || /\(\d{2}\/\d{2}\)\s*$/.test(description);
-    if (looksLikeInstallment) installmentLikeCount += 1;
-  });
-
-  if (installmentLikeCount > 0 && rootKeys.size <= 1) return 'installment';
-  if (installmentLikeCount > 0) return 'mixed';
-  return 'multiple';
-}
-
-const SHARED_DEBT_ARCHIVABLE_STATUSES = new Set(['settled', 'cancelled', 'rejection_accepted_by_sender', 'rejection_contested_by_sender']);
-const PRIVATE_DEBT_ARCHIVABLE_STATUS_SQL = PRIVATE_DEBT_ARCHIVABLE_STATUSES
-  .map((status) => `'${String(status).replace(/'/g, "''")}'`)
-  .join(', ');
-
-function normalizeSharedDebtBatchStatus(value) {
-  const normalized = String(value || '').trim().toLowerCase();
-  if (['pending', 'partial', 'accepted', 'rejected', 'settled'].includes(normalized)) return normalized;
-  return 'pending';
-}
-
-function canArchiveSharedDebtStatus(value) {
-  return SHARED_DEBT_ARCHIVABLE_STATUSES.has(String(value || '').trim().toLowerCase());
-}
-
-const SHARED_DEBT_MONTHLY_SETTLEMENT_STATUSES = new Set(['open', 'awaiting_confirmation', 'partial', 'settled']);
-const SHARED_DEBT_PAYMENT_INTENT_STATUSES = new Set(['generated', 'reported', 'confirmed', 'rejected', 'cancelled']);
-
-function normalizeSharedDebtMonthlySettlementStatus(value) {
-  const normalized = String(value || '').trim().toLowerCase();
-  return SHARED_DEBT_MONTHLY_SETTLEMENT_STATUSES.has(normalized) ? normalized : 'open';
-}
-
-function normalizeSharedDebtPaymentIntentStatus(value) {
-  const normalized = String(value || '').trim().toLowerCase();
-  return SHARED_DEBT_PAYMENT_INTENT_STATUSES.has(normalized) ? normalized : 'generated';
-}
-
-function buildSharedDebtCardMonthlySettlementKey({ requesterUserId, receiverUserId, month, year, requestKind = 'card' } = {}) {
-  const requesterId = Number(requesterUserId || 0);
-  const receiverId = Number(receiverUserId || 0);
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-  const kind = normalizeSharedDebtRequestKind(requestKind);
-  if (!requesterId || !receiverId || !safeMonth || !safeYear || kind !== 'card') return null;
-  return `${requesterId}:${receiverId}:${safeYear}:${String(safeMonth).padStart(2, '0')}:${kind}`;
-}
-
-function isCardSharedDebtRequestKind(value) {
-  return normalizeSharedDebtRequestKind(value) === 'card';
-}
-
-function getSharedDebtCardMonthlySettlementRow(requesterUserId, receiverUserId, month, year) {
-  return db.prepare(`
-    SELECT *
-    FROM shared_debt_monthly_settlements
-    WHERE requester_user_id = ?
-      AND receiver_user_id = ?
-      AND month = ?
-      AND year = ?
-      AND request_kind = 'card'
-    LIMIT 1
-  `).get(requesterUserId, receiverUserId, month, year);
-}
-
-function ensureSharedDebtCardMonthlySettlementRow(requesterUserId, receiverUserId, month, year) {
-  let row = getSharedDebtCardMonthlySettlementRow(requesterUserId, receiverUserId, month, year);
-  if (row) return row;
-
-  const now = nowIso();
-  db.prepare(`
-    INSERT OR IGNORE INTO shared_debt_monthly_settlements (
-      requester_user_id, receiver_user_id, month, year, request_kind, status,
-      request_count, total_accepted_cents, reserved_cents, confirmed_cents, open_cents,
-      created_at, updated_at
-    ) VALUES (?, ?, ?, ?, 'card', 'open', 0, 0, 0, 0, 0, ?, ?)
-  `).run(requesterUserId, receiverUserId, month, year, now, now);
-
-  return getSharedDebtCardMonthlySettlementRow(requesterUserId, receiverUserId, month, year);
-}
-
-function upsertSharedDebtCardMonthlySettlementCache(snapshot) {
-  if (!snapshot) return null;
-
-  const requesterUserId = Number(snapshot.requesterUserId || 0);
-  const receiverUserId = Number(snapshot.receiverUserId || 0);
-  const month = Number(snapshot.month || 0);
-  const year = Number(snapshot.year || 0);
-  if (!requesterUserId || !receiverUserId || !month || !year) return null;
-
-  const createdAt = snapshot.createdAt || nowIso();
-  const updatedAt = snapshot.updatedAt || nowIso();
-
-  db.prepare(`
-    INSERT INTO shared_debt_monthly_settlements (
-      requester_user_id, receiver_user_id, month, year, request_kind, status,
-      request_count, total_accepted_cents, reserved_cents, confirmed_cents, open_cents,
-      last_reported_at, last_confirmed_at, last_rejected_at, last_activity_at,
-      created_at, updated_at
-    ) VALUES (?, ?, ?, ?, 'card', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(requester_user_id, receiver_user_id, month, year, request_kind)
-    DO UPDATE SET
-      status = excluded.status,
-      request_count = excluded.request_count,
-      total_accepted_cents = excluded.total_accepted_cents,
-      reserved_cents = excluded.reserved_cents,
-      confirmed_cents = excluded.confirmed_cents,
-      open_cents = excluded.open_cents,
-      last_reported_at = excluded.last_reported_at,
-      last_confirmed_at = excluded.last_confirmed_at,
-      last_rejected_at = excluded.last_rejected_at,
-      last_activity_at = excluded.last_activity_at,
-      updated_at = excluded.updated_at
-  `).run(
-    requesterUserId,
-    receiverUserId,
-    month,
-    year,
-    normalizeSharedDebtMonthlySettlementStatus(snapshot.status),
-    Math.max(0, Number(snapshot.requestCount || 0)),
-    Math.max(0, Number(snapshot.totalAcceptedCents || 0)),
-    Math.max(0, Number(snapshot.reservedCents || 0)),
-    Math.max(0, Number(snapshot.confirmedCents || 0)),
-    Math.max(0, Number(snapshot.openCents || 0)),
-    snapshot.lastReportedAt || null,
-    snapshot.lastConfirmedAt || null,
-    snapshot.lastRejectedAt || null,
-    snapshot.lastActivityAt || null,
-    createdAt,
-    updatedAt
-  );
-
-  return getSharedDebtCardMonthlySettlementRow(requesterUserId, receiverUserId, month, year);
-}
-
-function getSharedDebtCardMonthlySettlementSnapshot({ requesterUserId, receiverUserId, month, year } = {}) {
-  const safeRequester = Number(requesterUserId || 0);
-  const safeReceiver = Number(receiverUserId || 0);
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-
-  if (!safeRequester || !safeReceiver || !safeMonth || !safeYear) return null;
-
-  const requestRows = db.prepare(`
-    SELECT
-      r.id,
-      r.status,
-      r.amount_cents,
-      r.amount_paid_cents,
-      r.payment_marked_at,
-      r.created_at,
-      r.updated_at,
-      r.responded_at,
-      r.resolved_at,
-      r.description_snapshot,
-      COALESCE(r.source_due_month, i.month, t.due_month) AS source_due_month,
-      COALESCE(r.source_due_year, i.year, t.due_year) AS source_due_year
-    FROM shared_debt_requests r
-    LEFT JOIN transactions t ON t.id = r.source_transaction_id AND t.user_id = r.requester_user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE r.requester_user_id = ?
-      AND r.receiver_user_id = ?
-      AND COALESCE(r.request_kind, 'card') = 'card'
-      AND COALESCE(r.source_due_month, i.month, t.due_month) = ?
-      AND COALESCE(r.source_due_year, i.year, t.due_year) = ?
-      AND r.status IN ('accepted', 'settled')
-    ORDER BY COALESCE(r.source_txn_date_snapshot, t.txn_date, r.created_at) ASC, r.created_at ASC, r.id ASC
-  `).all(safeRequester, safeReceiver, safeMonth, safeYear);
-
-  const existingSettlement = getSharedDebtCardMonthlySettlementRow(safeRequester, safeReceiver, safeMonth, safeYear);
-  if (!requestRows.length && !existingSettlement) return null;
-
-  const settlementRow = existingSettlement || ensureSharedDebtCardMonthlySettlementRow(safeRequester, safeReceiver, safeMonth, safeYear);
-  const intentRows = settlementRow
-    ? db.prepare(`
-        SELECT *
-        FROM shared_debt_payment_intents
-        WHERE settlement_id = ?
-        ORDER BY COALESCE(reported_at, generated_at, created_at) DESC, id DESC
-      `).all(settlementRow.id)
-    : [];
-
-  let totalAcceptedCents = 0;
-  let confirmedCents = 0;
-  let legacyReservedCents = 0;
-  let lastLegacyReportedAt = null;
-  let lastLegacyConfirmedAt = null;
-  let lastRequestActivityAt = settlementRow?.updated_at || settlementRow?.created_at || null;
-
-  requestRows.forEach((row) => {
-    const total = Math.max(0, Number(row.amount_cents || 0));
-    const confirmed = Math.min(total, Math.max(0, Number(row.amount_paid_cents || (row.status === 'settled' ? total : 0))));
-    totalAcceptedCents += total;
-    confirmedCents += confirmed;
-
-    if (row.status === 'accepted' && row.payment_marked_at && confirmed < total) {
-      legacyReservedCents += (total - confirmed);
-      if (!lastLegacyReportedAt || String(row.payment_marked_at) > String(lastLegacyReportedAt)) {
-        lastLegacyReportedAt = row.payment_marked_at;
-      }
-    }
-
-    const resolvedAt = row.resolved_at || row.updated_at || row.responded_at || null;
-    if (confirmed > 0 && resolvedAt && (!lastLegacyConfirmedAt || String(resolvedAt) > String(lastLegacyConfirmedAt))) {
-      lastLegacyConfirmedAt = resolvedAt;
-    }
-
-    const activityAt = row.updated_at || row.resolved_at || row.responded_at || row.created_at || null;
-    if (activityAt && (!lastRequestActivityAt || String(activityAt) > String(lastRequestActivityAt))) {
-      lastRequestActivityAt = activityAt;
-    }
-  });
-
-  let intentReservedCents = 0;
-  let generatedIntentCount = 0;
-  let reportedIntentCount = 0;
-  let confirmedIntentCount = 0;
-  let rejectedIntentCount = 0;
-  let lastIntentReportedAt = null;
-  let lastIntentConfirmedAt = null;
-  let lastIntentRejectedAt = null;
-  let lastIntentActivityAt = null;
-
-  intentRows.forEach((row) => {
-    const status = normalizeSharedDebtPaymentIntentStatus(row.status);
-    const amount = Math.max(0, Number(row.amount_cents || 0));
-    const activityAt = row.updated_at || row.reported_at || row.generated_at || row.created_at || null;
-    if (activityAt && (!lastIntentActivityAt || String(activityAt) > String(lastIntentActivityAt))) {
-      lastIntentActivityAt = activityAt;
-    }
-
-    if (status === 'generated') {
-      generatedIntentCount += 1;
-      return;
-    }
-
-    if (status === 'reported') {
-      reportedIntentCount += 1;
-      intentReservedCents += amount;
-      const reportedAt = row.reported_at || row.updated_at || row.created_at || null;
-      if (reportedAt && (!lastIntentReportedAt || String(reportedAt) > String(lastIntentReportedAt))) {
-        lastIntentReportedAt = reportedAt;
-      }
-      return;
-    }
-
-    if (status === 'confirmed') {
-      confirmedIntentCount += 1;
-      const confirmedAt = row.confirmed_at || row.updated_at || row.created_at || null;
-      if (confirmedAt && (!lastIntentConfirmedAt || String(confirmedAt) > String(lastIntentConfirmedAt))) {
-        lastIntentConfirmedAt = confirmedAt;
-      }
-      return;
-    }
-
-    if (status === 'rejected') {
-      rejectedIntentCount += 1;
-      const rejectedAt = row.rejected_at || row.updated_at || row.created_at || null;
-      if (rejectedAt && (!lastIntentRejectedAt || String(rejectedAt) > String(lastIntentRejectedAt))) {
-        lastIntentRejectedAt = rejectedAt;
-      }
-    }
-  });
-
-  const reservedCents = Math.max(0, legacyReservedCents + intentReservedCents);
-  const openCents = Math.max(0, totalAcceptedCents - confirmedCents - reservedCents);
-
-  let status = 'open';
-  if (totalAcceptedCents > 0 && openCents === 0 && reservedCents === 0) {
-    status = 'settled';
-  } else if (confirmedCents > 0) {
-    status = 'partial';
-  } else if (reservedCents > 0) {
-    status = 'awaiting_confirmation';
-  }
-
-  const requestCount = requestRows.length;
-  const lastReportedAt = [lastIntentReportedAt, lastLegacyReportedAt].filter(Boolean).sort().slice(-1)[0] || null;
-  const lastConfirmedAt = [lastIntentConfirmedAt, lastLegacyConfirmedAt].filter(Boolean).sort().slice(-1)[0] || null;
-  const lastRejectedAt = lastIntentRejectedAt || settlementRow?.last_rejected_at || null;
-  const lastActivityAt = [
-    lastReportedAt,
-    lastConfirmedAt,
-    lastRejectedAt,
-    lastIntentActivityAt,
-    lastRequestActivityAt,
-    settlementRow?.updated_at || null
-  ].filter(Boolean).sort().slice(-1)[0] || null;
-
-  const snapshot = {
-    id: settlementRow?.id || null,
-    settlementKey: buildSharedDebtCardMonthlySettlementKey({ requesterUserId: safeRequester, receiverUserId: safeReceiver, month: safeMonth, year: safeYear }),
-    requesterUserId: safeRequester,
-    receiverUserId: safeReceiver,
-    month: safeMonth,
-    year: safeYear,
-    requestKind: 'card',
-    status,
-    requestCount,
-    totalAcceptedCents,
-    reservedCents,
-    confirmedCents,
-    openCents,
-    legacyReservedCents,
-    intentReservedCents,
-    generatedIntentCount,
-    reportedIntentCount,
-    confirmedIntentCount,
-    rejectedIntentCount,
-    lastReportedAt,
-    lastConfirmedAt,
-    lastRejectedAt,
-    lastActivityAt,
-    hasProtectedActivity: reservedCents > 0 || confirmedCents > 0,
-    requestRows,
-    intentRows,
-    createdAt: settlementRow?.created_at || nowIso(),
-    updatedAt: nowIso()
-  };
-
-  snapshot.intentRowsDetailed = buildSharedDebtCardMonthlyIntentDisplayRows(snapshot);
-  snapshot.reportedIntentRows = snapshot.intentRowsDetailed.filter((row) => row.status === 'reported');
-
-  const persisted = upsertSharedDebtCardMonthlySettlementCache(snapshot);
-  return { ...snapshot, id: persisted?.id || snapshot.id || null };
-}
-
-function attachSharedDebtCardMonthlyMeta(items = []) {
-  const rows = Array.isArray(items) ? items : [];
-  const snapshotsByKey = new Map();
-
-  rows.forEach((item) => {
-    if (!isCardSharedDebtRequestKind(item?.request_kind)) return;
-    const month = Number(item?.source_due_month || 0);
-    const year = Number(item?.source_due_year || 0);
-    const requesterUserId = Number(item?.requester_user_id || 0);
-    const receiverUserId = Number(item?.receiver_user_id || 0);
-    const key = buildSharedDebtCardMonthlySettlementKey({ requesterUserId, receiverUserId, month, year });
-    if (!key || snapshotsByKey.has(key)) return;
-    snapshotsByKey.set(key, getSharedDebtCardMonthlySettlementSnapshot({ requesterUserId, receiverUserId, month, year }));
-  });
-
-  const enhancedItems = rows.map((item) => {
-    const month = Number(item?.source_due_month || 0);
-    const year = Number(item?.source_due_year || 0);
-    const requesterUserId = Number(item?.requester_user_id || 0);
-    const receiverUserId = Number(item?.receiver_user_id || 0);
-    const key = buildSharedDebtCardMonthlySettlementKey({ requesterUserId, receiverUserId, month, year });
-    const snapshot = key ? snapshotsByKey.get(key) : null;
-    const totalCents = Math.max(0, Number(item?.amount_cents || 0));
-    let paidCents = Math.max(0, Number(item?.amount_paid_cents || (item?.status === 'settled' ? totalCents : 0)));
-    if (paidCents > totalCents) paidCents = totalCents;
-
-    return {
-      ...item,
-      amount_paid_cents: paidCents,
-      amount_pending_cents: Math.max(0, totalCents - paidCents),
-      card_monthly_settlement_key: key,
-      card_monthly_settlement_id: snapshot?.id || null,
-      card_monthly_status: snapshot?.status || null,
-      card_monthly_total_cents: snapshot?.totalAcceptedCents || 0,
-      card_monthly_reserved_cents: snapshot?.reservedCents || 0,
-      card_monthly_confirmed_cents: snapshot?.confirmedCents || 0,
-      card_monthly_open_cents: snapshot?.openCents || 0,
-      card_monthly_request_count: snapshot?.requestCount || 0,
-      card_monthly_generated_intent_count: snapshot?.generatedIntentCount || 0,
-      card_monthly_reported_intent_count: snapshot?.reportedIntentCount || 0,
-      card_monthly_has_protected_activity: !!snapshot?.hasProtectedActivity,
-      card_monthly_last_activity_at: snapshot?.lastActivityAt || null
-    };
-  });
-
-  return {
-    items: enhancedItems,
-    snapshots: Array.from(snapshotsByKey.values()).filter(Boolean)
-  };
-}
-
-function getSharedDebtCardMutationBlockersForTransactions(userId, transactionRowsOrIds = []) {
-  const transactionIds = Array.from(new Set((Array.isArray(transactionRowsOrIds) ? transactionRowsOrIds : [transactionRowsOrIds]).map((entry) => {
-    if (entry && typeof entry === 'object') return Number(entry.id || 0);
-    return Number(entry || 0);
-  }).filter(Boolean)));
-
-  if (!transactionIds.length) return [];
-
-  const placeholders = transactionIds.map(() => '?').join(', ');
-  const rows = db.prepare(`
-    SELECT DISTINCT
-      r.requester_user_id,
-      r.receiver_user_id,
-      COALESCE(r.source_due_month, i.month, t.due_month) AS source_due_month,
-      COALESCE(r.source_due_year, i.year, t.due_year) AS source_due_year,
-      u.name AS receiver_name,
-      u.email AS receiver_email
-    FROM shared_debt_requests r
-    LEFT JOIN transactions t ON t.id = r.source_transaction_id AND t.user_id = r.requester_user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    LEFT JOIN users u ON u.id = r.receiver_user_id
-    WHERE r.requester_user_id = ?
-      AND COALESCE(r.request_kind, 'card') = 'card'
-      AND r.source_transaction_id IN (${placeholders})
-      AND r.status IN ('accepted', 'settled')
-  `).all(userId, ...transactionIds);
-
-  const blockersByKey = new Map();
-  rows.forEach((row) => {
-    const month = Number(row.source_due_month || 0);
-    const year = Number(row.source_due_year || 0);
-    const key = buildSharedDebtCardMonthlySettlementKey({
-      requesterUserId: row.requester_user_id,
-      receiverUserId: row.receiver_user_id,
-      month,
-      year
-    });
-    if (!key || blockersByKey.has(key)) return;
-
-    const snapshot = getSharedDebtCardMonthlySettlementSnapshot({
-      requesterUserId: row.requester_user_id,
-      receiverUserId: row.receiver_user_id,
-      month,
-      year
-    });
-    if (!snapshot || !snapshot.hasProtectedActivity) return;
-
-    blockersByKey.set(key, {
-      ...snapshot,
-      counterpartName: row.receiver_name || row.receiver_email || 'essa pessoa'
-    });
-  });
-
-  return Array.from(blockersByKey.values()).sort((a, b) => {
-    const rankDiff = ((b.year || 0) * 100 + (b.month || 0)) - ((a.year || 0) * 100 + (a.month || 0));
-    if (rankDiff !== 0) return rankDiff;
-    return String(a.counterpartName || '').localeCompare(String(b.counterpartName || ''), 'pt-BR', { sensitivity: 'base' });
-  });
-}
-
-function buildSharedDebtCardMutationBlockerMessage(blockers = []) {
-  const items = Array.isArray(blockers) ? blockers.filter(Boolean) : [];
-  if (!items.length) return null;
-
-  const first = items[0];
-  const pieces = [];
-  if (Number(first.reservedCents || 0) > 0) pieces.push(`${formatBRLFromCents(first.reservedCents)} aguardando confirmação`);
-  if (Number(first.confirmedCents || 0) > 0) pieces.push(`${formatBRLFromCents(first.confirmedCents)} já confirmado`);
-  const stateText = pieces.length ? pieces.join(' e ') : 'movimentação em andamento';
-
-  if (items.length === 1) {
-    return `Essa compra já conversa com a liquidação de ${monthLabel(first.month, first.year)} para ${first.counterpartName}. Como já tem ${stateText}, vou segurar essa edição por enquanto para não embaralhar o saldo.`;
-  }
-
-  return `Tem ${formatCountLabel(items.length, 'mês com liquidação em andamento', 'meses com liquidação em andamento')} ligados a esse ajuste. Para não embaralhar o saldo do Pix, essa edição fica bloqueada enquanto houver valor aguardando confirmação ou já confirmado.`;
-}
-
-function resolveSharedDebtViewPath(rawPath, fallback = '/shared-debts') {
-  const normalized = String(rawPath || '').trim();
-  const fallbackPath = String(fallback || '/shared-debts').trim() || '/shared-debts';
-  if (!normalized) return fallbackPath;
-
-  try {
-    const parsed = new URL(normalized, 'http://acerttapay.local');
-    if (parsed.origin !== 'http://acerttapay.local') return fallbackPath;
-    if (parsed.pathname !== '/shared-debts' && parsed.pathname !== '/shared-debts/archive') return fallbackPath;
-    const search = parsed.search || '';
-    const hash = parsed.hash || '';
-    return `${parsed.pathname}${search}${hash}`;
-  } catch (error) {
-    return fallbackPath;
-  }
-}
-
-function getSharedDebtArchivedRequestIdSet(userId) {
-  const rows = db.prepare(`
-    SELECT request_id
-    FROM shared_debt_archives
-    WHERE user_id = ? AND is_archived = 1
-  `).all(userId);
-  return new Set(rows.map((row) => Number(row.request_id)).filter(Boolean));
-}
-
-function filterSharedDebtItemsByArchiveMode(items = [], archivedRequestIds = new Set(), archiveMode = false) {
-  return (Array.isArray(items) ? items : []).filter((item) => {
-    const requestId = Number(item?.id || 0);
-    if (!requestId) return false;
-    const isArchived = archivedRequestIds.has(requestId);
-    return archiveMode ? isArchived : !isArchived;
-  });
-}
-
-function upsertSharedDebtArchiveState({ requestId, userId, isArchived, archivedFromStatus = null, timestamp = null }) {
-  const cleanRequestId = Number(requestId || 0);
-  const cleanUserId = Number(userId || 0);
-  if (!cleanRequestId || !cleanUserId) return false;
-
-  const now = timestamp || nowIso();
-  const existing = db.prepare(`
-    SELECT id, archived_at, created_at
-    FROM shared_debt_archives
-    WHERE request_id = ? AND user_id = ?
-    LIMIT 1
-  `).get(cleanRequestId, cleanUserId);
-
-  if (existing) {
-    db.prepare(`
-      UPDATE shared_debt_archives
-      SET is_archived = ?,
-          archived_at = ?,
-          restored_at = ?,
-          archived_from_status = ?,
-          updated_at = ?
-      WHERE id = ?
-    `).run(
-      isArchived ? 1 : 0,
-      isArchived ? now : existing.archived_at,
-      isArchived ? null : now,
-      archivedFromStatus,
-      now,
-      existing.id
-    );
-    return true;
-  }
-
-  db.prepare(`
-    INSERT INTO shared_debt_archives (
-      request_id, user_id, is_archived, archived_at, restored_at,
-      archived_from_status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    cleanRequestId,
-    cleanUserId,
-    isArchived ? 1 : 0,
-    isArchived ? now : null,
-    isArchived ? null : now,
-    archivedFromStatus,
-    now,
-    now
-  );
-  return true;
-}
-
-function buildSharedDebtsPagePayload(userId, query = {}, archiveMode = false) {
-  const requestIdToHighlight = Number(query?.request) || null;
-  const batchIdToHighlight = Number(query?.batch) || null;
-  const settlementIdToHighlight = Number(query?.settlement) || null;
-  const privateReminderIdToHighlight = Number(query?.private) || null;
-  const archivedRequestIds = getSharedDebtArchivedRequestIdSet(userId);
-  const receivedWithPixMeta = attachSharedDebtPixMeta(getSharedDebtRequestsReceived(userId), userId);
-  const sentWithPixMeta = attachSharedDebtPixMeta(getSharedDebtRequestsSent(userId), userId);
-  const receivedSettlementMeta = attachSharedDebtCardMonthlyMeta(receivedWithPixMeta);
-  const sentSettlementMeta = attachSharedDebtCardMonthlyMeta(sentWithPixMeta);
-  const rawReceived = receivedSettlementMeta.items;
-  const rawSent = sentSettlementMeta.items;
-  const received = filterSharedDebtItemsByArchiveMode(rawReceived, archivedRequestIds, archiveMode);
-  const sent = filterSharedDebtItemsByArchiveMode(rawSent, archivedRequestIds, archiveMode);
-  const archivedReceivedCount = filterSharedDebtItemsByArchiveMode(rawReceived, archivedRequestIds, true).length;
-  const archivedSentCount = filterSharedDebtItemsByArchiveMode(rawSent, archivedRequestIds, true).length;
-  const sharedDebtFilters = normalizeSharedDebtTrackingFilters(query);
-  const sharedDebtFiltersActive = hasActiveSharedDebtTrackingFilters(sharedDebtFilters);
-  const receivedTracking = filterSharedDebtTrackingItems(received, sharedDebtFilters);
-  const sentTracking = filterSharedDebtTrackingItems(sent, sharedDebtFilters);
-  const allPrivateDebtReminders = getPrivateDebtReminderRowsForOwner(userId, { includeArchived: true });
-  const privateDebtReminders = allPrivateDebtReminders.filter((item) => archiveMode ? Number(item?.is_archived || 0) > 0 : Number(item?.is_archived || 0) === 0);
-  const privateDebtReminderTracking = filterPrivateDebtReminderTrackingItems(privateDebtReminders, sharedDebtFilters);
-  const archivedPrivateReminderCount = allPrivateDebtReminders.filter((item) => Number(item?.is_archived || 0) > 0).length;
-  const receivedPendingBatches = archiveMode ? [] : buildSharedDebtBatchCards(received, 'received').filter(batch => batch.pendingCount > 0);
-  const sentPendingBatches = archiveMode ? [] : buildSharedDebtBatchCards(sent, 'sent').filter(batch => batch.pendingCount > 0);
-  const eventsByRequest = getSharedDebtEventsByRequestIds([
-    ...received.map(item => item.id),
-    ...sent.map(item => item.id)
-  ]);
-
-  return {
-    requestIdToHighlight,
-    batchIdToHighlight,
-    settlementIdToHighlight,
-    privateReminderIdToHighlight,
-    received,
-    sent,
-    privateDebtReminders,
-    privateDebtReminderTracking,
-    receivedPendingBatches,
-    sentPendingBatches,
-    receivedTracking,
-    sentTracking,
-    sharedDebtFilters,
-    sharedDebtFiltersActive,
-    draftSendQueues: archiveMode ? [] : getSharedDebtSendQueueDraftsForUser(userId),
-    draftSendQueueSummary: archiveMode ? { queueCount: 0, itemCount: 0, totalCents: 0 } : getSharedDebtSendQueueDraftSummary(userId),
-    manualDebtEligiblePeople: archiveMode ? [] : getManualSharedDebtEligiblePeople(userId),
-    manualDebtPeople: archiveMode ? [] : getPrivateDebtReminderSelectablePeople(userId),
-    eventsByRequest,
-    archiveMode,
-    todayIsoDate: dayjs().tz(getManualDebtDueRuntimeConfig().timezone).format('YYYY-MM-DD'),
-    cardMonthlySettlements: Array.from(new Map([
-      ...receivedSettlementMeta.snapshots.map((snapshot) => [snapshot.settlementKey || buildSharedDebtCardMonthlySettlementKey({ requesterUserId: snapshot.requesterUserId, receiverUserId: snapshot.receiverUserId, month: snapshot.month, year: snapshot.year }), snapshot]),
-      ...sentSettlementMeta.snapshots.map((snapshot) => [snapshot.settlementKey || buildSharedDebtCardMonthlySettlementKey({ requesterUserId: snapshot.requesterUserId, receiverUserId: snapshot.receiverUserId, month: snapshot.month, year: snapshot.year }), snapshot])
-    ]).values()).filter(Boolean),
-    pagePath: archiveMode ? '/shared-debts/archive' : '/shared-debts',
-    counterpartPath: archiveMode ? '/shared-debts' : '/shared-debts/archive',
-    archiveTotalCount: archivedReceivedCount + archivedSentCount + archivedPrivateReminderCount,
-    archivedReceivedCount,
-    archivedSentCount,
-    archivedPrivateReminderCount,
-    archiveEligibleStatuses: Array.from(SHARED_DEBT_ARCHIVABLE_STATUSES)
-  };
-}
-
-function renderSharedDebtsPage(req, res, { archiveMode = false } = {}) {
-  const userId = req.user.id;
-
-  if (!archiveMode) {
-    db.prepare(`
-      UPDATE notifications
-      SET is_read = 1, read_at = COALESCE(read_at, ?)
-      WHERE user_id = ?
-        AND (
-          related_type IN ('shared_debt_request', 'shared_debt_batch', 'shared_debt_payment_intent') OR
-          type IN ('shared_debt_request', 'shared_debt_batch', 'shared_debt_payment_intent')
-        )
-        AND is_read = 0
-    `).run(nowIso(), userId);
-  }
-
-  const payload = buildSharedDebtsPagePayload(userId, req.query, archiveMode);
-  return safeRenderView(res, 'shared-debts', {
-    title: archiveMode ? 'AcerttaPay | Arquivo da Central de Acertos' : 'AcerttaPay | Central de Acertos',
-    ...payload,
-    formatBRLFromCents,
-    monthLabel,
-    formatDateBR
-  });
-}
-
-function computeSharedDebtBatchSummary(rows = []) {
-  const items = Array.isArray(rows) ? rows : [];
-  const counts = {
-    pending: 0,
-    accepted: 0,
-    rejected: 0,
-    rejectionAccepted: 0,
-    contested: 0,
-    cancelled: 0,
-    settled: 0,
-    paymentMarked: 0
-  };
-
-  items.forEach((row) => {
-    const status = String(row?.status || 'pending');
-    if (status === 'pending') counts.pending += 1;
-    else if (status === 'accepted') {
-      counts.accepted += 1;
-      if (row?.payment_marked_at) counts.paymentMarked += 1;
-    } else if (status === 'rejected_by_receiver') counts.rejected += 1;
-    else if (status === 'rejection_accepted_by_sender') counts.rejectionAccepted += 1;
-    else if (status === 'rejection_contested_by_sender') counts.contested += 1;
-    else if (status === 'cancelled') counts.cancelled += 1;
-    else if (status === 'settled') counts.settled += 1;
-  });
-
-  const total = items.length;
-  let statusSummary = 'partial';
-  if (!total || counts.pending === total) {
-    statusSummary = 'pending';
-  } else if (counts.settled === total) {
-    statusSummary = 'settled';
-  } else if ((counts.rejected + counts.rejectionAccepted + counts.cancelled) === total) {
-    statusSummary = 'rejected';
-  } else if (counts.accepted === total) {
-    statusSummary = 'accepted';
-  }
-
-  const respondedCandidates = items
-    .map(row => row?.responded_at || (String(row?.status || 'pending') !== 'pending' ? (row?.updated_at || row?.created_at || null) : null))
-    .filter(Boolean)
-    .sort();
-
-  const firstRespondedAt = respondedCandidates.length ? respondedCandidates[0] : null;
-  let resolvedAt = null;
-  if (statusSummary === 'settled' || statusSummary === 'rejected') {
-    const resolvedCandidates = items
-      .map(row => row?.resolved_at || row?.responded_at || row?.updated_at || row?.created_at || null)
-      .filter(Boolean)
-      .sort();
-    resolvedAt = resolvedCandidates.length ? resolvedCandidates[resolvedCandidates.length - 1] : null;
-  }
-
-  return { statusSummary, firstRespondedAt, resolvedAt, counts };
-}
-
-function createSharedDebtBatch({ requesterUserId, receiverUserId, originKind = 'single', createdAt = null }) {
-  const now = createdAt || nowIso();
-  const info = db.prepare(`
-    INSERT INTO shared_debt_batches (requester_user_id, receiver_user_id, origin_kind, status_summary, created_at, updated_at)
-    VALUES (?, ?, ?, 'pending', ?, ?)
-  `).run(requesterUserId, receiverUserId, normalizeSharedDebtOriginKind(originKind), now, now);
-
-  return Number(info.lastInsertRowid);
-}
-
-function refreshSharedDebtBatch(batchId, timestamp = null) {
-  const cleanId = Number(batchId || 0);
-  if (!cleanId) return null;
-
-  const rows = db.prepare(`
-    SELECT id, status, payment_marked_at, responded_at, resolved_at, updated_at, created_at
-    FROM shared_debt_requests
-    WHERE batch_id = ?
-    ORDER BY id ASC
-  `).all(cleanId);
-
-  if (!rows.length) {
-    db.prepare(`DELETE FROM shared_debt_batches WHERE id = ?`).run(cleanId);
-    return null;
-  }
-
-  const summary = computeSharedDebtBatchSummary(rows);
-  const latestRowTimestamp = rows
-    .map(row => row?.updated_at || row?.created_at || null)
-    .filter(Boolean)
-    .sort()
-    .pop() || null;
-  const updatedAt = [timestamp || null, latestRowTimestamp].filter(Boolean).sort().pop() || nowIso();
-
-  db.prepare(`
-    UPDATE shared_debt_batches
-    SET status_summary = ?,
-        first_responded_at = ?,
-        resolved_at = ?,
-        updated_at = ?
-    WHERE id = ?
-  `).run(summary.statusSummary, summary.firstRespondedAt, summary.resolvedAt, updatedAt, cleanId);
-
-  return { ...summary, updatedAt };
-}
-
-function touchSharedDebtBatch(batchId, timestamp = null) {
-  return refreshSharedDebtBatch(batchId, timestamp);
-}
-
-function batchHasStartedResponse(batchId) {
-  const cleanId = Number(batchId || 0);
-  if (!cleanId) return false;
-  const row = db.prepare(`
-    SELECT first_responded_at, status_summary
-    FROM shared_debt_batches
-    WHERE id = ?
-    LIMIT 1
-  `).get(cleanId);
-  if (!row) return false;
-  return !!row.first_responded_at || normalizeSharedDebtBatchStatus(row.status_summary) !== 'pending';
-}
-
-function ensureSharedDebtRequestBatchesBackfilled() {
-  const rows = db.prepare(`
-    SELECT id, requester_user_id, receiver_user_id, created_at
-    FROM shared_debt_requests
-    WHERE batch_id IS NULL
-    ORDER BY created_at ASC, id ASC
-  `).all();
-
-  if (!rows.length) return;
-
-  const assignBatch = db.prepare(`UPDATE shared_debt_requests SET batch_id = ? WHERE id = ?`);
-
-  db.transaction(() => {
-    rows.forEach(row => {
-      const batchId = createSharedDebtBatch({
-        requesterUserId: row.requester_user_id,
-        receiverUserId: row.receiver_user_id,
-        originKind: 'single',
-        createdAt: row.created_at || nowIso()
-      });
-      assignBatch.run(batchId, row.id);
-      refreshSharedDebtBatch(batchId, row.created_at || nowIso());
-    });
-  })();
-}
-
-function refreshAllSharedDebtBatches() {
-  const ids = db.prepare(`SELECT id FROM shared_debt_batches ORDER BY id ASC`).all().map(row => Number(row.id)).filter(Boolean);
-  ids.forEach((batchId) => refreshSharedDebtBatch(batchId));
-}
-
-function createSharedDebtSyncContext(userId, options = {}) {
-  const actor = getUserRecord(userId);
-  return {
-    userId,
-    requesterDisplayName: actor?.name || actor?.email || 'Um usuário',
-    originKind: normalizeSharedDebtOriginKind(options.originKind),
-    batchIdsByReceiver: new Map(),
-    changesByBatch: new Map()
-  };
-}
-
-function getOrCreateSharedDebtBatchId(context, receiverUserId) {
-  const cleanReceiverId = Number(receiverUserId || 0);
-  if (!context || !cleanReceiverId) return null;
-  if (context.batchIdsByReceiver.has(cleanReceiverId)) return context.batchIdsByReceiver.get(cleanReceiverId);
-
-  const batchId = createSharedDebtBatch({
-    requesterUserId: context.userId,
-    receiverUserId: cleanReceiverId,
-    originKind: context.originKind
-  });
-
-  context.batchIdsByReceiver.set(cleanReceiverId, batchId);
-  return batchId;
-}
-
-function recordSharedDebtBatchChange(context, payload) {
-  if (!context) return;
-
-  const batchId = Number(payload?.batchId || 0);
-  const receiverUserId = Number(payload?.receiverUserId || 0);
-  const requestId = Number(payload?.requestId || 0);
-  if (!batchId || !receiverUserId || !requestId) return;
-
-  if (!context.changesByBatch.has(batchId)) {
-    context.changesByBatch.set(batchId, {
-      batchId,
-      receiverUserId,
-      requestIds: new Set(),
-      receiverName: payload?.receiverName || null,
-      descriptions: [],
-      periods: new Map(),
-      totalCents: 0,
-      createdCount: 0,
-      updatedCount: 0,
-      cancelledCount: 0
-    });
-  }
-
-  const entry = context.changesByBatch.get(batchId);
-  if (entry.requestIds.has(requestId)) return;
-
-  entry.requestIds.add(requestId);
-  entry.totalCents += Number(payload?.amountCents || 0);
-  if (payload?.description && entry.descriptions.length < 3 && !entry.descriptions.includes(payload.description)) {
-    entry.descriptions.push(payload.description);
-  }
-
-  const sourceDueMonth = Number(payload?.sourceDueMonth || 0);
-  const sourceDueYear = Number(payload?.sourceDueYear || 0);
-  if (sourceDueMonth && sourceDueYear) {
-    const periodKey = `${sourceDueYear}-${String(sourceDueMonth).padStart(2, '0')}`;
-    if (!entry.periods.has(periodKey)) {
-      entry.periods.set(periodKey, { source_due_month: sourceDueMonth, source_due_year: sourceDueYear });
-    }
-  }
-
-  if (payload?.kind === 'updated') entry.updatedCount += 1;
-  else if (payload?.kind === 'cancelled') entry.cancelledCount += 1;
-  else entry.createdCount += 1;
-}
-
-function buildSharedDebtBatchNotificationPayload({ requesterDisplayName, itemCount, totalCents, descriptions, messageKey }) {
-  const safeCount = Math.max(0, Number(itemCount || 0));
-  const preview = (descriptions || []).filter(Boolean).slice(0, 2).join(' · ');
-  const formattedTotal = formatBRLFromCents(Number(totalCents || 0));
-  const countLabel = formatCountLabel(safeCount, 'cobrança', 'cobranças');
-  const resolved = resolveCatalogText(messageKey, {
-    remetente: requesterDisplayName,
-    n_cobrancas: countLabel,
-    valor_total: formattedTotal,
-    previsao_descricoes: preview
-  }, {
-    fallbackTitle: 'Tem novidade em um envio compartilhado',
-    fallbackBody: `${requesterDisplayName} ajustou ${countLabel} para você, somando ${formattedTotal}${preview ? `. Teve mexida em: ${preview}.` : '.'}`
-  });
-
-  return {
-    title: resolved.title,
-    body: resolved.body
-  };
-}
-
-function flushSharedDebtBatchNotifications(context) {
-  if (!context || !context.changesByBatch.size) return;
-
-  context.changesByBatch.forEach(entry => {
-    const itemCount = entry.requestIds.size;
-    if (!itemCount) return;
-
-    const batchSummary = refreshSharedDebtBatch(entry.batchId);
-    if (!batchSummary) return;
-
-    const onlyCreated = entry.createdCount > 0 && entry.updatedCount === 0 && entry.cancelledCount === 0;
-    const onlyUpdated = entry.updatedCount > 0 && entry.createdCount === 0 && entry.cancelledCount === 0;
-    const onlyCancelled = entry.cancelledCount > 0 && entry.createdCount === 0 && entry.updatedCount === 0;
-    const messageKey = onlyCreated
-      ? 'notification.shared_debt.batch.new'
-      : onlyUpdated
-        ? 'notification.shared_debt.batch.updated'
-        : onlyCancelled
-          ? 'notification.shared_debt.batch.adjusted'
-          : 'notification.shared_debt.batch.mixed';
-
-    const resolvedMessage = buildSharedDebtBatchNotificationPayload({
-      requesterDisplayName: context.requesterDisplayName,
-      itemCount,
-      totalCents: entry.totalCents,
-      descriptions: entry.descriptions,
-      messageKey
-    });
-
-    createNotification({
-      userId: entry.receiverUserId,
-      type: 'shared_debt_batch',
-      title: resolvedMessage.title,
-      body: resolvedMessage.body,
-      href: `/shared-debts?batch=${entry.batchId}`,
-      relatedType: 'shared_debt_batch',
-      relatedId: entry.batchId,
-      groupKey: onlyCreated ? 'shared_debt_new' : 'shared_debt_updates'
-    });
-  });
-}
-
-function buildSharedDebtBulkSendNotificationPayload({ requesterDisplayName, itemCount, totalCents, descriptions, periods, createdCount, updatedCount, cancelledCount, messageKey }) {
-  const safeCount = Math.max(0, Number(itemCount || 0));
-  const preview = (descriptions || []).filter(Boolean).slice(0, 3).join(' · ');
-  const formattedTotal = formatBRLFromCents(Number(totalCents || 0));
-  const countLabel = formatCountLabel(safeCount, 'cobrança', 'cobranças');
-  const periodLabel = buildSharedDebtBulkPeriodLabel(periods || []) || '';
-  const periodCount = Array.isArray(periods) ? periods.length : 0;
-  const periodCountLabel = periodCount ? formatCountLabel(periodCount, 'período', 'períodos') : '';
-  const resolved = resolveCatalogText(messageKey, {
-    remetente: requesterDisplayName,
-    n_cobrancas: countLabel,
-    valor_total: formattedTotal,
-    n_periodos: periodCountLabel,
-    periodos: periodLabel,
-    previsao_descricoes: preview,
-    n_novas: formatCountLabel(Math.max(0, Number(createdCount || 0)), 'nova', 'novas'),
-    n_atualizadas: formatCountLabel(Math.max(0, Number(updatedCount || 0)), 'atualizada', 'atualizadas'),
-    n_canceladas: formatCountLabel(Math.max(0, Number(cancelledCount || 0)), 'cancelada', 'canceladas')
-  }, {
-    fallbackTitle: 'Atualização compartilhada sem chuva de avisos',
-    fallbackBody: `${requesterDisplayName} enviou ${countLabel}${periodLabel ? ` de ${periodLabel}` : ''}, somando ${formattedTotal}${preview ? `. Entraram nessa leva: ${preview}.` : '.'}`
-  });
-
-  return {
-    title: resolved.title,
-    body: resolved.body
-  };
-}
-
-function flushSharedDebtBulkNotifications(context) {
-  if (!context || !context.changesByBatch || !context.changesByBatch.size) return { notificationCount: 0 };
-
-  const byReceiver = new Map();
-  context.changesByBatch.forEach((entry) => {
-    const itemCount = entry.requestIds?.size || 0;
-    if (!itemCount) return;
-    const receiverUserId = Number(entry.receiverUserId || 0);
-    if (!receiverUserId) return;
-
-    if (!byReceiver.has(receiverUserId)) {
-      byReceiver.set(receiverUserId, {
-        receiverUserId,
-        batchIds: new Set(),
-        requestIds: new Set(),
-        descriptions: [],
-        periods: new Map(),
-        totalCents: 0,
-        createdCount: 0,
-        updatedCount: 0,
-        cancelledCount: 0
-      });
-    }
-
-    const receiverEntry = byReceiver.get(receiverUserId);
-    if (entry.batchId) receiverEntry.batchIds.add(Number(entry.batchId));
-    (entry.requestIds || new Set()).forEach((requestId) => receiverEntry.requestIds.add(Number(requestId)));
-    receiverEntry.totalCents += Number(entry.totalCents || 0);
-    receiverEntry.createdCount += Number(entry.createdCount || 0);
-    receiverEntry.updatedCount += Number(entry.updatedCount || 0);
-    receiverEntry.cancelledCount += Number(entry.cancelledCount || 0);
-    (entry.descriptions || []).forEach((description) => {
-      if (description && receiverEntry.descriptions.length < 3 && !receiverEntry.descriptions.includes(description)) {
-        receiverEntry.descriptions.push(description);
-      }
-    });
-    if (entry.periods && typeof entry.periods.forEach === 'function') {
-      entry.periods.forEach((period, key) => {
-        if (!receiverEntry.periods.has(key)) receiverEntry.periods.set(key, period);
-      });
-    }
-  });
-
-  let notificationCount = 0;
-  byReceiver.forEach((entry) => {
-    const batchIds = Array.from(entry.batchIds).filter(Boolean);
-    batchIds.forEach((batchId) => refreshSharedDebtBatch(batchId));
-
-    const itemCount = entry.requestIds.size;
-    const onlyCreated = entry.createdCount > 0 && entry.updatedCount === 0 && entry.cancelledCount === 0;
-    const onlyUpdated = entry.updatedCount > 0 && entry.createdCount === 0 && entry.cancelledCount === 0;
-    const onlyCancelled = entry.cancelledCount > 0 && entry.createdCount === 0 && entry.updatedCount === 0;
-    const messageKey = onlyCreated
-      ? 'notification.shared_debt.bulk_send.new'
-      : onlyUpdated
-        ? 'notification.shared_debt.bulk_send.updated'
-        : onlyCancelled
-          ? 'notification.shared_debt.bulk_send.adjusted'
-          : 'notification.shared_debt.bulk_send.mixed';
-
-    const periods = Array.from(entry.periods.values()).sort((a, b) => {
-      const rankA = (Number(a.source_due_year || 0) * 100) + Number(a.source_due_month || 0);
-      const rankB = (Number(b.source_due_year || 0) * 100) + Number(b.source_due_month || 0);
-      return rankA - rankB;
-    });
-    const resolvedMessage = buildSharedDebtBulkSendNotificationPayload({
-      requesterDisplayName: context.requesterDisplayName || 'Um usuário',
-      itemCount,
-      totalCents: entry.totalCents,
-      descriptions: entry.descriptions,
-      periods,
-      createdCount: entry.createdCount,
-      updatedCount: entry.updatedCount,
-      cancelledCount: entry.cancelledCount,
-      messageKey
-    });
-
-    createNotification({
-      userId: entry.receiverUserId,
-      type: 'shared_debt_batch',
-      title: resolvedMessage.title,
-      body: resolvedMessage.body,
-      href: batchIds.length === 1 ? `/shared-debts?batch=${batchIds[0]}` : '/shared-debts#received-inbox',
-      relatedType: 'shared_debt_batch',
-      relatedId: batchIds[0] || null,
-      groupKey: onlyCreated ? 'shared_debt_new' : 'shared_debt_updates'
-    });
-    notificationCount += 1;
-  });
-
-  return { notificationCount };
-}
-
-function buildSharedDebtBatchCards(items, scope) {
-  const groups = new Map();
-
-  (items || []).forEach(item => {
-    const batchId = Number(item?.batch_id || 0);
-    if (!batchId) return;
-
-    if (!groups.has(batchId)) {
-      groups.set(batchId, {
-        id: batchId,
-        scope,
-        originKind: normalizeSharedDebtOriginKind(item?.batch_origin_kind),
-        counterpartName: scope === 'received'
-          ? (item?.requester_name || item?.requester_email || 'Usuário')
-          : (item?.receiver_name || item?.receiver_email || 'Usuário'),
-        counterpartEmail: scope === 'received'
-          ? (item?.requester_email || null)
-          : (item?.receiver_email || null),
-        firstRequestId: Number(item?.id || 0),
-        firstPendingRequestId: item?.status === 'pending' ? Number(item?.id || 0) : null,
-        createdAt: item?.batch_created_at || item?.created_at || null,
-        updatedAt: item?.batch_updated_at || item?.updated_at || item?.created_at || null,
-        statusSummary: normalizeSharedDebtBatchStatus(item?.batch_status_summary),
-        firstRespondedAt: item?.batch_first_responded_at || null,
-        resolvedAt: item?.batch_resolved_at || null,
-        minMonthRank: null,
-        maxMonthRank: null,
-        minMonth: null,
-        minYear: null,
-        maxMonth: null,
-        maxYear: null,
-        totalCount: 0,
-        pendingCount: 0,
-        totalCents: 0,
-        pendingCents: 0,
-        previewDescriptions: [],
-        items: []
-      });
-    }
-
-    const batch = groups.get(batchId);
-    batch.items.push(item);
-    batch.totalCount += 1;
-    batch.totalCents += Number(item?.amount_cents || 0);
-
-    if (item?.status === 'pending') {
-      batch.pendingCount += 1;
-      batch.pendingCents += Number(item?.amount_cents || 0);
-      if (!batch.firstPendingRequestId) batch.firstPendingRequestId = Number(item?.id || 0);
-    }
-
-    const currentUpdatedAt = String(item?.updated_at || item?.created_at || '');
-    if (currentUpdatedAt && currentUpdatedAt > String(batch.updatedAt || '')) batch.updatedAt = currentUpdatedAt;
-
-    const description = String(item?.description_snapshot || '').trim();
-    if (description && batch.previewDescriptions.length < 3 && !batch.previewDescriptions.includes(description)) {
-      batch.previewDescriptions.push(description);
-    }
-
-    const month = Number(item?.source_due_month || 0);
-    const year = Number(item?.source_due_year || 0);
-    if (month && year) {
-      const rank = (year * 100) + month;
-      if (batch.minMonthRank == null || rank < batch.minMonthRank) {
-        batch.minMonthRank = rank;
-        batch.minMonth = month;
-        batch.minYear = year;
-      }
-      if (batch.maxMonthRank == null || rank > batch.maxMonthRank) {
-        batch.maxMonthRank = rank;
-        batch.maxMonth = month;
-        batch.maxYear = year;
-      }
-    }
-  });
-
-  return Array.from(groups.values())
-    .map(batch => {
-      const summary = computeSharedDebtBatchSummary(batch.items || []);
-      return {
-        ...batch,
-        statusSummary: normalizeSharedDebtBatchStatus(batch.statusSummary || summary.statusSummary),
-        firstRespondedAt: batch.firstRespondedAt || summary.firstRespondedAt || null,
-        resolvedAt: batch.resolvedAt || summary.resolvedAt || null,
-        reviewRequestId: batch.firstPendingRequestId || batch.firstRequestId || null,
-        hasUpdates: String(batch.updatedAt || '') > String(batch.createdAt || ''),
-        summaryCounts: summary.counts
-      };
-    })
-    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-}
-
-ensureSharedDebtRequestBatchesBackfilled();
-refreshAllSharedDebtBatches();
 
 function firstTwoNames(value) {
   const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
@@ -7406,53 +5699,6 @@ function buildExpensePaymentProgress(userId, month, year, hydratedFinances = nul
   return summary;
 }
 
-function buildSelfCardPaymentProgress(userId, month, year, { ownerPersonId = null, totalCents = null } = {}) {
-  const selfPerson = ownerPersonId
-    ? { id: Number(ownerPersonId) }
-    : (getSelfPerson(userId) || null);
-  const selfPersonId = Number(selfPerson?.id || 0);
-
-  let resolvedTotalCents = Number.isFinite(Number(totalCents)) ? Math.max(0, Number(totalCents)) : null;
-  if (resolvedTotalCents == null) {
-    resolvedTotalCents = selfPersonId
-      ? Math.max(0, Number(db.prepare(`
-          SELECT COALESCE(SUM(a.share_cents), 0) AS total
-          FROM allocations a
-          JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-          LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-          WHERE a.user_id = ?
-            AND a.person_id = ?
-            AND (
-              (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-              (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-            )
-        `).get(userId, selfPersonId, month, year, month, year)?.total || 0))
-      : 0;
-  }
-
-  const paymentBreakdown = selfPersonId
-    ? getPersonPaymentBreakdownForMonth(userId, month, year, selfPersonId)
-    : { manualCents: 0, autoCents: 0, totalPaidCents: 0 };
-  const paidCents = Math.max(0, Number(paymentBreakdown.totalPaidCents || 0));
-  const progressPct = resolvedTotalCents > 0
-    ? Math.max(0, Math.min(100, Math.round((paidCents / resolvedTotalCents) * 100)))
-    : 0;
-
-  return {
-    totalCents: resolvedTotalCents,
-    paidCents,
-    manualPaidCents: Math.max(0, Number(paymentBreakdown.manualCents || 0)),
-    autoPaidCents: Math.max(0, Number(paymentBreakdown.autoCents || 0)),
-    remainingCents: Math.max(0, resolvedTotalCents - paidCents),
-    progressPct,
-    isComplete: resolvedTotalCents > 0 && paidCents >= resolvedTotalCents,
-    hasValue: resolvedTotalCents > 0,
-    label: resolvedTotalCents > 0
-      ? `Já entrou ${formatBRLFromCents(paidCents)} de ${formatBRLFromCents(resolvedTotalCents)} · ${progressPct}%`
-      : 'Sem parcela sua no mês.'
-  };
-}
-
 function monthLabel(month, year) {
 
   return `${String(month).padStart(2, "0")}/${year}`;
@@ -8059,7 +6305,7 @@ function getPeopleByIds(userId, ids) {
   `).all(userId, ...uniqueIds);
 }
 
-function getVisiblePeopleForMonth(userId, month, year, { includePayments = false } = {}) {
+function getVisiblePeopleForMonth(userId, month, year) {
   const visibleIds = new Set(getPeopleActive(userId).map(person => person.id));
 
   const allocatedRows = db.prepare(`
@@ -8076,104 +6322,11 @@ function getVisiblePeopleForMonth(userId, month, year, { includePayments = false
 
   allocatedRows.forEach(row => visibleIds.add(row.person_id));
 
-  if (includePayments) {
-    const paymentRows = db.prepare(`
-      SELECT DISTINCT person_id
-      FROM person_payments
-      WHERE user_id = ? AND month = ? AND year = ?
-    `).all(userId, month, year);
-
-    paymentRows.forEach(row => visibleIds.add(row.person_id));
-
-    const autoPaymentRows = db.prepare(`
-      SELECT DISTINCT r.source_person_id AS person_id
-      FROM shared_debt_payment_allocations a
-      JOIN shared_debt_payment_intents pi ON pi.id = a.intent_id
-      JOIN shared_debt_monthly_settlements s ON s.id = a.settlement_id
-      JOIN shared_debt_requests r ON r.id = a.request_id
-      WHERE s.requester_user_id = ?
-        AND s.request_kind = 'card'
-        AND s.month = ?
-        AND s.year = ?
-        AND pi.status = 'confirmed'
-        AND COALESCE(r.request_kind, 'card') = 'card'
-        AND r.source_person_id IS NOT NULL
-    `).all(userId, month, year);
-
-    autoPaymentRows.forEach(row => visibleIds.add(row.person_id));
-  }
-
   const allPeople = getPeopleAll(userId);
   const currentUser = getUserRecord(userId, { includeDeleted: false });
   return allPeople
     .filter((person) => visibleIds.has(Number(person.id || 0)))
     .map((person) => person && person.is_self ? { ...person, photo_url: getEffectiveProfilePhoto(currentUser) } : person);
-}
-
-function getManualPersonPaymentsByMonth(userId, month, year) {
-  const rows = db.prepare(`
-    SELECT person_id, paid_cents
-    FROM person_payments
-    WHERE user_id = ? AND month = ? AND year = ?
-  `).all(userId, month, year);
-
-  return new Map(rows.map((row) => [Number(row.person_id || 0), Math.max(0, Number(row.paid_cents || 0))]));
-}
-
-function getConfirmedSharedDebtCardPaymentsByPersonForMonth(userId, month, year) {
-  const rows = db.prepare(`
-    SELECT r.source_person_id AS person_id, COALESCE(SUM(a.allocated_cents), 0) AS total_cents
-    FROM shared_debt_payment_allocations a
-    JOIN shared_debt_payment_intents pi ON pi.id = a.intent_id
-    JOIN shared_debt_monthly_settlements s ON s.id = a.settlement_id
-    JOIN shared_debt_requests r ON r.id = a.request_id
-    WHERE s.requester_user_id = ?
-      AND s.request_kind = 'card'
-      AND s.month = ?
-      AND s.year = ?
-      AND pi.status = 'confirmed'
-      AND COALESCE(r.request_kind, 'card') = 'card'
-      AND r.source_person_id IS NOT NULL
-    GROUP BY r.source_person_id
-  `).all(userId, month, year);
-
-  const map = new Map();
-  rows.forEach((row) => {
-    const personId = Number(row.person_id || 0);
-    if (!personId) return;
-    map.set(personId, Math.max(0, Number(row.total_cents || 0)));
-  });
-  return map;
-}
-
-function getCombinedPersonPaymentBreakdownMap(userId, month, year) {
-  const manualMap = getManualPersonPaymentsByMonth(userId, month, year);
-  const autoMap = getConfirmedSharedDebtCardPaymentsByPersonForMonth(userId, month, year);
-  const ids = new Set([...manualMap.keys(), ...autoMap.keys()]);
-  const breakdownMap = new Map();
-
-  ids.forEach((personId) => {
-    const manualCents = Math.max(0, Number(manualMap.get(personId) || 0));
-    const autoCents = Math.max(0, Number(autoMap.get(personId) || 0));
-    breakdownMap.set(personId, {
-      personId,
-      manualCents,
-      autoCents,
-      totalPaidCents: manualCents + autoCents
-    });
-  });
-
-  return breakdownMap;
-}
-
-function getPersonPaymentBreakdownForMonth(userId, month, year, personId) {
-  const safePersonId = Number(personId || 0);
-  if (!safePersonId) {
-    return { manualCents: 0, autoCents: 0, totalPaidCents: 0 };
-  }
-
-  const breakdown = getCombinedPersonPaymentBreakdownMap(userId, month, year).get(safePersonId);
-  return breakdown || { manualCents: 0, autoCents: 0, totalPaidCents: 0 };
 }
 
 function getVisiblePeopleForTransaction(userId, txnId) {
@@ -8222,7 +6375,7 @@ function getVisibleCardsForMonth(userId, month, year) {
 
 function getSelfPerson(userId) {
   return db.prepare(`
-    SELECT id, name, email, phone, pix_enabled, pix_key_type, pix_key_value, pix_city, pix_state, pix_label, pix_updated_at, active, is_owner, profile_kind,
+    SELECT id, name, email, phone, active, is_owner, profile_kind,
            COALESCE(status, CASE WHEN COALESCE(active, 1) = 0 THEN 'inactive' ELSE 'active' END) AS status,
            deleted_at,
            deleted_label
@@ -8357,6 +6510,8 @@ function getResolvedAppUserForPerson(userId, personId) {
       stable_u.google_photo_url AS stable_linked_user_google_photo_url,
       stable_u.profile_photo_url AS stable_linked_user_profile_photo_url,
       stable_u.profile_photo_mode AS stable_linked_user_profile_photo_mode,
+           stable_u.profile_signature_text AS stable_linked_user_profile_signature_text,
+           stable_u.profile_signature_vibe AS stable_linked_user_profile_signature_vibe,
       stable_u.profile_signature_text AS stable_linked_user_profile_signature_text,
       stable_u.profile_signature_vibe AS stable_linked_user_profile_signature_vibe,
       matched_u.id AS email_matched_user_id,
@@ -8365,6 +6520,8 @@ function getResolvedAppUserForPerson(userId, personId) {
       matched_u.google_photo_url AS email_matched_user_google_photo_url,
       matched_u.profile_photo_url AS email_matched_user_profile_photo_url,
       matched_u.profile_photo_mode AS email_matched_user_profile_photo_mode,
+           matched_u.profile_signature_text AS email_matched_user_profile_signature_text,
+           matched_u.profile_signature_vibe AS email_matched_user_profile_signature_vibe,
       matched_u.profile_signature_text AS email_matched_user_profile_signature_text,
       matched_u.profile_signature_vibe AS email_matched_user_profile_signature_vibe,
       COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) AS status
@@ -8595,123 +6752,63 @@ function closeOtherPendingFriendRequestsBetweenUsers(userAId, userBId, excludeRe
 
 function getPeopleAll(userId) {
   const rows = db.prepare(`
-    SELECT
-      p.id,
-      p.name,
-      COALESCE(p.active, 1) AS active,
-      COALESCE(p.is_owner, 0) AS is_owner,
-      COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) AS profile_kind,
-      p.phone,
-      p.email,
-      COALESCE(p.pix_enabled, 0) AS pix_enabled,
-      p.pix_key_type,
-      p.pix_key_value,
-      p.pix_city,
-      p.pix_state,
-      p.pix_label,
-      p.pix_updated_at,
-      pal.linked_user_id AS stable_linked_user_id,
-      stable_u.name AS stable_linked_user_name,
-      stable_u.email AS stable_linked_user_email,
-      stable_u.google_photo_url AS stable_linked_user_google_photo_url,
-      stable_u.profile_photo_url AS stable_linked_user_profile_photo_url,
-      stable_u.profile_photo_mode AS stable_linked_user_profile_photo_mode,
-      matched_u.id AS email_matched_user_id,
-      matched_u.name AS email_matched_user_name,
-      matched_u.email AS email_matched_user_email,
-      matched_u.google_photo_url AS email_matched_user_google_photo_url,
-      matched_u.profile_photo_url AS email_matched_user_profile_photo_url,
-      matched_u.profile_photo_mode AS email_matched_user_profile_photo_mode,
-      COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) AS status,
-      p.deleted_at,
-      p.deleted_label
+    SELECT p.id, p.name, COALESCE(p.active, 1) AS active, COALESCE(p.is_owner, 0) AS is_owner,
+           COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) AS profile_kind,
+           p.phone, p.email,
+           pal.linked_user_id AS stable_linked_user_id,
+           stable_u.name AS stable_linked_user_name, stable_u.email AS stable_linked_user_email,
+           stable_u.google_photo_url AS stable_linked_user_google_photo_url,
+           stable_u.profile_photo_url AS stable_linked_user_profile_photo_url,
+           stable_u.profile_photo_mode AS stable_linked_user_profile_photo_mode,
+           stable_u.profile_signature_text AS stable_linked_user_profile_signature_text,
+           stable_u.profile_signature_vibe AS stable_linked_user_profile_signature_vibe,
+           matched_u.id AS email_matched_user_id, matched_u.name AS email_matched_user_name,
+           matched_u.email AS email_matched_user_email,
+           matched_u.google_photo_url AS email_matched_user_google_photo_url,
+           matched_u.profile_photo_url AS email_matched_user_profile_photo_url,
+           matched_u.profile_photo_mode AS email_matched_user_profile_photo_mode,
+           matched_u.profile_signature_text AS email_matched_user_profile_signature_text,
+           matched_u.profile_signature_vibe AS email_matched_user_profile_signature_vibe,
+           COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) AS status,
+           p.deleted_at, p.deleted_label
     FROM people p
-    LEFT JOIN person_app_links pal
-      ON pal.owner_user_id = p.user_id AND pal.person_id = p.id
+    LEFT JOIN person_app_links pal ON pal.owner_user_id = p.user_id AND pal.person_id = p.id
     LEFT JOIN users stable_u ON stable_u.id = pal.linked_user_id AND COALESCE(stable_u.status, 'active') <> 'deleted'
-    LEFT JOIN users matched_u
-      ON pal.linked_user_id IS NULL
-     AND p.email IS NOT NULL
-     AND trim(p.email) <> ''
-     AND lower(matched_u.email) = lower(p.email)
-     AND COALESCE(matched_u.status, 'active') <> 'deleted'
+    LEFT JOIN users matched_u ON pal.linked_user_id IS NULL AND p.email IS NOT NULL AND trim(p.email) <> ''
+      AND lower(matched_u.email) = lower(p.email) AND COALESCE(matched_u.status, 'active') <> 'deleted'
     WHERE p.user_id = ?
       AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
-    ORDER BY CASE WHEN COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) = 'self' THEN 0 ELSE 1 END, COALESCE(p.active, 1) DESC, p.name
+    ORDER BY CASE WHEN COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) = 'self' THEN 0 ELSE 1 END,
+             COALESCE(p.active, 1) DESC, p.name
   `).all(userId);
 
-  const remoteIds = rows
-    .map(row => Number(row.stable_linked_user_id || row.email_matched_user_id || 0))
-    .filter(id => id > 0 && id !== Number(userId || 0));
-  const personIds = rows.map(row => Number(row.id || 0)).filter(Boolean);
+  const remoteIds = rows.map((row) => Number(row.stable_linked_user_id || row.email_matched_user_id || 0))
+    .filter((id) => id > 0 && id !== Number(userId || 0));
   const friendshipMap = getFriendshipMapForUser(userId, remoteIds);
-  const outgoingMap = getPendingOutgoingFriendRequestByPersonMap(userId, personIds);
+  const outgoingMap = getPendingOutgoingFriendRequestByPersonMap(userId, rows.map((row) => row.id));
   const incomingMap = getPendingIncomingFriendRequestMap(userId, remoteIds);
-  const remotePixMap = getUserPixProfilesByUserIds(remoteIds);
-
   return rows.map((person) => {
     const linkedUserId = Number(person.stable_linked_user_id || person.email_matched_user_id || 0) || null;
     const hasAppUser = !!linkedUserId && linkedUserId !== Number(userId || 0);
-    const isActive = Number(person.active || 0) !== 0;
     const isSelf = isSelfPersonRow(person);
     const friendship = hasAppUser ? friendshipMap.get(linkedUserId) : null;
     const outgoingRequest = outgoingMap.get(Number(person.id || 0)) || null;
-    const incomingRequest = !outgoingRequest && hasAppUser ? (incomingMap.get(linkedUserId) || null) : null;
+    const incomingRequest = !outgoingRequest && hasAppUser ? incomingMap.get(linkedUserId) : null;
     const friendshipActive = !!friendship;
-    const canShareCharge = isFriendshipGateEnabled()
-      ? friendshipActive && isActive && !isSelf
-      : hasAppUser && !!normalizeEmail(person.email) && isActive && !isSelf;
-    const rawProfileSignatureText = normalizeProfileSignatureText(person.stable_linked_user_profile_signature_text || person.email_matched_user_profile_signature_text || '');
-    const rawProfileSignatureVibe = normalizeProfileSignatureVibe(person.stable_linked_user_profile_signature_vibe || person.email_matched_user_profile_signature_vibe || '');
-    const canExposeProfileSignature = isSelf || friendshipActive;
-    const visibleProfileSignatureText = canExposeProfileSignature ? rawProfileSignatureText : '';
-    const visibleProfileSignatureVibe = canExposeProfileSignature ? rawProfileSignatureVibe : '';
-    const visibleProfileSignatureMeta = getProfileSignatureVibeMeta(visibleProfileSignatureVibe);
-    const storedPixProfile = {
-      keyType: normalizePixKeyType(person.pix_key_type),
-      keyValue: normalizePixKeyValue(person.pix_key_type, person.pix_key_value),
-      city: sanitizePixText(person.pix_city, { max: 15 }) || null,
-      state: normalizePixState(person.pix_state) || guessPixStateByCity(person.pix_city) || null,
-      label: sanitizePixText(person.pix_label, { max: 25 }) || null
-    };
-    const ownPixProfile = validatePixProfile({
-      enabled: person.pix_enabled,
-      keyType: storedPixProfile.keyType,
-      keyValue: storedPixProfile.keyValue,
-      city: storedPixProfile.city,
-      state: storedPixProfile.state,
-      label: storedPixProfile.label,
-      name: person.name || person.email || 'ACERTTAPAY'
-    });
-    const linkedUserPixProfile = !isSelf && hasAppUser
-      ? (remotePixMap.get(linkedUserId) || null)
-      : null;
-
-    const effectivePixEnabled = isSelf ? !!ownPixProfile.enabled : !!linkedUserPixProfile?.pixEnabled;
-    const effectivePixValid = isSelf ? !!ownPixProfile.valid : !!linkedUserPixProfile?.pixValid;
-    const effectivePixReason = isSelf ? (ownPixProfile.reason || null) : (linkedUserPixProfile?.pixReason || null);
-    const effectivePixKeyType = isSelf ? storedPixProfile.keyType : (linkedUserPixProfile?.pixKeyType || null);
-    const effectivePixKeyTypeLabel = isSelf ? ownPixProfile.keyTypeLabel : (linkedUserPixProfile?.pixKeyTypeLabel || null);
-    const effectivePixKeyValue = isSelf ? ownPixProfile.keyValue : (linkedUserPixProfile?.pixKeyValue || null);
-    const effectivePixMaskedKey = isSelf ? ownPixProfile.keyMasked : (linkedUserPixProfile?.pixMaskedKey || null);
-    const effectivePixCity = isSelf ? ownPixProfile.city : (linkedUserPixProfile?.pixCity || null);
-    const effectivePixState = isSelf
-      ? (storedPixProfile.state || guessPixStateByCity(storedPixProfile.city) || null)
-      : (linkedUserPixProfile?.pixState || guessPixStateByCity(linkedUserPixProfile?.pixCity) || null);
-    const effectivePixLabel = isSelf ? ownPixProfile.label : (linkedUserPixProfile?.pixLabel || null);
-    const effectivePixUpdatedAt = isSelf ? (person.pix_updated_at || null) : (linkedUserPixProfile?.pixUpdatedAt || null);
-
     let friendshipState = 'none';
     if (friendshipActive) friendshipState = 'active';
     else if (outgoingRequest) friendshipState = 'pending_sent';
     else if (incomingRequest) friendshipState = 'pending_received';
     else if (hasAppUser) friendshipState = 'discoverable';
-
+    const visibleSignatureText = isSelf || friendshipActive ?
+      normalizeProfileSignatureText(person.stable_linked_user_profile_signature_text || person.email_matched_user_profile_signature_text || '') : '';
+    const visibleSignatureVibe = isSelf || friendshipActive ?
+      normalizeProfileSignatureVibe(person.stable_linked_user_profile_signature_vibe || person.email_matched_user_profile_signature_vibe || '') : '';
     return {
       ...person,
-      profile_kind: isSelf ? 'self' : 'contact',
       is_self: isSelf,
       is_owner: isSelf ? 1 : 0,
+      profile_kind: isSelf ? 'self' : 'contact',
       linked_user_id: linkedUserId,
       linked_user_name: person.stable_linked_user_name || person.email_matched_user_name || null,
       linked_user_email: normalizeEmail(person.stable_linked_user_email || person.email_matched_user_email || null),
@@ -8722,7 +6819,6 @@ function getPeopleAll(userId) {
       }),
       discovery_via: person.stable_linked_user_id ? 'person_link' : (hasAppUser ? 'email_match' : null),
       has_app_user: hasAppUser,
-      can_share_charge: canShareCharge,
       friendship_state: friendshipState,
       friendship_active: friendshipActive,
       outgoing_friend_request_id: outgoingRequest ? Number(outgoingRequest.id || 0) : null,
@@ -8731,155 +6827,11 @@ function getPeopleAll(userId) {
       friendship: friendship || null,
       outgoing_friend_request: outgoingRequest,
       incoming_friend_request: incomingRequest,
-      pix_enabled: effectivePixEnabled,
-      pix_valid: effectivePixValid,
-      pix_reason: effectivePixReason,
-      pix_key_type: effectivePixKeyType,
-      pix_key_type_label: effectivePixKeyTypeLabel,
-      pix_key_value: effectivePixKeyValue,
-      pix_masked_key: effectivePixMaskedKey,
-      pix_city: effectivePixCity,
-      pix_state: effectivePixState,
-      pix_label: effectivePixLabel,
-      pix_key_value_input: isSelf ? formatPixKeyValueForInput(storedPixProfile.keyType, ownPixProfile.keyValue) : '',
-      pix_updated_at: effectivePixUpdatedAt,
-      linked_user_pix_enabled: !isSelf && !!linkedUserPixProfile?.pixEnabled,
-      linked_user_pix_ready: !isSelf && !!linkedUserPixProfile?.pixEnabled && !!linkedUserPixProfile?.pixValid,
-      linked_user_pix_reason: !isSelf ? (linkedUserPixProfile?.pixReason || null) : null,
-      linked_user_pix_city: !isSelf ? (linkedUserPixProfile?.pixCity || null) : null,
-      linked_user_pix_state: !isSelf ? (linkedUserPixProfile?.pixState || guessPixStateByCity(linkedUserPixProfile?.pixCity) || null) : null,
-      linked_user_pix_updated_at: !isSelf ? (linkedUserPixProfile?.pixUpdatedAt || null) : null,
-      profile_signature_text: visibleProfileSignatureText || '',
-      profile_signature_vibe: visibleProfileSignatureVibe || '',
-      profile_signature_vibe_label: visibleProfileSignatureMeta?.label || null,
-      has_profile_signature: !!(visibleProfileSignatureText || visibleProfileSignatureVibe)
+      profile_signature_text: visibleSignatureText,
+      profile_signature_vibe: visibleSignatureVibe,
+      profile_signature_vibe_label: getProfileSignatureVibeMeta(visibleSignatureVibe)?.label || null,
+      has_profile_signature: !!(visibleSignatureText || visibleSignatureVibe)
     };
-  });
-}
-
-function getManualSharedDebtEligiblePeople(userId) {
-  return getPeopleAll(userId)
-    .filter(person => person && person.can_share_charge && person.friendship_active && Number(person.active || 0) !== 0 && !person.is_self)
-    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', { sensitivity: 'base' }));
-}
-
-function getPrivateDebtReminderSelectablePeople(userId) {
-  return getPeopleAll(userId)
-    .filter(person => person && Number(person.active || 0) !== 0 && !person.is_self)
-    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', { sensitivity: 'base' }));
-}
-
-function normalizeManualSharedDebtMode(value) {
-  return String(value || '').trim().toLowerCase() === 'private' ? 'private' : 'app';
-}
-
-function createPrivateDebtReminder({ ownerUserId, person, description, amountCents, note = null, promisedPaymentDate = null, createdAt = null }) {
-  const cleanOwnerUserId = Number(ownerUserId || 0);
-  const cleanAmountCents = Math.max(0, Number(amountCents || 0));
-  if (!cleanOwnerUserId || !person || !cleanAmountCents) return null;
-
-  const snapshots = buildPrivateDebtPersonSnapshots(person);
-  const now = createdAt || nowIso();
-  const cleanDescription = sanitizePrivateDebtDescription(description, 120);
-  const cleanNote = sanitizePrivateDebtNote(note, 400);
-  const cleanPromisedPaymentDate = normalizePrivateDebtPromisedPaymentDate(promisedPaymentDate);
-  if (!cleanDescription) return null;
-
-  const info = db.prepare(`
-    INSERT INTO private_debt_reminders (
-      owner_user_id,
-      person_id,
-      linked_user_id_snapshot,
-      person_name_snapshot,
-      person_email_snapshot,
-      person_phone_snapshot,
-      description_snapshot,
-      amount_cents,
-      request_note,
-      promised_payment_date,
-      status,
-      is_archived,
-      created_at,
-      updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 0, ?, ?)
-  `).run(
-    cleanOwnerUserId,
-    snapshots.personId,
-    snapshots.linkedUserIdSnapshot,
-    snapshots.personNameSnapshot,
-    snapshots.personEmailSnapshot,
-    snapshots.personPhoneSnapshot,
-    cleanDescription,
-    cleanAmountCents,
-    cleanNote,
-    cleanPromisedPaymentDate,
-    now,
-    now
-  );
-
-  return Number(info.lastInsertRowid || 0) || null;
-}
-
-function getPrivateDebtReminderRowForOwner(ownerUserId, reminderId, { includeArchived = true } = {}) {
-  const safeOwnerUserId = Number(ownerUserId || 0);
-  const safeReminderId = Number(reminderId || 0);
-  if (!safeOwnerUserId || !safeReminderId) return null;
-
-  const where = ['r.owner_user_id = ?', 'r.id = ?'];
-  const params = [safeOwnerUserId, safeReminderId];
-  if (!includeArchived) {
-    where.push('COALESCE(r.is_archived, 0) = 0');
-  }
-
-  const row = db.prepare(`
-    SELECT
-      r.*,
-      p.name AS current_person_name,
-      COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) AS current_person_status,
-      COALESCE(p.active, 1) AS current_person_active
-    FROM private_debt_reminders r
-    LEFT JOIN people p ON p.id = r.person_id AND p.user_id = r.owner_user_id
-    WHERE ${where.join(' AND ')}
-    LIMIT 1
-  `).get(...params);
-
-  return row ? mapPrivateDebtReminderRow(row) : null;
-}
-
-function buildPrivateDebtReminderTrackingSearchText(item = {}) {
-  const createdDateText = item?.created_at ? formatDateBR(item.created_at) : '';
-  const promisedDateText = item?.promised_payment_date ? formatDateBR(item.promised_payment_date) : '';
-  const paymentDateText = item?.payment_date ? formatDateBR(item.payment_date) : '';
-
-  return normalizeSharedDebtSearchTerm([
-    item?.description_snapshot,
-    item?.request_note,
-    item?.settlement_note,
-    item?.display_name,
-    item?.person_name_snapshot,
-    item?.person_email_snapshot,
-    item?.person_phone_snapshot,
-    item?.current_person_name,
-    item?.status,
-    'privado',
-    createdDateText,
-    promisedDateText,
-    paymentDateText,
-    'data combinada',
-    'pagamento combinado'
-  ].filter(Boolean).join(' '));
-}
-
-function filterPrivateDebtReminderTrackingItems(items = [], filters = {}) {
-  const normalized = normalizeSharedDebtTrackingFilters(filters);
-  const searchTerm = normalizeSharedDebtSearchTerm(normalized.q || '');
-
-  return (Array.isArray(items) ? items : []).filter((item) => {
-    if (normalized.envio === 'grouped') return false;
-    if (normalized.origin !== 'all' && normalized.origin !== 'private') return false;
-    if (normalized.installment === 'yes') return false;
-    if (searchTerm && !buildPrivateDebtReminderTrackingSearchText(item).includes(searchTerm)) return false;
-    return true;
   });
 }
 
@@ -9136,7 +7088,7 @@ async function sendPushNotificationToUser(userId, payload) {
   const message = JSON.stringify({
     title: String(payload?.title || 'AcerttaPay'),
     body: payload?.body ? String(payload.body) : '',
-    href: payload?.href ? String(payload.href) : '/shared-debts',
+    href: payload?.href ? String(payload.href) : '/notifications',
     tag: payload?.tag ? String(payload.tag) : undefined
   });
 
@@ -9221,10 +7173,6 @@ function startCardDueTodayPushScheduler() {
   restartCardDueTodayPushScheduler();
 }
 
-function startManualDebtDueScheduler() {
-  restartManualDebtDueScheduler();
-}
-
 function queuePushNotification(userId, payload) {
   if (!isPushConfigured()) return;
 
@@ -9260,324 +7208,11 @@ function createNotification({ userId, type, title, body = null, href = null, rel
 }
 
 
-function normalizeManualDebtDueScope(value = '') {
-  return String(value || '').trim().toLowerCase() === 'pay' ? 'pay' : 'receive';
+function normalizeDateAlertUserIds(userIds = null) {
+  const ids = Array.isArray(userIds) ? userIds : userIds == null ? [] : [userIds];
+  const unique = [...new Set(ids.map((value) => Number(value || 0)).filter((id) => id > 0))];
+  return unique.length ? unique : null;
 }
-
-function normalizeManualDebtDueUserIds(userIds = null) {
-  const source = Array.isArray(userIds) ? userIds : (userIds == null ? [] : [userIds]);
-  const ids = Array.from(new Set(source.map((value) => Number(value || 0)).filter(Boolean)));
-  return ids.length ? ids : null;
-}
-
-function getManualDebtDueRuntimeConfig() {
-  return getDateDrivenAlertRuntimeConfig();
-}
-
-function getManualDebtDueScheduleContext(reference = dayjs()) {
-  const config = getManualDebtDueRuntimeConfig();
-  const now = dayjs(reference).tz(config.timezone);
-  const scheduledAt = now.startOf('day').hour(config.hour).minute(config.minute).second(0).millisecond(0);
-  return {
-    config,
-    now,
-    scheduledAt,
-    dateKey: now.format('YYYY-MM-DD')
-  };
-}
-
-function getManualDebtDueBucketsForDate(dateKey, { userIds = null } = {}) {
-  const safeDateKey = String(dateKey || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(safeDateKey)) return new Map();
-
-  const filteredUserIds = normalizeManualDebtDueUserIds(userIds);
-  const payUserFilterSql = filteredUserIds ? ` AND r.receiver_user_id IN (${filteredUserIds.map(() => '?').join(', ')})` : '';
-  const receiveUserFilterSql = filteredUserIds ? ` AND r.requester_user_id IN (${filteredUserIds.map(() => '?').join(', ')})` : '';
-  const privateUserFilterSql = filteredUserIds ? ` AND r.owner_user_id IN (${filteredUserIds.map(() => '?').join(', ')})` : '';
-
-  const payRows = db.prepare(`
-    SELECT
-      r.id,
-      r.receiver_user_id AS target_user_id,
-      'pay' AS scope,
-      'shared_request' AS item_kind,
-      r.description_snapshot,
-      r.amount_cents,
-      u.name AS counterpart_name,
-      u.email AS counterpart_email
-    FROM shared_debt_requests r
-    JOIN users u ON u.id = r.requester_user_id
-    LEFT JOIN shared_debt_archives a
-      ON a.request_id = r.id
-     AND a.user_id = r.receiver_user_id
-    WHERE r.request_kind = 'manual'
-      AND r.promised_payment_date = ?
-      AND r.status IN ('pending', 'accepted')
-      AND r.payment_marked_at IS NULL
-      AND COALESCE(a.is_archived, 0) = 0
-      ${payUserFilterSql}
-    ORDER BY r.created_at ASC, r.id ASC
-  `).all(safeDateKey, ...(filteredUserIds || []));
-
-  const receiveRows = db.prepare(`
-    SELECT
-      r.id,
-      r.requester_user_id AS target_user_id,
-      'receive' AS scope,
-      'shared_request' AS item_kind,
-      r.description_snapshot,
-      r.amount_cents,
-      u.name AS counterpart_name,
-      u.email AS counterpart_email
-    FROM shared_debt_requests r
-    JOIN users u ON u.id = r.receiver_user_id
-    LEFT JOIN shared_debt_archives a
-      ON a.request_id = r.id
-     AND a.user_id = r.requester_user_id
-    WHERE r.request_kind = 'manual'
-      AND r.promised_payment_date = ?
-      AND r.status IN ('pending', 'accepted')
-      AND r.payment_marked_at IS NULL
-      AND COALESCE(a.is_archived, 0) = 0
-      ${receiveUserFilterSql}
-    ORDER BY r.created_at ASC, r.id ASC
-  `).all(safeDateKey, ...(filteredUserIds || []));
-
-  const privateRows = db.prepare(`
-    SELECT
-      r.id,
-      r.owner_user_id AS target_user_id,
-      'receive' AS scope,
-      'private_reminder' AS item_kind,
-      r.description_snapshot,
-      r.amount_cents,
-      COALESCE(r.person_name_snapshot, p.name, 'Contato') AS counterpart_name,
-      COALESCE(r.person_email_snapshot, p.email) AS counterpart_email
-    FROM private_debt_reminders r
-    LEFT JOIN people p ON p.id = r.person_id AND p.user_id = r.owner_user_id
-    WHERE r.promised_payment_date = ?
-      AND r.status = 'open'
-      AND COALESCE(r.is_archived, 0) = 0
-      ${privateUserFilterSql}
-    ORDER BY r.created_at ASC, r.id ASC
-  `).all(safeDateKey, ...(filteredUserIds || []));
-
-  const buckets = new Map();
-  const append = (row) => {
-    const userId = Number(row?.target_user_id || 0);
-    if (!userId) return;
-    if (!buckets.has(userId)) {
-      buckets.set(userId, { userId, pay: [], receive: [] });
-    }
-    const entry = buckets.get(userId);
-    entry[normalizeManualDebtDueScope(row?.scope)].push({
-      id: Number(row?.id || 0) || null,
-      item_kind: String(row?.item_kind || 'shared_request').trim() || 'shared_request',
-      description_snapshot: String(row?.description_snapshot || '').trim(),
-      amount_cents: Math.max(0, Number(row?.amount_cents || 0) || 0),
-      counterpart_name: String(row?.counterpart_name || '').trim() || null,
-      counterpart_email: String(row?.counterpart_email || '').trim() || null
-    });
-  };
-
-  [...payRows, ...receiveRows, ...privateRows].forEach(append);
-  return buckets;
-}
-
-function hasManualDebtDueAlertLog({ userId, scope, dateKey }) {
-  const safeUserId = Number(userId || 0);
-  const safeScope = normalizeManualDebtDueScope(scope);
-  const safeDateKey = String(dateKey || '').trim();
-  if (!safeUserId || !/^\d{4}-\d{2}-\d{2}$/.test(safeDateKey)) return false;
-
-  const row = db.prepare(`
-    SELECT id
-    FROM manual_debt_due_alert_logs
-    WHERE user_id = ? AND scope = ? AND date_key = ?
-    LIMIT 1
-  `).get(safeUserId, safeScope, safeDateKey);
-
-  return !!row;
-}
-
-function recordManualDebtDueAlertLog({ userId, scope, dateKey, payload = null }) {
-  const safeUserId = Number(userId || 0);
-  const safeScope = normalizeManualDebtDueScope(scope);
-  const safeDateKey = String(dateKey || '').trim();
-  if (!safeUserId || !/^\d{4}-\d{2}-\d{2}$/.test(safeDateKey)) return false;
-
-  const info = db.prepare(`
-    INSERT OR IGNORE INTO manual_debt_due_alert_logs (user_id, scope, date_key, payload_json, created_at)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(safeUserId, safeScope, safeDateKey, payload ? JSON.stringify(payload) : null, nowIso());
-
-  return Number(info.changes || 0) > 0;
-}
-
-function buildManualDebtDueCounterpartPreview(items = []) {
-  const names = Array.from(new Set(
-    (Array.isArray(items) ? items : [])
-      .map((item) => String(item?.counterpart_name || item?.counterpart_email || '').trim())
-      .filter(Boolean)
-  ));
-
-  if (!names.length) return '';
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]} e ${names[1]}`;
-  return `${names[0]}, ${names[1]} e mais ${names.length - 2}`;
-}
-
-function resolveManualDebtDueHref(scope, items = []) {
-  const safeScope = normalizeManualDebtDueScope(scope);
-  const list = Array.isArray(items) ? items.filter(Boolean) : [];
-  if (!list.length) return '/shared-debts';
-
-  if (list.length === 1) {
-    const item = list[0];
-    if (item.item_kind === 'private_reminder') return `/shared-debts?private=${item.id}`;
-    return `/shared-debts?request=${item.id}`;
-  }
-
-  if (safeScope === 'pay') return '/shared-debts#received';
-
-  const kinds = Array.from(new Set(list.map((item) => item.item_kind)));
-  if (kinds.length === 1 && kinds[0] === 'private_reminder') return '/shared-debts#private-reminders';
-  if (kinds.length === 1 && kinds[0] === 'shared_request') return '/shared-debts#sent';
-  return '/shared-debts';
-}
-
-function buildManualDebtDueNotificationPayload(scope, items = [], dateKey = null) {
-  const safeScope = normalizeManualDebtDueScope(scope);
-  const list = Array.isArray(items) ? items.filter(Boolean) : [];
-  const totalCents = list.reduce((sum, item) => sum + Math.max(0, Number(item?.amount_cents || 0) || 0), 0);
-  const counterpartPreview = buildManualDebtDueCounterpartPreview(list);
-  const href = resolveManualDebtDueHref(safeScope, list);
-
-  if (list.length === 1) {
-    const item = list[0];
-    const counterpart = item.counterpart_name || item.counterpart_email || 'alguém';
-    const description = item.description_snapshot || 'esse combinado';
-    const messageKey = safeScope === 'pay'
-      ? 'notification.manual_debt_due.pay.single'
-      : 'notification.manual_debt_due.receive.single';
-    const fallbackTitle = safeScope === 'pay' ? 'Hoje é o dia combinado para pagar' : 'Hoje é o dia combinado para receber';
-    const fallbackBody = safeScope === 'pay'
-      ? `Tem ${formatBRLFromCents(item.amount_cents)} combinado com ${counterpart} em ${description}.`
-      : `Tem ${formatBRLFromCents(item.amount_cents)} combinado com ${counterpart} em ${description} batendo hoje.`;
-    const resolved = resolveCatalogText(messageKey, {
-      valor: formatBRLFromCents(item.amount_cents),
-      contraparte: counterpart,
-      descricao: description
-    }, {
-      fallbackTitle,
-      fallbackBody
-    });
-
-    return {
-      title: resolved.title,
-      body: resolved.body,
-      href,
-      relatedType: item.item_kind === 'private_reminder' ? 'private_debt_reminder' : 'shared_debt_request',
-      relatedId: item.id || null,
-      payloadMeta: { scope: safeScope, dateKey, totalCents, count: 1, itemKind: item.item_kind }
-    };
-  }
-
-  const messageKey = safeScope === 'pay'
-    ? 'notification.manual_debt_due.pay.multi'
-    : 'notification.manual_debt_due.receive.multi';
-  const fallbackTitle = safeScope === 'pay' ? 'Hoje tem combinados para pagar' : 'Hoje tem combinados para receber';
-  const fallbackBody = `São ${formatCountLabel(list.length, 'combinado', 'combinados')} batendo hoje, somando ${formatBRLFromCents(totalCents)}${counterpartPreview ? ` com ${counterpartPreview}` : ''}.`;
-  const resolved = resolveCatalogText(messageKey, {
-    n_combinados: formatCountLabel(list.length, 'combinado', 'combinados'),
-    valor_total: formatBRLFromCents(totalCents),
-    previsao_contrapartes: counterpartPreview
-  }, {
-    fallbackTitle,
-    fallbackBody
-  });
-
-  return {
-    title: resolved.title,
-    body: resolved.body,
-    href,
-    relatedType: list.every((item) => item.item_kind === 'private_reminder') ? 'private_debt_reminder' : 'shared_debt_request',
-    relatedId: list.length === 1 ? list[0].id || null : null,
-    payloadMeta: { scope: safeScope, dateKey, totalCents, count: list.length }
-  };
-}
-
-function buildManualDebtDueDashboardAlert(scope, items = [], dateKey = null) {
-  const payload = buildManualDebtDueNotificationPayload(scope, items, dateKey);
-  const safeScope = normalizeManualDebtDueScope(scope);
-  const messageKey = safeScope === 'pay' ? 'dashboard.manual_debt_due.pay' : 'dashboard.manual_debt_due.receive';
-  const fallbackTitle = safeScope === 'pay'
-    ? 'Tem combinado batendo hoje para pagar'
-    : 'Tem combinado batendo hoje para receber';
-  const resolved = resolveCatalogText(messageKey, {
-    body_reaproveitado: payload.body
-  }, {
-    fallbackTitle,
-    fallbackBody: payload.body
-  });
-
-  return {
-    type: safeScope === 'pay' ? 'warning' : 'info',
-    icon: safeScope === 'pay' ? '💸' : '📥',
-    title: resolved.title,
-    description: resolved.body || payload.body,
-    href: payload.href
-  };
-}
-
-async function deliverManualDebtDueAlertsForDate(dateKey, { userIds = null } = {}) {
-  const buckets = getManualDebtDueBucketsForDate(dateKey, { userIds });
-  let deliveredCount = 0;
-
-  for (const [userId, bucket] of buckets.entries()) {
-    for (const scope of ['pay', 'receive']) {
-      const items = Array.isArray(bucket?.[scope]) ? bucket[scope] : [];
-      if (!items.length) continue;
-      if (hasManualDebtDueAlertLog({ userId, scope, dateKey })) continue;
-
-      const payload = buildManualDebtDueNotificationPayload(scope, items, dateKey);
-      const result = createNotification({
-        userId,
-        type: 'shared_debt_request',
-        title: payload.title,
-        body: payload.body,
-        href: payload.href,
-        relatedType: payload.relatedType,
-        relatedId: payload.relatedId,
-        groupKey: 'due_date_alerts'
-      });
-
-      if (result) {
-        recordManualDebtDueAlertLog({ userId, scope, dateKey, payload: payload.payloadMeta });
-        deliveredCount += 1;
-      }
-    }
-  }
-
-  return deliveredCount;
-}
-
-async function runManualDebtDueAlertSweep() {
-  const config = getDateDrivenAlertRuntimeConfig();
-  if (!config.enabled || scheduledManualDebtDueSweepRunning) return;
-  scheduledManualDebtDueSweepRunning = true;
-
-  try {
-    const { now, scheduledAt, dateKey } = getManualDebtDueScheduleContext();
-    if (now.isBefore(scheduledAt)) return;
-    await deliverManualDebtDueAlertsForDate(dateKey);
-  } catch (error) {
-    console.error('Falha no sweep de alertas da data combinada:', error?.message || error);
-  } finally {
-    scheduledManualDebtDueSweepRunning = false;
-  }
-}
-
 
 function getUsersWithMonthlyFinanceAlertCandidates(month, year) {
   const safeMonth = Number(month || 0);
@@ -9602,7 +7237,7 @@ function getUsersWithMonthlyFinanceAlertCandidates(month, year) {
 }
 
 function materializeMonthlyFinanceStructureForUsers(userIds, month, year) {
-  const normalizedUserIds = normalizeManualDebtDueUserIds(userIds) || [];
+  const normalizedUserIds = normalizeDateAlertUserIds(userIds) || [];
   normalizedUserIds.forEach((userId) => {
     ensureMonthlyFinanceScaffold(userId, Number(month), Number(year));
     syncMonthlyFinanceCarryForward(userId, Number(month), Number(year));
@@ -9617,7 +7252,7 @@ function getMonthlyFinanceBucketsForDate(dateKey, { userIds = null, month = null
   const safeMonth = Number(month || safeDateKey.slice(5, 7));
   if (!safeYear || !safeMonth) return new Map();
 
-  const filteredUserIds = normalizeManualDebtDueUserIds(userIds);
+  const filteredUserIds = normalizeDateAlertUserIds(userIds);
   const userFilterSql = filteredUserIds ? ` AND mf.user_id IN (${filteredUserIds.map(() => '?').join(', ')})` : '';
 
   const fixedRows = db.prepare(`
@@ -9730,7 +7365,7 @@ async function deliverMonthlyFinanceDateAlertsForDate(dateKey, { userIds = null 
 
   const safeYear = Number(safeDateKey.slice(0, 4));
   const safeMonth = Number(safeDateKey.slice(5, 7));
-  let candidateUserIds = normalizeManualDebtDueUserIds(userIds);
+  let candidateUserIds = normalizeDateAlertUserIds(userIds);
   if (!candidateUserIds) {
     candidateUserIds = getUsersWithMonthlyFinanceAlertCandidates(safeMonth, safeYear);
   }
@@ -9802,7 +7437,10 @@ async function runMonthlyFinanceDateAlertSweep() {
   scheduledMonthlyFinanceAlertSweepRunning = true;
 
   try {
-    const { now, scheduledAt, dateKey } = getManualDebtDueScheduleContext();
+    const config = getMonthlyFinanceDateAlertRuntimeConfig();
+    const now = dayjs().tz(config.timezone || 'America/Sao_Paulo');
+    const scheduledAt = now.startOf('day').hour(config.hour || 8).minute(config.minute || 0);
+    const dateKey = now.format('YYYY-MM-DD');
     if (now.isBefore(scheduledAt)) return;
     await deliverMonthlyFinanceDateAlertsForDate(dateKey);
   } catch (error) {
@@ -9813,7 +7451,6 @@ async function runMonthlyFinanceDateAlertSweep() {
 }
 
 async function runDateDrivenAlertSweep() {
-  await runManualDebtDueAlertSweep();
   await runMonthlyFinanceDateAlertSweep();
 }
 
@@ -9885,1767 +7522,6 @@ function clearReadNotifications(userId) {
   `).run(userId);
 }
 
-function addSharedDebtEvent({ requestId, actorUserId, eventType, note = null }) {
-  db.prepare(`
-    INSERT INTO shared_debt_events (request_id, actor_user_id, event_type, note, created_at)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(requestId, actorUserId, eventType, note, nowIso());
-}
-
-function clearSharedDebtAllocationLinksForTransaction(userId, txnId) {
-  const timestamp = nowIso();
-
-  db.prepare(`
-    UPDATE shared_debt_requests
-    SET source_allocation_id = NULL,
-        updated_at = ?
-    WHERE requester_user_id = ?
-      AND source_transaction_id = ?
-      AND source_allocation_id IS NOT NULL
-  `).run(timestamp, userId, txnId);
-
-  db.prepare(`
-    UPDATE shared_debt_send_queue_items
-    SET source_allocation_id = NULL,
-        updated_at = ?
-    WHERE requester_user_id = ?
-      AND source_transaction_id = ?
-      AND source_allocation_id IS NOT NULL
-  `).run(timestamp, userId, txnId);
-}
-
-function detachSharedDebtRequestsFromDeletedTransaction(userId, txnId) {
-  const now = nowIso();
-  const pendingRows = db.prepare(`
-    SELECT id
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND source_transaction_id = ?
-      AND status = 'pending'
-  `).all(userId, txnId);
-
-  pendingRows.forEach(row => {
-    db.prepare(`
-      UPDATE shared_debt_requests
-      SET status = 'cancelled',
-          updated_at = ?,
-          resolved_at = COALESCE(resolved_at, ?)
-      WHERE id = ? AND status = 'pending'
-    `).run(now, now, row.id);
-
-    addSharedDebtEvent({
-      requestId: row.id,
-      actorUserId: userId,
-      eventType: 'cancelled',
-      note: 'Solicitação cancelada automaticamente porque o lançamento original foi excluído.'
-    });
-  });
-
-  db.prepare(`
-    UPDATE shared_debt_requests
-    SET source_transaction_id = NULL,
-        source_allocation_id = NULL,
-        card_id = NULL,
-        updated_at = ?
-    WHERE requester_user_id = ?
-      AND source_transaction_id = ?
-  `).run(now, userId, txnId);
-}
-
-function cancelPendingSharedDebtRequestsForTransaction(userId, txnId, note = 'Lançamento removido ou deixou de ser elegível para compartilhamento.') {
-  const pendingRows = db.prepare(`
-    SELECT id
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND source_transaction_id = ?
-      AND status = 'pending'
-  `).all(userId, txnId);
-
-  if (!pendingRows.length) return;
-
-  const now = nowIso();
-  const updateStmt = db.prepare(`
-    UPDATE shared_debt_requests
-    SET status = 'cancelled', updated_at = ?, resolved_at = ?
-    WHERE id = ? AND status = 'pending'
-  `);
-
-  pendingRows.forEach(row => {
-    updateStmt.run(now, now, row.id);
-    addSharedDebtEvent({ requestId: row.id, actorUserId: userId, eventType: 'cancelled', note });
-  });
-}
-
-
-function getSharedDebtEligibleAllocationRows(userId, txnId) {
-  return (isFriendshipGateEnabled()
-    ? db.prepare(`
-      SELECT
-        a.id AS allocation_id,
-        a.person_id,
-        a.share_cents,
-        p.name AS person_name,
-        COALESCE(p.email, remote_u.email) AS person_email,
-        remote_u.id AS receiver_user_id,
-        remote_u.name AS receiver_user_name,
-        remote_u.email AS receiver_user_email
-      FROM allocations a
-      JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
-      JOIN person_app_links pal ON pal.owner_user_id = p.user_id AND pal.person_id = p.id
-      JOIN users remote_u ON remote_u.id = pal.linked_user_id AND COALESCE(remote_u.status, 'active') <> 'deleted'
-      JOIN friendships f
-        ON f.status = 'active'
-       AND f.user_low_id = CASE WHEN p.user_id < pal.linked_user_id THEN p.user_id ELSE pal.linked_user_id END
-       AND f.user_high_id = CASE WHEN p.user_id < pal.linked_user_id THEN pal.linked_user_id ELSE p.user_id END
-      WHERE a.user_id = ?
-        AND a.transaction_id = ?
-        AND COALESCE(p.active, 1) = 1
-        AND COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) <> 'self'
-        AND remote_u.id <> ?
-        AND a.share_cents > 0
-      ORDER BY a.id
-    `).all(userId, txnId, userId)
-    : db.prepare(`
-      SELECT
-        a.id AS allocation_id,
-        a.person_id,
-        a.share_cents,
-        p.name AS person_name,
-        p.email AS person_email,
-        u.id AS receiver_user_id,
-        u.name AS receiver_user_name,
-        u.email AS receiver_user_email
-      FROM allocations a
-      JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
-      JOIN users u ON lower(u.email) = lower(p.email) AND COALESCE(u.status, 'active') <> 'deleted'
-      WHERE a.user_id = ?
-        AND a.transaction_id = ?
-        AND p.email IS NOT NULL
-        AND trim(p.email) <> ''
-        AND u.id <> ?
-        AND a.share_cents > 0
-      ORDER BY a.id
-    `).all(userId, txnId, userId));
-}
-
-function getSharedDebtDraftQueuedPersonIdSetForTransaction(userId, txnId) {
-  const rows = db.prepare(`
-    SELECT DISTINCT i.source_person_id
-    FROM shared_debt_send_queue_items i
-    JOIN shared_debt_send_queues q ON q.id = i.queue_id
-    WHERE q.requester_user_id = ?
-      AND q.request_kind = 'card'
-      AND q.status = 'draft'
-      AND i.cancelled_at IS NULL
-      AND i.source_transaction_id = ?
-  `).all(userId, txnId);
-  return new Set(rows.map((row) => Number(row.source_person_id || 0)).filter(Boolean));
-}
-
-function getSharedDebtDraftQueuedTxnIdSet(userId, txnIds = []) {
-  const cleanIds = Array.from(new Set((txnIds || []).map(Number).filter(Boolean)));
-  const params = [userId];
-  let where = `
-    q.requester_user_id = ?
-      AND q.request_kind = 'card'
-      AND q.status = 'draft'
-      AND i.cancelled_at IS NULL
-  `;
-
-  if (cleanIds.length) {
-    where += ` AND i.source_transaction_id IN (${cleanIds.map(() => '?').join(', ')})`;
-    params.push(...cleanIds);
-  }
-
-  const rows = db.prepare(`
-    SELECT DISTINCT i.source_transaction_id
-    FROM shared_debt_send_queue_items i
-    JOIN shared_debt_send_queues q ON q.id = i.queue_id
-    WHERE ${where}
-  `).all(...params);
-
-  return new Set(rows.map((row) => Number(row.source_transaction_id || 0)).filter(Boolean));
-}
-
-function getSharedDebtDraftQueueRow({ requesterUserId, receiverUserId, month, year, requestKind = 'card' }) {
-  return db.prepare(`
-    SELECT *
-    FROM shared_debt_send_queues
-    WHERE requester_user_id = ?
-      AND receiver_user_id = ?
-      AND source_due_month = ?
-      AND source_due_year = ?
-      AND request_kind = ?
-      AND status = 'draft'
-    ORDER BY id DESC
-    LIMIT 1
-  `).get(requesterUserId, receiverUserId, month, year, normalizeSharedDebtRequestKind(requestKind));
-}
-
-function createSharedDebtSendQueue({ requesterUserId, receiverUserId, month, year, requestKind = 'card', receiverEmailSnapshot = null, receiverNameSnapshot = null, createdAt = null }) {
-  const now = createdAt || nowIso();
-  const info = db.prepare(`
-    INSERT INTO shared_debt_send_queues (
-      requester_user_id, receiver_user_id, source_due_month, source_due_year,
-      request_kind, status, receiver_email_snapshot, receiver_name_snapshot,
-      total_cents, item_count, last_item_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, 'draft', ?, ?, 0, 0, ?, ?, ?)
-  `).run(
-    requesterUserId,
-    receiverUserId,
-    month,
-    year,
-    normalizeSharedDebtRequestKind(requestKind),
-    receiverEmailSnapshot,
-    receiverNameSnapshot,
-    now,
-    now,
-    now
-  );
-  return Number(info.lastInsertRowid);
-}
-
-function refreshSharedDebtSendQueue(queueId, timestamp = null) {
-  const cleanId = Number(queueId || 0);
-  if (!cleanId) return null;
-
-  const queueRow = db.prepare(`SELECT * FROM shared_debt_send_queues WHERE id = ? LIMIT 1`).get(cleanId);
-  if (!queueRow) return null;
-
-  const items = db.prepare(`
-    SELECT amount_cents, updated_at, created_at
-    FROM shared_debt_send_queue_items
-    WHERE queue_id = ?
-      AND cancelled_at IS NULL
-  `).all(cleanId);
-
-  if (!items.length && normalizeSharedDebtSendQueueStatus(queueRow.status) === 'draft') {
-    db.prepare(`DELETE FROM shared_debt_send_queues WHERE id = ?`).run(cleanId);
-    return null;
-  }
-
-  const totalCents = items.reduce((sum, row) => sum + Math.max(0, Number(row.amount_cents || 0)), 0);
-  const latestItemAt = items
-    .map((row) => row?.updated_at || row?.created_at || null)
-    .filter(Boolean)
-    .sort()
-    .pop() || null;
-  const updatedAt = [timestamp || null, latestItemAt, queueRow.updated_at].filter(Boolean).sort().pop() || nowIso();
-
-  db.prepare(`
-    UPDATE shared_debt_send_queues
-    SET total_cents = ?,
-        item_count = ?,
-        last_item_at = ?,
-        updated_at = ?
-    WHERE id = ?
-  `).run(totalCents, items.length, latestItemAt, updatedAt, cleanId);
-
-  return db.prepare(`SELECT * FROM shared_debt_send_queues WHERE id = ? LIMIT 1`).get(cleanId);
-}
-
-function clearDraftSharedDebtSendQueueItemsForTransactions(userId, txnIds = []) {
-  const cleanIds = Array.from(new Set((txnIds || []).map(Number).filter(Boolean)));
-  if (!cleanIds.length) return { removedCount: 0, queueIds: [] };
-
-  const rows = db.prepare(`
-    SELECT i.id, i.queue_id
-    FROM shared_debt_send_queue_items i
-    JOIN shared_debt_send_queues q ON q.id = i.queue_id
-    WHERE q.requester_user_id = ?
-      AND q.request_kind = 'card'
-      AND q.status = 'draft'
-      AND i.cancelled_at IS NULL
-      AND i.source_transaction_id IN (${cleanIds.map(() => '?').join(', ')})
-  `).all(userId, ...cleanIds);
-
-  if (!rows.length) return { removedCount: 0, queueIds: [] };
-
-  const queueIds = Array.from(new Set(rows.map((row) => Number(row.queue_id || 0)).filter(Boolean)));
-  const removeItem = db.prepare(`DELETE FROM shared_debt_send_queue_items WHERE id = ?`);
-
-  db.transaction(() => {
-    rows.forEach((row) => removeItem.run(row.id));
-    queueIds.forEach((queueId) => refreshSharedDebtSendQueue(queueId));
-  })();
-
-  return { removedCount: rows.length, queueIds };
-}
-
-function getSharedDebtDraftHistoryBlockersForTransactions(userId, txnIds = []) {
-  const cleanIds = Array.from(new Set((txnIds || []).map(Number).filter(Boolean)));
-  if (!cleanIds.length) return [];
-
-  return db.prepare(`
-    SELECT source_transaction_id, MAX(description_snapshot) AS description_snapshot, COUNT(*) AS request_count
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND request_kind = 'card'
-      AND status <> 'cancelled'
-      AND source_transaction_id IN (${cleanIds.map(() => '?').join(', ')})
-    GROUP BY source_transaction_id
-    ORDER BY source_transaction_id ASC
-  `).all(userId, ...cleanIds);
-}
-
-function buildSharedDebtDraftHistoryBlockerMessage(rows = []) {
-  const items = Array.isArray(rows) ? rows.filter(Boolean) : [];
-  if (!items.length) return null;
-  if (items.length === 1) {
-    const label = String(items[0].description_snapshot || 'essa compra').trim() || 'essa compra';
-    return `${label} já chegou a nascer como cobrança compartilhada antes. A boa notícia é que a caixa de saída continua cuidando disso sem mandar nada automaticamente.`;
-  }
-  return `Parte dessa seleção já virou cobrança em algum momento. A caixa de saída continua segurando essas mudanças por aqui até você revisar e enviar.`;
-}
-
-function getSharedDebtCardTransactionSnapshot(userId, txnId) {
-  return db.prepare(`
-    SELECT
-      t.id,
-      t.parent_txn_id,
-      t.txn_date,
-      t.description,
-      t.amount_cents,
-      t.card_id,
-      c.name AS card_name,
-      COALESCE(t.due_month, i.month) AS due_month,
-      COALESCE(t.due_year, i.year) AS due_year
-    FROM transactions t
-    LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.id = ? AND t.user_id = ?
-  `).get(txnId, userId);
-}
-
-function buildSharedDebtDraftQueueActionsForTransaction(userId, txnId) {
-  const cleanTxnId = Number(txnId || 0);
-  if (!cleanTxnId) return [];
-
-  const txn = getSharedDebtCardTransactionSnapshot(userId, cleanTxnId);
-  if (!txn) return [];
-
-  const eligibleRows = getSharedDebtEligibleAllocationRows(userId, cleanTxnId);
-  const existingRequests = db.prepare(`
-    SELECT *
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND request_kind = 'card'
-      AND source_transaction_id = ?
-    ORDER BY id DESC
-  `).all(userId, cleanTxnId);
-
-  const pendingByPerson = new Map();
-  const latestByPerson = new Map();
-  existingRequests.forEach((row) => {
-    const personId = Number(row.source_person_id || 0);
-    if (!personId) return;
-    if (!latestByPerson.has(personId)) latestByPerson.set(personId, row);
-    if (String(row.status || '').trim().toLowerCase() === 'pending' && !pendingByPerson.has(personId)) {
-      pendingByPerson.set(personId, row);
-    }
-  });
-
-  const handledPendingRequestIds = new Set();
-  const actions = [];
-
-  const pushAction = (payload) => {
-    const receiverUserId = Number(payload?.receiverUserId || 0);
-    const sourceTransactionId = Number(payload?.sourceTransactionId || 0);
-    const sourcePersonId = Number(payload?.sourcePersonId || 0);
-    const sourceDueMonth = Number(payload?.sourceDueMonth || 0);
-    const sourceDueYear = Number(payload?.sourceDueYear || 0);
-    if (!receiverUserId || !sourceTransactionId || !sourcePersonId || !sourceDueMonth || !sourceDueYear) return;
-
-    actions.push({
-      requesterUserId: userId,
-      receiverUserId,
-      sourceTransactionId,
-      sourceAllocationId: Number(payload?.sourceAllocationId || 0) || null,
-      sourcePersonId,
-      sourceDueMonth,
-      sourceDueYear,
-      sourceTxnDateSnapshot: payload?.sourceTxnDateSnapshot || null,
-      cardId: Number(payload?.cardId || 0) || null,
-      cardNameSnapshot: payload?.cardNameSnapshot || null,
-      descriptionSnapshot: payload?.descriptionSnapshot || txn.description,
-      amountCents: Number(payload?.amountCents || 0),
-      receiverEmailSnapshot: normalizeEmail(payload?.receiverEmailSnapshot),
-      receiverNameSnapshot: payload?.receiverNameSnapshot || null,
-      actionKind: normalizeSharedDebtQueueActionKind(payload?.actionKind),
-      targetRequestId: Number(payload?.targetRequestId || 0) || null,
-      baselineStatusSnapshot: payload?.baselineStatusSnapshot || null
-    });
-  };
-
-  const enqueueCancelAction = (requestRow) => {
-    const requestId = Number(requestRow?.id || 0);
-    if (!requestId || handledPendingRequestIds.has(requestId)) return;
-    handledPendingRequestIds.add(requestId);
-
-    pushAction({
-      receiverUserId: Number(requestRow.receiver_user_id || 0),
-      sourceTransactionId: cleanTxnId,
-      sourceAllocationId: Number(requestRow.source_allocation_id || 0) || null,
-      sourcePersonId: Number(requestRow.source_person_id || 0),
-      sourceDueMonth: Number(requestRow.source_due_month || txn.due_month || 0),
-      sourceDueYear: Number(requestRow.source_due_year || txn.due_year || 0),
-      sourceTxnDateSnapshot: requestRow.source_txn_date_snapshot || txn.txn_date || null,
-      cardId: Number(requestRow.card_id || 0) || null,
-      cardNameSnapshot: requestRow.card_name_snapshot || txn.card_name || null,
-      descriptionSnapshot: requestRow.description_snapshot || txn.description,
-      amountCents: Number(requestRow.amount_cents || 0),
-      receiverEmailSnapshot: requestRow.receiver_email_snapshot || null,
-      receiverNameSnapshot: requestRow.receiver_name_snapshot || null,
-      actionKind: 'cancel',
-      targetRequestId: requestId,
-      baselineStatusSnapshot: requestRow.status || 'pending'
-    });
-  };
-
-  eligibleRows.forEach((row) => {
-    const personId = Number(row.person_id || 0);
-    const receiverUserId = Number(row.receiver_user_id || 0);
-    if (!personId || !receiverUserId) return;
-
-    const receiverEmailSnapshot = normalizeEmail(row.person_email || row.receiver_user_email);
-    const receiverNameSnapshot = row.person_name || row.receiver_user_name || null;
-    const existingPending = pendingByPerson.get(personId);
-    const latestRequest = latestByPerson.get(personId);
-
-    if (existingPending && Number(existingPending.receiver_user_id || 0) === receiverUserId) {
-      handledPendingRequestIds.add(Number(existingPending.id || 0));
-
-      const changed = [
-        Number(existingPending.source_allocation_id || 0) !== Number(row.allocation_id || 0),
-        Number(existingPending.amount_cents || 0) !== Number(row.share_cents || 0),
-        Number(existingPending.card_id || 0) !== Number(txn.card_id || 0),
-        String(existingPending.card_name_snapshot || '') !== String(txn.card_name || ''),
-        String(existingPending.description_snapshot || '') !== String(txn.description || ''),
-        Number(existingPending.source_due_month || 0) !== Number(txn.due_month || 0),
-        Number(existingPending.source_due_year || 0) !== Number(txn.due_year || 0),
-        String(existingPending.source_txn_date_snapshot || '') !== String(txn.txn_date || ''),
-        String(existingPending.receiver_email_snapshot || '') !== String(receiverEmailSnapshot || ''),
-        String(existingPending.receiver_name_snapshot || '') !== String(receiverNameSnapshot || '')
-      ].some(Boolean);
-
-      if (!changed) return;
-
-      pushAction({
-        receiverUserId,
-        sourceTransactionId: cleanTxnId,
-        sourceAllocationId: Number(row.allocation_id || 0) || null,
-        sourcePersonId: personId,
-        sourceDueMonth: Number(txn.due_month || 0),
-        sourceDueYear: Number(txn.due_year || 0),
-        sourceTxnDateSnapshot: txn.txn_date || null,
-        cardId: Number(txn.card_id || 0) || null,
-        cardNameSnapshot: txn.card_name || null,
-        descriptionSnapshot: txn.description,
-        amountCents: Number(row.share_cents || 0),
-        receiverEmailSnapshot,
-        receiverNameSnapshot,
-        actionKind: 'update',
-        targetRequestId: Number(existingPending.id || 0),
-        baselineStatusSnapshot: existingPending.status || 'pending'
-      });
-      return;
-    }
-
-    if (existingPending) {
-      enqueueCancelAction(existingPending);
-    }
-
-    const canCreate = !latestRequest || canRecreateSharedDebtDraftFromHistory(latestRequest) || Number(latestRequest?.id || 0) === Number(existingPending?.id || 0);
-    if (!canCreate) return;
-
-    pushAction({
-      receiverUserId,
-      sourceTransactionId: cleanTxnId,
-      sourceAllocationId: Number(row.allocation_id || 0) || null,
-      sourcePersonId: personId,
-      sourceDueMonth: Number(txn.due_month || 0),
-      sourceDueYear: Number(txn.due_year || 0),
-      sourceTxnDateSnapshot: txn.txn_date || null,
-      cardId: Number(txn.card_id || 0) || null,
-      cardNameSnapshot: txn.card_name || null,
-      descriptionSnapshot: txn.description,
-      amountCents: Number(row.share_cents || 0),
-      receiverEmailSnapshot,
-      receiverNameSnapshot,
-      actionKind: 'create'
-    });
-  });
-
-  pendingByPerson.forEach((requestRow) => {
-    enqueueCancelAction(requestRow);
-  });
-
-  return actions;
-}
-
-function queueSharedDebtDraftsForTransactions(userId, targetRows = []) {
-  const rows = dedupeTxnRows(targetRows);
-  const txnIds = rows.map((row) => Number(row.id || 0)).filter(Boolean);
-  if (!txnIds.length) {
-    return { queueCount: 0, itemCount: 0, totalCents: 0, shareableCount: 0, createCount: 0, updateCount: 0, cancelCount: 0 };
-  }
-
-  clearDraftSharedDebtSendQueueItemsForTransactions(userId, txnIds);
-
-  const actions = [];
-  rows.forEach((row) => {
-    buildSharedDebtDraftQueueActionsForTransaction(userId, row.id).forEach((action) => actions.push(action));
-  });
-
-  if (!actions.length) {
-    return { queueCount: 0, itemCount: 0, totalCents: 0, shareableCount: 0, createCount: 0, updateCount: 0, cancelCount: 0 };
-  }
-
-  const queueGroups = new Map();
-  actions.forEach((action) => {
-    const key = `${action.receiverUserId}:${action.sourceDueYear}:${action.sourceDueMonth}`;
-    if (!queueGroups.has(key)) {
-      queueGroups.set(key, {
-        receiverUserId: action.receiverUserId,
-        month: action.sourceDueMonth,
-        year: action.sourceDueYear,
-        receiverEmailSnapshot: action.receiverEmailSnapshot,
-        receiverNameSnapshot: action.receiverNameSnapshot,
-        items: []
-      });
-    }
-
-    const group = queueGroups.get(key);
-    if (!group.receiverEmailSnapshot && action.receiverEmailSnapshot) group.receiverEmailSnapshot = action.receiverEmailSnapshot;
-    if (!group.receiverNameSnapshot && action.receiverNameSnapshot) group.receiverNameSnapshot = action.receiverNameSnapshot;
-    group.items.push(action);
-  });
-
-  const upsertItem = db.prepare(`
-    INSERT INTO shared_debt_send_queue_items (
-      queue_id, requester_user_id, receiver_user_id, source_transaction_id,
-      source_allocation_id, source_person_id, source_due_month, source_due_year,
-      source_txn_date_snapshot, card_id, card_name_snapshot, description_snapshot,
-      amount_cents, receiver_email_snapshot, receiver_name_snapshot, action_kind,
-      target_request_id, baseline_status_snapshot, sent_request_id, cancelled_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)
-    ON CONFLICT(queue_id, source_transaction_id, source_person_id) DO UPDATE SET
-      requester_user_id = excluded.requester_user_id,
-      receiver_user_id = excluded.receiver_user_id,
-      source_allocation_id = excluded.source_allocation_id,
-      source_due_month = excluded.source_due_month,
-      source_due_year = excluded.source_due_year,
-      source_txn_date_snapshot = excluded.source_txn_date_snapshot,
-      card_id = excluded.card_id,
-      card_name_snapshot = excluded.card_name_snapshot,
-      description_snapshot = excluded.description_snapshot,
-      amount_cents = excluded.amount_cents,
-      receiver_email_snapshot = excluded.receiver_email_snapshot,
-      receiver_name_snapshot = excluded.receiver_name_snapshot,
-      action_kind = excluded.action_kind,
-      target_request_id = excluded.target_request_id,
-      baseline_status_snapshot = excluded.baseline_status_snapshot,
-      sent_request_id = NULL,
-      cancelled_at = NULL,
-      updated_at = excluded.updated_at
-  `);
-
-  const touchedQueueIds = new Set();
-  db.transaction(() => {
-    queueGroups.forEach((group) => {
-      const existingQueue = getSharedDebtDraftQueueRow({
-        requesterUserId: userId,
-        receiverUserId: group.receiverUserId,
-        month: group.month,
-        year: group.year,
-        requestKind: 'card'
-      });
-
-      const queueId = Number(existingQueue?.id || 0) || createSharedDebtSendQueue({
-        requesterUserId: userId,
-        receiverUserId: group.receiverUserId,
-        month: group.month,
-        year: group.year,
-        requestKind: 'card',
-        receiverEmailSnapshot: group.receiverEmailSnapshot,
-        receiverNameSnapshot: group.receiverNameSnapshot
-      });
-
-      touchedQueueIds.add(queueId);
-      group.items.forEach((item) => {
-        const now = nowIso();
-        upsertItem.run(
-          queueId,
-          item.requesterUserId,
-          item.receiverUserId,
-          item.sourceTransactionId,
-          item.sourceAllocationId,
-          item.sourcePersonId,
-          item.sourceDueMonth,
-          item.sourceDueYear,
-          item.sourceTxnDateSnapshot,
-          item.cardId,
-          item.cardNameSnapshot,
-          item.descriptionSnapshot,
-          item.amountCents,
-          item.receiverEmailSnapshot,
-          item.receiverNameSnapshot,
-          item.actionKind,
-          item.targetRequestId,
-          item.baselineStatusSnapshot,
-          now,
-          now
-        );
-      });
-      refreshSharedDebtSendQueue(queueId);
-    });
-  })();
-
-  const summary = actions.reduce((acc, action) => {
-    acc.itemCount += 1;
-    acc.totalCents += Math.max(0, Number(action.amountCents || 0));
-    if (action.actionKind === 'update') acc.updateCount += 1;
-    else if (action.actionKind === 'cancel') acc.cancelCount += 1;
-    else acc.createCount += 1;
-    return acc;
-  }, {
-    queueCount: touchedQueueIds.size,
-    itemCount: 0,
-    totalCents: 0,
-    shareableCount: touchedQueueIds.size,
-    createCount: 0,
-    updateCount: 0,
-    cancelCount: 0
-  });
-
-  return summary;
-}
-
-
-
-function buildSharedDebtSilentMetadataSnapshot(userId, txn, allocationRow) {
-  const sourceTransactionId = Number(txn?.id || 0);
-  const sourcePersonId = Number(allocationRow?.person_id || 0);
-  const receiverUserId = Number(allocationRow?.receiver_user_id || 0);
-  const sourceDueMonth = Number(txn?.due_month || 0);
-  const sourceDueYear = Number(txn?.due_year || 0);
-  if (!sourceTransactionId || !sourcePersonId || !receiverUserId || !sourceDueMonth || !sourceDueYear) return null;
-
-  return {
-    requesterUserId: Number(userId || 0),
-    receiverUserId,
-    sourceTransactionId,
-    sourceAllocationId: Number(allocationRow?.allocation_id || 0) || null,
-    sourcePersonId,
-    sourceDueMonth,
-    sourceDueYear,
-    sourceTxnDateSnapshot: txn?.txn_date || null,
-    cardId: Number(txn?.card_id || 0) || null,
-    cardNameSnapshot: txn?.card_name || null,
-    descriptionSnapshot: txn?.description || '(sem descrição)',
-    amountCents: Number(allocationRow?.share_cents || 0),
-    receiverEmailSnapshot: normalizeEmail(allocationRow?.person_email || allocationRow?.receiver_user_email),
-    receiverNameSnapshot: allocationRow?.person_name || allocationRow?.receiver_user_name || null
-  };
-}
-
-function sharedDebtSilentMetadataDiffers(currentRow, nextSnapshot) {
-  if (!currentRow || !nextSnapshot) return false;
-  return [
-    Number(currentRow.source_allocation_id || 0) !== Number(nextSnapshot.sourceAllocationId || 0),
-    String(currentRow.source_txn_date_snapshot || '') !== String(nextSnapshot.sourceTxnDateSnapshot || ''),
-    Number(currentRow.card_id || 0) !== Number(nextSnapshot.cardId || 0),
-    String(currentRow.card_name_snapshot || '') !== String(nextSnapshot.cardNameSnapshot || ''),
-    String(currentRow.description_snapshot || '') !== String(nextSnapshot.descriptionSnapshot || ''),
-    String(currentRow.receiver_email_snapshot || '') !== String(nextSnapshot.receiverEmailSnapshot || ''),
-    String(currentRow.receiver_name_snapshot || '') !== String(nextSnapshot.receiverNameSnapshot || '')
-  ].some(Boolean);
-}
-
-function sharedDebtSilentFinancialIdentityMatches(row, nextSnapshot) {
-  if (!row || !nextSnapshot) return false;
-  return Number(row.receiver_user_id || 0) === Number(nextSnapshot.receiverUserId || 0)
-    && Number(row.source_transaction_id || 0) === Number(nextSnapshot.sourceTransactionId || 0)
-    && Number(row.source_person_id || 0) === Number(nextSnapshot.sourcePersonId || 0)
-    && Number(row.source_due_month || 0) === Number(nextSnapshot.sourceDueMonth || 0)
-    && Number(row.source_due_year || 0) === Number(nextSnapshot.sourceDueYear || 0)
-    && Number(row.amount_cents || 0) === Number(nextSnapshot.amountCents || 0);
-}
-
-function hasProtectedSharedDebtActivityForSilentMetadataSync(requestRow) {
-  const status = String(requestRow?.status || '').trim().toLowerCase();
-  if (status !== 'accepted') return false;
-  if (Number(requestRow?.amount_paid_cents || 0) > 0) return true;
-  if (requestRow?.payment_marked_at || requestRow?.resolved_at) return true;
-
-  const month = Number(requestRow?.source_due_month || 0);
-  const year = Number(requestRow?.source_due_year || 0);
-  const requesterUserId = Number(requestRow?.requester_user_id || 0);
-  const receiverUserId = Number(requestRow?.receiver_user_id || 0);
-  if (!requesterUserId || !receiverUserId || !month || !year) return true;
-
-  const snapshot = getSharedDebtCardMonthlySettlementSnapshot({ requesterUserId, receiverUserId, month, year });
-  return !!snapshot?.hasProtectedActivity;
-}
-
-function loadSilentSharedDebtSyncDraftItems(userId, txnId) {
-  return db.prepare(`
-    SELECT i.*, q.receiver_email_snapshot AS queue_receiver_email_snapshot, q.receiver_name_snapshot AS queue_receiver_name_snapshot
-    FROM shared_debt_send_queue_items i
-    JOIN shared_debt_send_queues q ON q.id = i.queue_id
-    WHERE q.requester_user_id = ?
-      AND q.request_kind = 'card'
-      AND q.status = 'draft'
-      AND i.cancelled_at IS NULL
-      AND i.source_transaction_id = ?
-    ORDER BY i.id ASC
-  `).all(userId, txnId);
-}
-
-function loadSilentSharedDebtSyncActiveRequests(userId, txnId) {
-  return db.prepare(`
-    SELECT *
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND COALESCE(request_kind, 'card') = 'card'
-      AND source_transaction_id = ?
-      AND status IN ('pending', 'accepted')
-    ORDER BY id ASC
-  `).all(userId, txnId);
-}
-
-function evaluateImportOverwriteSilentSharedDebtSyncForTransaction(userId, txnId) {
-  const cleanTxnId = Number(txnId || 0);
-  if (!cleanTxnId) return { safe: true, reason: 'empty' };
-
-  const txn = getSharedDebtCardTransactionSnapshot(userId, cleanTxnId);
-  if (!txn) return { safe: true, reason: 'missing_transaction' };
-
-  const eligibleRows = getSharedDebtEligibleAllocationRows(userId, cleanTxnId);
-  const nextByPersonId = new Map();
-  eligibleRows.forEach((row) => {
-    const personId = Number(row?.person_id || 0);
-    const nextSnapshot = buildSharedDebtSilentMetadataSnapshot(userId, txn, row);
-    if (personId && nextSnapshot) nextByPersonId.set(personId, nextSnapshot);
-  });
-
-  const activeRequests = loadSilentSharedDebtSyncActiveRequests(userId, cleanTxnId);
-  const draftItems = loadSilentSharedDebtSyncDraftItems(userId, cleanTxnId);
-  const activeByPersonId = new Map();
-  activeRequests.forEach((requestRow) => {
-    const personId = Number(requestRow?.source_person_id || 0);
-    if (!personId) return;
-    if (!activeByPersonId.has(personId)) activeByPersonId.set(personId, []);
-    activeByPersonId.get(personId).push(requestRow);
-  });
-
-  const effectPersonIds = new Set();
-  activeRequests.forEach((requestRow) => {
-    const personId = Number(requestRow?.source_person_id || 0);
-    if (personId) effectPersonIds.add(personId);
-  });
-  draftItems.forEach((item) => {
-    const personId = Number(item?.source_person_id || 0);
-    if (personId) effectPersonIds.add(personId);
-  });
-
-  if (!effectPersonIds.size) {
-    return nextByPersonId.size
-      ? { safe: false, reason: 'new_shareable_participant' }
-      : { safe: true, txn, nextByPersonId, activeRequests, draftItems };
-  }
-
-  if (effectPersonIds.size !== nextByPersonId.size) {
-    return { safe: false, reason: 'participant_count_changed' };
-  }
-
-  for (const personId of effectPersonIds) {
-    if (!nextByPersonId.has(personId)) {
-      return { safe: false, reason: 'participant_changed' };
-    }
-  }
-
-  for (const requestRow of activeRequests) {
-    const status = String(requestRow?.status || '').trim().toLowerCase();
-    const nextSnapshot = nextByPersonId.get(Number(requestRow?.source_person_id || 0));
-    if (!['pending', 'accepted'].includes(status)) {
-      return { safe: false, reason: 'unsupported_status' };
-    }
-    if (!sharedDebtSilentFinancialIdentityMatches(requestRow, nextSnapshot)) {
-      return { safe: false, reason: 'request_financial_identity_changed' };
-    }
-    if (status === 'accepted' && hasProtectedSharedDebtActivityForSilentMetadataSync(requestRow)) {
-      return { safe: false, reason: 'accepted_request_protected' };
-    }
-  }
-
-  for (const item of draftItems) {
-    const actionKind = normalizeSharedDebtQueueActionKind(item?.action_kind);
-    const personId = Number(item?.source_person_id || 0);
-    const nextSnapshot = nextByPersonId.get(personId);
-    if (!nextSnapshot) return { safe: false, reason: 'draft_participant_changed' };
-    if (!['create', 'update'].includes(actionKind)) return { safe: false, reason: 'draft_cancel_or_unknown' };
-    if (!sharedDebtSilentFinancialIdentityMatches(item, nextSnapshot)) {
-      return { safe: false, reason: 'draft_financial_identity_changed' };
-    }
-    const activeRowsForPerson = activeByPersonId.get(personId) || [];
-    if (actionKind === 'create' && activeRowsForPerson.length) {
-      return { safe: false, reason: 'draft_create_over_active_request' };
-    }
-    if (actionKind === 'update') {
-      const targetRequestId = Number(item?.target_request_id || item?.sent_request_id || 0);
-      if (!targetRequestId || !activeRowsForPerson.some((row) => Number(row.id || 0) === targetRequestId)) {
-        return { safe: false, reason: 'draft_update_target_changed' };
-      }
-    }
-  }
-
-  return {
-    safe: true,
-    txn,
-    nextByPersonId,
-    activeRequests,
-    draftItems
-  };
-}
-
-function applySilentSharedDebtMetadataSyncForTransaction(userId, evaluation) {
-  if (!evaluation || !evaluation.safe) {
-    return { updatedRequestCount: 0, updatedDraftItemCount: 0, removedDraftItemCount: 0 };
-  }
-
-  const now = nowIso();
-  const updateRequest = db.prepare(`
-    UPDATE shared_debt_requests
-    SET source_allocation_id = ?,
-        source_txn_date_snapshot = ?,
-        card_id = ?,
-        card_name_snapshot = ?,
-        description_snapshot = ?,
-        receiver_email_snapshot = ?,
-        receiver_name_snapshot = ?,
-        updated_at = ?
-    WHERE id = ?
-      AND requester_user_id = ?
-      AND status IN ('pending', 'accepted')
-  `);
-  const updateDraftItem = db.prepare(`
-    UPDATE shared_debt_send_queue_items
-    SET source_allocation_id = ?,
-        source_txn_date_snapshot = ?,
-        card_id = ?,
-        card_name_snapshot = ?,
-        description_snapshot = ?,
-        receiver_email_snapshot = ?,
-        receiver_name_snapshot = ?,
-        updated_at = ?
-    WHERE id = ?
-      AND requester_user_id = ?
-      AND cancelled_at IS NULL
-  `);
-  const removeDraftItem = db.prepare(`DELETE FROM shared_debt_send_queue_items WHERE id = ? AND requester_user_id = ?`);
-  const updateDraftQueueReceiver = db.prepare(`
-    UPDATE shared_debt_send_queues
-    SET receiver_email_snapshot = COALESCE(?, receiver_email_snapshot),
-        receiver_name_snapshot = COALESCE(?, receiver_name_snapshot),
-        updated_at = ?
-    WHERE id = ?
-      AND requester_user_id = ?
-      AND status = 'draft'
-  `);
-
-  let updatedRequestCount = 0;
-  let updatedDraftItemCount = 0;
-  let removedDraftItemCount = 0;
-  const queueIdsToRefresh = new Set();
-  const batchIdsToRefresh = new Set();
-  const eventNote = 'Sincronização automática após conciliação da fatura; valor e divisão permaneceram iguais.';
-
-  db.transaction(() => {
-    (evaluation.activeRequests || []).forEach((requestRow) => {
-      const nextSnapshot = evaluation.nextByPersonId.get(Number(requestRow?.source_person_id || 0));
-      if (!nextSnapshot || !sharedDebtSilentMetadataDiffers(requestRow, nextSnapshot)) return;
-      const info = updateRequest.run(
-        nextSnapshot.sourceAllocationId,
-        nextSnapshot.sourceTxnDateSnapshot,
-        nextSnapshot.cardId,
-        nextSnapshot.cardNameSnapshot,
-        nextSnapshot.descriptionSnapshot,
-        nextSnapshot.receiverEmailSnapshot,
-        nextSnapshot.receiverNameSnapshot,
-        now,
-        requestRow.id,
-        userId
-      );
-      if (Number(info.changes || 0) > 0) {
-        updatedRequestCount += 1;
-        addSharedDebtEvent({ requestId: requestRow.id, actorUserId: userId, eventType: 'updated', note: eventNote });
-        if (requestRow.batch_id) batchIdsToRefresh.add(Number(requestRow.batch_id || 0));
-      }
-    });
-
-    (evaluation.draftItems || []).forEach((item) => {
-      const nextSnapshot = evaluation.nextByPersonId.get(Number(item?.source_person_id || 0));
-      if (!nextSnapshot) return;
-      const actionKind = normalizeSharedDebtQueueActionKind(item?.action_kind);
-      const queueId = Number(item?.queue_id || 0);
-      if (queueId) queueIdsToRefresh.add(queueId);
-
-      if (actionKind === 'update') {
-        const info = removeDraftItem.run(item.id, userId);
-        if (Number(info.changes || 0) > 0) removedDraftItemCount += 1;
-        return;
-      }
-
-      if (!sharedDebtSilentMetadataDiffers(item, nextSnapshot)) return;
-      const info = updateDraftItem.run(
-        nextSnapshot.sourceAllocationId,
-        nextSnapshot.sourceTxnDateSnapshot,
-        nextSnapshot.cardId,
-        nextSnapshot.cardNameSnapshot,
-        nextSnapshot.descriptionSnapshot,
-        nextSnapshot.receiverEmailSnapshot,
-        nextSnapshot.receiverNameSnapshot,
-        now,
-        item.id,
-        userId
-      );
-      if (Number(info.changes || 0) > 0) {
-        updatedDraftItemCount += 1;
-        if (queueId) {
-          updateDraftQueueReceiver.run(nextSnapshot.receiverEmailSnapshot, nextSnapshot.receiverNameSnapshot, now, queueId, userId);
-        }
-      }
-    });
-  })();
-
-  queueIdsToRefresh.forEach((queueId) => refreshSharedDebtSendQueue(queueId, now));
-  batchIdsToRefresh.forEach((batchId) => refreshSharedDebtBatch(batchId, now));
-
-  return { updatedRequestCount, updatedDraftItemCount, removedDraftItemCount };
-}
-
-function applyImportOverwriteSharedDebtPolicy(userId, targetRows = [], overwriteChanges = []) {
-  const rows = dedupeTxnRows(targetRows);
-  const changeByTxnId = new Map((Array.isArray(overwriteChanges) ? overwriteChanges : [])
-    .map((change) => [Number(change?.transactionId || 0), change])
-    .filter(([txnId]) => txnId));
-  const summary = {
-    rowsNeedingDraft: [],
-    safeRowIds: [],
-    updatedRequestCount: 0,
-    updatedDraftItemCount: 0,
-    removedDraftItemCount: 0,
-    skippedCount: 0,
-    details: []
-  };
-
-  rows.forEach((row) => {
-    const txnId = Number(row?.id || 0);
-    if (!txnId) return;
-    const evaluation = evaluateImportOverwriteSilentSharedDebtSyncForTransaction(userId, txnId);
-    if (!evaluation.safe) {
-      summary.rowsNeedingDraft.push(row);
-      summary.details.push({ transactionId: txnId, action: 'queue', reason: evaluation.reason || 'unsafe' });
-      return;
-    }
-
-    const applied = applySilentSharedDebtMetadataSyncForTransaction(userId, evaluation);
-    const touchedCount = Number(applied.updatedRequestCount || 0)
-      + Number(applied.updatedDraftItemCount || 0)
-      + Number(applied.removedDraftItemCount || 0);
-    if (touchedCount > 0) {
-      summary.safeRowIds.push(txnId);
-    } else {
-      summary.skippedCount += 1;
-    }
-    summary.updatedRequestCount += Number(applied.updatedRequestCount || 0);
-    summary.updatedDraftItemCount += Number(applied.updatedDraftItemCount || 0);
-    summary.removedDraftItemCount += Number(applied.removedDraftItemCount || 0);
-    summary.details.push({
-      transactionId: txnId,
-      action: 'silent_metadata_sync',
-      hasOverwriteChange: changeByTxnId.has(txnId),
-      ...applied
-    });
-  });
-
-  return summary;
-}
-
-function getSharedDebtSendQueueDraftSummary(userId, options = {}) {
-  const where = [`requester_user_id = ?`, `request_kind = 'card'`, `status = 'draft'`];
-  const params = [userId];
-  const month = Number(options?.month || 0);
-  const year = Number(options?.year || 0);
-  if (month && year) {
-    where.push(`source_due_month = ?`, `source_due_year = ?`);
-    params.push(month, year);
-  }
-
-  const row = db.prepare(`
-    SELECT COUNT(*) AS queue_count,
-           COALESCE(SUM(item_count), 0) AS item_count,
-           COALESCE(SUM(total_cents), 0) AS total_cents
-    FROM shared_debt_send_queues
-    WHERE ${where.join(' AND ')}
-  `).get(...params) || {};
-
-  return {
-    queueCount: Number(row.queue_count || 0),
-    itemCount: Number(row.item_count || 0),
-    totalCents: Number(row.total_cents || 0)
-  };
-}
-
-function getSharedDebtSendQueueDraftsForUser(userId) {
-  const queues = db.prepare(`
-    SELECT q.*, u.name AS receiver_user_name, u.email AS receiver_user_email
-    FROM shared_debt_send_queues q
-    LEFT JOIN users u ON u.id = q.receiver_user_id
-    WHERE q.requester_user_id = ?
-      AND q.request_kind = 'card'
-      AND q.status = 'draft'
-    ORDER BY LOWER(COALESCE(q.receiver_name_snapshot, u.name, u.email, '')) ASC, q.source_due_year ASC, q.source_due_month ASC, q.updated_at ASC, q.id ASC
-  `).all(userId);
-
-  if (!queues.length) return [];
-
-  const queueIds = queues.map((queue) => Number(queue.id || 0)).filter(Boolean);
-  const itemRows = db.prepare(`
-    SELECT *
-    FROM shared_debt_send_queue_items
-    WHERE queue_id IN (${queueIds.map(() => '?').join(', ')})
-      AND cancelled_at IS NULL
-    ORDER BY COALESCE(source_txn_date_snapshot, '') ASC, id ASC
-  `).all(...queueIds);
-
-  const itemsByQueueId = new Map();
-  itemRows.forEach((row) => {
-    const queueId = Number(row.queue_id || 0);
-    if (!queueId) return;
-    if (!itemsByQueueId.has(queueId)) itemsByQueueId.set(queueId, []);
-    itemsByQueueId.get(queueId).push({
-      ...row,
-      actionKind: normalizeSharedDebtQueueActionKind(row.action_kind),
-      amountFormatted: formatBRLFromCents(Number(row.amount_cents || 0)),
-      txnDateLabel: row.source_txn_date_snapshot ? formatDateBR(row.source_txn_date_snapshot) : null
-    });
-  });
-
-  return queues.map((queue) => {
-    const queueItems = itemsByQueueId.get(Number(queue.id || 0)) || [];
-    const previewDescriptions = Array.from(new Set(queueItems.map((item) => String(item.description_snapshot || '').trim()).filter(Boolean))).slice(0, 3);
-    return {
-      ...queue,
-      status: normalizeSharedDebtSendQueueStatus(queue.status),
-      receiverDisplayName: queue.receiver_name_snapshot || queue.receiver_user_name || queue.receiver_user_email || 'essa pessoa',
-      periodLabel: monthLabel(queue.source_due_month, queue.source_due_year),
-      totalCents: Number(queue.total_cents || 0),
-      totalFormatted: formatBRLFromCents(Number(queue.total_cents || 0)),
-      itemCount: Number(queue.item_count || queueItems.length || 0),
-      updatedAtLabel: queue.updated_at ? formatDateBR(queue.updated_at) : null,
-      updatedAtTimeLabel: queue.updated_at ? dayjs(queue.updated_at).format('HH:mm') : null,
-      previewDescriptions,
-      items: queueItems
-    };
-  });
-}
-
-function sendSharedDebtDraftQueue(userId, queueId, options = {}) {
-  const cleanQueueId = Number(queueId || 0);
-  if (!cleanQueueId) {
-    const error = new Error('Esse rascunho não parece válido.');
-    error.code = 'INVALID_QUEUE';
-    throw error;
-  }
-
-  const queueRow = db.prepare(`
-    SELECT *
-    FROM shared_debt_send_queues
-    WHERE id = ? AND requester_user_id = ?
-    LIMIT 1
-  `).get(cleanQueueId, userId);
-
-  if (!queueRow || normalizeSharedDebtSendQueueStatus(queueRow.status) !== 'draft') {
-    const error = new Error('Não encontrei esse rascunho para enviar agora.');
-    error.code = 'QUEUE_NOT_FOUND';
-    throw error;
-  }
-
-  const queueItems = db.prepare(`
-    SELECT *
-    FROM shared_debt_send_queue_items
-    WHERE queue_id = ?
-      AND cancelled_at IS NULL
-    ORDER BY COALESCE(source_txn_date_snapshot, '') ASC, id ASC
-  `).all(cleanQueueId).map((item) => ({
-    ...item,
-    action_kind: normalizeSharedDebtQueueActionKind(item.action_kind)
-  }));
-
-  if (!queueItems.length) {
-    refreshSharedDebtSendQueue(cleanQueueId);
-    const error = new Error('Esse rascunho ficou vazio no caminho. Dá uma conferida na caixa de saída.');
-    error.code = 'QUEUE_EMPTY';
-    throw error;
-  }
-
-  const requesterPerson = getOwnerPerson(userId);
-  const actor = getUserRecord(userId);
-  const requesterDisplayName = requesterPerson?.name || actor?.name || actor?.email || 'Um usuário';
-  const now = nowIso();
-  const notificationContext = options?.notificationContext || createSharedDebtSyncContext(userId, {
-    originKind: queueItems.length > 1 ? 'multiple' : 'single'
-  });
-  if (!notificationContext.requesterDisplayName) notificationContext.requesterDisplayName = requesterDisplayName;
-
-  const loadTargetRequest = db.prepare(`
-    SELECT *
-    FROM shared_debt_requests
-    WHERE id = ? AND requester_user_id = ?
-    LIMIT 1
-  `);
-  const loadCurrentAllocation = db.prepare(`
-    SELECT a.id
-    FROM allocations a
-    JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-    WHERE a.user_id = ?
-      AND a.transaction_id = ?
-      AND a.person_id = ?
-    LIMIT 1
-  `);
-  const insertRequest = db.prepare(`
-    INSERT INTO shared_debt_requests (
-      requester_user_id, requester_person_id, receiver_user_id, source_person_id,
-      source_transaction_id, source_allocation_id, source_due_month, source_due_year, source_txn_date_snapshot,
-      card_id, card_name_snapshot, description_snapshot, amount_cents,
-      receiver_email_snapshot, receiver_name_snapshot, request_note, response_note,
-      status, batch_id, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'pending', ?, ?, ?)
-  `);
-  const updateRequest = db.prepare(`
-    UPDATE shared_debt_requests
-    SET requester_person_id = ?,
-        receiver_user_id = ?,
-        source_person_id = ?,
-        source_allocation_id = ?,
-        source_due_month = ?,
-        source_due_year = ?,
-        source_txn_date_snapshot = ?,
-        card_id = ?,
-        card_name_snapshot = ?,
-        description_snapshot = ?,
-        amount_cents = ?,
-        receiver_email_snapshot = ?,
-        receiver_name_snapshot = ?,
-        batch_id = ?,
-        updated_at = ?
-    WHERE id = ? AND requester_user_id = ?
-  `);
-  const cancelRequest = db.prepare(`
-    UPDATE shared_debt_requests
-    SET status = 'cancelled', updated_at = ?, resolved_at = COALESCE(resolved_at, ?)
-    WHERE id = ? AND requester_user_id = ? AND status = 'pending'
-  `);
-  const updateQueue = db.prepare(`
-    UPDATE shared_debt_send_queues
-    SET status = 'sent',
-        sent_at = ?,
-        batch_id = ?,
-        updated_at = ?
-    WHERE id = ?
-  `);
-  const updateQueueItem = db.prepare(`
-    UPDATE shared_debt_send_queue_items
-    SET sent_request_id = ?, updated_at = ?
-    WHERE id = ?
-  `);
-
-  const requestIds = [];
-  const affectedBatchIds = new Set();
-  const actionCounts = { create: 0, update: 0, cancel: 0 };
-
-  db.transaction(() => {
-    queueItems.forEach((item) => {
-      const actionKind = normalizeSharedDebtQueueActionKind(item.action_kind);
-
-      if (actionKind === 'create') {
-        const batchId = Number(getOrCreateSharedDebtBatchId(notificationContext, queueRow.receiver_user_id) || createSharedDebtBatch({
-          requesterUserId: userId,
-          receiverUserId: queueRow.receiver_user_id,
-          originKind: queueItems.length > 1 ? 'multiple' : 'single',
-          createdAt: now
-        }));
-
-        const currentAllocation = loadCurrentAllocation.get(userId, item.source_transaction_id, item.source_person_id);
-        const info = insertRequest.run(
-          userId,
-          requesterPerson?.id || null,
-          queueRow.receiver_user_id,
-          item.source_person_id,
-          item.source_transaction_id,
-          Number(currentAllocation?.id || item.source_allocation_id || 0) || null,
-          item.source_due_month,
-          item.source_due_year,
-          item.source_txn_date_snapshot || null,
-          Number(item.card_id || 0) || null,
-          item.card_name_snapshot || null,
-          item.description_snapshot,
-          Number(item.amount_cents || 0),
-          item.receiver_email_snapshot || queueRow.receiver_email_snapshot || null,
-          item.receiver_name_snapshot || queueRow.receiver_name_snapshot || null,
-          batchId,
-          now,
-          now
-        );
-
-        const requestId = Number(info.lastInsertRowid);
-        requestIds.push(requestId);
-        actionCounts.create += 1;
-        affectedBatchIds.add(batchId);
-        updateQueueItem.run(requestId, now, item.id);
-        addSharedDebtEvent({ requestId, actorUserId: userId, eventType: 'created' });
-        recordSharedDebtBatchChange(notificationContext, {
-          batchId,
-          receiverUserId: queueRow.receiver_user_id,
-          receiverName: item.receiver_name_snapshot || queueRow.receiver_name_snapshot || null,
-          requestId,
-          kind: 'created',
-          amountCents: Number(item.amount_cents || 0),
-          description: item.description_snapshot,
-          sourceDueMonth: item.source_due_month,
-          sourceDueYear: item.source_due_year
-        });
-        return;
-      }
-
-      const targetRequestId = Number(item.target_request_id || item.sent_request_id || 0);
-      const targetRequest = loadTargetRequest.get(targetRequestId, userId);
-      if (!targetRequest) {
-        const error = new Error('Uma dessas pendências mudou antes do envio manual. Revise a caixa de saída e tenta de novo.');
-        error.code = 'QUEUE_TARGET_MISSING';
-        throw error;
-      }
-
-      const currentStatus = String(targetRequest.status || '').trim().toLowerCase();
-      const baselineStatus = String(item.baseline_status_snapshot || 'pending').trim().toLowerCase() || 'pending';
-      if (currentStatus !== baselineStatus || currentStatus !== 'pending') {
-        const error = new Error('Uma dessas pendências saiu do ponto em que o rascunho foi montado. Revise a caixa de saída antes de enviar.');
-        error.code = 'QUEUE_TARGET_STALE';
-        throw error;
-      }
-
-      if (actionKind === 'update') {
-        const currentAllocation = loadCurrentAllocation.get(userId, item.source_transaction_id, item.source_person_id);
-        const existingBatchId = Number(targetRequest.batch_id || 0);
-        let nextBatchId = existingBatchId;
-        if (!nextBatchId || batchHasStartedResponse(existingBatchId)) {
-          nextBatchId = Number(getOrCreateSharedDebtBatchId(notificationContext, Number(targetRequest.receiver_user_id || item.receiver_user_id || queueRow.receiver_user_id)) || createSharedDebtBatch({
-            requesterUserId: userId,
-            receiverUserId: Number(targetRequest.receiver_user_id || item.receiver_user_id || queueRow.receiver_user_id),
-            originKind: queueItems.length > 1 ? 'multiple' : 'single',
-            createdAt: now
-          }));
-        }
-
-        updateRequest.run(
-          requesterPerson?.id || null,
-          Number(targetRequest.receiver_user_id || item.receiver_user_id || queueRow.receiver_user_id),
-          item.source_person_id,
-          Number(currentAllocation?.id || item.source_allocation_id || 0) || null,
-          item.source_due_month,
-          item.source_due_year,
-          item.source_txn_date_snapshot || null,
-          Number(item.card_id || 0) || null,
-          item.card_name_snapshot || null,
-          item.description_snapshot,
-          Number(item.amount_cents || 0),
-          item.receiver_email_snapshot || targetRequest.receiver_email_snapshot || null,
-          item.receiver_name_snapshot || targetRequest.receiver_name_snapshot || null,
-          nextBatchId || null,
-          now,
-          targetRequestId,
-          userId
-        );
-
-        requestIds.push(targetRequestId);
-        actionCounts.update += 1;
-        updateQueueItem.run(targetRequestId, now, item.id);
-        addSharedDebtEvent({
-          requestId: targetRequestId,
-          actorUserId: userId,
-          eventType: 'updated',
-          note: nextBatchId !== existingBatchId
-            ? 'Solicitação atualizada pela caixa de saída em um novo envio.'
-            : 'Solicitação atualizada pela caixa de saída.'
-        });
-
-        if (existingBatchId) affectedBatchIds.add(existingBatchId);
-        if (nextBatchId) affectedBatchIds.add(nextBatchId);
-        recordSharedDebtBatchChange(notificationContext, {
-          batchId: nextBatchId || existingBatchId,
-          receiverUserId: Number(targetRequest.receiver_user_id || item.receiver_user_id || queueRow.receiver_user_id),
-          receiverName: item.receiver_name_snapshot || targetRequest.receiver_name_snapshot || queueRow.receiver_name_snapshot || null,
-          requestId: targetRequestId,
-          kind: 'updated',
-          amountCents: Number(item.amount_cents || 0),
-          description: item.description_snapshot,
-          sourceDueMonth: item.source_due_month,
-          sourceDueYear: item.source_due_year
-        });
-        return;
-      }
-
-      const cancelInfo = cancelRequest.run(now, now, targetRequestId, userId);
-      if (!Number(cancelInfo.changes || 0)) {
-        const error = new Error('Uma dessas pendências saiu do ponto em que o rascunho foi montado. Revise a caixa de saída antes de enviar.');
-        error.code = 'QUEUE_TARGET_CANCEL_STALE';
-        throw error;
-      }
-
-      requestIds.push(targetRequestId);
-      actionCounts.cancel += 1;
-      updateQueueItem.run(targetRequestId, now, item.id);
-      addSharedDebtEvent({
-        requestId: targetRequestId,
-        actorUserId: userId,
-        eventType: 'cancelled',
-        note: 'Solicitação cancelada a partir da caixa de saída.'
-      });
-
-      const batchId = Number(targetRequest.batch_id || 0);
-      if (batchId) affectedBatchIds.add(batchId);
-      recordSharedDebtBatchChange(notificationContext, {
-        batchId,
-        receiverUserId: Number(targetRequest.receiver_user_id || queueRow.receiver_user_id),
-        receiverName: targetRequest.receiver_name_snapshot || queueRow.receiver_name_snapshot || null,
-        requestId: targetRequestId,
-        kind: 'cancelled',
-        amountCents: Number(targetRequest.amount_cents || item.amount_cents || 0),
-        description: targetRequest.description_snapshot || item.description_snapshot,
-        sourceDueMonth: targetRequest.source_due_month || item.source_due_month,
-        sourceDueYear: targetRequest.source_due_year || item.source_due_year
-      });
-    });
-
-    const primaryBatchId = Array.from(affectedBatchIds).find(Boolean) || null;
-    updateQueue.run(now, primaryBatchId, now, cleanQueueId);
-  })();
-
-  affectedBatchIds.forEach((batchId) => {
-    if (batchId) refreshSharedDebtBatch(batchId, now);
-  });
-  if (!options?.suppressNotifications) {
-    flushSharedDebtBatchNotifications(notificationContext);
-  }
-
-  return {
-    queueRow,
-    batchIds: Array.from(affectedBatchIds).filter(Boolean),
-    requestIds,
-    itemCount: queueItems.length,
-    totalCents: Number(queueRow.total_cents || 0),
-    actionCounts,
-    notificationContext
-  };
-}
-
-
-function sendSharedDebtDraftQueuesBulk(userId, queueIds = []) {
-  const ids = Array.from(new Set((Array.isArray(queueIds) ? queueIds : [])
-    .map((value) => Number(value || 0))
-    .filter(Boolean)));
-  const result = {
-    sentQueueCount: 0,
-    sentItemCount: 0,
-    totalCents: 0,
-    batchIds: [],
-    requestIds: [],
-    notificationCount: 0,
-    errorCount: 0
-  };
-  if (!ids.length) return result;
-
-  const requesterPerson = getOwnerPerson(userId);
-  const actor = getUserRecord(userId);
-  const requesterDisplayName = requesterPerson?.name || actor?.name || actor?.email || 'Um usuário';
-  const notificationContext = createSharedDebtSyncContext(userId, { originKind: 'multiple' });
-  notificationContext.requesterDisplayName = requesterDisplayName;
-
-  ids.forEach((queueId) => {
-    try {
-      const queueResult = sendSharedDebtDraftQueue(userId, queueId, {
-        suppressNotifications: true
-      });
-      if (queueResult?.notificationContext?.changesByBatch) {
-        queueResult.notificationContext.changesByBatch.forEach((entry, batchId) => {
-          notificationContext.changesByBatch.set(batchId, entry);
-        });
-      }
-      result.sentQueueCount += 1;
-      result.sentItemCount += Number(queueResult?.itemCount || 0);
-      result.totalCents += Number(queueResult?.totalCents || 0);
-      (queueResult?.batchIds || []).forEach((batchId) => {
-        const cleanBatchId = Number(batchId || 0);
-        if (cleanBatchId && !result.batchIds.includes(cleanBatchId)) result.batchIds.push(cleanBatchId);
-      });
-      (queueResult?.requestIds || []).forEach((requestId) => {
-        const cleanRequestId = Number(requestId || 0);
-        if (cleanRequestId && !result.requestIds.includes(cleanRequestId)) result.requestIds.push(cleanRequestId);
-      });
-    } catch (error) {
-      result.errorCount += 1;
-    }
-  });
-
-  if (result.sentQueueCount > 0) {
-    const notificationResult = flushSharedDebtBulkNotifications(notificationContext);
-    result.notificationCount = Number(notificationResult?.notificationCount || 0);
-  }
-
-  return result;
-}
-
-function discardSharedDebtDraftQueue(userId, queueId) {
-  const cleanQueueId = Number(queueId || 0);
-  if (!cleanQueueId) return null;
-
-  const queueRow = db.prepare(`
-    SELECT *
-    FROM shared_debt_send_queues
-    WHERE id = ? AND requester_user_id = ?
-    LIMIT 1
-  `).get(cleanQueueId, userId);
-
-  if (!queueRow || normalizeSharedDebtSendQueueStatus(queueRow.status) !== 'draft') return null;
-
-  const now = nowIso();
-  db.transaction(() => {
-    db.prepare(`
-      UPDATE shared_debt_send_queue_items
-      SET cancelled_at = ?, updated_at = ?
-      WHERE queue_id = ? AND cancelled_at IS NULL
-    `).run(now, now, cleanQueueId);
-
-    db.prepare(`
-      UPDATE shared_debt_send_queues
-      SET status = 'cancelled', updated_at = ?
-      WHERE id = ?
-    `).run(now, cleanQueueId);
-  })();
-
-  return { ...queueRow, status: 'cancelled' };
-}
-
-function applySharedDebtDispatchModeForTransactions(userId, targetRows, options = {}) {
-  const rows = dedupeTxnRows(targetRows);
-  return {
-    deliveryMode: 'draft',
-    summary: queueSharedDebtDraftsForTransactions(userId, rows)
-  };
-}
-
-function syncSharedDebtRequestForTransactionWithContext(userId, txnId, context) {
-  const txn = db.prepare(`
-    SELECT
-      t.id,
-      t.parent_txn_id,
-      t.txn_date,
-      t.description,
-      t.amount_cents,
-      t.card_id,
-      c.name AS card_name,
-      COALESCE(t.due_month, i.month) AS due_month,
-      COALESCE(t.due_year, i.year) AS due_year
-    FROM transactions t
-    LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.id = ? AND t.user_id = ?
-  `).get(txnId, userId);
-
-  if (!txn) {
-    cancelPendingSharedDebtRequestsForTransaction(userId, txnId);
-    return;
-  }
-
-  const requesterPerson = getOwnerPerson(userId);
-  const requesterDisplayName = requesterPerson?.name || context?.requesterDisplayName || getUserRecord(userId)?.name || 'Um usuário';
-
-  const queuedPersonIds = getSharedDebtDraftQueuedPersonIdSetForTransaction(userId, txnId);
-  const eligibleRows = getSharedDebtEligibleAllocationRows(userId, txnId)
-    .filter((row) => !queuedPersonIds.has(Number(row.person_id || 0)));
-
-  const existingRequests = db.prepare(`
-    SELECT *
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND source_transaction_id = ?
-    ORDER BY id DESC
-  `).all(userId, txnId);
-
-  const existingPending = existingRequests.filter(row => row.status === 'pending');
-
-  const existingByPerson = new Map();
-  const latestByPerson = new Map();
-
-  existingRequests.forEach(row => {
-    const personId = Number(row.source_person_id || 0);
-    if (!personId) return;
-    if (!latestByPerson.has(personId)) latestByPerson.set(personId, row);
-    if (row.status === 'pending' && !existingByPerson.has(personId)) {
-      existingByPerson.set(personId, row);
-    }
-  });
-
-  const activePersonIds = new Set();
-  const now = nowIso();
-
-  db.transaction(() => {
-    eligibleRows.forEach(row => {
-      const personId = Number(row.person_id);
-      activePersonIds.add(personId);
-
-      const receiverEmailSnapshot = normalizeEmail(row.person_email || row.receiver_user_email);
-      const receiverNameSnapshot = row.person_name || row.receiver_user_name || null;
-      const existing = existingByPerson.get(personId);
-      const getContextBatchId = () => context ? getOrCreateSharedDebtBatchId(context, row.receiver_user_id) : null;
-
-      if (existing) {
-        const receiverChanged = Number(existing.receiver_user_id || 0) !== Number(row.receiver_user_id || 0);
-        const changed = [
-          receiverChanged,
-          Number(existing.amount_cents || 0) !== Number(row.share_cents || 0),
-          Number(existing.card_id || 0) !== Number(txn.card_id || 0),
-          String(existing.card_name_snapshot || '') !== String(txn.card_name || ''),
-          String(existing.description_snapshot || '') !== String(txn.description || ''),
-          Number(existing.source_due_month || 0) !== Number(txn.due_month || 0),
-          Number(existing.source_due_year || 0) !== Number(txn.due_year || 0),
-          String(existing.source_txn_date_snapshot || '') !== String(txn.txn_date || ''),
-          String(existing.receiver_email_snapshot || '') !== String(receiverEmailSnapshot || ''),
-          String(existing.receiver_name_snapshot || '') !== String(receiverNameSnapshot || '')
-        ].some(Boolean);
-
-        const existingBatchId = Number(existing.batch_id || 0);
-        const shouldForkBatch = changed && (receiverChanged || batchHasStartedResponse(existingBatchId));
-        let nextBatchId = existingBatchId;
-        if (!nextBatchId || shouldForkBatch) {
-          nextBatchId = Number(getContextBatchId() || createSharedDebtBatch({
-            requesterUserId: userId,
-            receiverUserId: row.receiver_user_id,
-            originKind: context?.originKind || 'single',
-            createdAt: now
-          }));
-        }
-
-        db.prepare(`
-          UPDATE shared_debt_requests
-          SET requester_person_id = ?,
-              receiver_user_id = ?,
-              source_person_id = ?,
-              source_allocation_id = ?,
-              source_due_month = ?,
-              source_due_year = ?,
-              source_txn_date_snapshot = ?,
-              card_id = ?,
-              card_name_snapshot = ?,
-              description_snapshot = ?,
-              amount_cents = ?,
-              receiver_email_snapshot = ?,
-              receiver_name_snapshot = ?,
-              batch_id = ?,
-              updated_at = ?
-          WHERE id = ?
-        `).run(
-          requesterPerson?.id || null,
-          row.receiver_user_id,
-          personId,
-          row.allocation_id,
-          txn.due_month || null,
-          txn.due_year || null,
-          txn.txn_date || null,
-          txn.card_id || null,
-          txn.card_name || null,
-          txn.description,
-          row.share_cents,
-          receiverEmailSnapshot,
-          receiverNameSnapshot,
-          nextBatchId,
-          now,
-          existing.id
-        );
-
-        if (changed) {
-          addSharedDebtEvent({
-            requestId: existing.id,
-            actorUserId: userId,
-            eventType: 'updated',
-            note: shouldForkBatch
-              ? 'Solicitação atualizada em um novo envio porque o destinatário já havia começado a responder o envio anterior.'
-              : 'Solicitação atualizada automaticamente após alteração na distribuição.'
-          });
-
-          if (context) {
-            recordSharedDebtBatchChange(context, {
-              batchId: nextBatchId,
-              receiverUserId: row.receiver_user_id,
-              receiverName: receiverNameSnapshot,
-              requestId: existing.id,
-              kind: 'updated',
-              amountCents: row.share_cents,
-              description: txn.description,
-              sourceDueMonth: txn.due_month,
-              sourceDueYear: txn.due_year
-            });
-          } else {
-            const resolvedMessage = resolveCatalogText('notification.shared_debt.single.updated', {
-              remetente: requesterDisplayName,
-              valor: formatBRLFromCents(row.share_cents),
-              descricao: txn.description
-            }, {
-              fallbackTitle: 'Uma cobrança compartilhada foi atualizada',
-              fallbackBody: `${requesterDisplayName} ajustou a cobrança de ${formatBRLFromCents(row.share_cents)} (${txn.description}).`
-            });
-            createNotification({
-              userId: row.receiver_user_id,
-              type: 'shared_debt_request',
-              title: resolvedMessage.title,
-              body: resolvedMessage.body,
-              href: `/shared-debts?request=${existing.id}`,
-              relatedType: 'shared_debt_request',
-              relatedId: existing.id,
-              groupKey: 'shared_debt_updates'
-            });
-          }
-        }
-
-        if (existingBatchId && existingBatchId !== nextBatchId) {
-          refreshSharedDebtBatch(existingBatchId, now);
-        }
-
-        refreshSharedDebtBatch(nextBatchId, now);
-      } else {
-        const latestRequest = latestByPerson.get(personId);
-        const hasActiveHistory = latestRequest && latestRequest.status && latestRequest.status !== 'cancelled';
-
-        if (!hasActiveHistory) {
-          const nextBatchId = Number(getContextBatchId() || createSharedDebtBatch({
-            requesterUserId: userId,
-            receiverUserId: row.receiver_user_id,
-            originKind: context?.originKind || 'single',
-            createdAt: now
-          }));
-
-          const info = db.prepare(`
-            INSERT INTO shared_debt_requests (
-              requester_user_id, requester_person_id, receiver_user_id, source_person_id,
-              source_transaction_id, source_allocation_id, source_due_month, source_due_year, source_txn_date_snapshot,
-              card_id, card_name_snapshot, description_snapshot, amount_cents,
-              receiver_email_snapshot, receiver_name_snapshot, request_note, response_note,
-              status, batch_id, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, 'pending', ?, ?, ?)
-          `).run(
-            userId,
-            requesterPerson?.id || null,
-            row.receiver_user_id,
-            personId,
-            txnId,
-            row.allocation_id,
-            txn.due_month || null,
-            txn.due_year || null,
-            txn.txn_date || null,
-            txn.card_id || null,
-            txn.card_name || null,
-            txn.description,
-            row.share_cents,
-            receiverEmailSnapshot,
-            receiverNameSnapshot,
-            nextBatchId,
-            now,
-            now
-          );
-
-          const requestId = Number(info.lastInsertRowid);
-          addSharedDebtEvent({ requestId, actorUserId: userId, eventType: 'created' });
-
-          refreshSharedDebtBatch(nextBatchId, now);
-
-          if (context) {
-            recordSharedDebtBatchChange(context, {
-              batchId: nextBatchId,
-              receiverUserId: row.receiver_user_id,
-              receiverName: receiverNameSnapshot,
-              requestId,
-              kind: 'created',
-              amountCents: row.share_cents,
-              description: txn.description,
-              sourceDueMonth: txn.due_month,
-              sourceDueYear: txn.due_year
-            });
-          } else {
-            const resolvedMessage = resolveCatalogText('notification.shared_debt.single.created', {
-              remetente: requesterDisplayName,
-              valor: formatBRLFromCents(row.share_cents),
-              descricao: txn.description
-            }, {
-              fallbackTitle: 'Chegou uma cobrança compartilhada',
-              fallbackBody: `${requesterDisplayName} te enviou uma cobrança de ${formatBRLFromCents(row.share_cents)} (${txn.description}).`
-            });
-            createNotification({
-              userId: row.receiver_user_id,
-              type: 'shared_debt_request',
-              title: resolvedMessage.title,
-              body: resolvedMessage.body,
-              href: `/shared-debts?request=${requestId}`,
-              relatedType: 'shared_debt_request',
-              relatedId: requestId,
-              groupKey: 'shared_debt_new'
-            });
-          }
-        }
-      }
-    });
-
-    existingPending.forEach(row => {
-      const personId = Number(row.source_person_id || 0);
-      if (personId && !activePersonIds.has(personId)) {
-        db.prepare(`
-          UPDATE shared_debt_requests
-          SET status = 'cancelled', updated_at = ?, resolved_at = ?
-          WHERE id = ? AND status = 'pending'
-        `).run(now, now, row.id);
-
-        addSharedDebtEvent({
-          requestId: row.id,
-          actorUserId: userId,
-          eventType: 'cancelled',
-          note: 'Solicitação cancelada automaticamente porque a pessoa deixou de participar da divisão.'
-        });
-
-        touchSharedDebtBatch(row.batch_id, now);
-      }
-    });
-  })();
-}
-
-function syncSharedDebtRequestsForTransactions(userId, txnIds, options = {}) {
-  const cleanIds = Array.from(new Set((txnIds || []).map(Number).filter(Boolean)));
-  if (!cleanIds.length) return null;
-
-  const originRows = getTransactionScopeRowsByIds(userId, cleanIds);
-  const context = createSharedDebtSyncContext(userId, {
-    originKind: options.originKind || detectSharedDebtOriginKindFromRows(originRows)
-  });
-
-  cleanIds.forEach(txnId => syncSharedDebtRequestForTransactionWithContext(userId, txnId, context));
-  flushSharedDebtBatchNotifications(context);
-  return context;
-}
-
-function syncSharedDebtRequestsForTransaction(userId, txnId) {
-  return syncSharedDebtRequestsForTransactions(userId, [txnId]);
-}
-
 
 function clearAutomationPurchaseReferences(userId, txnIds = []) {
   const cleanIds = Array.from(new Set((txnIds || []).map(Number).filter(Boolean)));
@@ -11712,8 +7588,6 @@ function deleteTransactionsAndAllocations(userId, rows) {
     clearAutomationPurchaseReferences(userId, items.map(item => item.id));
 
     items.forEach(item => {
-      clearDraftSharedDebtSendQueueItemsForTransactions(userId, [item.id]);
-      detachSharedDebtRequestsFromDeletedTransaction(userId, item.id);
       deleteImportOverwriteEventsForTransaction.run(item.id, userId);
       deleteAllocation.run(item.id, userId);
       deleteTransaction.run(item.id, userId);
@@ -11760,17 +7634,6 @@ function getImportOverwriteTargetRow(userId, txnId) {
 function buildImportOverwriteAuditSnapshot(userId, txnRow, extra = {}) {
   if (!txnRow || !txnRow.id) return null;
   const allocations = getAllocationRowsByTransactionIds(userId, [txnRow.id]).get(Number(txnRow.id || 0)) || [];
-  const sharedDebtRequestCount = Number(db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_requests
-    WHERE requester_user_id = ? AND source_transaction_id = ?
-  `).get(userId, txnRow.id)?.total || 0);
-  const sharedDebtDraftCount = Number(db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_send_queue_items
-    WHERE requester_user_id = ? AND source_transaction_id = ?
-  `).get(userId, txnRow.id)?.total || 0);
-
   return {
     transaction: {
       id: Number(txnRow.id || 0),
@@ -11793,10 +7656,6 @@ function buildImportOverwriteAuditSnapshot(userId, txnRow, extra = {}) {
       created_at: txnRow.created_at || null
     },
     allocations,
-    shared_debt: {
-      request_count: sharedDebtRequestCount,
-      draft_count: sharedDebtDraftCount
-    },
     ...extra
   };
 }
@@ -12240,8 +8099,7 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
         total_cents: 0,
         paid_cents: 0,
         remaining_cents: 0,
-        cardsMap: new Map(),
-        sharedProjectionSummary: buildEmptySharedPurchaseProjectionSummary(safeMonth, safeYear)
+        cardsMap: new Map()
       });
     }
 
@@ -12276,11 +8134,6 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
     }
   });
 
-  const sharedProjectionPeriods = getAcceptedSharedPurchaseProjectionPeriodsSafe(userId);
-  sharedProjectionPeriods.forEach((period) => {
-    ensureRadarMonthGroup(period.year, period.month);
-  });
-
   const groupedRecent = Array.from(groupedMap.values()).map(group => {
     const cards = Array.from(group.cardsMap.values())
       .map(card => {
@@ -12303,36 +8156,17 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
       return totalPaid + (statements[`${group.year}-${group.month}-${card.card_id}`] || 0);
     }, 0);
     const own_remaining_cents = Math.max(0, own_total_cents - own_paid_cents);
-    const sharedProjectionSummary = getAcceptedSharedPurchaseProjectionSummarySafe(userId, group.month, group.year);
-    const shared_total_cents = Number(sharedProjectionSummary.totalCents || 0);
-    const shared_paid_cents = Number(sharedProjectionSummary.confirmedPaidCents || 0);
-    const shared_pending_cents = Number(sharedProjectionSummary.pendingReportedCents || 0);
-    const shared_open_cents = Number(sharedProjectionSummary.openCents || 0);
-    const shared_remaining_cents = Number(sharedProjectionSummary.remainingCents || Math.max(0, shared_total_cents - shared_paid_cents));
-    const total_cents = own_total_cents + shared_total_cents;
-    const paid_cents = own_paid_cents + shared_paid_cents;
-    const remaining_cents = own_remaining_cents + shared_remaining_cents;
-
     return {
       year: group.year,
       month: group.month,
       label: group.label,
       cards,
-      total_cents,
-      paid_cents,
-      remaining_cents,
+      total_cents: own_total_cents,
+      paid_cents: own_paid_cents,
+      remaining_cents: own_remaining_cents,
       own_total_cents,
       own_paid_cents,
       own_remaining_cents,
-      shared_total_cents,
-      shared_paid_cents,
-      shared_pending_cents,
-      shared_open_cents,
-      shared_remaining_cents,
-      shared_count: Number(sharedProjectionSummary.count || 0),
-      sharedProjectionSummary,
-      hasSharedProjections: shared_total_cents > 0,
-      isSharedOnly: cards.length === 0 && shared_total_cents > 0,
       isClosed: closedMonths.has(monthKey(group.month, group.year))
     };
   });
@@ -12431,11 +8265,6 @@ app.post("/geral/:year/:month/card/:cardId/delete", ensureAuthenticated, (req, r
     return res.redirect("/geral");
   }
 
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, txns));
-  if (settlementBlockMessage) {
-    setFlash(req, 'error', settlementBlockMessage);
-    return res.redirect('/geral');
-  }
 
   const addException = db.prepare(`
     INSERT OR IGNORE INTO recurring_exceptions (user_id, rule_id, month, year, created_at)
@@ -12540,62 +8369,10 @@ function enrichMonthTransactionsCsvRows(userId, rows) {
       base_description: baseDescription,
       due_label: dueMonth && dueYear ? monthLabel(dueMonth, dueYear) : '',
       read_only_label: 'N\u00e3o',
-      shared_requester_name: '',
       shared_status_label: '',
       shared_confirmed_paid_cents: '',
       shared_pending_reported_cents: '',
       shared_open_cents: ''
-    };
-  });
-}
-
-
-function buildSharedPurchaseProjectionCsvRows(userId, month, year) {
-  const summary = getAcceptedSharedPurchaseProjectionSummarySafe(userId, month, year);
-  const rows = Array.isArray(summary?.rows) ? summary.rows : [];
-  if (!rows.length) return [];
-
-  return rows.map((item) => {
-    const projectionMonth = Number(item.month || month || 0);
-    const projectionYear = Number(item.year || year || 0);
-    const requesterName = String(item.requesterName || '').replace(/\s+/g, ' ').trim() || 'Amigo';
-    const amountCents = Math.max(0, Number(item.amountCents || item.totalCents || 0));
-    const confirmedPaidCents = Math.max(0, Number(item.confirmedPaidCents || item.paidCents || 0));
-    const pendingReportedCents = Math.max(0, Number(item.pendingReportedCents || 0));
-    const openSource = item.openCents !== undefined && item.openCents !== null ? item.openCents : item.remainingCents;
-    const openCents = Math.max(0, Number(openSource || 0));
-
-    return {
-      id: item.id || `shared-request:${item.sourceRequestId || ''}`,
-      txn_date: item.date || item.sourceTxnDateSnapshot || '',
-      description: item.description || 'Compra compartilhada',
-      card_name: item.virtualCardName || item.cardName || 'Compra compartilhada',
-      card_number: '',
-      amount_cents: amountCents,
-      raw_json: '',
-      parent_txn_id: null,
-      recurring_rule_id: null,
-      effective_due_month: projectionMonth,
-      effective_due_year: projectionYear,
-      purchase_category_name: item.categoryName || item.purchaseCategoryName || 'Compartilhadas',
-      allocated: 'N\u00e3o',
-      people_names: requesterName,
-      allocation_details: `${requesterName}: ${formatBRLFromCents(amountCents)}`,
-      entry_type: 'Compra compartilhada recebida',
-      purchase_mode: 'Compartilhada',
-      installment_label: '',
-      installment_position: '',
-      installment_total: '',
-      base_description: item.description || '',
-      due_label: projectionMonth && projectionYear ? monthLabel(projectionMonth, projectionYear) : monthLabel(month, year),
-      origem: item.originLabel || 'Compra compartilhada recebida',
-      read_only_label: 'Sim',
-      isReadOnly: true,
-      shared_requester_name: requesterName,
-      shared_status_label: item.statusLabel || 'Aceita',
-      shared_confirmed_paid_cents: confirmedPaidCents,
-      shared_pending_reported_cents: pendingReportedCents,
-      shared_open_cents: openCents
     };
   });
 }
@@ -12638,9 +8415,7 @@ function getMonthTransactionsCsvRows(userId, month, year) {
     ORDER BY c.name, COALESCE(t.txn_date, ''), t.description
   `).all(userId, month, year);
 
-  const ownRows = enrichMonthTransactionsCsvRows(userId, rows);
-  const sharedRows = buildSharedPurchaseProjectionCsvRows(userId, month, year);
-  return ownRows.concat(sharedRows);
+  return enrichMonthTransactionsCsvRows(userId, rows);
 }
 
 function buildMonthTransactionsCsvExport(userId, month, year) {
@@ -12673,831 +8448,11 @@ app.get("/month/:year/:month/export.csv", ensureAuthenticated, (req, res) => {
   return sendMonthTransactionsCsv(res, userId, month, year);
 });
 
-function buildPrivateDebtReminderSnapshotsForPerson(ownerUserId, personId) {
-  const safeOwnerUserId = Number(ownerUserId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeOwnerUserId || !safePersonId) return null;
-
-  const person = db.prepare(`
-    SELECT
-      p.id,
-      p.name,
-      p.email,
-      p.phone,
-      p.deleted_label,
-      pal.linked_user_id
-    FROM people p
-    LEFT JOIN person_app_links pal ON pal.owner_user_id = p.user_id AND pal.person_id = p.id
-    WHERE p.id = ? AND p.user_id = ?
-    LIMIT 1
-  `).get(safePersonId, safeOwnerUserId);
-
-  if (!person) return null;
-  return buildPrivateDebtPersonSnapshots(person);
-}
-
-function getPrivateDebtReminderRowsForOwner(ownerUserId, { includeArchived = false, statuses = null } = {}) {
-  const safeOwnerUserId = Number(ownerUserId || 0);
-  if (!safeOwnerUserId) return [];
-
-  const where = ['r.owner_user_id = ?'];
-  const params = [safeOwnerUserId];
-
-  if (!includeArchived) {
-    where.push('COALESCE(r.is_archived, 0) = 0');
-  }
-
-  const normalizedStatuses = Array.isArray(statuses)
-    ? Array.from(new Set(statuses
-      .map((value) => String(value || '').trim().toLowerCase())
-      .filter(Boolean)
-      .filter((value) => [PRIVATE_DEBT_STATUS_OPEN, PRIVATE_DEBT_STATUS_SETTLED, PRIVATE_DEBT_STATUS_CANCELLED].includes(value))))
-    : [];
-
-  if (normalizedStatuses.length) {
-    where.push(`r.status IN (${normalizedStatuses.map(() => '?').join(', ')})`);
-    params.push(...normalizedStatuses);
-  }
-
-  const rows = db.prepare(`
-    SELECT
-      r.*,
-      p.name AS current_person_name,
-      COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) AS current_person_status,
-      COALESCE(p.active, 1) AS current_person_active
-    FROM private_debt_reminders r
-    LEFT JOIN people p ON p.id = r.person_id AND p.user_id = r.owner_user_id
-    WHERE ${where.join(' AND ')}
-    ORDER BY
-      CASE r.status
-        WHEN 'open' THEN 0
-        WHEN 'settled' THEN 1
-        WHEN 'cancelled' THEN 2
-        ELSE 3
-      END,
-      COALESCE(r.updated_at, r.created_at) DESC,
-      r.id DESC
-  `).all(...params);
-
-  return rows.map((row) => mapPrivateDebtReminderRow(row));
-}
-
-function getOpenPrivateDebtReceivableSummary(userId) {
-  const safeUserId = Number(userId || 0);
-  if (!safeUserId) {
-    return { totalCount: 0, totalCents: 0 };
-  }
-
-  const row = db.prepare(`
-    SELECT
-      COUNT(*) AS total_requests,
-      COALESCE(SUM(amount_cents), 0) AS total_cents
-    FROM private_debt_reminders
-    WHERE owner_user_id = ?
-      AND status = 'open'
-      AND COALESCE(is_archived, 0) = 0
-  `).get(safeUserId) || { total_requests: 0, total_cents: 0 };
-
-  return {
-    totalCount: Math.max(0, Number(row.total_requests || 0)),
-    totalCents: Math.max(0, Number(row.total_cents || 0))
-  };
-}
-
-function getPrivateDebtReminderDashboardSummary(ownerUserId) {
-  const safeOwnerUserId = Number(ownerUserId || 0);
-  if (!safeOwnerUserId) {
-    return {
-      activeCount: 0,
-      activeCents: 0,
-      readyToArchiveCount: 0,
-      readyToArchiveCents: 0,
-      archivedCount: 0,
-      archivedCents: 0,
-      hasActive: false,
-      hasReadyToArchive: false,
-      hasArchived: false
-    };
-  }
-
-  const row = db.prepare(`
-    SELECT
-      COALESCE(SUM(CASE WHEN COALESCE(is_archived, 0) = 0 AND status = 'open' THEN 1 ELSE 0 END), 0) AS active_count,
-      COALESCE(SUM(CASE WHEN COALESCE(is_archived, 0) = 0 AND status = 'open' THEN amount_cents ELSE 0 END), 0) AS active_cents,
-      COALESCE(SUM(CASE WHEN COALESCE(is_archived, 0) = 0 AND status IN (${PRIVATE_DEBT_ARCHIVABLE_STATUS_SQL}) THEN 1 ELSE 0 END), 0) AS ready_to_archive_count,
-      COALESCE(SUM(CASE WHEN COALESCE(is_archived, 0) = 0 AND status IN (${PRIVATE_DEBT_ARCHIVABLE_STATUS_SQL}) THEN amount_cents ELSE 0 END), 0) AS ready_to_archive_cents,
-      COALESCE(SUM(CASE WHEN COALESCE(is_archived, 0) = 1 THEN 1 ELSE 0 END), 0) AS archived_count,
-      COALESCE(SUM(CASE WHEN COALESCE(is_archived, 0) = 1 THEN amount_cents ELSE 0 END), 0) AS archived_cents
-    FROM private_debt_reminders
-    WHERE owner_user_id = ?
-  `).get(safeOwnerUserId) || {};
-
-  const activeCount = Math.max(0, Number(row.active_count || 0));
-  const activeCents = Math.max(0, Number(row.active_cents || 0));
-  const readyToArchiveCount = Math.max(0, Number(row.ready_to_archive_count || 0));
-  const readyToArchiveCents = Math.max(0, Number(row.ready_to_archive_cents || 0));
-  const archivedCount = Math.max(0, Number(row.archived_count || 0));
-  const archivedCents = Math.max(0, Number(row.archived_cents || 0));
-
-  return {
-    activeCount,
-    activeCents,
-    readyToArchiveCount,
-    readyToArchiveCents,
-    archivedCount,
-    archivedCents,
-    hasActive: activeCount > 0,
-    hasReadyToArchive: readyToArchiveCount > 0,
-    hasArchived: archivedCount > 0
-  };
-}
-
-function detachPrivateDebtRemindersFromPerson(ownerUserId, personId) {
-  const safeOwnerUserId = Number(ownerUserId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeOwnerUserId || !safePersonId) return;
-
-  db.prepare(`
-    UPDATE private_debt_reminders
-    SET person_id = NULL,
-        updated_at = ?
-    WHERE owner_user_id = ?
-      AND person_id = ?
-  `).run(nowIso(), safeOwnerUserId, safePersonId);
-}
-
-function getSharedDebtRequestsReceived(userId) {
-  return db.prepare(`
-    SELECT
-      r.*,
-      COALESCE(r.batch_id, b.id) AS batch_id,
-      COALESCE(b.origin_kind, 'single') AS batch_origin_kind,
-      COALESCE(b.created_at, r.created_at) AS batch_created_at,
-      COALESCE(b.updated_at, r.updated_at) AS batch_updated_at,
-      COALESCE(b.status_summary, 'pending') AS batch_status_summary,
-      b.first_responded_at AS batch_first_responded_at,
-      b.resolved_at AS batch_resolved_at,
-      u.name AS requester_name,
-      u.email AS requester_email,
-      COALESCE(r.source_txn_date_snapshot, t.txn_date) AS source_txn_date,
-      COALESCE((
-        SELECT COUNT(*)
-        FROM shared_debt_requests rb
-        WHERE rb.batch_id = r.batch_id
-      ), 1) AS batch_total_count,
-      CASE
-        WHEN t.id IS NOT NULL AND (
-          COALESCE(t.parent_txn_id, 0) > 0 OR
-          EXISTS (
-            SELECT 1
-            FROM transactions tx_child
-            WHERE tx_child.user_id = t.user_id
-              AND tx_child.parent_txn_id = t.id
-            LIMIT 1
-          )
-        ) THEN 1
-        ELSE 0
-      END AS is_installment_request
-    FROM shared_debt_requests r
-    JOIN users u ON u.id = r.requester_user_id
-    LEFT JOIN shared_debt_batches b ON b.id = r.batch_id
-    LEFT JOIN transactions t ON t.id = r.source_transaction_id AND t.user_id = r.requester_user_id
-    WHERE r.receiver_user_id = ?
-    ORDER BY
-      COALESCE(r.source_due_year, 0) DESC,
-      COALESCE(r.source_due_month, 0) DESC,
-      CASE r.status
-        WHEN 'pending' THEN 0
-        WHEN 'accepted' THEN 1
-        WHEN 'rejected_by_receiver' THEN 2
-        WHEN 'rejection_contested_by_sender' THEN 3
-        WHEN 'rejection_accepted_by_sender' THEN 4
-        WHEN 'cancelled' THEN 5
-        WHEN 'settled' THEN 6
-        ELSE 7
-      END,
-      COALESCE(r.source_txn_date_snapshot, t.txn_date, r.created_at) DESC,
-      r.created_at DESC
-  `).all(userId);
-}
-
-function getSharedDebtRequestsSent(userId) {
-  return db.prepare(`
-    SELECT
-      r.*,
-      COALESCE(r.batch_id, b.id) AS batch_id,
-      COALESCE(b.origin_kind, 'single') AS batch_origin_kind,
-      COALESCE(b.created_at, r.created_at) AS batch_created_at,
-      COALESCE(b.updated_at, r.updated_at) AS batch_updated_at,
-      COALESCE(b.status_summary, 'pending') AS batch_status_summary,
-      b.first_responded_at AS batch_first_responded_at,
-      b.resolved_at AS batch_resolved_at,
-      u.name AS receiver_name,
-      u.email AS receiver_email,
-      COALESCE(r.source_txn_date_snapshot, t.txn_date) AS source_txn_date,
-      COALESCE((
-        SELECT COUNT(*)
-        FROM shared_debt_requests rb
-        WHERE rb.batch_id = r.batch_id
-      ), 1) AS batch_total_count,
-      CASE
-        WHEN t.id IS NOT NULL AND (
-          COALESCE(t.parent_txn_id, 0) > 0 OR
-          EXISTS (
-            SELECT 1
-            FROM transactions tx_child
-            WHERE tx_child.user_id = t.user_id
-              AND tx_child.parent_txn_id = t.id
-            LIMIT 1
-          )
-        ) THEN 1
-        ELSE 0
-      END AS is_installment_request
-    FROM shared_debt_requests r
-    JOIN users u ON u.id = r.receiver_user_id
-    LEFT JOIN shared_debt_batches b ON b.id = r.batch_id
-    LEFT JOIN transactions t ON t.id = r.source_transaction_id AND t.user_id = r.requester_user_id
-    WHERE r.requester_user_id = ?
-    ORDER BY
-      COALESCE(r.source_due_year, 0) DESC,
-      COALESCE(r.source_due_month, 0) DESC,
-      CASE r.status
-        WHEN 'pending' THEN 0
-        WHEN 'accepted' THEN 1
-        WHEN 'rejected_by_receiver' THEN 2
-        WHEN 'rejection_contested_by_sender' THEN 3
-        WHEN 'rejection_accepted_by_sender' THEN 4
-        WHEN 'cancelled' THEN 5
-        WHEN 'settled' THEN 6
-        ELSE 7
-      END,
-      COALESCE(r.source_txn_date_snapshot, t.txn_date, r.created_at) DESC,
-      r.created_at DESC
-  `).all(userId);
-}
-
-function getSharedDebtEventsByRequestIds(requestIds) {
-  const cleanIds = Array.from(new Set((requestIds || []).map(Number).filter(Boolean)));
-  if (!cleanIds.length) return new Map();
-
-  const placeholders = cleanIds.map(() => '?').join(', ');
-  const rows = db.prepare(`
-    SELECT e.*, u.name AS actor_name, u.email AS actor_email
-    FROM shared_debt_events e
-    JOIN users u ON u.id = e.actor_user_id
-    WHERE e.request_id IN (${placeholders})
-    ORDER BY e.created_at ASC, e.id ASC
-  `).all(...cleanIds);
-
-  const map = new Map();
-  rows.forEach(row => {
-    if (!map.has(row.request_id)) map.set(row.request_id, []);
-    map.get(row.request_id).push(row);
-  });
-  return map;
-}
-
-function getAcceptedSharedDebtSummaryForMonth(userId, month, year) {
-  const params = [userId, month, year];
-
-  const manualOwed = db.prepare(`
-    SELECT
-      COUNT(*) AS total_requests,
-      COALESCE(SUM(CASE
-        WHEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0)) > 0 THEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0))
-        ELSE 0
-      END), 0) AS total_cents
-    FROM shared_debt_requests r
-    WHERE r.receiver_user_id = ?
-      AND COALESCE(r.request_kind, 'card') = 'manual'
-      AND r.status = 'accepted'
-  `).get(userId) || { total_requests: 0, total_cents: 0 };
-
-  const manualReceivable = db.prepare(`
-    SELECT
-      COUNT(*) AS total_requests,
-      COALESCE(SUM(CASE
-        WHEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0)) > 0 THEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0))
-        ELSE 0
-      END), 0) AS total_cents
-    FROM shared_debt_requests r
-    WHERE r.requester_user_id = ?
-      AND COALESCE(r.request_kind, 'card') = 'manual'
-      AND r.status = 'accepted'
-  `).get(userId) || { total_requests: 0, total_cents: 0 };
-
-  const buildCardSideSummary = (scope) => {
-    const roleColumn = scope === 'owed' ? 'receiver_user_id' : 'requester_user_id';
-    const pairRows = db.prepare(`
-      SELECT DISTINCT r.requester_user_id, r.receiver_user_id
-      FROM shared_debt_requests r
-      LEFT JOIN transactions t ON t.id = r.source_transaction_id AND t.user_id = r.requester_user_id
-      LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-      WHERE r.${roleColumn} = ?
-        AND COALESCE(r.request_kind, 'card') = 'card'
-        AND COALESCE(r.source_due_month, i.month, t.due_month) = ?
-        AND COALESCE(r.source_due_year, i.year, t.due_year) = ?
-        AND r.status IN ('accepted', 'settled')
-    `).all(...params);
-
-    return pairRows.reduce((acc, row) => {
-      const snapshot = getSharedDebtCardMonthlySettlementSnapshot({
-        requesterUserId: row.requester_user_id,
-        receiverUserId: row.receiver_user_id,
-        month,
-        year
-      });
-      if (!snapshot || Number(snapshot.openCents || 0) <= 0) return acc;
-
-      const preview = buildSharedDebtCardMonthlyIntentPreview(snapshot, snapshot.openCents, {
-        maxAmountCents: snapshot.openCents
-      });
-
-      acc.totalCents += Math.max(0, Number(snapshot.openCents || 0));
-      acc.totalCount += Math.max(1, Number(preview?.touchedCount || 0));
-      return acc;
-    }, { totalCents: 0, totalCount: 0 });
-  };
-
-  const cardOwed = buildCardSideSummary('owed');
-  const cardReceivable = buildCardSideSummary('receivable');
-  const privateReceivable = getOpenPrivateDebtReceivableSummary(userId);
-
-  return {
-    owedCents: Number(manualOwed.total_cents || 0) + cardOwed.totalCents,
-    owedCount: Number(manualOwed.total_requests || 0) + cardOwed.totalCount,
-    receivableCents: Number(manualReceivable.total_cents || 0) + cardReceivable.totalCents + privateReceivable.totalCents,
-    receivableCount: Number(manualReceivable.total_requests || 0) + cardReceivable.totalCount + privateReceivable.totalCount,
-    privateReceivableCents: privateReceivable.totalCents,
-    privateReceivableCount: privateReceivable.totalCount
-  };
-}
-
-
-
-function getSharedDebtCardDetailBreakdownForMonth(userId, month, year, scope = 'owed') {
-  const safeUserId = Number(userId || 0);
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-  if (!safeUserId || !safeMonth || !safeYear) {
-    return { totalCents: 0, itemCount: 0, settlementCount: 0 };
-  }
-
-  const roleColumn = scope === 'owed' ? 'receiver_user_id' : 'requester_user_id';
-  const pairRows = db.prepare(`
-    SELECT DISTINCT r.requester_user_id, r.receiver_user_id
-    FROM shared_debt_requests r
-    LEFT JOIN transactions t ON t.id = r.source_transaction_id AND t.user_id = r.requester_user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE r.${roleColumn} = ?
-      AND COALESCE(r.request_kind, 'card') = 'card'
-      AND COALESCE(r.source_due_month, i.month, t.due_month) = ?
-      AND COALESCE(r.source_due_year, i.year, t.due_year) = ?
-      AND r.status IN ('accepted', 'settled')
-  `).all(safeUserId, safeMonth, safeYear);
-
-  return pairRows.reduce((acc, row) => {
-    const snapshot = getSharedDebtCardMonthlySettlementSnapshot({
-      requesterUserId: row.requester_user_id,
-      receiverUserId: row.receiver_user_id,
-      month: safeMonth,
-      year: safeYear
-    });
-
-    if (!snapshot || Number(snapshot.openCents || 0) <= 0) {
-      return acc;
-    }
-
-    const openCents = Math.max(0, Number(snapshot.openCents || 0));
-    const preview = buildSharedDebtCardMonthlyIntentPreview(snapshot, openCents, {
-      maxAmountCents: openCents
-    });
-
-    acc.totalCents += openCents;
-    acc.itemCount += Math.max(1, Number(preview?.touchedCount || 0));
-    acc.settlementCount += 1;
-    return acc;
-  }, { totalCents: 0, itemCount: 0, settlementCount: 0 });
-}
-
-function buildSharedDebtDetailPayStatus(summary = {}) {
-  const pendingReceivedCount = Math.max(0, Number(summary.pendingReceivedCount || 0));
-  const manualOwedCount = Math.max(0, Number(summary.manual?.owedCount || 0));
-  const cardOwedCount = Math.max(0, Number(summary.card?.owedItemCount || 0));
-  const totalOwedCents = Math.max(0, Number(summary.pay?.amountCents || 0));
-
-  if (pendingReceivedCount > 0) {
-    return {
-      tone: 'warning',
-      label: pendingReceivedCount === 1
-        ? '1 envio ainda aguarda sua decisão.'
-        : `${pendingReceivedCount} envios ainda aguardam sua decisão.`
-    };
-  }
-
-  if (totalOwedCents > 0) {
-    if (manualOwedCount > 0 && cardOwedCount > 0) {
-      return {
-        tone: 'info',
-        label: 'Tem combinado avulso e cartão batendo ponto aqui.'
-      };
-    }
-
-    if (cardOwedCount > 0) {
-      return {
-        tone: 'info',
-        label: cardOwedCount === 1
-          ? '1 item do cartão segue em aberto.'
-          : `${cardOwedCount} itens do cartão seguem em aberto.`
-      };
-    }
-
-    return {
-      tone: 'info',
-      label: manualOwedCount === 1
-        ? '1 combinado ainda segue em aberto.'
-        : `${manualOwedCount} combinados ainda seguem em aberto.`
-    };
-  }
-
-  return {
-    tone: 'success',
-    label: 'Nada puxando seu mês desse lado.'
-  };
-}
-
-function buildSharedDebtDetailReceiveStatus(summary = {}) {
-  const pendingReceiptConfirmationCount = Math.max(0, Number(summary.pendingReceiptConfirmationCount || 0));
-  const senderDecisionCount = Math.max(0, Number(summary.senderDecisionCount || 0));
-  const pendingSentCount = Math.max(0, Number(summary.pendingSentCount || 0));
-  const manualReceivableCount = Math.max(0, Number(summary.manual?.receivableCount || 0));
-  const privateActiveCount = Math.max(0, Number(summary.manual?.privateActiveCount || 0));
-  const cardReceivableCount = Math.max(0, Number(summary.card?.receivableItemCount || 0));
-  const totalReceivableCents = Math.max(0, Number(summary.receive?.amountCents || 0));
-
-  if (pendingReceiptConfirmationCount > 0) {
-    return {
-      tone: 'warning',
-      label: pendingReceiptConfirmationCount === 1
-        ? '1 pagamento já pode receber seu ok.'
-        : `${pendingReceiptConfirmationCount} pagamentos já podem receber seu ok.`
-    };
-  }
-
-  if (senderDecisionCount > 0) {
-    return {
-      tone: 'warning',
-      label: senderDecisionCount === 1
-        ? '1 recusa pede sua decisão.'
-        : `${senderDecisionCount} recusas pedem sua decisão.`
-    };
-  }
-
-  if (pendingSentCount > 0) {
-    return {
-      tone: 'info',
-      label: pendingSentCount === 1
-        ? '1 envio ainda aguarda aceite.'
-        : `${pendingSentCount} envios ainda aguardam aceite.`
-    };
-  }
-
-  if (totalReceivableCents > 0) {
-    if (!manualReceivableCount && !cardReceivableCount && privateActiveCount > 0) {
-      return {
-        tone: 'info',
-        label: privateActiveCount === 1
-          ? '1 lembrete privado segue no seu radar.'
-          : `${privateActiveCount} lembretes privados seguem no seu radar.`
-      };
-    }
-
-    if ((manualReceivableCount + privateActiveCount) > 0 && cardReceivableCount > 0) {
-      return {
-        tone: 'info',
-        label: 'Tem avulsas e cartão rodando daqui.'
-      };
-    }
-
-    if (cardReceivableCount > 0) {
-      return {
-        tone: 'info',
-        label: cardReceivableCount === 1
-          ? '1 item do cartão segue esperando acerto.'
-          : `${cardReceivableCount} itens do cartão seguem esperando acerto.`
-      };
-    }
-
-    const manualLikeCount = manualReceivableCount + privateActiveCount;
-    return {
-      tone: 'info',
-      label: manualLikeCount === 1
-        ? '1 cobrança segue em aberto daqui.'
-        : `${manualLikeCount} cobranças seguem em aberto daqui.`
-    };
-  }
-
-  return {
-    tone: 'success',
-    label: 'Nada pendurado do lado de cá.'
-  };
-}
-
-function getSharedDebtDetailModuleSummary(userId, month, year) {
-  const safeUserId = Number(userId || 0);
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-
-  if (!safeUserId || !safeMonth || !safeYear) {
-    return {
-      hasAnySignal: false,
-      headerHref: '/shared-debts',
-      pay: { amountCents: 0, count: 0, href: '/shared-debts#received', ctaLabel: 'Ver recebidas', status: { tone: 'success', label: 'Nada puxando seu mês desse lado.' } },
-      receive: { amountCents: 0, count: 0, href: '/shared-debts#sent', ctaLabel: 'Ver enviadas', status: { tone: 'success', label: 'Nada pendurado do lado de cá.' } },
-      manual: { owedCents: 0, receivableCents: 0, owedCount: 0, receivableCount: 0, bilateralCount: 0, privateActiveCents: 0, privateActiveCount: 0, totalCount: 0, href: '/shared-debts' },
-      card: { owedCents: 0, receivableCents: 0, owedItemCount: 0, receivableItemCount: 0, itemCount: 0, settlementCount: 0, href: '/shared-debts' },
-      chips: []
-    };
-  }
-
-  const manualOwedRow = db.prepare(`
-    SELECT
-      COUNT(*) AS total_requests,
-      COALESCE(SUM(CASE
-        WHEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0)) > 0 THEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0))
-        ELSE 0
-      END), 0) AS total_cents
-    FROM shared_debt_requests r
-    WHERE r.receiver_user_id = ?
-      AND COALESCE(r.request_kind, 'card') = 'manual'
-      AND r.status = 'accepted'
-  `).get(safeUserId) || { total_requests: 0, total_cents: 0 };
-
-  const manualReceivableRow = db.prepare(`
-    SELECT
-      COUNT(*) AS total_requests,
-      COALESCE(SUM(CASE
-        WHEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0)) > 0 THEN (r.amount_cents - COALESCE(r.amount_paid_cents, 0))
-        ELSE 0
-      END), 0) AS total_cents
-    FROM shared_debt_requests r
-    WHERE r.requester_user_id = ?
-      AND COALESCE(r.request_kind, 'card') = 'manual'
-      AND r.status = 'accepted'
-  `).get(safeUserId) || { total_requests: 0, total_cents: 0 };
-
-  const cardOwed = getSharedDebtCardDetailBreakdownForMonth(safeUserId, safeMonth, safeYear, 'owed');
-  const cardReceivable = getSharedDebtCardDetailBreakdownForMonth(safeUserId, safeMonth, safeYear, 'receivable');
-  const privateReminderSummary = getPrivateDebtReminderDashboardSummary(safeUserId);
-
-  const pendingReceivedCount = db.prepare(`
-    SELECT COUNT(DISTINCT COALESCE(batch_id, id)) AS total
-    FROM shared_debt_requests
-    WHERE receiver_user_id = ?
-      AND status = 'pending'
-  `).get(safeUserId)?.total || 0;
-
-  const pendingSentCount = db.prepare(`
-    SELECT COUNT(DISTINCT COALESCE(batch_id, id)) AS total
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND status = 'pending'
-  `).get(safeUserId)?.total || 0;
-
-  const senderDecisionCount = db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND status = 'rejected_by_receiver'
-  `).get(safeUserId)?.total || 0;
-
-  const legacyPendingReceiptConfirmationCount = db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND status = 'accepted'
-      AND payment_marked_at IS NOT NULL
-  `).get(safeUserId)?.total || 0;
-
-  const monthlyPendingReceiptConfirmationCount = db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_payment_intents
-    WHERE requester_user_id = ?
-      AND request_kind = 'card'
-      AND status = 'reported'
-  `).get(safeUserId)?.total || 0;
-
-  const pendingReceiptConfirmationCount = legacyPendingReceiptConfirmationCount + monthlyPendingReceiptConfirmationCount;
-
-  const manualOwedCount = Math.max(0, Number(manualOwedRow.total_requests || 0));
-  const manualReceivableCount = Math.max(0, Number(manualReceivableRow.total_requests || 0));
-  const manualOwedCents = Math.max(0, Number(manualOwedRow.total_cents || 0));
-  const manualReceivableCents = Math.max(0, Number(manualReceivableRow.total_cents || 0));
-  const privateActiveCount = Math.max(0, Number(privateReminderSummary.activeCount || 0));
-  const privateActiveCents = Math.max(0, Number(privateReminderSummary.activeCents || 0));
-  const cardOwedCents = Math.max(0, Number(cardOwed.totalCents || 0));
-  const cardReceivableCents = Math.max(0, Number(cardReceivable.totalCents || 0));
-  const cardOwedCount = Math.max(0, Number(cardOwed.itemCount || 0));
-  const cardReceivableCount = Math.max(0, Number(cardReceivable.itemCount || 0));
-
-  const summary = {
-    headerHref: '/shared-debts',
-    pendingReceivedCount: Math.max(0, Number(pendingReceivedCount || 0)),
-    pendingSentCount: Math.max(0, Number(pendingSentCount || 0)),
-    senderDecisionCount: Math.max(0, Number(senderDecisionCount || 0)),
-    pendingReceiptConfirmationCount: Math.max(0, Number(pendingReceiptConfirmationCount || 0)),
-    pay: {
-      amountCents: manualOwedCents + cardOwedCents,
-      count: manualOwedCount + cardOwedCount,
-      href: '/shared-debts#received',
-      ctaLabel: 'Ver recebidas'
-    },
-    receive: {
-      amountCents: manualReceivableCents + cardReceivableCents + privateActiveCents,
-      count: manualReceivableCount + cardReceivableCount + privateActiveCount,
-      href: (manualReceivableCount + cardReceivableCount + pendingSentCount + senderDecisionCount + pendingReceiptConfirmationCount) > 0
-        ? '/shared-debts#sent'
-        : (privateActiveCount > 0 ? '/shared-debts#private-reminders' : '/shared-debts#sent'),
-      ctaLabel: (manualReceivableCount + cardReceivableCount + pendingSentCount + senderDecisionCount + pendingReceiptConfirmationCount) > 0
-        ? 'Ver enviadas'
-        : (privateActiveCount > 0 ? 'Ver privadas' : 'Ver enviadas')
-    },
-    manual: {
-      owedCents: manualOwedCents,
-      receivableCents: manualReceivableCents + privateActiveCents,
-      owedCount: manualOwedCount,
-      receivableCount: manualReceivableCount,
-      bilateralCount: manualOwedCount + manualReceivableCount,
-      privateActiveCents,
-      privateActiveCount,
-      totalCount: manualOwedCount + manualReceivableCount + privateActiveCount,
-      href: '/shared-debts'
-    },
-    card: {
-      owedCents: cardOwedCents,
-      receivableCents: cardReceivableCents,
-      owedItemCount: cardOwedCount,
-      receivableItemCount: cardReceivableCount,
-      itemCount: cardOwedCount + cardReceivableCount,
-      settlementCount: Math.max(0, Number(cardOwed.settlementCount || 0)) + Math.max(0, Number(cardReceivable.settlementCount || 0)),
-      href: '/shared-debts'
-    },
-    chips: []
-  };
-
-  summary.pay.status = buildSharedDebtDetailPayStatus(summary);
-  summary.receive.status = buildSharedDebtDetailReceiveStatus(summary);
-
-  summary.hasAnySignal = summary.pay.amountCents > 0
-    || summary.receive.amountCents > 0
-    || summary.pendingReceivedCount > 0
-    || summary.pendingSentCount > 0
-    || summary.senderDecisionCount > 0
-    || summary.pendingReceiptConfirmationCount > 0;
-
-  if (summary.pendingReceivedCount > 0) {
-    summary.chips.push({
-      tone: 'warning',
-      label: summary.pendingReceivedCount === 1 ? '1 aguardando decisão' : `${summary.pendingReceivedCount} aguardando decisão`,
-      href: '/shared-debts#received-inbox'
-    });
-  }
-
-  if (summary.pendingReceiptConfirmationCount > 0) {
-    summary.chips.push({
-      tone: 'warning',
-      label: summary.pendingReceiptConfirmationCount === 1 ? '1 pronto para confirmar' : `${summary.pendingReceiptConfirmationCount} prontos para confirmar`,
-      href: '/shared-debts#sent'
-    });
-  }
-
-  if (summary.senderDecisionCount > 0) {
-    summary.chips.push({
-      tone: 'info',
-      label: summary.senderDecisionCount === 1 ? '1 recusa pedindo decisão' : `${summary.senderDecisionCount} recusas pedindo decisão`,
-      href: '/shared-debts#sent'
-    });
-  }
-
-  if (summary.manual.privateActiveCount > 0) {
-    summary.chips.push({
-      tone: 'info',
-      label: summary.manual.privateActiveCount === 1 ? '1 privado no radar' : `${summary.manual.privateActiveCount} privados no radar`,
-      href: '/shared-debts#private-reminders'
-    });
-  }
-
-  if (!summary.chips.length && summary.pendingSentCount > 0) {
-    summary.chips.push({
-      tone: 'info',
-      label: summary.pendingSentCount === 1 ? '1 aguardando aceite' : `${summary.pendingSentCount} aguardando aceite`,
-      href: '/shared-debts#sent'
-    });
-  }
-
-  return summary;
-}
-
-
-function getPeopleComprasComigoContact(userId, personId) {
-  const safeUserId = Number(userId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeUserId || !safePersonId) return null;
-
-  return getPeopleAll(safeUserId).find((person) => Number(person?.id || 0) === safePersonId) || null;
-}
-
-function isPeopleComprasComigoOpenStatus(status = 'pending') {
-  const normalized = String(status || 'pending').trim().toLowerCase();
-  return ['pending', 'accepted', 'rejected_by_receiver', 'rejection_contested_by_sender'].includes(normalized);
-}
-
 function getIsoMonthRank(dateValue = null) {
   if (!dateValue) return null;
   const parsed = dayjs(dateValue);
   if (!parsed.isValid()) return null;
   return (parsed.year() * 100) + (parsed.month() + 1);
-}
-
-function getPeopleComprasComigoManualStartRank(item = {}) {
-  return getIsoMonthRank(item?.created_at || item?.source_txn_date || item?.updated_at || null);
-}
-
-function getPeopleComprasComigoManualHistoryRank(item = {}) {
-  return getIsoMonthRank(
-    item?.resolved_at
-      || item?.settled_at
-      || item?.cancelled_at
-      || item?.responded_at
-      || item?.updated_at
-      || item?.created_at
-      || null
-  );
-}
-
-function getPeopleComprasComigoCurrentRank() {
-  const now = dayjs();
-  return (now.year() * 100) + (now.month() + 1);
-}
-
-function isSharedDebtRequestVisibleInPeopleComprasComigoMonth(item = {}, month, year, tab = 'open') {
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-  if (!safeMonth || !safeYear) return false;
-
-  const requestKind = normalizeSharedDebtRequestKind(item?.request_kind);
-  const targetRank = (safeYear * 100) + safeMonth;
-  const wantsOpen = String(tab || 'open').trim().toLowerCase() !== 'history';
-  const isOpen = isPeopleComprasComigoOpenStatus(item?.status);
-
-  if (requestKind === 'card') {
-    const dueMonth = Number(item?.source_due_month || 0);
-    const dueYear = Number(item?.source_due_year || 0);
-    if (!dueMonth || !dueYear) return false;
-    const dueRank = (dueYear * 100) + dueMonth;
-    if (dueRank != targetRank) return false;
-    return wantsOpen ? isOpen : !isOpen;
-  }
-
-  const startRank = getPeopleComprasComigoManualStartRank(item);
-  if (!startRank) return false;
-
-  if (wantsOpen) {
-    if (!isOpen) return false;
-    return targetRank >= startRank;
-  }
-
-  if (isOpen) return false;
-  const historyRank = getPeopleComprasComigoManualHistoryRank(item) || startRank;
-  return historyRank === targetRank;
-}
-
-function getPeopleComprasComigoRelevantMonthRanks(items = []) {
-  const currentRank = getPeopleComprasComigoCurrentRank();
-  const ranks = new Set([currentRank]);
-
-  (Array.isArray(items) ? items : []).forEach((item) => {
-    const requestKind = normalizeSharedDebtRequestKind(item?.request_kind);
-    if (requestKind === 'card') {
-      const month = Number(item?.source_due_month || 0);
-      const year = Number(item?.source_due_year || 0);
-      if (month && year) ranks.add((year * 100) + month);
-      return;
-    }
-
-    const startRank = getPeopleComprasComigoManualStartRank(item);
-    if (startRank) ranks.add(startRank);
-
-    if (isPeopleComprasComigoOpenStatus(item?.status)) {
-      ranks.add(currentRank);
-      return;
-    }
-
-    const historyRank = getPeopleComprasComigoManualHistoryRank(item);
-    if (historyRank) ranks.add(historyRank);
-  });
-
-  return Array.from(ranks).filter(Boolean).sort((a, b) => b - a);
 }
 
 function rankToMonthYear(rank) {
@@ -13508,1309 +8463,6 @@ function rankToMonthYear(rank) {
   if (!parseMonthYear(month, year)) return null;
   return { year, month };
 }
-
-function getPeopleComprasComigoPrimaryActionMeta(item = {}) {
-  const requestId = Number(item?.id || 0);
-  const settlementId = Number(item?.card_monthly_settlement_id || 0);
-  const isCard = normalizeSharedDebtRequestKind(item?.request_kind) === 'card';
-  const requestHref = requestId ? `/shared-debts?request=${requestId}` : '/shared-debts';
-  const settlementHref = settlementId ? `/shared-debts?settlement=${settlementId}` : requestHref;
-  const status = String(item?.status || 'pending').trim().toLowerCase();
-
-  if (status === 'pending') {
-    return { label: 'Ver detalhes antes de responder', href: requestHref };
-  }
-
-  if (status === 'accepted') {
-    if (item?.payment_marked_at) {
-      return {
-        label: isCard && settlementId ? 'Abrir carteira do mês' : 'Abrir para acompanhar',
-        href: isCard && settlementId ? settlementHref : requestHref
-      };
-    }
-
-    return {
-      label: isCard && settlementId ? 'Abrir carteira do mês' : 'Abrir na cobrança',
-      href: isCard && settlementId ? settlementHref : requestHref
-    };
-  }
-
-  if (status === 'rejection_contested_by_sender') {
-    return { label: 'Revisar contestação', href: requestHref };
-  }
-
-  if (status === 'rejected_by_receiver') {
-    return { label: 'Acompanhar decisão', href: requestHref };
-  }
-
-  return { label: 'Abrir no histórico', href: requestHref };
-}
-
-function getPeopleComprasComigoQuickActions(item = {}) {
-  const requestId = Number(item?.id || 0);
-  if (!requestId) return [];
-
-  const requestKind = normalizeSharedDebtRequestKind(item?.request_kind);
-  const settlementId = Number(item?.card_monthly_settlement_id || 0);
-  const statusMeta = getPeopleComprasComigoStatusMeta(item);
-  const statusKey = String(statusMeta?.key || '').trim();
-  const requestHref = `/shared-debts?request=${requestId}`;
-  const settlementHref = settlementId ? `/shared-debts?settlement=${settlementId}` : requestHref;
-
-  if (statusKey === 'pending') {
-    return [
-      {
-        kind: 'form',
-        action: `/shared-debts/${requestId}/respond`,
-        fields: [{ name: 'action', value: 'accept' }],
-        label: 'Aceitar',
-        tone: 'success'
-      },
-      {
-        kind: 'form',
-        action: `/shared-debts/${requestId}/respond`,
-        fields: [{ name: 'action', value: 'reject' }],
-        label: 'Recusar',
-        tone: 'danger',
-        confirmPrompt: 'Recusar essa cobrança agora? Ela continua no radar até quem enviou decidir o próximo passo.'
-      }
-    ];
-  }
-
-  if ((statusKey === 'accepted' || statusKey === 'accepted_partial') && requestKind === 'manual') {
-    return [{
-      kind: 'form',
-      action: `/shared-debts/${requestId}/mark-paid`,
-      label: statusKey === 'accepted_partial' ? 'Informar restante pago' : 'Informar pagamento',
-      tone: 'primary'
-    }];
-  }
-
-  if ((statusKey === 'accepted' || statusKey === 'accepted_partial') && requestKind === 'card') {
-    return [{
-      kind: 'link',
-      href: settlementHref,
-      label: statusKey === 'accepted_partial' ? 'Pagar restante do mês' : 'Pagar este mês',
-      tone: 'primary'
-    }];
-  }
-
-  return [];
-}
-
-function getPeopleComprasComigoStatusMeta(item = {}) {
-  const status = String(item?.status || 'pending').trim().toLowerCase();
-  const totalCents = Math.max(0, Number(item?.amount_cents || 0));
-  const paidCents = Math.min(totalCents, Math.max(0, Number(item?.amount_paid_cents || 0)));
-
-  if (status === 'accepted' && item?.payment_marked_at) {
-    return {
-      key: 'accepted_paid_marked',
-      label: 'Pago aguardando confirmação',
-      tone: 'info',
-      classes: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-900/20 dark:text-sky-200'
-    };
-  }
-
-  if (status === 'accepted' && paidCents > 0 && paidCents < totalCents) {
-    return {
-      key: 'accepted_partial',
-      label: 'Parcial',
-      tone: 'warning',
-      classes: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200'
-    };
-  }
-
-  switch (status) {
-    case 'accepted':
-      return {
-        key: 'accepted',
-        label: 'Pra eu pagar',
-        tone: 'success',
-        classes: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200'
-      };
-    case 'rejected_by_receiver':
-      return {
-        key: 'rejected_by_receiver',
-        label: 'Rejeição aguardando decisão',
-        tone: 'warning',
-        classes: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200'
-      };
-    case 'rejection_contested_by_sender':
-      return {
-        key: 'rejection_contested_by_sender',
-        label: 'Contestação em andamento',
-        tone: 'warning',
-        classes: 'border-orange-200 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-900/20 dark:text-orange-200'
-      };
-    case 'rejection_accepted_by_sender':
-      return {
-        key: 'rejection_accepted_by_sender',
-        label: 'Rejeição encerrada',
-        tone: 'muted',
-        classes: 'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-      };
-    case 'cancelled':
-      return {
-        key: 'cancelled',
-        label: 'Cancelada',
-        tone: 'muted',
-        classes: 'border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
-      };
-    case 'settled':
-      return {
-        key: 'settled',
-        label: 'Concluído',
-        tone: 'info',
-        classes: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200'
-      };
-    default:
-      return {
-        key: 'pending',
-        label: 'Aguardando meu aceite',
-        tone: 'primary',
-        classes: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-200'
-      };
-  }
-}
-
-function getPeopleComprasComigoHint(item = {}, contactName = 'essa amizade') {
-  const status = String(item?.status || 'pending').trim().toLowerCase();
-  const isCard = normalizeSharedDebtRequestKind(item?.request_kind) === 'card';
-  const mediumLabel = isCard ? 'compra no cartão' : 'combinado avulso';
-
-  if (status === 'pending') {
-    return `${contactName} te envolveu nessa ${mediumLabel} e ainda falta o seu aceite.`;
-  }
-
-  if (status === 'accepted' && item?.payment_marked_at) {
-    return `Você já avisou o pagamento. Agora falta o ok final de ${contactName}.`;
-  }
-
-  if (status === 'accepted') {
-    return `Essa cobrança já foi aceita e agora o próximo passo mora no seu pagamento.`;
-  }
-
-  if (status === 'rejected_by_receiver') {
-    return `Você recusou essa cobrança e agora a bola está com ${contactName}.`;
-  }
-
-  if (status === 'rejection_contested_by_sender') {
-    return `${contactName} contestou a recusa. Se quiser revisar o contexto, é só abrir a cobrança.`;
-  }
-
-  if (status === 'rejection_accepted_by_sender') {
-    return `${contactName} aceitou a recusa e esse item saiu de cena.`;
-  }
-
-  if (status === 'cancelled') {
-    return 'Essa cobrança foi cancelada e ficou só no histórico.';
-  }
-
-  return 'Pagamento confirmado. Esse item já encerrou a conversa financeira de vocês.';
-}
-
-function decoratePeopleComprasComigoItem(item = {}, { contactName = 'essa amizade', viewedMonth = 0, viewedYear = 0 } = {}) {
-  const requestKind = normalizeSharedDebtRequestKind(item?.request_kind);
-  const statusMeta = getPeopleComprasComigoStatusMeta(item);
-  const actionMeta = getPeopleComprasComigoPrimaryActionMeta(item);
-  const quickActions = getPeopleComprasComigoQuickActions(item);
-  const totalCents = Math.max(0, Number(item?.amount_cents || 0));
-  let paidCents = Math.max(0, Number(item?.amount_paid_cents || 0));
-  if (String(item?.status || '').trim().toLowerCase() === 'settled' && paidCents < totalCents) paidCents = totalCents;
-  if (paidCents > totalCents) paidCents = totalCents;
-  const pendingCents = Math.max(0, totalCents - paidCents);
-  const createdRank = getPeopleComprasComigoManualStartRank(item);
-  const createdMonthInfo = rankToMonthYear(createdRank);
-  const historyRank = getPeopleComprasComigoManualHistoryRank(item);
-  const historyMonthInfo = rankToMonthYear(historyRank);
-  const createdAtLabel = item?.created_at ? formatDateBR(item.created_at) : null;
-  const sourceDateLabel = item?.source_txn_date ? formatDateBR(item.source_txn_date) : createdAtLabel;
-  const promisedDateLabel = item?.promised_payment_date ? formatDateBR(item.promised_payment_date) : null;
-  const paymentDateLabel = item?.payment_marked_at ? formatDateBR(item.payment_marked_at) : (item?.payment_date ? formatDateBR(item.payment_date) : null);
-  const dueLabel = item?.source_due_month && item?.source_due_year ? monthLabel(item.source_due_month, item.source_due_year) : null;
-  const viewedRank = Number(viewedYear || 0) && Number(viewedMonth || 0) ? ((Number(viewedYear) * 100) + Number(viewedMonth)) : null;
-  const isCarriedManual = requestKind === 'manual' && createdRank && viewedRank && viewedRank > createdRank && isPeopleComprasComigoOpenStatus(item?.status);
-
-  const detailPieces = [];
-  if (requestKind === 'card') {
-    detailPieces.push(item?.card_name_snapshot ? `Cartão ${item.card_name_snapshot}` : 'Compra no cartão');
-    if (dueLabel) detailPieces.push(`Fatura ${dueLabel}`);
-  } else {
-    detailPieces.push('Cobrança avulsa');
-    if (createdAtLabel) detailPieces.push(`Criada em ${createdAtLabel}`);
-  }
-
-  if (requestKind === 'manual' && isCarriedManual && createdMonthInfo) {
-    detailPieces.push(`Segue viva desde ${monthLabel(createdMonthInfo.month, createdMonthInfo.year)}`);
-  }
-
-  const metaRows = [];
-  if (sourceDateLabel) {
-    metaRows.push({ label: requestKind === 'card' ? 'Compra lançada em' : 'Criada em', value: sourceDateLabel });
-  }
-  if (promisedDateLabel) {
-    metaRows.push({ label: 'Pagamento combinado', value: promisedDateLabel });
-  }
-  if (paymentDateLabel && String(item?.status || '').trim().toLowerCase() === 'accepted' && item?.payment_marked_at) {
-    metaRows.push({ label: 'Pagamento avisado em', value: paymentDateLabel });
-  } else if (paymentDateLabel && String(item?.status || '').trim().toLowerCase() === 'settled') {
-    metaRows.push({ label: 'Fechado em', value: paymentDateLabel });
-  } else if (requestKind === 'manual' && !isPeopleComprasComigoOpenStatus(item?.status) && historyMonthInfo) {
-    metaRows.push({ label: 'Entrou no histórico em', value: monthLabel(historyMonthInfo.month, historyMonthInfo.year) });
-  }
-
-  const myActionNeeded = statusMeta.key === 'pending' || statusMeta.key === 'accepted' || statusMeta.key === 'accepted_partial';
-  const waitingOtherSide = ['accepted_paid_marked', 'rejected_by_receiver', 'rejection_contested_by_sender'].includes(statusMeta.key);
-
-  return {
-    ...item,
-    request_kind: requestKind,
-    total_cents: totalCents,
-    amount_paid_cents: paidCents,
-    amount_pending_cents: pendingCents,
-    statusMeta,
-    actionMeta,
-    quickActions,
-    detailLine: detailPieces.join(' · '),
-    hint: getPeopleComprasComigoHint(item, contactName),
-    createdMonthLabel: createdMonthInfo ? monthLabel(createdMonthInfo.month, createdMonthInfo.year) : null,
-    historyMonthLabel: historyMonthInfo ? monthLabel(historyMonthInfo.month, historyMonthInfo.year) : null,
-    metaRows,
-    sourceDateLabel,
-    promisedDateLabel,
-    paymentDateLabel,
-    isCard: requestKind === 'card',
-    isManual: requestKind === 'manual',
-    isCarriedManual,
-    myActionNeeded,
-    waitingOtherSide
-  };
-}
-
-function buildPeopleComprasComigoBadgeMap(userId, people = []) {
-  const safeUserId = Number(userId || 0);
-  if (!safeUserId) return new Map();
-
-  const eligiblePeople = (Array.isArray(people) ? people : [])
-    .filter((person) => person && person.friendship_active && Number(person.linked_user_id || 0) > 0 && !person.is_self);
-
-  if (!eligiblePeople.length) return new Map();
-
-  const linkedUserToPersonId = new Map();
-  eligiblePeople.forEach((person) => {
-    linkedUserToPersonId.set(Number(person.linked_user_id || 0), Number(person.id || 0));
-  });
-
-  const archivedRequestIds = getSharedDebtArchivedRequestIdSet(safeUserId);
-  const counts = new Map();
-
-  getSharedDebtRequestsReceived(safeUserId).forEach((item) => {
-    const requestId = Number(item?.id || 0);
-    if (!requestId || archivedRequestIds.has(requestId)) return;
-
-    const personId = linkedUserToPersonId.get(Number(item?.requester_user_id || 0));
-    if (!personId) return;
-
-    const statusMeta = getPeopleComprasComigoStatusMeta(item);
-    const statusKey = String(statusMeta?.key || '').trim();
-    const bucket = counts.get(personId) || {
-      needsMyActionCount: 0,
-      openCount: 0,
-      waitingOtherSideCount: 0
-    };
-
-    if (isPeopleComprasComigoOpenStatus(item?.status)) bucket.openCount += 1;
-    if (['pending', 'accepted', 'accepted_partial'].includes(statusKey)) bucket.needsMyActionCount += 1;
-    else if (['accepted_paid_marked', 'rejected_by_receiver', 'rejection_contested_by_sender'].includes(statusKey)) bucket.waitingOtherSideCount += 1;
-
-    counts.set(personId, bucket);
-  });
-
-  eligiblePeople.forEach((person) => {
-    const personId = Number(person.id || 0);
-    if (!counts.has(personId)) {
-      counts.set(personId, {
-        needsMyActionCount: 0,
-        openCount: 0,
-        waitingOtherSideCount: 0
-      });
-    }
-  });
-
-  return counts;
-}
-
-function sortPeopleComprasComigoOpenItems(items = []) {
-  const priority = (item = {}) => {
-    const key = String(item?.statusMeta?.key || '').trim();
-    switch (key) {
-      case 'pending': return 0;
-      case 'accepted': return 1;
-      case 'accepted_partial': return 1;
-      case 'accepted_paid_marked': return 2;
-      case 'rejected_by_receiver': return 3;
-      case 'rejection_contested_by_sender': return 4;
-      default: return 5;
-    }
-  };
-
-  const stamp = (item = {}) => {
-    const candidates = [
-      item?.promised_payment_date,
-      item?.source_txn_date,
-      item?.created_at,
-      item?.updated_at
-    ].filter(Boolean);
-
-    for (const candidate of candidates) {
-      const parsed = dayjs(candidate);
-      if (parsed.isValid()) return parsed.valueOf();
-    }
-
-    return 0;
-  };
-
-  return (Array.isArray(items) ? items.slice() : []).sort((a, b) => {
-    const weightDiff = priority(a) - priority(b);
-    if (weightDiff !== 0) return weightDiff;
-    return stamp(b) - stamp(a);
-  });
-}
-
-function sortPeopleComprasComigoHistoryItems(items = []) {
-  const historyStamp = (item = {}) => {
-    const candidates = [
-      item?.resolved_at,
-      item?.settled_at,
-      item?.cancelled_at,
-      item?.responded_at,
-      item?.updated_at,
-      item?.created_at
-    ].filter(Boolean);
-
-    for (const candidate of candidates) {
-      const parsed = dayjs(candidate);
-      if (parsed.isValid()) return parsed.valueOf();
-    }
-
-    return 0;
-  };
-
-  return (Array.isArray(items) ? items.slice() : []).sort((a, b) => historyStamp(b) - historyStamp(a));
-}
-
-
-function getPeopleComprasComigoDraftQueueItem(userId, transactionId, personId) {
-  const safeUserId = Number(userId || 0);
-  const safeTxnId = Number(transactionId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeUserId || !safeTxnId || !safePersonId) return null;
-
-  return db.prepare(`
-    SELECT
-      i.*,
-      q.id AS queue_id,
-      q.source_due_month AS queue_month,
-      q.source_due_year AS queue_year,
-      q.updated_at AS queue_updated_at,
-      q.total_cents AS queue_total_cents,
-      q.item_count AS queue_item_count
-    FROM shared_debt_send_queue_items i
-    JOIN shared_debt_send_queues q ON q.id = i.queue_id
-    WHERE q.requester_user_id = ?
-      AND q.request_kind = 'card'
-      AND q.status = 'draft'
-      AND i.cancelled_at IS NULL
-      AND i.source_transaction_id = ?
-      AND i.source_person_id = ?
-    ORDER BY q.updated_at DESC, i.updated_at DESC, i.id DESC
-    LIMIT 1
-  `).get(safeUserId, safeTxnId, safePersonId) || null;
-}
-
-function getPeopleComprasComigoLatestRequestForOutgoing(userId, transactionId, personId) {
-  const safeUserId = Number(userId || 0);
-  const safeTxnId = Number(transactionId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeUserId || !safeTxnId || !safePersonId) return null;
-
-  return db.prepare(`
-    SELECT *
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND request_kind = 'card'
-      AND source_transaction_id = ?
-      AND source_person_id = ?
-    ORDER BY id DESC
-    LIMIT 1
-  `).get(safeUserId, safeTxnId, safePersonId) || null;
-}
-
-function isPeopleComprasComigoBlockingRequestStatus(status) {
-  const normalized = String(status || '').trim().toLowerCase();
-  return ['pending', 'accepted', 'settled', 'rejected_by_receiver', 'rejection_contested_by_sender'].includes(normalized);
-}
-
-function getPeopleComprasComigoOutgoingStatusMeta({ draftItem = null, request = null, eligible = true, reason = '' } = {}) {
-  if (!eligible) {
-    return {
-      key: 'not_eligible',
-      label: reason || 'Não elegível',
-      classes: 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300',
-      canCreateCharge: false,
-      actionHref: null
-    };
-  }
-
-  if (draftItem) {
-    return {
-      key: 'draft',
-      label: 'Na caixa de saída',
-      classes: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200',
-      canCreateCharge: false,
-      actionHref: '/shared-debts#draft-queues'
-    };
-  }
-
-  const status = String(request?.status || '').trim().toLowerCase();
-  if (!status) {
-    return {
-      key: 'none',
-      label: 'Sem cobrança',
-      classes: 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
-      canCreateCharge: true,
-      actionHref: null
-    };
-  }
-
-  if (status === 'pending') {
-    return {
-      key: 'pending',
-      label: 'Aguardando aceite',
-      classes: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-900/20 dark:text-sky-200',
-      canCreateCharge: false,
-      actionHref: `/shared-debts?request=${Number(request.id || 0)}`
-    };
-  }
-
-  if (status === 'accepted') {
-    return {
-      key: request?.payment_marked_at ? 'accepted_paid_marked' : 'accepted',
-      label: request?.payment_marked_at ? 'Em confirmação' : 'Aceita',
-      classes: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200',
-      canCreateCharge: false,
-      actionHref: Number(request.card_monthly_settlement_id || 0) ? `/shared-debts?settlement=${Number(request.card_monthly_settlement_id || 0)}` : `/shared-debts?request=${Number(request.id || 0)}`
-    };
-  }
-
-  if (status === 'settled') {
-    return {
-      key: 'settled',
-      label: 'Concluída',
-      classes: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200',
-      canCreateCharge: false,
-      actionHref: `/shared-debts?request=${Number(request.id || 0)}`
-    };
-  }
-
-  if (status === 'rejected_by_receiver') {
-    return {
-      key: 'rejected_by_receiver',
-      label: 'Recusada',
-      classes: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900 dark:bg-rose-900/20 dark:text-rose-200',
-      canCreateCharge: false,
-      actionHref: `/shared-debts?request=${Number(request.id || 0)}`
-    };
-  }
-
-  if (status === 'rejection_contested_by_sender') {
-    return {
-      key: 'rejection_contested_by_sender',
-      label: 'Em revisão',
-      classes: 'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-900/20 dark:text-violet-200',
-      canCreateCharge: false,
-      actionHref: `/shared-debts?request=${Number(request.id || 0)}`
-    };
-  }
-
-  if (canRecreateSharedDebtDraftFromHistory(request)) {
-    return {
-      key: status || 'recreatable',
-      label: 'Pode recriar',
-      classes: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200',
-      canCreateCharge: true,
-      actionHref: request?.id ? `/shared-debts?request=${Number(request.id || 0)}` : null
-    };
-  }
-
-  return {
-    key: status || 'blocked',
-    label: 'Já tratada',
-    classes: 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300',
-    canCreateCharge: false,
-    actionHref: request?.id ? `/shared-debts?request=${Number(request.id || 0)}` : null
-  };
-}
-
-function getPeopleComprasComigoPersonAllocationForTxn(userId, transactionId, personId) {
-  const safeUserId = Number(userId || 0);
-  const safeTxnId = Number(transactionId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeUserId || !safeTxnId || !safePersonId) return null;
-
-  return db.prepare(`
-    SELECT
-      a.id AS allocation_id,
-      a.person_id,
-      a.share_cents,
-      p.name AS person_name,
-      p.email AS person_email,
-      pal.linked_user_id AS linked_user_id,
-      remote_u.name AS receiver_user_name,
-      remote_u.email AS receiver_user_email
-    FROM allocations a
-    JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id
-    LEFT JOIN person_app_links pal ON pal.owner_user_id = p.user_id AND pal.person_id = p.id
-    LEFT JOIN users remote_u ON remote_u.id = pal.linked_user_id AND COALESCE(remote_u.status, 'active') <> 'deleted'
-    WHERE a.user_id = ?
-      AND a.transaction_id = ?
-      AND a.person_id = ?
-      AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
-    LIMIT 1
-  `).get(safeUserId, safeTxnId, safePersonId) || null;
-}
-
-function hasActiveDraftOrRequestForPersonTransaction(userId, transactionId, personId) {
-  if (getPeopleComprasComigoDraftQueueItem(userId, transactionId, personId)) return true;
-  const latestRequest = getPeopleComprasComigoLatestRequestForOutgoing(userId, transactionId, personId);
-  return !!(latestRequest && isPeopleComprasComigoBlockingRequestStatus(latestRequest.status));
-}
-
-function getPeopleComprasComigoFutureChargePreview(userId, txnRow, personId) {
-  const safeUserId = Number(userId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeUserId || !safePersonId || !txnRow) {
-    return { count: 0, totalCents: 0, txnIds: [] };
-  }
-
-  const currentTxnId = Number(txnRow.id || 0);
-  const rows = getInstallmentScopeRows(safeUserId, txnRow, 'future')
-    .filter((row) => Number(row?.id || 0) && Number(row.id || 0) !== currentTxnId);
-
-  const eligibleRows = [];
-  rows.forEach((row) => {
-    const allocation = getPeopleComprasComigoPersonAllocationForTxn(safeUserId, row.id, safePersonId);
-    if (!allocation || Number(allocation.share_cents || 0) <= 0) return;
-    if (hasActiveDraftOrRequestForPersonTransaction(safeUserId, row.id, safePersonId)) return;
-    eligibleRows.push({ row, allocation });
-  });
-
-  return {
-    count: eligibleRows.length,
-    totalCents: eligibleRows.reduce((sum, item) => sum + Math.max(0, Number(item.allocation?.share_cents || 0)), 0),
-    txnIds: eligibleRows.map((item) => Number(item.row.id || 0)).filter(Boolean)
-  };
-}
-
-function filterPeopleComprasComigoIncomingItems(items, filters = {}) {
-  const normalizedFilters = {
-    q: normalizeSharedDebtSearchTerm(filters?.q || ''),
-    status: String(filters?.status || 'all').trim().toLowerCase()
-  };
-
-  return (Array.isArray(items) ? items : []).filter((item) => {
-    if (normalizedFilters.q) {
-      const haystack = normalizeSharedDebtSearchTerm([
-        item.description_snapshot,
-        item.card_name_snapshot,
-        item.requester_name,
-        item.statusMeta?.label,
-        item.displayMonthLabel,
-        item.batch_display_label
-      ].join(' '));
-      if (!haystack.includes(normalizedFilters.q)) return false;
-    }
-
-    if (normalizedFilters.status !== 'all') {
-      const key = String(item?.statusMeta?.key || item?.status || '').trim().toLowerCase();
-      if (normalizedFilters.status === 'chargeable' || normalizedFilters.status === 'draft') return false;
-      if (normalizedFilters.status === 'sent' && !['pending', 'accepted', 'accepted_partial', 'accepted_paid_marked', 'rejected_by_receiver', 'rejection_contested_by_sender'].includes(key)) return false;
-      else if (normalizedFilters.status === 'done' && key !== 'settled') return false;
-      else if (!['sent', 'done'].includes(normalizedFilters.status) && key !== normalizedFilters.status) return false;
-    }
-
-    return true;
-  });
-}
-
-function buildPeopleComprasComigoOutgoingRows(userId, personId, month, year, filters = {}) {
-  const safeUserId = Number(userId || 0);
-  const safePersonId = Number(personId || 0);
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-  if (!safeUserId || !safePersonId || !safeMonth || !safeYear) return [];
-
-  const contact = getPeopleComprasComigoContact(safeUserId, safePersonId);
-  const hasFriendship = !!(contact?.friendship_active && Number(contact?.linked_user_id || 0));
-  const rawRows = db.prepare(`
-    SELECT
-      a.id AS allocation_id,
-      a.share_cents,
-      a.person_id,
-      t.id,
-      t.txn_date,
-      t.description,
-      t.amount_cents,
-      t.card_number,
-      t.card_id,
-      t.parent_txn_id,
-      t.recurring_rule_id,
-      COALESCE(t.due_month, i.month) AS month,
-      COALESCE(t.due_year, i.year) AS year,
-      c.name AS card_name,
-      pc.name AS category_name
-    FROM allocations a
-    JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
-    LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
-    WHERE a.user_id = ?
-      AND a.person_id = ?
-      AND COALESCE(t.due_month, i.month) = ?
-      AND COALESCE(t.due_year, i.year) = ?
-    ORDER BY COALESCE(t.txn_date, t.created_at, '') ASC, t.id ASC
-  `).all(safeUserId, safePersonId, safeMonth, safeYear);
-
-  const normalizedFilters = {
-    q: normalizeSharedDebtSearchTerm(filters?.q || ''),
-    status: String(filters?.status || 'all').trim().toLowerCase()
-  };
-
-  return rawRows.map((row) => {
-    const draftItem = getPeopleComprasComigoDraftQueueItem(safeUserId, row.id, safePersonId);
-    const latestRequest = getPeopleComprasComigoLatestRequestForOutgoing(safeUserId, row.id, safePersonId);
-    const shareCents = Number(row.share_cents || 0);
-    let eligible = true;
-    let reason = '';
-    if (shareCents <= 0) {
-      eligible = false;
-      reason = 'Valor não elegível';
-    } else if (!hasFriendship) {
-      eligible = false;
-      reason = 'Amizade inativa';
-    }
-
-    const statusMeta = getPeopleComprasComigoOutgoingStatusMeta({ draftItem, request: latestRequest, eligible, reason });
-    const txnScopeRow = {
-      id: Number(row.id || 0),
-      import_id: null,
-      description: row.description,
-      amount_cents: Number(row.amount_cents || 0),
-      card_id: Number(row.card_id || 0) || null,
-      recurring_rule_id: Number(row.recurring_rule_id || 0) || null,
-      parent_txn_id: Number(row.parent_txn_id || 0) || null,
-      purchase_category_id: null,
-      month: Number(row.month || 0),
-      year: Number(row.year || 0)
-    };
-    const futurePreview = getPeopleComprasComigoFutureChargePreview(safeUserId, txnScopeRow, safePersonId);
-    const dateLabel = row.txn_date ? formatDateBR(row.txn_date) : monthLabel(row.month, row.year);
-    const cardNumberLabel = String(row.card_number || '').trim() || '-';
-
-    return {
-      id: `txn-person:${Number(row.id || 0)}:${safePersonId}`,
-      transactionId: Number(row.id || 0),
-      allocationId: Number(row.allocation_id || 0),
-      personId: safePersonId,
-      receiverUserId: Number(contact?.linked_user_id || 0) || null,
-      date: row.txn_date || null,
-      dateLabel,
-      month: Number(row.month || 0),
-      year: Number(row.year || 0),
-      description: row.description || 'Compra sem descrição',
-      categoryName: row.category_name || 'Sem categoria',
-      cardName: row.card_name || 'Cartão',
-      cardNumberLabel,
-      shareCents,
-      shareFormatted: formatBRLFromCents(shareCents),
-      statusMeta,
-      canCreateCharge: !!statusMeta.canCreateCharge,
-      hasFutureEligibleInstallments: Number(futurePreview.count || 0) > 0,
-      futureEligibleCount: Number(futurePreview.count || 0),
-      futureEligibleTotalCents: Number(futurePreview.totalCents || 0),
-      futureEligibleTotalFormatted: formatBRLFromCents(Number(futurePreview.totalCents || 0)),
-      actionHref: statusMeta.actionHref,
-      latestRequestId: Number(latestRequest?.id || 0) || null,
-      draftQueueId: Number(draftItem?.queue_id || 0) || null,
-      sortStamp: row.txn_date ? dayjs(row.txn_date).valueOf() : ((Number(row.year || 0) * 100 + Number(row.month || 0)) || 0)
-    };
-  }).filter((row) => {
-    if (normalizedFilters.q) {
-      const haystack = normalizeSharedDebtSearchTerm([
-        row.description,
-        row.categoryName,
-        row.cardName,
-        row.statusMeta?.label
-      ].join(' '));
-      if (!haystack.includes(normalizedFilters.q)) return false;
-    }
-
-    if (normalizedFilters.status !== 'all') {
-      const key = String(row.statusMeta?.key || '').trim();
-      if (normalizedFilters.status === 'chargeable' && !row.canCreateCharge) return false;
-      else if (normalizedFilters.status === 'draft' && key !== 'draft') return false;
-      else if (normalizedFilters.status === 'sent' && !['pending', 'accepted', 'accepted_paid_marked', 'rejected_by_receiver', 'rejection_contested_by_sender'].includes(key)) return false;
-      else if (normalizedFilters.status === 'done' && key !== 'settled') return false;
-      else if (!['chargeable', 'draft', 'sent', 'done'].includes(normalizedFilters.status) && key !== normalizedFilters.status) return false;
-    }
-
-    return true;
-  });
-}
-
-function getPeopleComprasComigoOutgoingPeriodRanks(userId, personId) {
-  const safeUserId = Number(userId || 0);
-  const safePersonId = Number(personId || 0);
-  if (!safeUserId || !safePersonId) return [];
-
-  return db.prepare(`
-    SELECT DISTINCT COALESCE(t.due_year, i.year) AS year, COALESCE(t.due_month, i.month) AS month
-    FROM allocations a
-    JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE a.user_id = ?
-      AND a.person_id = ?
-      AND COALESCE(t.due_month, i.month) IS NOT NULL
-      AND COALESCE(t.due_year, i.year) IS NOT NULL
-  `).all(safeUserId, safePersonId)
-    .map((row) => (Number(row.year || 0) * 100) + Number(row.month || 0))
-    .filter(Boolean);
-}
-
-function buildSharedDebtDraftQueueActionsForPersonTransaction(userId, personId, txnId) {
-  const cleanTxnId = Number(txnId || 0);
-  const cleanPersonId = Number(personId || 0);
-  if (!cleanTxnId || !cleanPersonId) return { actions: [], reason: 'INVALID_INPUT' };
-
-  const txn = getSharedDebtCardTransactionSnapshot(userId, cleanTxnId);
-  if (!txn) return { actions: [], reason: 'TXN_NOT_FOUND' };
-  if (!Number(txn.due_month || 0) || !Number(txn.due_year || 0)) return { actions: [], reason: 'NO_PERIOD' };
-
-  const allocationRow = getSharedDebtEligibleAllocationRows(userId, cleanTxnId)
-    .find((row) => Number(row.person_id || 0) === cleanPersonId && Number(row.share_cents || 0) > 0);
-  if (!allocationRow) return { actions: [], reason: 'NOT_ELIGIBLE' };
-
-  if (getPeopleComprasComigoDraftQueueItem(userId, cleanTxnId, cleanPersonId)) {
-    return { actions: [], reason: 'DRAFT_EXISTS' };
-  }
-
-  const latestRequest = getPeopleComprasComigoLatestRequestForOutgoing(userId, cleanTxnId, cleanPersonId);
-  if (latestRequest && !canRecreateSharedDebtDraftFromHistory(latestRequest)) {
-    return { actions: [], reason: 'REQUEST_EXISTS' };
-  }
-
-  const receiverUserId = Number(allocationRow.receiver_user_id || 0);
-  if (!receiverUserId) return { actions: [], reason: 'NO_RECEIVER' };
-
-  return {
-    reason: 'OK',
-    actions: [{
-      requesterUserId: Number(userId || 0),
-      receiverUserId,
-      sourceTransactionId: cleanTxnId,
-      sourceAllocationId: Number(allocationRow.allocation_id || 0) || null,
-      sourcePersonId: cleanPersonId,
-      sourceDueMonth: Number(txn.due_month || 0),
-      sourceDueYear: Number(txn.due_year || 0),
-      sourceTxnDateSnapshot: txn.txn_date || null,
-      cardId: Number(txn.card_id || 0) || null,
-      cardNameSnapshot: txn.card_name || null,
-      descriptionSnapshot: txn.description,
-      amountCents: Number(allocationRow.share_cents || 0),
-      receiverEmailSnapshot: normalizeEmail(allocationRow.person_email || allocationRow.receiver_user_email),
-      receiverNameSnapshot: allocationRow.person_name || allocationRow.receiver_user_name || null,
-      actionKind: 'create',
-      targetRequestId: null,
-      baselineStatusSnapshot: null
-    }]
-  };
-}
-
-function persistSharedDebtDraftQueueActions(userId, actions = []) {
-  const cleanActions = (Array.isArray(actions) ? actions : [])
-    .filter((action) => Number(action?.requesterUserId || 0) === Number(userId || 0))
-    .filter((action) => Number(action?.receiverUserId || 0) && Number(action?.sourceTransactionId || 0) && Number(action?.sourcePersonId || 0))
-    .filter((action) => Number(action?.sourceDueMonth || 0) && Number(action?.sourceDueYear || 0));
-
-  if (!cleanActions.length) {
-    return { queueCount: 0, itemCount: 0, totalCents: 0, createCount: 0, skippedCount: 0 };
-  }
-
-  const queueGroups = new Map();
-  cleanActions.forEach((action) => {
-    const key = `${Number(action.receiverUserId || 0)}:${Number(action.sourceDueYear || 0)}:${Number(action.sourceDueMonth || 0)}`;
-    if (!queueGroups.has(key)) {
-      queueGroups.set(key, {
-        receiverUserId: Number(action.receiverUserId || 0),
-        month: Number(action.sourceDueMonth || 0),
-        year: Number(action.sourceDueYear || 0),
-        receiverEmailSnapshot: action.receiverEmailSnapshot || null,
-        receiverNameSnapshot: action.receiverNameSnapshot || null,
-        items: []
-      });
-    }
-
-    const group = queueGroups.get(key);
-    if (!group.receiverEmailSnapshot && action.receiverEmailSnapshot) group.receiverEmailSnapshot = action.receiverEmailSnapshot;
-    if (!group.receiverNameSnapshot && action.receiverNameSnapshot) group.receiverNameSnapshot = action.receiverNameSnapshot;
-    group.items.push(action);
-  });
-
-  const upsertItem = db.prepare(`
-    INSERT INTO shared_debt_send_queue_items (
-      queue_id, requester_user_id, receiver_user_id, source_transaction_id,
-      source_allocation_id, source_person_id, source_due_month, source_due_year,
-      source_txn_date_snapshot, card_id, card_name_snapshot, description_snapshot,
-      amount_cents, receiver_email_snapshot, receiver_name_snapshot, action_kind,
-      target_request_id, baseline_status_snapshot, sent_request_id, cancelled_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)
-    ON CONFLICT(queue_id, source_transaction_id, source_person_id) DO UPDATE SET
-      requester_user_id = excluded.requester_user_id,
-      receiver_user_id = excluded.receiver_user_id,
-      source_allocation_id = excluded.source_allocation_id,
-      source_due_month = excluded.source_due_month,
-      source_due_year = excluded.source_due_year,
-      source_txn_date_snapshot = excluded.source_txn_date_snapshot,
-      card_id = excluded.card_id,
-      card_name_snapshot = excluded.card_name_snapshot,
-      description_snapshot = excluded.description_snapshot,
-      amount_cents = excluded.amount_cents,
-      receiver_email_snapshot = excluded.receiver_email_snapshot,
-      receiver_name_snapshot = excluded.receiver_name_snapshot,
-      action_kind = excluded.action_kind,
-      target_request_id = excluded.target_request_id,
-      baseline_status_snapshot = excluded.baseline_status_snapshot,
-      sent_request_id = NULL,
-      cancelled_at = NULL,
-      updated_at = excluded.updated_at
-  `);
-
-  const touchedQueueIds = new Set();
-  db.transaction(() => {
-    queueGroups.forEach((group) => {
-      const existingQueue = getSharedDebtDraftQueueRow({
-        requesterUserId: userId,
-        receiverUserId: group.receiverUserId,
-        month: group.month,
-        year: group.year,
-        requestKind: 'card'
-      });
-
-      const queueId = Number(existingQueue?.id || 0) || createSharedDebtSendQueue({
-        requesterUserId: userId,
-        receiverUserId: group.receiverUserId,
-        month: group.month,
-        year: group.year,
-        requestKind: 'card',
-        receiverEmailSnapshot: group.receiverEmailSnapshot,
-        receiverNameSnapshot: group.receiverNameSnapshot
-      });
-
-      touchedQueueIds.add(queueId);
-      group.items.forEach((item) => {
-        const now = nowIso();
-        upsertItem.run(
-          queueId,
-          item.requesterUserId,
-          item.receiverUserId,
-          item.sourceTransactionId,
-          item.sourceAllocationId,
-          item.sourcePersonId,
-          item.sourceDueMonth,
-          item.sourceDueYear,
-          item.sourceTxnDateSnapshot,
-          item.cardId,
-          item.cardNameSnapshot,
-          item.descriptionSnapshot,
-          Math.max(0, Number(item.amountCents || 0)),
-          item.receiverEmailSnapshot,
-          item.receiverNameSnapshot,
-          normalizeSharedDebtQueueActionKind(item.actionKind),
-          item.targetRequestId || null,
-          item.baselineStatusSnapshot || null,
-          now,
-          now
-        );
-      });
-      refreshSharedDebtSendQueue(queueId);
-    });
-  })();
-
-  return cleanActions.reduce((acc, action) => {
-    acc.itemCount += 1;
-    acc.totalCents += Math.max(0, Number(action.amountCents || 0));
-    acc.createCount += normalizeSharedDebtQueueActionKind(action.actionKind) === 'create' ? 1 : 0;
-    return acc;
-  }, { queueCount: touchedQueueIds.size, itemCount: 0, totalCents: 0, createCount: 0, skippedCount: 0 });
-}
-
-function queueSharedDebtDraftsForPersonAllocations(userId, personId, txnIds = []) {
-  const safeUserId = Number(userId || 0);
-  const safePersonId = Number(personId || 0);
-  const cleanTxnIds = Array.from(new Set((txnIds || []).map(Number).filter(Boolean)));
-  if (!safeUserId || !safePersonId || !cleanTxnIds.length) {
-    return { queueCount: 0, itemCount: 0, totalCents: 0, createCount: 0, skippedCount: 0, reasons: {} };
-  }
-
-  const actions = [];
-  const reasons = {};
-  cleanTxnIds.forEach((txnId) => {
-    const result = buildSharedDebtDraftQueueActionsForPersonTransaction(safeUserId, safePersonId, txnId);
-    if (result.actions && result.actions.length) {
-      result.actions.forEach((action) => actions.push(action));
-      return;
-    }
-    const reason = result.reason || 'SKIPPED';
-    reasons[reason] = Number(reasons[reason] || 0) + 1;
-  });
-
-  const summary = persistSharedDebtDraftQueueActions(safeUserId, actions);
-  return {
-    ...summary,
-    skippedCount: cleanTxnIds.length - Number(summary.itemCount || 0),
-    reasons
-  };
-}
-
-function createPeopleComprasComigoChargeDraft(userId, personId, transactionId, options = {}) {
-  const safeUserId = Number(userId || 0);
-  const safePersonId = Number(personId || 0);
-  const safeTxnId = Number(transactionId || 0);
-  if (!safeUserId || !safePersonId || !safeTxnId) {
-    const error = new Error('Não consegui identificar essa compra para criar a cobrança.');
-    error.code = 'INVALID_INPUT';
-    throw error;
-  }
-
-  const contact = getPeopleComprasComigoContact(safeUserId, safePersonId);
-  if (!contact) {
-    const error = new Error('Não encontrei esse contato por aqui.');
-    error.code = 'PERSON_NOT_FOUND';
-    throw error;
-  }
-
-  if (!contact.friendship_active || !Number(contact.linked_user_id || 0)) {
-    const error = new Error('Essa pessoa precisa estar conectada a você no app antes de receber uma cobrança.');
-    error.code = 'FRIENDSHIP_REQUIRED';
-    throw error;
-  }
-
-  const txnRow = getTransactionScopeRow(safeUserId, safeTxnId);
-  if (!txnRow) {
-    const error = new Error('Não encontrei esse lançamento na sua conta.');
-    error.code = 'TXN_NOT_FOUND';
-    throw error;
-  }
-
-  const expectedMonth = Number(options?.month || 0);
-  const expectedYear = Number(options?.year || 0);
-  if (expectedMonth && expectedYear && (Number(txnRow.month || 0) !== expectedMonth || Number(txnRow.year || 0) !== expectedYear)) {
-    const error = new Error('Essa compra pertence a outra competência. Abra o mês correto para criar a cobrança.');
-    error.code = 'TXN_PERIOD_MISMATCH';
-    throw error;
-  }
-
-  const scope = String(options?.scope || 'single').trim().toLowerCase() === 'future' ? 'future' : 'single';
-  const scopeRows = scope === 'future' ? collectScopedTxnRows(safeUserId, [txnRow], 'future') : [txnRow];
-  const txnIds = scopeRows.map((row) => Number(row?.id || 0)).filter(Boolean);
-  const summary = queueSharedDebtDraftsForPersonAllocations(safeUserId, safePersonId, txnIds);
-
-  return {
-    contact,
-    scope,
-    requestedCount: txnIds.length,
-    ...summary
-  };
-}
-
-function buildPeopleComprasComigoLedger(userId, personId, month, year, options = {}) {
-  const safeUserId = Number(userId || 0);
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-  if (!safeUserId || !safeMonth || !safeYear) {
-    throw new Error('Competência inválida para abrir as compras com essa amizade.');
-  }
-
-  const contact = getPeopleComprasComigoContact(safeUserId, personId);
-  if (!contact) {
-    throw new Error('Não encontrei esse contato por aqui.');
-  }
-
-  if (!contact.friendship_active || !Number(contact.linked_user_id || 0)) {
-    throw new Error('Essa amizade ainda não está pronta para abrir as compras por aqui.');
-  }
-
-  const archivedRequestIds = getSharedDebtArchivedRequestIdSet(safeUserId);
-  const received = attachSharedDebtCardMonthlyMeta(
-    attachSharedDebtPixMeta(getSharedDebtRequestsReceived(safeUserId), safeUserId)
-  ).items.filter((item) => {
-    const requestId = Number(item?.id || 0);
-    return Number(item?.requester_user_id || 0) === Number(contact.linked_user_id || 0)
-      && !archivedRequestIds.has(requestId);
-  });
-
-  const incomingOpenItems = filterPeopleComprasComigoIncomingItems(
-    sortPeopleComprasComigoOpenItems(
-      received
-        .filter((item) => isSharedDebtRequestVisibleInPeopleComprasComigoMonth(item, safeMonth, safeYear, 'open'))
-        .map((item) => decoratePeopleComprasComigoItem(item, { contactName: contact.name || contact.linked_user_name || 'essa amizade', viewedMonth: safeMonth, viewedYear: safeYear }))
-    ),
-    options?.filters || {}
-  );
-
-  const incomingHistoryItems = filterPeopleComprasComigoIncomingItems(
-    sortPeopleComprasComigoHistoryItems(
-      received
-        .filter((item) => isSharedDebtRequestVisibleInPeopleComprasComigoMonth(item, safeMonth, safeYear, 'history'))
-        .map((item) => decoratePeopleComprasComigoItem(item, { contactName: contact.name || contact.linked_user_name || 'essa amizade', viewedMonth: safeMonth, viewedYear: safeYear }))
-    ),
-    options?.filters || {}
-  );
-
-  const outgoingRows = buildPeopleComprasComigoOutgoingRows(safeUserId, Number(contact.id || personId || 0), safeMonth, safeYear, options?.filters || {});
-  const outgoingPeriodRanks = getPeopleComprasComigoOutgoingPeriodRanks(safeUserId, Number(contact.id || personId || 0));
-  const availableRanks = Array.from(new Set([
-    ...getPeopleComprasComigoRelevantMonthRanks(received),
-    ...outgoingPeriodRanks
-  ])).filter(Boolean).sort((a, b) => b - a);
-
-  const summary = {
-    incomingOpenAmountCents: incomingOpenItems.reduce((sum, item) => {
-      if (!['pending', 'accepted', 'accepted_partial', 'accepted_paid_marked'].includes(String(item?.statusMeta?.key || ''))) return sum;
-      const amount = String(item?.statusMeta?.key || '') === 'accepted_paid_marked'
-        ? Math.max(0, Number(item?.total_cents || 0))
-        : Math.max(0, Number(item?.amount_pending_cents || item?.total_cents || 0));
-      return sum + amount;
-    }, 0),
-    outgoingMarkedCents: outgoingRows.reduce((sum, item) => sum + Math.max(0, Number(item.shareCents || 0)), 0),
-    chargeableCount: outgoingRows.filter((item) => item.canCreateCharge).length,
-    outgoingDraftCount: outgoingRows.filter((item) => String(item?.statusMeta?.key || '') === 'draft').length,
-    incomingNeedsMyActionCount: incomingOpenItems.filter((item) => item?.myActionNeeded).length,
-    incomingWaitingOtherSideCount: incomingOpenItems.filter((item) => item?.waitingOtherSide).length,
-    incomingOpenCount: incomingOpenItems.length,
-    incomingHistoryCount: incomingHistoryItems.length,
-    outgoingCount: outgoingRows.length
-  };
-
-  return {
-    contact,
-    outgoingRows,
-    incomingOpenItems,
-    incomingHistoryItems,
-    openItems: incomingOpenItems,
-    historyItems: incomingHistoryItems,
-    availableRanks,
-    summary
-  };
-}
-
-function getPreferredPeopleComprasComigoMonth(userId, personId) {
-  const contact = getPeopleComprasComigoContact(userId, personId);
-  if (!contact || !contact.friendship_active || !Number(contact.linked_user_id || 0)) return null;
-
-  const archivedRequestIds = getSharedDebtArchivedRequestIdSet(userId);
-  const received = getSharedDebtRequestsReceived(userId).filter((item) => {
-    const requestId = Number(item?.id || 0);
-    return Number(item?.requester_user_id || 0) === Number(contact.linked_user_id || 0)
-      && !archivedRequestIds.has(requestId);
-  });
-  const outgoingRanks = getPeopleComprasComigoOutgoingPeriodRanks(userId, personId);
-
-  const today = dayjs();
-  const current = { year: today.year(), month: today.month() + 1 };
-  const currentRank = (current.year * 100) + current.month;
-  const currentHasItems = received.some((item) => isSharedDebtRequestVisibleInPeopleComprasComigoMonth(item, current.month, current.year, 'open') || isSharedDebtRequestVisibleInPeopleComprasComigoMonth(item, current.month, current.year, 'history'))
-    || outgoingRanks.includes(currentRank);
-  if (currentHasItems || (!received.length && !outgoingRanks.length)) return current;
-
-  const ranks = Array.from(new Set([...getPeopleComprasComigoRelevantMonthRanks(received), ...outgoingRanks])).filter(Boolean).sort((a, b) => b - a);
-  const preferred = rankToMonthYear(ranks[0]);
-  return preferred || current;
-}
-
-function normalizeSharedDebtSearchTerm(value = '') {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
-function normalizeSharedDebtTrackingFilters(query = {}) {
-  const envio = String(query?.envio || 'all').trim().toLowerCase();
-  const origin = String(query?.origin || 'all').trim().toLowerCase();
-  const installment = String(query?.installment || 'all').trim().toLowerCase();
-  const q = String(query?.q || '').trim().slice(0, 120);
-
-  return {
-    envio: ['all', 'single', 'grouped'].includes(envio) ? envio : 'all',
-    origin: ['all', 'single', 'multiple', 'installment', 'mixed', 'manual', 'private'].includes(origin) ? origin : 'all',
-    installment: ['all', 'yes', 'no'].includes(installment) ? installment : 'all',
-    q
-  };
-}
-
-function hasActiveSharedDebtTrackingFilters(filters = {}) {
-  const normalized = normalizeSharedDebtTrackingFilters(filters);
-  return normalized.envio !== 'all' || normalized.origin !== 'all' || normalized.installment !== 'all' || !!normalized.q;
-}
-
-function isGroupedSharedDebtItem(item) {
-  const batchCount = Number(item?.batch_total_count || 0);
-  const originKind = normalizeSharedDebtOriginKind(item?.batch_origin_kind);
-  return batchCount > 1 || !['single', 'manual'].includes(originKind);
-}
-
-function buildSharedDebtTrackingSearchText(item = {}) {
-  const monthText = item?.source_due_month && item?.source_due_year
-    ? monthLabel(item.source_due_month, item.source_due_year)
-    : '';
-  const txnDateText = item?.source_txn_date ? formatDateBR(item.source_txn_date) : '';
-  const promisedDateText = item?.promised_payment_date ? formatDateBR(item.promised_payment_date) : '';
-
-  return normalizeSharedDebtSearchTerm([
-    item?.description_snapshot,
-    item?.card_name_snapshot,
-    item?.request_note,
-    item?.response_note,
-    item?.payment_note,
-    item?.requester_name,
-    item?.requester_email,
-    item?.receiver_name,
-    item?.receiver_email,
-    item?.receiver_email_snapshot,
-    item?.batch_origin_kind,
-    item?.status,
-    monthText,
-    txnDateText,
-    promisedDateText,
-    'data combinada',
-    'pagamento combinado'
-  ].filter(Boolean).join(' '));
-}
-
-function filterSharedDebtTrackingItems(items = [], filters = {}) {
-  const normalized = normalizeSharedDebtTrackingFilters(filters);
-  const searchTerm = normalizeSharedDebtSearchTerm(normalized.q || '');
-
-  return (Array.isArray(items) ? items : []).filter((item) => {
-    const originKind = normalizeSharedDebtOriginKind(item?.batch_origin_kind);
-    const isGrouped = isGroupedSharedDebtItem(item);
-    const isInstallment = Number(item?.is_installment_request || 0) > 0;
-
-    if (normalized.envio === 'single' && isGrouped) return false;
-    if (normalized.envio === 'grouped' && !isGrouped) return false;
-    if (normalized.origin !== 'all' && originKind !== normalized.origin) return false;
-    if (normalized.installment === 'yes' && !isInstallment) return false;
-    if (normalized.installment === 'no' && isInstallment) return false;
-    if (searchTerm && !buildSharedDebtTrackingSearchText(item).includes(searchTerm)) return false;
-    return true;
-  });
-}
-
-function parseSharedDebtRequestIds(rawValue) {
-  const source = Array.isArray(rawValue)
-    ? rawValue
-    : String(rawValue || '')
-      .split(',')
-      .map((value) => value.trim())
-      .filter(Boolean);
-
-  return Array.from(new Set(source.map((value) => Number(value)).filter(Boolean)));
-}
-
-function buildSharedDebtBulkPeriodLabel(rows = []) {
-  const entries = Array.from(new Set(
-    (Array.isArray(rows) ? rows : [])
-      .map((row) => {
-        const month = Number(row?.source_due_month || 0);
-        const year = Number(row?.source_due_year || 0);
-        if (!month || !year) return null;
-        return { month, year, rank: (year * 100) + month };
-      })
-      .filter(Boolean)
-      .map((entry) => JSON.stringify(entry))
-  )).map((value) => JSON.parse(value)).sort((a, b) => a.rank - b.rank);
-
-  if (!entries.length) return null;
-  if (entries.length === 1) return monthLabel(entries[0].month, entries[0].year);
-  const first = entries[0];
-  const last = entries[entries.length - 1];
-  return `${monthLabel(first.month, first.year)} até ${monthLabel(last.month, last.year)}`;
-}
-
-registerSharedDebtsRoutes(app, {
-  ensureAuthenticated,
-  renderSharedDebtsPage,
-  resolveSharedDebtViewPath,
-  redirectBackOr,
-  setFlash,
-  db,
-  canArchiveSharedDebtStatus,
-  upsertSharedDebtArchiveState,
-  nowIso,
-  getPrivateDebtReminderRowForOwner,
-  canArchivePrivateDebtStatus,
-  parseSharedDebtRequestIds,
-  formatCountLabel,
-  sendSharedDebtDraftQueue,
-  sendSharedDebtDraftQueuesBulk,
-  discardSharedDebtDraftQueue,
-  normalizeManualSharedDebtMode,
-  sanitizePrivateDebtDescription,
-  sanitizePrivateDebtNote,
-  normalizePrivateDebtPromisedPaymentDate,
-  centsFromPtBrMoney,
-  getPrivateDebtReminderSelectablePeople,
-  createPrivateDebtReminder,
-  formatDateBR,
-  getManualSharedDebtEligiblePeople,
-  getOwnerPerson,
-  getUserRecord,
-  normalizeEmail,
-  createSharedDebtBatch,
-  addSharedDebtEvent,
-  refreshSharedDebtBatch,
-  resolveCatalogText,
-  formatBRLFromCents,
-  buildNoteSuffix,
-  createNotification,
-  PRIVATE_DEBT_STATUS_SETTLED,
-  PRIVATE_DEBT_STATUS_OPEN,
-  normalizePrivateDebtPaymentDate,
-  normalizeSharedDebtOriginKind,
-  touchSharedDebtBatch,
-  normalizeSharedDebtRequestKind,
-  getSharedDebtCardMonthlySettlementRowById,
-  getSharedDebtCardMonthlySettlementSnapshotById,
-  getUserPixProfile,
-  buildSharedDebtCardMonthlyIntentPreview,
-  monthLabel,
-  coerceMoneyValueToCents,
-  cancelSharedDebtGeneratedMonthlyIntents,
-  buildSharedDebtCardMonthlyPixTxid,
-  buildPixPayload,
-  sanitizePixText,
-  QRCode,
-  buildSharedDebtCardMonthlyPixShareText,
-  normalizeSharedDebtPaymentIntentStatus,
-  buildSharedDebtCardMonthlyIntentResultSummary,
-  buildSharedDebtPixTxid,
-  buildManualSharedDebtPixShareText,
-  getSharedDebtCardMonthlySettlementSnapshot,
-  buildSharedDebtBulkPeriodLabel
-});
 
 registerNotificationsRoutes(app, {
   ensureAuthenticated,
@@ -14826,129 +8478,12 @@ registerNotificationsRoutes(app, {
   markNotificationAsRead
 });
 
-function getOpenBalanceMonthsForPerson(userId, personId) {
-  const totals = db.prepare(`
-    SELECT
-      COALESCE(${EFFECTIVE_DUE_MONTH_SQL}, 0) AS month,
-      COALESCE(${EFFECTIVE_DUE_YEAR_SQL}, 0) AS year,
-      COALESCE(SUM(a.share_cents), 0) AS total_cents
-    FROM allocations a
-    JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE a.user_id = ?
-      AND a.person_id = ?
-    GROUP BY COALESCE(${EFFECTIVE_DUE_YEAR_SQL}, 0), COALESCE(${EFFECTIVE_DUE_MONTH_SQL}, 0)
-  `).all(userId, personId).filter((row) => Number(row.month || 0) > 0 && Number(row.year || 0) > 0);
-
-  const manualMap = new Map(db.prepare(`
-    SELECT month, year, paid_cents
-    FROM person_payments
-    WHERE user_id = ? AND person_id = ?
-  `).all(userId, personId).map((row) => [`${row.year}-${row.month}`, Math.max(0, Number(row.paid_cents || 0))]));
-
-  const autoMap = new Map(db.prepare(`
-    SELECT s.month, s.year, COALESCE(SUM(a.allocated_cents), 0) AS total_cents
-    FROM shared_debt_payment_allocations a
-    JOIN shared_debt_payment_intents pi ON pi.id = a.intent_id
-    JOIN shared_debt_monthly_settlements s ON s.id = a.settlement_id
-    JOIN shared_debt_requests r ON r.id = a.request_id
-    WHERE s.requester_user_id = ?
-      AND r.source_person_id = ?
-      AND pi.status = 'confirmed'
-    GROUP BY s.year, s.month
-  `).all(userId, personId).map((row) => [`${row.year}-${row.month}`, Math.max(0, Number(row.total_cents || 0))]));
-
-  return totals
-    .map((row) => {
-      const key = `${row.year}-${row.month}`;
-      const totalCents = Math.max(0, Number(row.total_cents || 0));
-      const manualPaidCents = Math.max(0, Number(manualMap.get(key) || 0));
-      const autoPaidCents = Math.max(0, Number(autoMap.get(key) || 0));
-      const paidCents = Math.min(totalCents, manualPaidCents + autoPaidCents);
-      return {
-        month: Number(row.month || 0),
-        year: Number(row.year || 0),
-        totalCents,
-        paidCents,
-        openCents: Math.max(0, totalCents - paidCents)
-      };
-    })
-    .filter((row) => row.openCents > 0);
+function getContactDeletionBlockers() {
+  return { hasBlockingIssue: false };
 }
 
-function getContactDeletionBlockers(userId, personId) {
-  const openBalanceMonths = getOpenBalanceMonthsForPerson(userId, personId);
-  const hasDraftQueue = !!db.prepare(`
-    SELECT 1
-    FROM shared_debt_send_queue_items qi
-    JOIN shared_debt_send_queues q ON q.id = qi.queue_id
-    WHERE qi.requester_user_id = ?
-      AND qi.source_person_id = ?
-      AND COALESCE(q.status, 'draft') = 'draft'
-      AND qi.cancelled_at IS NULL
-    LIMIT 1
-  `).get(userId, personId);
-
-  const hasOpenRequests = !!db.prepare(`
-    SELECT 1
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND source_person_id = ?
-      AND status NOT IN ('settled', 'rejected', 'cancelled')
-    LIMIT 1
-  `).get(userId, personId);
-
-  const hasOpenPixIntent = !!db.prepare(`
-    SELECT 1
-    FROM shared_debt_payment_intents pi
-    JOIN shared_debt_payment_allocations a ON a.intent_id = pi.id
-    JOIN shared_debt_requests r ON r.id = a.request_id
-    WHERE pi.requester_user_id = ?
-      AND r.source_person_id = ?
-      AND pi.status IN ('generated', 'reported')
-    LIMIT 1
-  `).get(userId, personId);
-
-  return {
-    openBalanceMonths,
-    hasDraftQueue,
-    hasOpenRequests,
-    hasOpenPixIntent,
-    hasBlockingIssue: openBalanceMonths.length > 0 || hasDraftQueue || hasOpenRequests || hasOpenPixIntent
-  };
-}
-
-function getUserDeletionBlockers(targetUserId) {
-  const hasOpenRequests = !!db.prepare(`
-    SELECT 1
-    FROM shared_debt_requests
-    WHERE (requester_user_id = ? OR receiver_user_id = ?)
-      AND status NOT IN ('settled', 'rejected', 'cancelled')
-    LIMIT 1
-  `).get(targetUserId, targetUserId);
-
-  const hasOpenPixIntent = !!db.prepare(`
-    SELECT 1
-    FROM shared_debt_payment_intents
-    WHERE (requester_user_id = ? OR receiver_user_id = ?)
-      AND status IN ('generated', 'reported')
-    LIMIT 1
-  `).get(targetUserId, targetUserId);
-
-  const hasDraftQueue = !!db.prepare(`
-    SELECT 1
-    FROM shared_debt_send_queues
-    WHERE (requester_user_id = ? OR receiver_user_id = ?)
-      AND COALESCE(status, 'draft') = 'draft'
-    LIMIT 1
-  `).get(targetUserId, targetUserId);
-
-  return {
-    hasOpenRequests,
-    hasOpenPixIntent,
-    hasDraftQueue,
-    hasBlockingIssue: hasOpenRequests || hasOpenPixIntent || hasDraftQueue
-  };
+function getUserDeletionBlockers() {
+  return { hasBlockingIssue: false };
 }
 
 function archivePendingFriendRequestsBetweenUsers(userAId, userBId, status = 'archived_by_contact_delete') {
@@ -15010,14 +8545,7 @@ function tombstonePersonRecord(userId, personId) {
         deleted_label = ?,
         name = ?,
         phone = NULL,
-        email = NULL,
-        pix_enabled = 0,
-        pix_key_type = NULL,
-        pix_key_value = NULL,
-        pix_city = NULL,
-        pix_state = NULL,
-        pix_label = NULL,
-        pix_updated_at = NULL
+        email = NULL
     WHERE id = ? AND user_id = ?
   `).run(nowIso(), deletedLabel, deletedLabel, personId, userId);
 
@@ -15052,7 +8580,6 @@ function offboardContactFromActiveExperience(ownerUserId, personId) {
     }
 
     archivePendingFriendRequestsForSourcePerson(ownerUserId, personId, 'archived_by_contact_delete');
-    detachPrivateDebtRemindersFromPerson(ownerUserId, personId);
     db.prepare(`DELETE FROM person_app_links WHERE owner_user_id = ? AND person_id = ?`).run(ownerUserId, personId);
     tombstonePersonRecord(ownerUserId, personId);
   })();
@@ -15119,35 +8646,43 @@ function buildPeoplePageViewModel(req) {
     selfPerson.profile_signature_vibe_label = getProfileSignatureVibeMeta(selfPerson.profile_signature_vibe)?.label || null;
     selfPerson.has_profile_signature = !!(selfPerson.profile_signature_text || selfPerson.profile_signature_vibe);
   }
+  if (selfPerson) {
+    const pixRow = db.prepare(`SELECT pix_enabled, pix_key_type, pix_key_value,
+      pix_city, pix_state, pix_label, pix_updated_at FROM people
+      WHERE user_id = ? AND id = ?`).get(userId, selfPerson.id) || {};
+    const validated = validatePixProfile({
+      enabled: pixRow.pix_enabled, keyType: pixRow.pix_key_type,
+      keyValue: pixRow.pix_key_value, city: pixRow.pix_city,
+      state: pixRow.pix_state, label: pixRow.pix_label,
+      name: selfPerson.name || 'ACERTTAPAY'
+    });
+    Object.assign(selfPerson, {
+      ...pixRow,
+      pix_valid: !!validated.valid,
+      pix_key_type_label: validated.keyTypeLabel,
+      pix_masked_key: validated.keyMasked,
+      pix_key_value_input: formatPixKeyValueForInput(pixRow.pix_key_type, pixRow.pix_key_value)
+    });
+  }
   const contacts = allPeople.filter((person) => person && !person.is_self);
-  const comprasComigoBadgeMap = buildPeopleComprasComigoBadgeMap(userId, contacts);
-  const contactsWithComprasComigoBadge = contacts.map((person) => {
-    const badge = comprasComigoBadgeMap.get(Number(person.id || 0)) || {};
-    return {
-      ...person,
-      compras_comigo_badge_count: Math.max(0, Number(badge.needsMyActionCount || 0)),
-      compras_comigo_open_count: Math.max(0, Number(badge.openCount || 0)),
-      compras_comigo_waiting_count: Math.max(0, Number(badge.waitingOtherSideCount || 0))
-    };
-  });
   const pendingFriendRequests = getPendingReceivedFriendRequests(userId);
   const highlightedFriendRequestId = Number(req.query.friendRequest || req.query.friend_request || 0) || null;
 
   return {
     selfPerson,
-    contacts: contactsWithComprasComigoBadge,
-    people: contactsWithComprasComigoBadge,
+    contacts,
+    people: contacts,
     pendingFriendRequests,
     highlightedFriendRequestId,
+    phoneCountryOptions: buildPhoneCountryOptions(),
+    phoneDefaultCountry: DEFAULT_PHONE_COUNTRY,
+    profileSignatureVibeOptions: PROFILE_SIGNATURE_VIBE_OPTIONS,
+    profileSignatureMaxLength: PROFILE_SIGNATURE_MAX_LENGTH,
     pixStateOptions: PIX_STATE_OPTIONS,
     pixCitySuggestionsByState: PIX_CITY_SUGGESTIONS_BY_STATE,
     pixAllCitySuggestions: PIX_ALL_CITY_SUGGESTIONS,
     pixDefaultState: PIX_DEFAULT_STATE,
     pixDefaultCity: PIX_DEFAULT_CITY,
-    phoneCountryOptions: buildPhoneCountryOptions(),
-    phoneDefaultCountry: DEFAULT_PHONE_COUNTRY,
-    profileSignatureVibeOptions: PROFILE_SIGNATURE_VIBE_OPTIONS,
-    profileSignatureMaxLength: PROFILE_SIGNATURE_MAX_LENGTH,
     appPinSecurity: buildAppPinViewModel(getUserSecuritySettings(userId), { reauthFresh: hasFreshPinReauthSession(req, userId) }),
     appPasskeys: buildPasskeyManagementViewModel(req, userId),
     notificationPreferences: buildUserNotificationPreferenceViewModel(userId),
@@ -15166,9 +8701,6 @@ registerPeopleRoutes(app, {
   removeManagedProfilePhoto,
   getUserRecord,
   looksLikeGoogleDefaultAvatar,
-  getPreferredPeopleComprasComigoMonth,
-  buildPeopleComprasComigoLedger,
-  createPeopleComprasComigoChargeDraft,
   parseMonthYear,
   shiftMonth,
   dayjs,
@@ -15181,15 +8713,11 @@ registerPeopleRoutes(app, {
   DEFAULT_PHONE_COUNTRY,
   normalizePhoneForStorage,
   normalizeEmail,
-  normalizePixToggle,
-  normalizePixKeyType,
-  normalizePixKeyValue,
-  normalizePixState,
-  guessPixStateByCity,
   findPersonByNameForUser,
-  validatePixProfile,
   normalizeProfileSignatureText,
   normalizeProfileSignatureVibe,
+  normalizePixToggle, normalizePixState, normalizePixKeyType, normalizePixKeyValue,
+  guessPixStateByCity, validatePixProfile,
   nowIso,
   isSelfPersonRow,
   getResolvedAppUserForPerson,
@@ -15635,20 +9163,6 @@ function buildImportExistingMatchVersion(row) {
   });
 }
 
-function buildImportSharedDebtSummary({ requestCount = 0, draftCount = 0 } = {}) {
-  const safeRequestCount = Math.max(0, Number(requestCount || 0));
-  const safeDraftCount = Math.max(0, Number(draftCount || 0));
-  if (!safeRequestCount && !safeDraftCount) return null;
-  const parts = [];
-  if (safeRequestCount > 0) {
-    parts.push(formatCountLabel(safeRequestCount, 'cobranca vinculada', 'cobrancas vinculadas'));
-  }
-  if (safeDraftCount > 0) {
-    parts.push(formatCountLabel(safeDraftCount, 'rascunho de envio', 'rascunhos de envio'));
-  }
-  return parts.join(' · ');
-}
-
 function compareImportExistingMatches(a, b) {
   const rank = (row) => {
     if (row?.overwriteEligible) return 0;
@@ -15681,8 +9195,6 @@ function mapImportExistingRow(userId, row) {
   const isManual = !importId;
   const isClosedMonth = Boolean(monthNumber && yearNumber && isMonthClosed(userId, monthNumber, yearNumber));
   const allocationCount = Math.max(0, Number(row.allocation_count || 0));
-  const sharedDebtRequestCount = Math.max(0, Number(row.shared_debt_request_count || 0));
-  const sharedDebtQueueCount = Math.max(0, Number(row.shared_debt_queue_count || 0));
   const raw = safeParseImportRawJson(row.raw_json);
   const installment = resolveImportInstallmentMeta({
     raw,
@@ -15719,12 +9231,6 @@ function mapImportExistingRow(userId, row) {
     hasRecurringRule: Number(row.recurring_rule_id || 0) > 0,
     parentTxnId: Number(row.parent_txn_id || 0) || null,
     recurringRuleId: Number(row.recurring_rule_id || 0) || null,
-    sharedDebtRequestCount,
-    sharedDebtQueueCount,
-    sharedDebtSummary: buildImportSharedDebtSummary({
-      requestCount: sharedDebtRequestCount,
-      draftCount: sharedDebtQueueCount
-    }),
     raw,
     installment,
     normalizedBaseDescription: normalizeImportDuplicateText((installment && installment.baseDescription) || stripTrailingInstallmentMarker(row.description))
@@ -15756,19 +9262,7 @@ function getExistingImportRowsForCardDueRange(userId, cardId, startMonth, startY
              WHERE tx_child.user_id = t.user_id
                AND tx_child.parent_txn_id = t.id
              LIMIT 1
-           ) AS has_child_installments,
-           (
-             SELECT COUNT(*)
-             FROM shared_debt_requests r
-             WHERE r.requester_user_id = t.user_id
-               AND r.source_transaction_id = t.id
-           ) AS shared_debt_request_count,
-           (
-             SELECT COUNT(*)
-             FROM shared_debt_send_queue_items q
-             WHERE q.requester_user_id = t.user_id
-               AND q.source_transaction_id = t.id
-           ) AS shared_debt_queue_count
+           ) AS has_child_installments
     FROM transactions t
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
     LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
@@ -16422,8 +9916,6 @@ registerImportRoutes(app, {
   getMonthLockMessage,
   getTransactionScopeRowsByIds,
   syncEqualAllocationsForEditedTransactions,
-  queueSharedDebtDraftsForTransactions,
-  applyImportOverwriteSharedDebtPolicy,
   buildImportConfirmationMessage,
   createNotification,
   setFlash
@@ -16473,71 +9965,6 @@ function ledgerTextIncludes(value, query) {
 
 function getMoneyFilterDigits(value) {
   return String(value || '').replace(/\D/g, '');
-}
-
-function filterSharedPurchaseProjectionRowsForMonth(rows = [], filters = {}) {
-  const items = Array.isArray(rows) ? rows.slice() : [];
-  const amountDigits = getMoneyFilterDigits(filters.f_amount);
-  const allocatedFilter = String(filters.f_allocated || '').trim().toLowerCase();
-  const categoryFilter = String(filters.f_category || '').trim();
-  const personFilter = String(filters.f_person || '').trim();
-  const originFilter = String(filters.f_origin || '').trim().toLowerCase();
-
-  return items.filter((item) => {
-    if (originFilter === 'own') return false;
-    if (!item || item.kind !== 'shared_received') return false;
-
-    if (filters.f_desc) {
-      const haystack = [
-        item.description,
-        item.requesterName,
-        item.categoryName,
-        item.cardName,
-        item.sharedCardLabel,
-        item.virtualCardName,
-        item.statusLabel
-      ].filter(Boolean).join(' ');
-      if (!ledgerTextIncludes(haystack, filters.f_desc)) return false;
-    }
-
-    if (filters.f_card) {
-      const haystack = [item.sharedCardLabel, item.virtualCardName, item.cardName, item.requesterName].filter(Boolean).join(' ');
-      if (!ledgerTextIncludes(haystack, filters.f_card)) return false;
-    }
-
-    if (filters.f_number) {
-      if (!ledgerTextIncludes(item.cardNumber || '', filters.f_number)) return false;
-    }
-
-    if (filters.f_date) {
-      if (!String(item.date || '').includes(String(filters.f_date || '').trim())) return false;
-    }
-
-    if (amountDigits) {
-      const amountText = String(Math.abs(Number(item.amountCents || 0)));
-      if (!amountText.includes(amountDigits)) return false;
-    }
-
-    if (categoryFilter) {
-      if (categoryFilter === 'none') {
-        if (Number(item.purchaseCategoryId || item.categoryId || 0) > 0) return false;
-      } else {
-        const categoryId = Number(categoryFilter || 0);
-        if (categoryId > 0 && Number(item.purchaseCategoryId || item.categoryId || 0) !== categoryId) return false;
-      }
-    }
-
-    if (allocatedFilter) {
-      if (allocatedFilter.startsWith('n')) return false;
-      if (!allocatedFilter.startsWith('s')) return false;
-    }
-
-    // O filtro de pessoa atual usa IDs locais do cadastro do recebedor. Como a compra compartilhada vem de outro usuário,
-    // mantemos a busca por remetente no campo de texto e evitamos cruzar IDs de bases diferentes.
-    if (personFilter) return false;
-
-    return true;
-  });
 }
 
 function buildMonthLedgerRows(txns = [], sharedRows = [], { sort = 'date', dir = 'asc' } = {}) {
@@ -16612,23 +10039,6 @@ function buildMonthLedgerRows(txns = [], sharedRows = [], { sort = 'date', dir =
   return rows;
 }
 
-
-// Rota Principal do detalhamento
-function buildOverduePaymentAlertDescription(items) {
-  const preview = items.slice(0, 3).map(item => {
-    const dueLabel = item.due_date ? dayjs(item.due_date).format('DD/MM') : '--/--';
-    if (Number(item.paid_cents || 0) > 0) {
-      return `${item.card_name} (${dueLabel}) ainda tem ${formatBRLFromCents(item.remaining_cents)} pendente.`;
-    }
-    return `${item.card_name} (${dueLabel}) ainda não tem pagamento informado.`;
-  });
-
-  const extraCount = items.length - preview.length;
-  return extraCount > 0
-    ? `${preview.join(' ')} E ainda tem mais ${formatCountLabel(extraCount, 'fatura vencida com pendência', 'faturas vencidas com pendência')}.`
-    : preview.join(' ');
-}
-
 function buildCardHealthDetailModuleSummary(userId, month, year, {
   visibleCards = null,
   statementByCard = null,
@@ -16697,7 +10107,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       remainingCents: 0,
       progressPct: 0,
       personCount: 0,
-      countLabel: 'Sem rateio com terceiros neste mês.',
+      countLabel: 'Sem valores atribuídos a outras pessoas neste mês.',
       highlightLabel: 'Quando alguém participar da conta, o retrato aparece aqui.',
       ctaHref: `/summary/${safeYear}/${safeMonth}`,
       ctaLabel: 'Ver pessoas do mês'
@@ -16831,16 +10241,14 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
   `).all(safeUserId, safeMonth, safeYear, safeMonth, safeYear);
 
   const personTotalsMap = new Map(personAllocationRows.map((row) => [Number(row.person_id || 0), Math.max(0, Number(row.total_cents || 0))]));
-  const paymentBreakdownMap = getCombinedPersonPaymentBreakdownMap(safeUserId, safeMonth, safeYear);
-  const visiblePeople = getVisiblePeopleForMonth(safeUserId, safeMonth, safeYear, { includePayments: true });
+  const visiblePeople = getVisiblePeopleForMonth(safeUserId, safeMonth, safeYear);
 
   const thirdPartyRows = visiblePeople
     .filter((person) => !isSelfPersonRow(person))
     .map((person) => {
       const personId = Number(person?.id || 0);
-      const paymentBreakdown = paymentBreakdownMap.get(personId) || { manualCents: 0, autoCents: 0, totalPaidCents: 0 };
       const totalCents = Math.max(0, Number(personTotalsMap.get(personId) || 0));
-      const paidCents = Math.max(0, Number(paymentBreakdown.totalPaidCents || 0));
+      const paidCents = 0;
       return {
         person_id: personId,
         person_name: person?.name || 'Pessoa',
@@ -16876,12 +10284,10 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     progressPct: thirdPartyTotals.totalCents > 0 ? Math.max(0, Math.min(100, Math.round((thirdPartyTotals.paidCents / thirdPartyTotals.totalCents) * 100))) : 0,
     personCount: thirdPartyRows.length,
     countLabel: thirdPartyRows.length > 0
-      ? formatCountLabel(thirdPartyRows.length, 'pessoa entrou nesse rateio', 'pessoas entraram nesse rateio')
-      : 'Sem rateio com terceiros neste mês.',
+      ? formatCountLabel(thirdPartyRows.length, 'pessoa com valores atribuídos', 'pessoas com valores atribuídos')
+      : 'Sem valores atribuídos a outras pessoas neste mês.',
     highlightLabel: leadThirdParty
-      ? (Number(leadThirdParty.remaining_cents || 0) > 0
-        ? `${leadThirdParty.person_name} ainda tem ${formatBRLFromCents(leadThirdParty.remaining_cents)} nessa rodada.`
-        : `${leadThirdParty.person_name} já ficou em dia nessa rodada.`)
+      ? `${leadThirdParty.person_name}: ${formatBRLFromCents(leadThirdParty.total_cents)} atribuído neste mês.`
       : 'Quando alguém participar da conta, o retrato aparece aqui.',
     ctaHref: `/summary/${safeYear}/${safeMonth}`,
     ctaLabel: thirdPartyRows.length > 0 ? 'Ver pessoas do mês' : 'Abrir fechamento'
@@ -17017,7 +10423,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       icon: '🚨',
       label: overdueCards.length === 1 ? '1 fatura vencida' : `${overdueCards.length} faturas vencidas`,
       title: overdueCards.length === 1 ? 'Fatura vencida com pendência' : 'Faturas vencidas com pendência',
-      description: buildOverduePaymentAlertDescription(overdueCards),
+      description: overdueCards.map((card) => `${card.card_name}: ${formatBRLFromCents(card.remaining_cents)}`).join(', '),
       href: `/summary/${safeYear}/${safeMonth}`
     });
   }
@@ -17135,7 +10541,8 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   const owner = getSelfPerson(userId) || ensureSelfPerson(userId, req.user?.name || req.user?.email, req.user?.email);
   if (!owner) return res.status(400).send("Ajuste seu perfil em Minha Rede antes de seguir por aqui.");
 
-  const dashboardAlertContext = getManualDebtDueScheduleContext();
+  const dashboardNow = dayjs().tz('America/Sao_Paulo');
+  const dashboardAlertContext = { now: dashboardNow, dateKey: dashboardNow.format('YYYY-MM-DD') };
 
   const cardTotal = db.prepare(`
     SELECT COALESCE(SUM(a.share_cents), 0) as total
@@ -17179,10 +10586,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   const cards = getActiveCards(userId).map(({ id, name, close_day, due_day, brand }) => ({ id, name, close_day, due_day, brand }));
   const purchaseCategories = getPurchaseCategories(userId);
   const expensePaymentProgress = buildExpensePaymentProgress(userId, currentMonth, currentYear, finances);
-  const cardPaymentProgress = buildSelfCardPaymentProgress(userId, currentMonth, currentYear, {
-    ownerPersonId: owner.id,
-    totalCents: Number(cardTotal?.total || 0)
-  });
 
   const cardTotalsRows = db.prepare(`
     SELECT t.card_id, SUM(t.amount_cents) AS total_cents
@@ -17234,7 +10637,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       ? `${newestFriendRequest.requester_name || 'Alguém'} quer entrar na sua rede`
       : 'Pedidos de amizade esperando resposta';
     const friendPendingDescription = pendingFriendRequests.length === 1
-      ? 'Aceitando, vocês liberam cobranças automáticas dos dois lados com um ok de verdade.'
+      ? 'Você recebeu um novo pedido de amizade.'
       : `${formatCountLabel(pendingFriendRequests.length, 'pedido de amizade está', 'pedidos de amizade estão')} te esperando na sua rede.`;
     const resolvedFriendPendingAlert = resolveCatalogText(friendPendingMessageKey, {
       pessoa: newestFriendRequest.requester_name || 'Alguém',
@@ -17290,127 +10693,13 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     });
   }
 
-  const unreadSharedDebtNotifications = db.prepare(`
-    SELECT title, body, href, created_at
-    FROM notifications
-    WHERE user_id = ? AND is_read = 0 AND (
-      related_type IN ('shared_debt_request', 'shared_debt_batch', 'shared_debt_payment_intent') OR
-      type IN ('shared_debt_request', 'shared_debt_batch', 'shared_debt_payment_intent')
-    )
-    ORDER BY created_at DESC
-    LIMIT 5
-  `).all(userId);
-
-  if (unreadSharedDebtNotifications.length) {
-    const newest = unreadSharedDebtNotifications[0];
-    const sharedDebtAlertMessageKey = unreadSharedDebtNotifications.length === 1
-      ? 'dashboard.shared_debt.unread.single'
-      : 'dashboard.shared_debt.unread.multi';
-    const sharedDebtAlertTitle = unreadSharedDebtNotifications.length === 1 ? (newest.title || 'Tem um acerto te esperando') : 'Acertos pendentes';
-    const sharedDebtAlertBody = unreadSharedDebtNotifications.length === 1
-      ? (newest.body || 'Você recebeu uma nova cobrança para analisar.')
-      : `Você tem ${formatCountLabel(unreadSharedDebtNotifications.length, 'novidade', 'novidades')} em Acertos esperando sua olhada.`;
-    const resolvedSharedDebtAlert = resolveCatalogText(sharedDebtAlertMessageKey, {
-      titulo_reaproveitado: sharedDebtAlertTitle,
-      body_reaproveitado: newest.body || 'Você recebeu uma nova cobrança para analisar.',
-      n_novidades: formatCountLabel(unreadSharedDebtNotifications.length, 'novidade', 'novidades')
-    }, {
-      fallbackTitle: sharedDebtAlertTitle,
-      fallbackBody: sharedDebtAlertBody
-    });
-    alerts.push({
-      type: 'info',
-      icon: '🤝',
-      title: resolvedSharedDebtAlert.title,
-      description: resolvedSharedDebtAlert.body,
-      href: newest.href || '/shared-debts'
-    });
-  } else {
-    const pendingSharedDebtCount = db.prepare(`
-      SELECT COUNT(DISTINCT batch_id) AS total
-      FROM shared_debt_requests
-      WHERE receiver_user_id = ? AND status = 'pending'
-    `).get(userId)?.total || 0;
-
-    if (pendingSharedDebtCount > 0) {
-      const pendingSharedDebtDescription = `${formatCountLabel(pendingSharedDebtCount, 'cobrança', 'cobranças')} ${pendingSharedDebtCount === 1 ? 'está' : 'estão'} te esperando.`;
-      const resolvedPendingSharedDebtAlert = resolveCatalogText('dashboard.shared_debt.pending', {
-        n_novidades: formatCountLabel(pendingSharedDebtCount, 'cobrança', 'cobranças')
-      }, {
-        fallbackTitle: 'Envios aguardando sua análise',
-        fallbackBody: pendingSharedDebtDescription
-      });
-      alerts.push({
-        type: 'warning',
-        icon: '📨',
-        title: resolvedPendingSharedDebtAlert.title,
-        description: resolvedPendingSharedDebtAlert.body,
-        href: '/shared-debts#received-inbox'
-      });
-    }
-  }
-
-  const draftSendQueueSummary = getSharedDebtSendQueueDraftSummary(userId);
-  if (draftSendQueueSummary.queueCount > 0) {
-    const draftQueueTitle = draftSendQueueSummary.queueCount === 1 ? 'Tem 1 envio guardado na caixa de saída' : 'Tem envios guardados na caixa de saída';
-    const draftQueueDescription = `${formatCountLabel(draftSendQueueSummary.itemCount, 'cobrança está', 'cobranças estão')} prontas para disparar, somando ${formatBRLFromCents(draftSendQueueSummary.totalCents)}.`;
-    const resolvedDraftQueueAlert = resolveCatalogText('dashboard.shared_debt.draft_queue', {
-      n_cobrancas: formatCountLabel(draftSendQueueSummary.itemCount, 'cobrança', 'cobranças'),
-      valor_total: formatBRLFromCents(draftSendQueueSummary.totalCents)
-    }, {
-      fallbackTitle: draftQueueTitle,
-      fallbackBody: draftQueueDescription
-    });
-    alerts.push({
-      type: 'info',
-      icon: '📤',
-      title: resolvedDraftQueueAlert.title,
-      description: resolvedDraftQueueAlert.body,
-      href: '/shared-debts#draft-queues'
-    });
-  }
-
-  const privateDebtReminderSummary = getPrivateDebtReminderDashboardSummary(userId);
-  if (privateDebtReminderSummary.hasActive || privateDebtReminderSummary.hasReadyToArchive) {
-    const descriptionParts = [];
-    if (privateDebtReminderSummary.hasActive) {
-      descriptionParts.push(`${formatCountLabel(privateDebtReminderSummary.activeCount, 'lembrete privado segue', 'lembretes privados seguem')} em aberto, somando ${formatBRLFromCents(privateDebtReminderSummary.activeCents)}.`);
-    }
-    if (privateDebtReminderSummary.hasReadyToArchive) {
-      descriptionParts.push(`${formatCountLabel(privateDebtReminderSummary.readyToArchiveCount, 'lembrete já pode', 'lembretes já podem')} ir para o arquivo.`);
-    }
-
-    const privateReminderTitle = privateDebtReminderSummary.hasActive
-      ? (privateDebtReminderSummary.activeCount === 1 ? 'Tem 1 lembrete privado em aberto' : 'Tem lembretes privados em aberto')
-      : (privateDebtReminderSummary.readyToArchiveCount === 1 ? 'Tem 1 lembrete privado pronto para arquivo' : 'Tem lembretes privados prontos para arquivo');
-    const privateReminderDescription = `${descriptionParts.join(' ')} Esse radar existe só no seu app.`;
-    const resolvedPrivateReminderAlert = resolveCatalogText('dashboard.private_reminders.radar', {
-      titulo_radar: privateReminderTitle,
-      descricao_radar: privateReminderDescription
-    }, {
-      fallbackTitle: privateReminderTitle,
-      fallbackBody: privateReminderDescription
-    });
-
-    alerts.push({
-      type: privateDebtReminderSummary.hasActive ? 'info' : 'success',
-      icon: privateDebtReminderSummary.hasActive ? '🧾' : '🗂️',
-      title: resolvedPrivateReminderAlert.title,
-      description: resolvedPrivateReminderAlert.body,
-      href: '/shared-debts#private-reminders'
-    });
-  }
-
-  const manualDebtDueContext = dashboardAlertContext;
-  const today = manualDebtDueContext.now;
-  const todayManualDebtBucket = getManualDebtDueBucketsForDate(manualDebtDueContext.dateKey, { userIds: [userId] }).get(userId) || { pay: [], receive: [] };
-  const todayFinanceBucket = getMonthlyFinanceBucketsForDate(manualDebtDueContext.dateKey, {
+  const today = dashboardAlertContext.now;
+  const todayFinanceBucket = getMonthlyFinanceBucketsForDate(dashboardAlertContext.dateKey, {
     userIds: [userId],
     month: currentMonth,
     year: currentYear
   }).get(userId) || { income: [], expense: [] };
 
-  const sharedDebtDetailModuleSummary = getSharedDebtDetailModuleSummary(userId, currentMonth, currentYear);
   const cardHealthDetailModuleSummary = buildCardHealthDetailModuleSummary(userId, currentMonth, currentYear, {
     visibleCards,
     statementByCard,
@@ -17418,16 +10707,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     isClosed,
     today
   });
-  const sharedPurchaseProjectionDetailSummary = getAcceptedSharedPurchaseProjectionSummarySafe(userId, currentMonth, currentYear);
-
-  if ((todayManualDebtBucket.pay || []).length) {
-    alerts.push(buildManualDebtDueDashboardAlert('pay', todayManualDebtBucket.pay, manualDebtDueContext.dateKey));
-  }
-
-  if ((todayManualDebtBucket.receive || []).length) {
-    alerts.push(buildManualDebtDueDashboardAlert('receive', todayManualDebtBucket.receive, manualDebtDueContext.dateKey));
-  }
-
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 
   if (isCurrentReferenceMonth) {
@@ -17435,7 +10714,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       alerts.push(buildMonthlyFinanceDashboardAlert('income', todayFinanceBucket.income, {
         year: currentYear,
         month: currentMonth,
-        dateKey: manualDebtDueContext.dateKey
+        dateKey: dashboardAlertContext.dateKey
       }));
     }
 
@@ -17443,7 +10722,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       alerts.push(buildMonthlyFinanceDashboardAlert('expense', todayFinanceBucket.expense, {
         year: currentYear,
         month: currentMonth,
-        dateKey: manualDebtDueContext.dateKey
+        dateKey: dashboardAlertContext.dateKey
       }));
     }
     const closingTodayCards = getActiveCards(userId).filter(card => {
@@ -17496,83 +10775,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
         description: resolvedDueSoonAlert.body
       });
     }
-  }
-
-  const senderDecisionCount = db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_requests
-    WHERE requester_user_id = ? AND status = 'rejected_by_receiver'
-  `).get(userId)?.total || 0;
-
-  if (senderDecisionCount > 0) {
-    const senderDecisionDescription = `${formatCountLabel(senderDecisionCount, 'recusa', 'recusas')} ${senderDecisionCount === 1 ? 'ainda aguarda' : 'ainda aguardam'} sua decisão para encerrar ou contestar.`;
-    const resolvedSenderDecisionAlert = resolveCatalogText('dashboard.shared_debt.rejections_pending', {
-      n_recusas: formatCountLabel(senderDecisionCount, 'recusa', 'recusas')
-    }, {
-      fallbackTitle: 'Rejeições aguardando sua decisão',
-      fallbackBody: senderDecisionDescription
-    });
-    alerts.push({
-      type: 'warning',
-      icon: '⚖️',
-      title: resolvedSenderDecisionAlert.title,
-      description: resolvedSenderDecisionAlert.body,
-      href: '/shared-debts#sent'
-    });
-  }
-
-  const legacyPendingReceiptConfirmationCount = db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_requests
-    WHERE requester_user_id = ?
-      AND status = 'accepted'
-      AND payment_marked_at IS NOT NULL
-  `).get(userId)?.total || 0;
-
-  const monthlyPendingReceiptConfirmationCount = db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM shared_debt_payment_intents
-    WHERE requester_user_id = ?
-      AND request_kind = 'card'
-      AND status = 'reported'
-  `).get(userId)?.total || 0;
-
-  const pendingReceiptConfirmationCount = legacyPendingReceiptConfirmationCount + monthlyPendingReceiptConfirmationCount;
-
-  if (pendingReceiptConfirmationCount > 0) {
-    let title = 'Pagamentos aguardando sua confirmação';
-    let description = `${formatCountLabel(pendingReceiptConfirmationCount, 'pagamento', 'pagamentos')} já ${pendingReceiptConfirmationCount === 1 ? 'foi marcado como feito e está' : 'foram marcados como feitos e estão'} esperando seu ok final.`;
-    let messageKey = 'dashboard.shared_debt.payments_pending';
-    const variables = {
-      n_pagamentos: formatCountLabel(pendingReceiptConfirmationCount, 'pagamento', 'pagamentos'),
-      n_pix_mes: formatCountLabel(monthlyPendingReceiptConfirmationCount, 'Pix do mês', 'Pix do mês'),
-      dica_pix_mes: ''
-    };
-
-    if (monthlyPendingReceiptConfirmationCount > 0 && legacyPendingReceiptConfirmationCount === 0) {
-      title = 'Pix do mês aguardando seu ok';
-      description = `${formatCountLabel(monthlyPendingReceiptConfirmationCount, 'Pix do mês', 'Pix do mês')} já ${monthlyPendingReceiptConfirmationCount === 1 ? 'foi avisado e está' : 'foram avisados e estão'} esperando sua confirmação na carteira mensal.`;
-      messageKey = 'dashboard.monthly_pix.pending_confirmation';
-    } else if (monthlyPendingReceiptConfirmationCount > 0) {
-      const monthlyHint = monthlyPendingReceiptConfirmationCount === 1
-        ? '1 deles é Pix do mês.'
-        : `${monthlyPendingReceiptConfirmationCount} deles são Pix do mês.`;
-      description = `${description} ${monthlyHint}`;
-      variables.dica_pix_mes = monthlyHint;
-    }
-
-    const resolvedPendingPaymentAlert = resolveCatalogText(messageKey, variables, {
-      fallbackTitle: title,
-      fallbackBody: description
-    });
-
-    alerts.push({
-      type: 'warning',
-      icon: '✅',
-      title: resolvedPendingPaymentAlert.title,
-      description: resolvedPendingPaymentAlert.body,
-      href: '/shared-debts#sent'
-    });
   }
 
   if (!isClosed) {
@@ -17629,7 +10831,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
 
     if (overduePendingCards.length) {
       const overdueTitle = overduePendingCards.length === 1 ? 'Fatura vencida com pendência' : 'Faturas vencidas com pendência';
-      const overdueDescription = buildOverduePaymentAlertDescription(overduePendingCards);
+      const overdueDescription = overduePendingCards.map((card) => `${card.card_name}: ${formatBRLFromCents(card.remaining_cents)}`).join(', ');
       const resolvedOverdueAlert = resolveCatalogText('dashboard.cards.overdue', {
         titulo_radar: overdueTitle,
         descricao_radar: overdueDescription
@@ -17662,10 +10864,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     cards,
     purchaseCategories,
     expensePaymentProgress,
-    cardPaymentProgress,
-    sharedDebtDetailModuleSummary,
-    cardHealthDetailModuleSummary,
-    sharedPurchaseProjectionDetailSummary
+    cardHealthDetailModuleSummary
   });
 });
 
@@ -17695,11 +10894,9 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     f_number: (req.query.f_number || "").toString().trim(),
     f_amount: (req.query.f_amount || "").toString().trim(),
     f_allocated: (req.query.f_allocated || "").toString().trim(),
-    f_origin: (req.query.f_origin || "").toString().trim(),
     f_person: (req.query.f_person || "").toString().trim()
   };
 
-  if (!["", "own", "shared"].includes(filters.f_origin)) filters.f_origin = "";
 
   const allocCountExpr = "(SELECT COUNT(*) FROM allocations a WHERE a.transaction_id = t.id AND a.user_id = t.user_id)";
   const selectedCsvExpr = "(SELECT GROUP_CONCAT(a.person_id) FROM allocations a WHERE a.transaction_id = t.id AND a.user_id = t.user_id)";
@@ -17824,23 +11021,13 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     return `/month/${year}/${month}${qs ? `?${qs}` : ""}`;
   };
 
-  const draftQueueSummaryForMonth = getSharedDebtSendQueueDraftSummary(userId, { month, year });
-  const sharedPurchaseProjectionSummary = getAcceptedSharedPurchaseProjectionSummarySafe(userId, month, year);
-  const sharedPurchaseProjectionAllRows = Array.isArray(sharedPurchaseProjectionSummary.rows)
-    ? sharedPurchaseProjectionSummary.rows
-    : [];
-  const sharedPurchaseProjections = filterSharedPurchaseProjectionRowsForMonth(sharedPurchaseProjectionAllRows, filters);
-  const ownTxnsForLedger = filters.f_origin === 'shared' ? [] : txns;
-  const sharedRowsForLedger = filters.f_origin === 'own' ? [] : sharedPurchaseProjections;
-  const monthLedgerRows = buildMonthLedgerRows(ownTxnsForLedger, sharedRowsForLedger, { sort, dir });
+  const monthLedgerRows = buildMonthLedgerRows(txns, [], { sort, dir });
 
   return safeRenderView(res, "month", {
     month,
     year,
     txns,
     monthLedgerRows,
-    sharedPurchaseProjections,
-    sharedPurchaseProjectionSummary,
     people,
     cards,
     recurringRules,
@@ -17852,8 +11039,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     sortLink,
     filters,
     isClosed,
-    listOrder,
-    draftQueueSummaryForMonth
+    listOrder
   });
 });
 
@@ -17963,9 +11149,6 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
       }
     })();
 
-    if (createdTxnIds.length) {
-      queueSharedDebtDraftsForTransactions(userId, getTransactionScopeRowsByIds(userId, createdTxnIds));
-    }
 
     req.session.manualPurchaseDraftClearRequested = '1';
 
@@ -18043,10 +11226,6 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getInstallmentScopeRows(userId, txn, applyScope);
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, targetRows));
-  if (settlementBlockMessage) {
-    return res.status(409).send(settlementBlockMessage);
-  }
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     return res.status(423).send(getMonthLockMessage(lockedTarget.month, lockedTarget.year));
@@ -18066,15 +11245,7 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
 
-    const dispatchResult = applySharedDebtDispatchModeForTransactions(userId, targetRows, {
-      deliveryMode: req.body.delivery_mode,
-      originKind: detectSharedDebtOriginKindFromRows(targetRows)
-    });
-
-    const summary = dispatchResult.summary || { queueCount: 0, itemCount: 0, totalCents: 0 };
-    setFlash(req, 'success', summary.itemCount > 0
-      ? `Divisão salva. ${formatCountLabel(summary.itemCount, 'item foi para a caixa de saída', 'itens foram para a caixa de saída')}.`
-      : 'Divisão salva. Nada entrou na caixa de saída dessa vez.');
+    setFlash(req, 'success', 'Distribuição salva.');
 
     res.redirect(`/month/${txn.year}/${txn.month}`);
   } catch (error) {
@@ -18169,10 +11340,6 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getEditableTransactionScopeRows(userId, txn, applyScope);
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, targetRows));
-  if (settlementBlockMessage) {
-    return respondError(409, settlementBlockMessage, `/txn/${txn.id}`);
-  }
 
   const lockedTarget = targetRows.find((row) => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
@@ -18398,9 +11565,6 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
   const refreshedRows = getTransactionScopeRowsByIds(userId, targetRows.map((row) => row.id));
   syncEqualAllocationsForEditedTransactions(userId, refreshedRows);
 
-  if (refreshedRows.length) {
-    queueSharedDebtDraftsForTransactions(userId, refreshedRows);
-  }
 
   const movedMonth = futureScope && dueShiftDelta !== 0;
   const message = futureScope
@@ -18473,11 +11637,6 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getInstallmentScopeRows(userId, txn, applyScope);
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, targetRows));
-  if (settlementBlockMessage) {
-    setFlash(req, 'error', settlementBlockMessage);
-    return res.redirect(`/txn/${txn.id}`);
-  }
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     setFlash(req, "error", getMonthLockMessage(lockedTarget.month, lockedTarget.year));
@@ -18498,15 +11657,7 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
 
-    const dispatchResult = applySharedDebtDispatchModeForTransactions(userId, targetRows, {
-      deliveryMode: req.body.delivery_mode,
-      originKind: detectSharedDebtOriginKindFromRows(targetRows)
-    });
-
-    const summary = dispatchResult.summary || { queueCount: 0, itemCount: 0, totalCents: 0 };
-    setFlash(req, 'success', summary.itemCount > 0
-      ? `Divisão salva. ${formatCountLabel(summary.itemCount, 'item foi para a caixa de saída', 'itens foram para a caixa de saída')}.`
-      : 'Divisão salva. Nada entrou na caixa de saída dessa vez.');
+    setFlash(req, 'success', 'Distribuição salva.');
 
     res.redirect(`/month/${txn.year}/${txn.month}`);
   } catch (error) {
@@ -18532,11 +11683,6 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getInstallmentScopeRows(userId, txn, applyScope);
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, targetRows));
-  if (settlementBlockMessage) {
-    setFlash(req, 'error', settlementBlockMessage);
-    return res.redirect(`/month/${txn.year}/${txn.month}`);
-  }
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     setFlash(req, "error", getMonthLockMessage(lockedTarget.month, lockedTarget.year));
@@ -18577,10 +11723,6 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = collectScopedTxnRows(userId, sourceRows, applyScope);
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, targetRows));
-  if (settlementBlockMessage) {
-    return res.status(409).json({ ok: false, error: settlementBlockMessage });
-  }
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     return res.status(423).json({ ok: false, error: getMonthLockMessage(lockedTarget.month, lockedTarget.year) });
@@ -18600,15 +11742,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
 
-    const dispatchResult = applySharedDebtDispatchModeForTransactions(userId, targetRows, {
-      deliveryMode: req.body.delivery_mode,
-      originKind: detectSharedDebtOriginKindFromRows(targetRows)
-    });
-
-    const summary = dispatchResult.summary || { queueCount: 0, itemCount: 0, totalCents: 0 };
-    const message = summary.itemCount > 0
-      ? `Divisão salva. ${formatCountLabel(summary.itemCount, 'item foi para a caixa de saída', 'itens foram para a caixa de saída')}.`
-      : 'Divisão salva. Nada entrou na caixa de saída dessa vez.';
+    const message = 'Distribuição salva.';
 
     return res.json({
       ok: true,
@@ -18686,10 +11820,6 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = collectScopedTxnRows(userId, sourceRows, applyScope);
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, targetRows));
-  if (settlementBlockMessage) {
-    return res.status(409).json({ ok: false, error: settlementBlockMessage });
-  }
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     return res.status(423).json({ ok: false, error: getMonthLockMessage(lockedTarget.month, lockedTarget.year) });
@@ -18735,10 +11865,6 @@ app.post("/month/:year/:month/bulk/move", ensureAuthenticated, (req, res) => {
     return res.status(400).json({ ok: false, error: "Selecione pelo menos um lançamento." });
   }
 
-  const settlementBlockMessage = buildSharedDebtCardMutationBlockerMessage(getSharedDebtCardMutationBlockersForTransactions(userId, sourceRows));
-  if (settlementBlockMessage) {
-    return res.status(409).json({ ok: false, error: settlementBlockMessage });
-  }
 
   const lockedSource = sourceRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedSource) {
@@ -18780,9 +11906,6 @@ app.post("/month/:year/:month/bulk/move", ensureAuthenticated, (req, res) => {
   })();
 
   const refreshedRows = getTransactionScopeRowsByIds(userId, moveTargets.map((targetTxn) => targetTxn.id));
-  if (refreshedRows.length) {
-    queueSharedDebtDraftsForTransactions(userId, refreshedRows);
-  }
 
   return res.json({
     ok: true,
@@ -18826,37 +11949,6 @@ function upsertCardStatementsForMonth(userId, month, year, entries) {
         updateStatement.run(computed_due_date, override_due_date, paid_cents, now, userId, card_id, month, year);
       } else {
         insertStatement.run(userId, card_id, month, year, computed_due_date, override_due_date, paid_cents, now, now);
-      }
-    });
-  })(entries);
-}
-
-function upsertPersonPaymentsForMonth(userId, month, year, entries) {
-  const validPeople = new Set(getPeopleAll(userId).map(person => person.id));
-  const findPayment = db.prepare("SELECT 1 FROM person_payments WHERE user_id = ? AND person_id = ? AND month = ? AND year = ?");
-  const insertPayment = db.prepare(`
-    INSERT INTO person_payments (user_id, person_id, month, year, paid_cents, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `);
-  const updatePayment = db.prepare(`
-    UPDATE person_payments
-    SET paid_cents = ?, updated_at = ?
-    WHERE user_id = ? AND person_id = ? AND month = ? AND year = ?
-  `);
-
-  db.transaction((rows) => {
-    rows.forEach((entry) => {
-      const person_id = Number(entry.person_id);
-      if (!person_id || !validPeople.has(person_id)) return;
-
-      const paid_cents = centsFromPtBrMoney(entry.paid);
-      const now = nowIso();
-      const existing = findPayment.get(userId, person_id, month, year);
-
-      if (existing) {
-        updatePayment.run(paid_cents, now, userId, person_id, month, year);
-      } else {
-        insertPayment.run(userId, person_id, month, year, paid_cents, now, now);
       }
     });
   })(entries);
@@ -19587,124 +12679,6 @@ function normalizeProjectionCategoryLabel(value) {
   return label || 'Compartilhadas';
 }
 
-function mergeSharedProjectionCategories(categories = [], sharedRows = []) {
-  const map = new Map();
-  const orderedKeys = [];
-
-  (Array.isArray(categories) ? categories : []).forEach((item) => {
-    const label = normalizeProjectionCategoryLabel(item?.label || item?.categoryName || 'Sem categoria');
-    const key = label.toLocaleLowerCase('pt-BR');
-    if (!map.has(key)) {
-      orderedKeys.push(key);
-      map.set(key, {
-        id: item?.id ? Number(item.id) : null,
-        label,
-        total_cents: 0,
-        txn_count: 0,
-        shared_total_cents: 0,
-        shared_txn_count: 0,
-        own_total_cents: 0,
-        own_txn_count: 0,
-        is_uncategorized: !!item?.is_uncategorized,
-        has_shared_origin: false
-      });
-    }
-    const bucket = map.get(key);
-    const totalCents = Math.max(0, Number(item?.total_cents || item?.totalCents || 0));
-    const txnCount = Math.max(0, Number(item?.txn_count || item?.count || 0));
-    bucket.total_cents += totalCents;
-    bucket.own_total_cents += totalCents;
-    bucket.txn_count += txnCount;
-    bucket.own_txn_count += txnCount;
-    if (!bucket.id && item?.id) bucket.id = Number(item.id);
-    bucket.is_uncategorized = bucket.is_uncategorized || !!item?.is_uncategorized;
-  });
-
-  (Array.isArray(sharedRows) ? sharedRows : []).forEach((item) => {
-    const amountCents = Math.max(0, Number(item?.amountCents || item?.totalCents || 0));
-    if (!amountCents) return;
-    const label = normalizeProjectionCategoryLabel(item?.categoryName || item?.purchaseCategoryName || 'Compartilhadas');
-    const key = label.toLocaleLowerCase('pt-BR');
-    if (!map.has(key)) {
-      orderedKeys.push(key);
-      map.set(key, {
-        id: null,
-        label,
-        total_cents: 0,
-        txn_count: 0,
-        shared_total_cents: 0,
-        shared_txn_count: 0,
-        own_total_cents: 0,
-        own_txn_count: 0,
-        is_uncategorized: label.toLocaleLowerCase('pt-BR') === 'sem categoria',
-        has_shared_origin: false
-      });
-    }
-    const bucket = map.get(key);
-    bucket.total_cents += amountCents;
-    bucket.shared_total_cents += amountCents;
-    bucket.txn_count += 1;
-    bucket.shared_txn_count += 1;
-    bucket.has_shared_origin = true;
-  });
-
-  return orderedKeys
-    .map((key) => map.get(key))
-    .filter((item) => Number(item.total_cents || 0) > 0)
-    .sort((a, b) => {
-      const totalDiff = Number(b.total_cents || 0) - Number(a.total_cents || 0);
-      if (totalDiff !== 0) return totalDiff;
-      return String(a.label || '').localeCompare(String(b.label || ''), 'pt-BR', { sensitivity: 'base' });
-    });
-}
-
-function mergeSharedProjectionTrend(userId, trendPoints = [], currentSummary = null) {
-  const points = Array.isArray(trendPoints) ? trendPoints : [];
-  return points.map((point) => {
-    const pointMonth = Number(point?.month || 0);
-    const pointYear = Number(point?.year || 0);
-    const canReuseCurrent = currentSummary
-      && Number(currentSummary.month || 0) === pointMonth
-      && Number(currentSummary.year || 0) === pointYear;
-    const projectionSummary = canReuseCurrent
-      ? currentSummary
-      : getAcceptedSharedPurchaseProjectionSummarySafe(userId, pointMonth, pointYear);
-    const ownCardCents = Math.max(0, Number(point?.total_cents || 0));
-    const sharedCents = Math.max(0, Number(projectionSummary?.totalCents || 0));
-    const sharedConfirmedCents = Math.max(0, Number(projectionSummary?.confirmedPaidCents || 0));
-    const sharedPendingCents = Math.max(0, Number(projectionSummary?.pendingReportedCents || 0));
-    const sharedOpenCents = Math.max(0, Number(projectionSummary?.openCents || 0));
-    return {
-      ...point,
-      own_card_cents: ownCardCents,
-      shared_cents: sharedCents,
-      shared_confirmed_cents: sharedConfirmedCents,
-      shared_pending_cents: sharedPendingCents,
-      shared_open_cents: sharedOpenCents,
-      shared_count: Math.max(0, Number(projectionSummary?.count || 0)),
-      has_shared_origin: sharedCents > 0,
-      total_cents: ownCardCents + sharedCents
-    };
-  });
-}
-
-function buildSharedProjectionMerchantRows(sharedRows = []) {
-  return (Array.isArray(sharedRows) ? sharedRows : [])
-    .map((item) => {
-      const amountCents = Math.max(0, Number(item?.amountCents || item?.totalCents || 0));
-      if (!amountCents) return null;
-      return {
-        id: item?.id || `shared-request:${Number(item?.sourceRequestId || 0)}`,
-        description: item?.description || item?.originLabel || 'Compra compartilhada recebida',
-        amount_cents: amountCents,
-        origin_kind: 'shared_received',
-        is_shared: true,
-        requester_name: item?.requesterName || ''
-      };
-    })
-    .filter(Boolean);
-}
-
 function getSummaryMonthlyTrend(userId, month, year, monthsBack = 5) {
   const points = [];
   const selectTotal = db.prepare(`
@@ -20174,7 +13148,7 @@ function getMonthlyFinanceAnalytics(userId, month, year, span = 6) {
 function buildMonthlyReviewViewModel(userId, month, year) {
   const isClosed = isMonthClosed(userId, month, year);
 
-  const people = getVisiblePeopleForMonth(userId, month, year, { includePayments: true });
+  const people = getVisiblePeopleForMonth(userId, month, year);
   const cards = getVisibleCardsForMonth(userId, month, year);
 
   const allocRows = db.prepare(`
@@ -20258,6 +13232,7 @@ function buildMonthlyReviewViewModel(userId, month, year) {
         card_id: card.id,
         card_name: card.name,
         computed_due_date: computed,
+        override_due_date: stmt?.override_due_date || null,
         due_date,
         paid_cents: stmt ? stmt.paid_cents : 0,
         total_cents: cardTotalsMap.get(card.id) || 0
@@ -20270,20 +13245,12 @@ function buildMonthlyReviewViewModel(userId, month, year) {
       return a.card_name.localeCompare(b.card_name, "pt-BR", { sensitivity: "base" });
     });
 
-  const personPaymentBreakdown = getCombinedPersonPaymentBreakdownMap(userId, month, year);
-
-  const personPanel = people.map(person => {
-    const breakdown = personPaymentBreakdown.get(person.id) || { manualCents: 0, autoCents: 0, totalPaidCents: 0 };
-    return {
-      person_id: person.id,
-      person_name: person.name,
-      total_cents: personTotalsMap.get(person.id) || 0,
-      paid_cents: breakdown.totalPaidCents,
-      manual_paid_cents: breakdown.manualCents,
-      auto_paid_cents: breakdown.autoCents,
-      active: person.active
-    };
-  });
+  const personPanel = people.map(person => ({
+    person_id: person.id,
+    person_name: person.name,
+    total_cents: personTotalsMap.get(person.id) || 0,
+    active: person.active
+  }));
 
   const financeAnalytics = getMonthlyFinanceAnalytics(userId, month, year, 6);
   const peopleBreakdown = buildAnalyticsBreakdown(personPanel, {
@@ -20305,46 +13272,16 @@ function buildMonthlyReviewViewModel(userId, month, year) {
   const selfPersonPanel = selfPersonId
     ? personPanel.find((item) => Number(item.person_id || 0) === selfPersonId) || null
     : null;
-  const privateDebtReminderSummary = getPrivateDebtReminderDashboardSummary(userId);
-  const sharedPurchaseProjectionSummary = getAcceptedSharedPurchaseProjectionSummarySafe(userId, month, year);
-  const sharedPurchaseProjectionRows = Array.isArray(sharedPurchaseProjectionSummary?.rows)
-    ? sharedPurchaseProjectionSummary.rows
-    : [];
-  const personalCategoriesBase = getPersonShareCategoryDistribution(userId, selfPersonId, month, year);
-  const personalCategories = mergeSharedProjectionCategories(personalCategoriesBase, sharedPurchaseProjectionRows);
-  const personalMonthlyTrendBase = getPersonShareMonthlyTrend(userId, selfPersonId, month, year, 5);
-  const personalMonthlyTrend = mergeSharedProjectionTrend(userId, personalMonthlyTrendBase, sharedPurchaseProjectionSummary);
-  const previousSharedRef = getRelativeMonthYear(month, year, -1);
-  const previousSharedPurchaseProjectionSummary = getAcceptedSharedPurchaseProjectionSummarySafe(userId, previousSharedRef.month, previousSharedRef.year);
-  const previousSharedPurchaseProjectionRows = Array.isArray(previousSharedPurchaseProjectionSummary?.rows)
-    ? previousSharedPurchaseProjectionSummary.rows
-    : [];
-  const personalMerchantRanking = getPersonMerchantRanking(userId, selfPersonId, month, year, 6, {
-    extraRows: buildSharedProjectionMerchantRows(sharedPurchaseProjectionRows),
-    extraPreviousRows: buildSharedProjectionMerchantRows(previousSharedPurchaseProjectionRows)
-  });
+  const personalCategories = getPersonShareCategoryDistribution(userId, selfPersonId, month, year);
+  const personalMonthlyTrend = getPersonShareMonthlyTrend(userId, selfPersonId, month, year, 5);
+  const personalMerchantRanking = getPersonMerchantRanking(userId, selfPersonId, month, year, 6);
   const personalMerchantSuggestions = getPersonMerchantSuggestions(userId, selfPersonId, month, year, 4);
   const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 6);
   const personalCardShareCents = Number(selfPersonPanel?.total_cents || 0);
-  const personalPaidCents = Number(selfPersonPanel?.paid_cents || 0);
-  const sharedAcceptedCents = Number(sharedPurchaseProjectionSummary?.totalCents || 0);
-  const sharedConfirmedPaidCents = Number(sharedPurchaseProjectionSummary?.confirmedPaidCents || 0);
-  const sharedPendingReportedCents = Number(sharedPurchaseProjectionSummary?.pendingReportedCents || 0);
-  const sharedOpenCents = Number(sharedPurchaseProjectionSummary?.openCents || 0);
-  const sharedRemainingCents = Number(sharedPurchaseProjectionSummary?.remainingCents || 0);
-  const personalTotalSpendCents = personalCardShareCents + sharedAcceptedCents;
-  const personalPaidWithSharedCents = personalPaidCents + sharedConfirmedPaidCents;
-  const personalRemainingCents = Math.max(0, personalCardShareCents - personalPaidCents);
-  const personalRemainingWithSharedCents = personalRemainingCents + sharedRemainingCents;
+    const personalTotalSpendCents = personalCardShareCents;
   const personalFinancialSnapshot = {
     ownCardShareCents: personalCardShareCents,
-    sharedAcceptedCents,
-    totalCents: personalTotalSpendCents,
-    ownPaidCents: personalPaidCents,
-    sharedConfirmedPaidCents,
-    sharedPendingReportedCents,
-    sharedOpenCents,
-    sharedRemainingCents
+    totalCents: personalTotalSpendCents
   };
   const personalCategorizedCents = personalCategories
     .filter((item) => !item.is_uncategorized)
@@ -20369,14 +13306,12 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     const key = `${point.year}-${String(point.month).padStart(2, '0')}`;
     const personalPoint = personalTrendMap.get(key);
     const ownCardCents = Number(personalPoint?.own_card_cents ?? personalPoint?.total_cents ?? 0);
-    const sharedCents = Number(personalPoint?.shared_cents || 0);
-    const personalSpendCents = ownCardCents + sharedCents;
+    const personalSpendCents = ownCardCents;
     const outsideExpenseCents = Number(point.expense_cents || 0);
     const totalOutflowCents = outsideExpenseCents + personalSpendCents;
     return {
       ...point,
       card_cents: ownCardCents,
-      shared_cents: sharedCents,
       personal_spend_cents: personalSpendCents,
       total_outflow_cents: totalOutflowCents,
       net_cents: Number(point.income_cents || 0) - totalOutflowCents
@@ -20389,14 +13324,8 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     kpis: {
       totalSpentCents: personalTotalSpendCents,
       ownCardSpentCents: personalCardShareCents,
-      sharedAcceptedCents,
-      totalPaidCardsCents: personalPaidWithSharedCents,
-      ownPaidCardsCents: personalPaidCents,
-      sharedConfirmedPaidCents,
-      sharedPendingReportedCents,
-      totalRemainingCardsCents: personalRemainingWithSharedCents,
-      ownRemainingCardsCents: personalRemainingCents,
-      sharedRemainingCents,
+      totalPaidCardsCents: cardsPanel.reduce((sum, item) => sum + Number(item.paid_cents || 0), 0),
+      totalRemainingCardsCents: cardsPanel.reduce((sum, item) => sum + Math.max(0, Number(item.total_cents || 0) - Number(item.paid_cents || 0)), 0),
       categorizedCents: personalCategorizedCents,
       uncategorizedCents: Math.max(0, personalTotalSpendCents - personalCategorizedCents),
       categoryCoveragePct: personalCoveragePct,
@@ -20420,9 +13349,6 @@ function buildMonthlyReviewViewModel(userId, month, year) {
         ? Math.round(((Number(personalCurrentPoint?.total_cents || 0) - personalAverageMonthlySpendCents) / personalAverageMonthlySpendCents) * 100)
         : null,
       trackedCategories: personalCategories.length,
-      sharedAcceptedCents,
-      sharedAcceptedCount: Number(sharedPurchaseProjectionSummary?.count || 0),
-      includesSharedAccepted: sharedAcceptedCents > 0,
       merchantCount: personalMerchantRanking.merchantCount,
       recognizedMerchantCount: personalMerchantRanking.recognizedCount,
       learnedMerchantCount: personalMerchantRanking.learnedCount,
@@ -20435,32 +13361,14 @@ function buildMonthlyReviewViewModel(userId, month, year) {
             txn_count: personalMerchantRanking.topMerchant.txn_count,
             share_pct: personalMerchantRanking.topMerchant.share_pct,
             avg_ticket_cents: personalMerchantRanking.topMerchant.avg_ticket_cents,
-            search_term: personalMerchantRanking.topMerchant.search_term || '',
-            shared_total_cents: personalMerchantRanking.topMerchant.shared_total_cents || 0,
-            shared_txn_count: personalMerchantRanking.topMerchant.shared_txn_count || 0,
-            has_shared_origin: !!personalMerchantRanking.topMerchant.has_shared_origin
+            search_term: personalMerchantRanking.topMerchant.search_term || ''
           }
         : null
     },
     establishments: personalMerchantRanking.ranking,
     establishmentSuggestions: personalMerchantSuggestions.length ? personalMerchantSuggestions : (summaryCharts?.establishmentSuggestions || []),
     cardTrendByCard: cardMonthlyTrend.cards,
-    sharedAccepted: {
-      totalCents: sharedAcceptedCents,
-      confirmedPaidCents: sharedConfirmedPaidCents,
-      pendingReportedCents: sharedPendingReportedCents,
-      openCents: sharedOpenCents,
-      remainingCents: sharedRemainingCents,
-      count: Number(sharedPurchaseProjectionSummary?.count || 0),
-      byCategory: sharedPurchaseProjectionSummary?.byCategory || [],
-      byRequester: sharedPurchaseProjectionSummary?.byRequester || [],
-      topRows: sharedPurchaseProjectionRows.slice()
-        .sort((a, b) => Number(b?.amountCents || 0) - Number(a?.amountCents || 0))
-        .slice(0, 5)
-    }
-  };
 
-  return {
     month,
     year,
     people,
@@ -20477,9 +13385,6 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     selfPerson,
     isClosed,
     summaryCharts,
-    privateDebtReminderSummary,
-    sharedPurchaseProjectionSummary,
-    sharedPurchaseProjectionRows,
     personalFinancialSnapshot,
     previousSummaryRef: shiftMonth(year, month, -1),
     nextSummaryRef: shiftMonth(year, month, 1)
@@ -20492,6 +13397,7 @@ registerSummaryRoutes(app, {
   formatBRLFromCents,
   parseMonthYear,
   buildMonthlyReviewViewModel,
+  isAdminUser,
   buildMerchantPatternFromDescription,
   humanizeMerchantLabel,
   normalizeMerchantText,
@@ -20500,8 +13406,7 @@ registerSummaryRoutes(app, {
   setFlash,
   isMonthClosed,
   getMonthLockMessage,
-  upsertCardStatementsForMonth,
-  upsertPersonPaymentsForMonth
+  upsertCardStatementsForMonth
 });
 
 registerMonthlyEmailSummaryRoutes(app, {
@@ -20560,19 +13465,16 @@ function getPersonStatementExportData(userId, month, year, personId, itemOrder =
 
   const total = totalsByCard.reduce((acc, r) => acc + r.total_cents, 0);
 
-  const paymentBreakdown = getPersonPaymentBreakdownForMonth(userId, month, year, personId);
-  const paid_cents = paymentBreakdown.totalPaidCents;
-  const remaining_cents = Math.max(0, total - paid_cents);
 
   return {
     person,
     items,
     totalsByCard,
     total,
-    paid_cents,
-    manual_paid_cents: paymentBreakdown.manualCents,
-    auto_paid_cents: paymentBreakdown.autoCents,
-    remaining_cents
+    paid_cents: 0,
+    manual_paid_cents: 0,
+    auto_paid_cents: 0,
+    remaining_cents: total
   };
 }
 
@@ -20594,295 +13496,78 @@ function buildStatementSharePixTxid(userId, personId, month, year, remainingCent
   return sanitizeTxid(`OPSH${safeUserId}${safePersonId}${safeYear}${safeMonth}${safeAmount}`);
 }
 
-function buildStatementShareMessageContext({ state, personName, periodLabel, totalCents, paidCents, remainingCents, pixPayload } = {}) {
-  const safeState = String(state || 'full_due').trim().toLowerCase();
-  const safePersonName = String(personName || 'por aí').trim() || 'por aí';
-  const totalLabel = formatBRLFromCents(totalCents);
-  const paidLabel = formatBRLFromCents(paidCents);
-  const remainingLabel = formatBRLFromCents(remainingCents);
-  const safePixPayload = String(pixPayload || '').trim();
-  const hasPix = !!safePixPayload;
-
-  let nativeShareTitle = `Resumo ${periodLabel} — ${safePersonName}`;
-  let nativeShareText = '';
-  let whatsappCaption = '';
-  let whatsappFollowUpMessage = '';
-
-  if (safeState === 'settled') {
-    const nativeFallback = [
-      `Separei o resumo de ${periodLabel} só para registro.`,
-      'Já ficou tudo certinho por aqui. Obrigado por fechar essa com a gente.',
-      '',
-      `Total do período: ${totalLabel}.`,
-      `Valor pago: ${paidLabel}.`
-    ].join('\n');
-    const whatsappFallback = [
-      `*Oi, ${safePersonName}!* ✨`,
-      '',
-      `Separei o resumo de *${periodLabel}* só para registro.`,
-      'Já ficou tudo certinho por aqui.',
-      '',
-      'A imagem com os detalhes foi logo abaixo 👇'
-    ].join('\n');
-
-    const resolvedNative = resolveCatalogText('share.summary.settled.native', {
-      periodo: periodLabel,
-      pessoa: safePersonName,
-      valor_total: totalLabel,
-      valor_pago: paidLabel
-    }, {
-      fallbackTitle: nativeShareTitle,
-      fallbackBody: nativeFallback
-    });
-
-    nativeShareTitle = resolvedNative.title || nativeShareTitle;
-    nativeShareText = resolvedNative.body;
-    whatsappCaption = resolveCatalogText('whatsapp.summary.settled.caption', {
-      periodo: periodLabel,
-      pessoa: safePersonName
-    }, {
-      fallbackTitle: `Resumo ${periodLabel}`,
-      fallbackBody: whatsappFallback
-    }).body;
-  } else if (safeState === 'partial_due') {
-    const nativeFallback = [
-      `Separei o resumo de ${periodLabel}. Já entrou ${paidLabel} e ainda falta ${remainingLabel} para fechar tudo.`,
-      'A imagem vai junto com os detalhes.'
-    ].join('\n\n');
-    const nativeFallbackWithPix = [
-      nativeFallback,
-      'Pix copia e cola do saldo restante:',
-      safePixPayload
-    ].join('\n\n');
-    const whatsappFallback = [
-      `*Oi, ${safePersonName}!* 💳`,
-      '',
-      `Separei o resumo de *${periodLabel}*. Já entrou *${paidLabel}* e ainda falta *${remainingLabel}* para fechar tudo.`,
-      '',
-      'A imagem com os detalhes foi logo abaixo 👇'
-    ].join('\n');
-    const whatsappFollowFallback = [
-      `Pix copia e cola do saldo restante (${remainingLabel}):`,
-      '',
-      safePixPayload,
-      '',
-      'Quando pagar, me manda o comprovante por aqui 💸'
-    ].join('\n');
-
-    const resolvedNative = resolveCatalogText(hasPix ? 'share.summary.partial.native.with_pix' : 'share.summary.partial.native.no_pix', {
-      periodo: periodLabel,
-      pessoa: safePersonName,
-      valor_pago: paidLabel,
-      valor_restante: remainingLabel,
-      pix_payload: safePixPayload
-    }, {
-      fallbackTitle: nativeShareTitle,
-      fallbackBody: hasPix ? nativeFallbackWithPix : nativeFallback
-    });
-
-    nativeShareTitle = resolvedNative.title || nativeShareTitle;
-    nativeShareText = resolvedNative.body;
-    whatsappCaption = resolveCatalogText('whatsapp.summary.partial.caption', {
-      periodo: periodLabel,
-      pessoa: safePersonName,
-      valor_pago: paidLabel,
-      valor_restante: remainingLabel
-    }, {
-      fallbackTitle: `Resumo ${periodLabel}`,
-      fallbackBody: whatsappFallback
-    }).body;
-
-    if (hasPix) {
-      whatsappFollowUpMessage = resolveCatalogText('whatsapp.summary.partial.followup', {
-        valor_restante: remainingLabel,
-        pix_payload: safePixPayload
-      }, {
-        fallbackTitle: 'Pix copia e cola do saldo restante',
-        fallbackBody: whatsappFollowFallback
-      }).body;
-    }
-  } else {
-    const nativeFallback = [
-      `Separei o resumo de ${periodLabel}. O total em aberto ficou em ${remainingLabel}.`,
-      'A imagem vai junto com os detalhes.'
-    ].join('\n\n');
-    const nativeFallbackWithPix = [
-      nativeFallback,
-      'Pix copia e cola para facilitar o acerto:',
-      safePixPayload
-    ].join('\n\n');
-    const whatsappFallback = [
-      `*Oi, ${safePersonName}!* 💳`,
-      '',
-      `Separei o resumo de *${periodLabel}*. O total em aberto ficou em *${remainingLabel}*.`,
-      '',
-      'A imagem com os detalhes foi logo abaixo 👇'
-    ].join('\n');
-    const whatsappFollowFallback = [
-      `Pix copia e cola para fechar esse resumo (${remainingLabel}):`,
-      '',
-      safePixPayload,
-      '',
-      'Quando pagar, me manda o comprovante por aqui 💸'
-    ].join('\n');
-
-    const resolvedNative = resolveCatalogText(hasPix ? 'share.summary.open.native.with_pix' : 'share.summary.open.native.no_pix', {
-      periodo: periodLabel,
-      pessoa: safePersonName,
-      valor_restante: remainingLabel,
-      pix_payload: safePixPayload
-    }, {
-      fallbackTitle: nativeShareTitle,
-      fallbackBody: hasPix ? nativeFallbackWithPix : nativeFallback
-    });
-
-    nativeShareTitle = resolvedNative.title || nativeShareTitle;
-    nativeShareText = resolvedNative.body;
-    whatsappCaption = resolveCatalogText('whatsapp.summary.open.caption', {
-      periodo: periodLabel,
-      pessoa: safePersonName,
-      valor_restante: remainingLabel
-    }, {
-      fallbackTitle: `Resumo ${periodLabel}`,
-      fallbackBody: whatsappFallback
-    }).body;
-
-    if (hasPix) {
-      whatsappFollowUpMessage = resolveCatalogText('whatsapp.summary.open.followup', {
-        valor_restante: remainingLabel,
-        pix_payload: safePixPayload
-      }, {
-        fallbackTitle: 'Pix copia e cola do resumo',
-        fallbackBody: whatsappFollowFallback
-      }).body;
-    }
-  }
-
-  return {
-    nativeShareTitle,
-    nativeShareText,
-    whatsappCaption,
-    whatsappFollowUpMessage
-  };
-}
-
-async function buildSharePixContext({ userId, month, year, person, totalCents, paidCents, remainingCents } = {}) {
-  const safeRemainingCents = Math.max(0, Number(remainingCents || 0));
-  const safePaidCents = Math.max(0, Number(paidCents || 0));
-  const safeTotalCents = Math.max(0, Number(totalCents || 0));
+async function buildSharePixContext({ userId, month, year, person, totalCents } = {}) {
+  const amountCents = Math.max(0, Number(totalCents || 0));
   const periodLabel = `${String(month).padStart(2, '0')}/${year}`;
-  const state = resolveStatementShareState({ paidCents: safePaidCents, remainingCents: safeRemainingCents });
-  const ownerPixProfile = getUserPixProfile(userId);
-
+  const profile = getUserPixProfile(userId);
   const pix = {
     available: false,
     qrSupported: !!QRCode,
-    reason: null,
-    amountCents: safeRemainingCents,
+    amountCents,
     payload: '',
     qrDataUrl: null,
-    keyTypeLabel: ownerPixProfile?.pixKeyTypeLabel || null,
-    maskedKey: ownerPixProfile?.pixMaskedKey || null,
-    ownerName: ownerPixProfile?.ownerName || 'quem vai receber',
-    city: ownerPixProfile?.pixCity || null,
-    helperText: safePaidCents > 0
-      ? 'O QR já vai no saldo restante, e o código completo segue no texto para copiar sem aperto.'
-      : 'No banco, é só escanear ou usar o código que segue no texto.'
+    keyTypeLabel: profile?.pixKeyTypeLabel || null,
+    maskedKey: profile?.pixMaskedKey || null,
+    ownerName: profile?.ownerName || 'quem vai receber',
+    city: profile?.pixCity || null,
+    helperText: 'Escaneie o QR Code ou copie o código Pix enviado depois da imagem.',
+    reason: null
   };
-
-  if (safeRemainingCents > 0) {
-    if (!ownerPixProfile || !ownerPixProfile.pixEnabled) {
-      pix.reason = 'Salve o Pix do seu perfil em Minha Rede para este resumo já sair com copia e cola.';
-    } else if (!ownerPixProfile.pixValid) {
-      pix.reason = ownerPixProfile.pixReason || 'Seu Pix ainda precisa de um ajuste em Minha Rede.';
-    } else {
+  if (amountCents > 0) {
+    if (!profile?.pixEnabled) pix.reason = 'Cadastre sua chave Pix em Configurações para enviar o código junto do resumo.';
+    else if (!profile.pixValid) pix.reason = profile.pixReason || 'Confira os dados da sua chave Pix.';
+    else {
       try {
-        const txid = buildStatementSharePixTxid(userId, person?.id, month, year, safeRemainingCents);
-        const description = sanitizePixText(`RESUMO ${periodLabel} ${person?.name || ''}`, { max: 72 })
-          || sanitizePixText(`RESUMO ${periodLabel}`, { max: 72 });
         const payload = buildPixPayload({
-          keyType: ownerPixProfile.pixKeyType,
-          keyValue: ownerPixProfile.pixKeyValue,
-          merchantName: ownerPixProfile.pixMerchantName || ownerPixProfile.ownerName || 'ACERTTAPAY',
-          merchantCity: ownerPixProfile.pixCity || PIX_DEFAULT_CITY,
-          amountCents: safeRemainingCents,
-          txid,
-          description
+          keyType: profile.pixKeyType,
+          keyValue: profile.pixKeyValue,
+          merchantName: profile.pixMerchantName || profile.ownerName || 'ACERTTAPAY',
+          merchantCity: profile.pixCity || PIX_DEFAULT_CITY,
+          amountCents,
+          txid: buildStatementSharePixTxid(userId, person?.id, month, year, amountCents),
+          description: sanitizePixText(`RESUMO ${periodLabel} ${person?.name || ''}`, { max: 72 })
         });
-
-        let qrDataUrl = null;
+        pix.payload = payload;
+        pix.available = true;
         if (QRCode) {
           try {
-            qrDataUrl = await QRCode.toDataURL(payload, {
-              errorCorrectionLevel: 'M',
-              margin: 1,
-              width: 220,
+            pix.qrDataUrl = await QRCode.toDataURL(payload, {
+              errorCorrectionLevel: 'M', margin: 1, width: 220,
               color: { dark: '#0f172a', light: '#FFFFFF' }
             });
-          } catch (_) {
-            qrDataUrl = null;
-          }
+          } catch (_) { pix.qrDataUrl = null; }
         }
-
-        pix.available = true;
-        pix.payload = payload;
-        pix.qrDataUrl = qrDataUrl;
-        pix.keyTypeLabel = ownerPixProfile.pixKeyTypeLabel || null;
-        pix.maskedKey = ownerPixProfile.pixMaskedKey || null;
-        pix.ownerName = ownerPixProfile.ownerName || pix.ownerName;
-        pix.city = ownerPixProfile.pixCity || pix.city;
-        pix.reason = null;
-      } catch (error) {
-        pix.reason = error.message || 'Não consegui montar o Pix deste resumo agora.';
-      }
+      } catch (error) { pix.reason = error?.message || 'Não consegui montar o Pix deste resumo.'; }
     }
   }
-
-  const messages = buildStatementShareMessageContext({
-    state,
-    personName: person?.name,
-    periodLabel,
-    totalCents: safeTotalCents,
-    paidCents: safePaidCents,
-    remainingCents: safeRemainingCents,
-    pixPayload: pix.available ? pix.payload : ''
-  });
-  const whatsappAutoSecondMessage = pix.available
-    ? resolveCatalogText('whatsapp.summary.auto.second.pix_only', {
-      pix_payload: pix.payload
-    }, {
-      fallbackTitle: 'Automação do WhatsApp — Pix bruto',
-      fallbackBody: pix.payload
-    }).body
-    : '';
-
+  const personName = String(person?.name || 'por aí').trim();
+  const totalText = formatBRLFromCents(amountCents);
+  const captionFallback = `Oi, ${personName}! Separei o resumo de ${periodLabel}. Valor atribuído: ${totalText}. Os detalhes estão na imagem.`;
+  const caption = resolveCatalogText('whatsapp.summary.open.caption', {
+    pessoa: personName, periodo: periodLabel, valor_restante: totalText
+  }, { fallbackTitle: 'Resumo no WhatsApp', fallbackBody: captionFallback }).body || captionFallback;
+  const nativeText = `Resumo ${periodLabel} - ${personName}\nTotal: ${totalText}` +
+    (pix.available ? `\n\nPix copia e cola:\n${pix.payload}` : '');
   return {
-    state,
-    periodLabel,
-    shareTitle: messages.nativeShareTitle || `Resumo ${periodLabel} — ${person?.name || 'AcerttaPay'}`,
-    nativeShareText: messages.nativeShareText,
-    whatsappCaption: messages.whatsappCaption,
-    whatsappFollowUpMessage: messages.whatsappFollowUpMessage,
-    whatsappAutoSecondMessage,
+    state: amountCents > 0 ? 'full_due' : 'settled', periodLabel,
+    shareTitle: `Resumo ${periodLabel} - ${personName}`,
+    nativeShareText: nativeText,
+    whatsappCaption: caption,
+    whatsappFollowUpMessage: pix.available ? pix.payload : '',
+    whatsappAutoSecondMessage: pix.available
+      ? (resolveCatalogText('whatsapp.summary.auto.second.pix_only', { pix_payload: pix.payload },
+          { fallbackTitle: 'Pix do resumo', fallbackBody: pix.payload }).body || pix.payload)
+      : '',
     pix
   };
 }
 
-// WhatsApp e compartilhamento
 registerSocialShareRoutes(app, {
-  ensureAuthenticated,
-  safeRenderView,
-  setFlash,
-  formatBRLFromCents,
-  isAdminUser,
-  parseMonthYear,
-  parseChronologicalOrder,
-  getPersonStatementExportData,
-  buildSharePixContext,
-  decoratePersonPhoneForView,
-  DEFAULT_PHONE_COUNTRY,
-  normalizePhoneForWhatsapp,
-  getSettingText
+  ensureAuthenticated, safeRenderView, setFlash, formatBRLFromCents,
+  isAdminUser, parseMonthYear, parseChronologicalOrder,
+  getPersonStatementExportData, buildSharePixContext,
+  decoratePersonPhoneForView, DEFAULT_PHONE_COUNTRY,
+  normalizePhoneForWhatsapp, getSettingText
 });
 
 // --- ROTAS DO detalhamento ---
@@ -21196,18 +13881,6 @@ app.post("/admin/remove-user/:id", ensureAuthenticated, (req, res) => {
     return renderAdmin(res, { success: 'Esse acesso já tinha sido removido antes.' });
   }
 
-  const blockers = getUserDeletionBlockers(targetUserId);
-  if (blockers.hasDraftQueue) {
-    return renderAdmin(res, { error: 'Esse acesso ainda tem caixa de saída com acerto guardado. Envie ou descarte esses rascunhos antes de excluir.' });
-  }
-
-  if (blockers.hasOpenPixIntent) {
-    return renderAdmin(res, { error: 'Esse acesso ainda participa de um Pix do mês em andamento. Fecha esse fluxo primeiro e depois a exclusão fica liberada.' });
-  }
-
-  if (blockers.hasOpenRequests) {
-    return renderAdmin(res, { error: 'Esse acesso ainda está ligado a acertos em aberto. Resolve essas pendências antes de excluir.' });
-  }
 
   try {
     offboardUserAccess(userId, targetUserId);
@@ -21248,14 +13921,14 @@ function createApp() {
 
 function startSchedulers() {
   startCardDueTodayPushScheduler();
-  startManualDebtDueScheduler();
+  restartFinanceDateAlertScheduler();
   restartRecurringScheduler();
   restartBackupScheduler();
 }
 
 function stopSchedulers() {
   clearCardDueTodayPushScheduler();
-  clearManualDebtDueScheduler();
+  clearFinanceDateAlertScheduler();
   clearRecurringScheduler();
   clearBackupScheduler();
 }

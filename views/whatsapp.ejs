@@ -24,11 +24,7 @@
   const remainingCents = Math.max(0, Number(rawRemainingCents || 0) || 0);
   const visibleItems = items;
   const captureScale = items.length > 48 ? 1.85 : 2;
-  const heroText = remainingCents > 0
-    ? (paidCents > 0
-        ? 'Confira abaixo as compras deste período, o valor já pago e o saldo que ainda falta para fechar tudo.'
-        : 'Confira abaixo as compras deste período e o valor que ainda falta pagar.')
-    : 'Confira abaixo as compras deste período e a confirmação de que o pagamento já foi concluído.';
+  const heroText = 'Confira as compras atribuídas a esta pessoa neste período.';
   const whatsappCaptionText = (shareContext && shareContext.whatsappCaption) || `Resumo de ${periodLabel} pronto para conferência.`;
   const whatsappFollowUpText = (shareContext && shareContext.whatsappFollowUpMessage) || '';
   const whatsappCopyText = [whatsappCaptionText, whatsappFollowUpText].filter(Boolean).join('\n\n');
@@ -96,7 +92,7 @@
             <% if (sharePixContext.ownerName) { %><span class="badge">Pix de <%= sharePixContext.ownerName %></span><% } %>
           </div>
         <% } else { %>
-          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100"><%= shareContext && shareContext.state === 'settled' ? 'Aqui vai só o registro do resumo.' : 'A mensagem continua pronta, e o Pix entra assim que estiver disponível para envio.' %></h2>
+          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100"><%= shareContext && shareContext.state === 'settled' ? 'Aqui está o resumo do período.' : 'A mensagem continua pronta, e o Pix entra assim que estiver disponível para envio.' %></h2>
           <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= sharePixContext && sharePixContext.reason ? sharePixContext.reason : 'A mensagem continua organizada e a imagem segue pronta para envio manual.' %></p>
         <% } %>
       </div>
@@ -141,7 +137,7 @@
         captureScale,
         footerLeft: 'Feito no AcerttaPay',
         totalLabel: 'Total do período',
-        paymentTitle: 'Situação do pagamento',
+        paymentTitle: 'Compras atribuídas',
         heroText,
         sharePixContext
       }) %>
@@ -167,7 +163,7 @@
     captureScale,
     footerLeft: 'Feito no AcerttaPay',
     totalLabel: 'Total do período',
-    paymentTitle: 'Situação do pagamento',
+    paymentTitle: 'Compras atribuídas',
     heroText,
     sharePixContext
   }) %>

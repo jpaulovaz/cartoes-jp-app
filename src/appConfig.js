@@ -54,15 +54,6 @@ const SETTING_SECTIONS = [
     icon: 'shield'
   },
   {
-    key: 'sharedDebt',
-    title: 'Acertos na rede',
-    eyebrow: 'Regra de vínculo',
-    description: 'Decide quando o acerto automático depende de amizade ativa e quando o e-mail já basta.',
-    shortDescription: 'Ajusta a regra de vínculo dos acertos.',
-    group: 'rules',
-    icon: 'friends'
-  },
-  {
     key: 'backup',
     title: 'Backup e restauração',
     eyebrow: 'Rede de segurança',
@@ -163,16 +154,6 @@ const SETTING_DEFINITIONS = [
     defaultValue: '',
     placeholder: 'MinhaInstancia',
     monospace: true,
-    required: false,
-    autoReload: true
-  },
-  {
-    key: 'ENABLE_SHARED_PURCHASE_PROJECTIONS',
-    section: 'sharedDebt',
-    label: 'Projeções de compras compartilhadas',
-    helper: 'Liga as projeções estruturais de compras compartilhadas. Mantenha ativo se a Central de Acertos estiver usando os fluxos de participantes e rascunhos.',
-    input: 'switch',
-    defaultValue: '1',
     required: false,
     autoReload: true
   },
@@ -301,7 +282,6 @@ const SETTING_DEFINITIONS = [
     required: false,
     autoReload: true
   },
-
   {
     key: 'AUTOMATION_PDF_MAX_FILE_BYTES',
     section: 'automation',
@@ -328,7 +308,6 @@ const SETTING_DEFINITIONS = [
     required: false,
     autoReload: true
   },
-
   {
     key: 'AUTOMATION_RECEIPT_IMAGE_ENABLED',
     section: 'automation',
@@ -365,7 +344,6 @@ const SETTING_DEFINITIONS = [
     required: false,
     autoReload: true
   },
-
   {
     key: 'AUTOMATION_RECEIPT_IMAGE_PROVIDER',
     section: 'automation',
@@ -764,16 +742,6 @@ const SETTING_DEFINITIONS = [
     autoReload: true
   },
   {
-    key: 'DATE_DRIVEN_ALERTS_ENABLED',
-    section: 'push',
-    label: 'Datas combinadas ligadas',
-    helper: 'Liga ou pausa os alertas automáticos de acertos avulsos com data e lembretes privados com data. Eles criam aviso interno e tentam push quando disponível.',
-    input: 'switch',
-    defaultValue: '1',
-    required: false,
-    autoReload: true
-  },
-  {
     key: 'CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES',
     section: 'push',
     label: 'Intervalo de varredura',
@@ -809,16 +777,6 @@ const SETTING_DEFINITIONS = [
     min: 0,
     max: 10080,
     step: 1,
-    required: false,
-    autoReload: true
-  },
-  {
-    key: 'FRIENDSHIP_GATE_SHARED_DEBT_ENABLED',
-    section: 'sharedDebt',
-    label: 'Acerto automático só com amizade ativa',
-    helper: 'Ligado: só amizades ativas podem receber acerto automático. Desligado: o match por e-mail já libera o atalho.',
-    input: 'switch',
-    defaultValue: '1',
     required: false,
     autoReload: true
   },

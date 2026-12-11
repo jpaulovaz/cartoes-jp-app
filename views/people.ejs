@@ -9,18 +9,6 @@
   const discoverableCount = contactList.filter(p => p && p.friendship_state === 'discoverable').length;
   const pendingContactCount = contactList.filter(p => p && (p.friendship_state === 'pending_sent' || p.friendship_state === 'pending_received')).length;
   const localOnlyCount = contactList.filter(p => p && !p.has_app_user).length;
-  const readyPixNetworkCount = contactList.filter(p => p && p.friendship_active && p.linked_user_pix_ready).length;
-  const pixStateList = Array.isArray(pixStateOptions) ? pixStateOptions : [];
-  const getPixStateCode = (entry) => entry && typeof entry === 'object' ? String(entry.code || entry.sigla || '').trim() : String(entry || '').trim();
-  const getPixStateName = (entry) => entry && typeof entry === 'object' ? String(entry.name || entry.nome || '').trim() : '';
-  const getPixStateLabel = (entry) => {
-    const code = getPixStateCode(entry);
-    const name = getPixStateName(entry);
-    if (code && name) return `${code} · ${name}`;
-    return code || name || '';
-  };
-  const pixStateDefault = pixDefaultState || 'RJ';
-  const pixCityDefault = pixDefaultCity || 'Rio de Janeiro';
   const phoneCountryOptionsList = Array.isArray(phoneCountryOptions) ? phoneCountryOptions : [];
   const preferredPhoneCountryOptions = phoneCountryOptionsList.filter((option) => option && option.preferred);
   const otherPhoneCountryOptions = phoneCountryOptionsList.filter((option) => option && !option.preferred);
@@ -41,50 +29,15 @@
   const appPasskeyItems = Array.isArray(appPasskeyState.items) ? appPasskeyState.items : [];
   const appPasskeyCount = Number(appPasskeyState.count || 0) || 0;
   const appPasskeyMaxCount = Number(appPasskeyState.maxCount || 0) || 0;
-  const selfPixEnabled = !!selfProfile?.pix_enabled;
-  const selfPixKeyType = selfProfile?.pix_key_type || '';
-  const selfPixKeyValueInput = selfProfile?.pix_key_value_input || selfProfile?.pix_key_value || '';
-  const selfPixState = selfProfile?.pix_state || pixStateDefault;
-  const selfPixCity = selfProfile?.pix_city || pixCityDefault;
-  const selfPixLabel = selfProfile?.pix_label || '';
   const signatureMaxLength = Number(profileSignatureMaxLength || 60) || 60;
   const notificationPreferenceState = notificationPreferences || {};
   const notificationPreferenceGroups = Array.isArray(notificationPreferenceState.groups) ? notificationPreferenceState.groups : [];
   const notificationPreferenceEnabledCount = Number(notificationPreferenceState.enabledCount || 0) || 0;
   const notificationPreferenceTotalCount = Number(notificationPreferenceState.totalCount || 0) || notificationPreferenceGroups.length;
   const notificationPreferenceCopy = {
-    friendship_activity: {
-      title: 'Minha Rede',
-      description: 'Pedidos, aceites e mudanças na sua rede.'
-    },
-    shared_debt_new: {
-      title: 'Novos acertos',
-      description: 'Quando entra um novo acerto ou lembrete.'
-    },
-    shared_debt_updates: {
-      title: 'Respostas dos acertos',
-      description: 'Aceites, recusas, revisões e novas respostas.'
-    },
-    shared_debt_payments: {
-      title: 'Pagamentos',
-      description: 'Quando alguém avisa pagamento ou confirma recebimento.'
-    },
-    finance_date_alerts: {
-      title: 'Datas do mês',
-      description: 'Lembretes das datas marcadas de entradas e saídas.'
-    },
-    due_date_alerts: {
-      title: 'Datas combinadas',
-      description: 'Lembretes de acertos avulsos e lembretes privados.'
-    },
-    monthly_pix_updates: {
-      title: 'Pix do mês',
-      description: 'Atualizações do Pix informado ou confirmado no mês.'
-    },
-    card_due_today: {
-      title: 'Fatura vencendo',
-      description: 'Aviso no dia do vencimento do cartão.'
-    }
+    friendship_activity: { title: 'Minha Rede', description: 'Pedidos de amizade e atualizações da sua rede.' },
+    finance_date_alerts: { title: 'Datas do mês', description: 'Lembretes de entradas e saídas.' },
+    card_due_today: { title: 'Fatura vencendo', description: 'Aviso no dia do vencimento do cartão.' }
   };
   const signatureVibeOptions = Array.isArray(profileSignatureVibeOptions) ? profileSignatureVibeOptions : [];
   const signatureVibeMap = new Map(signatureVibeOptions.map((option) => [String(option?.code || '').trim(), option]));
@@ -123,28 +76,8 @@
       addChip('border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-200', 'Sem e-mail');
     }
 
-    if (person.is_self) {
-      if (person.pix_enabled && person.pix_valid) {
-        addChip('border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200', 'Pix ok');
-      } else if (person.pix_enabled && !person.pix_valid) {
-        addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pix pendente');
-      }
-    }
-
     if (!person.is_self && person.friendship_active) {
       addChip('border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200', 'Minha Rede');
-      if (person.can_share_charge) {
-        addChip('border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200', 'Pode cobrar');
-      } else if (!person.active) {
-        addChip('border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300', 'Acerto pausado');
-      }
-      if (person.linked_user_pix_ready) {
-        addChip('border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200', 'Pix ok');
-      } else if (person.linked_user_pix_enabled) {
-        addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pix pendente');
-      } else if (person.has_app_user) {
-        addChip('border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300', 'Pix pendente');
-      }
     } else if (!person.is_self && person.friendship_state === 'pending_sent') {
       addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pedido enviado');
     } else if (!person.is_self && person.friendship_state === 'pending_received') {
@@ -159,7 +92,7 @@
       return {
         key: 'friend',
         label: 'Minha Rede',
-        summary: 'Relacionamento ativo para dividir e cobrar.',
+        summary: 'Amizade ativa no aplicativo.',
         badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200',
         barClasses: 'from-emerald-400 via-cyan-400 to-cyan-500'
       };
@@ -204,56 +137,18 @@
     };
   };
 
-  const getPixStateMeta = (person) => {
-    if (person && person.friendship_active && person.linked_user_pix_ready) {
-      return {
-        label: 'Pix ok',
-        summary: 'Quando houver pagamento, o app usa o Pix do perfil.',
-        badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200'
-      };
-    }
 
-    if (person && person.friendship_active && person.linked_user_pix_enabled) {
-      return {
-        label: 'Pix pendente',
-        summary: 'O Pix foi informado e ainda está em validação.',
-        badgeClasses: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200'
-      };
-    }
-
-    if (person && person.friendship_active && person.has_app_user) {
-      return {
-        label: 'Pix pendente',
-        summary: 'A amizade está ativa. O Pix ainda não foi configurado.',
-        badgeClasses: 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300'
-      };
-    }
-
-    if (person && person.has_app_user) {
-      return {
-        label: 'Depois da amizade',
-        summary: 'Depois da amizade, o Pix passa a vir do perfil.',
-        badgeClasses: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200'
-      };
-    }
-
-    return {
-      label: 'Sem Pix por aqui',
-      summary: 'Quando esse contato entrar no app, o Pix poderá ser configurado no perfil.',
-      badgeClasses: 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300'
-    };
-  };
 %>
 
 <%
   const peoplePartialLocals = {
-    pendingRequests, selfProfile, contactList, activeFriendCount, discoverableCount, pendingContactCount, localOnlyCount, readyPixNetworkCount,
+    pendingRequests, selfProfile, contactList, activeFriendCount, discoverableCount, pendingContactCount, localOnlyCount,
     preferredPhoneCountryOptions, otherPhoneCountryOptions, phoneDefaultCountryCode, selfName, selfPhoneCountry, selfPhone, selfPhoneDisplay, selfPhoneStored, selfEmail,
     appPinEnabled, appPinIdleLabel, appPinIdleOptions, appPinMinLength, appPinMaxLength, appPasskeyState, appPasskeyItems, appPasskeyCount, appPasskeyMaxCount,
-    selfPixEnabled, selfPixKeyType, selfPixKeyValueInput, selfPixState, selfPixCity, selfPixLabel, signatureMaxLength, notificationPreferenceCopy,
+    signatureMaxLength, notificationPreferenceCopy,
     notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, signatureVibeOptions, selfSignatureText, selfSignatureVibe,
     selfSignatureMeta, selfSignatureVisible, getAvatarUrl, getAvatarInitials, renderPersonStatusChips, personActionMatchComprasClass, personActionMatchComprasLabelClass,
-    getNetworkState, getPixStateMeta, getSignatureVibeMeta
+    getNetworkState, getSignatureVibeMeta
   };
 %>
 
@@ -271,7 +166,7 @@
   const peopleHeroMetaHtml = [
     `<span class="badge">${activeFriendCount} na rede</span>`,
     `<span class="badge">${pendingContactCount} convite(s)</span>`,
-    `<span class="badge">${readyPixNetworkCount} com Pix pronto</span>`
+
   ].join('');%>
 
 <div class="op-page-shell op-network-screen-v4 mx-auto max-w-7xl">
@@ -295,10 +190,6 @@
 </div>
 
 <script>
-  const PIX_CITY_SUGGESTIONS_BY_STATE = <%- JSON.stringify(pixCitySuggestionsByState || {}) %>;
-  const PIX_ALL_CITY_SUGGESTIONS = <%- JSON.stringify(pixAllCitySuggestions || []) %>;
-  const PIX_DEFAULT_STATE = <%- JSON.stringify(pixStateDefault) %>;
-  const PIX_DEFAULT_CITY = <%- JSON.stringify(pixCityDefault) %>;
   const PHONE_COUNTRY_OPTIONS = <%- JSON.stringify(phoneCountryOptionsList || []) %>;
   const PHONE_DEFAULT_COUNTRY = <%- JSON.stringify(phoneDefaultCountryCode) %>;
   const PHONE_PLACEHOLDERS = {
@@ -320,109 +211,6 @@
 
   function getField(prefix, suffix) {
     return document.getElementById(`${prefix}${suffix}`);
-  }
-
-  function suggestionText(entry) {
-    if (entry && typeof entry === 'object') {
-      return String(entry.name || entry.label || entry.value || entry.code || '').trim();
-    }
-    return String(entry || '').trim();
-  }
-
-  function findPixStateByCity(city) {
-    const safeCity = normalizeText(city);
-    if (!safeCity) return '';
-    return Object.entries(PIX_CITY_SUGGESTIONS_BY_STATE).find(([, cities]) =>
-      (cities || []).some((entry) => normalizeText(suggestionText(entry)) === safeCity)
-    )?.[0] || '';
-  }
-
-  function fillPixCitySuggestions(prefix, stateCode) {
-    const datalist = document.getElementById(`${prefix}PixCitySuggestions`);
-    if (!datalist) return;
-    const entries = (stateCode && PIX_CITY_SUGGESTIONS_BY_STATE[stateCode])
-      ? PIX_CITY_SUGGESTIONS_BY_STATE[stateCode]
-      : PIX_ALL_CITY_SUGGESTIONS;
-    datalist.innerHTML = (entries || []).map((city) => {
-      const safeCity = suggestionText(city);
-      if (!safeCity) return '';
-      const option = document.createElement('option');
-      option.value = safeCity;
-      return option.outerHTML;
-    }).join('');
-  }
-
-  function updatePixKeyUi(prefix) {
-    const typeInput = getField(prefix, 'PixKeyType');
-    const keyInput = getField(prefix, 'PixKeyValue');
-    const help = getField(prefix, 'PixKeyHelp');
-    if (!typeInput || !keyInput || !help) return;
-
-    const type = String(typeInput.value || '').trim();
-    keyInput.removeAttribute('maxlength');
-    keyInput.inputMode = 'text';
-    keyInput.autocapitalize = 'off';
-
-    if (type === 'phone') {
-      keyInput.placeholder = 'Ex.: 21999999999';
-      keyInput.inputMode = 'numeric';
-      keyInput.maxLength = 15;
-      help.textContent = 'Informe DDD + número, com ou sem máscara. O código do país é tratado automaticamente.';
-      return;
-    }
-
-    if (type === 'cpf') {
-      keyInput.placeholder = 'Ex.: 12345678900';
-      keyInput.inputMode = 'numeric';
-      keyInput.maxLength = 14;
-      help.textContent = 'Pode colar com ou sem pontuação. A limpeza acontece automaticamente.';
-      return;
-    }
-
-    if (type === 'cnpj') {
-      keyInput.placeholder = 'Ex.: 12345678000190';
-      keyInput.inputMode = 'numeric';
-      keyInput.maxLength = 18;
-      help.textContent = 'Pode colar com ou sem pontuação. A limpeza acontece automaticamente.';
-      return;
-    }
-
-    if (type === 'email') {
-      keyInput.placeholder = 'Ex.: joao@email.com';
-      help.textContent = 'Informe o e-mail completo cadastrado no banco.';
-      return;
-    }
-
-    if (type === 'evp') {
-      keyInput.placeholder = 'Ex.: 123e4567-e89b-12d3-a456-426614174000';
-      help.textContent = 'Cole a chave aleatória completa.';
-      return;
-    }
-
-    keyInput.placeholder = 'Ex.: 21999999999';
-    help.textContent = 'Informe DDD + número, com ou sem máscara. O código do país é tratado automaticamente.';
-  }
-
-  function updatePixCityUi(prefix, forceCity = false) {
-    const stateInput = getField(prefix, 'PixState');
-    const cityInput = getField(prefix, 'PixCity');
-    if (!stateInput || !cityInput) return;
-
-    const stateCode = String(stateInput.value || '').trim();
-    fillPixCitySuggestions(prefix, stateCode);
-
-    const suggestions = (PIX_CITY_SUGGESTIONS_BY_STATE[stateCode] || []).map(suggestionText).filter(Boolean);
-    const currentCity = String(cityInput.value || '').trim();
-    if (!currentCity) {
-      if (forceCity) {
-        cityInput.value = suggestions[0] || PIX_DEFAULT_CITY;
-      }
-      return;
-    }
-
-    if (forceCity && suggestions.length && !suggestions.includes(currentCity)) {
-      cityInput.value = suggestions[0] || PIX_DEFAULT_CITY;
-    }
   }
 
   function getPhoneUi(prefix) {
@@ -666,7 +454,7 @@ function resetContactForm() {
   if (cancel) cancel.classList.add('hidden');
   if (eyebrow) eyebrow.textContent = 'Novo contato';
   if (title) title.textContent = 'Adicionar ou editar contato';
-  if (hint) hint.textContent = 'Salve nome, telefone e e-mail. Se essa pessoa também usa o app, você pode mandar o convite depois. O Pix fica por conta dela.';
+  if (hint) hint.textContent = 'Salve nome, telefone e e-mail. Se ela também usa o app, você pode enviar um convite depois.';
   if (badge) badge.classList.add('hidden');
 }
 
@@ -690,31 +478,6 @@ function bindContactComposeModal() {
   });
 
   setContactModalVisibility(false, { returnFocus: false });
-}
-
-function bindSelfPixToggle() {
-  const toggle = document.getElementById('selfPixEnabled');
-  const groups = Array.from(document.querySelectorAll('[data-self-pix-field]'));
-  const dormantHint = document.getElementById('selfPixDormantHint');
-  if (!toggle) return;
-
-  const sync = () => {
-    const enabled = !!toggle.checked;
-    groups.forEach((group) => {
-      group.style.opacity = enabled ? '' : '0.6';
-      group.style.pointerEvents = enabled ? '' : 'none';
-      Array.from(group.querySelectorAll('input, select, textarea')).forEach((field) => {
-        field.disabled = !enabled;
-      });
-    });
-
-    if (dormantHint) {
-      dormantHint.classList.toggle('hidden', enabled);
-    }
-  };
-
-  toggle.addEventListener('change', sync);
-  sync();
 }
 
 function updateNetworkFilterButtonState(button, isActive) {
@@ -853,33 +616,6 @@ function bindProfileSignatureForm() {
 
   render();
 }
-
-function bindPixForm(prefix, options = {}) {
-    const stateInput = getField(prefix, 'PixState');
-    const keyTypeInput = getField(prefix, 'PixKeyType');
-    const cityInput = getField(prefix, 'PixCity');
-
-    if (stateInput) {
-      stateInput.addEventListener('change', () => updatePixCityUi(prefix, true));
-    }
-
-    if (keyTypeInput) {
-      keyTypeInput.addEventListener('change', () => updatePixKeyUi(prefix));
-    }
-
-    if (cityInput) {
-      cityInput.addEventListener('blur', () => {
-        const guessedState = findPixStateByCity(cityInput.value);
-        if (guessedState && stateInput && !stateInput.value) {
-          stateInput.value = guessedState;
-          updatePixCityUi(prefix, false);
-        }
-      });
-    }
-
-    updatePixKeyUi(prefix);
-    updatePixCityUi(prefix, !!options.forceCity);
-  }
 
   async function readFileAsDataUrl(sourceFile) {
     return await new Promise((resolve, reject) => {
@@ -1712,8 +1448,6 @@ function bindPixForm(prefix, options = {}) {
     bindPhoneField('self');
     bindPhoneField('contact');
     resetSelfIdentityForm();
-    bindPixForm('self');
-    bindSelfPixToggle();
     bindContactComposeModal();
     resetContactForm();
     bindNetworkDiscoveryControls();

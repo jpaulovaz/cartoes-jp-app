@@ -34,27 +34,8 @@
   const sortedActivePurchaseCategories = sortByFriendlyName(activePurchaseCategories || []);
   const sortedPurchaseCategories = sortByFriendlyName(purchaseCategories || []);
   const sortedPeopleForSelection = sortPeopleForSelection(people || []);
-  const sharedReceivedProjections = (typeof sharedPurchaseProjections !== 'undefined' && Array.isArray(sharedPurchaseProjections)) ? sharedPurchaseProjections : [];
-  const sharedReceivedSummary = (typeof sharedPurchaseProjectionSummary !== 'undefined' && sharedPurchaseProjectionSummary) ? sharedPurchaseProjectionSummary : { count: 0, totalCents: 0, confirmedPaidCents: 0, pendingReportedCents: 0, openCents: 0, rows: [] };
-  const monthLedgerRowsForView = (typeof monthLedgerRows !== 'undefined' && Array.isArray(monthLedgerRows)) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn }));
-  const sharedReceivedCount = Number(sharedReceivedSummary.count || sharedReceivedProjections.length || 0);
-  const filteredSharedReceivedCount = sharedReceivedProjections.length;
-  const ownTxnCount = Array.isArray(txns) ? txns.length : 0;
+  const monthLedgerRowsForView = (Array.isArray(monthLedgerRows) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn })));
   const ledgerItemCount = monthLedgerRowsForView.length;
-
-  function getSharedProjectionStatusClasses(statusTone) {
-    const tone = String(statusTone || '').toLowerCase();
-    if (tone === 'success') return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200';
-    if (tone === 'warning') return 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200';
-    if (tone === 'info') return 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200';
-    return 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300';
-  }
-
-  function getSharedProjectionFirstName(value) {
-    const text = String(value || '').trim();
-    if (!text) return 'alguém';
-    return text.split(/\s+/).filter(Boolean)[0] || text;
-  }
 
   function getParticipantChipLabel(person, totalParticipants) {
     const label = getParticipantDisplayName(person);
@@ -74,9 +55,6 @@
         <div class="op-page-hero__meta mt-4">
           <span class="badge"><%= isClosed ? 'Período fechado' : 'Período aberto' %></span>
           <span class="badge"><%= ledgerItemCount %> item(ns) no período</span>
-          <% if (sharedReceivedCount > 0) { %>
-            <span class="badge"><%= sharedReceivedCount %> compartilhada(s)</span>
-          <% } %>
         </div>
         <div id="allocMsg" class="mt-3 h-5 text-sm font-bold text-emerald-600 transition-all duration-300"></div>
       </div>
@@ -135,17 +113,6 @@
         <div>
           <div class="op-inline-alert__title">Período fechado</div>
           <div class="op-inline-alert__text">Novos lançamentos e alterações ficam bloqueados em <%= String(month).padStart(2,'0') %>/<%= year %>.</div>
-        </div>
-      </div>
-    <% } %>
-
-    <% const monthDraftQueueSummary = draftQueueSummaryForMonth || { queueCount: 0, itemCount: 0, totalCents: 0 }; %>
-    <% if (monthDraftQueueSummary.queueCount > 0) { %>
-      <div class="op-inline-alert op-inline-alert--info op-month-alert">
-        <div class="op-inline-alert__icon" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 16V4m0 12l-4-4m4 4l4-4M4 20h16"/></svg></div>
-        <div>
-          <div class="op-inline-alert__title">Rascunhos de cobrança pendentes</div>
-          <div class="op-inline-alert__text">Há <strong><%= monthDraftQueueSummary.itemCount %> cobrança(s)</strong> em <strong><%= monthDraftQueueSummary.queueCount %> rascunho(s)</strong>, somando <strong><%= formatBRLFromCents(monthDraftQueueSummary.totalCents) %></strong>. Quando quiser, finalize em <a href="/shared-debts#draft-queues" class="underline underline-offset-2">Central de Acertos</a>.</div>
         </div>
       </div>
     <% } %>
@@ -449,18 +416,6 @@
           </select>
         </div>
 
-        <% if (sharedReceivedCount > 0) { %>
-          <div class="md:col-span-2 lg:col-span-1">
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Origem</label>
-            <select name="f_origin"
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-cyan-500 outline-none">
-              <option value="" <%= String(filters.f_origin || '') === '' ? 'selected' : '' %>>Todas</option>
-              <option value="own" <%= String(filters.f_origin || '') === 'own' ? 'selected' : '' %>>Próprias</option>
-              <option value="shared" <%= String(filters.f_origin || '') === 'shared' ? 'selected' : '' %>>Compartilhadas</option>
-            </select>
-          </div>
-        <% } %>
-
         <div class="md:col-span-2 lg:col-span-1">
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Pessoa</label>
           <select name="f_person"
@@ -543,74 +498,7 @@
           </thead>
           <tbody class="block md:table-row-group">
             <% monthLedgerRowsForView.forEach((ledgerRow) => { %>
-              <% if (ledgerRow && ledgerRow.kind === 'shared') {
-                   const item = ledgerRow.shared || ledgerRow;
-                   const sharedRequester = getSharedProjectionFirstName(item.requesterName);
-              %>
-                <tr id="shared-request-<%= item.sourceRequestId %>" class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-2xl border border-cyan-100 bg-cyan-50/80 p-4 shadow-sm shadow-slate-900/5 dark:border-cyan-900/50 dark:bg-cyan-950/20 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:bg-transparent md:p-0 md:shadow-none hover:bg-cyan-50/70 dark:hover:bg-cyan-900/20 transition-colors align-middle space-y-1 md:space-y-0"
-                  data-month-row data-readonly-row="1" data-shared-request-id="<%= item.sourceRequestId %>" tabindex="0" aria-label="Compra compartilhada <%= item.description %>">
-                  <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    <div class="flex items-center justify-between gap-3 md:block">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Data</span>
-                      <span><%= formatDateBR(item.date) %></span>
-                    </div>
-                  </td>
-                  <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-bold text-slate-800 dark:text-white" title="<%= item.description %>">
-                    <div class="flex items-start justify-between gap-3 md:block">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 pt-0.5">Descrição</span>
-                      <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= item.description %></span>
-                      <span class="mt-1 inline-flex w-fit items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-bold text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200 md:hidden">Compartilhada</span>
-                    </div>
-                  </td>
-                  <td class="hidden md:table-cell px-4 py-3 align-middle text-center min-w-[13rem]">
-                    <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-center text-[11px] font-bold leading-none text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200"><%= item.categoryName || 'Compartilhadas' %></span>
-                  </td>
-                  <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 align-middle text-center min-w-[13rem]">
-                    <div class="flex items-center justify-between gap-3 md:block">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Cartão</span>
-                      <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-cyan-200 bg-white px-3 py-1 text-center text-[11px] font-bold leading-none text-cyan-700 dark:border-cyan-800 dark:bg-slate-900 dark:text-cyan-200"><%= item.sharedCardLabel || item.ledgerCardName || item.cardName || 'Compartilhada' %></span>
-                    </div>
-                  </td>
-                  <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-mono text-xs text-slate-500 dark:text-slate-400 md:max-w-[9rem] xl:max-w-[8rem] whitespace-normal break-words">
-                    <div class="flex items-center justify-between gap-3 md:block">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 not-italic font-sans">Nº</span>
-                      <span><%= item.cardNumber || '-' %></span>
-                    </div>
-                  </td>
-                  <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-right font-bold text-slate-900 dark:text-white">
-                    <div class="flex items-center justify-between gap-3 md:block">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Valor</span>
-                      <span><%= formatBRLFromCents(item.amountCents) %></span>
-                    </div>
-                  </td>
-                  <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-center status-icon">
-                    <div class="flex items-center justify-between md:justify-center gap-3">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Status</span>
-                      <span class="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-bold text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200" title="Recebida de <%= item.requesterName || 'amigo' %>">Compartilhada</span>
-                    </div>
-                  </td>
-                  <td class="op-month-row__meta block md:table-cell px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-2xl border border-cyan-100 bg-white/90 dark:border-cyan-900/50 dark:bg-slate-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
-                    <div class="flex items-start gap-3 md:relative">
-                      <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap gap-2">
-                          <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200">Recebida de <%= sharedRequester %></span>
-                          <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold <%= getSharedProjectionStatusClasses(item.statusTone) %>"><%= item.statusLabel || 'Aceita' %></span>
-                        </div>
-                        <div class="mt-2 flex flex-wrap gap-2">
-                          <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-center text-[11px] font-bold leading-none text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200 md:hidden"><%= item.categoryName || 'Compartilhadas' %></span>
-                          <% if (item.pendingReportedCents > 0) { %>
-                            <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Em conferência</span>
-                          <% } %>
-                        </div>
-                        <div class="mt-2 flex justify-end">
-                          <a href="<%= item.actionsUrl || '/shared-debts#received' %>" class="inline-flex min-w-max items-center justify-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-[11px] font-bold leading-none text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">Ver acerto</a>
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              <% } else {
-                   const t = ledgerRow.txn || ledgerRow;
+              <% const t = ledgerRow.txn || ledgerRow;
                    const participantPeople = (t.selected_ids || []).map(pid => people.find(p => Number(p.id) === Number(pid))).filter(Boolean);
                    const shortParticipantNames = participantPeople.map(person => getParticipantChipLabel(person, participantPeople.length)).filter(Boolean);
               %>
@@ -720,7 +608,6 @@
                   </div>
                 </td>
               </tr>
-              <% } %>
             <% }) %>
           </tbody>
         </table>
@@ -1619,7 +1506,7 @@ Tente novamente em instantes.`,
         if (splitMode === 'equal') {
           refs.stack.appendChild(buildImpactPanel({ tone: 'success', title: 'Divisão em partes iguais detectada', body: 'Se o valor mudar, a divisão entre as pessoas acompanha automaticamente para continuar tudo redondinho.' }));
         } else if (splitMode === 'exact') {
-          refs.stack.appendChild(buildImpactPanel({ tone: 'warning', title: 'Divisão com valores definidos', body: 'Se você mudar o valor, o app pode travar o salvamento até a divisão ser revisada. Melhor evitar surpresa na hora do acerto.' }));
+          refs.stack.appendChild(buildImpactPanel({ tone: 'warning', title: 'Divisão com valores definidos', body: 'Se você mudar o valor, revise também a divisão da compra.' }));
         }
 
         if (descriptionInput && item.has_future_installments && descriptionInput.value.trim() !== String(item.description || '').trim()) {
@@ -1986,11 +1873,6 @@ Tente novamente em instantes.`,
           selectionSection.appendChild(grid);
         }
 
-        const outboxNote = document.createElement('div');
-        outboxNote.className = 'rounded-xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-medium text-cyan-900 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200';
-        outboxNote.textContent = 'Ao guardar, a divisão fica salva e o que virar acerto segue para a caixa de saída.';
-        wrapper.appendChild(outboxNote);
-
         const splitModeSection = document.createElement('section');
         splitModeSection.className = 'space-y-3 hidden';
         splitModeSection.hidden = true;
@@ -2268,8 +2150,8 @@ Tente novamente em instantes.`,
         const sheetState = openMonthSheet({
           title: items.length > 1 ? 'Aplicar participantes' : 'Selecionar participantes',
           subtitle: items.length > 1
-            ? 'A divisão local será salva em todos os itens selecionados. O que virar acerto vai para a caixa de saída.'
-            : 'Escolha quem participa e, se quiser, dite o valor de cada um. O que virar acerto vai para a caixa de saída.',
+            ? 'A divisão será salva em todos os itens selecionados.'
+            : 'Escolha as pessoas e, se quiser, defina quanto fica para cada uma.',
           body: wrapper,
           size: 'people',
           actions: [

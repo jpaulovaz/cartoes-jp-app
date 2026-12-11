@@ -10,12 +10,6 @@ function createPeopleRepository(deps = {}) {
       SELECT id, name, phone, email,
              COALESCE(active, 1) AS active,
              COALESCE(is_owner, 0) AS is_owner,
-             COALESCE(pix_enabled, 0) AS pix_enabled,
-             pix_key_type,
-             pix_key_value,
-             pix_city,
-             pix_state,
-             pix_label,
              COALESCE(profile_kind, CASE WHEN COALESCE(is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) AS profile_kind,
              COALESCE(status, CASE WHEN COALESCE(active, 1) = 0 THEN 'inactive' ELSE 'active' END) AS status
       FROM people
@@ -23,6 +17,22 @@ function createPeopleRepository(deps = {}) {
         AND COALESCE(status, CASE WHEN COALESCE(active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
       LIMIT 1
     `).get(personId, userId);
+  }
+
+  function getSelfPixProfile(userId) {
+    return db.prepare(`SELECT id, name, pix_enabled, pix_key_type, pix_key_value,
+      pix_city, pix_state, pix_label FROM people WHERE user_id = ?
+      AND COALESCE(profile_kind, CASE WHEN COALESCE(is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) = 'self'
+      AND COALESCE(status, 'active') <> 'deleted' LIMIT 1`).get(userId);
+  }
+
+  function updateSelfPixProfile(userId, p) {
+    return db.prepare(`UPDATE people SET pix_enabled = ?, pix_key_type = ?, pix_key_value = ?,
+      pix_city = ?, pix_state = ?, pix_label = ?, pix_updated_at = ?
+      WHERE id = ? AND user_id = ?`)
+      .run(p.enabled ? 1 : 0, p.keyType || null, p.keyValue || null,
+           p.city || null, p.state || null, p.label || null, p.updatedAt || null,
+           p.personId, userId);
   }
 
   function updateUserProfilePhoto(userId, profilePhotoUrl, profilePhotoMode) {
@@ -44,54 +54,15 @@ function createPeopleRepository(deps = {}) {
   }
 
   function updatePerson(userId, personId, payload = {}) {
-    return db.prepare(`
-      UPDATE people
-      SET name = ?,
-          phone = ?,
-          email = ?,
-          pix_enabled = ?,
-          pix_key_type = ?,
-          pix_key_value = ?,
-          pix_city = ?,
-          pix_state = ?,
-          pix_label = ?,
-          pix_updated_at = ?
-      WHERE id = ? AND user_id = ?
-    `).run(
-      payload.name,
-      payload.phone,
-      payload.email,
-      payload.pixEnabled ? 1 : 0,
-      payload.pixKeyType,
-      payload.pixKeyValue || null,
-      payload.pixCity || null,
-      payload.pixState || null,
-      payload.pixLabel || null,
-      payload.pixUpdatedAt || null,
-      personId,
-      userId
-    );
+    return db.prepare('UPDATE people SET name = ?, phone = ?, email = ? WHERE id = ? AND user_id = ?')
+      .run(payload.name, payload.phone, payload.email, personId, userId);
   }
 
   function createPerson(userId, payload = {}) {
     return db.prepare(`
-      INSERT INTO people(
-        user_id, name, phone, email, pix_enabled, pix_key_type,
-        pix_key_value, pix_city, pix_state, pix_label, pix_updated_at, active, is_owner, profile_kind, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'contact', 'active')
-    `).run(
-      userId,
-      payload.name,
-      payload.phone,
-      payload.email,
-      payload.pixEnabled ? 1 : 0,
-      payload.pixKeyType,
-      payload.pixKeyValue || null,
-      payload.pixCity || null,
-      payload.pixState || null,
-      payload.pixLabel || null,
-      payload.pixUpdatedAt || null
-    );
+      INSERT INTO people (user_id, name, phone, email, active, is_owner, profile_kind, status)
+      VALUES (?, ?, ?, ?, 1, 0, 'contact', 'active')
+    `).run(userId, payload.name, payload.phone, payload.email);
   }
 
   function insertFriendRequest(payload = {}) {
@@ -161,6 +132,7 @@ function createPeopleRepository(deps = {}) {
   return {
     withTransaction,
     getEditablePerson,
+    getSelfPixProfile, updateSelfPixProfile,
     updateUserProfilePhoto,
     updateUserProfileSignature,
     updatePerson,

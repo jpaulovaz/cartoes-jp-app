@@ -562,7 +562,7 @@ function looksLikeReceiptNewTopic(value = '') {
   const text = normalizeText(value);
   if (!text || isReceiptConversationAbort(text) || isAffirmative(text)) return false;
   return /^(oi|ola|olá|bom dia|boa tarde|boa noite|ajuda|menu)$/i.test(text)
-    || /(ultimas compras|ultimos lancamentos|listar.*compras|lista.*compras|minhas compras|gastos?|gastei|fatura|resumo|quem me deve|o que devo|lembrete|central de acertos|fechamento|categoria|pdf)/i.test(text)
+    || /(ultimas compras|ultimos lancamentos|listar.*compras|lista.*compras|minhas compras|gastos?|gastei|fatura|resumo|lembrete|fechamento|categoria|pdf)/i.test(text)
     || /(nova compra|comprei|lancar|lançar|cadastrar|registrar|adicionar|corrigir uma compra|apagar uma compra|dividir uma compra)/i.test(text);
 }
 

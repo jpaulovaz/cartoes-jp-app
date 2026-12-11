@@ -3968,173 +3968,7 @@ html.dark .op-mobile-appearance-menu__icon {
   }
 }
 
-/* === Confete deep refinement: main screens, dense lists{
-  position: relative;
-}
 
-.op-manual-modal__scroll {
-  padding-bottom: calc(var(--op-mobile-bottom-clearance, 96px) + 0.9rem) !important;
-}
-
-@media (min-width: 768px) {
-  .op-manual-modal__scroll {
-    padding-bottom: 1.75rem !important;
-  }
-}
-
-@media (max-width: 767px) {
-  .op-style-card {
-    padding: 1rem;
-  }
-
-  .op-style-card__preview {
-    height: 118px;
-  }
-}
-
-/* === Orgulho deep refinement: main screens, dense lists{
-  position: relative;
-}
-
-.op-manual-modal__scroll {
-  padding-bottom: calc(var(--op-mobile-bottom-clearance, 96px) + 0.9rem) !important;
-}
-
-@media (min-width: 768px) {
-  .op-manual-modal__scroll {
-    padding-bottom: 1.75rem !important;
-  }
-}
-
-/* Orgulho + modo escuro: garante contraste legivel em campos{
-  background: rgba(32, 18, 48, 0.94) !important;
-  color: #fff4fa !important;
-  border-color: rgba(34, 211, 238, 0.28) !important;
-  caret-color: #fff4fa;
-}
-
-.op-card-brand-face {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.625rem;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.98), rgba(241, 245, 249, 0.88));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.432);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: rgb(51 65 85);
-  overflow: hidden;
-  flex: 0 0 auto;
-}
-
-html.dark .op-card-brand-face {
-  border-color: rgba(71, 85, 105, 0.88);
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.86));
-  color: rgb(226 232 240);
-}
-
-.op-card-brand-face__logo {
-  max-width: 2rem;
-  max-height: 1.45rem;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-}
-
-.op-card-brand-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.7rem;
-  border-radius: 14px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  background: rgba(255, 255, 255, 0.86);
-  color: rgb(51 65 85);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  backdrop-filter: blur(10px);
-}
-
-html.dark .op-card-brand-badge {
-  border-color: rgba(71, 85, 105, 0.9);
-  background: rgba(15, 23, 42, 0.9);
-  color: rgb(226 232 240);
-}
-
-.op-card-brand-logo {
-  display: block;
-  width: auto;
-  height: 1rem;
-  object-fit: contain;
-  flex: 0 0 auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-html.dark .op-card-brand-logo {
-  background: transparent;
-  border: 0;
-}
-
-.op-card-brand-preview {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  margin-top: 0.6rem;
-  padding: 0.5rem 0.8rem;
-  border-radius: 0.625rem;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  background: rgba(248, 250, 252, 0.9);
-  color: rgb(71 85 105);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-html.dark .op-card-brand-preview {
-  border-color: rgba(71, 85, 105, 0.82);
-  background: rgba(15, 23, 42, 0.72);
-  color: rgb(203 213 225);
-}
-
-.op-shared-action-row {
-  align-items: stretch;
-}
-
-.op-shared-action-row > a.inline-flex,
-.op-shared-action-row > button,
-.op-shared-action-row > form {
-  flex: 1 1 11rem;
-  min-width: 0;
-}
-
-.op-shared-action-row > form > button,
-.op-shared-action-row > form > a,
-.op-shared-action-row > a.inline-flex,
-.op-shared-action-row > button {
-  width: 100%;
-  min-height: 2.75rem;
-  white-space: nowrap;
-}
-
-.op-shared-action-row--compact > a.inline-flex,
-.op-shared-action-row--compact > button,
-.op-shared-action-row--compact > form {
-  flex-basis: 10rem;
-}
-
-@media (max-width: 639px) {
-  .op-shared-action-row > a.inline-flex,
-  .op-shared-action-row > button,
-  .op-shared-action-row > form {
-    flex-basis: 100%;
-  }
-}
-
-/* ===== Analytics graph layout refresh ===== */
 .op-screen--analytics .op-analytics-chip {
   width: fit-content;
   max-width: 100%;
@@ -4559,15 +4393,13 @@ html.dark .op-analytics-line-hint {
 
 /* Mobile/PWA polish sweep — recent screens */
 @media (max-width: 767px) {
-  .op-screen--analytics .op-page-hero__meta,
-  .op-screen--shared-debts .op-page-hero__meta {
+  .op-screen--analytics .op-page-hero__meta{
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0.55rem;
   }
 
-  .op-screen--analytics .op-page-hero__meta .badge,
-  .op-screen--shared-debts .op-page-hero__meta .badge {
+  .op-screen--analytics .op-page-hero__meta .badge{
     width: 100%;
     min-width: 0;
     justify-content: flex-start;
@@ -4685,10 +4517,7 @@ html.dark .op-analytics-line-hint {
     display: none;
   }
 
-  .op-screen--shared-debts [data-shared-debts-sheet] > div:last-child {
-    max-height: min(88dvh, calc(100dvh - max(var(--op-top-safe), 0px) - 0.75rem)) !important;
-    bottom: max(0px, var(--op-bottom-safe)) !important;
-  }
+  
 }
 
 @media (max-width: 479px) {
@@ -5408,13 +5237,7 @@ html.dark[data-op-ui="v4"] .op-chip-nav__item:hover {
   border-color: rgba(34, 211, 238, 0.26);
 }
 
-html[data-op-ui="v4"] .op-screen--people .op-page-hero,
-html[data-op-ui="v4"] .op-screen--settings .op-page-hero,
-html[data-op-ui="v4"] .op-screen--home .op-page-hero,
-html[data-op-ui="v4"] .op-screen--summary .op-page-hero,
-html[data-op-ui="v4"] .op-screen--month .op-page-hero,
-html[data-op-ui="v4"] .op-screen--detalhamento .op-page-hero,
-html[data-op-ui="v4"] .op-screen--shared-debts .op-page-hero {
+html[data-op-ui="v4"] .op-screen--people .op-page-hero, html[data-op-ui="v4"] .op-screen--settings .op-page-hero, html[data-op-ui="v4"] .op-screen--home .op-page-hero, html[data-op-ui="v4"] .op-screen--summary .op-page-hero, html[data-op-ui="v4"] .op-screen--month .op-page-hero, html[data-op-ui="v4"] .op-screen--detalhamento .op-page-hero{
   margin-bottom: 1.1rem;
 }
 
@@ -6187,16 +6010,11 @@ html.dark[data-op-ui="v4"] .op-screen--month .op-month-selection-toolbar {
 }
 
 /* UI v4 beta 4 - Rede e cobrancas */
-html[data-op-ui="v4"] .op-network-screen-v4,
-html[data-op-ui="v4"] .op-debts-screen-v4,
-html[data-op-ui="v4"] .op-share-screen-v4,
-html[data-op-ui="v4"] .op-whatsapp-screen-v4 {
+html[data-op-ui="v4"] .op-network-screen-v4{
   gap: 1rem;
 }
 
-html[data-op-ui="v4"] .op-network-hero-v4,
-html[data-op-ui="v4"] .op-debts-hero-v4,
-html[data-op-ui="v4"] .op-social-share-hero {
+html[data-op-ui="v4"] .op-network-hero-v4{
   border-radius: 14px;
   padding: 1rem 1.05rem;
   background:
@@ -6205,9 +6023,7 @@ html[data-op-ui="v4"] .op-social-share-hero {
   box-shadow: 0 10px 27px rgba(15, 23, 42, 0.048);
 }
 
-html.dark[data-op-ui="v4"] .op-network-hero-v4,
-html.dark[data-op-ui="v4"] .op-debts-hero-v4,
-html.dark[data-op-ui="v4"] .op-social-share-hero {
+html.dark[data-op-ui="v4"] .op-network-hero-v4{
   background:
     radial-gradient(circle at top right, rgba(8, 145, 178, 0.18), transparent 28%),
     linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.9));
@@ -6308,87 +6124,31 @@ html[data-op-ui="v4"] .op-contact-modal-panel {
   border-radius: 14px;
 }
 
-html[data-op-ui="v4"] .op-debts-screen-v4 {
-  gap: 1.05rem;
-}
 
-html[data-op-ui="v4"] .op-debts-kpi-strip {
-  gap: 0.7rem;
-}
 
-html[data-op-ui="v4"] .op-debts-kpi-strip .op-kpi-card {
-  border-radius: 12px;
-  box-shadow: 0 6px 17px rgba(15, 23, 42, 0.048);
-}
 
-html.dark[data-op-ui="v4"] .op-debts-kpi-strip .op-kpi-card {
-  box-shadow: 0 8px 21px rgba(2, 6, 23, 0.204);
-}
 
-html[data-op-ui="v4"] .op-debts-overview-card,
-html[data-op-ui="v4"] .op-debts-guide-card,
-html[data-op-ui="v4"] .op-debts-outbox-card,
-html[data-op-ui="v4"] .op-debts-screen-v4 article {
-  border-color: rgba(203, 213, 225, 0.9);
-  border-radius: 14px;
-  box-shadow: 0 7px 21px rgba(15, 23, 42, 0.036);
-}
 
-html.dark[data-op-ui="v4"] .op-debts-overview-card,
-html.dark[data-op-ui="v4"] .op-debts-guide-card,
-html.dark[data-op-ui="v4"] .op-debts-outbox-card,
-html.dark[data-op-ui="v4"] .op-debts-screen-v4 article {
-  border-color: rgba(51, 65, 85, 0.92);
-  box-shadow: 0 9px 25px rgba(2, 6, 23, 0.204);
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row {
-  gap: 0.55rem;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row > a.inline-flex,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row > button,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row > form > button,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row > form > a {
-  min-height: 2.7rem;
-  border-radius: 10px;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .rounded-2xl,
-html[data-op-ui="v4"] .op-debts-screen-v4 .rounded-\[26px\],
-html[data-op-ui="v4"] .op-debts-screen-v4 .rounded-\[28px\] {
-  border-radius: 12px !important;
-}
 
-html[data-op-ui="v4"] .op-share-toolbar-card,
-html[data-op-ui="v4"] .op-share-copy-card,
-html[data-op-ui="v4"] .op-whatsapp-toolbar-card,
-html[data-op-ui="v4"] .op-whatsapp-copy-card,
-html[data-op-ui="v4"] .op-share-preview-shell {
-  border-radius: 12px;
-  box-shadow: 0 8px 23px rgba(15, 23, 42, 0.048);
-}
 
-html.dark[data-op-ui="v4"] .op-share-toolbar-card,
-html.dark[data-op-ui="v4"] .op-share-copy-card,
-html.dark[data-op-ui="v4"] .op-whatsapp-toolbar-card,
-html.dark[data-op-ui="v4"] .op-whatsapp-copy-card,
-html.dark[data-op-ui="v4"] .op-share-preview-shell {
-  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.204);
-}
 
-html[data-op-ui="v4"] .op-share-preview-shell,
-html[data-op-ui="v4"] .op-whatsapp-preview-shell {
-  padding: 0.95rem 1rem 1rem;
-  background: linear-gradient(180deg, rgba(248, 250, 252, 0.92), rgba(241, 245, 249, 0.88));
-  border: 1px solid rgba(226, 232, 240, 0.96);
-}
 
-html.dark[data-op-ui="v4"] .op-share-preview-shell,
-html.dark[data-op-ui="v4"] .op-whatsapp-preview-shell {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.86), rgba(15, 23, 42, 0.76));
-  border-color: rgba(51, 65, 85, 0.9);
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 html[data-op-ui="v4"] .share-summary-card--v4 {
   border-radius: 14px;
@@ -6432,49 +6192,24 @@ html[data-op-ui="v4"] .share-summary-card--v4 .share-summary-card__item {
     flex: 1 1 11rem;
   }
 
-  html[data-op-ui="v4"] .op-debts-kpi-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+  
 }
 
 @media (max-width: 767px) {
-  html[data-op-ui="v4"] .op-network-hero-v4,
-  html[data-op-ui="v4"] .op-debts-hero-v4,
-  html[data-op-ui="v4"] .op-social-share-hero {
+  html[data-op-ui="v4"] .op-network-hero-v4{
     border-radius: 12px;
     padding: 0.9rem 0.92rem;
   }
 
-  html[data-op-ui="v4"] .op-network-card,
-  html[data-op-ui="v4"] .op-people-profile-card,
-  html[data-op-ui="v4"] .op-people-settings-card,
-  html[data-op-ui="v4"] .op-people-requests-section,
-  html[data-op-ui="v4"] .op-network-list-section,
-  html[data-op-ui="v4"] .op-debts-overview-card,
-  html[data-op-ui="v4"] .op-debts-guide-card,
-  html[data-op-ui="v4"] .op-debts-outbox-card,
-  html[data-op-ui="v4"] .op-share-toolbar-card,
-  html[data-op-ui="v4"] .op-share-copy-card,
-  html[data-op-ui="v4"] .op-whatsapp-toolbar-card,
-  html[data-op-ui="v4"] .op-whatsapp-copy-card,
-  html[data-op-ui="v4"] .op-share-preview-shell,
-  html[data-op-ui="v4"] .op-whatsapp-preview-shell,
-  html[data-op-ui="v4"] .share-summary-card--v4 {
+  html[data-op-ui="v4"] .op-network-card, html[data-op-ui="v4"] .op-people-profile-card, html[data-op-ui="v4"] .op-people-settings-card, html[data-op-ui="v4"] .op-people-requests-section, html[data-op-ui="v4"] .op-network-list-section, html[data-op-ui="v4"] .share-summary-card--v4{
     border-radius: 12px;
   }
 
-  html[data-op-ui="v4"] .op-debts-kpi-strip {
-    grid-template-columns: 1fr;
-  }
+  
 
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-kpi-card {
-    min-height: 0;
-  }
+  
 
-  html[data-op-ui="v4"] .op-share-preview-shell,
-  html[data-op-ui="v4"] .op-whatsapp-preview-shell {
-    padding-inline: 0.72rem;
-  }
+  
 }
 
 /* UI v4 beta 5 - Cadastros, importacao e backoffice */
@@ -7531,7 +7266,7 @@ html.dark[data-op-ui="v4"] .op-month-import-btn:hover {
   box-shadow: 0 7px 20px rgba(8, 145, 178, 0.06);
 }
 
-/* UI v4 4.0.8 - summary width polish, shared-debts hero KPI alignment and production cleanup */
+
 html[data-op-ui="v4"] .op-summary-cash-grid {
   align-items: stretch;
 }
@@ -7554,37 +7289,15 @@ html[data-op-ui="v4"] .op-summary-cash-card .op-summary-kpi-note {
   line-height: 1.38;
 }
 
-html[data-op-ui="v4"] .op-debts-kpi-strip--hero {
-  width: min(100%, 31.5rem);
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-self: flex-end;
-  margin-top: auto;
-}
 
-html[data-op-ui="v4"] .op-debts-kpi-strip--hero .op-kpi-card {
-  display: flex;
-  min-height: 8.35rem;
-  flex-direction: column;
-  justify-content: center;
-  padding: 0.78rem 0.72rem 0.8rem;
-}
 
-html[data-op-ui="v4"] .op-debts-kpi-strip--hero .op-kpi-card__label {
-  font-size: 0.61rem;
-  letter-spacing: 0.045em;
-}
 
-html[data-op-ui="v4"] .op-debts-kpi-strip--hero .op-kpi-card__value {
-  margin-top: 0.26rem;
-  font-size: clamp(1.08rem, 0.78rem + 0.52vw, 1.46rem);
-  line-height: 1.02;
-}
 
-html[data-op-ui="v4"] .op-debts-kpi-strip--hero .op-kpi-card__hint {
-  margin-top: 0.2rem;
-  font-size: 0.66rem;
-  line-height: 1.22;
-}
+
+
+
+
+
 
 @media (max-width: 767px) {
   html[data-op-ui="v4"] .op-summary-cash-value {
@@ -7593,23 +7306,13 @@ html[data-op-ui="v4"] .op-debts-kpi-strip--hero .op-kpi-card__hint {
     word-break: break-word;
   }
 
-  html[data-op-ui="v4"] .op-debts-kpi-strip--hero {
-    width: 100%;
-    grid-template-columns: 1fr;
-    margin-top: 0.5rem;
-  }
+  
 
-  html[data-op-ui="v4"] .op-debts-kpi-strip--hero .op-kpi-card {
-    min-height: 0;
-  }
+  
 }
 
-/* UI v4 4.0.9 - shared-debts hero KPI compact desktop alignment */
-@media (min-width: 1024px) {
-  html[data-op-ui="v4"] .op-debts-kpi-strip--hero {
-    max-width: 31.5rem;
-  }
-}
+
+
 
 /* UI v4 4.0.10 - compact login and lock */
 .op-login-screen-v4 .op-login-shell-v4 {
@@ -8054,51 +7757,11 @@ html[data-op-ui="v4"] .op-dashboard-screen-v4 .op-detalhamento-hero__action-row-
 }
 
 /* UI v4 hotfix 4.0.12 - compartilhamento mobile e modal de acessos */
-html[data-op-ui="v4"] .op-social-share-hero__actions {
-  width: 100%;
-}
 
-@media (max-width: 767px) {
-  html[data-op-ui="v4"] .op-share-screen-v4 .op-social-share-hero__actions,
-  html[data-op-ui="v4"] .op-whatsapp-screen-v4 .op-social-share-hero__actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.65rem;
-    width: 100%;
-    overflow: visible;
-    margin-inline: 0;
-    padding-inline: 0;
-    padding-bottom: 0;
-    scroll-snap-type: none;
-  }
 
-  html[data-op-ui="v4"] .op-share-screen-v4 .op-social-share-hero__actions > *,
-  html[data-op-ui="v4"] .op-whatsapp-screen-v4 .op-social-share-hero__actions > * {
-    width: 100%;
-    min-width: 0;
-    justify-content: center;
-    text-align: center;
-    white-space: normal;
-    line-height: 1.2;
-  }
 
-  html[data-op-ui="v4"] .op-share-screen-v4 .op-social-share-hero__actions--triple > :last-child,
-  html[data-op-ui="v4"] .op-whatsapp-screen-v4 .op-social-share-hero__actions--triple > :last-child {
-    grid-column: 1 / -1;
-  }
-}
 
-@media (max-width: 389px) {
-  html[data-op-ui="v4"] .op-share-screen-v4 .op-social-share-hero__actions,
-  html[data-op-ui="v4"] .op-whatsapp-screen-v4 .op-social-share-hero__actions {
-    grid-template-columns: 1fr;
-  }
 
-  html[data-op-ui="v4"] .op-share-screen-v4 .op-social-share-hero__actions--triple > :last-child,
-  html[data-op-ui="v4"] .op-whatsapp-screen-v4 .op-social-share-hero__actions--triple > :last-child {
-    grid-column: auto;
-  }
-}
 
 html[data-op-ui="v4"] .op-admin-access-modal {
   z-index: 72;
@@ -8339,7 +8002,7 @@ html[data-op-ui="v4"] .op-admin-access-modal {
     border-width: 2px;
   }
 
-  html[data-op-ui="v4"] .op-dashboard-kpi-grid > .op-paid-progress-card:nth-child(2n+1) .op-paid-progress-card__check {
+  html[data-op-ui="v4"] .op-dashboard-kpi-grid > .op-paid-progress-card:nth-child(2n/**/+1) .op-paid-progress-card__check {
     left: 0.6rem;
     transform: translate(0, -50%);
   }
@@ -8533,7 +8196,7 @@ html[data-op-ui="v4"] .op-topbar-shell {
 }
 
 html[data-op-ui="v4"] .op-topbar-shell::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -9870,21 +9533,21 @@ html[data-op-ui="v4"] .op-analytics-screen-v5 .op-page-hero__actions > a {
 }
 
 /* ============================== Phase 5 - Remaining user screens ============================== */
-.op-summary-screen-v5,.op-debts-screen-v5,.op-cards-screen-v5,.op-import-screen-v5,.op-share-screen-v5,.op-whatsapp-screen-v5{position:relative}
-.op-summary-screen-v5::before,.op-debts-screen-v5::before,.op-cards-screen-v5::before,.op-import-screen-v5::before,.op-share-screen-v5::before,.op-whatsapp-screen-v5::before{content:"";position:absolute;inset:0 auto auto 0;height:18rem;width:100%;pointer-events:none;background:radial-gradient(circle at top center,rgba(14, 116, 144,.08),transparent 58%)}
-.op-summary-hero-v5,.op-debts-hero-v5,.op-cards-hero-v5,.op-import-hero-v5,.op-share-hero-v5,.op-whatsapp-hero-v5{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(246,248,251,.9));border:1px solid rgba(148,163,184,.2);box-shadow:0 8px 25px rgba(15,23,42,0.036)}
-.dark .op-summary-hero-v5,.dark .op-debts-hero-v5,.dark .op-cards-hero-v5,.dark .op-import-hero-v5,.dark .op-share-hero-v5,.dark .op-whatsapp-hero-v5{background:linear-gradient(180deg,rgba(15,23,42,0.552),rgba(15,23,42,0.504));border-color:rgba(51,65,85,.8);box-shadow:0 10px 30px rgba(2,6,23,0.21)}
-.op-summary-screen-v5 .badge,.op-debts-screen-v5 .badge,.op-cards-screen-v5 .badge,.op-import-screen-v5 .badge,.op-share-screen-v5 .badge,.op-whatsapp-screen-v5 .badge{border-color:rgba(148,163,184,0.168);background:rgba(255,255,255,.82);color:#334155}
-.dark .op-summary-screen-v5 .badge,.dark .op-debts-screen-v5 .badge,.dark .op-cards-screen-v5 .badge,.dark .op-import-screen-v5 .badge,.dark .op-share-screen-v5 .badge,.dark .op-whatsapp-screen-v5 .badge{background:rgba(15,23,42,.72);color:#e2e8f0;border-color:rgba(71,85,105,.7)}
-.op-summary-screen-v5 .op-surface-card,.op-debts-screen-v5 .op-surface-card,.op-cards-screen-v5 .op-surface-card,.op-import-screen-v5 .op-surface-card,.op-share-screen-v5 .op-surface-card,.op-whatsapp-screen-v5 .op-surface-card{box-shadow:0 5px 17px rgba(15,23,42,0.036)}
+.op-summary-screen-v5, .op-cards-screen-v5, .op-import-screen-v5{position:relative}
+.op-summary-screen-v5::before, .op-cards-screen-v5::before, .op-import-screen-v5::before{content:"";position:absolute;inset:0 auto auto 0;height:18rem;width:100%;pointer-events:none;background:radial-gradient(circle at top center,rgba(14, 116, 144,.08),transparent 58%)}
+.op-summary-hero-v5, .op-cards-hero-v5, .op-import-hero-v5{background:linear-gradient(180deg,rgba(255,255,255,.94),rgba(246,248,251,.9));border:1px solid rgba(148,163,184,.2);box-shadow:0 8px 25px rgba(15,23,42,0.036)}
+.dark .op-summary-hero-v5, .dark .op-cards-hero-v5, .dark .op-import-hero-v5{background:linear-gradient(180deg,rgba(15,23,42,0.552),rgba(15,23,42,0.504));border-color:rgba(51,65,85,.8);box-shadow:0 10px 30px rgba(2,6,23,0.21)}
+.op-summary-screen-v5 .badge, .op-cards-screen-v5 .badge, .op-import-screen-v5 .badge{border-color:rgba(148,163,184,0.168);background:rgba(255,255,255,.82);color:#334155}
+.dark .op-summary-screen-v5 .badge, .dark .op-cards-screen-v5 .badge, .dark .op-import-screen-v5 .badge{background:rgba(15,23,42,.72);color:#e2e8f0;border-color:rgba(71,85,105,.7)}
+.op-summary-screen-v5 .op-surface-card, .op-cards-screen-v5 .op-surface-card, .op-import-screen-v5 .op-surface-card{box-shadow:0 5px 17px rgba(15,23,42,0.036)}
 .op-summary-screen-v5 [data-summary-cash-section]{border-color:rgba(14, 116, 144,0.072)}
-.op-debts-screen-v5 .op-dual-accordion,.op-debts-screen-v5 .op-shared-section-card,.op-debts-screen-v5 .op-shared-hero-kpi{box-shadow:0 5px 16px rgba(15,23,42,0.03)}
+
 .op-cards-screen-v5 .op-cards-shell article{transition:transform .18s ease,box-shadow .18s ease}
 .op-cards-screen-v5 .op-cards-shell article:hover{transform:translateY(-2px);box-shadow:0 7px 20px rgba(15,23,42,0.048)}
 .op-import-screen-v5 .op-import-review-banner{border-color:rgba(14, 116, 144,0.108);box-shadow:0 7px 20px rgba(14, 116, 144,0.048)}
-.op-share-screen-v5 .op-preview-shell__label,.op-whatsapp-screen-v5 .op-preview-shell__label{display:inline-flex;align-items:center;border-radius:14px;padding:.5rem .875rem;background:rgba(14, 116, 144,.08);color:#155e75;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.72rem}
-.dark .op-share-screen-v5 .op-preview-shell__label,.dark .op-whatsapp-screen-v5 .op-preview-shell__label{background:rgba(8, 145, 178,.16);color:#a5f3fc}
-@media (max-width:768px){.op-summary-hero-v5,.op-debts-hero-v5,.op-cards-hero-v5,.op-import-hero-v5,.op-share-hero-v5,.op-whatsapp-hero-v5{padding:1.25rem}.op-summary-screen-v5::before,.op-debts-screen-v5::before,.op-cards-screen-v5::before,.op-import-screen-v5::before,.op-share-screen-v5::before,.op-whatsapp-screen-v5::before{height:12rem}}
+
+
+@media (max-width:768px){.op-summary-hero-v5, .op-cards-hero-v5, .op-import-hero-v5{padding:1.25rem}.op-summary-screen-v5::before, .op-cards-screen-v5::before, .op-import-screen-v5::before{height:12rem}}
 
 /* Phase 6 — Admin */
 .op-admin-v5-hero {
@@ -10161,25 +9824,15 @@ html[data-op-ui="v4"] .op-month-filter-actions > a {
   line-height: 1;
 }
 
-html[data-op-ui="v4"] .op-shared-month-group {
-  box-shadow: 0 6px 15px rgba(15, 23, 42, 0.036);
-}
 
-html[data-op-ui="v4"] .op-shared-month-group + .op-shared-month-group {
-  margin-top: 1.1rem !important;
-}
 
-html[data-op-ui="v4"] .op-shared-month-group > summary {
-  border-left: 4px solid rgba(14, 116, 144, 0.22);
-}
 
-html.dark[data-op-ui="v4"] .op-shared-month-group {
-  box-shadow: 0 7px 17px rgba(2, 6, 23, 0.168);
-}
 
-html.dark[data-op-ui="v4"] .op-shared-month-group > summary {
-  border-left-color: rgba(34, 211, 238, 0.34);
-}
+
+
+
+
+
 
 html[data-op-ui="v4"] .op-detalhamento-dues-card {
   border-color: rgba(226, 232, 240, 0.94);
@@ -10238,16 +9891,7 @@ html.dark[data-op-ui="v4"] .op-detalhamento-dues-card__icon {
   white-space: nowrap;
 }
 
-.op-month-row__meta a[href*="shared-debts"],
-.op-month-ledger-row a[href*="shared-debts"] {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: max-content;
-  white-space: nowrap;
-  line-height: 1;
-  text-align: center;
-}
+
 
 html.dark[data-op-ui="v4"] .op-btn-export,
 html.dark .op-month-export-btn {
@@ -10284,97 +9928,29 @@ html[data-op-ui="v4"] .op-dashboard-kpi-strip .op-dashboard-kpi-card__value {
   font-size: clamp(1.45rem, 2.05vw, 2.05rem);
 }
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact {
-  align-items: center;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > a.inline-flex,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > button,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form {
-  flex: 0 1 auto;
-  min-width: fit-content;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact .op-shared-action-control,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > button,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > a {
-  width: auto;
-  min-width: max-content;
-  max-width: 100%;
-  white-space: nowrap;
-  text-align: center;
-}
 
-@media (max-width: 767px) {
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > a.inline-flex,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > button,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form {
-    flex: 1 1 100%;
-    width: 100%;
-  }
 
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact .op-shared-action-control,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > button,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > a {
-    width: 100%;
-    min-width: 0;
-  }
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-friend-group {
-  border-radius: 14px;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-friend-group + .op-shared-friend-group {
-  margin-top: 0.85rem;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-friend-group > summary::-webkit-details-marker,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-month-group > summary::-webkit-details-marker {
-  display: none;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  max-width: 100%;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > a.inline-flex,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > button {
-  flex: 0 0 auto;
-  max-width: 100%;
-}
 
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact .op-shared-action-control,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > button,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > a,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > a.inline-flex,
-html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > button {
-  display: inline-flex;
-  min-width: max-content;
-  white-space: nowrap;
-  overflow: visible;
-}
 
-@media (max-width: 1100px) {
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact {
-    justify-content: flex-start;
-  }
-}
 
-@media (max-width: 640px) {
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact .op-shared-action-control,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > button,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > form > a,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > a.inline-flex,
-  html[data-op-ui="v4"] .op-debts-screen-v4 .op-shared-action-row--compact > button {
-    min-width: 0;
-    white-space: normal;
-  }
-}
+
+
+
+
+
+
+
+
+
+
+
 
 /* Import review modal - mobile/PWA reading mode */
 @media (max-width: 767px) {

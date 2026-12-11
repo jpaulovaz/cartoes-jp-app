@@ -59,36 +59,6 @@ function createPeopleController(deps = {}) {
       });
     },
 
-    redirectComprasComigo(req, res) {
-      const result = service.redirectComprasComigo({
-        userId: req.user.id,
-        personId: Number(req.params.id || 0)
-      });
-      return redirectWithResult(req, res, result);
-    },
-
-    renderComprasComigoPage(req, res) {
-      const result = service.getComprasComigoPage({
-        userId: req.user.id,
-        personId: Number(req.params.id || 0),
-        params: req.params,
-        query: req.query
-      });
-      if (result.badRequest) return res.status(400).send(result.badRequest);
-      if (result.redirectTo) return redirectWithResult(req, res, result);
-      return safeRenderView(res, 'people-compras-comigo', result.viewModel);
-    },
-
-    createComprasComigoChargeDraft(req, res) {
-      const result = service.createComprasComigoChargeDraft({
-        userId: req.user.id,
-        personId: Number(req.params.id || 0),
-        params: req.params,
-        body: req.body
-      });
-      return redirectWithResult(req, res, result, `/people/${req.params.id}/compras-comigo/${req.params.year}/${req.params.month}`);
-    },
-
     saveNotificationPreferences(req, res) {
       const result = service.saveNotificationPreferences({ userId: req.user.id, body: req.body, req });
       return redirectWithResult(req, res, result, '/settings#alerts');
@@ -107,6 +77,11 @@ function createPeopleController(deps = {}) {
     savePerson(req, res) {
       const result = service.savePerson({ userId: req.user.id, body: req.body, req, currentUser: req.user });
       return redirectWithResult(req, res, result);
+    },
+
+    savePixProfile(req, res) {
+      const result = service.savePixProfile({ userId: req.user.id, body: req.body });
+      return redirectWithResult(req, res, result, '/settings#pix');
     },
 
     sendFriendRequest(req, res) {

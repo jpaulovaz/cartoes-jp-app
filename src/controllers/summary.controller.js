@@ -30,6 +30,7 @@ function createSummaryController(deps = {}) {
       if (result.badRequest) return sendBadRequest(res, result.badRequest);
       return safeRenderView(res, 'summary', {
         ...result.viewModel,
+        isAdmin: typeof deps.isAdminUser === 'function' ? deps.isAdminUser(req.user.id) : false,
         formatBRLFromCents
       });
     },
@@ -78,21 +79,6 @@ function createSummaryController(deps = {}) {
       return res.json(result.body);
     },
 
-    savePersonPayments(req, res) {
-      const result = service.savePersonPayments(req.user.id, req.params, req.body);
-      if (result.badRequest) return sendBadRequest(res, result.badRequest);
-      applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
-    },
-
-    savePersonPaymentsAsync(req, res) {
-      const result = service.savePersonPaymentsAsync(req.user.id, req.params, req.body);
-      if (result.badRequest) return sendBadRequest(res, result.badRequest, true);
-      if (result.status && result.status !== 200) {
-        return res.status(result.status).json(result.body);
-      }
-      return res.json(result.body);
-    }
   };
 }
 

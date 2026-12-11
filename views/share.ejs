@@ -24,11 +24,7 @@
   const remainingCents = Math.max(0, Number(rawRemainingCents || 0) || 0);
   const visibleItems = items;
   const captureScale = items.length > 48 ? 1.85 : 2;
-  const heroText = remainingCents > 0
-    ? (paidCents > 0
-        ? 'Confira abaixo as compras deste período, o valor já pago e o saldo que ainda falta para fechar tudo.'
-        : 'Confira abaixo as compras deste período e o valor que ainda falta pagar.')
-    : 'Confira abaixo as compras deste período e a confirmação de que o pagamento já foi concluído.';
+  const heroText = 'Confira as compras atribuídas a esta pessoa neste período.';
   const pageShareText = (shareContext && shareContext.nativeShareText) || `Resumo do período ${periodLabel} para ${person.name}.`;
   const sharePixContext = shareContext && shareContext.pix ? shareContext.pix : null;
   const pixAvailable = !!(sharePixContext && sharePixContext.available);
@@ -83,7 +79,7 @@
       <div class="min-w-0">
         <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600/70 dark:text-cyan-300/80"><%= pixAvailable ? 'Pix no resumo' : 'Texto do resumo' %></div>
         <% if (pixAvailable) { %>
-          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100"><%= remainingCents > 0 && paidCents > 0 ? 'O texto segue com o Pix do saldo restante.' : 'O texto segue com o Pix pronto para pagamento.' %></h2>
+          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100">O texto segue com o Pix pronto para pagamento.</h2>
           <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= sharePixContext.helperText %></p>
           <div class="mt-3 flex flex-wrap gap-2">
             <% if (sharePixContext.keyTypeLabel) { %><span class="badge"><%= sharePixContext.keyTypeLabel %></span><% } %>
@@ -91,7 +87,7 @@
             <% if (sharePixContext.ownerName) { %><span class="badge">Pix de <%= sharePixContext.ownerName %></span><% } %>
           </div>
         <% } else { %>
-          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100"><%= shareContext && shareContext.state === 'settled' ? 'Agora o resumo segue apenas como registro.' : 'A imagem continua pronta, e o Pix entra assim que você deixar isso redondinho.' %></h2>
+          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100"><%= shareContext && shareContext.state === 'settled' ? 'Aqui está o resumo do período.' : 'A imagem continua pronta, e o Pix entra assim que você deixar isso redondinho.' %></h2>
           <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= sharePixContext && sharePixContext.reason ? sharePixContext.reason : 'Mesmo sem Pix nesta rodada, o texto continua pronto para compartilhamento manual.' %></p>
         <% } %>
       </div>
@@ -124,7 +120,7 @@
         captureScale,
         footerLeft: 'Feito no AcerttaPay',
         totalLabel: 'Total do período',
-        paymentTitle: 'Situação do pagamento',
+        paymentTitle: 'Compras atribuídas',
         heroText,
         sharePixContext
       }) %>
@@ -150,7 +146,7 @@
     captureScale,
     footerLeft: 'Feito no AcerttaPay',
     totalLabel: 'Total do período',
-    paymentTitle: 'Situação do pagamento',
+    paymentTitle: 'Compras atribuídas',
     heroText,
     sharePixContext
   }) %>

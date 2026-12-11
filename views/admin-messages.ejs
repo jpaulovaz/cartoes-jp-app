@@ -308,7 +308,7 @@
             <div class="grid gap-4 lg:grid-cols-[110px,220px,220px,minmax(0,1fr),180px] lg:items-start">
               <div>
                 <div class="text-sm font-bold tracking-tight text-slate-900 dark:text-white"><%= item.catalogId %></div>
-                <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400"><%= item.previewRenderer === 'push' ? 'Push' : (item.previewRenderer === 'dashboard_alert' ? 'Alerta da Geral' : (item.previewRenderer === 'share_text' ? 'Compartilhamento nativo' : (item.previewRenderer === 'whatsapp' ? 'WhatsApp' : (item.previewRenderer === 'pix_copy' ? 'Pix / copiar e colar' : (item.previewRenderer === 'email' ? 'E-mail' : 'Central do app'))))) %></div>
+                <div class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400"><%= item.previewRenderer === 'push' ? 'Push' : (item.previewRenderer === 'dashboard_alert' ? 'Alerta da Geral' : (item.previewRenderer === 'email' ? 'E-mail' : 'Central do app')) %></div>
               </div>
               <div>
                 <div class="text-sm font-semibold text-slate-800 dark:text-slate-100"><%= item.channel %></div>
@@ -610,18 +610,6 @@
         `;
       }
 
-      if (kind === 'pix_copy') {
-        return `
-          <div class="rounded-2xl border border-cyan-200 bg-cyan-50 p-5 shadow-sm dark:border-cyan-900/60 dark:bg-cyan-950/20">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-300">Exemplo de Pix / copiar e colar</div>
-            <div class="mt-3 rounded-2xl border border-cyan-200/80 bg-white px-4 py-4 dark:border-cyan-900/60 dark:bg-slate-900/70">
-              <div class="text-sm font-semibold text-slate-900 dark:text-white">${escapeHtml(title)}</div>
-              <div class="mt-3 whitespace-pre-line break-all text-sm leading-relaxed text-slate-700 dark:text-slate-200">${escapeHtml(body)}</div>
-            </div>
-          </div>
-        `;
-      }
-
       if (kind === 'email') {
         return `
           <div class="rounded-2xl border border-cyan-200 bg-cyan-50 p-5 shadow-sm dark:border-cyan-900/60 dark:bg-cyan-950/20">
@@ -691,7 +679,7 @@
       modalError.classList.add('hidden');
       modalError.textContent = '';
       modalStage.innerHTML = '<div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">Montando a prévia com dados de exemplo...</div>';
-      modalEyebrow.textContent = `${form.dataset.catalogId || 'Prévia'} · ${form.dataset.previewRenderer === 'push' ? 'Push' : (form.dataset.previewRenderer === 'dashboard_alert' ? 'Aba Geral' : (form.dataset.previewRenderer === 'share_text' ? 'Compartilhamento nativo' : (form.dataset.previewRenderer === 'whatsapp' ? 'WhatsApp' : (form.dataset.previewRenderer === 'pix_copy' ? 'Pix / copiar e colar' : (form.dataset.previewRenderer === 'email' ? 'E-mail' : 'Central do app')))))}`;
+      modalEyebrow.textContent = `${form.dataset.catalogId || 'Prévia'} · ${form.dataset.previewRenderer === 'push' ? 'Push' : (form.dataset.previewRenderer === 'dashboard_alert' ? 'Aba Geral' : (form.dataset.previewRenderer === 'email' ? 'E-mail' : 'Central do app'))}`;
       modalTitle.textContent = 'Como a mensagem vai aparecer';
       modalNote.textContent = 'Carregando exemplo...';
       openModal();

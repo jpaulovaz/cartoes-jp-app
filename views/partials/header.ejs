@@ -152,7 +152,7 @@
   const safeUserAvatar = (typeof userAvatar !== 'undefined' && userAvatar) ? userAvatar : null;
   const safeFlash = (typeof flash !== 'undefined' && flash) ? flash : null;
 %>
-<body class="op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans"
+<body class="op-shell op-shell-v4 op-ui-v5 text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans"
       data-push-public-key="<%= typeof pushPublicKey !== 'undefined' ? pushPublicKey : '' %>"
       data-push-configured="<%= safePushNotificationsEnabled ? '1' : '0' %>"
       data-app-pin-enabled="<%= appPinContext.enabled ? '1' : '0' %>"
@@ -184,11 +184,9 @@
        if (/^\/analytics(?:\/|$)/.test(pathname)) return 'Análises';
        if (/^\/(?:summary|month|geral)(?:\/|$)/.test(pathname)) return 'Resumo do mês';
        if (/^\/people(?:\/|$)/.test(pathname)) return 'Minha rede';
-       if (/^\/shared-debts(?:\/|$)/.test(pathname)) return 'Central de Acertos';
        if (/^\/cards(?:\/|$)/.test(pathname)) return 'Cartões';
        if (/^\/import(?:\/|$)/.test(pathname)) return 'Importação';
        if (/^\/settings(?:\/|$)/.test(pathname)) return 'Configurações';
-       if (/^\/(?:share|whatsapp)(?:\/|$)/.test(pathname)) return 'Compartilhamento';
        if (/^\/admin(?:\/|$)/.test(pathname)) return 'Admin';
        if (/^\/(?:detalhamento|txn)(?:\/|$)/.test(pathname) || pathname === '/') return 'Painel do mês';
        return 'Painel financeiro';
@@ -220,10 +218,6 @@
           <a href="/people" data-nav-key="people" class="op-nav-link">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-1a4 4 0 00-5.356-3.772M17 20H7m10 0v-1c0-.653-.084-1.287-.24-1.892M7 20H2v-1a4 4 0 015.356-3.772M7 20v-1c0-.653.084-1.287.24-1.892m0 0a5.002 5.002 0 019.52 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
             Minha Rede
-          </a>
-          <a href="/shared-debts" data-nav-key="shared" class="op-nav-link">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m-3-9h6a2 2 0 012 2 2 2 0 01-2 2H9a2 2 0 00-2 2 2 2 0 002 2h6"></path></svg>
-            Acertos
           </a>
           <a href="/cards" data-nav-key="cards" class="op-nav-link">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h3m3 0h2m-9 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>

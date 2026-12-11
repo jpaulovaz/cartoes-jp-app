@@ -144,7 +144,7 @@
 
           <% if (!isClosed) { %>
             <div class="rounded-xl border border-cyan-200 bg-cyan-50/90 px-4 py-3 text-sm font-medium text-cyan-900 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200">
-              Ao salvar, a divisão fica guardada por aqui e o que virar acerto vai para a sua caixa de saída. Você revisa com calma e dispara quando quiser, por pessoa e por mês.
+              A divisão fica salva nesta compra. Você pode voltar e ajustar quando precisar.
             </div>
             <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               <button type="submit" data-txn-save-button data-delivery-mode-button data-delivery-mode="draft" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">Guardar divisão</button>
@@ -328,8 +328,8 @@
             <div class="op-step-item">
               <div class="op-step-item__index">3</div>
               <div>
-                <div class="op-step-item__title">Guarde e revise a caixa de saída</div>
-                <div class="op-step-item__text">Ao salvar, o app guarda o que virar cobrança na caixa de saída. Depois você revisa tudo e envia por pessoa e por mês, sem correria e sem dívida fantasma.</div>
+                <div class="op-step-item__title">Salve a divisão</div>
+                <div class="op-step-item__text">O valor de cada pessoa fica registrado no seu controle.</div>
               </div>
             </div>
           </div>
@@ -661,7 +661,7 @@
       if (splitMode === 'equal') {
         editInsights.appendChild(buildImpactPanel({ tone: 'success', title: 'Divisão em partes iguais detectada', body: 'Se o valor mudar, o app recalcula as partes automaticamente para manter tudo redondinho.' }));
       } else if (splitMode === 'exact') {
-        editInsights.appendChild(buildImpactPanel({ tone: 'warning', title: 'Divisão com valores definidos', body: 'Se o valor mudar, o app pode travar o salvamento até a divisão ser revisada. Melhor evitar surpresa no acerto.' }));
+        editInsights.appendChild(buildImpactPanel({ tone: 'warning', title: 'Divisão com valores definidos', body: 'Ao mudar o valor, confira se a divisão ainda está correta.' }));
       }
 
       const originalDue = `${String(editTxnSeed.year || 0).padStart(4, '0')}-${String(editTxnSeed.month || 0).padStart(2, '0')}`;

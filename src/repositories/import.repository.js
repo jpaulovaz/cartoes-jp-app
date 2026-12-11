@@ -19,8 +19,6 @@ function createImportRepository(deps = {}) {
     getMonthLockMessage,
     getTransactionScopeRowsByIds,
     syncEqualAllocationsForEditedTransactions,
-    queueSharedDebtDraftsForTransactions,
-    applyImportOverwriteSharedDebtPolicy,
     buildImportConfirmationMessage
   } = deps;
 
@@ -317,8 +315,6 @@ function createImportRepository(deps = {}) {
     getMonthLockMessage,
     getTransactionScopeRowsByIds,
     syncEqualAllocationsForEditedTransactions,
-    queueSharedDebtDraftsForTransactions,
-    applyImportOverwriteSharedDebtPolicy,
     buildImportConfirmationMessage,
     findActiveCardById,
     persistImportConfirmation

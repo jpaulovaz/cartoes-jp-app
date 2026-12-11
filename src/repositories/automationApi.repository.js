@@ -371,14 +371,7 @@ function createAutomationApiRepository() {
         pal.linked_user_id,
         u.name AS linked_user_name,
         u.email AS linked_user_email,
-        f.id AS friendship_id,
-        CASE
-          WHEN pal.linked_user_id IS NOT NULL
-           AND pal.linked_user_id <> p.user_id
-           AND u.id IS NOT NULL
-           AND f.id IS NOT NULL
-          THEN 1 ELSE 0
-        END AS can_share_charge
+        f.id AS friendship_id
       FROM people p
       LEFT JOIN person_app_links pal
         ON pal.owner_user_id = p.user_id
@@ -395,7 +388,7 @@ function createAutomationApiRepository() {
         AND COALESCE(p.active, 1) = 1
         AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
         AND COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) <> 'self'
-      ORDER BY can_share_charge DESC, lower(p.name), p.id ASC
+      ORDER BY lower(p.name), p.id ASC
     `).all(safeUserId);
 
     const options = [];
@@ -405,8 +398,6 @@ function createAutomationApiRepository() {
         person_id: Number(self.id || 0),
         label: 'Apenas eu',
         name: 'Apenas eu',
-        can_create_shared_debt: false,
-        can_share_charge: false,
         friendship_active: false,
         is_self: true,
         group: 'self',
@@ -416,7 +407,6 @@ function createAutomationApiRepository() {
     }
 
     contacts.forEach((row) => {
-      const canShareCharge = Number(row.can_share_charge || 0) === 1;
       options.push({
         id: Number(row.id || 0),
         person_id: Number(row.id || 0),
@@ -427,13 +417,11 @@ function createAutomationApiRepository() {
         linked_user_id: Number(row.linked_user_id || 0) || null,
         linked_user_name: row.linked_user_name || null,
         linked_user_email: row.linked_user_email || null,
-        can_create_shared_debt: canShareCharge,
-        can_share_charge: canShareCharge,
-        friendship_active: canShareCharge,
+        friendship_active: Boolean(row.friendship_id),
         is_self: false,
-        group: canShareCharge ? 'shared_debt' : 'local_contact',
-        section: canShareCharge ? 'shared_debt' : 'local_contact',
-        section_label: canShareCharge ? 'Amigos com Acerto disponível' : 'Contatos locais'
+        group: 'local_contact',
+        section: 'local_contact',
+        section_label: 'Pessoas'
       });
     });
 
@@ -470,174 +458,6 @@ function createAutomationApiRepository() {
       // A tabela pode nao existir em bancos antigos durante migracao.
     }
     return { conversationCount, receiptCount };
-  }
-
-  function clearDraftSharedDebtItemsForTransactions(userId, transactionIds) {
-    const ids = Array.from(new Set((transactionIds || []).map(Number).filter(Boolean)));
-    if (!ids.length) return { removedCount: 0, queueIds: [] };
-
-    const rows = db.prepare(`
-      SELECT i.id, i.queue_id
-      FROM shared_debt_send_queue_items i
-      JOIN shared_debt_send_queues q ON q.id = i.queue_id
-      WHERE q.requester_user_id = ?
-        AND q.request_kind = 'card'
-        AND q.status = 'draft'
-        AND i.cancelled_at IS NULL
-        AND i.source_transaction_id IN (${ids.map(() => '?').join(',')})
-    `).all(Number(userId || 0), ...ids);
-
-    if (!rows.length) return { removedCount: 0, queueIds: [] };
-    const queueIds = Array.from(new Set(rows.map((row) => Number(row.queue_id || 0)).filter(Boolean)));
-    const deleteItem = db.prepare('DELETE FROM shared_debt_send_queue_items WHERE id = ?');
-    rows.forEach((row) => deleteItem.run(row.id));
-    queueIds.forEach((queueId) => refreshSharedDebtQueue(queueId));
-    return { removedCount: rows.length, queueIds };
-  }
-
-  function getSharedDebtEligibleAllocationRows(userId, transactionId) {
-    return db.prepare(`
-      SELECT
-        a.id AS allocation_id,
-        a.person_id,
-        a.share_cents,
-        p.name AS person_name,
-        COALESCE(p.email, remote_u.email) AS person_email,
-        remote_u.id AS receiver_user_id,
-        remote_u.name AS receiver_user_name,
-        remote_u.email AS receiver_user_email
-      FROM allocations a
-      JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
-      JOIN person_app_links pal ON pal.owner_user_id = p.user_id AND pal.person_id = p.id
-      JOIN users remote_u ON remote_u.id = pal.linked_user_id AND COALESCE(remote_u.status, 'active') <> 'deleted'
-      JOIN friendships f
-        ON f.status = 'active'
-       AND f.user_low_id = CASE WHEN p.user_id < pal.linked_user_id THEN p.user_id ELSE pal.linked_user_id END
-       AND f.user_high_id = CASE WHEN p.user_id < pal.linked_user_id THEN pal.linked_user_id ELSE p.user_id END
-      WHERE a.user_id = ?
-        AND a.transaction_id = ?
-        AND COALESCE(p.active, 1) = 1
-        AND COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) <> 'self'
-        AND remote_u.id <> ?
-        AND a.share_cents > 0
-      ORDER BY a.id ASC
-    `).all(Number(userId || 0), Number(transactionId || 0), Number(userId || 0));
-  }
-
-  function getDraftQueue({ requesterUserId, receiverUserId, month, year }) {
-    return db.prepare(`
-      SELECT *
-      FROM shared_debt_send_queues
-      WHERE requester_user_id = ?
-        AND receiver_user_id = ?
-        AND source_due_month = ?
-        AND source_due_year = ?
-        AND request_kind = 'card'
-        AND status = 'draft'
-      ORDER BY id DESC
-      LIMIT 1
-    `).get(Number(requesterUserId || 0), Number(receiverUserId || 0), Number(month || 0), Number(year || 0));
-  }
-
-  function createDraftQueue({ requesterUserId, receiverUserId, month, year, receiverEmailSnapshot, receiverNameSnapshot }) {
-    const now = nowIso();
-    const info = db.prepare(`
-      INSERT INTO shared_debt_send_queues (
-        requester_user_id, receiver_user_id, source_due_month, source_due_year,
-        request_kind, status, receiver_email_snapshot, receiver_name_snapshot,
-        total_cents, item_count, last_item_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, 'card', 'draft', ?, ?, 0, 0, ?, ?, ?)
-    `).run(
-      Number(requesterUserId || 0),
-      Number(receiverUserId || 0),
-      Number(month || 0),
-      Number(year || 0),
-      receiverEmailSnapshot || null,
-      receiverNameSnapshot || null,
-      now,
-      now,
-      now
-    );
-    return Number(info.lastInsertRowid || 0);
-  }
-
-  function upsertDraftQueueItem(item) {
-    const now = nowIso();
-    db.prepare(`
-      INSERT INTO shared_debt_send_queue_items (
-        queue_id, requester_user_id, receiver_user_id, source_transaction_id,
-        source_allocation_id, source_person_id, source_due_month, source_due_year,
-        source_txn_date_snapshot, card_id, card_name_snapshot, description_snapshot,
-        amount_cents, receiver_email_snapshot, receiver_name_snapshot, action_kind,
-        target_request_id, baseline_status_snapshot, sent_request_id, cancelled_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'create', NULL, NULL, NULL, NULL, ?, ?)
-      ON CONFLICT(queue_id, source_transaction_id, source_person_id) DO UPDATE SET
-        requester_user_id = excluded.requester_user_id,
-        receiver_user_id = excluded.receiver_user_id,
-        source_allocation_id = excluded.source_allocation_id,
-        source_due_month = excluded.source_due_month,
-        source_due_year = excluded.source_due_year,
-        source_txn_date_snapshot = excluded.source_txn_date_snapshot,
-        card_id = excluded.card_id,
-        card_name_snapshot = excluded.card_name_snapshot,
-        description_snapshot = excluded.description_snapshot,
-        amount_cents = excluded.amount_cents,
-        receiver_email_snapshot = excluded.receiver_email_snapshot,
-        receiver_name_snapshot = excluded.receiver_name_snapshot,
-        action_kind = 'create',
-        target_request_id = NULL,
-        baseline_status_snapshot = NULL,
-        sent_request_id = NULL,
-        cancelled_at = NULL,
-        updated_at = excluded.updated_at
-    `).run(
-      item.queueId,
-      item.requesterUserId,
-      item.receiverUserId,
-      item.sourceTransactionId,
-      item.sourceAllocationId || null,
-      item.sourcePersonId,
-      item.sourceDueMonth,
-      item.sourceDueYear,
-      item.sourceTxnDateSnapshot || null,
-      item.cardId || null,
-      item.cardNameSnapshot || null,
-      item.descriptionSnapshot,
-      item.amountCents,
-      item.receiverEmailSnapshot || null,
-      item.receiverNameSnapshot || null,
-      now,
-      now
-    );
-  }
-
-  function refreshSharedDebtQueue(queueId) {
-    const queue = db.prepare('SELECT * FROM shared_debt_send_queues WHERE id = ? LIMIT 1').get(Number(queueId || 0));
-    if (!queue) return null;
-
-    const items = db.prepare(`
-      SELECT amount_cents, updated_at, created_at
-      FROM shared_debt_send_queue_items
-      WHERE queue_id = ? AND cancelled_at IS NULL
-    `).all(Number(queueId || 0));
-
-    if (!items.length && String(queue.status || '').toLowerCase() === 'draft') {
-      db.prepare('DELETE FROM shared_debt_send_queues WHERE id = ?').run(Number(queueId || 0));
-      return null;
-    }
-
-    const totalCents = items.reduce((sum, row) => sum + Math.max(0, Number(row.amount_cents || 0)), 0);
-    const lastItemAt = items
-      .map((row) => row.updated_at || row.created_at || null)
-      .filter(Boolean)
-      .sort()
-      .pop() || nowIso();
-    db.prepare(`
-      UPDATE shared_debt_send_queues
-      SET total_cents = ?, item_count = ?, last_item_at = ?, updated_at = ?
-      WHERE id = ?
-    `).run(totalCents, items.length, lastItemAt, nowIso(), Number(queueId || 0));
-    return db.prepare('SELECT * FROM shared_debt_send_queues WHERE id = ? LIMIT 1').get(Number(queueId || 0));
   }
 
   function getOpenConversationByPhone(phoneE164) {
@@ -831,17 +651,6 @@ function createAutomationApiRepository() {
         WHERE tx.user_id = t.user_id
           AND (tx.id = t.id OR tx.parent_txn_id = t.id)
       )`);
-      where.push(`NOT EXISTS (
-        SELECT 1
-        FROM transactions tx
-        JOIN shared_debt_requests r
-          ON r.requester_user_id = tx.user_id
-         AND r.source_transaction_id = tx.id
-         AND COALESCE(r.request_kind, 'card') = 'card'
-         AND COALESCE(r.status, 'pending') <> 'cancelled'
-        WHERE tx.user_id = t.user_id
-          AND (tx.id = t.id OR tx.parent_txn_id = t.id)
-      )`);
     }
 
     params.push(limit);
@@ -889,18 +698,7 @@ function createAutomationApiRepository() {
            AND cm.year = COALESCE(tx.due_year, ii.year)
           WHERE tx.user_id = t.user_id
             AND (tx.id = t.id OR tx.parent_txn_id = t.id)
-        ) AS closed_month_count,
-        (
-          SELECT COUNT(1)
-          FROM transactions tx
-          JOIN shared_debt_requests r
-            ON r.requester_user_id = tx.user_id
-           AND r.source_transaction_id = tx.id
-           AND COALESCE(r.request_kind, 'card') = 'card'
-           AND COALESCE(r.status, 'pending') <> 'cancelled'
-          WHERE tx.user_id = t.user_id
-            AND (tx.id = t.id OR tx.parent_txn_id = t.id)
-        ) AS protected_shared_debt_count
+        ) AS closed_month_count
       FROM transactions t
       LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
       LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
@@ -997,17 +795,6 @@ function createAutomationApiRepository() {
     const importIds = new Set();
     unlinkAutomationPurchaseReferences(userId, uniqueRows.map((row) => row.id));
     uniqueRows.forEach((row) => {
-      clearDraftSharedDebtItemsForTransactions(userId, [row.id]);
-      db.prepare(`
-        UPDATE shared_debt_requests
-        SET source_transaction_id = NULL,
-            source_allocation_id = NULL,
-            card_id = NULL,
-            updated_at = ?
-        WHERE requester_user_id = ?
-          AND source_transaction_id = ?
-          AND status = 'cancelled'
-      `).run(nowIso(), Number(userId || 0), row.id);
       deleteImportOverwriteEventsForTransaction.run(row.id, Number(userId || 0));
       deleteAllocation.run(row.id, Number(userId || 0));
       deleteTransaction.run(row.id, Number(userId || 0));
@@ -1059,23 +846,6 @@ function createAutomationApiRepository() {
       Number(ruleId || 0),
       Number(userId || 0)
     );
-  }
-
-  function getProtectedSharedDebtRowsForTransactions(userId, transactionIds = []) {
-    const ids = Array.from(new Set((transactionIds || []).map(Number).filter(Boolean)));
-    if (!ids.length) return [];
-    return db.prepare(`
-      SELECT r.id, r.status, r.receiver_user_id, r.source_transaction_id,
-             r.description_snapshot, r.amount_cents,
-             COALESCE(u.name, u.email, r.receiver_name_snapshot, 'essa pessoa') AS receiver_name
-      FROM shared_debt_requests r
-      LEFT JOIN users u ON u.id = r.receiver_user_id
-      WHERE r.requester_user_id = ?
-        AND COALESCE(r.request_kind, 'card') = 'card'
-        AND r.source_transaction_id IN (${ids.map(() => '?').join(', ')})
-        AND COALESCE(r.status, 'pending') <> 'cancelled'
-      ORDER BY r.updated_at DESC, r.id DESC
-    `).all(Number(userId || 0), ...ids);
   }
 
   function insertAutomationMutationEvent(payload = {}) {
@@ -1133,13 +903,7 @@ function createAutomationApiRepository() {
     getPurchaseScopeRows,
     getPeopleForUser,
     getSplitEligiblePeople,
-    clearDraftSharedDebtItemsForTransactions,
     unlinkAutomationPurchaseReferences,
-    getSharedDebtEligibleAllocationRows,
-    getDraftQueue,
-    createDraftQueue,
-    upsertDraftQueueItem,
-    refreshSharedDebtQueue,
     getOpenConversationByPhone,
     getOpenConversationForUser,
     createConversationState,
@@ -1157,7 +921,6 @@ function createAutomationApiRepository() {
     deleteTransactionsForAutomation,
     insertRecurringException,
     updateRecurringRuleForAutomation,
-    getProtectedSharedDebtRowsForTransactions,
     insertAutomationMutationEvent
   };
 }

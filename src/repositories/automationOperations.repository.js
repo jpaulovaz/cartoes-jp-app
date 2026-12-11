@@ -60,7 +60,6 @@ const WORKFLOW_DEFINITIONS = [
     default_enabled: 1,
     default_rate_limit_per_minute: 300
   },
-
   {
     workflow_key: '0.0',
     family_key: '0.x',
@@ -70,7 +69,8 @@ const WORKFLOW_DEFINITIONS = [
     risk_level: 'operational',
     default_enabled: 1,
     default_rate_limit_per_minute: 240
-  },  {
+  },
+  {
     workflow_key: '1.1',
     family_key: '1.x',
     name: '1.1 - ACERTTAPAY_COMPRA_ASSISTIDA_CONCIERGE',
@@ -100,7 +100,6 @@ const WORKFLOW_DEFINITIONS = [
     default_enabled: 1,
     default_rate_limit_per_minute: 80
   },
-
   {
     workflow_key: '1.4',
     family_key: '1.x',
@@ -140,16 +139,6 @@ const WORKFLOW_DEFINITIONS = [
     risk_level: 'medium',
     default_enabled: 1,
     default_rate_limit_per_minute: 120
-  },
-  {
-    workflow_key: '4.1',
-    family_key: '4.x',
-    name: '4.1 - ACERTTAPAY_CENTRAL_DE_ACERTOS',
-    title: 'Central de Acertos',
-    description: 'Consulta e executa ações controladas em cobranças e Pix.',
-    risk_level: 'high',
-    default_enabled: 1,
-    default_rate_limit_per_minute: 60
   },
   {
     workflow_key: '5.1',
@@ -369,9 +358,6 @@ function createAutomationOperationsRepository(deps = {}) {
     } else if (path.startsWith('/reminders')) {
       workflowKey = '3.1';
       operation = 'reminder.command';
-    } else if (path.startsWith('/shared-debts')) {
-      workflowKey = '4.1';
-      operation = 'shared_debt.command';
     } else if (path.startsWith('/monthly-finances')) {
       workflowKey = '5.1';
       operation = 'monthly_finance.command';

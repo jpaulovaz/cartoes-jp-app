@@ -1,0 +1,16 @@
+docs/shared-purchase-projections-rollout.md
+n8n/4.1 - ACERTTAPAY_CENTRAL_ACERTOS - DESATIVADO NO WHATSAPP.json
+public/docs/guia-pix-cartao-fase2.html
+scripts/verify-shared-purchase-projections.js
+src/controllers/automationSharedDebts.controller.js
+src/controllers/sharedDebts.controller.js
+src/privateDebtReminders.js
+src/repositories/automationSharedDebts.repository.js
+src/repositories/sharedDebts.repository.js
+src/repositories/sharedPurchaseProjection.repository.js
+src/routes/sharedDebts.routes.js
+src/services/automationSharedDebts.service.js
+src/services/sharedDebts.service.js
+src/services/sharedPurchaseProjection.service.js
+views/people-compras-comigo.ejs
+views/shared-debts.ejs

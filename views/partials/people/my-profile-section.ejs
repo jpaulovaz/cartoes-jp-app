@@ -80,14 +80,6 @@
                 <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Só na lista</div>
                 <div class="mt-2 text-xl font-bold text-slate-900 dark:text-white"><%= localOnlyCount %></div>
               </div>
-              <div class="rounded-xl border border-white/70 bg-white/90 px-3.5 py-3 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900/80">
-                <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Pix na rede</div>
-                <div class="mt-2 text-xl font-bold text-slate-900 dark:text-white"><%= readyPixNetworkCount %></div>
-              </div>
-              <div class="rounded-xl border border-white/70 bg-white/90 px-3.5 py-3 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900/80">
-                <div class="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Seu Pix</div>
-                <div class="mt-2 text-xl font-bold text-slate-900 dark:text-white"><%= selfProfile.pix_enabled && selfProfile.pix_valid ? 'Ok' : 'Ajustar' %></div>
-              </div>
             </div>
           </div>
         </div>
@@ -112,7 +104,7 @@
                 <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Recado rápido</span>
                 <span id="profileSignatureCount" class="text-[11px] font-bold text-slate-400 dark:text-slate-500"><%= selfSignatureText.length %>/<%= signatureMaxLength %></span>
               </div>
-              <input type="text" name="profile_signature_text" id="profileSignatureText" value="<%- selfSignatureText %>" maxlength="<%= signatureMaxLength %>" autocomplete="off" class="w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition-colors focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-cyan-900/70 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20" placeholder="Ex.: Pix pronto para receber">
+              <input type="text" name="profile_signature_text" id="profileSignatureText" value="<%- selfSignatureText %>" maxlength="<%= signatureMaxLength %>" autocomplete="off" class="w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition-colors focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-cyan-900/70 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20" placeholder="Ex.: Tudo organizado por aqui">
               <p class="mt-2 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">Até <%= signatureMaxLength %> caracteres, em uma linha. Só quem já faz parte da sua rede vê esse texto.</p>
             </label>
           </div>

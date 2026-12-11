@@ -8,7 +8,6 @@ const { createCardsRouter } = require('./cards.routes');
 const { createFinancesRouter } = require('./finances.routes');
 const { createImportRouter } = require('./import.routes');
 const { createSummaryRouter } = require('./summary.routes');
-const { createSharedDebtsRouter } = require('./sharedDebts.routes');
 const { createPeopleRouter } = require('./people.routes');
 const { createSocialShareRouter } = require('./socialShare.routes');
 const { createMonthlyEmailSummaryRouter } = require('./monthlyEmailSummary.routes');
@@ -54,13 +53,11 @@ function registerSummaryRoutes(app, deps = {}) {
   app.use(createSummaryRouter(deps));
 }
 
-function registerSharedDebtsRoutes(app, deps = {}) {
-  app.use(createSharedDebtsRouter(deps));
-}
 
 function registerPeopleRoutes(app, deps = {}) {
   app.use(createPeopleRouter(deps));
 }
+
 
 function registerSocialShareRoutes(app, deps = {}) {
   app.use(createSocialShareRouter(deps));
@@ -85,7 +82,6 @@ module.exports = {
   registerFinancesRoutes,
   registerImportRoutes,
   registerSummaryRoutes,
-  registerSharedDebtsRoutes,
   registerPeopleRoutes,
   registerSocialShareRoutes,
   registerMonthlyEmailSummaryRoutes,
@@ -100,7 +96,6 @@ module.exports = {
   createFinancesRouter,
   createImportRouter,
   createSummaryRouter,
-  createSharedDebtsRouter,
   createPeopleRouter,
   createSocialShareRouter,
   createMonthlyEmailSummaryRouter,

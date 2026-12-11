@@ -2,7 +2,6 @@ const express = require('express');
 const { createAutomationApiController } = require('../controllers/automationApi.controller');
 const { createAutomationQueriesController } = require('../controllers/automationQueries.controller');
 const { createAutomationRemindersController } = require('../controllers/automationReminders.controller');
-const { createAutomationSharedDebtsController } = require('../controllers/automationSharedDebts.controller');
 const { createAutomationMonthlyFinancesController } = require('../controllers/automationMonthlyFinances.controller');
 const { createAutomationMonthCloseController } = require('../controllers/automationMonthClose.controller');
 const { createAutomationPdfImportsController } = require('../controllers/automationPdfImports.controller');
@@ -14,7 +13,6 @@ function createAutomationApiRouter(deps = {}) {
   const controller = createAutomationApiController(deps);
   const queriesController = createAutomationQueriesController(deps);
   const remindersController = createAutomationRemindersController(deps);
-  const sharedDebtsController = createAutomationSharedDebtsController(deps);
   const monthlyFinancesController = createAutomationMonthlyFinancesController(deps);
   const monthCloseController = createAutomationMonthCloseController(deps);
   const pdfImportsController = createAutomationPdfImportsController(deps);
@@ -47,7 +45,6 @@ function createAutomationApiRouter(deps = {}) {
   router.post('/queries/card-summary', queriesController.cardSummary);
   router.post('/queries/recent-purchases', queriesController.recentPurchases);
   router.post('/queries/person-summary', queriesController.personSummary);
-  router.post('/queries/debt-summary', queriesController.debtSummary);
 
   router.post('/reminders', remindersController.create);
   router.post('/reminders/search', remindersController.search);
@@ -58,17 +55,6 @@ function createAutomationApiRouter(deps = {}) {
   router.post('/reminders/:id/mark-sent', remindersController.markSent);
 
 
-  router.post('/shared-debts/summary', sharedDebtsController.summary);
-  router.post('/shared-debts/drafts', sharedDebtsController.drafts);
-  router.post('/shared-debts/requests', sharedDebtsController.requests);
-  router.post('/shared-debts/drafts/:queueId/prepare-send', sharedDebtsController.prepareDraftSend);
-  router.post('/shared-debts/drafts/:queueId/confirm-send', sharedDebtsController.confirmDraftSend);
-  router.post('/shared-debts/requests/:id/respond', sharedDebtsController.respondRequest);
-  router.post('/shared-debts/requests/:id/mark-paid', sharedDebtsController.markPaid);
-  router.post('/shared-debts/requests/:id/confirm-received', sharedDebtsController.confirmReceived);
-  router.post('/shared-debts/settlements/:id/pix/prepare', sharedDebtsController.prepareSettlementPix);
-  router.post('/shared-debts/settlements/:id/pix/create', sharedDebtsController.createSettlementPix);
-  router.post('/shared-debts/conversations/reply', sharedDebtsController.conversationReply);
 
   router.post('/monthly-finances', monthlyFinancesController.create);
   router.post('/monthly-finances/search', monthlyFinancesController.search);

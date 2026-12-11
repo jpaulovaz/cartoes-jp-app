@@ -10,7 +10,6 @@ function createSummaryRepository(deps = {}) {
     isMonthClosed,
     getMonthLockMessage,
     upsertCardStatementsForMonth,
-    upsertPersonPaymentsForMonth
   } = deps;
 
   return {
@@ -24,7 +23,6 @@ function createSummaryRepository(deps = {}) {
     isMonthClosed,
     getMonthLockMessage,
     upsertCardStatementsForMonth,
-    upsertPersonPaymentsForMonth
   };
 }
 

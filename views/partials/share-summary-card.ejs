@@ -1,49 +1,18 @@
 <%
   const safeHeroText = typeof heroText !== 'undefined'
     ? heroText
-    : 'Confira abaixo as compras deste período e o valor que ainda falta para fechar tudo.';
+    : 'Confira as compras atribuídas neste período.';
   const safePeriodLabelText = typeof periodLabelText !== 'undefined' ? periodLabelText : 'Período';
-  const safePaymentTitle = typeof paymentTitle !== 'undefined' ? paymentTitle : 'Situação do pagamento';
+  const safePaymentTitle = typeof paymentTitle !== 'undefined' ? paymentTitle : 'Compras atribuídas';
   const safeTotalLabel = typeof totalLabel !== 'undefined' ? totalLabel : 'Total do período';
   const safeListTitle = typeof listTitle !== 'undefined' ? listTitle : 'Compras do período';
   const safeFooterLeft = typeof footerLeft !== 'undefined' ? footerLeft : 'Feito no AcerttaPay';
   const safeCaptureScale = typeof captureScale !== 'undefined' ? captureScale : 2;
   const safeSharePixContext = typeof sharePixContext !== 'undefined' ? sharePixContext : null;
   const numericTotalCents = Number(totalCents || 0) || 0;
-  const paidValueCents = Number(typeof paidCents !== 'undefined' ? paidCents : 0) || 0;
-  const rawBalanceCents = numericTotalCents - paidValueCents;
-  const normalizedRemainingCents = Math.max(0, rawBalanceCents);
-  const normalizedPaidCents = Math.max(0, paidValueCents);
+  const normalizedRemainingCents = Math.max(0, numericTotalCents);
 
-  let paymentStatusText = 'Pagamento ainda não informado';
-  if (numericTotalCents > 0 && rawBalanceCents <= 0) {
-    paymentStatusText = 'Quitado';
-  } else if (normalizedPaidCents > 0) {
-    paymentStatusText = 'Pagamento parcial';
-  }
-
-  const paymentStatusClass = rawBalanceCents <= 0 && numericTotalCents > 0
-    ? 'share-summary-card__status share-summary-card__status--success'
-    : normalizedPaidCents > 0
-      ? 'share-summary-card__status share-summary-card__status--warning'
-      : 'share-summary-card__status share-summary-card__status--neutral';
-
-  const paymentMetrics = [
-    {
-      label: 'Já pago',
-      value: formatBRL(normalizedPaidCents),
-      valueClass: normalizedPaidCents > 0
-        ? 'share-summary-card__metric-value share-summary-card__metric-value--positive'
-        : 'share-summary-card__metric-value'
-    },
-    {
-      label: 'Falta pagar',
-      value: formatBRL(normalizedRemainingCents),
-      valueClass: normalizedRemainingCents > 0
-        ? 'share-summary-card__metric-value share-summary-card__metric-value--danger'
-        : 'share-summary-card__metric-value share-summary-card__metric-value--positive'
-    }
-  ];
+  const paymentStatusText = 'Resumo do período';
 %>
 
 <div
@@ -77,16 +46,8 @@
 
     <div class="relative z-10 mt-5 share-summary-card__summary-grid">
       <div class="share-summary-card__payment-shell">
-        <div class="share-summary-card__section-label"><%= safePaymentTitle %></div>
-        <div class="mt-3 <%= paymentStatusClass %>"><%= paymentStatusText %></div>
-        <div class="mt-3 share-summary-card__metrics">
-          <% paymentMetrics.forEach(metric => { %>
-            <div class="share-summary-card__metric">
-              <span class="share-summary-card__metric-label"><%= metric.label %></span>
-              <span class="<%= metric.valueClass %>"><%= metric.value %></span>
-            </div>
-          <% }) %>
-        </div>
+        <div class="share-summary-card__section-label">Compras atribuídas</div>
+        <div class="mt-3 share-summary-card__status share-summary-card__status--neutral">Valores do período</div>
       </div>
       <div class="share-summary-card__total-shell">
         <div class="share-summary-card__total-label"><%= safeTotalLabel %></div>
@@ -97,7 +58,7 @@
     <% if (safeSharePixContext && safeSharePixContext.available && normalizedRemainingCents > 0) { %>
       <div class="relative z-10 mt-5 share-summary-card__pix-shell">
         <div class="share-summary-card__pix-copy">
-          <div class="share-summary-card__section-label">Pix desta vez</div>
+          <div class="share-summary-card__section-label">Pix do resumo</div>
           <div class="mt-2 share-summary-card__pix-amount"><%= formatBRL(Number(safeSharePixContext.amountCents || normalizedRemainingCents)) %></div>
           <p class="mt-2 share-summary-card__pix-text"><%= safeSharePixContext.helperText || 'No banco, é só escanear ou usar o código que segue no texto.' %></p>
           <div class="mt-3 share-summary-card__pix-chips">

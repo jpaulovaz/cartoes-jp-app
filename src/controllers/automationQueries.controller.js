@@ -31,10 +31,6 @@ function createAutomationQueriesController(deps = {}) {
 
     personSummary(req, res) {
       return sendResult(res, service.getPersonSummary(req.body || {}, metaFromRequest(req)));
-    },
-
-    debtSummary(req, res) {
-      return sendResult(res, service.getDebtSummary(req.body || {}, metaFromRequest(req)));
     }
   };
 }

@@ -1,129 +1,132 @@
+'use strict';
+// Verificação estrutural da versão 5.0.0: independente do banco de produção.
+// Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 
 const root = path.resolve(__dirname, '..');
 const errors = [];
-const { runSharedPurchaseProjectionVerification } = require('./verify-shared-purchase-projections');
-
-function read(rel) {
-  return fs.readFileSync(path.join(root, rel), 'utf8');
-}
-
-function exists(rel) {
-  return fs.existsSync(path.join(root, rel));
-}
-
-function ensure(condition, message) {
-  if (!condition) errors.push(message);
-}
-
-const requiredFiles = [
-  'server.js',
-  'server.runtime.js',
-  'src/routes/index.js',
-  'views/settings.ejs',
-  'views/people.ejs',
-  'views/partials/page-hero.ejs',
-  'views/partials/page-chip-nav.ejs',
-  'views/partials/settings/profile-section.ejs',
-  'views/partials/settings/alerts-section.ejs',
-  'views/partials/settings/pix-section.ejs',
-  'views/partials/settings/security-section.ejs',
-  'views/partials/people/my-profile-section.ejs',
-  'views/partials/people/friend-requests-section.ejs',
-  'views/partials/people/contact-modal.ejs',
-  'views/partials/people/network-list-section.ejs',
-  'scripts/run-tests-or-verify.js',
-  'README.md'
-];
-
-requiredFiles.forEach((rel) => ensure(exists(rel), `Arquivo obrigatório ausente: ${rel}`));
-
-const packageJson = JSON.parse(read('package.json'));
-ensure(/^3\.20\.12$|^4\.(?:0|1|2|3|4|5|6|7|8|9|10|11|12|13|14)\.(?:0(?:-beta\.\d+)?|[1-9]\d*)$/.test(packageJson.version), `Versão incompatível com o gate estrutural: ${packageJson.version}`);
-ensure(typeof packageJson.scripts?.test === 'string' && packageJson.scripts.test.includes('scripts/run-tests-or-verify.js'), 'package.json precisa usar scripts/run-tests-or-verify.js no script test');
-ensure(packageJson.scripts.test.includes('phase6.test.js'), 'package.json precisa manter referência a phase6.test.js para fallback quando a suíte existir');
-ensure(packageJson.scripts.test.includes('ui-v4-release.test.js'), 'package.json precisa incluir ui-v4-release.test.js no script test');
-ensure(packageJson.scripts?.['verify:refactor'] === 'node scripts/verify-refactor.js', 'package.json precisa expor npm run verify:refactor');
-
-const settingsView = read('views/settings.ejs');
-ensure(settingsView.includes("include('partials/page-hero'"), 'settings.ejs deve usar partial page-hero');
-ensure(settingsView.includes("include('partials/page-chip-nav'"), 'settings.ejs deve usar partial page-chip-nav');
-ensure(settingsView.includes("include('partials/settings/profile-section', settingsPartialLocals)"), 'settings.ejs deve passar locals ao partial de perfil');
-ensure(settingsView.includes("include('partials/settings/alerts-section', settingsPartialLocals)"), 'settings.ejs deve passar locals ao partial de alertas');
-ensure(settingsView.includes("include('partials/settings/pix-section', settingsPartialLocals)"), 'settings.ejs deve passar locals ao partial de Pix');
-ensure(settingsView.includes("include('partials/settings/security-section', settingsPartialLocals)"), 'settings.ejs deve passar locals ao partial de segurança');
-ensure(settingsView.includes('getAvatarUrl') && settingsView.includes('settingsPartialLocals'), 'settings.ejs precisa compartilhar helpers com seus partials');
-
-const peopleView = read('views/people.ejs');
-ensure(peopleView.includes("include('partials/page-hero'"), 'people.ejs deve usar partial page-hero');
-ensure(peopleView.includes("include('partials/page-chip-nav'"), 'people.ejs deve usar partial page-chip-nav');
-ensure(peopleView.includes("include('partials/people/my-profile-section', peoplePartialLocals)"), 'people.ejs deve passar locals ao partial do perfil social');
-ensure(peopleView.includes("include('partials/people/friend-requests-section', peoplePartialLocals)"), 'people.ejs deve passar locals ao partial de convites');
-ensure(peopleView.includes("include('partials/people/contact-modal', peoplePartialLocals)"), 'people.ejs deve passar locals ao partial do modal de contato');
-ensure(peopleView.includes("include('partials/people/network-list-section', peoplePartialLocals)"), 'people.ejs deve passar locals ao partial da lista de rede');
-ensure(peopleView.includes('getAvatarUrl') && peopleView.includes('peoplePartialLocals'), 'people.ejs precisa compartilhar helpers com seus partials');
-
-const settingsLineCount = settingsView.split('\n').length;
-const peopleLineCount = peopleView.split('\n').length;
-ensure(settingsLineCount < 1700, `settings.ejs deveria ficar abaixo de 1700 linhas; atual ${settingsLineCount}`);
-ensure(peopleLineCount < 1750, `people.ejs deveria ficar abaixo de 1750 linhas; atual ${peopleLineCount}`);
-
-const readme = read('README.md');
-ensure(readme.includes('server.runtime.js'), 'README precisa documentar server.runtime.js');
-ensure(readme.includes('src/routes/'), 'README precisa documentar src/routes/');
-ensure(readme.includes('npm run verify:refactor'), 'README precisa documentar verify:refactor');
-ensure(readme.includes('monólito modular enxuto') || readme.includes('monolito modular enxuto'), 'README precisa registrar a arquitetura final');
-
-const serverEntry = read('server.js');
-ensure(serverEntry.includes('bootstrapDatabase'), 'server.js precisa continuar chamando bootstrapDatabase');
-ensure(serverEntry.includes("require('./server.runtime')"), 'server.js precisa continuar delegando para server.runtime.js');
-
-const runtime = read('server.runtime.js');
-const summaryView = read('views/summary.ejs');
-const analyticsView = read('views/analytics.ejs');
-const txnView = read('views/txn.ejs');
-const dashboardView = read('views/detalhamento.ejs');
-ensure(summaryView.includes('op-summary-screen-v4'), 'summary.ejs precisa marcar a tela final v4');
-ensure(analyticsView.includes('op-analytics-screen-v4'), 'analytics.ejs precisa marcar a tela final v4');
-ensure(txnView.includes('op-txn-screen-v4'), 'txn.ejs precisa marcar a tela final v4');
-ensure(dashboardView.includes('op-dashboard-screen-v4'), 'detalhamento.ejs precisa marcar a tela final v4');
-const headerPartial = read('views/partials/header.ejs');
-const footerPartial = read('views/partials/footer.ejs');
-const lockView = read('views/lock.ejs');
-ensure(headerPartial.includes('safePushNotificationsEnabled'), 'header.ejs precisa blindar pushNotificationsEnabled ausente');
-ensure(headerPartial.includes('safeUser'), 'header.ejs precisa blindar user ausente');
-ensure(headerPartial.includes('safeFlash'), 'header.ejs precisa blindar flash ausente');
-ensure(footerPartial.includes('safeFooterUser'), 'footer.ejs precisa blindar user ausente');
-ensure(lockView.includes('currentFlash') && lockView.includes('typeof appPinSecurity'), 'lock.ejs precisa blindar locals opcionais do PIN lock');
-ensure(peopleView.includes('op-chip-nav__item--add-person'), 'people.ejs precisa marcar o CTA de adicionar alguém para o ajuste visual pós-release');
-ensure(read('views/month.ejs').includes('op-month-import-btn') && read('views/month.ejs').includes('op-month-export-btn'), 'month.ejs precisa marcar Importar/Exportar para o ajuste visual pós-release');
-ensure(read('public/app.css').includes('.op-chip-nav__item--add-person') && read('public/app.css').includes('.op-month-import-btn') && read('public/app.css').includes('.op-detalhamento-hero__action-row--month'), 'app.css precisa conter os ajustes visuais pós-release de people, month e detalhamento');
-ensure(peopleView.includes("shellClass: 'op-chip-nav-shell--people-grid'"), 'people.ejs precisa aplicar o grid móvel da navegação da rede');
-ensure(!peopleView.includes('peopleHeroActionsHtml'), 'people.ejs deve remover os CTAs duplicados do hero da rede');
-ensure(settingsView.includes('pixStateList'), 'settings.ejs precisa compartilhar pixStateList com o partial de Pix');
-ensure(read('views/admin.ejs').includes('op-admin-access-modal__panel'), 'admin.ejs precisa marcar o modal de novo acesso para scroll seguro');
-ensure(read('views/month.ejs').includes('document.body.appendChild(toolbar)'), 'month.ejs precisa montar a toolbar de seleção no body para ficar visível');
-ensure(read('public/app.css').includes('.op-chip-nav-shell--people-grid') && read('public/app.css').includes('.op-admin-access-modal__panel') && read('public/app.css').includes('data-theme-style="confete"') && read('public/app.css').includes('data-theme-style="orgulho"'), 'app.css precisa conter os hotfixes visuais 4.0.4 de people, admin e temas claros');
-
-['registerAuthRoutes', 'registerSecurityRoutes', 'registerCardsRoutes', 'registerFinancesRoutes', 'registerImportRoutes', 'registerSummaryRoutes', 'registerSharedDebtsRoutes', 'registerPeopleRoutes', 'registerSocialShareRoutes'].forEach((token) => {
-  ensure(runtime.includes(token), `server.runtime.js precisa registrar ${token}`);
-});
-
-try {
-  runSharedPurchaseProjectionVerification({ silent: true });
-} catch (error) {
-  if (Array.isArray(error.details)) {
-    error.details.forEach((detail) => errors.push(detail));
-  } else {
-    errors.push(error.message || String(error));
+const rel = (p) => path.relative(root, p).replace(/\\/g, '/');
+const file = (name) => path.join(root, name);
+const exists = (name) => fs.existsSync(file(name));
+const read = (name) => fs.readFileSync(file(name), 'utf8');
+const requirePath = (caller, requested) => {
+  const target = path.resolve(path.dirname(caller), requested);
+  return [target, `${target}.js`, `${target}.json`, path.join(target, 'index.js')].some(fs.existsSync);
+};
+const fail = (when, msg) => { if (!when) errors.push(msg); };
+function visit(folder, extensions, cb) {
+  if (!fs.existsSync(folder)) return;
+  for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'data') continue;
+    const full = path.join(folder, entry.name);
+    if (entry.isDirectory()) visit(full, extensions, cb);
+    else if (extensions.some((ext) => full.endsWith(ext))) cb(full);
   }
 }
+const required = [
+  'server.js', 'server.runtime.js', 'src/routes/index.js',
+  'src/routes/people.routes.js', 'views/people.ejs',
+  'views/partials/people/friend-requests-section.ejs',
+  'views/partials/people/network-list-section.ejs',
+  'views/summary.ejs', 'views/month.ejs', 'views/analytics.ejs',
+  'views/whatsapp.ejs', 'views/partials/settings/pix-section.ejs',
+  'src/pix.js', 'src/brazil-locations.js', 'src/routes/socialShare.routes.js',
+  'src/messageCatalog.js', 'scripts/migrate.js', 'scripts/migrate-v5-remove-sharing.js',
+  'public/app.js', 'public/app.css', 'public/sw.js', 'README.md'
+];
+const deleted = [
+  'views/shared-debts.ejs', 'views/people-compras-comigo.ejs',
+  'src/routes/sharedDebts.routes.js', 'src/services/sharedDebts.service.js',
+  'src/services/sharedPurchaseProjection.service.js', 'src/privateDebtReminders.js',
+  'scripts/verify-shared-purchase-projections.js'
+];
+required.forEach((name) => fail(exists(name), `Arquivo essencial ausente: ${name}`));
+deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda existe: ${name}`));
+if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
+const pkg = JSON.parse(read('package.json'));
+fail(pkg.version === '5.0.0', `Versão incorreta: ${pkg.version}`);
+const runtime = read('server.runtime.js');
+const registry = read('src/routes/index.js');
+const migration = read('scripts/migrate.js');
+const migrationV5 = read('scripts/migrate-v5-remove-sharing.js');
+const summary = read('views/summary.ejs');
+const people = read('views/people.ejs');
+const catalog = read('src/messageCatalog.js');
+const appJs = read('public/app.js');
+fail(runtime.includes('registerPeopleRoutes'), 'Rotas de Pessoas devem permanecer');
+fail(runtime.includes('isMonthClosed'), 'Bloqueio de competência fechada deve permanecer');
+fail(runtime.includes('getVisiblePeopleForMonth'), 'Distribuição local por pessoa deve permanecer');
+fail(runtime.includes('registerSocialShareRoutes'), 'Envio de resumo via WhatsApp deve permanecer');
+fail(runtime.includes('buildPixPayload') && runtime.includes('whatsapp.summary.auto.second.pix_only'), 'Código Pix via WhatsApp precisa permanecer');
+fail(migration.includes("'pix_enabled'") && migration.includes("'pix_key_value'"), 'Migração normal precisa preservar as chaves Pix');
+fail(!migrationV5.includes("'pix_enabled', 'pix_key_type', 'pix_key_value'"), 'Migração v5 NÃO pode remover perfil Pix');
+fail(catalog.includes('whatsapp.summary.open.caption') && catalog.includes('whatsapp.summary.auto.second.pix_only'), 'Modelos de resumo Pix via WhatsApp ausentes');
+fail(exists('views/share.ejs') && exists('views/whatsapp.ejs'), 'Telas independentes de resumo/WhatsApp ausentes');
+fail(read('src/routes/people.routes.js').includes("'/settings/pix'"), 'Salvar configurações Pix precisa continuar funcionando');
+fail(!/registerSharedDebtsRoutes/.test(runtime+registry), 'Rotas de Acertos ainda registradas');
+fail(/registerSocialShareRoutes/.test(runtime+registry), 'Rota de resumo via WhatsApp foi removida');
+fail(/pix_enabled/.test(migration) && !/pix_enabled.*pix_key_type.*pix_key_value.*pix_city.*pix_state.*pix_label.*pix_updated_at/.test(migrationV5), 'Campos do perfil Pix devem ser preservados');
+fail(!/\/shared-debts|\/acertos/.test(runtime+appJs), 'Caminho de Acertos ainda ativo');
+fail(people.includes('friend-requests-section') && people.includes('network-list-section'), 'Amizades devem permanecer disponíveis');
+fail(summary.includes('Distribuição por pessoa') && summary.includes('Faturas dos cartões'), 'Resumo financeiro local está incompleto');
+fail(!summary.includes('person-paid') && !summary.includes('person-payment'), 'Pagamento social ainda no fechamento');
+fail(migration.includes("require('./migrate-v5-remove-sharing')(db)"), 'Migração v5 não é chamada');
+fail(migrationV5.includes("'person_payments'") && migrationV5.includes('DROP TABLE'), 'Limpeza social do banco ausente');
+fail(!/DROP TABLE[^\n]*(friendships|friend_requests|person_app_links)/i.test(migrationV5), 'Migração não deve apagar vínculos de amizade');
+fail(!/acertos automáticos|cobranças entre amigos/i.test(catalog), 'Mensagem de amizade ainda anuncia cobranças');
+fail(!/op-shared-|op-debts-/i.test(read('public/app.css')), 'Seletores de Acertos antigos continuam no CSS');
 
-if (errors.length) {
-  console.error('Falhas na verificação estrutural da refatoração final:');
-  errors.forEach((err) => console.error(`- ${err}`));
-  process.exit(1);
-}
-
-console.log('OK - verificação estrutural da trilha refatorada e da UI 4.0 concluída.');
+// Todos os módulos locais referenciados estaticamente devem existir.
+let jsCount=0, ejsCount=0, jsonCount=0, n8nCodeCount=0;
+visit(root, ['.js'], (name) => {
+  const source=fs.readFileSync(name,'utf8'); jsCount++;
+  try { new vm.Script('(function(require,module,exports){\n'+source+'\n})', {filename: name}); }
+  catch (e) {errors.push(`JS ${rel(name)}: ${e.message}`);}
+  const requires = /\brequire\s*\(\s*['"](\.[^'"]+)['"]\s*\)/g;
+  for (let m; (m=requires.exec(source));) {
+    if(!requirePath(name,m[1])) errors.push(`Importação quebrada em ${rel(name)}: ${m[1]}`);
+  }
+});
+visit(root, ['.ejs'], (name) => {
+  ejsCount++;
+  const src=fs.readFileSync(name,'utf8');
+  const includes=/\binclude\s*\(\s*['"]([^'"]+)/g;
+  for(let m;(m=includes.exec(src));){
+    const target=path.resolve(path.dirname(name),`${m[1]}.ejs`);
+    if(!fs.existsSync(target) && !fs.existsSync(path.join(root, 'views', `${m[1]}.ejs`))) errors.push(`Include ausente em ${rel(name)}: ${m[1]}`);
+  }
+  const ejs=/<%([=#-]?)([\s\S]*?)%>/g;
+  let code='function compiled(locals){with(locals){let out="";\n',last=0;
+  for(let m;(m=ejs.exec(src));){
+    code+=`out+=${JSON.stringify(src.slice(last,m.index))};\n`;
+    if(m[1]==='='||m[1]==='-')code+=`out+=(${m[2]});\n`;
+    else if(m[1]!=='#')code+=m[2]+'\n';
+    last=m.index+m[0].length;
+  }
+  code+=`out+=${JSON.stringify(src.slice(last))};\nreturn out;}}`;
+  try {new vm.Script(code,{filename:name});}
+  catch(e){errors.push(`EJS ${rel(name)}: ${e.message}`);}
+});
+visit(root, ['.json'], (name) => {
+  jsonCount++;
+  let parsed;
+  try{parsed=JSON.parse(fs.readFileSync(name,'utf8'));}
+  catch(e){errors.push(`JSON ${rel(name)}: ${e.message}`);return;}
+  if(!rel(name).startsWith('n8n/'))return;
+  for(const node of parsed.nodes||[]){
+    const source=node?.parameters?.jsCode;
+    if(typeof source!=='string'||!source.trim())continue;
+    n8nCodeCount++;
+    try {new vm.Script('(function(){\n'+source+'\n})');}
+    catch(e){errors.push(`n8n ${rel(name)} (${node.name}): ${e.message}`);}
+  }
+  fail(!/4\.1 - ACERTTAPAY_CENTRAL_DE_ACERTOS|4\.1 - ACERTTAPAY_CENTRAL_ACERTOS/.test(JSON.stringify(parsed)),`Rota social obsoleta em ${rel(name)}`);
+});
+const catalogKeys=Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/g),m=>m[1]);
+fail(catalogKeys.some((x)=>x.includes('friendship')), 'Notificações de amizade removidas por engano');
+fail(!catalogKeys.some((x)=>/shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
+if(errors.length){console.error(`Falhas na versão 5.0.0 (${errors.length}):`);errors.forEach((x)=>console.error('- '+x));process.exit(1);}
+console.log(`OK - AcerttaPay ${pkg.version}: ${jsCount} JS, ${ejsCount} EJS, ${jsonCount} JSON, ${n8nCodeCount} scripts de automação; amizades e rateios preservados.`);
+console.log('Aviso: verificação estática; testes de integração reais dependem do ambiente instalado.');

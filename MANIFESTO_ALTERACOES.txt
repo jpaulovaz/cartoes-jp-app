@@ -1,0 +1,95 @@
+AcerttaPay 5.0.0 - ATUALIZAÇÃO CORRIGIDA
+
+Fonte: versão 4.14.16.
+Arquivos alterados/adicionados: 68
+Arquivos legados excluídos: 16
+Banco de dados no ZIP: NÃO
+Pix do perfil e WhatsApp: PRESERVADO
+
+ALTERADOS/ADICIONADOS:
+  .env.example
+  README.md
+  docs/automation-workflows.md
+  env.minimal
+  n8n/0.0 - ACERTTAPAY_FLUXO_INICIAL.json
+  n8n/1.1 - ACERTTAPAY_COMPRA_ASSISTIDA_CONCIERGE.json
+  n8n/2.1 - ACERTTAPAY_CONSULTAS_FINANCEIRAS.json
+  n8n/6.1 - ACERTTAPAY_FECHAMENTO_MENSAL - DESATIVADO NO WHATSAPP.json
+  n8n/8.2 - ACERTTAPAY_INTELIGENCIA_RESUMOS - DESATIVADO NO WHATSAPP.json
+  package.json
+  public/app.css
+  public/app.js
+  public/sw.js
+  scripts/migrate-v5-remove-sharing.js
+  scripts/migrate.js
+  scripts/verify-refactor.js
+  server.runtime.js
+  src/appConfig.js
+  src/controllers/automationQueries.controller.js
+  src/controllers/people.controller.js
+  src/controllers/summary.controller.js
+  src/emailMonthlySummaryTemplates.js
+  src/messageCatalog.js
+  src/messagePreviewFixtures.js
+  src/messagePreviewService.js
+  src/monthTransactionsCsv.js
+  src/repositories/automationApi.repository.js
+  src/repositories/automationMonthClose.repository.js
+  src/repositories/automationOperations.repository.js
+  src/repositories/automationQueries.repository.js
+  src/repositories/import.repository.js
+  src/repositories/people.repository.js
+  src/repositories/summary.repository.js
+  src/routes/automationApi.routes.js
+  src/routes/index.js
+  src/routes/people.routes.js
+  src/routes/summary.routes.js
+  src/services/automationApi.service.js
+  src/services/automationMonthClose.service.js
+  src/services/automationQueries.service.js
+  src/services/automationReceiptPurchases.service.js
+  src/services/import.service.js
+  src/services/monthlyEmailSummary.service.js
+  src/services/people.service.js
+  src/services/purchaseCreation.service.js
+  src/services/summary.service.js
+  views/admin-messages.ejs
+  views/admin.ejs
+  views/analytics.ejs
+  views/detalhamento.ejs
+  views/month.ejs
+  views/partials/admin/access-section.ejs
+  views/partials/footer.ejs
+  views/partials/header.ejs
+  views/partials/monthly-email-summary-modal.ejs
+  views/partials/people/contact-modal.ejs
+  views/partials/people/my-profile-section.ejs
+  views/partials/people/network-list-section.ejs
+  views/partials/settings/pix-section.ejs
+  views/partials/settings/profile-section.ejs
+  views/partials/share-summary-card.ejs
+  views/people.ejs
+  views/privacy-policy.ejs
+  views/settings.ejs
+  views/share.ejs
+  views/summary.ejs
+  views/txn.ejs
+  views/whatsapp.ejs
+
+REMOVIDOS:
+  docs/shared-purchase-projections-rollout.md
+  n8n/4.1 - ACERTTAPAY_CENTRAL_ACERTOS - DESATIVADO NO WHATSAPP.json
+  public/docs/guia-pix-cartao-fase2.html
+  scripts/verify-shared-purchase-projections.js
+  src/controllers/automationSharedDebts.controller.js
+  src/controllers/sharedDebts.controller.js
+  src/privateDebtReminders.js
+  src/repositories/automationSharedDebts.repository.js
+  src/repositories/sharedDebts.repository.js
+  src/repositories/sharedPurchaseProjection.repository.js
+  src/routes/sharedDebts.routes.js
+  src/services/automationSharedDebts.service.js
+  src/services/sharedDebts.service.js
+  src/services/sharedPurchaseProjection.service.js
+  views/people-compras-comigo.ejs
+  views/shared-debts.ejs

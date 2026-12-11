@@ -211,40 +211,6 @@ function createSummaryService(deps = {}) {
     return { body: { ok: true } };
   }
 
-  function savePersonPayments(userId, params = {}, body = {}) {
-    const parsed = parseParams(params);
-    if (parsed.badRequest) return parsed;
-    const { month, year } = parsed;
-    if (repository.isMonthClosed(userId, month, year)) {
-      return {
-        redirectTo: `/summary/${year}/${month}`,
-        flash: { type: 'error', message: repository.getMonthLockMessage(month, year) }
-      };
-    }
-
-    const personIds = Array.isArray(body.person_id) ? body.person_id : [body.person_id];
-    const paid = Array.isArray(body.paid) ? body.paid : [body.paid];
-    const entries = personIds.map((person_id, index) => ({ person_id, paid: paid[index] }));
-
-    repository.upsertPersonPaymentsForMonth(userId, month, year, entries);
-    return { redirectTo: `/summary/${year}/${month}` };
-  }
-
-  function savePersonPaymentsAsync(userId, params = {}, body = {}) {
-    const parsed = parseParams(params);
-    if (parsed.badRequest) return parsed;
-    const { month, year } = parsed;
-    if (repository.isMonthClosed(userId, month, year)) {
-      return {
-        status: 423,
-        body: { ok: false, error: repository.getMonthLockMessage(month, year) }
-      };
-    }
-
-    repository.upsertPersonPaymentsForMonth(userId, month, year, [{ person_id: body.person_id, paid: body.paid }]);
-    return { body: { ok: true } };
-  }
-
   return {
     getAnalyticsPage,
     getSummaryPage,
@@ -253,9 +219,7 @@ function createSummaryService(deps = {}) {
     pauseMerchantLearning,
     resumeMerchantLearning,
     saveCardStatements,
-    saveCardStatementsAsync,
-    savePersonPayments,
-    savePersonPaymentsAsync
+    saveCardStatementsAsync
   };
 }
 

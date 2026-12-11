@@ -198,24 +198,16 @@ function createAutomationMonthCloseService(deps = {}) {
     const cards = repository.getCardReadiness(userId, month, year);
     const people = repository.getPersonReadiness(userId, month, year);
     const monthlyFinances = repository.getOpenMonthlyFinances(userId, month, year);
-    const drafts = repository.getDraftQueues(userId, month, year);
-    const sharedDebts = repository.getSharedDebtPending(userId, month, year);
     const withoutParticipants = repository.getPurchasesWithoutParticipants(userId, month, year);
     const uncategorized = repository.getUncategorizedPurchases(userId, month, year);
 
     const cardBlockers = cards.filter((row) => Number(row.open_cents || 0) > 0);
-    const personBlockers = people.filter((row) => String(row.profile_kind || '').toLowerCase() !== 'self' && Number(row.open_cents || 0) > 0);
     const financeBlockers = monthlyFinances.filter((row) => Number(row.open_cents || 0) > 0);
-    const draftBlockers = drafts.filter((row) => Number(row.total_cents || 0) > 0);
-    const debtBlockers = sharedDebts.filter((row) => Number(row.open_cents || 0) > 0);
     const participantBlockers = withoutParticipants;
 
     const critical = [];
     if (cardBlockers.length) critical.push({ type: 'cards_open', label: 'Cartões com fatura em aberto', count: cardBlockers.length, total_cents: cardBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0), items: cardBlockers });
-    if (personBlockers.length) critical.push({ type: 'people_open', label: 'Pessoas com saldo em aberto', count: personBlockers.length, total_cents: personBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0), items: personBlockers });
     if (financeBlockers.length) critical.push({ type: 'monthly_finances_open', label: 'Finanças mensais não pagas', count: financeBlockers.length, total_cents: financeBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0), items: financeBlockers });
-    if (draftBlockers.length) critical.push({ type: 'shared_debt_drafts', label: 'Cobranças em rascunho', count: draftBlockers.length, total_cents: draftBlockers.reduce((sum, row) => sum + Number(row.total_cents || 0), 0), items: draftBlockers });
-    if (debtBlockers.length) critical.push({ type: 'shared_debts_pending', label: 'Cobranças pendentes na Central de Acertos', count: debtBlockers.length, total_cents: debtBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0), items: debtBlockers });
     if (participantBlockers.length) critical.push({ type: 'purchases_without_participants', label: 'Compras sem participantes', count: participantBlockers.length, total_cents: participantBlockers.reduce((sum, row) => sum + Number(row.amount_cents || 0), 0), items: participantBlockers });
 
     const warnings = [];
@@ -224,10 +216,7 @@ function createAutomationMonthCloseService(deps = {}) {
     const totals = {
       cards_total_cents: cards.reduce((sum, row) => sum + Number(row.total_cents || 0), 0),
       cards_open_cents: cardBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0),
-      people_open_cents: personBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0),
       monthly_finances_open_cents: financeBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0),
-      shared_debts_open_cents: debtBlockers.reduce((sum, row) => sum + Number(row.open_cents || 0), 0),
-      drafts_total_cents: draftBlockers.reduce((sum, row) => sum + Number(row.total_cents || 0), 0)
     };
 
     return {
@@ -243,8 +232,6 @@ function createAutomationMonthCloseService(deps = {}) {
         cards,
         people,
         monthly_finances: monthlyFinances,
-        draft_queues: drafts,
-        shared_debts: sharedDebts,
         purchases_without_participants: withoutParticipants,
         uncategorized_purchases: uncategorized
       }
@@ -255,10 +242,7 @@ function createAutomationMonthCloseService(deps = {}) {
     const rows = truncateRows(blocker.items || [], 4);
     if (!rows.length) return [];
     if (blocker.type === 'cards_open') return rows.map((row) => `• ${row.card_name}: *${formatBRLFromCents(row.open_cents)}* em aberto`);
-    if (blocker.type === 'people_open') return rows.map((row) => `• ${row.person_name}: *${formatBRLFromCents(row.open_cents)}* em aberto`);
     if (blocker.type === 'monthly_finances_open') return rows.map((row) => `• #${row.id} — ${row.description}: *${formatBRLFromCents(row.open_cents)}*`);
-    if (blocker.type === 'shared_debt_drafts') return rows.map((row) => `• Rascunho #${row.id} para ${row.receiver_name}: *${formatBRLFromCents(row.total_cents)}*`);
-    if (blocker.type === 'shared_debts_pending') return rows.map((row) => `• #${row.id} com ${row.person_name}: *${formatBRLFromCents(row.open_cents)}* · ${row.direction === 'incoming' ? 'a pagar' : 'a receber'}`);
     if (blocker.type === 'purchases_without_participants') return rows.map((row) => `• #${row.id} — ${row.description}: *${formatBRLFromCents(row.amount_cents)}*`);
     return rows.map((row) => `• ${row.label || row.description || row.name || `#${row.id}`}`);
   }
@@ -269,9 +253,7 @@ function createAutomationMonthCloseService(deps = {}) {
     lines.push(readiness.is_closed ? '🔒 Esse mês já está *fechado*.' : '🔓 Esse mês ainda está *aberto*.');
     lines.push('');
     lines.push(`💳 Cartões em aberto: *${formatBRLFromCents(readiness.totals.cards_open_cents)}*`);
-    lines.push(`👥 Pessoas em aberto: *${formatBRLFromCents(readiness.totals.people_open_cents)}*`);
     lines.push(`📒 Finanças mensais abertas: *${formatBRLFromCents(readiness.totals.monthly_finances_open_cents)}*`);
-    lines.push(`🤝 Central de Acertos pendente: *${formatBRLFromCents(readiness.totals.shared_debts_open_cents + readiness.totals.drafts_total_cents)}*`);
 
     if (readiness.critical_blockers.length) {
       lines.push('', '⚠️ *Antes de fechar, resolve estes pontos:*');

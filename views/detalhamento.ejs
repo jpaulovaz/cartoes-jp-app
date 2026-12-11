@@ -8,14 +8,6 @@
             if (f.type === 'expense') expCents += f.amount_cents;
         });
 
-        const sharedDebtTrailModule = sharedDebtDetailModuleSummary || {};
-        const sharedDebtTrailPay = sharedDebtTrailModule.pay || {};
-        const sharedDebtTrailReceive = sharedDebtTrailModule.receive || {};
-        const sharedDebtTrailManual = sharedDebtTrailModule.manual || {};
-        const sharedDebtTrailCard = sharedDebtTrailModule.card || {};
-        const sharedDebtTrailChips = Array.isArray(sharedDebtTrailModule.chips) ? sharedDebtTrailModule.chips : [];
-        const sharedDebtTrailHeaderHref = sharedDebtTrailModule.headerHref || '/shared-debts';
-
         const cardHealthModule = cardHealthDetailModuleSummary || {};
         const cardHealthCurrent = cardHealthModule.current || {};
         const cardHealthFuture = cardHealthModule.future || {};
@@ -27,20 +19,7 @@
         const cardHealthPrimaryCta = cardHealthModule.primaryCta || { href: `/summary/${year}/${month}`, label: 'Fechamento do mês' };
         const cardHealthSecondaryCta = cardHealthModule.secondaryCta || { href: '/geral', label: 'Ver cartões' };
 
-        const sharedProjectionDetail = sharedPurchaseProjectionDetailSummary || { enabled: false, count: 0, totalCents: 0, confirmedPaidCents: 0, pendingReportedCents: 0, openCents: 0, remainingCents: 0, rows: [] };
-        const sharedProjectionRows = Array.isArray(sharedProjectionDetail.rows) ? sharedProjectionDetail.rows : [];
-        const hasSharedProjectionDetail = !!sharedProjectionDetail.hasItems && sharedProjectionRows.length > 0;
-        const sharedProjectionTotalCents = Number(sharedProjectionDetail.totalCents || 0);
-        const sharedProjectionConfirmedCents = Number(sharedProjectionDetail.confirmedPaidCents || 0);
-        const sharedProjectionPendingCents = Number(sharedProjectionDetail.pendingReportedCents || 0);
-        const sharedProjectionOpenCents = Number(sharedProjectionDetail.openCents || 0);
-        const sharedProjectionTopRows = sharedProjectionRows.slice()
-            .sort((a, b) => Number(b && b.amountCents || 0) - Number(a && a.amountCents || 0))
-            .slice(0, 4);
-        const sharedProjectionCategoryLabel = Array.isArray(sharedProjectionDetail.byCategory) && sharedProjectionDetail.byCategory.length
-            ? sharedProjectionDetail.byCategory[0].categoryName
-            : null;
-        const saldoCents = incCents - expCents - cardTotalCents - sharedProjectionTotalCents;
+        const saldoCents = incCents - expCents - cardTotalCents;
 
         let prevM = parseInt(month, 10) - 1;
         let prevY = parseInt(year, 10);
@@ -53,9 +32,12 @@
         const incomeFinances = finances.filter((f) => f.type === 'income');
         const expenseFinances = finances.filter((f) => f.type === 'expense');
         const expenseProgress = expensePaymentProgress || {};
-        const cardProgress = cardPaymentProgress || {};
+        const cardProgress = {
+            label: `${formatBRLFromCents(Number(cardHealthCurrent.paidCents || 0))} pago`,
+            progressPct: Number(cardHealthCurrent.progressPct || 0),
+            isComplete: Number(cardHealthCurrent.totalCents || 0) > 0 && Number(cardHealthCurrent.remainingCents || 0) <= 0
+        };
         const detailAlertCount = Array.isArray(alerts) ? alerts.length : 0;
-        const detailSharedCount = Number(sharedDebtTrailPay.count || 0) + Number(sharedDebtTrailReceive.count || 0);
         const detailMonthStateLabel = isClosed ? 'Mês fechado' : 'Mês em edição';
         const detailBalanceCaption = saldoCents >= 0
             ? 'Previsão do fechamento.'
@@ -173,52 +155,6 @@
                     : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200 dark:hover:bg-emerald-900/30';
             }
             return 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:bg-slate-800';
-        }
-
-        function sharedDebtTrailChipClasses(tone) {
-            if (tone === 'warning') return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100';
-            if (tone === 'success') return 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-100';
-            if (tone === 'info') return 'border-cyan-200 bg-cyan-50 text-cyan-900 dark:border-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-100';
-            return 'border-slate-200 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-900/70 dark:text-slate-200';
-        }
-
-        function sharedProjectionStatusClasses(tone) {
-            if (tone === 'success') return 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-100';
-            if (tone === 'warning') return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100';
-            if (tone === 'info') return 'border-cyan-200 bg-cyan-50 text-cyan-800 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-100';
-            return 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-200';
-        }
-
-        function buildSharedDebtTrailCountLabel(count) {
-            const total = Number(count || 0);
-            if (total <= 0) return 'Nenhum acerto em aberto por aqui.';
-            return total === 1 ? '1 acerto em aberto por aqui' : `${total} acertos em aberto por aqui`;
-        }
-
-        function stripSharedDebtTrailDot(value) {
-            const text = String(value || '').trim();
-            return text.endsWith('.') ? text.slice(0, -1) : text;
-        }
-
-        function buildSharedDebtTrailMetaLine(scope) {
-            const info = scope === 'pay' ? sharedDebtTrailPay : sharedDebtTrailReceive;
-            const count = Number(info && info.count || 0);
-            const status = stripSharedDebtTrailDot(info && info.status && info.status.label);
-            if (count <= 0) return status || 'Nenhum acerto em aberto por aqui.';
-
-            const countLabel = count === 1 ? '1 acerto em aberto' : `${count} acertos em aberto`;
-            if (!status || /^nada/i.test(status)) return countLabel;
-            return `${countLabel} • ${status}`;
-        }
-
-        function buildSharedDebtTrailCtaLabel(scope) {
-            if (scope === 'pay') return 'Abrir acertos recebidos';
-            const receiveHref = String(sharedDebtTrailReceive.href || '');
-            const hasOnlyPrivate = Number(sharedDebtTrailManual.receivableCount || 0) === 0
-                && Number(sharedDebtTrailCard.receivableItemCount || 0) === 0
-                && Number(sharedDebtTrailManual.privateActiveCount || 0) > 0;
-            if (hasOnlyPrivate || receiveHref.includes('#private-reminders')) return 'Abrir lembretes privados';
-            return 'Abrir acertos enviados';
         }
 
         function healthChipClasses(tone) {
@@ -453,7 +389,7 @@
                     </div>
                 </div>
 
-                <div class="op-dashboard-kpi-grid op-dashboard-kpi-strip grid grid-cols-1 gap-4 sm:grid-cols-2 <%= sharedProjectionTotalCents > 0 ? 'xl:grid-cols-6' : 'xl:grid-cols-5' %>">
+                <div class="op-dashboard-kpi-grid op-dashboard-kpi-strip grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
                     <% const incomeTopLabel = formatBRLFromCents(incCents); %>
                     <article class="op-dashboard-kpi-card op-dashboard-kpi-card--tone-income">
                         <p class="op-dashboard-kpi-card__label">Entradas</p>
@@ -489,18 +425,10 @@
                         </div>
                     </article>
 
-                    <% if (sharedProjectionTotalCents > 0) { %>
-                    <article class="op-dashboard-kpi-card op-dashboard-kpi-card--tone-card">
-                        <p class="op-dashboard-kpi-card__label">Compartilhadas</p>
-                        <h3 class="op-dashboard-kpi-card__value mt-2"><%= formatBRLFromCents(sharedProjectionTotalCents) %></h3>
-                        <p class="op-dashboard-kpi-card__note mt-3">Recebidas de amigos.</p>
-                    </article>
-                    <% } %>
-
                     <article class="op-dashboard-kpi-card op-dashboard-kpi-card--tone-committed">
                         <p class="op-dashboard-kpi-card__label">Comprometido</p>
-                        <h3 class="op-dashboard-kpi-card__value mt-2"><%= formatBRLFromCents(expCents + cardTotalCents + sharedProjectionTotalCents) %></h3>
-                        <p class="op-dashboard-kpi-card__note mt-3">Despesas, cartões e recebidas.</p>
+                        <h3 class="op-dashboard-kpi-card__value mt-2"><%= formatBRLFromCents(expCents + cardTotalCents) %></h3>
+                        <p class="op-dashboard-kpi-card__note mt-3">Despesas e cartões.</p>
                     </article>
 
                     <% const balanceTopLabel = formatBRLFromCents(saldoCents); const balanceTopDisplayLabel = String(balanceTopLabel || '').replace(/\s+/g, '\u00a0'); %>
@@ -537,62 +465,13 @@
                     </div>
                 <% } %>
 
-                <%# Compat verify: Compras compartilhadas no mês %>
-
-                <section class="op-detalhamento-dues-section mt-8 mb-8 space-y-4">
-                    <div class="op-detalhamento-section-head flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                        <div class="min-w-0">
-                            <div class="op-detalhamento-section-kicker">Acertos do mês</div>
-                            <h2 class="op-detalhamento-section-title mt-1">Acertos com outras pessoas</h2>
-                            <p class="op-detalhamento-section-copy mt-2">Veja o que precisa pagar, receber ou confirmar neste mês.</p>
-                        </div>
-                        <a href="<%= sharedDebtTrailHeaderHref %>" class="op-btn op-btn-ghost shrink-0">Abrir acertos</a>
-                    </div>
-
-                    <% if (sharedDebtTrailChips.length) { %>
-                        <div class="flex flex-wrap gap-2">
-                            <% sharedDebtTrailChips.forEach((chip) => { %>
-                                <a href="<%= chip.href || sharedDebtTrailHeaderHref %>" class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold tracking-[0.02em] <%= sharedDebtTrailChipClasses(chip.tone) %>">
-                                    <%= chip.label %>
-                                </a>
-                            <% }) %>
-                        </div>
-                    <% } %>
-
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <a href="<%= sharedDebtTrailPay.href || '/shared-debts#received' %>" class="op-detalhamento-dues-card op-detalhamento-dues-card--pay group block rounded-2xl border p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="min-w-0">
-                                    <p class="text-xs font-bold uppercase tracking-[0.12em] opacity-80">Acertos a pagar</p>
-                                    <h2 class="mt-2 text-2xl font-bold sm:text-[1.9rem]"><%= formatBRLFromCents(Number(sharedDebtTrailPay.amountCents || 0)) %></h2>
-                                    <p class="mt-2 text-sm font-semibold leading-5 opacity-95"><%= buildSharedDebtTrailMetaLine('pay') %></p>
-                                    <p class="mt-4 text-xs font-bold uppercase tracking-[0.12em] opacity-90"><%= buildSharedDebtTrailCtaLabel('pay') %></p>
-                                </div>
-                                <div class="op-detalhamento-dues-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M7 3h7l5 5v13a1 1 0 01-1 1H7a2 2 0 01-2-2V5a2 2 0 012-2z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M14 3v5h5"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 13h6M9 17h6"></path></svg></div>
-                            </div>
-                        </a>
-
-                        <a href="<%= sharedDebtTrailReceive.href || '/shared-debts#sent' %>" class="op-detalhamento-dues-card op-detalhamento-dues-card--receive group block rounded-2xl border p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5">
-                            <div class="flex items-start justify-between gap-4">
-                                <div class="min-w-0">
-                                    <p class="text-xs font-bold uppercase tracking-[0.12em] opacity-80">Acertos a receber</p>
-                                    <h2 class="mt-2 text-2xl font-bold sm:text-[1.9rem]"><%= formatBRLFromCents(Number(sharedDebtTrailReceive.amountCents || 0)) %></h2>
-                                    <p class="mt-2 text-sm font-semibold leading-5 opacity-95"><%= buildSharedDebtTrailMetaLine('receive') %></p>
-                                    <p class="mt-4 text-xs font-bold uppercase tracking-[0.12em] opacity-90"><%= buildSharedDebtTrailCtaLabel('receive') %></p>
-                                </div>
-                                <div class="op-detalhamento-dues-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-10V6m0 12v-2"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M4 7h16M5 11h14M5 17h14"></path></svg></div>
-                            </div>
-                        </a>
-                    </div>
-                </section>
-
                 <section class="op-detalhamento-card-health mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
                     <div class="border-b border-slate-200 bg-slate-50/90 px-5 py-5 dark:border-slate-700 dark:bg-slate-900/70 sm:px-6">
                         <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                             <div class="min-w-0">
                                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-300"><%= cardHealthModule.eyebrow || 'Saúde dos cartões' %></div>
                                 <h2 class="mt-1 text-xl font-bold text-slate-900 dark:text-white"><%= cardHealthModule.title || 'Saúde dos cartões' %></h2>
-                                <p class="mt-2 max-w-3xl text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= cardHealthModule.subtitle || 'Aqui entra a visão operacional do crédito: fatura do mês, próximos meses, o pedaço que depende de terceiros e o que pede sua mão agora.' %></p>
+                                <p class="mt-2 max-w-3xl text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= cardHealthModule.subtitle || 'Faturas, próximos meses e valores distribuídos por pessoa.' %></p>
                             </div>
                             <div class="flex flex-col gap-2 sm:flex-row">
                                 <a href="<%= cardHealthPrimaryCta.href || `/summary/${year}/${month}` %>" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"><%= cardHealthPrimaryCta.label || 'Fechamento do mês' %></a>
@@ -697,26 +576,13 @@
                                 <a href="<%= cardHealthThird.ctaHref || `/summary/${year}/${month}` %>" class="op-card-health-card op-card-health-card--third group block rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm transition-transform hover:-translate-y-0.5 dark:border-slate-700 dark:bg-slate-900/40">
                                     <div class="flex items-start justify-between gap-4">
                                         <div class="min-w-0">
-                                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Com terceiros</p>
+                                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Por pessoa</p>
                                             <h3 class="mt-2 text-2xl font-bold text-slate-900 dark:text-white sm:text-[1.85rem]"><%= formatBRLFromCents(Number(cardHealthThird.totalCents || 0)) %></h3>
                                             <p class="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200"><%= cardHealthThird.countLabel || 'Sem rateio com terceiros neste mês.' %></p>
                                         </div>
                                         <div class="op-card-health-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M8 12l2 2 3-3"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M5 10V8a2 2 0 012-2h2l2 2h2a2 2 0 012 2v2"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M6 14v2a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg></div>
                                     </div>
-                                    <div class="mt-4 h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700">
-                                        <div class="h-2 rounded-full bg-cyan-500" style="width: <%= Math.max(0, Math.min(100, Number(cardHealthThird.progressPct || 0))) %>%"></div>
-                                    </div>
-                                    <div class="mt-4 grid grid-cols-2 gap-3">
-                                        <div class="rounded-2xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Já entrou</p>
-                                            <p class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= formatBRLFromCents(Number(cardHealthThird.paidCents || 0)) %></p>
-                                        </div>
-                                        <div class="rounded-2xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Ainda falta</p>
-                                            <p class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= formatBRLFromCents(Number(cardHealthThird.remainingCents || 0)) %></p>
-                                        </div>
-                                    </div>
-                                    <p class="mt-4 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400"><%= cardHealthThird.highlightLabel || 'Quando alguém participar da conta, o retrato aparece aqui.' %></p>
+                                    <p class="mt-4 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Valores distribuídos localmente entre as pessoas cadastradas.</p>
                                     <p class="mt-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300"><%= cardHealthThird.ctaLabel || 'Ver pessoas do mês' %></p>
                                 </a>
 

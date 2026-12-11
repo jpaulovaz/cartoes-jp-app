@@ -358,7 +358,7 @@ function createAutomationQueriesService(deps = {}) {
     };
   }
 
-  function buildMonthSummaryText({ month, year, cards, people, topPurchases, debt, monthlyFinances, personalSummary, fullCardSummary }) {
+  function buildMonthSummaryText({ month, year, cards, people, topPurchases, monthlyFinances, personalSummary, fullCardSummary }) {
     const cardsTotal = Number(fullCardSummary?.total_cents ?? sumBy(cards, 'total_cents'));
     const cardsPaid = Number(fullCardSummary?.paid_cents ?? sumBy(cards, 'paid_cents'));
     const cardsOpen = Math.max(0, Number(fullCardSummary?.open_cents ?? (cardsTotal - cardsPaid)));
@@ -371,8 +371,7 @@ function createAutomationQueriesService(deps = {}) {
     const selfCardTotal = Math.max(0, Number(personalSummary?.self_card_total_cents || 0));
     const selfCardPaid = Math.max(0, Number(personalSummary?.self_card_paid_cents || 0));
     const selfCardOpen = Math.max(0, Number(personalSummary?.self_card_open_cents ?? (selfCardTotal - selfCardPaid)));
-    const sharedReceivedTotal = Math.max(0, Number(personalSummary?.shared_received_total_cents || 0));
-    const personalCommittedTotal = Math.max(0, Number(personalSummary?.personal_committed_cents ?? (selfCardTotal + expenseTotal + sharedReceivedTotal)));
+    const personalCommittedTotal = Math.max(0, Number(personalSummary?.personal_committed_cents ?? (selfCardTotal + expenseTotal)));
     const forecastBalance = Number(personalSummary?.forecast_balance_cents ?? (incomeTotal - personalCommittedTotal));
     const cardLines = cards.length
       ? truncateRows(cards, 8).map((card) => `• ${formatCardName(card.name)}: *${formatBRLFromCents(card.total_cents)}*${card.due_date ? ` · vence ${formatDateBR(card.due_date)}` : ''}`)
@@ -389,13 +388,7 @@ function createAutomationQueriesService(deps = {}) {
     const purchaseLines = topPurchases.length
       ? truncateRows(topPurchases, 5).map((purchase, index) => `${index + 1}. ${formatMerchantName(purchase.description)} — *${formatBRLFromCents(purchase.amount_cents)}* no ${formatCardName(purchase.card_name)}`)
       : ['• Sem compras para destacar.'];
-    const outgoing = Number(debt?.outgoing_open_cents || 0);
-    const incoming = Number(debt?.incoming_open_cents || 0);
-    const drafts = Number(debt?.draft_cents || 0);
     const personalIntro = 'Inclui apenas a sua parte nos cartões.';
-    const sharedReceivedLine = sharedReceivedTotal > 0
-      ? [`🤝 Compras compartilhadas aceitas: *${formatBRLFromCents(sharedReceivedTotal)}*`]
-      : [];
 
     return [
       `📊 *Resumo de ${periodLabel(month, year)}*`,
@@ -404,7 +397,6 @@ function createAutomationQueriesService(deps = {}) {
       `✨ Entradas do mês: *${formatBRLFromCents(incomeTotal)}*`,
       `📒 Despesas do mês: *${formatBRLFromCents(expenseTotal)}*`,
       `💳 Sua parte nos cartões: *${formatBRLFromCents(selfCardTotal)}*`,
-      ...sharedReceivedLine,
       `🧮 Total dos seus gastos: *${formatBRLFromCents(personalCommittedTotal)}*`,
       `💰 Saldo previsto: *${formatBRLFromCents(forecastBalance)}*`,
       `✅ Sua parte paga nos cartões: *${formatBRLFromCents(selfCardPaid)}*`,
@@ -430,8 +422,6 @@ function createAutomationQueriesService(deps = {}) {
       '*Maiores compras no cartão*',
       ...purchaseLines,
       '',
-      `👥 A receber: *${formatBRLFromCents(outgoing)}*${drafts ? ` · rascunhos: *${formatBRLFromCents(drafts)}*` : ''}`,
-      `🙋 A pagar: *${formatBRLFromCents(incoming)}*`,
       '',
       'Quer abrir por *cartão*, *pessoa*, *finanças mensais* ou ver as *compras de hoje*?'
     ].join('\n');
@@ -444,19 +434,9 @@ function createAutomationQueriesService(deps = {}) {
       const cards = rawCards.map(serializeCard);
       const people = repository.getPersonMonthTotals(user.id, period.month, period.year).map(serializePerson);
       const topPurchases = repository.getTopPurchasesByMonth(user.id, period.month, period.year, { limit: payload.limit || payload.query?.limit || 5 });
-      const outgoing = repository.getSharedDebtOutgoing(user.id, period.month, period.year);
-      const incoming = repository.getSharedDebtIncoming(user.id, period.month, period.year);
-      const drafts = repository.getDraftQueues(user.id, period.month, period.year);
       const monthlyFinances = repository.getMonthlyFinancesSummary(user.id, period.month, period.year);
       const selfPerson = repository.getSelfPerson(user.id);
       const selfCardTotal = repository.getSelfCardMonthTotal(user.id, period.month, period.year, selfPerson?.id);
-      const selfCardPayment = repository.getPersonPaymentBreakdownForMonth(user.id, period.month, period.year, selfPerson?.id);
-      const sharedProjection = repository.getSharedPurchaseProjectionSummary(user.id, period.month, period.year);
-      const debt = {
-        outgoing_open_cents: sumBy(outgoing, 'open_cents'),
-        incoming_open_cents: sumBy(incoming, 'open_cents'),
-        draft_cents: sumBy(drafts, 'total_cents')
-      };
       const fullCardSummary = {
         total_cents: sumBy(cards, 'total_cents'),
         paid_cents: sumBy(cards, 'paid_cents')
@@ -466,9 +446,8 @@ function createAutomationQueriesService(deps = {}) {
       const incomeTotal = sumBy(monthlyFinances.filter((row) => row.type === 'income'), 'amount_cents');
       const expenseTotal = sumBy(monthlyFinances.filter((row) => row.type !== 'income'), 'amount_cents');
       const selfCardTotalCents = Math.max(0, Number(selfCardTotal?.total_cents || 0));
-      const selfCardPaidCents = Math.min(selfCardTotalCents, Math.max(0, Number(selfCardPayment?.total_paid_cents || 0)));
-      const sharedReceivedTotalCents = Math.max(0, Number(sharedProjection?.total_cents || 0));
-      const personalCommittedCents = selfCardTotalCents + expenseTotal + sharedReceivedTotalCents;
+      const selfCardPaidCents = 0;
+      const personalCommittedCents = selfCardTotalCents + expenseTotal;
       const personalSummary = {
         self_person_id: Number(selfPerson?.id || 0) || null,
         self_name: selfPerson?.name || user.name || user.email || 'Você',
@@ -476,12 +455,6 @@ function createAutomationQueriesService(deps = {}) {
         self_card_paid_cents: selfCardPaidCents,
         self_card_open_cents: Math.max(0, selfCardTotalCents - selfCardPaidCents),
         self_card_purchase_count: Number(selfCardTotal?.purchase_count || 0),
-        self_card_manual_paid_cents: Math.max(0, Number(selfCardPayment?.manual_cents || 0)),
-        self_card_auto_paid_cents: Math.max(0, Number(selfCardPayment?.auto_cents || 0)),
-        shared_received_total_cents: sharedReceivedTotalCents,
-        shared_received_paid_cents: Math.max(0, Number(sharedProjection?.confirmed_paid_cents || 0)),
-        shared_received_open_cents: Math.max(0, Number(sharedProjection?.open_cents || 0)),
-        shared_received_count: Number(sharedProjection?.item_count || 0),
         income_cents: incomeTotal,
         expense_cents: expenseTotal,
         personal_committed_cents: personalCommittedCents,
@@ -491,8 +464,8 @@ function createAutomationQueriesService(deps = {}) {
       return makeResult({
         ok: true,
         code: 'MONTH_SUMMARY',
-        data: { period, cards, people, top_purchases: topPurchases, debt, monthly_finances: monthlyFinances, personal_summary: personalSummary, full_card_summary: fullCardSummary },
-        whatsapp: { text: buildMonthSummaryText({ ...period, cards, people, topPurchases, debt, monthlyFinances, personalSummary, fullCardSummary }) }
+        data: { period, cards, people, top_purchases: topPurchases, monthly_finances: monthlyFinances, personal_summary: personalSummary, full_card_summary: fullCardSummary },
+        whatsapp: { text: buildMonthSummaryText({ ...period, cards, people, topPurchases, monthlyFinances, personalSummary, fullCardSummary }) }
       });
     });
   }
@@ -670,8 +643,6 @@ function createAutomationQueriesService(deps = {}) {
       `👥 *${person.name}* — ${periodLabel(period.month, period.year)}`,
       '',
       `Total alocado: *${formatBRLFromCents(person.total_cents)}*`,
-      `✅ Pago registrado: *${formatBRLFromCents(person.paid_cents)}*`,
-      `📌 Em aberto no controle: *${formatBRLFromCents(person.open_cents)}*`,
       `🧾 ${person.purchase_count} ${plural(person.purchase_count, 'compra', 'compras')}`,
       '',
       '*Principais compras*',
@@ -724,82 +695,11 @@ function createAutomationQueriesService(deps = {}) {
     });
   }
 
-  function aggregateDebtByPerson(rows = [], valueField = 'open_cents') {
-    const map = new Map();
-    rows.forEach((row) => {
-      const key = `${row.user_id || row.person_name}`;
-      const current = map.get(key) || { name: row.person_name || 'Pessoa', open_cents: 0, total_cents: 0, item_count: 0, statuses: {} };
-      current.open_cents += Number(row[valueField] || 0);
-      current.total_cents += Number(row.total_cents || row[valueField] || 0);
-      current.item_count += Number(row.item_count || 0);
-      current.statuses[row.status || 'open'] = (current.statuses[row.status || 'open'] || 0) + Number(row.item_count || 0);
-      map.set(key, current);
-    });
-    return Array.from(map.values()).sort((a, b) => b.open_cents - a.open_cents || a.name.localeCompare(b.name));
-  }
-
-  function buildDebtSummaryText({ period, direction, outgoing, incoming, drafts, privateReminders }) {
-    const outgoingPeople = aggregateDebtByPerson(outgoing);
-    const incomingPeople = aggregateDebtByPerson(incoming);
-    const privatePeople = aggregateDebtByPerson(privateReminders);
-    const draftPeople = aggregateDebtByPerson(drafts, 'total_cents');
-    const outgoingTotal = sumBy(outgoingPeople, 'open_cents') + sumBy(privatePeople, 'open_cents');
-    const incomingTotal = sumBy(incomingPeople, 'open_cents');
-    const draftTotal = sumBy(draftPeople, 'open_cents');
-
-    if (direction === 'i_owe') {
-      const lines = incomingPeople.length
-        ? truncateRows(incomingPeople, 8).map((row) => `• ${row.name}: *${formatBRLFromCents(row.open_cents)}* em ${row.item_count} ${plural(row.item_count, 'item', 'itens')}`)
-        : ['• Nenhuma pendência encontrada para você pagar nesse mês.'];
-      return [`🙋 *O que você deve em ${periodLabel(period.month, period.year)}*`, '', `Total em aberto: *${formatBRLFromCents(incomingTotal)}*`, '', ...lines].join('\n');
-    }
-
-    if (direction === 'owed_to_me') {
-      const lines = outgoingPeople.length || privatePeople.length || draftPeople.length
-        ? [
-          ...truncateRows(outgoingPeople, 8).map((row) => `• ${row.name}: *${formatBRLFromCents(row.open_cents)}* em ${row.item_count} ${plural(row.item_count, 'cobrança', 'cobranças')}`),
-          ...truncateRows(privatePeople, 8).map((row) => `• ${row.name}: *${formatBRLFromCents(row.open_cents)}* em lembrete interno`),
-          ...truncateRows(draftPeople, 8).map((row) => `• ${row.name}: *${formatBRLFromCents(row.open_cents)}* em rascunho ainda não enviado`)
-        ]
-        : ['• Ninguém aparece te devendo nesse recorte. Milagre financeiro registrado.'];
-      return [`👥 *Quem te deve em ${periodLabel(period.month, period.year)}*`, '', `Total em aberto: *${formatBRLFromCents(outgoingTotal)}*`, draftTotal ? `Rascunhos não enviados: *${formatBRLFromCents(draftTotal)}*` : '', '', ...lines].filter((line) => line !== '').join('\n');
-    }
-
-    return [
-      `👥 *Pendências em ${periodLabel(period.month, period.year)}*`,
-      '',
-      `A receber: *${formatBRLFromCents(outgoingTotal)}*`,
-      `A pagar: *${formatBRLFromCents(incomingTotal)}*`,
-      draftTotal ? `Rascunhos: *${formatBRLFromCents(draftTotal)}*` : '',
-      '',
-      'Quer abrir *quem me deve* ou *o que eu devo*?'
-    ].filter((line) => line !== '').join('\n');
-  }
-
-  function getDebtSummary(payload = {}, meta = {}) {
-    return withQueryHandling(payload, meta, 'queries.debt_summary', ({ user }) => {
-      const query = payload.query || payload;
-      const period = resolvePeriod({ ...payload, ...query });
-      const direction = ['owed_to_me', 'i_owe', 'overview'].includes(query.direction) ? query.direction : 'overview';
-      const outgoing = repository.getSharedDebtOutgoing(user.id, period.month, period.year);
-      const incoming = repository.getSharedDebtIncoming(user.id, period.month, period.year);
-      const drafts = repository.getDraftQueues(user.id, period.month, period.year);
-      const privateReminders = repository.getPrivateDebtReminders(user.id, period.month, period.year);
-      return makeResult({
-        ok: true,
-        code: 'DEBT_SUMMARY',
-        data: { period, direction, outgoing, incoming, drafts, private_reminders: privateReminders },
-        whatsapp: { text: buildDebtSummaryText({ period, direction, outgoing, incoming, drafts, privateReminders }) }
-      });
-    });
-  }
-
   return {
     getMonthSummary,
     getCardSummary,
     getRecentPurchases,
     getPersonSummary,
-    getDebtSummary,
     handleServiceError
   };
 }

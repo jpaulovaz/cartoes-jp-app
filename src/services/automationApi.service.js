@@ -1210,8 +1210,7 @@ function createAutomationApiService(deps = {}) {
         installments: Number(row.installments || 1) || 1,
         created_by_automation: Number(row.created_by_automation || 0) === 1,
         mutation_window_open: Number(row.is_mutation_window_open || 0) === 1,
-        month_closed: Number(row.closed_month_count || 0) > 0,
-        protected_shared_debt: Number(row.protected_shared_debt_count || 0) > 0
+        month_closed: Number(row.closed_month_count || 0) > 0
       }));
       const periodText = purchasePeriodLabel(period.month, period.year);
       const isParticipants = purposeWantsParticipants(purpose);
@@ -1246,7 +1245,7 @@ function createAutomationApiService(deps = {}) {
           }
         });
       }
-      const emptyFallback = 'Para faturas fechadas, compras protegidas por acerto ou itens fora da janela segura, faça o ajuste pelo app.';
+      const emptyFallback = 'Para compras de meses fechados ou fora da janela segura, faça o ajuste pelo aplicativo.';
       const response = makeResult({
         ok: true,
         code: 'PURCHASES_FOR_PERIOD',
@@ -1348,15 +1347,6 @@ function createAutomationApiService(deps = {}) {
         code: 'MUTATION_WINDOW_CLOSED',
         statusCode: 409,
         details: { window_hours: windowHours }
-      });
-    }
-    const protectedRows = repository.getProtectedSharedDebtRowsForTransactions(userId, cleanRows.map((row) => row.id));
-    if (protectedRows.length) {
-      const first = protectedRows[0];
-      throw new AutomationApiError(`Essa compra já foi enviada para ${first.receiver_name || 'alguém'} no app. Para não bagunçar saldo combinado, segura esse ajuste pelo app.`, {
-        code: 'SHARED_DEBT_ALREADY_SENT',
-        statusCode: 409,
-        details: { request_count: protectedRows.length }
       });
     }
   }
@@ -1643,22 +1633,6 @@ function createAutomationApiService(deps = {}) {
       })();
 
       const afterRows = repository.getPurchaseScopeRows(userId, plan.rootId);
-      let queueSummary = { queueCount: 0, itemCount: 0, totalCents: 0, shareableCount: 0, createCount: 0 };
-      try {
-        queueSummary = purchaseService.queueSharedDebtDraftsForRows(userId, afterRows) || queueSummary;
-      } catch (queueError) {
-        // A compra ja foi corrigida. Falha ao recriar rascunhos nao deve transformar a correcao em erro para o usuario.
-        repository.insertAutomationMutationEvent({
-          userId,
-          phoneE164,
-          operation: 'purchase.edit.queue_warning',
-          entityType: 'transaction',
-          entityId: plan.rootId,
-          before: { warning: 'queue_shared_debt_drafts_failed' },
-          after: { message: queueError?.message || String(queueError) },
-          sourceMessageId: source.message_id || source.messageId || null
-        });
-      }
       const after = buildPurchaseSnapshot(userId, afterRows);
       repository.insertAutomationMutationEvent({
         userId,
@@ -1685,7 +1659,6 @@ function createAutomationApiService(deps = {}) {
           due_month: Number(rootAfter.month || rootAfter.due_month || 0) || null,
           due_year: Number(rootAfter.year || rootAfter.due_year || 0) || null
         },
-        queue_summary: queueSummary,
         whatsapp: {
           text: [
             '✅ *Compra corrigida!*',
@@ -1693,7 +1666,7 @@ function createAutomationApiService(deps = {}) {
             `🧾 ${stripInstallmentMarker(rootAfter.description || plan.baseDescription)} — *${formatBRLFromCents(after.total_cents)}*`,
             `💳 Cartão: *${rootAfter.card_name || plan.card.name}*`,
             `🔢 Parcelas: *${afterRows.length}x*`,
-            queueSummary.itemCount > 0 ? `📬 ${queueSummary.itemCount} rascunho(s) atualizado(s) no app.` : '📌 Divisão interna atualizada sem enviar nada automaticamente.'
+            '📌 Distribuição por pessoa atualizada.'
           ].join('\n')
         }
       });
@@ -2124,7 +2097,7 @@ function createAutomationApiService(deps = {}) {
     const text = normalizeRouterText(rawText);
     if (!text) return false;
     const menuLike = /^(oi|ola|bom dia|boa tarde|boa noite|ajuda|menu|o que voce faz\??)$/i.test(text);
-    const queryLike = /(quanto|qto|gastei|gasto|gastos|ultimas compras|ultimos lancamentos|listar.*compras|lista.*compras|compras?.*(dezembro|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|mes|ano)|fatura|resumo|quem me deve|o que devo|central de acertos|fechamento|categoria)/i.test(text);
+    const queryLike = /(quanto|qto|gastei|gasto|gastos|ultimas compras|ultimos lancamentos|listar.*compras|lista.*compras|compras?.*(dezembro|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|mes|ano)|fatura|resumo|fechamento|categoria)/i.test(text);
     const newActionLike = /(nova compra|comprei|passei no cartao|corrigir uma compra|corrige uma compra|apagar uma compra|dividir uma compra|dividir compras|lancar|lanca|lança|adicionar|cadastrar|criar lembrete|me lembra|enviar.*fatura|mandar.*fatura|pdf|importar.*fatura|comprovante|foto.*compra|imagem.*compra)/i.test(text);
     return menuLike || queryLike || newActionLike;
   }
@@ -2445,7 +2418,7 @@ function createAutomationApiService(deps = {}) {
         ok: true,
         code: 'SPLIT_OPTIONS',
         ...options,
-        whatsapp: { text: `Quem participa dessa compra? ${names}. Se você também entra no rateio, responda "Eu" junto com os nomes. Ex.: "Eu, Ana e Bruno". Para deixar só com você, responda "Apenas eu". Contatos locais entram só no seu controle interno; amigos com Acerto disponível geram rascunho no app.` }
+        whatsapp: { text: `Quem participa dessa compra? ${names}. Se você também entra no rateio, responda "Eu" junto com os nomes. Ex.: "Eu, Ana e Bruno". Para deixar só com você, responda "Apenas eu". A divisão é registrada apenas no seu controle local.` }
       });
     } catch (error) {
       return handleServiceError(error);
@@ -2469,15 +2442,12 @@ function createAutomationApiService(deps = {}) {
         participants: mergeSelfParticipant(payload.participants || [], payload, payload.source?.raw_text || payload.raw_text || payload.text || ''),
         shares: payload.shares
       });
-      const queueCount = Number(result.queue_summary?.itemCount || 0);
       return makeResult({
         ok: true,
         code: 'SPLIT_APPLIED',
         split: result,
         whatsapp: {
-          text: queueCount > 0
-            ? `Divisão salva. ${queueCount} item(ns) foram para a área de acertos do app, sem enviar nada automaticamente.`
-            : 'Divisão salva. Ficou tudo redondinho por aqui.'
+          text: 'Divisão salva no aplicativo.'
         }
       });
     } catch (error) {

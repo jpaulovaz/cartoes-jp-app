@@ -466,96 +466,6 @@ function createPurchaseCreationService(deps = {}) {
     return { participantIds, shareMap: map };
   }
 
-  function queueSharedDebtDraftsForRows(userId, rows) {
-    const cleanRows = Array.isArray(rows) ? rows.filter(Boolean) : [];
-    const transactionIds = cleanRows.map((row) => Number(row.id || 0)).filter(Boolean);
-    if (!transactionIds.length) {
-      return { queueCount: 0, itemCount: 0, totalCents: 0, shareableCount: 0, createCount: 0 };
-    }
-
-    repository.clearDraftSharedDebtItemsForTransactions(userId, transactionIds);
-
-    const queueGroups = new Map();
-    cleanRows.forEach((row) => {
-      const eligibleRows = repository.getSharedDebtEligibleAllocationRows(userId, row.id);
-      eligibleRows.forEach((allocation) => {
-        const receiverUserId = Number(allocation.receiver_user_id || 0);
-        const sourceDueMonth = Number(row.month || row.due_month || 0);
-        const sourceDueYear = Number(row.year || row.due_year || 0);
-        const personId = Number(allocation.person_id || 0);
-        const shareCents = Number(allocation.share_cents || 0);
-        if (!receiverUserId || !sourceDueMonth || !sourceDueYear || !personId || shareCents <= 0) return;
-
-        const key = `${receiverUserId}:${sourceDueYear}:${sourceDueMonth}`;
-        if (!queueGroups.has(key)) {
-          queueGroups.set(key, {
-            receiverUserId,
-            month: sourceDueMonth,
-            year: sourceDueYear,
-            receiverEmailSnapshot: allocation.person_email || allocation.receiver_user_email || null,
-            receiverNameSnapshot: allocation.person_name || allocation.receiver_user_name || null,
-            items: []
-          });
-        }
-
-        queueGroups.get(key).items.push({
-          requesterUserId: Number(userId || 0),
-          receiverUserId,
-          sourceTransactionId: Number(row.id || 0),
-          sourceAllocationId: Number(allocation.allocation_id || 0) || null,
-          sourcePersonId: personId,
-          sourceDueMonth,
-          sourceDueYear,
-          sourceTxnDateSnapshot: row.txn_date || null,
-          cardId: Number(row.card_id || 0) || null,
-          cardNameSnapshot: row.card_name || null,
-          descriptionSnapshot: row.description || '(sem descrição)',
-          amountCents: shareCents,
-          receiverEmailSnapshot: allocation.person_email || allocation.receiver_user_email || null,
-          receiverNameSnapshot: allocation.person_name || allocation.receiver_user_name || null
-        });
-      });
-    });
-
-    const touchedQueueIds = new Set();
-    let itemCount = 0;
-    let totalCents = 0;
-
-    repository.db.transaction(() => {
-      queueGroups.forEach((group) => {
-        const existing = repository.getDraftQueue({
-          requesterUserId: userId,
-          receiverUserId: group.receiverUserId,
-          month: group.month,
-          year: group.year
-        });
-        const queueId = Number(existing?.id || 0) || repository.createDraftQueue({
-          requesterUserId: userId,
-          receiverUserId: group.receiverUserId,
-          month: group.month,
-          year: group.year,
-          receiverEmailSnapshot: group.receiverEmailSnapshot,
-          receiverNameSnapshot: group.receiverNameSnapshot
-        });
-        touchedQueueIds.add(queueId);
-        group.items.forEach((item) => {
-          repository.upsertDraftQueueItem({ ...item, queueId });
-          itemCount += 1;
-          totalCents += Math.max(0, Number(item.amountCents || 0));
-        });
-        repository.refreshSharedDebtQueue(queueId);
-      });
-    })();
-
-    return {
-      queueCount: touchedQueueIds.size,
-      itemCount,
-      totalCents,
-      shareableCount: touchedQueueIds.size,
-      createCount: itemCount
-    };
-  }
-
   function applySplit({ userId, purchaseId, mode = 'equal', participants = [], shares = [] }) {
     const safeUserId = Number(userId || 0);
     const rows = repository.getPurchaseScopeRows(safeUserId, Number(purchaseId || 0));
@@ -611,14 +521,12 @@ function createPurchaseCreationService(deps = {}) {
       });
     })();
 
-    const queueSummary = queueSharedDebtDraftsForRows(safeUserId, rows);
     return {
       purchase_id: Number(purchaseId || 0),
       transaction_ids: rows.map((row) => Number(row.id || 0)),
       mode: normalizedMode,
       participants: participantIds,
-      affected_count: rows.length,
-      queue_summary: queueSummary
+      affected_count: rows.length
     };
   }
 
@@ -626,7 +534,6 @@ function createPurchaseCreationService(deps = {}) {
     createAutomationPurchase,
     getSplitOptions,
     applySplit,
-    queueSharedDebtDraftsForRows,
     normalizePurchasePayload,
     monthLabel
   };

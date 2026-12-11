@@ -154,10 +154,6 @@ function runMigrations() {
   CREATE TABLE IF NOT EXISTS user_notification_preferences (
     user_id INTEGER PRIMARY KEY,
     friendship_activity INTEGER NOT NULL DEFAULT 1,
-    shared_debt_new INTEGER NOT NULL DEFAULT 1,
-    shared_debt_updates INTEGER NOT NULL DEFAULT 1,
-    shared_debt_payments INTEGER NOT NULL DEFAULT 1,
-    monthly_pix_updates INTEGER NOT NULL DEFAULT 1,
     card_due_today INTEGER NOT NULL DEFAULT 1,
     finance_date_alerts INTEGER NOT NULL DEFAULT 1,
     due_date_alerts INTEGER NOT NULL DEFAULT 1,
@@ -170,21 +166,9 @@ function runMigrations() {
     db.exec("ALTER TABLE user_notification_preferences ADD COLUMN friendship_activity INTEGER NOT NULL DEFAULT 1;");
   }
 
-  if (!columnExists("user_notification_preferences", "shared_debt_new")) {
-    db.exec("ALTER TABLE user_notification_preferences ADD COLUMN shared_debt_new INTEGER NOT NULL DEFAULT 1;");
-  }
 
-  if (!columnExists("user_notification_preferences", "shared_debt_updates")) {
-    db.exec("ALTER TABLE user_notification_preferences ADD COLUMN shared_debt_updates INTEGER NOT NULL DEFAULT 1;");
-  }
 
-  if (!columnExists("user_notification_preferences", "shared_debt_payments")) {
-    db.exec("ALTER TABLE user_notification_preferences ADD COLUMN shared_debt_payments INTEGER NOT NULL DEFAULT 1;");
-  }
 
-  if (!columnExists("user_notification_preferences", "monthly_pix_updates")) {
-    db.exec("ALTER TABLE user_notification_preferences ADD COLUMN monthly_pix_updates INTEGER NOT NULL DEFAULT 1;");
-  }
 
   if (!columnExists("user_notification_preferences", "card_due_today")) {
     db.exec("ALTER TABLE user_notification_preferences ADD COLUMN card_due_today INTEGER NOT NULL DEFAULT 1;");
@@ -196,11 +180,6 @@ function runMigrations() {
 
   if (!columnExists("user_notification_preferences", "due_date_alerts")) {
     db.exec("ALTER TABLE user_notification_preferences ADD COLUMN due_date_alerts INTEGER NOT NULL DEFAULT 1;");
-    try {
-      db.exec("UPDATE user_notification_preferences SET due_date_alerts = COALESCE(shared_debt_payments, 1);");
-    } catch (error) {
-      // tabela ainda pode estar vazia ou em transição; sem drama
-    }
   }
 
   if (!columnExists("user_notification_preferences", "updated_at")) {
@@ -459,19 +438,6 @@ function runMigrations() {
     FOREIGN KEY (card_id) REFERENCES cards(id)
   );
 
-  CREATE TABLE IF NOT EXISTS person_payments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    person_id INTEGER NOT NULL,
-    month INTEGER NOT NULL,
-    year INTEGER NOT NULL,
-    paid_cents INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(person_id, month, year),
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (person_id) REFERENCES people(id)
-  );
 
   CREATE TABLE IF NOT EXISTS finance_categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -616,250 +582,16 @@ function runMigrations() {
   );
 
 
-  CREATE TABLE IF NOT EXISTS shared_debt_requests (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    requester_user_id INTEGER NOT NULL,
-    requester_person_id INTEGER,
-    receiver_user_id INTEGER NOT NULL,
-    batch_id INTEGER,
-    source_transaction_id INTEGER,
-    source_allocation_id INTEGER,
-    source_due_month INTEGER,
-    source_due_year INTEGER,
-    card_id INTEGER,
-    card_name_snapshot TEXT,
-    description_snapshot TEXT NOT NULL,
-    amount_cents INTEGER NOT NULL,
-    amount_paid_cents INTEGER NOT NULL DEFAULT 0,
-    receiver_email_snapshot TEXT,
-    receiver_name_snapshot TEXT,
-    request_note TEXT,
-    promised_payment_date TEXT,
-    response_note TEXT,
-    payment_marked_at TEXT,
-    payment_note TEXT,
-    settlement_mode TEXT NOT NULL DEFAULT 'manual',
-    last_pix_payload TEXT,
-    last_pix_txid TEXT,
-    last_pix_generated_at TEXT,
-    last_pix_amount_cents INTEGER NOT NULL DEFAULT 0,
-    pix_version INTEGER NOT NULL DEFAULT 0,
-    request_kind TEXT NOT NULL DEFAULT 'card',
-    status TEXT NOT NULL DEFAULT 'pending',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    responded_at TEXT,
-    resolved_at TEXT,
-    FOREIGN KEY (requester_user_id) REFERENCES users(id),
-    FOREIGN KEY (requester_person_id) REFERENCES people(id),
-    FOREIGN KEY (receiver_user_id) REFERENCES users(id),
-    FOREIGN KEY (batch_id) REFERENCES shared_debt_batches(id),
-    FOREIGN KEY (source_transaction_id) REFERENCES transactions(id),
-    FOREIGN KEY (source_allocation_id) REFERENCES allocations(id),
-    FOREIGN KEY (card_id) REFERENCES cards(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_batches (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    requester_user_id INTEGER NOT NULL,
-    receiver_user_id INTEGER NOT NULL,
-    origin_kind TEXT NOT NULL DEFAULT 'single',
-    status_summary TEXT NOT NULL DEFAULT 'pending',
-    first_responded_at TEXT,
-    resolved_at TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    FOREIGN KEY (requester_user_id) REFERENCES users(id),
-    FOREIGN KEY (receiver_user_id) REFERENCES users(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_archives (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    request_id INTEGER NOT NULL,
-    user_id INTEGER NOT NULL,
-    is_archived INTEGER NOT NULL DEFAULT 1,
-    archived_at TEXT,
-    restored_at TEXT,
-    archived_from_status TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(request_id, user_id),
-    FOREIGN KEY (request_id) REFERENCES shared_debt_requests(id),
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    request_id INTEGER NOT NULL,
-    actor_user_id INTEGER NOT NULL,
-    event_type TEXT NOT NULL,
-    note TEXT,
-    created_at TEXT NOT NULL,
-    FOREIGN KEY (request_id) REFERENCES shared_debt_requests(id),
-    FOREIGN KEY (actor_user_id) REFERENCES users(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS private_debt_reminders (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    owner_user_id INTEGER NOT NULL,
-    person_id INTEGER,
-    linked_user_id_snapshot INTEGER,
-    person_name_snapshot TEXT NOT NULL,
-    person_email_snapshot TEXT,
-    person_phone_snapshot TEXT,
-    description_snapshot TEXT NOT NULL,
-    amount_cents INTEGER NOT NULL,
-    request_note TEXT,
-    promised_payment_date TEXT,
-    settlement_note TEXT,
-    payment_date TEXT,
-    status TEXT NOT NULL DEFAULT 'open',
-    is_archived INTEGER NOT NULL DEFAULT 0,
-    archived_at TEXT,
-    restored_at TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    settled_at TEXT,
-    cancelled_at TEXT,
-    FOREIGN KEY (owner_user_id) REFERENCES users(id),
-    FOREIGN KEY (person_id) REFERENCES people(id),
-    FOREIGN KEY (linked_user_id_snapshot) REFERENCES users(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS manual_debt_due_alert_logs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    scope TEXT NOT NULL,
-    date_key TEXT NOT NULL,
-    payload_json TEXT,
-    created_at TEXT NOT NULL,
-    UNIQUE(user_id, scope, date_key),
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_monthly_settlements (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    requester_user_id INTEGER NOT NULL,
-    receiver_user_id INTEGER NOT NULL,
-    month INTEGER NOT NULL,
-    year INTEGER NOT NULL,
-    request_kind TEXT NOT NULL DEFAULT 'card',
-    status TEXT NOT NULL DEFAULT 'open',
-    request_count INTEGER NOT NULL DEFAULT 0,
-    total_accepted_cents INTEGER NOT NULL DEFAULT 0,
-    reserved_cents INTEGER NOT NULL DEFAULT 0,
-    confirmed_cents INTEGER NOT NULL DEFAULT 0,
-    open_cents INTEGER NOT NULL DEFAULT 0,
-    last_reported_at TEXT,
-    last_confirmed_at TEXT,
-    last_rejected_at TEXT,
-    last_activity_at TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(requester_user_id, receiver_user_id, month, year, request_kind),
-    FOREIGN KEY (requester_user_id) REFERENCES users(id),
-    FOREIGN KEY (receiver_user_id) REFERENCES users(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_payment_intents (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    settlement_id INTEGER NOT NULL,
-    requester_user_id INTEGER NOT NULL,
-    receiver_user_id INTEGER NOT NULL,
-    month INTEGER NOT NULL,
-    year INTEGER NOT NULL,
-    request_kind TEXT NOT NULL DEFAULT 'card',
-    requested_by_user_id INTEGER,
-    amount_cents INTEGER NOT NULL,
-    status TEXT NOT NULL DEFAULT 'generated',
-    pix_payload TEXT,
-    pix_txid TEXT,
-    payer_note TEXT,
-    creditor_note TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    generated_at TEXT,
-    reported_at TEXT,
-    confirmed_at TEXT,
-    rejected_at TEXT,
-    cancelled_at TEXT,
-    FOREIGN KEY (settlement_id) REFERENCES shared_debt_monthly_settlements(id),
-    FOREIGN KEY (requester_user_id) REFERENCES users(id),
-    FOREIGN KEY (receiver_user_id) REFERENCES users(id),
-    FOREIGN KEY (requested_by_user_id) REFERENCES users(id),
-    UNIQUE(pix_txid)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_payment_allocations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    settlement_id INTEGER NOT NULL,
-    intent_id INTEGER NOT NULL,
-    request_id INTEGER NOT NULL,
-    allocated_cents INTEGER NOT NULL,
-    created_at TEXT NOT NULL,
-    UNIQUE(intent_id, request_id),
-    FOREIGN KEY (settlement_id) REFERENCES shared_debt_monthly_settlements(id),
-    FOREIGN KEY (intent_id) REFERENCES shared_debt_payment_intents(id),
-    FOREIGN KEY (request_id) REFERENCES shared_debt_requests(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_send_queues (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    requester_user_id INTEGER NOT NULL,
-    receiver_user_id INTEGER NOT NULL,
-    source_due_month INTEGER NOT NULL,
-    source_due_year INTEGER NOT NULL,
-    request_kind TEXT NOT NULL DEFAULT 'card',
-    status TEXT NOT NULL DEFAULT 'draft',
-    receiver_email_snapshot TEXT,
-    receiver_name_snapshot TEXT,
-    total_cents INTEGER NOT NULL DEFAULT 0,
-    item_count INTEGER NOT NULL DEFAULT 0,
-    last_item_at TEXT,
-    sent_at TEXT,
-    batch_id INTEGER,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    FOREIGN KEY (requester_user_id) REFERENCES users(id),
-    FOREIGN KEY (receiver_user_id) REFERENCES users(id),
-    FOREIGN KEY (batch_id) REFERENCES shared_debt_batches(id)
-  );
 
-  CREATE TABLE IF NOT EXISTS shared_debt_send_queue_items (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    queue_id INTEGER NOT NULL,
-    requester_user_id INTEGER NOT NULL,
-    receiver_user_id INTEGER NOT NULL,
-    source_transaction_id INTEGER NOT NULL,
-    source_allocation_id INTEGER,
-    source_person_id INTEGER NOT NULL,
-    source_due_month INTEGER NOT NULL,
-    source_due_year INTEGER NOT NULL,
-    source_txn_date_snapshot TEXT,
-    card_id INTEGER,
-    card_name_snapshot TEXT,
-    description_snapshot TEXT NOT NULL,
-    amount_cents INTEGER NOT NULL,
-    receiver_email_snapshot TEXT,
-    receiver_name_snapshot TEXT,
-    action_kind TEXT NOT NULL DEFAULT 'create',
-    target_request_id INTEGER,
-    baseline_status_snapshot TEXT,
-    sent_request_id INTEGER,
-    cancelled_at TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(queue_id, source_transaction_id, source_person_id),
-    FOREIGN KEY (queue_id) REFERENCES shared_debt_send_queues(id),
-    FOREIGN KEY (requester_user_id) REFERENCES users(id),
-    FOREIGN KEY (receiver_user_id) REFERENCES users(id),
-    FOREIGN KEY (source_transaction_id) REFERENCES transactions(id),
-    FOREIGN KEY (source_allocation_id) REFERENCES allocations(id),
-    FOREIGN KEY (source_person_id) REFERENCES people(id),
-    FOREIGN KEY (card_id) REFERENCES cards(id),
-    FOREIGN KEY (target_request_id) REFERENCES shared_debt_requests(id),
-    FOREIGN KEY (sent_request_id) REFERENCES shared_debt_requests(id)
-  );
 
   CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1297,9 +1029,17 @@ function runMigrations() {
   db.exec("UPDATE users SET deleted_label = 'Acesso removido' WHERE COALESCE(status, 'active') = 'deleted' AND trim(COALESCE(deleted_label, '')) = '';");
   db.exec("UPDATE people SET deleted_label = 'Contato removido' WHERE COALESCE(status, CASE WHEN COALESCE(active, 1) = 0 THEN 'inactive' ELSE 'active' END) = 'deleted' AND trim(COALESCE(deleted_label, '')) = '';");
 
-  if (!columnExists("people", "pix_state")) {
-    db.exec("ALTER TABLE people ADD COLUMN pix_state TEXT;");
-  }
+
+  // Perfil Pix continua independente dos antigos acertos compartilhados.
+  const pixColumns = [
+    ['pix_enabled', 'INTEGER NOT NULL DEFAULT 0'],
+    ['pix_key_type', 'TEXT'], ['pix_key_value', 'TEXT'],
+    ['pix_city', 'TEXT'], ['pix_state', 'TEXT'],
+    ['pix_label', 'TEXT'], ['pix_updated_at', 'TEXT']
+  ];
+  pixColumns.forEach(([name, type]) => {
+    if (!columnExists('people', name)) db.exec(`ALTER TABLE people ADD COLUMN ${name} ${type};`);
+  });
 
   if (!columnExists("people", "profile_kind")) {
     db.exec("ALTER TABLE people ADD COLUMN profile_kind TEXT;");
@@ -1337,29 +1077,11 @@ function runMigrations() {
     db.exec("ALTER TABLE people ADD COLUMN email TEXT;");
   }
 
-  if (!columnExists("people", "pix_enabled")) {
-    db.exec("ALTER TABLE people ADD COLUMN pix_enabled INTEGER NOT NULL DEFAULT 0;");
-  }
 
-  if (!columnExists("people", "pix_key_type")) {
-    db.exec("ALTER TABLE people ADD COLUMN pix_key_type TEXT;");
-  }
 
-  if (!columnExists("people", "pix_key_value")) {
-    db.exec("ALTER TABLE people ADD COLUMN pix_key_value TEXT;");
-  }
 
-  if (!columnExists("people", "pix_city")) {
-    db.exec("ALTER TABLE people ADD COLUMN pix_city TEXT;");
-  }
 
-  if (!columnExists("people", "pix_label")) {
-    db.exec("ALTER TABLE people ADD COLUMN pix_label TEXT;");
-  }
 
-  if (!columnExists("people", "pix_updated_at")) {
-    db.exec("ALTER TABLE people ADD COLUMN pix_updated_at TEXT;");
-  }
 
   if (!columnExists("transactions", "due_month")) {
     db.exec("ALTER TABLE transactions ADD COLUMN due_month INTEGER;");
@@ -1384,115 +1106,6 @@ function runMigrations() {
   if (!columnExists("recurring_rules", "purchase_category_id")) {
     db.exec("ALTER TABLE recurring_rules ADD COLUMN purchase_category_id INTEGER;");
   }
-
-  if (!columnExists("shared_debt_requests", "source_person_id")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN source_person_id INTEGER;");
-  }
-
-  if (!columnExists("shared_debt_requests", "source_txn_date_snapshot")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN source_txn_date_snapshot TEXT;");
-  }
-
-  if (!columnExists("shared_debt_requests", "payment_marked_at")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN payment_marked_at TEXT;");
-  }
-
-  if (!columnExists("shared_debt_requests", "promised_payment_date")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN promised_payment_date TEXT;");
-  }
-
-  if (!columnExists("shared_debt_requests", "payment_note")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN payment_note TEXT;");
-  }
-
-  if (!columnExists("shared_debt_requests", "batch_id")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN batch_id INTEGER;");
-  }
-
-  if (!columnExists("shared_debt_requests", "request_kind")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN request_kind TEXT NOT NULL DEFAULT 'card';");
-  }
-
-  if (!columnExists("shared_debt_requests", "amount_paid_cents")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN amount_paid_cents INTEGER NOT NULL DEFAULT 0;");
-  }
-
-  if (!columnExists("shared_debt_requests", "settlement_mode")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN settlement_mode TEXT NOT NULL DEFAULT 'manual';");
-  }
-
-  if (!columnExists("shared_debt_requests", "last_pix_payload")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN last_pix_payload TEXT;");
-  }
-
-  if (!columnExists("shared_debt_requests", "last_pix_txid")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN last_pix_txid TEXT;");
-  }
-
-  if (!columnExists("shared_debt_requests", "last_pix_generated_at")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN last_pix_generated_at TEXT;");
-  }
-
-  if (!columnExists("shared_debt_requests", "last_pix_amount_cents")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN last_pix_amount_cents INTEGER NOT NULL DEFAULT 0;");
-  }
-
-  if (!columnExists("shared_debt_requests", "pix_version")) {
-    db.exec("ALTER TABLE shared_debt_requests ADD COLUMN pix_version INTEGER NOT NULL DEFAULT 0;");
-  }
-
-  if (!columnExists("private_debt_reminders", "promised_payment_date")) {
-    db.exec("ALTER TABLE private_debt_reminders ADD COLUMN promised_payment_date TEXT;");
-  }
-
-  if (!tableExists("manual_debt_due_alert_logs")) {
-    db.exec(`
-      CREATE TABLE IF NOT EXISTS manual_debt_due_alert_logs (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        scope TEXT NOT NULL,
-        date_key TEXT NOT NULL,
-        payload_json TEXT,
-        created_at TEXT NOT NULL,
-        UNIQUE(user_id, scope, date_key),
-        FOREIGN KEY (user_id) REFERENCES users(id)
-      );
-    `);
-  }
-
-  if (!columnExists("shared_debt_payment_intents", "creditor_note")) {
-    db.exec("ALTER TABLE shared_debt_payment_intents ADD COLUMN creditor_note TEXT;");
-  }
-
-  if (!columnExists("shared_debt_batches", "status_summary")) {
-    db.exec("ALTER TABLE shared_debt_batches ADD COLUMN status_summary TEXT NOT NULL DEFAULT 'pending';");
-  }
-
-  if (!columnExists("shared_debt_batches", "first_responded_at")) {
-    db.exec("ALTER TABLE shared_debt_batches ADD COLUMN first_responded_at TEXT;");
-  }
-
-  if (!columnExists("shared_debt_batches", "resolved_at")) {
-    db.exec("ALTER TABLE shared_debt_batches ADD COLUMN resolved_at TEXT;");
-  }
-
-  if (!columnExists("shared_debt_send_queue_items", "action_kind")) {
-    db.exec("ALTER TABLE shared_debt_send_queue_items ADD COLUMN action_kind TEXT NOT NULL DEFAULT 'create';");
-  }
-
-  if (!columnExists("shared_debt_send_queue_items", "target_request_id")) {
-    db.exec("ALTER TABLE shared_debt_send_queue_items ADD COLUMN target_request_id INTEGER;");
-  }
-
-  if (!columnExists("shared_debt_send_queue_items", "baseline_status_snapshot")) {
-    db.exec("ALTER TABLE shared_debt_send_queue_items ADD COLUMN baseline_status_snapshot TEXT;");
-  }
-
-  db.exec(`
-  UPDATE shared_debt_send_queue_items
-  SET action_kind = COALESCE(NULLIF(trim(action_kind), ''), 'create')
-  WHERE action_kind IS NULL OR trim(action_kind) = '';
-  `);
 
   if (!columnExists("closed_months", "user_id")) {
     db.exec("ALTER TABLE closed_months ADD COLUMN user_id INTEGER;");
@@ -1593,8 +1206,8 @@ function runMigrations() {
     const now = new Date().toISOString();
     const name = buildUniqueSelfName(user.id, user.name || (user.email ? user.email.split('@')[0] : 'Meu perfil'));
     const result = db.prepare(`
-      INSERT INTO people (user_id, name, phone, email, pix_enabled, pix_key_type, pix_key_value, pix_city, pix_state, pix_label, pix_updated_at, active, is_owner, profile_kind, created_at)
-      VALUES (?, ?, NULL, ?, 0, NULL, NULL, NULL, NULL, NULL, NULL, 1, 1, 'self', ?)
+      INSERT INTO people (user_id, name, phone, email, active, is_owner, profile_kind, created_at)
+      VALUES (?, ?, NULL, ?, 1, 1, 'self', ?)
     `).run(user.id, name, userEmail, now);
 
     return Number(result.lastInsertRowid || 0) || null;
@@ -1665,39 +1278,9 @@ function runMigrations() {
   CREATE INDEX IF NOT EXISTS idx_alloc_txn ON allocations(transaction_id);
   CREATE INDEX IF NOT EXISTS idx_alloc_user_person_txn ON allocations(user_id, person_id, transaction_id);
   CREATE INDEX IF NOT EXISTS idx_statements_user ON card_statements(user_id);
-  CREATE INDEX IF NOT EXISTS idx_payments_user ON person_payments(user_id);
   CREATE INDEX IF NOT EXISTS idx_txn_recurring_rule ON transactions(recurring_rule_id);
   CREATE INDEX IF NOT EXISTS idx_recurring_rules_user_status ON recurring_rules(user_id, status);
   CREATE INDEX IF NOT EXISTS idx_people_email ON people(user_id, email);
-  CREATE INDEX IF NOT EXISTS idx_shared_debts_receiver_status ON shared_debt_requests(receiver_user_id, status, created_at);
-  CREATE INDEX IF NOT EXISTS idx_shared_debts_projection_receiver ON shared_debt_requests(receiver_user_id, request_kind, status, source_due_year, source_due_month, amount_cents);
-  CREATE INDEX IF NOT EXISTS idx_shared_debts_requester_status ON shared_debt_requests(requester_user_id, status, created_at);
-  CREATE INDEX IF NOT EXISTS idx_shared_debts_source_allocation ON shared_debt_requests(source_allocation_id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debts_source_person ON shared_debt_requests(requester_user_id, source_transaction_id, source_person_id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debts_receiver_promised ON shared_debt_requests(receiver_user_id, promised_payment_date, status, request_kind);
-  CREATE INDEX IF NOT EXISTS idx_shared_debts_requester_promised ON shared_debt_requests(requester_user_id, promised_payment_date, status, request_kind);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_batches_receiver ON shared_debt_batches(receiver_user_id, created_at);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_batches_requester ON shared_debt_batches(requester_user_id, created_at);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_archives_user_archived ON shared_debt_archives(user_id, is_archived, updated_at);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_archives_request_user ON shared_debt_archives(request_id, user_id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_events_request ON shared_debt_events(request_id, created_at);
-  CREATE INDEX IF NOT EXISTS idx_private_debt_reminders_owner_status ON private_debt_reminders(owner_user_id, status, is_archived, updated_at);
-  CREATE INDEX IF NOT EXISTS idx_private_debt_reminders_owner_person ON private_debt_reminders(owner_user_id, person_id, status);
-  CREATE INDEX IF NOT EXISTS idx_private_debt_reminders_owner_archived ON private_debt_reminders(owner_user_id, is_archived, updated_at);
-  CREATE INDEX IF NOT EXISTS idx_private_debt_reminders_owner_promised ON private_debt_reminders(owner_user_id, promised_payment_date, status, is_archived);
-  CREATE INDEX IF NOT EXISTS idx_manual_debt_due_alert_logs_date_scope ON manual_debt_due_alert_logs(date_key, scope, user_id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_monthly_settlements_pair ON shared_debt_monthly_settlements(requester_user_id, receiver_user_id, year, month, request_kind);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_monthly_settlements_receiver ON shared_debt_monthly_settlements(receiver_user_id, year, month, request_kind);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_payment_intents_settlement_status ON shared_debt_payment_intents(settlement_id, status, created_at);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_payment_intents_pair ON shared_debt_payment_intents(requester_user_id, receiver_user_id, year, month, request_kind, status);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_payment_intents_receiver_projection ON shared_debt_payment_intents(receiver_user_id, request_kind, year, month, status);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_payment_allocations_intent ON shared_debt_payment_allocations(intent_id, request_id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_payment_allocations_request ON shared_debt_payment_allocations(request_id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_send_queues_requester_status ON shared_debt_send_queues(requester_user_id, status, source_due_year DESC, source_due_month DESC, updated_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_send_queues_receiver_period ON shared_debt_send_queues(receiver_user_id, source_due_year DESC, source_due_month DESC);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_send_queue_items_queue ON shared_debt_send_queue_items(queue_id, source_txn_date_snapshot, id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_send_queue_items_txn_person ON shared_debt_send_queue_items(requester_user_id, source_transaction_id, source_person_id);
-  CREATE INDEX IF NOT EXISTS idx_shared_debt_send_queue_items_target_request ON shared_debt_send_queue_items(target_request_id);
   CREATE INDEX IF NOT EXISTS idx_notifications_user_read ON notifications(user_id, is_read, created_at);
   CREATE INDEX IF NOT EXISTS idx_user_notification_preferences_updated ON user_notification_preferences(updated_at);
   CREATE INDEX IF NOT EXISTS idx_friend_requests_requester_status ON friend_requests(requester_user_id, status, created_at);
@@ -1790,10 +1373,6 @@ function runMigrations() {
     ['idx_recurring_exceptions_rule_month', 'idx_recurring_exceptions_user_rule_month']
   );
 
-  ensureIndexWithAliases(
-    "CREATE INDEX IF NOT EXISTS idx_shared_debts_batch_id ON shared_debt_requests(batch_id);",
-    ['idx_shared_debts_batch_id', 'idx_shared_debt_requests_batch_id']
-  );
 
   if (!columnExists("monthly_finances", "amount_mode")) {
     db.exec("ALTER TABLE monthly_finances ADD COLUMN amount_mode TEXT NOT NULL DEFAULT 'fixed';");
@@ -1915,6 +1494,8 @@ function runMigrations() {
 
   ensureMessageTemplateTables(db);
   syncMessageCatalogWithDatabase(db);
+
+  require('./migrate-v5-remove-sharing')(db);
 
   console.log("✅ Categorias de compra opcionais preparadas");
 }

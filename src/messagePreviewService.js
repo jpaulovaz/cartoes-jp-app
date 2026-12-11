@@ -70,19 +70,6 @@ function buildMessagePreview(messageKey, options = {}) {
     };
   }
 
-  if (renderer === 'pix_copy') {
-    return {
-      ...resolved,
-      renderer,
-      preview: {
-        kind: 'pix_copy',
-        title: resolved.title,
-        body: resolved.body,
-        note: 'Prévia do texto de copiar e colar com Pix'
-      }
-    };
-  }
-
   if (renderer === 'email') {
     return {
       ...resolved,

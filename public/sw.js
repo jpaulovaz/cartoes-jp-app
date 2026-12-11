@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v20260514-12';
-const RUNTIME_CACHE = 'acerttapay-runtime-v20260514-12';
+const STATIC_CACHE = 'acerttapay-static-v5.0.0';
+const RUNTIME_CACHE = 'acerttapay-runtime-v5.0.0';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -140,7 +140,7 @@ self.addEventListener('push', (event) => {
     icon: '/icon-192.png',
     badge: '/icon-192.png',
     data: {
-      href: data.href || '/shared-debts'
+      href: data.href || '/notifications'
     },
     tag: data.tag || undefined
   };
@@ -150,7 +150,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const href = event.notification?.data?.href || '/shared-debts';
+  const href = event.notification?.data?.href || '/notifications';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

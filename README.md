@@ -1,10 +1,10 @@
 <div align="center">
   <img src="public/logo.png" alt="Logo do AcerttaPay" width="96" />
   <h1>💳 AcerttaPay</h1>
-  <p><strong>Seu cantinho financeiro para cartões, competências mensais, contas compartilhadas e cobranças entre amigos.</strong></p>
+  <p><strong>Controle de cartões, faturas e gastos distribuídos por pessoa.</strong></p>
   <p>
     Um app web/PWA pensado para a vida real: importa fatura, organiza mês, divide gastos por pessoa,
-    acompanha cobranças compartilhadas e ainda cabe direitinho no bolso — ou no desktop.
+    mantém o controle local de cada pessoa e funciona no bolso ou no desktop.
   </p>
   <p>
     <img alt="Node.js" src="https://img.shields.io/badge/Node.js-App-339933?logo=node.js&logoColor=white">
@@ -27,8 +27,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **competência mensal** como regra de organização;
 - **lançamentos à vista, parcelados e recorrentes**;
 - **rateio por pessoa** com divisão igual ou valor definido;
-- **cobranças compartilhadas** entre usuários do sistema;
-- **compartilhamento de resumos** e automações de comunicação;
+- **convites de amizade** e rede de contatos;
 - **central administrativa** para Google, WhatsApp, push, segurança, backup e mais.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
@@ -62,7 +61,7 @@ O AcerttaPay nasceu para lidar com situações que aplicativos genéricos normal
 - compras que caem em **competências diferentes** por causa do fechamento do cartão;
 - gastos que precisam ser **divididos entre 2, 3 ou 20 pessoas**;
 - parcelas que precisam manter **histórico e rastreabilidade**;
-- cobranças entre amigos sem perder o contexto de quem pagou, quem confirmou e o que ainda está pendente;
+- distribuição de valores por pessoa sem necessidade de enviar cobranças;
 - necessidade de usar o sistema tanto no **mobile/PWA** quanto no **desktop**;
 - administração centralizada de integrações e da “memória do app”, incluindo **backup e restauração**.
 
@@ -88,17 +87,15 @@ O AcerttaPay nasceu para lidar com situações que aplicativos genéricos normal
 - **divisão por valor definido**;
 - edição individual e também em fluxo de lote na visão mensal.
 
-### 🤝 Cobranças entre amigos
-- solicitação automática ou manual de cobrança compartilhada;
-- resposta, contestação, aceite, marcação de pagamento e confirmação de recebimento;
-- histórico completo por solicitação;
-- notificações in-app e push para não deixar pendência virar mistério.
+### 🤝 Amizades e contatos
+- convites e vínculos de amizade entre usuários;
+- cadastro independente de pessoas para distribuição local;
+- nenhuma cobrança ou confirmação de pagamento é enviada entre usuários.
 
-### 📤 Compartilhamento e comunicação
-- página de compartilhamento por pessoa;
-- uso de **Web Share API** quando disponível;
-- fallback para download da imagem;
-- automação opcional de envio via **WhatsApp / Evolution API** para administradores.
+### 📲 Comunicação e automações
+- notificações, e-mail e push;
+- rotinas opcionais via WhatsApp / Evolution API;
+- controle de compras e consultas financeiras sem cobranças entre usuários.
 
 ### 🛠️ Central administrativa
 A rota `/admin` concentra as configurações do sistema em uma central organizada por assunto:
@@ -107,7 +104,6 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 - **WhatsApp automático**;
 - **alertas e push**;
 - **sessão e segurança**;
-- **cobranças entre amigos**;
 - **backup e restauração**;
 - **ajustes estruturais do sistema**.
 
@@ -173,7 +169,7 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 │   ├── routes/                 # composição express.Router() por área
 │   ├── services/               # orquestração de regra de negócio por domínio
 │   ├── importers/              # importadores CSV e integrações auxiliares
-│   └── *.js                    # módulos de suporte (Pix, backup, segurança, utilitários)
+│   └── *.js                    # módulos de suporte (backup, segurança, utilitários)
 ├── tests/characterization/     # opcional: suíte de caracterização usada durante implantação e homologação
 ├── views/                      # páginas EJS
 │   └── partials/               # partials reutilizáveis e componentes de tela
@@ -295,7 +291,6 @@ CARD_DUE_PUSH_ENABLED=1
 CARD_DUE_PUSH_MAX_SENDS_PER_DAY=1
 CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES=0
 MONTHLY_FINANCE_DATE_ALERT_ENABLED=1
-DATE_DRIVEN_ALERTS_ENABLED=1
 ```
 
 <details>
@@ -309,8 +304,6 @@ DATE_DRIVEN_ALERTS_ENABLED=1
 - `CARD_DUE_PUSH_TIMEZONE`, `CARD_DUE_PUSH_HOUR`, `CARD_DUE_PUSH_MINUTE` e `CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES` → agenda compartilhada das rotinas automáticas;
 - `CARD_DUE_PUSH_ENABLED`, `CARD_DUE_PUSH_MAX_SENDS_PER_DAY` e `CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES` → rotina de vencimento da fatura;
 - `MONTHLY_FINANCE_DATE_ALERT_ENABLED` → liga ou pausa os alertas automáticos das datas do mês;
-- `DATE_DRIVEN_ALERTS_ENABLED` → liga ou pausa os alertas automáticos das datas combinadas;
-- `FRIENDSHIP_GATE_SHARED_DEBT_ENABLED` → controla regra de vínculo para cobranças entre amigos.
 
 </details>
 
@@ -346,7 +339,6 @@ A área `/admin` virou a “casinha oficial das configurações” do app. É l�
 - WhatsApp automático;
 - push web, agenda automática e rotinas de alerta;
 - sessão e segurança;
-- comportamento das cobranças compartilhadas;
 - rotina de backup e restauração;
 - ajustes estruturais do sistema.
 
@@ -384,9 +376,6 @@ O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já cont
 | Pessoas | `/people` | cadastro e vínculos |
 | Cartões | `/cards` | cadastro e manutenção dos cartões |
 | Importação | `/import` | upload e processamento de CSV |
-| Compartilhamento | `/share/:year/:month/:personId` | resumo compartilhável |
-| WhatsApp | `/whatsapp/:year/:month/:personId` | automação de envio (admin) |
-| Cobranças | `/shared-debts` | fluxo de cobranças entre amigos |
 | Administração | `/admin` | central de configurações e manutenção |
 
 ---

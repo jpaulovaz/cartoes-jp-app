@@ -43,7 +43,6 @@ function normalizeSections(rawSections = {}) {
     people: source.people !== false
   };
   if (!Object.values(sections).some(Boolean)) sections.overview = true;
-  sections.sharedAccepted = source.sharedAccepted !== false;
   return sections;
 }
 

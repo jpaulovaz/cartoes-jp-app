@@ -1,8 +1,3 @@
-server.runtime.js
-package.json
-public/sw.js
-scripts/verify-refactor.js
-scripts/verify-summary-view-model.js
-INSTALACAO.md
-CHANGELOG_GITHUB.md
-ARQUIVOS_DO_HOTFIX.txt
+AcerttaPay 5.0.3 - atualizacao incremental de 5.0.2.
+Aplicar seguindo INSTALACAO.md. A tabela person_payments e recriada pela migracao, mas os registros historicos sao recuperados somente apos execucao opcional de scripts/restore-local-payments.py usando o backup pre-5.0.0.
+A execucao da migracao 5.0.0 revisada nao exclui mais pagamentos locais.

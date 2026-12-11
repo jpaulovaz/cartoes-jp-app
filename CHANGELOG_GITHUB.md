@@ -1,13 +1,14 @@
-## AcerttaPay 5.0.2 - Hotfix de resumo mensal
+## AcerttaPay 5.0.3 - Correcao da interface e dos pagamentos locais
 
 ### Corrigido
-- Resolvido o erro HTTP 500 ao abrir o resumo mensal (`/summary/ANO/MES`).
-- Restaurado o retorno do modelo de analises e resumo, evitando acesso a `analyticsCharts` antes da inicializacao.
-- Adicionado teste de regressao do modelo de resumo, executado tambem em `npm run verify:refactor`.
-- Atualizada a versao do aplicativo e os nomes dos caches da PWA.
+- Restaurada a disposicao original do **Resumo mensal**: cartoes, fechamento, caixa das faturas, pagamentos por pessoa e matriz de distribuicao.
+- Restaurada a estrutura original do **Detalhamento**, retirando apenas os blocos exclusivos dos Acertos entre usuarios.
+- Recuperado o cadastro e a edicao automatica dos **pagamentos manuais por pessoa**, sem aprovacao ou confirmacao de outros usuarios.
+- Corrigidos os totais de pagamentos, saldos pendentes e indicadores locais, preservando o controle de meses fechados.
+- Restaurada a tabela `person_payments` e criado recuperador opcional, seguro e idempotente para pagamentos historicos do backup pre-5.0.0.
+- Adicionados testes de regressao para o resumo visual e o calculo de pagamentos manuais.
 
 ### Preservado
-- Dados de compras, cartoes, faturas e distribuicao local por pessoa.
-- Amizades, PIX e envio de resumo por WhatsApp.
+Amizades, convites, rateios, faturas, compras, PIX e resumo por WhatsApp. Acertos e cobrancas sociais continuam descontinuados.
 
-**Instalacao:** hotfix incremental sobre 5.0.1, sem migracao de banco e sem novas dependencias.
+**Atualizacao incremental sobre 5.0.2.** A restauracao historica exige o backup anterior a 5.0.0; o ZIP nao contem dados pessoais. Homologar em pre-producao.

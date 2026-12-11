@@ -45,6 +45,7 @@ const sandbox = {
   isMonthClosed: () => false,
   getVisiblePeopleForMonth: () => people,
   getVisibleCardsForMonth: () => cards,
+  getLocalPersonPaymentMap: () => new Map([[1,1500],[2,2400]]),
   computeDueDate: () => '2026-12-15',
   dayjs: (value) => ({ valueOf: () => Date.parse(value) }),
   getMonthlyFinanceAnalytics: () => ({
@@ -88,6 +89,10 @@ assert.equal(model.cardsPanel.length, 1);
 assert.equal(model.cardsPanel[0].total_cents, 10000);
 assert.equal(model.personPanel.length, 2);
 assert.equal(model.personPanel[0].total_cents, 6000);
+assert.equal(model.personPanel[0].manual_paid_cents, 1500);
+assert.equal(model.personPanel[0].paid_cents, 1500);
+assert.equal(model.personPanel[0].auto_paid_cents, 0);
+assert.equal(model.personPanel[1].manual_paid_cents, 2400);
 assert.equal(model.analyticsCharts.kpis.totalSpentCents, 6000);
 assert.equal(model.analyticsCharts.kpis.totalPaidCardsCents, 2500);
 assert.equal(model.analyticsCharts.kpis.totalRemainingCardsCents, 7500);

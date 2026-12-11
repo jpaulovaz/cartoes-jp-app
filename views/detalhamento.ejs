@@ -32,11 +32,7 @@
         const incomeFinances = finances.filter((f) => f.type === 'income');
         const expenseFinances = finances.filter((f) => f.type === 'expense');
         const expenseProgress = expensePaymentProgress || {};
-        const cardProgress = {
-            label: `${formatBRLFromCents(Number(cardHealthCurrent.paidCents || 0))} pago`,
-            progressPct: Number(cardHealthCurrent.progressPct || 0),
-            isComplete: Number(cardHealthCurrent.totalCents || 0) > 0 && Number(cardHealthCurrent.remainingCents || 0) <= 0
-        };
+        const cardProgress = cardPaymentProgress || {};
         const detailAlertCount = Array.isArray(alerts) ? alerts.length : 0;
         const detailMonthStateLabel = isClosed ? 'Mês fechado' : 'Mês em edição';
         const detailBalanceCaption = saldoCents >= 0
@@ -471,7 +467,7 @@
                             <div class="min-w-0">
                                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-300"><%= cardHealthModule.eyebrow || 'Saúde dos cartões' %></div>
                                 <h2 class="mt-1 text-xl font-bold text-slate-900 dark:text-white"><%= cardHealthModule.title || 'Saúde dos cartões' %></h2>
-                                <p class="mt-2 max-w-3xl text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= cardHealthModule.subtitle || 'Faturas, próximos meses e valores distribuídos por pessoa.' %></p>
+                                <p class="mt-2 max-w-3xl text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= cardHealthModule.subtitle || 'Aqui entra a visão operacional do crédito: fatura do mês, próximos meses, o pedaço distribuído entre pessoas e o que pede sua atenção.' %></p>
                             </div>
                             <div class="flex flex-col gap-2 sm:flex-row">
                                 <a href="<%= cardHealthPrimaryCta.href || `/summary/${year}/${month}` %>" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"><%= cardHealthPrimaryCta.label || 'Fechamento do mês' %></a>
@@ -576,13 +572,26 @@
                                 <a href="<%= cardHealthThird.ctaHref || `/summary/${year}/${month}` %>" class="op-card-health-card op-card-health-card--third group block rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm transition-transform hover:-translate-y-0.5 dark:border-slate-700 dark:bg-slate-900/40">
                                     <div class="flex items-start justify-between gap-4">
                                         <div class="min-w-0">
-                                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Por pessoa</p>
+                                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Com terceiros</p>
                                             <h3 class="mt-2 text-2xl font-bold text-slate-900 dark:text-white sm:text-[1.85rem]"><%= formatBRLFromCents(Number(cardHealthThird.totalCents || 0)) %></h3>
                                             <p class="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200"><%= cardHealthThird.countLabel || 'Sem rateio com terceiros neste mês.' %></p>
                                         </div>
                                         <div class="op-card-health-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M8 12l2 2 3-3"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M5 10V8a2 2 0 012-2h2l2 2h2a2 2 0 012 2v2"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M6 14v2a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg></div>
                                     </div>
-                                    <p class="mt-4 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Valores distribuídos localmente entre as pessoas cadastradas.</p>
+                                    <div class="mt-4 h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700">
+                                        <div class="h-2 rounded-full bg-cyan-500" style="width: <%= Math.max(0, Math.min(100, Number(cardHealthThird.progressPct || 0))) %>%"></div>
+                                    </div>
+                                    <div class="mt-4 grid grid-cols-2 gap-3">
+                                        <div class="rounded-2xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70">
+                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Já entrou</p>
+                                            <p class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= formatBRLFromCents(Number(cardHealthThird.paidCents || 0)) %></p>
+                                        </div>
+                                        <div class="rounded-2xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70">
+                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Ainda falta</p>
+                                            <p class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= formatBRLFromCents(Number(cardHealthThird.remainingCents || 0)) %></p>
+                                        </div>
+                                    </div>
+                                    <p class="mt-4 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400"><%= cardHealthThird.highlightLabel || 'Quando alguém participar da conta, o retrato aparece aqui.' %></p>
                                     <p class="mt-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300"><%= cardHealthThird.ctaLabel || 'Ver pessoas do mês' %></p>
                                 </a>
 

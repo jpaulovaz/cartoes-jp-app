@@ -1800,22 +1800,133 @@
     cell.classList.add(remainingCents > 0 ? 'text-red-500' : 'text-emerald-500');
   }
 
-  function syncSummaryPanels(root) {
-    let totalPaid = 0;
-    let totalOpen = 0;
+  function syncCashBalanceValue(cell, balanceCents) {
+    if (!cell) return;
+    cell.textContent = formatCents(balanceCents);
+    cell.classList.remove(
+      'text-emerald-600',
+      'dark:text-emerald-300',
+      'text-red-500',
+      'dark:text-red-300',
+      'text-slate-700',
+      'dark:text-slate-200'
+    );
+    if (balanceCents > 0) {
+      cell.classList.add('text-emerald-600', 'dark:text-emerald-300');
+      return;
+    }
+    if (balanceCents < 0) {
+      cell.classList.add('text-red-500', 'dark:text-red-300');
+      return;
+    }
+    cell.classList.add('text-slate-700', 'dark:text-slate-200');
+  }
+
+  function syncCardsSummary(root) {
+    let ownTotal = 0;
+    let ownPaid = 0;
+    let ownRemaining = 0;
+
     root.querySelectorAll('[data-summary-card-row]').forEach((row) => {
-      const cardId = row.getAttribute('data-card-id');
       const totalCents = Number(row.getAttribute('data-total-cents') || 0);
+      const cardId = row.getAttribute('data-card-id');
       const paidInput = root.querySelector(`[data-summary-card-paid][data-card-id="${cardId}"]`);
       const paidCents = centsFromValue(paidInput ? paidInput.value : '');
-      const openCents = totalCents - paidCents;
-      totalPaid += paidCents;
-      totalOpen += openCents;
-      syncRemainingCell(root.querySelector(`[data-summary-card-remaining][data-card-id="${cardId}"]`), openCents);
+      const remainingCents = totalCents - paidCents;
+      ownTotal += totalCents;
+      ownPaid += paidCents;
+      ownRemaining += remainingCents;
+      syncRemainingCell(root.querySelector(`[data-summary-card-remaining][data-card-id="${cardId}"]`), remainingCents);
     });
+
+    const totalTotal = ownTotal;
+    const paidTotal = ownPaid;
+    const remainingTotal = ownRemaining;
     const paidCell = root.querySelector('[data-summary-cards-total-paid]');
-    if (paidCell) paidCell.textContent = formatCents(totalPaid);
-    syncRemainingCell(root.querySelector('[data-summary-cards-total-remaining]'), totalOpen);
+    const remainingCell = root.querySelector('[data-summary-cards-total-remaining]');
+    if (paidCell) paidCell.textContent = formatCents(paidTotal);
+    syncRemainingCell(remainingCell, remainingTotal);
+
+    return {
+      totalTotal,
+      paidTotal,
+      remainingTotal,
+      ownTotal,
+      ownPaid,
+      ownRemaining,
+    };
+  }
+
+  function syncPeopleSummary(root) {
+    let totalTotal = 0;
+    let paidTotal = 0;
+    let manualTotal = 0;
+    let remainingTotal = 0;
+    let overpaidTotal = 0;
+
+    root.querySelectorAll('[data-summary-person-row]').forEach((row) => {
+      const totalCents = Number(row.getAttribute('data-total-cents') || 0);
+      const personId = row.getAttribute('data-person-id');
+      const paidInput = root.querySelector(`[data-summary-person-paid][data-person-id="${personId}"]`);
+      const manualPaidCents = centsFromValue(paidInput ? paidInput.value : '');
+      const paidCents = manualPaidCents;
+      const remainingCents = Math.max(0, totalCents - paidCents);
+      const overpaidCents = Math.max(0, paidCents - totalCents);
+      totalTotal += totalCents;
+      paidTotal += paidCents;
+      manualTotal += manualPaidCents;
+      remainingTotal += remainingCents;
+      overpaidTotal += overpaidCents;
+      const combinedCell = root.querySelector(`[data-summary-person-combined][data-person-id="${personId}"]`);
+      if (combinedCell) combinedCell.textContent = formatCents(paidCents);
+      syncRemainingCell(root.querySelector(`[data-summary-person-remaining][data-person-id="${personId}"]`), remainingCents);
+    });
+
+    const paidCell = root.querySelector('[data-summary-people-total-paid]');
+    const manualCell = root.querySelector('[data-summary-people-total-manual]');
+    const remainingCell = root.querySelector('[data-summary-people-total-remaining]');
+    if (paidCell) paidCell.textContent = formatCents(paidTotal);
+    if (manualCell) manualCell.textContent = formatCents(manualTotal);
+    syncRemainingCell(remainingCell, remainingTotal);
+
+    return { totalTotal, paidTotal, manualTotal, remainingTotal, overpaidTotal };
+  }
+
+  function syncCashSummary(root, cardsState, peopleState) {
+    const ownCardTotal = Number(cardsState?.ownTotal ?? cardsState?.totalTotal ?? 0);
+    const ownCardPaid = Number(cardsState?.ownPaid ?? cardsState?.paidTotal ?? 0);
+    const balanceCents = Number(peopleState?.paidTotal || 0) - ownCardPaid;
+    const totalBillsCell = root.querySelector('[data-summary-cash-total-bills]');
+    const inflowCell = root.querySelector('[data-summary-cash-inflow]');
+    const outflowCell = root.querySelector('[data-summary-cash-outflow]');
+    const balanceCell = root.querySelector('[data-summary-cash-balance-value]');
+    const captionCell = root.querySelector('[data-summary-cash-balance-caption]');
+    const peopleOverpaidNote = root.querySelector('[data-summary-people-overpaid-note]');
+    const peopleOverpaidCell = root.querySelector('[data-summary-people-overpaid]');
+
+    if (totalBillsCell) totalBillsCell.textContent = formatCents(ownCardTotal);
+    if (inflowCell) inflowCell.textContent = formatCents(peopleState?.paidTotal || 0);
+    if (outflowCell) outflowCell.textContent = formatCents(ownCardPaid);
+    if (peopleOverpaidCell) peopleOverpaidCell.textContent = formatCents(peopleState?.overpaidTotal || 0);
+    if (peopleOverpaidNote) peopleOverpaidNote.hidden = Number(peopleState?.overpaidTotal || 0) <= 0;
+
+    syncCashBalanceValue(balanceCell, balanceCents);
+    if (captionCell) {
+      if (balanceCents > 0) {
+        captionCell.textContent = 'Livre para próximos vencimentos.';
+      } else if (balanceCents < 0) {
+        captionCell.textContent = 'Saiu mais do que entrou.';
+      } else {
+        captionCell.textContent = 'Entrou e saiu no mesmo valor.';
+      }
+    }
+  }
+
+  function syncSummaryPanels(root) {
+    const cardsState = syncCardsSummary(root);
+    const peopleState = syncPeopleSummary(root);
+    syncCashSummary(root, cardsState, peopleState);
+    return { cardsState, peopleState };
   }
 
   async function postForm(url, data) {
@@ -1861,6 +1972,16 @@
       }).catch((error) => console.error(error));
     };
 
+    const savePerson = (personId) => {
+      const paidInput = root.querySelector(`[data-summary-person-paid][data-person-id="${personId}"]`);
+      if (!paidInput) return;
+      syncSummaryPanels(root);
+      postForm(`/summary/${year}/${month}/people/async`, {
+        person_id: personId,
+        paid: paidInput.value
+      }).catch((error) => console.error(error));
+    };
+
     root.querySelectorAll('[data-summary-card-paid]').forEach((input) => {
       if (input.disabled) return;
       const cardId = input.getAttribute('data-card-id');
@@ -1878,6 +1999,18 @@
       const cardId = input.getAttribute('data-card-id');
       if (!cardId) return;
       input.addEventListener('change', () => saveCard(cardId));
+    });
+
+    root.querySelectorAll('[data-summary-person-paid]').forEach((input) => {
+      if (input.disabled) return;
+      const personId = input.getAttribute('data-person-id');
+      if (!personId) return;
+      input.addEventListener('input', () => {
+        syncSummaryPanels(root);
+        debounceWithKey(timers, `person-paid-${personId}`, () => savePerson(personId));
+      });
+      input.addEventListener('blur', () => savePerson(personId));
+      input.addEventListener('change', () => savePerson(personId));
     });
 
     syncSummaryPanels(root);
@@ -2006,12 +2139,18 @@
     const others = filtered.slice(5).reduce((acc, item) => {
       acc.total_cents += Number(item.total_cents || 0);
       acc.txn_count += Number(item.txn_count || 0);
+      acc.shared_total_cents += Number(item.shared_total_cents || 0);
+      acc.shared_txn_count += Number(item.shared_txn_count || 0);
+      acc.has_shared_origin = Boolean(acc.has_shared_origin || item.has_shared_origin);
       return acc;
     }, {
       id: null,
       label: 'Outras categorias',
       total_cents: 0,
       txn_count: 0,
+      shared_total_cents: 0,
+      shared_txn_count: 0,
+      has_shared_origin: false,
       is_uncategorized: false,
       is_aggregate: true
     });
@@ -2095,6 +2234,10 @@
       <div class="op-analytics-category-list">
         ${segments.map((segment, index) => {
           const canOpen = !segment.is_aggregate && !segment.is_uncategorized && Number(segment.id || 0) > 0;
+          const sharedCents = Number(segment.shared_total_cents || 0);
+          const sharedMeta = sharedCents > 0
+            ? `<span class="op-analytics-category-item__meta text-cyan-700 dark:text-cyan-300">inclui ${formatMoney(sharedCents)} compartilhado</span>`
+            : '';
           return `
             <button type="button" class="op-analytics-category-item group" data-summary-category-link data-category-id="${Number(segment.id || 0)}" data-category-label="${String(segment.label || 'Sem nome').replace(/"/g, '&quot;')}" data-segment-index="${index}" ${canOpen ? '' : 'data-category-disabled="true"'}>
               <span class="op-analytics-category-item__body">
@@ -2108,6 +2251,7 @@
                 <span class="op-analytics-category-item__meta-row">
                   <span class="op-analytics-category-item__meta">${segment.txn_count || 0} compra(s)</span>
                   <span class="op-analytics-category-item__amount">${formatMoney(segment.total_cents)}</span>
+                  ${sharedMeta}
                 </span>
                 <span class="op-analytics-category-item__bar"><span style="width:${Math.max(8, Number(segment.share || 0))}%;background:${segment.color}"></span></span>
               </span>
@@ -2214,10 +2358,15 @@
     const polyline = coords.map((point) => `${point.x},${point.y}`).join(' ');
     const areaPolyline = `${padding.left},${height - padding.bottom} ${polyline} ${coords[coords.length - 1].x},${height - padding.bottom}`;
     const pointCardsMarkup = coords.map((point, index) => {
+      const sharedCents = Number(point.shared_cents || 0);
+      const sharedLine = sharedCents > 0
+        ? `<div class="mt-1 text-[11px] font-bold text-cyan-700 dark:text-cyan-300">+ ${formatMoney(sharedCents)} compartilhado</div>`
+        : '';
       return `
           <button type="button" class="rounded-2xl border ${point.is_current ? 'border-cyan-300 bg-cyan-50/70 dark:border-cyan-800 dark:bg-cyan-900/20' : 'border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-slate-800/70'} px-3 py-2.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-cyan-300 hover:bg-cyan-50/80 focus:outline-none focus:ring-2 focus:ring-cyan-400 dark:hover:border-cyan-700 dark:hover:bg-cyan-900/20" data-summary-month-point data-point-index="${index}" data-point-year="${point.year}" data-point-month="${point.month}" data-point-label="${point.label}">
             <div class="text-[11px] font-bold uppercase tracking-[0.12em] ${point.is_current ? 'text-cyan-700 dark:text-cyan-300' : 'text-slate-500 dark:text-slate-400'}">${point.label}</div>
             <div class="mt-1 text-sm font-bold ${point.is_current ? 'text-cyan-700 dark:text-cyan-200' : 'text-slate-900 dark:text-white'}">${formatMoney(point.total_cents)}</div>
+            ${sharedLine}
           </button>
         `;
     }).join('');
@@ -4197,4 +4346,106 @@
   touchServer(true);
 })();
 
+(function () {
+  function onReady(callback) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', callback, { once: true });
+      return;
+    }
+    callback();
+  }
 
+  function findChargeForm(button) {
+    const selector = button?.dataset?.comprasComigoForm || '';
+    const bySelector = selector ? document.querySelector(selector) : null;
+    if (bySelector instanceof HTMLFormElement) return bySelector;
+    const closest = button.closest('form[data-compras-comigo-create-form]');
+    return closest instanceof HTMLFormElement ? closest : null;
+  }
+
+  function submitChargeForm(form, scope, button) {
+    const scopeInput = form.querySelector('[data-compras-comigo-scope-input]');
+    if (scopeInput instanceof HTMLInputElement) {
+      scopeInput.value = scope === 'future' ? 'future' : 'single';
+    }
+    if (button instanceof HTMLButtonElement) {
+      button.disabled = true;
+      button.classList.add('opacity-70', 'cursor-wait');
+    }
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+      return;
+    }
+    form.submit();
+  }
+
+  function buildFutureInstallmentsMessage(button) {
+    const count = Number(button.dataset.futureCount || 0);
+    const total = String(button.dataset.futureTotal || '').trim();
+    const description = String(button.dataset.description || '').trim();
+    const countText = count === 1 ? '1 parcela futura elegível' : `${count} parcelas futuras elegíveis`;
+    return [
+      description ? `Compra: ${description}` : '',
+      `Encontramos ${countText}${total ? `, somando ${total}` : ''}.`,
+      'A cobrança criada agora vai para a caixa de saída, para você revisar e enviar quando quiser.'
+    ].filter(Boolean).join('\n\n');
+  }
+
+  function bindComprasComigoChargeButtons() {
+    document.querySelectorAll('[data-compras-comigo-create-charge]').forEach((button) => {
+      if (!(button instanceof HTMLButtonElement) || button.dataset.comprasComigoBound === '1') return;
+      button.dataset.comprasComigoBound = '1';
+      button.addEventListener('click', async () => {
+        const form = findChargeForm(button);
+        if (!(form instanceof HTMLFormElement)) return;
+
+        const hasFuture = String(button.dataset.hasFuture || '') === '1';
+        if (!hasFuture) {
+          submitChargeForm(form, 'single', button);
+          return;
+        }
+
+        let choice = null;
+        if (typeof window.showActionDialog === 'function') {
+          choice = await window.showActionDialog({
+            title: 'Criar cobrança para parcelas?',
+            message: buildFutureInstallmentsMessage(button),
+            options: [
+              { label: 'Somente esta parcela', value: 'single', tone: 'secondary' },
+              { label: 'Esta e próximas parcelas', value: 'future', tone: 'primary' },
+              { label: 'Cancelar', value: null, tone: 'cancel' }
+            ],
+            dismissValue: null
+          });
+        } else {
+          choice = window.confirm('Incluir também as próximas parcelas elegíveis na caixa de saída?') ? 'future' : 'single';
+        }
+
+        if (!choice) return;
+        submitChargeForm(form, choice, button);
+      });
+    });
+  }
+
+
+  function bindDraftPreviewToggles() {
+    document.querySelectorAll('[data-draft-preview-toggle]').forEach((button) => {
+      if (!(button instanceof HTMLButtonElement) || button.dataset.draftPreviewBound === '1') return;
+      button.dataset.draftPreviewBound = '1';
+      button.addEventListener('click', () => {
+        const preview = button.closest('[data-draft-preview]');
+        if (!preview) return;
+        const shouldExpand = button.getAttribute('aria-expanded') !== 'true';
+        preview.querySelectorAll('[data-draft-preview-extra]').forEach((item) => {
+          item.classList.toggle('hidden', !shouldExpand);
+        });
+        button.setAttribute('aria-expanded', shouldExpand ? 'true' : 'false');
+        const label = button.querySelector('[data-draft-preview-toggle-label]');
+        if (label) label.textContent = shouldExpand ? 'Ocultar' : 'Exibir todos';
+      });
+    });
+  }
+
+  onReady(bindDraftPreviewToggles);
+  onReady(bindComprasComigoChargeButtons);
+})();

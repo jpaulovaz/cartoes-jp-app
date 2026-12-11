@@ -1,104 +1,395 @@
-<%- include('partials/header', { title: `AcerttaPay | Fechamento ${String(month).padStart(2,'0')}/${year}` }) %>
-<%
-  const cardsWithValues = (cardsPanel || []).filter((card) => Number(card.total_cents || 0) > 0 || Number(card.paid_cents || 0) > 0);
-  const peopleWithValues = (personPanel || []).filter((person) => Number(person.total_cents || 0) !== 0);
-  const allocationRows = (rows || []).filter((row) => Number(row.total_cents || 0) !== 0);
-  const cardIds = new Set(allocationRows.map((row) => Number(row.card_id || 0)).filter(Boolean));
-  const allocatedCards = (cards || []).filter((card) => cardIds.has(Number(card.id || 0)));
-  const cardTotals = cardsWithValues.reduce((sum, card) => ({
-    total: sum.total + Number(card.total_cents || 0),
-    paid: sum.paid + Number(card.paid_cents || 0)
-  }), { total: 0, paid: 0 });
-  const personTotal = peopleWithValues.reduce((sum, person) => sum + Number(person.total_cents || 0), 0);
-%>
-<div class="op-screen op-screen--summary w-full max-w-[104rem] mx-auto space-y-6 pb-24" data-op-mobile-safe-area="bottom-nav" data-summary-autosave-root data-year="<%= year %>" data-month="<%= month %>">
-  <section class="op-page-hero op-fade-up">
-    <div>
-      <span class="op-page-hero__eyebrow">Fechamento do período</span>
-      <h1 class="op-page-hero__title mt-4">Resumo financeiro — <%= String(month).padStart(2, '0') %>/<%= year %></h1>
-      <p class="op-page-hero__subtitle mt-3">Faturas e distribuição dos gastos do mês.</p>
-    </div>
-    <div class="op-page-hero__actions">
-      <a class="op-btn op-btn--compact op-hero-link op-hero-link--month" href="/month/<%= year %>/<%= month %>">Ver mês</a>
-      <a class="op-btn op-btn--compact op-hero-link op-hero-link--analytics" href="/analytics/<%= year %>/<%= month %>">Análises</a>
-    </div>
-  </section>
+<%- include("partials/header", { title: `AcerttaPay | Resumo mensal ${String(month).padStart(2,'0')}/${year}` }) %>
 
-  <% if (isClosed) { %>
-    <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">Este mês está fechado. Para mudar faturas ou compras, reabra o período.</div>
-  <% } %>
+  <div class="op-screen op-screen--summary op-summary-screen-v4 op-summary-screen-v5 w-full max-w-[104rem] mx-auto space-y-5 pb-24" data-op-mobile-safe-area="bottom-nav" data-summary-autosave-root data-year="<%= year %>" data-month="<%= month %>">
 
-  <section class="op-surface-card rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 overflow-hidden">
-    <div class="px-5 py-5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Faturas dos cartões</h2>
-      <span class="text-sm text-slate-500 dark:text-slate-400"><%= cardsWithValues.length %> <%= cardsWithValues.length === 1 ? 'cartão' : 'cartões' %></span>
-    </div>
-    <% if (cardsWithValues.length) { %>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-900 text-xs font-bold uppercase tracking-wide text-white">
-            <tr><th class="px-4 py-3">Cartão</th><th class="px-4 py-3 text-center">Vencimento</th><th class="px-4 py-3 text-right">Fatura</th><th class="px-4 py-3 text-right">Pago</th><th class="px-4 py-3 text-right">Em aberto</th></tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-            <% cardsWithValues.forEach((card) => { %>
-              <% const open = Number(card.total_cents || 0) - Number(card.paid_cents || 0); %>
-              <tr data-summary-card-row data-card-id="<%= card.card_id %>" data-total-cents="<%= card.total_cents || 0 %>">
-                <td class="px-4 py-4 font-bold text-slate-800 dark:text-white"><%= card.name || card.card_name %></td>
-                <td class="px-4 py-4 text-center"><input class="w-36 max-w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" type="date" value="<%= card.override_due_date || card.computed_due_date || '' %>" data-summary-card-due data-card-id="<%= card.card_id %>" <%= isClosed ? 'disabled' : '' %>></td>
-                <td class="px-4 py-4 text-right font-bold whitespace-nowrap"><%= formatBRLFromCents(card.total_cents || 0) %></td>
-                <td class="px-4 py-4 text-right"><input class="w-32 rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-right font-bold text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white" name="paid" type="text" inputmode="decimal" value="<%= formatBRLFromCents(card.paid_cents || 0) %>" data-money-mask data-summary-card-paid data-card-id="<%= card.card_id %>" <%= isClosed ? 'disabled' : '' %>></td>
-                <td class="px-4 py-4 text-right font-bold whitespace-nowrap <%= open > 0 ? 'text-red-500' : 'text-emerald-500' %>" data-summary-card-remaining data-card-id="<%= card.card_id %>"><%= formatBRLFromCents(open) %></td>
-              </tr>
-            <% }) %>
-          </tbody>
-          <tfoot class="border-t border-slate-200 bg-slate-50 font-bold dark:border-slate-700 dark:bg-slate-900/60"><tr>
-            <td colspan="2" class="px-4 py-4">Total</td>
-            <td class="px-4 py-4 text-right whitespace-nowrap"><%= formatBRLFromCents(cardTotals.total) %></td>
-            <td class="px-4 py-4 text-right whitespace-nowrap" data-summary-cards-total-paid><%= formatBRLFromCents(cardTotals.paid) %></td>
-            <td class="px-4 py-4 text-right whitespace-nowrap" data-summary-cards-total-remaining><%= formatBRLFromCents(cardTotals.total - cardTotals.paid) %></td>
-          </tr></tfoot>
-        </table>
+    <section class="op-page-hero op-summary-hero-v4 op-summary-hero-v5 op-fade-up mb-6">
+      <div>
+        <span class="op-page-hero__eyebrow">Fechamento do período</span>
+        <h1 class="op-page-hero__title mt-4">Resumo financeiro — <%= String(month).padStart(2,'0') %>/<%= year %></h1>
+        <p class="op-page-hero__subtitle mt-3">Acompanhe cartões, repasses e pagamentos do período em um único painel.</p>
       </div>
-    <% } else { %>
-      <p class="px-5 py-7 text-sm text-slate-500 dark:text-slate-400">Nenhuma fatura registrada neste mês.</p>
-    <% } %>
-  </section>
-
-  <section class="op-surface-card rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 overflow-hidden">
-    <div class="px-5 py-5 border-b border-slate-200 dark:border-slate-700">
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Distribuição por pessoa</h2>
-    </div>
-    <% if (peopleWithValues.length) { %>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-900 text-xs font-bold uppercase tracking-wide text-white"><tr><th class="px-4 py-3">Pessoa</th><th class="px-4 py-3 text-right">Valor atribuído</th><th class="px-4 py-3 text-center">Resumo</th></tr></thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-            <% peopleWithValues.forEach((person) => { %>
-              <tr><td class="px-4 py-4 font-medium text-slate-800 dark:text-white"><%= person.name || person.person_name %></td><td class="px-4 py-4 text-right font-bold whitespace-nowrap"><%= formatBRLFromCents(person.total_cents) %></td>
-                <td class="px-4 py-4 text-center"><a class="inline-flex items-center justify-center rounded-xl bg-emerald-100 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-200" href="/<%= isAdmin ? 'whatsapp' : 'share' %>/<%= year %>/<%= month %>/<%= person.person_id || person.id %>"><%= isAdmin ? 'Enviar no WhatsApp' : 'Gerar resumo' %></a></td></tr>
-            <% }) %>
-          </tbody>
-          <tfoot class="border-t border-slate-200 bg-slate-50 font-bold dark:border-slate-700 dark:bg-slate-900/60"><tr><td class="px-4 py-4">Total distribuído</td><td class="px-4 py-4 text-right"><%= formatBRLFromCents(personTotal) %></td><td></td></tr></tfoot>
-        </table>
+      <div class="op-page-hero__actions">
+        <a href="/month/<%= year %>/<%= month %>"
+          class="op-btn op-btn--compact op-hero-link op-hero-link--month whitespace-nowrap">
+          Ver mês
+        </a>
+        <a href="/analytics/<%= year %>/<%= month %>"
+          class="op-btn op-btn--compact op-hero-link op-hero-link--analytics whitespace-nowrap">
+          Análises
+        </a>
       </div>
-    <% } else { %>
-      <p class="px-5 py-7 text-sm text-slate-500 dark:text-slate-400">Nenhum valor distribuído neste mês.</p>
-    <% } %>
-  </section>
-
-  <% if (allocationRows.length && allocatedCards.length) { %>
-    <section class="op-surface-card rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 overflow-hidden">
-      <div class="px-5 py-5 border-b border-slate-200 dark:border-slate-700"><h2 class="text-lg font-bold text-slate-900 dark:text-white">Por pessoa e cartão</h2></div>
-      <div class="overflow-x-auto"><table class="w-full text-sm text-left">
-        <thead class="bg-slate-900 text-xs font-bold uppercase tracking-wide text-white"><tr><th class="px-4 py-3">Pessoa</th><% allocatedCards.forEach((card) => { %><th class="px-4 py-3 text-right"><%= card.name %></th><% }) %><th class="px-4 py-3 text-right">Total</th></tr></thead>
-        <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
-          <% (people || []).filter((person) => allocationRows.some((row) => Number(row.person_id) === Number(person.id))).forEach((person) => { %>
-            <% const cardTotalsForPerson = allocatedCards.map((card) => allocationRows.filter((row) => Number(row.person_id) === Number(person.id) && Number(row.card_id) === Number(card.id)).reduce((sum, row) => sum + Number(row.total_cents || 0), 0)); %>
-            <tr><td class="px-4 py-4 font-medium text-slate-800 dark:text-white"><%= person.name %></td><% cardTotalsForPerson.forEach((amount) => { %><td class="px-4 py-4 text-right whitespace-nowrap"><%= formatBRLFromCents(amount) %></td><% }) %><td class="px-4 py-4 text-right font-bold whitespace-nowrap"><%= formatBRLFromCents(cardTotalsForPerson.reduce((sum, amount) => sum + amount, 0)) %></td></tr>
-          <% }) %>
-        </tbody>
-      </table></div>
     </section>
-  <% } %>
-</div>
-<%- include('partials/footer') %>
+
+    <%
+
+      const visibleCardsPanel = (cardsPanel || []).filter((cp) => Number(cp?.total_cents || 0) > 0);
+      const visiblePersonPanel = (personPanel || []).filter((pp) => Number(pp?.total_cents || 0) > 0);
+      const detailRowsWithValue = (rows || []).filter((row) => Number(row?.total_cents || 0) > 0);
+      const visibleDetailCardIds = new Set(detailRowsWithValue.map((row) => Number(row?.card_id || 0)).filter(Boolean));
+      const visibleDetailCards = (cards || []).filter((card) => visibleDetailCardIds.has(Number(card?.id || 0)));
+      const visibleDetailPersonIds = new Set(detailRowsWithValue.map((row) => Number(row?.person_id || 0)).filter(Boolean));
+      const visibleDetailPeople = (people || []).filter((person) => visibleDetailPersonIds.has(Number(person?.id || 0)));
+      const cardsPanelTotals = visibleCardsPanel.reduce((acc, cp) => {
+        acc.total_cents += Number(cp?.total_cents || 0);
+        acc.paid_cents += Number(cp?.paid_cents || 0);
+        acc.remaining_cents += Number(cp?.total_cents || 0) - Number(cp?.paid_cents || 0);
+        return acc;
+      }, { total_cents: 0, paid_cents: 0, remaining_cents: 0 });
+
+      const personPanelTotals = visiblePersonPanel.reduce((acc, pp) => {
+        const totalCents = Number(pp?.total_cents || 0);
+        const paidCents = Number(pp?.paid_cents || 0);
+        acc.total_cents += totalCents;
+        acc.paid_cents += paidCents;
+        acc.manual_paid_cents += Number(pp?.manual_paid_cents || 0);
+        acc.remaining_cents += Math.max(0, totalCents - paidCents);
+        acc.overpaid_cents += Math.max(0, paidCents - totalCents);
+        return acc;
+      }, { total_cents: 0, paid_cents: 0, manual_paid_cents: 0, remaining_cents: 0, overpaid_cents: 0 });
+      const summaryCardsRemainingCents = cardsPanelTotals.remaining_cents;
+      const summaryPeopleRemainingCents = visiblePersonPanel.reduce((acc, pp) => acc + Math.max(0, Number(pp?.total_cents || 0) - Number(pp?.paid_cents || 0)), 0);
+      const nextDueCard = visibleCardsPanel[0] || null;
+      const nextDueLabel = nextDueCard?.due_date ? new Date(`${nextDueCard.due_date}T12:00:00`).toLocaleDateString('pt-BR') : 'Sem data salva';
+      const cashBoxCardTotals = cardsPanelTotals;
+      const cashReserveCents = personPanelTotals.paid_cents - cashBoxCardTotals.paid_cents;
+      const cashReserveToneClass = cashReserveCents > 0
+        ? 'text-emerald-600 dark:text-emerald-300'
+        : (cashReserveCents < 0 ? 'text-red-500 dark:text-red-300' : 'text-slate-700 dark:text-slate-200');
+      const cashReserveHint = cashReserveCents > 0
+        ? 'Livre para próximos vencimentos.'
+        : (cashReserveCents < 0
+          ? 'Saiu mais do que entrou.'
+          : 'Entrou e saiu no mesmo valor.');
+    %>
+    <div hidden data-offline-snapshot
+      data-snapshot-page="Resumo mensal"
+      data-snapshot-title="Resumo mensal - <%= String(month).padStart(2,'0') %>/<%= year %>"
+      data-snapshot-summary="<%= `Cartões com ${formatBRLFromCents(summaryCardsRemainingCents)} em aberto, repasses com ${formatBRLFromCents(summaryPeopleRemainingCents)} pendentes.` %>"
+      data-snapshot-primary-label="Próxima fatura"
+      data-snapshot-primary-value="<%= nextDueCard ? `${nextDueCard.card_name} · ${nextDueLabel}` : 'Sem fatura visível' %>"
+      data-snapshot-secondary-label="Ainda nos cartões"
+      data-snapshot-secondary-value="<%= formatBRLFromCents(summaryCardsRemainingCents) %>"
+      data-snapshot-tertiary-label="Parcerias em aberto"
+      data-snapshot-tertiary-value="<%= formatBRLFromCents(summaryPeopleRemainingCents) %>"
+      data-snapshot-cta-label="Voltar para este resumo"
+      data-snapshot-cta-href="/summary/<%= year %>/<%= month %>"></div>
+
+    <% if (isClosed) { %>
+      <div class="mb-8 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+        Este mês já foi fechado. As compras continuam visíveis, e os campos de pagamento e vencimento ficam disponíveis apenas para consulta.
+      </div>
+    <% } %>
+
+    <% if (unassigned && unassigned.length> 0) { %>
+      <div class="mb-8 p-5 rounded-2xl bg-amber-50 border border-amber-200 shadow-sm flex items-start gap-4">
+        <div
+          class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 flex-shrink-0 mt-0.5">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+            </path>
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-lg font-bold text-amber-900 mb-2">Há compras sem responsável definido</h3>
+          <div class="flex flex-wrap gap-3">
+            <% unassigned.forEach(u=> { %>
+              <div
+                class="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 shadow-sm">
+                <span class="font-bold text-amber-800">
+                  <%= u.card_name %>
+                </span>
+                <span class="font-bold text-amber-900">
+                  <%= formatBRLFromCents(u.total_cents) %>
+                </span>
+              </div>
+              <% }) %>
+          </div>
+        </div>
+      </div>
+      <% } %>
+
+        <div class="op-summary-primary-grid grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8 mb-8">
+
+          <div>
+            <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
+              <svg class="w-6 h-6 mr-2 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+              </svg>
+              Cartões do período
+            </h2>
+            <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+              <div data-summary-cards-panel>
+                <% if (visibleCardsPanel.length > 0) { %>
+                <div class="overflow-x-auto op-summary-scroll-shell">
+                  <table class="w-full text-sm text-left op-summary-cards-table">
+                    <colgroup>
+                      <col class="op-summary-cards-col-card">
+                      <col class="op-summary-cards-col-due">
+                      <col class="op-summary-cards-col-total">
+                      <col class="op-summary-cards-col-paid">
+                      <col class="op-summary-cards-col-remaining">
+                    </colgroup>
+                    <thead
+                      class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase font-bold text-xs tracking-wider">
+                      <tr>
+                        <th class="px-3 py-4">Cartão</th>
+                        <th class="px-2 py-4 text-center">Vencimento</th>
+                        <th class="px-3 py-4 text-right">Fatura</th>
+                        <th class="px-3 py-4 text-right">Já saiu daqui</th>
+                        <th class="px-3 py-4 text-right">Ainda falta</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                      <% visibleCardsPanel.forEach(cp=> {
+                        const falta = (cp.total_cents || 0) - (cp.paid_cents || 0);
+                        %>
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" data-summary-card-row data-card-id="<%= cp.card_id %>" data-total-cents="<%= cp.total_cents || 0 %>">
+                          <td class="px-3 py-3 align-middle font-bold text-slate-800 dark:text-white">
+                            <span class="op-summary-card-name"><%= cp.card_name %></span>
+                          </td>
+                          <td class="px-2 py-3 align-middle text-center">
+                            <div class="op-summary-date-hint text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">Calculado: <%=
+                                formatDateBR(cp.computed_due_date) %>
+                            </div>
+                            <input name="override_due" type="date" value="<%= (cp.due_date || '') %>" <%= isClosed ? 'disabled' : '' %>
+                              data-summary-card-due data-card-id="<%= cp.card_id %>"
+                              class="op-summary-date-input border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 bg-slate-50 dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none w-full min-w-[110px] text-center" />
+                          </td>
+                          <td class="px-3 py-3 align-middle text-right font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap op-summary-amount-cell">
+                            <%= formatBRLFromCents(cp.total_cents) %>
+                          </td>
+                          <td class="px-3 py-3 align-middle text-right">
+                            <input name="paid" inputmode="numeric" type="text"
+                              value="<%= formatBRLFromCents(cp.paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
+                              data-money-mask data-summary-card-paid data-card-id="<%= cp.card_id %>"
+                              class="op-summary-money-input text-right border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 bg-slate-50 dark:bg-slate-900 font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none" />
+                          </td>
+                          <td data-summary-card-remaining data-card-id="<%= cp.card_id %>"
+                            class="px-3 py-3 align-middle text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-emerald-500' %>">
+                            <%= formatBRLFromCents(falta) %>
+                          </td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                    <tfoot class="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
+                      <tr>
+                        <td class="px-3 py-3 font-bold text-slate-800 dark:text-white">Total</td>
+                        <td class="px-2 py-3 text-center text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Ordenado por vencimento</td>
+                        <td class="px-3 py-3 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></td>
+                        <td data-summary-cards-total-paid class="px-3 py-3 text-right font-bold text-emerald-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></td>
+                        <td data-summary-cards-total-remaining class="px-3 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= cardsPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-emerald-500' %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <% } else { %>
+                  <div class="px-5 py-8 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
+                    Nenhum cartão entrou neste fechamento.
+                  </div>
+                <% } %>
+              </div>
+            </div>
+
+            <div class="mt-4 op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden" data-summary-cash-section>
+              <div class="border-b border-slate-200 bg-slate-50/80 px-5 py-4 dark:border-slate-700 dark:bg-slate-900/70">
+                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-200">Caixa das faturas</div>
+                <h3 class="mt-1 text-lg font-bold text-slate-900 dark:text-white">Caixa disponível para faturas</h3>
+                <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">Entradas confirmadas menos o que já saiu para quitar faturas.</p>
+              </div>
+              <div class="p-5">
+                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 op-summary-cash-grid">
+                  <article class="rounded-2xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-900/70 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Faturas próprias</div>
+                    <div data-summary-cash-total-bills class="op-summary-kpi-value op-summary-cash-value mt-2 text-slate-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.total_cents) %></div>
+                    <p class="op-summary-kpi-note mt-2 text-slate-500 dark:text-slate-400">Só seus cartões entram nessa caixinha.</p>
+                  </article>
+                  <article class="rounded-2xl border border-cyan-200 bg-cyan-50/70 px-4 py-4 dark:border-cyan-800 dark:bg-cyan-950/20 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-200">Já reunido</div>
+                    <div data-summary-cash-inflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-cyan-700 dark:text-cyan-200"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></div>
+                    <p class="op-summary-kpi-note mt-2 text-cyan-900/80 dark:text-cyan-100/80">Já entrou.</p>
+                  </article>
+                  <article class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-700 dark:bg-slate-900/80 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Já saiu nos cartões</div>
+                    <div data-summary-cash-outflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-slate-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.paid_cents) %></div>
+                    <p class="op-summary-kpi-note mt-2 text-slate-500 dark:text-slate-400">Pago nas suas faturas.</p>
+                  </article>
+                  <article class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 dark:border-emerald-800 dark:bg-emerald-950/20 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-200">Saldo em caixa</div>
+                    <div data-summary-cash-balance-value class="op-summary-kpi-value op-summary-cash-value mt-2 <%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></div>
+                    <p data-summary-cash-balance-caption class="op-summary-kpi-note mt-2 text-slate-600 dark:text-slate-300"><%= cashReserveHint %></p>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
+              <svg class="w-6 h-6 mr-2 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
+                </path>
+              </svg>
+              Como está cada parceria
+            </h2>
+            <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+              <div data-summary-people-panel>
+                <% if (visiblePersonPanel.length > 0) { %>
+                <div class="overflow-x-auto op-summary-scroll-shell">
+                  <table class="w-full text-sm text-left op-summary-people-table">
+                    <colgroup>
+                      <col class="op-summary-people-col-name">
+                      <col class="op-summary-people-col-total">
+                      <col class="op-summary-people-col-paid">
+                      <col class="op-summary-people-col-manual">
+                      <col class="op-summary-people-col-remaining">
+                    </colgroup>
+                    <thead
+                      class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase font-bold text-xs tracking-wider">
+                      <tr>
+                        <th class="px-4 py-4">Pessoa</th>
+                        <th class="px-4 py-4 text-right">Total (Deve)</th>
+                        <th class="px-4 py-4 text-right">Já entrou</th>
+                        <th class="px-4 py-4 text-right">Pagamento</th>
+                        <th class="px-4 py-4 text-right">Ainda falta</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                      <% visiblePersonPanel.forEach(pp=> {
+                        const falta = Math.max(0, (pp.total_cents || 0) - (pp.paid_cents || 0));
+                        %>
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" data-summary-person-row data-person-id="<%= pp.person_id %>" data-total-cents="<%= pp.total_cents || 0 %>">
+                          <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">
+                            <%= pp.person_name %>
+                          </td>
+                          <td class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap op-summary-amount-cell">
+                            <%= formatBRLFromCents(pp.total_cents) %>
+                          </td>
+                          <td class="px-4 py-3 text-right align-top">
+                            <div data-summary-person-combined data-person-id="<%= pp.person_id %>" class="font-bold text-cyan-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(pp.paid_cents || 0) %></div>
+                          </td>
+                          <td class="px-4 py-3 text-right align-top">
+                            <input name="paid" inputmode="numeric" type="text"
+                              value="<%= formatBRLFromCents(pp.manual_paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
+                              data-money-mask data-summary-person-paid data-person-id="<%= pp.person_id %>"
+                              class="op-summary-money-input text-right border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 bg-slate-50 dark:bg-slate-900 font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-cyan-500 outline-none" />
+                          </td>
+                          <td data-summary-person-remaining data-person-id="<%= pp.person_id %>"
+                            class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-emerald-500' %>">
+                            <%= formatBRLFromCents(falta) %>
+                          </td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                    <tfoot class="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
+                      <tr>
+                        <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">Total</td>
+                        <td class="px-4 py-3 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.total_cents) %></td>
+                        <td data-summary-people-total-paid class="px-4 py-3 text-right font-bold text-cyan-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></td>
+                        <td data-summary-people-total-manual class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.manual_paid_cents) %></td>
+                        <td data-summary-people-total-remaining class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= personPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-emerald-500' %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></td>
+                      </tr>
+                      <tr>
+                        <td colspan="5" class="px-4 pb-4 text-right text-[11px] font-semibold leading-5 text-slate-500 dark:text-slate-400">
+                          <span class="op-summary-people-footnote-line">
+                            <span>Pago a mais vai para o caixa<span data-summary-people-overpaid-note <%= personPanelTotals.overpaid_cents > 0 ? '' : 'hidden' %>>: <span data-summary-people-overpaid class="font-bold text-emerald-600 dark:text-emerald-300"><%= formatBRLFromCents(personPanelTotals.overpaid_cents) %></span></span>.</span>
+                          </span>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <% } else { %>
+                  <div class="px-5 py-8 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
+                    Quando ninguém estiver com valor em aberto neste mês, essa visão some da muvuca e deixa só o que realmente pede atenção.
+                  </div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
+          <svg class="w-6 h-6 mr-2 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z">
+            </path>
+          </svg>
+          Distribuição por pessoa e cartão
+        </h2>
+        <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-8">
+          <% if (visibleDetailPeople.length > 0 && visibleDetailCards.length > 0) { %>
+          <div class="overflow-x-auto op-summary-scroll-shell">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-900 text-white font-bold text-xs uppercase tracking-wider">
+                <tr>
+                  <th class="px-5 py-4 rounded-tl-2xl">Pessoa</th>
+                  <% visibleDetailCards.forEach(c=> { %>
+                    <th class="px-5 py-4 text-right">
+                      <%= c.name %>
+                    </th>
+                    <% }) %>
+                      <th class="px-5 py-4 text-right border-l border-slate-700 dark:border-slate-600">Total Geral</th>
+                      <th class="px-5 py-4 text-center rounded-tr-2xl">Próximo passo</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                <% visibleDetailPeople.forEach(p=> {
+                  const perRow = detailRowsWithValue.filter(r => r.person_id === p.id);
+                  const byCard = {};
+                  perRow.forEach(r => byCard[r.card_id] = r.total_cents);
+                  const total = Object.values(byCard).reduce((a,b)=>a+b,0);
+                  %>
+                  <tr class="hover:bg-cyan-50/50 dark:hover:bg-slate-700/40 transition-colors group">
+                    <td class="px-5 py-4 font-bold text-slate-800 dark:text-white text-base whitespace-nowrap">
+                      <%= p.name %>
+                    </td>
+                    <% visibleDetailCards.forEach(c=> { %>
+                      <td class="px-5 py-4 text-right font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap op-summary-amount-cell">
+                        <%= formatBRLFromCents(byCard[c.id] || 0) %>
+                      </td>
+                      <% }) %>
+                        <td
+                          class="px-5 py-4 text-right font-bold text-slate-900 dark:text-white border-l border-slate-100 dark:border-slate-700 text-base whitespace-nowrap op-summary-amount-cell">
+                          <%= formatBRLFromCents(total) %>
+                        </td>
+                        <td class="px-5 py-4 text-center">
+                          <% if (isAdmin) { %>
+                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-emerald-700 bg-emerald-100 hover:bg-emerald-200 transition-colors shadow-sm"
+                              href="/whatsapp/<%= year %>/<%= month %>/<%= p.id %>">
+                              <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                                <path
+                                  d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                              </svg>
+                              Enviar no WhatsApp
+                            </a>
+                          <% } else { %>
+                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-cyan-700 bg-cyan-100 hover:bg-cyan-200 transition-colors shadow-sm"
+                              href="/share/<%= year %>/<%= month %>/<%= p.id %>">
+                              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C9.886 12.64 11.278 12.25 12.75 12.25c1.472 0 2.864.39 4.066 1.092M8.684 13.342 5.5 15.25m3.184-1.908a3 3 0 10-1.368-2.53m9.5 2.53L19.5 15.25m-2.684-1.908a3 3 0 11 1.368-2.53M12 6v7" />
+                              </svg>
+                              Gerar resumo
+                            </a>
+                          <% } %>
+                        </td>
+                  </tr>
+                  <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <% } else { %>
+            <div class="px-5 py-8 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
+              O resumo detalhado só aparece quando já existe valor distribuído entre pessoa e cartão neste mês.
+            </div>
+          <% } %>
+        </div>
+
+  </div>
+
+
+  </div>
+
+  <%- include("partials/footer") %>

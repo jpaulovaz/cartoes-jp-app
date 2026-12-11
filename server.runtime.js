@@ -5701,6 +5701,53 @@ function buildExpensePaymentProgress(userId, month, year, hydratedFinances = nul
   return summary;
 }
 
+function buildSelfCardPaymentProgress(userId, month, year, { ownerPersonId = null, totalCents = null } = {}) {
+  const selfPerson = ownerPersonId
+    ? { id: Number(ownerPersonId) }
+    : (getSelfPerson(userId) || null);
+  const selfPersonId = Number(selfPerson?.id || 0);
+
+  let resolvedTotalCents = Number.isFinite(Number(totalCents)) ? Math.max(0, Number(totalCents)) : null;
+  if (resolvedTotalCents == null) {
+    resolvedTotalCents = selfPersonId
+      ? Math.max(0, Number(db.prepare(`
+          SELECT COALESCE(SUM(a.share_cents), 0) AS total
+          FROM allocations a
+          JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
+          LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
+          WHERE a.user_id = ?
+            AND a.person_id = ?
+            AND (
+              (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
+              (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
+            )
+        `).get(userId, selfPersonId, month, year, month, year)?.total || 0))
+      : 0;
+  }
+
+  const paymentBreakdown = selfPersonId
+    ? getPersonPaymentBreakdownForMonth(userId, month, year, selfPersonId)
+    : { manualCents: 0, autoCents: 0, totalPaidCents: 0 };
+  const paidCents = Math.max(0, Number(paymentBreakdown.totalPaidCents || 0));
+  const progressPct = resolvedTotalCents > 0
+    ? Math.max(0, Math.min(100, Math.round((paidCents / resolvedTotalCents) * 100)))
+    : 0;
+
+  return {
+    totalCents: resolvedTotalCents,
+    paidCents,
+    manualPaidCents: Math.max(0, Number(paymentBreakdown.manualCents || 0)),
+    autoPaidCents: Math.max(0, Number(paymentBreakdown.autoCents || 0)),
+    remainingCents: Math.max(0, resolvedTotalCents - paidCents),
+    progressPct,
+    isComplete: resolvedTotalCents > 0 && paidCents >= resolvedTotalCents,
+    hasValue: resolvedTotalCents > 0,
+    label: resolvedTotalCents > 0
+      ? `Já entrou ${formatBRLFromCents(paidCents)} de ${formatBRLFromCents(resolvedTotalCents)} · ${progressPct}%`
+      : 'Sem parcela sua no mês.'
+  };
+}
+
 function monthLabel(month, year) {
 
   return `${String(month).padStart(2, "0")}/${year}`;
@@ -6307,7 +6354,7 @@ function getPeopleByIds(userId, ids) {
   `).all(userId, ...uniqueIds);
 }
 
-function getVisiblePeopleForMonth(userId, month, year) {
+function getVisiblePeopleForMonth(userId, month, year, { includePayments = false } = {}) {
   const visibleIds = new Set(getPeopleActive(userId).map(person => person.id));
 
   const allocatedRows = db.prepare(`
@@ -6324,11 +6371,31 @@ function getVisiblePeopleForMonth(userId, month, year) {
 
   allocatedRows.forEach(row => visibleIds.add(row.person_id));
 
+  if (includePayments) {
+    db.prepare(`SELECT DISTINCT person_id FROM person_payments WHERE user_id = ? AND month = ? AND year = ?`)
+      .all(userId, month, year)
+      .forEach((row) => visibleIds.add(row.person_id));
+  }
+
   const allPeople = getPeopleAll(userId);
   const currentUser = getUserRecord(userId, { includeDeleted: false });
   return allPeople
     .filter((person) => visibleIds.has(Number(person.id || 0)))
     .map((person) => person && person.is_self ? { ...person, photo_url: getEffectiveProfilePhoto(currentUser) } : person);
+}
+
+function getLocalPersonPaymentMap(userId, month, year) {
+  const rows = db.prepare(`
+    SELECT person_id, paid_cents
+    FROM person_payments
+    WHERE user_id = ? AND month = ? AND year = ?
+  `).all(userId, month, year);
+  return new Map(rows.map((row) => [Number(row.person_id), Math.max(0, Number(row.paid_cents || 0))]));
+}
+
+function getPersonPaymentBreakdownForMonth(userId, month, year, personId) {
+  const manualCents = getLocalPersonPaymentMap(userId, month, year).get(Number(personId)) || 0;
+  return { manualCents, autoCents: 0, totalPaidCents: manualCents };
 }
 
 function getVisiblePeopleForTransaction(userId, txnId) {
@@ -10243,14 +10310,15 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
   `).all(safeUserId, safeMonth, safeYear, safeMonth, safeYear);
 
   const personTotalsMap = new Map(personAllocationRows.map((row) => [Number(row.person_id || 0), Math.max(0, Number(row.total_cents || 0))]));
-  const visiblePeople = getVisiblePeopleForMonth(safeUserId, safeMonth, safeYear);
+  const visiblePeople = getVisiblePeopleForMonth(safeUserId, safeMonth, safeYear, { includePayments: true });
+  const personPayments = getLocalPersonPaymentMap(safeUserId, safeMonth, safeYear);
 
   const thirdPartyRows = visiblePeople
     .filter((person) => !isSelfPersonRow(person))
     .map((person) => {
       const personId = Number(person?.id || 0);
       const totalCents = Math.max(0, Number(personTotalsMap.get(personId) || 0));
-      const paidCents = 0;
+      const paidCents = personPayments.get(personId) || 0;
       return {
         person_id: personId,
         person_name: person?.name || 'Pessoa',
@@ -10709,6 +10777,11 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     isClosed,
     today
   });
+  // Progresso registrado localmente pelo titular, sem confirmação de cobranças compartilhadas.
+  const cardPaymentProgress = buildSelfCardPaymentProgress(userId, currentMonth, currentYear, {
+    ownerPersonId: owner?.id || null,
+    totalCents: cardTotal?.total ?? 0
+  });
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 
   if (isCurrentReferenceMonth) {
@@ -10866,6 +10939,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     cards,
     purchaseCategories,
     expensePaymentProgress,
+    cardPaymentProgress,
     cardHealthDetailModuleSummary
   });
 });
@@ -11950,6 +12024,37 @@ function upsertCardStatementsForMonth(userId, month, year, entries) {
         updateStatement.run(computed_due_date, override_due_date, paid_cents, now, userId, card_id, month, year);
       } else {
         insertStatement.run(userId, card_id, month, year, computed_due_date, override_due_date, paid_cents, now, now);
+      }
+    });
+  })(entries);
+}
+
+function upsertPersonPaymentsForMonth(userId, month, year, entries) {
+  const validPeople = new Set(getPeopleAll(userId).map(person => person.id));
+  const findPayment = db.prepare("SELECT 1 FROM person_payments WHERE user_id = ? AND person_id = ? AND month = ? AND year = ?");
+  const insertPayment = db.prepare(`
+    INSERT INTO person_payments (user_id, person_id, month, year, paid_cents, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  const updatePayment = db.prepare(`
+    UPDATE person_payments
+    SET paid_cents = ?, updated_at = ?
+    WHERE user_id = ? AND person_id = ? AND month = ? AND year = ?
+  `);
+
+  db.transaction((rows) => {
+    rows.forEach((entry) => {
+      const person_id = Number(entry.person_id);
+      if (!person_id || !validPeople.has(person_id)) return;
+
+      const paid_cents = centsFromPtBrMoney(entry.paid);
+      const now = nowIso();
+      const existing = findPayment.get(userId, person_id, month, year);
+
+      if (existing) {
+        updatePayment.run(paid_cents, now, userId, person_id, month, year);
+      } else {
+        insertPayment.run(userId, person_id, month, year, paid_cents, now, now);
       }
     });
   })(entries);
@@ -13149,7 +13254,7 @@ function getMonthlyFinanceAnalytics(userId, month, year, span = 6) {
 function buildMonthlyReviewViewModel(userId, month, year) {
   const isClosed = isMonthClosed(userId, month, year);
 
-  const people = getVisiblePeopleForMonth(userId, month, year);
+  const people = getVisiblePeopleForMonth(userId, month, year, { includePayments: true });
   const cards = getVisibleCardsForMonth(userId, month, year);
 
   const allocRows = db.prepare(`
@@ -13246,12 +13351,19 @@ function buildMonthlyReviewViewModel(userId, month, year) {
       return a.card_name.localeCompare(b.card_name, "pt-BR", { sensitivity: "base" });
     });
 
-  const personPanel = people.map(person => ({
-    person_id: person.id,
-    person_name: person.name,
-    total_cents: personTotalsMap.get(person.id) || 0,
-    active: person.active
-  }));
+  const localPaymentMap = getLocalPersonPaymentMap(userId, month, year);
+  const personPanel = people.map(person => {
+    const paidCents = localPaymentMap.get(Number(person.id)) || 0;
+    return {
+      person_id: person.id,
+      person_name: person.name,
+      total_cents: personTotalsMap.get(person.id) || 0,
+      paid_cents: paidCents,
+      manual_paid_cents: paidCents,
+      auto_paid_cents: 0,
+      active: person.active
+    };
+  });
 
   const financeAnalytics = getMonthlyFinanceAnalytics(userId, month, year, 6);
   const peopleBreakdown = buildAnalyticsBreakdown(personPanel, {
@@ -13279,7 +13391,7 @@ function buildMonthlyReviewViewModel(userId, month, year) {
   const personalMerchantSuggestions = getPersonMerchantSuggestions(userId, selfPersonId, month, year, 4);
   const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 6);
   const personalCardShareCents = Number(selfPersonPanel?.total_cents || 0);
-    const personalTotalSpendCents = personalCardShareCents;
+  const personalTotalSpendCents = personalCardShareCents;
   const personalFinancialSnapshot = {
     ownCardShareCents: personalCardShareCents,
     totalCents: personalTotalSpendCents
@@ -13409,7 +13521,8 @@ registerSummaryRoutes(app, {
   setFlash,
   isMonthClosed,
   getMonthLockMessage,
-  upsertCardStatementsForMonth
+  upsertCardStatementsForMonth,
+  upsertPersonPaymentsForMonth
 });
 
 registerMonthlyEmailSummaryRoutes(app, {
@@ -13467,17 +13580,16 @@ function getPersonStatementExportData(userId, month, year, personId, itemOrder =
   `).all(userId, personId, month, year, month, year);
 
   const total = totalsByCard.reduce((acc, r) => acc + r.total_cents, 0);
-
-
+  const manualPaid = getPersonPaymentBreakdownForMonth(userId, month, year, personId).manualCents;
   return {
     person,
     items,
     totalsByCard,
     total,
-    paid_cents: 0,
-    manual_paid_cents: 0,
+    paid_cents: manualPaid,
+    manual_paid_cents: manualPaid,
     auto_paid_cents: 0,
-    remaining_cents: total
+    remaining_cents: Math.max(0, total - manualPaid)
   };
 }
 
@@ -13499,8 +13611,11 @@ function buildStatementSharePixTxid(userId, personId, month, year, remainingCent
   return sanitizeTxid(`OPSH${safeUserId}${safePersonId}${safeYear}${safeMonth}${safeAmount}`);
 }
 
-async function buildSharePixContext({ userId, month, year, person, totalCents } = {}) {
-  const amountCents = Math.max(0, Number(totalCents || 0));
+async function buildSharePixContext({ userId, month, year, person, totalCents, paidCents = 0, remainingCents = null } = {}) {
+  const safeTotalCents = Math.max(0, Number(totalCents || 0));
+  const amountCents = Math.max(0, remainingCents == null
+    ? safeTotalCents - Math.max(0, Number(paidCents || 0))
+    : Number(remainingCents || 0));
   const periodLabel = `${String(month).padStart(2, '0')}/${year}`;
   const profile = getUserPixProfile(userId);
   const pix = {
@@ -13544,12 +13659,13 @@ async function buildSharePixContext({ userId, month, year, person, totalCents } 
     }
   }
   const personName = String(person?.name || 'por aí').trim();
-  const totalText = formatBRLFromCents(amountCents);
-  const captionFallback = `Oi, ${personName}! Separei o resumo de ${periodLabel}. Valor atribuído: ${totalText}. Os detalhes estão na imagem.`;
+  const totalText = formatBRLFromCents(safeTotalCents);
+  const remainderText = formatBRLFromCents(amountCents);
+  const captionFallback = `Oi, ${personName}! Separei o resumo de ${periodLabel}. Total: ${totalText}. Falta: ${remainderText}. Os detalhes estão na imagem.`;
   const caption = resolveCatalogText('whatsapp.summary.open.caption', {
-    pessoa: personName, periodo: periodLabel, valor_restante: totalText
+    pessoa: personName, periodo: periodLabel, valor_restante: remainderText
   }, { fallbackTitle: 'Resumo no WhatsApp', fallbackBody: captionFallback }).body || captionFallback;
-  const nativeText = `Resumo ${periodLabel} - ${personName}\nTotal: ${totalText}` +
+  const nativeText = `Resumo ${periodLabel} - ${personName}\nTotal: ${totalText}\nFalta: ${remainderText}` +
     (pix.available ? `\n\nPix copia e cola:\n${pix.payload}` : '');
   return {
     state: amountCents > 0 ? 'full_due' : 'settled', periodLabel,

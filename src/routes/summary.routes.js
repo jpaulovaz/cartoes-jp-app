@@ -13,6 +13,8 @@ function createSummaryRouter(deps = {}) {
   router.post(['/summary/:year/:month/merchant-learning/resume', '/analytics/:year/:month/merchant-learning/resume'], deps.ensureAuthenticated, controller.resumeMerchantLearning);
   router.post('/summary/:year/:month/cards', deps.ensureAuthenticated, controller.saveCardStatements);
   router.post('/summary/:year/:month/cards/async', deps.ensureAuthenticated, controller.saveCardStatementsAsync);
+  router.post('/summary/:year/:month/people', deps.ensureAuthenticated, controller.savePersonPayments);
+  router.post('/summary/:year/:month/people/async', deps.ensureAuthenticated, controller.savePersonPaymentsAsync);
 
   return router;
 }

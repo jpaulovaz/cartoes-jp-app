@@ -439,6 +439,20 @@ function runMigrations() {
   );
 
 
+  CREATE TABLE IF NOT EXISTS person_payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    person_id INTEGER NOT NULL,
+    month INTEGER NOT NULL,
+    year INTEGER NOT NULL,
+    paid_cents INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(person_id, month, year),
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (person_id) REFERENCES people(id)
+  );
+
   CREATE TABLE IF NOT EXISTS finance_categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -1278,6 +1292,7 @@ function runMigrations() {
   CREATE INDEX IF NOT EXISTS idx_alloc_txn ON allocations(transaction_id);
   CREATE INDEX IF NOT EXISTS idx_alloc_user_person_txn ON allocations(user_id, person_id, transaction_id);
   CREATE INDEX IF NOT EXISTS idx_statements_user ON card_statements(user_id);
+  CREATE INDEX IF NOT EXISTS idx_payments_user ON person_payments(user_id);
   CREATE INDEX IF NOT EXISTS idx_txn_recurring_rule ON transactions(recurring_rule_id);
   CREATE INDEX IF NOT EXISTS idx_recurring_rules_user_status ON recurring_rules(user_id, status);
   CREATE INDEX IF NOT EXISTS idx_people_email ON people(user_id, email);

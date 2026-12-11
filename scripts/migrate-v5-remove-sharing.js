@@ -13,8 +13,7 @@ const REMOVED_TABLES = Object.freeze([
   'shared_debt_requests',
   'shared_debt_batches',
   'private_debt_reminders',
-  'manual_debt_due_alert_logs',
-  'person_payments'
+  'manual_debt_due_alert_logs'
 ]);
 const REMOVED_PERSON_COLS = Object.freeze([]);
 const REMOVED_PREF_COLS = Object.freeze([

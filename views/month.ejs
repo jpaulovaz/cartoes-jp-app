@@ -1455,104 +1455,9 @@ Tente novamente em instantes.`,
         return `w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-900 outline-none transition focus:border-emerald-400 focus:bg-white focus:ring-2 focus:ring-emerald-500 dark:border-slate-600 dark:bg-slate-950/70 dark:text-slate-100 dark:focus:bg-slate-950 ${className}`.trim();
       }
 
-      function buildImpactPanel({ tone = 'info', title = '', body = '' } = {}) {
-        const palette = {
-          info: 'border-cyan-200 bg-cyan-50 text-cyan-900 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-100',
-          warning: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100',
-          danger: 'border-rose-200 bg-rose-50 text-rose-900 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-100',
-          success: 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-100'
-        };
-        const panel = document.createElement('div');
-        panel.className = `rounded-xl border px-4 py-3 text-sm ${palette[tone] || palette.info}`;
-        panel.innerHTML = `<div class="text-sm font-bold">${escapeHtml(title)}</div><p class="mt-1 leading-6 opacity-90">${escapeHtml(body)}</p>`;
-        return panel;
-      }
-
-      function inferItemSplitMode(item) {
-        if (!item || !Array.isArray(item.selected_ids) || !item.selected_ids.length) return 'none';
-        const participantIds = item.selected_ids.map((value) => Number(value || 0)).filter(Boolean);
-        if (!participantIds.length) return 'none';
-        if (participantIds.length <= 1) return 'single';
-        const shares = item.selected_shares && typeof item.selected_shares === 'object' ? item.selected_shares : {};
-        const amount = Number(item.amount_cents || 0);
-        const values = participantIds.map((personId) => Number(shares[personId] || 0));
-        const total = values.reduce((sum, value) => sum + value, 0);
-        if (amount !== 0 && total === amount) {
-          const expectedMap = buildEqualShareMapLocal(amount, participantIds);
-          const expected = participantIds.map((personId) => Number(expectedMap[personId] || 0));
-          return expected.every((value, index) => value === values[index]) ? 'equal' : 'exact';
-        }
-        return 'exact';
-      }
-
-      function refreshEditPurchaseInsights(item, refs) {
-        if (!item || !refs || !(refs.stack instanceof HTMLElement)) return;
-        const amountInput = refs.amountInput instanceof HTMLInputElement ? refs.amountInput : null;
-        const dateInput = refs.dateInput instanceof HTMLInputElement ? refs.dateInput : null;
-        const cardSelect = refs.cardSelect instanceof HTMLSelectElement ? refs.cardSelect : null;
-        const firstDueInput = refs.firstDueInput instanceof HTMLInputElement ? refs.firstDueInput : null;
-        const descriptionInput = refs.descriptionInput instanceof HTMLInputElement ? refs.descriptionInput : null;
-        refs.stack.innerHTML = '';
-
-        const typeTitle = item.recurring_rule_id ? 'Compra recorrente' : (item.has_future_installments ? 'Compra parcelada' : 'Compra única');
-        const typeBody = item.recurring_rule_id
-          ? 'Se você salvar com alcance futuro, a compra atual, as próximas recorrências já criadas e a regra da recorrência andam juntas.'
-          : item.has_future_installments
-            ? 'Se você salvar com alcance futuro, a parcela atual e as próximas acompanham a mudança.'
-            : 'As mudanças valem apenas para este lançamento.';
-        refs.stack.appendChild(buildImpactPanel({ tone: 'info', title: typeTitle, body: typeBody }));
-
-        const splitMode = inferItemSplitMode(item);
-        if (splitMode === 'equal') {
-          refs.stack.appendChild(buildImpactPanel({ tone: 'success', title: 'Divisão em partes iguais detectada', body: 'Se o valor mudar, a divisão entre as pessoas acompanha automaticamente para continuar tudo redondinho.' }));
-        } else if (splitMode === 'exact') {
-          refs.stack.appendChild(buildImpactPanel({ tone: 'warning', title: 'Divisão com valores definidos', body: 'Se você mudar o valor, revise também a divisão da compra.' }));
-        }
-
-        if (descriptionInput && item.has_future_installments && descriptionInput.value.trim() !== String(item.description || '').trim()) {
-          refs.stack.appendChild(buildImpactPanel({ tone: 'info', title: 'Nome das parcelas continua organizado', body: 'Ao aplicar no futuro, o nome-base novo segue para as próximas parcelas e o contador 01/12, 02/12... continua no lugar certo.' }));
-        }
-
-        const originalMonthValue = `${String(item.year || currentYear).padStart(4, '0')}-${String(item.month || currentMonth).padStart(2, '0')}`;
-        if (firstDueInput && /^\d{4}-\d{2}$/.test(firstDueInput.value) && firstDueInput.value !== originalMonthValue) {
-          const dueMonth = Number(firstDueInput.value.slice(5, 7));
-          const dueYear = Number(firstDueInput.value.slice(0, 4));
-          refs.stack.appendChild(buildImpactPanel({
-            tone: 'warning',
-            title: 'Fatura de destino alterada',
-            body: item.recurring_rule_id
-              ? `A base da recorrência passa a apontar para ${formatMonthLabel(dueMonth, dueYear)} se você aplicar no futuro.`
-              : `Essa compra passa a mirar ${formatMonthLabel(dueMonth, dueYear)}. Se escolher alcance futuro, as próximas parcelas reencaixam junto.`
-          }));
-        }
-
-        if (cardSelect && Number(cardSelect.value || 0) !== Number(item.card_id || 0)) {
-          refs.stack.appendChild(buildImpactPanel({ tone: 'warning', title: 'Cartão novo na jogada', body: 'Trocar o cartão mexe na fatura de destino e respeita os bloqueios de mês fechado. Se algum mês estiver fechado, o app segura o passe.' }));
-        }
-
-        if (amountInput && amountInput.value && amountInput.value !== formatMoney(item.amount_cents)) {
-          refs.stack.appendChild(buildImpactPanel({
-            tone: splitMode === 'exact' ? 'warning' : 'info',
-            title: 'Valor alterado',
-            body: splitMode === 'exact'
-              ? 'Como já existe divisão detalhada entre pessoas, esse é o ponto mais sensível da edição.'
-              : 'Se não houver trava de liquidação ou mês fechado, o valor novo segue normalmente.'
-          }));
-        }
-
-        if (dateInput && dateInput.value && dateInput.value !== String(item.txn_date || '')) {
-          refs.stack.appendChild(buildImpactPanel({ tone: 'info', title: 'Data da compra mudou', body: 'O app recalcula a sugestão de fatura com base no cartão escolhido. Faturas travadas manualmente são preservadas.' }));
-        }
-      }
-
       function buildEditPurchaseForm(item) {
         const wrapper = document.createElement('div');
         wrapper.className = 'space-y-4';
-
-        const summary = document.createElement('div');
-        summary.className = 'rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-200';
-        summary.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-200">Edição segura</span><span class="inline-flex items-center rounded-full bg-slate-900/5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-600 dark:bg-slate-100/10 dark:text-slate-300">${escapeHtml(item.recurring_rule_id ? 'Recorrente' : (item.has_future_installments ? 'Parcelada' : 'Única'))}</span></div><div class="mt-2 text-sm font-bold text-slate-900 dark:text-slate-100">${escapeHtml(formatMoney(item.amount_cents))} · ${escapeHtml(formatMonthLabel(item.month, item.year))}</div><p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">${item.import_id ? 'Esta edição vale só para esta parcela.' : 'Revise os dados do lançamento. Se houver parcelas ou recorrência, o alcance será confirmado antes de salvar.'}</p>${item.card_name ? `<div class="mt-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Cartão atual: ${escapeHtml(item.card_name)}</div>` : ''}</div>`;
-        wrapper.appendChild(summary);
 
         const form = document.createElement('form');
         form.className = 'space-y-4';
@@ -1659,10 +1564,6 @@ Tente novamente em instantes.`,
           window.OPInitPurchaseCategoryControls(categoryBlock);
         }
 
-        const insightsStack = document.createElement('div');
-        insightsStack.className = 'space-y-3';
-        form.appendChild(insightsStack);
-
         const syncFirstDueSuggestion = () => {
           const selectedOption = cardSelect.options[cardSelect.selectedIndex];
           const suggested = (window.OPComputeSuggestedFirstDue || (() => ''))(dateInput.value, selectedOption?.dataset.closeDay || '', selectedOption?.dataset.dueDay || '');
@@ -1670,31 +1571,13 @@ Tente novamente em instantes.`,
             firstDueInput.value = suggested;
           }
         };
-        const refreshInsights = () => refreshEditPurchaseInsights(item, {
-          stack: insightsStack,
-          amountInput,
-          dateInput,
-          cardSelect,
-          firstDueInput,
-          descriptionInput
-        });
 
-        dateInput.addEventListener('change', () => {
-          syncFirstDueSuggestion();
-          refreshInsights();
-        });
-        cardSelect.addEventListener('change', () => {
-          syncFirstDueSuggestion();
-          refreshInsights();
-        });
+        dateInput.addEventListener('change', syncFirstDueSuggestion);
+        cardSelect.addEventListener('change', syncFirstDueSuggestion);
         firstDueInput.addEventListener('input', () => {
           firstDueInput.dataset.touched = '1';
-          refreshInsights();
         });
-        amountInput.addEventListener('input', refreshInsights);
-        descriptionInput.addEventListener('input', refreshInsights);
         syncFirstDueSuggestion();
-        refreshInsights();
 
         wrapper.appendChild(form);
         return { wrapper, form, amountInput, submitButtonLabel: 'Salvar alterações' };
@@ -1710,7 +1593,6 @@ Tente novamente em instantes.`,
 
         openMonthSheet({
           title: 'Editar compra',
-          subtitle: item.recurring_rule_id ? 'Mudanças estruturais respeitam a lógica das recorrências.' : (item.has_future_installments ? 'Mudanças estruturais também podem alcançar as próximas parcelas.' : 'Ajuste a compra sem precisar excluir e lançar de novo.'),
           body: wrapper,
           actions: form ? [
             {

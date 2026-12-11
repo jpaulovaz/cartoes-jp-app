@@ -1,19 +1,13 @@
-Versão de origem: 5.0.4
-Versão de destino: 5.1.0
+Base: 5.1.0
+Destino: 5.1.1
 
-Arquivos novos ou modificados:
+Arquivos substituidos:
 package.json
 public/sw.js
-scripts/verify-import-edit-route-v5-1.js
-scripts/verify-import-edit-v5-1.js
-scripts/verify-refactor.js
-server.runtime.js
-src/importEditIdentity.js
-src/repositories/import.repository.js
-views/import.ejs
 views/month.ejs
 views/txn.ejs
+scripts/verify-refactor.js
+scripts/verify-edit-modal-v5-1-1.js
 
-Arquivos removidos: nenhum.
-
-Banco de dados: nenhum arquivo incluído.
+Arquivos excluidos: nenhum
+Banco de dados: nao alterado

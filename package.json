@@ -1,6 +1,6 @@
 {
   "name": "acerttapay-app",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -12,7 +12,8 @@
     "verify:summary-ui": "node scripts/verify-summary-ui-restoration.js",
     "verify:ui-theme": "node scripts/verify-ui-theme-v4.js",
     "verify:import-edit": "node scripts/verify-import-edit-v5-1.js",
-    "verify:import-edit-route": "node scripts/verify-import-edit-route-v5-1.js"
+    "verify:import-edit-route": "node scripts/verify-import-edit-route-v5-1.js",
+    "verify:edit-modal": "node scripts/verify-edit-modal-v5-1-1.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "^8.3.5",

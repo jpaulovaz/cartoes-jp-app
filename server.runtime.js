@@ -13368,8 +13368,10 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     },
     establishments: personalMerchantRanking.ranking,
     establishmentSuggestions: personalMerchantSuggestions.length ? personalMerchantSuggestions : (summaryCharts?.establishmentSuggestions || []),
-    cardTrendByCard: cardMonthlyTrend.cards,
+    cardTrendByCard: cardMonthlyTrend.cards
+  };
 
+  return {
     month,
     year,
     people,

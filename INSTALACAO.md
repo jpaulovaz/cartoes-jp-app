@@ -1,32 +1,48 @@
-# AcerttaPay 5.0.1 — Hotfix de inicialização
+# AcerttaPay 5.0.2 - Hotfix do Resumo
 
-**Aplicável somente à versão 5.0.0 corrigida já instalada.** Não aplique sobre 4.14.16.
+## Aplicabilidade
 
-Corrige variáveis ausentes no agendador financeiro e referência antiga no salvamento de distribuição de compras.
-Esta atualização não executa migração de banco, não remove dados e mantém PIX/WhatsApp, amizades e rateios.
+Este pacote e **incremental** e deve ser aplicado sobre o AcerttaPay 5.0.1.
+Nao o aplique diretamente sobre 4.14.16 ou 5.0.0.
 
-## Instalação no servidor
+Corrige o erro HTTP 500 em `/summary/2026/12`: `Cannot access 'analyticsCharts' before initialization`.
+A falha ocorria porque o objeto de analises nao era encerrado antes do retorno do modelo de resumo.
 
-1. Faça uma cópia de segurança dos arquivos atuais (e preserve seu backup do banco existente).
-2. Copie o ZIP ao servidor e execute:
+**Nao ha alteracao no banco de dados**, migracao, remocao de tabelas ou necessidade de reinstalar dependencias.
+
+## Instalacao
+
+Copie o arquivo ZIP para o servidor, substitua o caminho abaixo e execute:
 
 ```bash
 cd /opt/cartoes-jp-app
 pm2 stop acerttapay
-unzip -o /caminho/AcerttaPay_5.0.1_Hotfix.zip -d /opt/cartoes-jp-app
+cp server.runtime.js server.runtime.js.bak-5.0.1
+unzip -o /caminho/AcerttaPay_5.0.2_Hotfix_Resumo.zip -d /opt/cartoes-jp-app
 npm run verify:refactor
+npm run verify:summary
 pm2 restart acerttapay
-pm2 logs acerttapay --lines 60
+pm2 logs acerttapay --lines 50
 ```
 
-**Não execute `REMOVER_OBSOLETOS_V5.sh` outra vez**, não é necessário reinstalar dependências nem repetir manualmente a migração. A inicialização do aplicativo ainda poderá verificar suas migrações normalmente.
+Se o verificador falhar, interrompa a atualizacao e mantenha o backup de `server.runtime.js`.
+Nao execute novamente scripts de exclusao, migracao ou restauracao do banco.
 
-## Verificações após reiniciar
+## Verificacao funcional
 
-- Abra o aplicativo e acesse a página inicial.
-- Confira o registro de compras e a distribuição por pessoa (inclusive edição em lote).
-- Confirme que o fechamento de competências continua bloqueando edições, quando aplicável.
-- Confira as configurações PIX e a prévia de resumo pelo WhatsApp.
-- Se o PM2 indicar reinicializações repetidas, procure novos erros com `pm2 logs acerttapay --lines 100`.
+1. Abra `/summary/2026/12` (ou outro mes com dados) e confirme que carrega normalmente.
+2. Abra `/analytics/2026/12` e confira os graficos do mes.
+3. Confira que os totais por cartao e por pessoa continuam presentes.
+4. Se algum erro 500 aparecer, compartilhe a mensagem nova e seu stack trace.
 
-O teste estrutural e as verificações estáticas não substituem homologação em pré-produção.
+## Reversao emergencial
+
+Caso seja necessario reverter este hotfix, restaure a versao 5.0.1 dos arquivos modificados
+(nao apenas `server.runtime.js`), ou aplique novamente o pacote 5.0.1 sobre uma copia de
+arquivos da instalacao correspondente. **Nao reverta o banco** para este hotfix.
+
+## Limites dos testes
+
+O modelo de resumo foi executado com dados simulados, sem abrir a base real. A verificacao
+estrutural dos arquivos foi aprovada. A renderizacao EJS e o acesso autenticado na
+instalacao real ainda precisam de homologacao em pre-producao.

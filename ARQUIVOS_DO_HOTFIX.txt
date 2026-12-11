@@ -1,3 +1,12 @@
-AcerttaPay 5.0.3 - atualizacao incremental de 5.0.2.
-Aplicar seguindo INSTALACAO.md. A tabela person_payments e recriada pela migracao, mas os registros historicos sao recuperados somente apos execucao opcional de scripts/restore-local-payments.py usando o backup pre-5.0.0.
-A execucao da migracao 5.0.0 revisada nao exclui mais pagamentos locais.
+AcerttaPay 5.0.4 - hotfix de aparência sobre 5.0.3
+
+Arquivos modificados:
+- views/partials/header.ejs (restaura classes visuais originais do body)
+- package.json (versão 5.0.4 e comando de validação)
+- public/sw.js (atualiza versão dos caches da PWA)
+- scripts/verify-refactor.js (atualiza a versão esperada pelo validador estrutural)
+
+Novo script de verificação:
+- scripts/verify-ui-theme-v4.js
+
+Nenhum arquivo é removido. Nenhuma migração de banco. Não altera CSS, cálculos ou pagamentos.

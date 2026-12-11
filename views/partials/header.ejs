@@ -152,7 +152,7 @@
   const safeUserAvatar = (typeof userAvatar !== 'undefined' && userAvatar) ? userAvatar : null;
   const safeFlash = (typeof flash !== 'undefined' && flash) ? flash : null;
 %>
-<body class="op-shell op-shell-v4 op-ui-v5 text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans"
+<body class="op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans"
       data-push-public-key="<%= typeof pushPublicKey !== 'undefined' ? pushPublicKey : '' %>"
       data-push-configured="<%= safePushNotificationsEnabled ? '1' : '0' %>"
       data-app-pin-enabled="<%= appPinContext.enabled ? '1' : '0' %>"

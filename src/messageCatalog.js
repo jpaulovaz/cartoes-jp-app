@@ -309,6 +309,157 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     ]
   },
   {
+    catalogId: "NTF-043",
+    messageKey: "notification.pluggy.new.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Novos movimentos encontrados",
+    purpose: "Um novo movimento descoberto em uma sincronização Pluggy",
+    defaultTitle: "Novo movimento via Pluggy",
+    defaultBody: "{descricao} · {valor} em {instituicao}. {acao}",
+    variables: [
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+      { name: "instituicao", required: true, fields: ["body"] },
+      { name: "acao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-044",
+    messageKey: "notification.pluggy.new.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Novos movimentos encontrados",
+    purpose: "Vários movimentos novos descobertos na mesma sincronização Pluggy",
+    defaultTitle: "{n_movimentos} novos movimentos via Pluggy",
+    defaultBody: "Foram encontrados {n_movimentos} novos movimentos, somando {valor_total} em {instituicao}. {acao}",
+    variables: [
+      { name: "n_movimentos", required: true, fields: ["title", "body"] },
+      { name: "valor_total", required: true, fields: ["body"] },
+      { name: "instituicao", required: true, fields: ["body"] },
+      { name: "acao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-045",
+    messageKey: "notification.pluggy.share.invite",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Convite para visualizar compras atribuídas ao usuário",
+    defaultTitle: "Convite de cartão via Pluggy",
+    defaultBody: "{pessoa} quer compartilhar {cartao} com você. Escolha quais dados considerar para aceitar.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-046",
+    messageKey: "notification.pluggy.share.accepted",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Aceite do compartilhamento Pluggy",
+    defaultTitle: "Compartilhamento aceito",
+    defaultBody: "{pessoa} aceitou visualizar as compras atribuídas em {cartao}.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-047",
+    messageKey: "notification.pluggy.share.rejected",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Recusa do compartilhamento Pluggy",
+    defaultTitle: "Compartilhamento não aceito",
+    defaultBody: "{pessoa} não aceitou o compartilhamento de {cartao}.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-048",
+    messageKey: "notification.pluggy.share.revoked",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Revogação do compartilhamento Pluggy",
+    defaultTitle: "Compartilhamento encerrado",
+    defaultBody: "O acesso de leitura a {cartao} foi encerrado pelo titular.",
+    variables: [
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-051",
+    messageKey: "notification.pluggy.share.left",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Destinatário removeu um compartilhamento Pluggy já aceito",
+    defaultTitle: "Compartilhamento removido",
+    defaultBody: "{pessoa} deixou de visualizar as compras atribuídas em {cartao}.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-049",
+    messageKey: "notification.pluggy.duplicate.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Possíveis duplicidades",
+    purpose: "Uma nova compra Pluggy parece já existir no AcerttaPay",
+    defaultTitle: "Uma compra precisa de revisão",
+    defaultBody: "Encontramos uma possível compra repetida. Você tem {n_pendentes} pendência(s) para revisar.",
+    variables: [
+      { name: "n_pendentes", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-050",
+    messageKey: "notification.pluggy.duplicate.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Possíveis duplicidades",
+    purpose: "Várias novas compras Pluggy parecem já existir no AcerttaPay",
+    defaultTitle: "{n_novas} compras precisam de revisão",
+    defaultBody: "Encontramos novas possíveis compras repetidas. Você tem {n_pendentes} pendência(s) para revisar.",
+    variables: [
+      { name: "n_novas", required: true, fields: ["title"] },
+      { name: "n_pendentes", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "GER-019",
+    messageKey: "dashboard.pluggy.duplicates",
+    channel: "Card de alerta na visão geral",
+    previewRenderer: "dashboard_alert",
+    category: "Aba Geral / alertas",
+    flow: "Possíveis duplicidades Pluggy",
+    purpose: "Atalho persistente enquanto houver possíveis compras repetidas",
+    defaultTitle: "{n_pendentes} compra(s) precisam de revisão",
+    defaultBody: "Encontramos possíveis compras repetidas. Revise antes de decidir o que entra.",
+    variables: [
+      { name: "n_pendentes", required: true, fields: ["title"] },
+    ]
+  },
+  {
     catalogId: "GER-001",
     messageKey: "dashboard.friendship.pending.single",
     channel: "Card de alerta na visão geral",

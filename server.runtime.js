@@ -8330,6 +8330,7 @@ app.post("/geral/:year/:month/card/:cardId/delete", ensureAuthenticated, (req, r
       )
   `).all(userId, cardId, month, year, month, year);
 
+  if (hasProtectedPluggyRows(userId,txns)) {setFlash(req,'error','Este cartão contém movimentos bancários protegidos ou compras compartilhadas. Revise-os individualmente.');return res.redirect('/geral');}
   if (!txns.length) {
     setFlash(req, "info", `Nenhum lançamento foi encontrado para ${card.name} em ${String(month).padStart(2, "0")}/${year}.`);
     return res.redirect("/geral");
@@ -8760,6 +8761,133 @@ function buildPeoplePageViewModel(req) {
   };
 }
 
+const { createPluggyRouter, createSettingsPluggyMiddleware } = require('./src/pluggy/routes');
+const { createFinanceService } = require('./src/pluggy/finance-l4');
+const { createPolicyService } = require('./src/pluggy/policy-l3');
+const { createPreviewService } = require('./src/pluggy/preview-l3');
+const { createL5Service } = require('./src/pluggy/sync-l5');
+const { createPluggyScheduler } = require('./src/pluggy/scheduler-l5');
+const { createShareService } = require('./src/pluggy/sharing-l5-2');
+const { createDuplicateService } = require('./src/pluggy/duplicates-fin07b1');
+function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [] }) {
+  const safeRows = Array.isArray(rows) ? rows : [];
+  if (!safeRows.length) return null;
+  const institution = String(item?.label || item?.connector_name || 'sua instituição').trim() || 'sua instituição';
+  const mode = String(policy?.mode || '').trim();
+  const action = mode === 'review'
+    ? 'Há itens novos para revisar.'
+    : mode === 'auto'
+      ? 'As compras elegíveis foram processadas automaticamente.'
+      : mode === 'manual'
+        ? 'A consulta manual encontrou itens novos.'
+        : 'Abra a integração para revisar os novos movimentos.';
+  const href = `/pluggy/items/${encodeURIComponent(String(itemId || ''))}/importacao`;
+  if (safeRows.length === 1) {
+    const row = safeRows[0];
+    return createNotification({
+      userId,
+      type: 'pluggy_new_movement',
+      messageKey: 'notification.pluggy.new.single',
+      messageVariables: {
+        descricao: String(row.description || 'Novo movimento').trim(),
+        valor: formatBRLFromCents(Number(row.amount_cents || 0)),
+        instituicao: institution,
+        acao: action
+      },
+      title: 'Novo movimento via Pluggy',
+      body: `${String(row.description || 'Novo movimento').trim()} em ${institution}. ${action}`,
+      href,
+      relatedType: 'pluggy_item'
+    });
+  }
+  const totalCents = safeRows.reduce((sum, row) => sum + Number(row.amount_cents || 0), 0);
+  return createNotification({
+    userId,
+    type: 'pluggy_new_movements',
+    messageKey: 'notification.pluggy.new.multi',
+    messageVariables: {
+      n_movimentos: String(safeRows.length),
+      valor_total: formatBRLFromCents(totalCents),
+      instituicao: institution,
+      acao: action
+    },
+    title: `${safeRows.length} novos movimentos via Pluggy`,
+    body: `Foram encontrados ${safeRows.length} novos movimentos em ${institution}. ${action}`,
+    href,
+    relatedType: 'pluggy_item'
+  });
+}
+function notifyPluggyDuplicateCases({ userId, newCount = 0, totalOpen = 0 }) {
+  const count = Math.max(0, Number(newCount || 0));
+  if (!count) return null;
+  const total = Math.max(count, Number(totalOpen || 0));
+  const messageKey = count === 1 ? 'notification.pluggy.duplicate.single' : 'notification.pluggy.duplicate.multi';
+  return createNotification({
+    userId,
+    type: 'pluggy_duplicate_review',
+    messageKey,
+    messageVariables: {
+      n_novas: String(count),
+      n_pendentes: String(total)
+    },
+    title: count === 1 ? 'Uma compra precisa de revisão' : `${count} compras precisam de revisão`,
+    body: total === 1 ? 'Encontramos uma compra que pode já estar cadastrada.' : `Há ${total} possíveis compras repetidas para revisar.`,
+    href: '/pluggy?duplicidades=1',
+    relatedType: 'pluggy_duplicate_case'
+  });
+}
+function notifyPluggyShareEvent({ kind, share }) {
+  if (!share) return null;
+  const owner = getUserRecord(share.owner_user_id, { includeDeleted: false });
+  const recipient = getUserRecord(share.recipient_user_id, { includeDeleted: false });
+  const card = String(share.card_label || 'cartão compartilhado');
+  if (kind === 'invite' && recipient) {
+    return createNotification({
+      userId: recipient.id,
+      type: 'pluggy_share_invite',
+      messageKey: 'notification.pluggy.share.invite',
+      messageVariables: { pessoa: owner?.name || 'Uma pessoa da sua rede', cartao: card },
+      title: 'Convite de cartão via Pluggy',
+      body: `${owner?.name || 'Uma pessoa da sua rede'} quer compartilhar ${card} com você.`,
+      href: '/pluggy/compartilhamentos',
+      relatedType: 'pluggy_share',
+      relatedId: Number(share.id || 0) || null
+    });
+  }
+  if (kind === 'accepted' && owner) {
+    return createNotification({ userId: owner.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.accepted',
+      messageVariables: { pessoa: recipient?.name || 'Seu contato', cartao: card }, title: 'Compartilhamento aceito',
+      body: `${recipient?.name || 'Seu contato'} aceitou visualizar ${card}.`, href: '/pluggy', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
+  }
+  if (kind === 'rejected' && owner) {
+    return createNotification({ userId: owner.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.rejected',
+      messageVariables: { pessoa: recipient?.name || 'Seu contato', cartao: card }, title: 'Compartilhamento não aceito',
+      body: `${recipient?.name || 'Seu contato'} não aceitou ${card}.`, href: '/pluggy', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
+  }
+  if (kind === 'revoked' && recipient) {
+    return createNotification({ userId: recipient.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.revoked',
+      messageVariables: { cartao: card }, title: 'Compartilhamento encerrado', body: `O acesso de leitura a ${card} foi encerrado.`,
+      href: '/pluggy/compartilhamentos', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
+  }
+  if (kind === 'left' && owner) {
+    return createNotification({ userId: owner.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.left',
+      messageVariables: { pessoa: recipient?.name || 'Seu contato', cartao: card }, title: 'Compartilhamento removido',
+      body: `${recipient?.name || 'Seu contato'} deixou de visualizar ${card}.`, href: '/pluggy', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
+  }
+  return null;
+}
+const pluggyDuplicateService = createDuplicateService(db, { onNewCases: notifyPluggyDuplicateCases });
+const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, duplicateService: pluggyDuplicateService });
+const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases });
+const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, duplicateService: pluggyDuplicateService, shareService: pluggyShareService });
+const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
+const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
+const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId);
+const hasPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id));
+const hasSharedPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isSharedPluggyFinancialTxn(userId,r.id));
+const hasProtectedPluggyRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id)||isSharedPluggyFinancialTxn(userId,r.id));
+app.use(createSettingsPluggyMiddleware(db));
+
 registerPeopleRoutes(app, {
   ensureAuthenticated,
   profilePhotoUpload,
@@ -8818,6 +8946,10 @@ registerCardsRoutes(app, {
   normalizeCardBrand,
   findCardByNameForUser
 });
+
+// Pluggy L1: isolated, read-only routes and settings integration.
+app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, notifyShareEvent: notifyPluggyShareEvent, shareService: pluggyShareService, duplicateService: pluggyDuplicateService }));
+
 
 function normalizeImportDuplicateText(value) {
   return String(value || "")
@@ -10855,6 +10987,26 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     });
   }
 
+  const pluggyDuplicateOpenCount = db.prepare(`
+    SELECT COUNT(*) AS n FROM pluggy_duplicate_cases
+    WHERE viewer_user_id = ? AND status = 'open'
+  `).get(userId)?.n || 0;
+  if (Number(pluggyDuplicateOpenCount) > 0) {
+    const resolvedDuplicateAlert = resolveCatalogText('dashboard.pluggy.duplicates', {
+      n_pendentes: String(pluggyDuplicateOpenCount)
+    }, {
+      fallbackTitle: `${pluggyDuplicateOpenCount} ${Number(pluggyDuplicateOpenCount) === 1 ? 'compra precisa' : 'compras precisam'} de revisão`,
+      fallbackBody: 'Encontramos possíveis compras repetidas. Revise antes de decidir o que entra.'
+    });
+    alerts.push({
+      type: 'warning',
+      icon: '⚠️',
+      title: resolvedDuplicateAlert.title,
+      description: resolvedDuplicateAlert.body,
+      href: '/pluggy?duplicidades=1'
+    });
+  }
+
   const today = dashboardAlertContext.now;
   const todayFinanceBucket = getMonthlyFinanceBucketsForDate(dashboardAlertContext.dateKey, {
     userIds: [userId],
@@ -11134,6 +11286,11 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
   const txns = db.prepare(`
     SELECT t.id, t.import_id, t.card_id, t.txn_date, t.description, t.amount_cents, t.card_number, c.name AS card_name,
            t.parent_txn_id, t.recurring_rule_id, t.due_month, t.due_year,
+           COALESCE(pfl.bank_status,psfl.bank_status) AS pluggy_status,
+           CASE WHEN psfl.id IS NULL THEN 0 ELSE 1 END AS shared_pluggy,
+           psfl.share_id AS shared_share_id,
+           psfl.owner_user_id AS shared_owner_user_id,
+           ps_owner.name AS shared_owner_name,
            t.purchase_category_id, pc.name AS purchase_category_name, COALESCE(pc.active, 0) AS purchase_category_active,
            COALESCE(t.due_month, i.month) AS month,
            COALESCE(t.due_year, i.year) AS year,
@@ -11144,6 +11301,9 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
     LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
+    LEFT JOIN pluggy_financial_links pfl ON pfl.user_id=t.user_id AND pfl.local_txn_id=t.id AND pfl.state='active'
+    LEFT JOIN pluggy_shared_financial_links psfl ON psfl.recipient_user_id=t.user_id AND psfl.recipient_local_txn_id=t.id AND psfl.state='active'
+    LEFT JOIN users ps_owner ON ps_owner.id=psfl.owner_user_id
     WHERE t.user_id = ? AND ${where.join(" AND ")}
     ORDER BY ${orderBy}
   `).all(userId, ...params);
@@ -11189,7 +11349,8 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     return `/month/${year}/${month}${qs ? `?${qs}` : ""}`;
   };
 
-  const monthLedgerRows = buildMonthLedgerRows(txns, [], { sort, dir });
+  const sharedRows = pluggyShareService.listSharedRowsForRecipient(userId, month, year, filters);
+  const monthLedgerRows = buildMonthLedgerRows(txns, sharedRows, { sort, dir });
 
   return safeRenderView(res, "month", {
     month,
@@ -11412,6 +11573,7 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
     });
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
+    pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
 
     setFlash(req, 'success', 'Distribuição salva.');
 
@@ -11428,12 +11590,18 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
   const txn = db.prepare(`
     SELECT t.id, t.txn_date, t.description, t.amount_cents, t.card_id, t.import_id, t.card_number, t.parent_txn_id, t.recurring_rule_id, t.purchase_category_id,
            c.name AS card_name, pc.name AS purchase_category_name, COALESCE(pc.active, 0) AS purchase_category_active,
+           COALESCE(pfl.bank_status,psfl.bank_status) AS pluggy_status, pfl.kind AS pluggy_kind,
+           CASE WHEN psfl.id IS NULL THEN 0 ELSE 1 END AS shared_pluggy,
+           psfl.share_id AS shared_share_id,ps_owner.name AS shared_owner_name,
            COALESCE(t.due_month, i.month) as month,
            COALESCE(t.due_year, i.year) as year
     FROM transactions t
     LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
     LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
+    LEFT JOIN pluggy_financial_links pfl ON pfl.user_id=t.user_id AND pfl.local_txn_id=t.id AND pfl.state='active'
+    LEFT JOIN pluggy_shared_financial_links psfl ON psfl.recipient_user_id=t.user_id AND psfl.recipient_local_txn_id=t.id AND psfl.state='active'
+    LEFT JOIN users ps_owner ON ps_owner.id=psfl.owner_user_id
     WHERE t.id = ? AND t.user_id = ?
   `).get(id, userId);
 
@@ -11450,7 +11618,8 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
   });
   const isClosed = isMonthClosed(userId, txn.month, txn.year);
   const hasFutureInstallmentsForTxn = hasFutureInstallments(userId, txn);
-  const canEditPurchase = true;
+  const canEditPurchase = !txn.pluggy_status;
+  const canDeletePurchase = !txn.shared_pluggy;
   const initialSplitMode = inferAllocationMode(Number(txn.amount_cents || 0), allocationRows);
   const purchaseCategories = getPurchaseCategories(userId, {
     includeIds: txn.purchase_category_id ? [txn.purchase_category_id] : []
@@ -11471,7 +11640,8 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
     formatBRLFromCents,
     isClosed,
     hasFutureInstallments: hasFutureInstallmentsForTxn,
-    canEditPurchase
+    canEditPurchase,
+    canDeletePurchase
   });
 });
 
@@ -11498,6 +11668,8 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
   };
 
   if (!txn) return res.status(404).send("Transação não encontrada.");
+  if (isSharedPluggyFinancialTxn(userId,id)) return respondError(403,'Esta compra compartilhada mantém os dados financeiros da origem. Você pode alterar apenas a divisão entre pessoas.');
+  if (isPluggyFinancialTxn(userId,id)) return respondError(403,'Dados bancários não podem ser editados; somente a atribuição da pessoa e a exclusão individual são permitidas.');
   if (isMonthClosed(userId, txn.month, txn.year)) {
     return respondError(423, getMonthLockMessage(txn.month, txn.year));
   }
@@ -11755,6 +11927,8 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
 app.post("/txn/:id/category", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const id = Number(req.params.id);
+  if (isSharedPluggyFinancialTxn(userId,id)) return res.status(403).send('Compra compartilhada protegida: apenas a divisão entre pessoas pode ser alterada.');
+  if (isPluggyFinancialTxn(userId,id)) return res.status(403).send("Categoria bancária bloqueada: apenas a pessoa pode ser alterada.");
   const txn = getTransactionScopeRow(userId, id);
 
   if (!txn) return res.status(404).send("Transação não encontrada.");
@@ -11830,6 +12004,7 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
     });
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
+    pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
 
     setFlash(req, 'success', 'Distribuição salva.');
 
@@ -11852,6 +12027,18 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
   }
   if (isMonthClosed(userId, txn.month, txn.year)) {
     setFlash(req, "error", getMonthLockMessage(txn.month, txn.year));
+    return res.redirect(`/month/${txn.year}/${txn.month}`);
+  }
+  if (isSharedPluggyFinancialTxn(userId,id)) {
+    setFlash(req,'error','Compras compartilhadas não podem ser apagadas isoladamente. Ajuste a divisão local ou remova o compartilhamento em Pluggy.');
+    return res.redirect(`/month/${txn.year}/${txn.month}`);
+  }
+  if (isPluggyFinancialTxn(userId,id)) {
+    try {
+      const removed=pluggyFinanceL4.deleteIndividual(userId,id);
+      pluggyShareService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true});
+      setFlash(req,"success","Movimento Pluggy excluído individualmente. Ele não voltará na próxima importação; poderá ser restaurado na página Pluggy.");
+    } catch(error) { setFlash(req,"error","Não foi possível excluir este movimento bancário."); }
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
 
@@ -11915,6 +12102,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
     });
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
+    pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
 
     const message = 'Distribuição salva.';
 
@@ -11935,6 +12123,7 @@ app.post("/month/:year/:month/bulk/category", ensureAuthenticated, (req, res) =>
   if (!parsed) return res.status(400).json({ ok: false, error: "Esse mês/ano veio estranho por aqui." });
 
   const sourceRows = getTransactionScopeRowsByIds(userId, req.body.txn_ids);
+  if (hasProtectedPluggyRows(userId,sourceRows)) return res.status(409).json({ok:false,error:'Compras bancárias e compartilhadas só permitem alterar a divisão entre pessoas.'});
   if (!sourceRows.length) {
     return res.status(400).json({ ok: false, error: 'Selecione pelo menos uma compra.' });
   }
@@ -11985,14 +12174,19 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
   if (!sourceRows.length) {
     return res.status(400).json({ ok: false, error: "Selecione pelo menos um lançamento." });
   }
+  if (hasSharedPluggyFinancialRows(userId, sourceRows)) {
+    return res.status(409).json({ ok: false, error: 'Compras compartilhadas não podem ser apagadas isoladamente. Ajuste a divisão local ou remova o compartilhamento em Pluggy.' });
+  }
 
   const lockedSource = sourceRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedSource) {
     return res.status(423).json({ ok: false, error: getMonthLockMessage(lockedSource.month, lockedSource.year) });
   }
 
+  const pluggyRows = sourceRows.filter(row => isPluggyFinancialTxn(userId, row.id));
+  const regularRows = sourceRows.filter(row => !isPluggyFinancialTxn(userId, row.id));
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
-  const targetRows = collectScopedTxnRows(userId, sourceRows, applyScope);
+  const targetRows = regularRows.length ? collectScopedTxnRows(userId, regularRows, applyScope) : [];
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     return res.status(423).json({ ok: false, error: getMonthLockMessage(lockedTarget.month, lockedTarget.year) });
@@ -12004,14 +12198,31 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
   `);
 
   let deletedCount = 0;
-  db.transaction(() => {
-    targetRows.forEach(targetTxn => {
-      if (targetTxn.recurring_rule_id && targetTxn.month && targetTxn.year) {
-        addException.run(userId, targetTxn.recurring_rule_id, targetTxn.month, targetTxn.year, nowIso());
-      }
-    });
-    deletedCount = deleteTransactionsAndAllocations(userId, targetRows);
-  })();
+  const affectedPluggyItems = new Set();
+  try {
+    for (const row of pluggyRows) {
+      const removed = pluggyFinanceL4.deleteIndividual(userId, row.id);
+      deletedCount += 1;
+      if (removed?.item_id) affectedPluggyItems.add(String(removed.item_id));
+    }
+
+    if (targetRows.length) {
+      db.transaction(() => {
+        targetRows.forEach(targetTxn => {
+          if (targetTxn.recurring_rule_id && targetTxn.month && targetTxn.year) {
+            addException.run(userId, targetTxn.recurring_rule_id, targetTxn.month, targetTxn.year, nowIso());
+          }
+        });
+        deletedCount += deleteTransactionsAndAllocations(userId, targetRows);
+      })();
+    }
+  } catch (error) {
+    return res.status(409).json({ ok: false, error: error?.message || 'Não foi possível excluir todos os itens selecionados.' });
+  }
+
+  for (const itemId of affectedPluggyItems) {
+    pluggyShareService.syncRecipientProjectionsForOwner(userId,itemId,{notifyDuplicates:true});
+  }
 
   return res.json({
     ok: true,
@@ -12034,6 +12245,7 @@ app.post("/month/:year/:month/bulk/move", ensureAuthenticated, (req, res) => {
   }
 
   const sourceRows = getTransactionScopeRowsByIds(userId, req.body.txn_ids);
+  if (hasProtectedPluggyRows(userId,sourceRows)) return res.status(409).json({ok:false,error:'Compras bancárias e compartilhadas só permitem alterar a divisão entre pessoas.'});
   if (!sourceRows.length) {
     return res.status(400).json({ ok: false, error: "Selecione pelo menos um lançamento." });
   }
@@ -14144,6 +14356,7 @@ function startSchedulers() {
   restartFinanceDateAlertScheduler();
   restartRecurringScheduler();
   restartBackupScheduler();
+  pluggyL5Scheduler.start();
 }
 
 function stopSchedulers() {
@@ -14151,6 +14364,7 @@ function stopSchedulers() {
   clearFinanceDateAlertScheduler();
   clearRecurringScheduler();
   clearBackupScheduler();
+  pluggyL5Scheduler.stop();
 }
 
 function resolveListeningPort(server, fallbackPort) {

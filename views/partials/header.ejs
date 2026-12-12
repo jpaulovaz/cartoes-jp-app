@@ -4,7 +4,7 @@
     ? title
     : ((typeof nomeTitular !== 'undefined' && nomeTitular) ? String(nomeTitular).toUpperCase() : 'AcerttaPay');
 %>
-<html lang="pt-BR" class="light" data-op-ui="v4">
+<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -152,7 +152,7 @@
   const safeUserAvatar = (typeof userAvatar !== 'undefined' && userAvatar) ? userAvatar : null;
   const safeFlash = (typeof flash !== 'undefined' && flash) ? flash : null;
 %>
-<body class="op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans"
+<body class="op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release op-ui-preprod text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans"
       data-push-public-key="<%= typeof pushPublicKey !== 'undefined' ? pushPublicKey : '' %>"
       data-push-configured="<%= safePushNotificationsEnabled ? '1' : '0' %>"
       data-app-pin-enabled="<%= appPinContext.enabled ? '1' : '0' %>"
@@ -185,6 +185,7 @@
        if (/^\/(?:summary|month|geral)(?:\/|$)/.test(pathname)) return 'Resumo do mês';
        if (/^\/people(?:\/|$)/.test(pathname)) return 'Minha rede';
        if (/^\/cards(?:\/|$)/.test(pathname)) return 'Cartões';
+       if (/^\/pluggy(?:\/|$)/.test(pathname)) return 'Pluggy';
        if (/^\/import(?:\/|$)/.test(pathname)) return 'Importação';
        if (/^\/settings(?:\/|$)/.test(pathname)) return 'Configurações';
        if (/^\/admin(?:\/|$)/.test(pathname)) return 'Admin';
@@ -222,6 +223,10 @@
           <a href="/cards" data-nav-key="cards" class="op-nav-link">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h3m3 0h2m-9 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
             Cartões
+          </a>
+          <a href="/pluggy" data-nav-key="pluggy" class="op-nav-link">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h12M5 19h14M7 4v16m10-16v16"></path></svg>
+            Pluggy
           </a>
           <% if (canImportData) { %>
             <a href="/import" data-nav-key="import" class="op-nav-link">

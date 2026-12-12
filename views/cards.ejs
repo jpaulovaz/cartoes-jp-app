@@ -97,10 +97,7 @@
                   </div>
                   <div class="mt-2 space-y-2 text-xs font-bold">
                     <% if (brandMeta) { %>
-                      <span class="op-card-brand-badge">
-                        <img src="<%= brandMeta.asset %>" alt="<%= brandMeta.label %>" class="op-card-brand-logo" loading="lazy">
-                        <span><%= brandMeta.label %></span>
-                      </span>
+                      <span class="inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500"><%= brandMeta.label %></span>
                     <% } %>
                     <div class="flex flex-wrap sm:flex-nowrap gap-2">
                       <span class="inline-flex flex-1 min-w-0 items-center justify-center sm:justify-start px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 whitespace-nowrap">

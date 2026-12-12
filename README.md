@@ -28,7 +28,8 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **lançamentos à vista, parcelados e recorrentes**;
 - **rateio por pessoa** com divisão igual ou valor definido;
 - **convites de amizade** e rede de contatos;
-- **central administrativa** para Google, WhatsApp, push, segurança, backup e mais.
+- **central administrativa** para Google, WhatsApp, push, segurança, backup e mais;
+- **integração Pluggy** para importar cartões/faturas com conciliação, duplicidades e compartilhamento controlado.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
 
@@ -210,12 +211,19 @@ Esse desenho preserva a stack atual, mas deixa a manutenção previsível sem de
 ### Instalação
 
 ```bash
-npm install
+npm ci
 cp .env.example .env
+# preencha os segredos do ambiente
 npm run migrate
 npm test
-npm run verify:refactor
+npm run verify:deployment
 npm start
+```
+
+Para uma instalação nova, também existe o fluxo automatizado:
+
+```bash
+bash scripts/install-fresh.sh
 ```
 
 A aplicação sobe por padrão em:
@@ -237,17 +245,14 @@ Em uma instalação nova, o fluxo mais seguro é:
 ### Comandos úteis de manutenção
 
 ```bash
-npm start                 # sobe o app normalmente
-npm run migrate           # executa a trilha oficial de migração
-npm test                  # roda a suíte de caracterização se ela existir; sem tests/, cai para verify-refactor
-npm run verify:refactor   # confere wiring estrutural e partials críticos
+npm start                  # sobe o app normalmente
+npm run migrate            # executa a trilha oficial completa, inclusive Pluggy
+npm test                   # executa toda a suíte empacotada (Pluggy + UI + deploy)
+npm run verify:refactor    # confere wiring estrutural e partials críticos
+npm run verify:deployment  # confere pacote, lockfile e schema final
 ```
 
-### Quando a pasta `tests/` não for mais necessária
-
-A aplicação não depende da pasta `tests/` para funcionar em produção. Depois do fechamento da implantação, você pode removê-la do pacote operacional.
-
-Com o patch de limpeza, `npm test` passa a usar a suíte de caracterização **quando ela existir** e faz fallback automático para `npm run verify:refactor` quando a pasta `tests/` já tiver sido removida.
+A pasta `tests/` faz parte da referência do repositório e deve permanecer no GitHub. Ela não é necessária para servir requisições em runtime, mas é usada para homologar upgrades e instalações novas.
 
 ### Como manter sem reabrir o caos do entrypoint
 
@@ -291,6 +296,9 @@ CARD_DUE_PUSH_ENABLED=1
 CARD_DUE_PUSH_MAX_SENDS_PER_DAY=1
 CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES=0
 MONTHLY_FINANCE_DATE_ALERT_ENABLED=1
+
+# Gere uma vez por ambiente: openssl rand -base64 32
+PLUGGY_ENCRYPTION_KEY=...
 ```
 
 <details>
@@ -304,6 +312,7 @@ MONTHLY_FINANCE_DATE_ALERT_ENABLED=1
 - `CARD_DUE_PUSH_TIMEZONE`, `CARD_DUE_PUSH_HOUR`, `CARD_DUE_PUSH_MINUTE` e `CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES` → agenda compartilhada das rotinas automáticas;
 - `CARD_DUE_PUSH_ENABLED`, `CARD_DUE_PUSH_MAX_SENDS_PER_DAY` e `CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES` → rotina de vencimento da fatura;
 - `MONTHLY_FINANCE_DATE_ALERT_ENABLED` → liga ou pausa os alertas automáticos das datas do mês;
+- `PLUGGY_ENCRYPTION_KEY` → chave local de 32 bytes em Base64 usada para proteger o Client Secret Pluggy salvo no banco. Não deve ser trocada após cadastrar credenciais;
 
 </details>
 
@@ -375,7 +384,8 @@ O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já cont
 | Detalhamento | `/detalhamento/:year/:month` | visão ampliada do mês |
 | Pessoas | `/people` | cadastro e vínculos |
 | Cartões | `/cards` | cadastro e manutenção dos cartões |
-| Importação | `/import` | upload e processamento de CSV |
+| Pluggy | `/pluggy` | instituições, cartões, importação bancária, revisão e compartilhamentos |
+| Importação | `/import` | upload e processamento de CSV/PDF |
 | Administração | `/admin` | central de configurações e manutenção |
 
 ---
@@ -428,10 +438,17 @@ pm2 start ecosystem.config.js
 ### Scripts úteis
 
 ```bash
-npm start      # sobe o servidor
+npm start
 npm run migrate
+npm test
+npm run verify:deployment
 npm run seed
 ```
+
+Guias de implantação consolidados:
+
+- `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod a partir da base comparada em 12/12/2026.
 
 ---
 

@@ -498,12 +498,27 @@
           </thead>
           <tbody class="block md:table-row-group">
             <% monthLedgerRowsForView.forEach((ledgerRow) => { %>
-              <% const t = ledgerRow.txn || ledgerRow;
-                   const participantPeople = (t.selected_ids || []).map(pid => people.find(p => Number(p.id) === Number(pid))).filter(Boolean);
+              <% const isSharedRow = ledgerRow.kind === 'shared';
+                   const sharedItem = isSharedRow ? (ledgerRow.shared || {}) : null;
+                   const t = isSharedRow ? {
+                     id: ledgerRow.id,
+                     txn_date: ledgerRow.date,
+                     description: ledgerRow.description,
+                     card_name: ledgerRow.cardName,
+                     card_number: ledgerRow.cardNumber,
+                     amount_cents: ledgerRow.amountCents,
+                     alloc_count: 1,
+                     purchase_category_name: ledgerRow.categoryName || 'Compartilhada',
+                     pluggy_status: sharedItem.bankStatus || null,
+                     selected_ids: [],
+                     has_future_installments: false,
+                     recurring_rule_id: null
+                   } : (ledgerRow.txn || ledgerRow);
+                   const participantPeople = isSharedRow ? [] : (t.selected_ids || []).map(pid => people.find(p => Number(p.id) === Number(pid))).filter(Boolean);
                    const shortParticipantNames = participantPeople.map(person => getParticipantChipLabel(person, participantPeople.length)).filter(Boolean);
               %>
-              <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm shadow-slate-900/5 dark:border-slate-700 dark:bg-slate-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-slate-700 hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors align-middle space-y-1 md:space-y-0 cursor-pointer"
-                data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="Abrir ações para <%= t.description %>">
+              <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm shadow-slate-900/5 dark:border-slate-700 dark:bg-slate-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-slate-700 hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors align-middle space-y-1 md:space-y-0 <%= isSharedRow ? 'cursor-default' : 'cursor-pointer' %>"
+                <% if (!isSharedRow) { %>data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="Abrir ações para <%= t.description %>"<% } %>>
                 <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Data</span>
@@ -513,7 +528,7 @@
                 <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-bold text-slate-800 dark:text-white" title="<%= t.description %>">
                   <div class="flex items-start justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 pt-0.5">Descrição</span>
-                    <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= t.description %></span>
+                    <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= t.description %><% if(t.pluggy_status){ %><span class="mt-1 block text-[10px] font-normal text-slate-500 dark:text-slate-400">Via Pluggy · <%= t.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %><% if ((t.shared_pluggy && t.shared_owner_name) || (isSharedRow && sharedItem.ownerName)) { %> · Compartilhada por <%= t.shared_owner_name || sharedItem.ownerName %><% } %></span><% } %></span>
                   </div>
                 </td>
                 <td class="hidden md:table-cell px-4 py-3 align-middle text-center min-w-[13rem]">
@@ -568,6 +583,9 @@
                   <% } %>
                 </td>
                 <td class="op-month-row__meta block md:table-cell px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-2xl border border-slate-200/90 bg-slate-50/90 dark:border-slate-700 dark:bg-slate-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
+                  <% if (isSharedRow) { %>
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400"><%= sharedItem.ownerName ? 'Compartilhada por '+sharedItem.ownerName : 'Compra compartilhada' %></span>
+                  <% } else { %>
                   <div class="flex items-start gap-3 md:relative">
                     <% if (!isClosed) { %>
                       <span data-selection-indicator
@@ -606,6 +624,7 @@
 
                     </div>
                   </div>
+                  <% } %>
                 </td>
               </tr>
             <% }) %>
@@ -825,6 +844,10 @@
       txns: <%- JSON.stringify((txns || []).map(t => ({
         id: Number(t.id),
         import_id: t.import_id ? Number(t.import_id) : null,
+        pluggy_status: t.pluggy_status || null,
+        shared_pluggy: !!t.shared_pluggy,
+        shared_owner_name: t.shared_owner_name || '',
+        shared_share_id: t.shared_share_id ? Number(t.shared_share_id) : null,
         txn_date: t.txn_date || '',
         card_id: t.card_id ? Number(t.card_id) : null,
         card_name: t.card_name || '',
@@ -864,6 +887,9 @@
         ...item,
         id: Number(item.id),
         import_id: item.import_id ? Number(item.import_id) : null,
+        shared_pluggy: !!item.shared_pluggy,
+        shared_owner_name: item.shared_owner_name || '',
+        shared_share_id: item.shared_share_id ? Number(item.shared_share_id) : null,
         txn_date: item.txn_date || '',
         amount_cents: Number(item.amount_cents || 0),
         alloc_count: Number(item.alloc_count || 0),
@@ -2448,15 +2474,18 @@ Tente novamente em instantes.`,
           message,
           options: [
             { label: 'Selecionar Participantes', value: 'people', tone: 'secondary' },
-            { label: 'Editar Compra', value: 'edit', tone: 'secondary' },
-            { label: 'Trocar categoria', value: 'category', tone: 'secondary' },
-            { label: 'Mover para Outra Fatura', value: 'move', tone: 'secondary' },
-            { label: 'Selecionar Vários', value: 'multi', tone: 'secondary' },
-            { label: 'Excluir Compra', value: 'delete', tone: 'danger' },
+            ...(!item.pluggy_status ? [{ label: 'Editar Compra', value: 'edit', tone: 'secondary' }] : []),
+            ...(!item.pluggy_status ? [
+              { label: 'Trocar categoria', value: 'category', tone: 'secondary' },
+              { label: 'Mover para Outra Fatura', value: 'move', tone: 'secondary' },
+              { label: 'Selecionar Vários', value: 'multi', tone: 'secondary' }
+            ] : [{ label: 'Detalhes do movimento', value: 'details', tone: 'secondary' }]),
+            ...(!item.shared_pluggy ? [{ label: 'Excluir Compra', value: 'delete', tone: 'danger' }] : []),
             { label: 'Cancelar', value: null, tone: 'cancel' }
           ]
         });
 
+        if (choice === 'details') { window.location.href = `/txn/${txnId}`; return; }
         if (choice === 'people') {
           openPeopleSheet([txnId]);
           return;
@@ -2477,6 +2506,7 @@ Tente novamente em instantes.`,
           enterSelectionMode([txnId]);
           return;
         }
+        if (choice === 'delete' && item.pluggy_status) { window.location.href = `/txn/${txnId}`; return; }
         if (choice === 'delete') {
           window.requestAnimationFrame(() => {
             window.requestAnimationFrame(() => {

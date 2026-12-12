@@ -169,6 +169,7 @@
     { href: '#pix', label: 'Pix' },
     { href: '#whatsapp-automation', label: 'WhatsApp' },
     { href: '#security', label: 'Segurança' },
+    { href: '#pluggy', label: 'Pluggy' },
     { href: '/people#my-profile', label: 'Minha Rede' }
   ];
 
@@ -180,26 +181,86 @@
   ].join('');
 %>
 
-<div class="op-page-shell op-settings-screen-v4 mx-auto max-w-7xl space-y-5">
+<div class="op-page-shell op-settings-screen-v4 op-settings-screen-preprod mx-auto max-w-7xl space-y-5">
   <%- include('partials/page-hero', {
     eyebrow: 'Preferências da conta',
     title: 'Configurações',
-    subtitle: 'Perfil, alertas e segurança em um só lugar.',
+    subtitle: 'Ajuste sua conta sem perder o contexto do que já está funcionando.',
     metaHtml: settingsHeroMetaHtml,
     heroClass: 'op-settings-hero-v4'
   }) %>
 
-  <%- include('partials/page-chip-nav', { items: settingsNavItems, shellClass: 'op-settings-chip-nav' }) %>
+  <div class="op-settings-layout" data-settings-layout>
+    <aside class="op-settings-index" aria-label="Índice de configurações">
+      <div class="op-settings-index__search">
+        <label for="settingsSearch" class="sr-only">Buscar nas configurações</label>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+        <input id="settingsSearch" type="search" inputmode="search" autocomplete="off" placeholder="Buscar configuração" data-settings-search>
+      </div>
+      <nav class="op-settings-index__nav" data-settings-nav>
+        <% settingsNavItems.forEach((item) => { %>
+          <a href="<%= item.href %>" class="op-settings-index__link" data-settings-nav-link data-settings-label="<%= item.label %>"><span><%= item.label %></span><span aria-hidden="true">›</span></a>
+        <% }) %>
+      </nav>
+      <p class="op-settings-index__hint" data-settings-search-hint>Digite para filtrar as seções desta página.</p>
+    </aside>
 
-  <% if (selfProfile) { %>
-    <%- include('partials/settings/profile-section', settingsPartialLocals) %>
-    <%- include('partials/settings/alerts-section', settingsPartialLocals) %>
-    <%- include('partials/settings/pix-section', settingsPartialLocals) %>
-    <%- include('partials/settings/whatsapp-automation-section', settingsPartialLocals) %>
-    <%- include('partials/settings/security-section', settingsPartialLocals) %>
-  <% } %>
+    <div class="op-settings-content" data-settings-content>
+      <% if (selfProfile) { %>
+        <%- include('partials/settings/profile-section', settingsPartialLocals) %>
+        <%- include('partials/settings/alerts-section', settingsPartialLocals) %>
+        <%- include('partials/settings/pix-section', settingsPartialLocals) %>
+        <%- include('partials/settings/whatsapp-automation-section', settingsPartialLocals) %>
+        <%- include('partials/settings/security-section', settingsPartialLocals) %>
+        <%- include('partials/settings/pluggy-section') %>
+      <% } %>
+      <div class="op-settings-no-results hidden" data-settings-no-results role="status">Nenhuma configuração corresponde à busca.</div>
+    </div>
+  </div>
 </div>
 <script>
+  (function bindSettingsIndex(){
+    const root=document.querySelector('[data-settings-layout]');
+    if(!root)return;
+    const search=root.querySelector('[data-settings-search]');
+    const links=Array.from(root.querySelectorAll('[data-settings-nav-link]'));
+    const noResults=root.querySelector('[data-settings-no-results]');
+    const hint=root.querySelector('[data-settings-search-hint]');
+    const normalize=(value)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const sectionEntries=links.filter(link=>String(link.getAttribute('href')||'').startsWith('#')).map(link=>{
+      const selector=link.getAttribute('href');
+      const section=selector?document.querySelector(selector):null;
+      if(section){section.dataset.settingsSection='1';section.dataset.settingsSearchText=normalize(`${link.dataset.settingsLabel||''} ${section.dataset.settingsLabel||''} ${section.textContent||''}`);}
+      return {link,section};
+    }).filter(entry=>entry.section);
+
+    function applyFilter(){
+      const query=normalize(search?.value||'');
+      let visible=0;
+      sectionEntries.forEach(({link,section})=>{
+        const matches=!query || String(section.dataset.settingsSearchText||'').includes(query);
+        section.classList.toggle('hidden',!matches);
+        link.classList.toggle('hidden',!matches);
+        if(matches)visible++;
+      });
+      if(noResults)noResults.classList.toggle('hidden',visible!==0);
+      if(hint)hint.textContent=query ? `${visible} seção(ões) encontrada(s).` : 'Digite para filtrar as seções desta página.';
+    }
+
+    if(search){search.addEventListener('input',applyFilter);search.addEventListener('search',applyFilter);}
+
+    const observer=('IntersectionObserver' in window)?new IntersectionObserver((entries)=>{
+      const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];
+      if(!visible)return;
+      links.forEach(link=>{
+        const active=link.getAttribute('href')===`#${visible.target.id}`;
+        link.classList.toggle('is-active',active);
+        if(active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
+      });
+    },{rootMargin:'-22% 0px -68% 0px',threshold:[0,0.1,0.5]}):null;
+    if(observer)sectionEntries.forEach(({section})=>observer.observe(section));
+    applyFilter();
+  })();
   const PIX_CITY_SUGGESTIONS_BY_STATE = <%- JSON.stringify(pixCitySuggestionsByState || {}) %>;
   const PIX_ALL_CITY_SUGGESTIONS = <%- JSON.stringify(pixAllCitySuggestions || []) %>;
   const PIX_DEFAULT_CITY = <%- JSON.stringify(pixCityDefault) %>;

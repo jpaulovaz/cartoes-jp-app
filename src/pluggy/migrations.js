@@ -1,0 +1,33 @@
+'use strict';
+
+/**
+ * Trilha oficial consolidada do schema Pluggy.
+ *
+ * Todas as etapas são aditivas/idempotentes e devem permanecer nesta ordem.
+ * Esta função é chamada por scripts/migrate.js tanto em instalação nova quanto
+ * em upgrade de uma base anterior do AcerttaPay.
+ */
+function migratePluggyAll(db, { logger = null } = {}) {
+  const steps = [
+    ['L1', require('./schema').migratePluggyL1],
+    ['L2', require('./schema-l2').migratePluggyL2],
+    ['L3', require('./schema-l3').migratePluggyL3],
+    ['L4', require('./schema-l4').migratePluggyL4],
+    ['L4A', require('./schema-l4a').migratePluggyL4A],
+    ['L5', require('./schema-l5').migratePluggyL5],
+    ['L5.1', require('./schema-l5-1').migratePluggyL51],
+    ['L5.2', require('./schema-l5-2').migratePluggyL52],
+    ['L6.1', require('./schema-l6-1').migratePluggyL61],
+    ['FIN-07B1', require('./schema-fin07b1').migratePluggyFin07B1],
+    ['FIN-07C1', require('./schema-fin07c1').migratePluggyFin07C1]
+  ];
+
+  for (const [name, migrate] of steps) {
+    migrate(db);
+    if (typeof logger === 'function') logger(name);
+  }
+
+  return { steps: steps.map(([name]) => name) };
+}
+
+module.exports = { migratePluggyAll };

@@ -36,6 +36,10 @@
         </span>
         <span class="op-bottom-nav__label">Cartões</span>
       </a>
+      <a href="/pluggy" data-nav-key="pluggy" class="op-bottom-nav__link">
+        <span class="op-bottom-nav__icon"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h12M5 19h14M7 4v16m10-16v16"></path></svg></span>
+        <span class="op-bottom-nav__label">Pluggy</span>
+      </a>
       <% if (bottomCanImportData) { %>
         <a href="/import" data-nav-key="import" class="op-bottom-nav__link">
           <span class="op-bottom-nav__icon">
@@ -54,5 +58,13 @@
       <% } %>
     </div>
   </nav>
+<script>
+  // Pluggy L1 uses the existing navigation without changing cached app.js assets.
+  if (/^\/pluggy(?:\/|$)/.test(window.location.pathname)) {
+    document.querySelectorAll('[data-nav-key="pluggy"]').forEach(link => link.classList.add('is-active'));
+    const current = document.querySelector('.op-bottom-nav__link[data-nav-key="pluggy"]');
+    if (current) window.requestAnimationFrame(() => current.scrollIntoView({block:'nearest',inline:'center',behavior:'auto'}));
+  }
+</script>
 </body>
 </html>

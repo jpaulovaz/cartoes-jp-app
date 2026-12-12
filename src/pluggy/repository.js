@@ -1,0 +1,211 @@
+'use strict';
+const { encryptSecret, decryptSecret } = require('./crypto');
+const ISO = () => new Date().toISOString();
+const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+function cents(amount) {
+  if (amount === null || amount === undefined || amount === '') return null;
+  const n = Number(amount);
+  if (!Number.isFinite(n) || Math.abs(n) > 1e12) throw new Error('Valor financeiro invalido no retorno da Pluggy.');
+  return Math.round((n + Number.EPSILON) * 100);
+}
+function shortText(value, max = 160) { return String(value ?? '').trim().slice(0, max); }
+function last4(value) {
+  const digits = String(value ?? '').replace(/\D/g, '');
+  return digits ? digits.slice(-4) : '';
+}
+function isoOrNull(value) { return value ? shortText(value, 40) : null; }
+function createRepository(db) {
+  function credentialsStatus(userId) {
+    const r = db.prepare('SELECT user_id, client_id, enabled, updated_at FROM pluggy_credentials WHERE user_id=?').get(userId);
+    return r ? { configured: true, enabled: !!r.enabled, clientSuffix: String(r.client_id).slice(-5), updatedAt: r.updated_at } : { configured: false, enabled: false };
+  }
+  function privateCredentials(userId, env = process.env) {
+    const row = db.prepare('SELECT * FROM pluggy_credentials WHERE user_id=? AND enabled=1').get(userId);
+    if (!row) throw new Error('CREDENTIALS_NOT_CONFIGURED');
+    return { clientId: row.client_id, clientSecret: decryptSecret(row.encrypted_secret, userId, env) };
+  }
+  function saveCredentials(userId, clientId, clientSecret, env) {
+    const encrypted = encryptSecret(clientSecret, userId, env);
+    const now = ISO();
+    db.prepare(`INSERT INTO pluggy_credentials(user_id,client_id,encrypted_secret,enabled,created_at,updated_at)
+      VALUES (?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET client_id=excluded.client_id,
+      encrypted_secret=excluded.encrypted_secret,enabled=1,updated_at=excluded.updated_at`)
+      .run(userId, clientId, encrypted, 1, now, now);
+  }
+  function setEnabled(userId, enabled) {
+    return db.prepare('UPDATE pluggy_credentials SET enabled=?, updated_at=? WHERE user_id=?').run(enabled ? 1 : 0, ISO(), userId).changes;
+  }
+  function removeCredentials(userId) {
+    // Removing API credentials is deliberately non-destructive: local connections,
+    // imported purchases, financial provenance and sharing history remain intact.
+    // Without a credentials row the scheduler cannot query Pluggy until the user
+    // validates a new Client ID / Client Secret pair.
+    return db.prepare('DELETE FROM pluggy_credentials WHERE user_id=?').run(userId).changes;
+  }
+  function listItems(userId) {
+    return db.prepare(`SELECT *,
+      (SELECT COUNT(*) FROM pluggy_accounts a WHERE a.user_id=i.user_id AND a.item_id=i.item_id) AS accounts_count,
+      (SELECT COUNT(*) FROM pluggy_transactions t WHERE t.user_id=i.user_id AND t.item_id=i.item_id) AS transactions_count,
+      (SELECT COUNT(*) FROM pluggy_bills b WHERE b.user_id=i.user_id AND b.item_id=i.item_id) AS bills_count
+      FROM pluggy_items i WHERE user_id=? ORDER BY created_at DESC`).all(userId);
+  }
+  function getItem(userId, itemId) {
+    return db.prepare('SELECT * FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId, itemId);
+  }
+  function addItem(userId, itemId, label, item) {
+    const now = ISO();
+    db.prepare(`INSERT INTO pluggy_items(user_id,item_id,label,connector_name,remote_status,execution_status,consent_expires_at,remote_updated_at,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(user_id,item_id) DO UPDATE SET label=excluded.label, connector_name=excluded.connector_name,
+      remote_status=excluded.remote_status, execution_status=excluded.execution_status,
+      consent_expires_at=excluded.consent_expires_at, remote_updated_at=excluded.remote_updated_at, updated_at=excluded.updated_at`)
+      .run(userId, itemId, shortText(label || item.connector?.name || 'Conexao', 80),
+        shortText(item.connector?.name, 100), shortText(item.status, 40), shortText(item.executionStatus, 50),
+        isoOrNull(item.consentExpiresAt), isoOrNull(item.lastUpdatedAt), now, now);
+  }
+  function beginRun(userId, itemId, triggerKind = 'manual') {
+    const now = ISO();
+    return db.transaction(() => {
+      // A killed PM2 process must not leave a permanent lock.
+      db.prepare(`UPDATE pluggy_sync_runs SET status='ABANDONED', finished_at=?
+        WHERE user_id=? AND item_id=? AND status='RUNNING' AND started_at < ?`)
+        .run(now, userId, itemId, new Date(Date.now() - 25 * 60 * 1000).toISOString());
+      const busy = db.prepare(`SELECT id FROM pluggy_sync_runs WHERE user_id=? AND item_id=? AND status='RUNNING' LIMIT 1`).get(userId, itemId);
+      if (busy) return null;
+      const hasTrigger = db.prepare("SELECT 1 FROM pragma_table_info('pluggy_sync_runs') WHERE name='trigger_kind'").get();
+      const r = hasTrigger
+        ? db.prepare('INSERT INTO pluggy_sync_runs(user_id,item_id,status,started_at,trigger_kind) VALUES (?,?,?,?,?)').run(userId,itemId,'RUNNING',now,String(triggerKind||'manual').slice(0,20))
+        : db.prepare('INSERT INTO pluggy_sync_runs(user_id,item_id,status,started_at) VALUES (?,?,?,?)').run(userId,itemId,'RUNNING',now);
+      return Number(r.lastInsertRowid);
+    })();
+  }
+  function failRun(userId, itemId, runId, code) {
+    const now = ISO();
+    db.transaction(() => {
+      db.prepare(`UPDATE pluggy_sync_runs SET status='FAILED', finished_at=?, error_code=? WHERE id=? AND user_id=? AND item_id=?`)
+        .run(now, shortText(code, 80), runId, userId, itemId);
+      db.prepare('UPDATE pluggy_items SET last_checked_at=?, last_error=?, updated_at=? WHERE user_id=? AND item_id=?')
+        .run(now, shortText(code, 80), now, userId, itemId);
+    })();
+  }
+  function commitSnapshot(userId, itemId, runId, item, accountEntries, pages) {
+    const now = ISO();
+    const statements = {
+      accounts: db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?)`),
+      bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?)`),
+      transactions: db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    };
+    const counts = { accounts: 0, bills: 0, transactions: 0 };
+    db.transaction(() => {
+      // Replacing a snapshot is an atomic operation. Partial API fetches never reach here.
+      db.prepare('DELETE FROM pluggy_transactions WHERE user_id=? AND item_id=?').run(userId, itemId);
+      db.prepare('DELETE FROM pluggy_bills WHERE user_id=? AND item_id=?').run(userId, itemId);
+      db.prepare('DELETE FROM pluggy_accounts WHERE user_id=? AND item_id=?').run(userId, itemId);
+      for (const entry of accountEntries) {
+        const a = entry.account;
+        if (!a?.id || a.type !== 'CREDIT' || a.subtype !== 'CREDIT_CARD') {
+          throw new Error('Conta de credito invalida no snapshot.');
+        }
+        const accountId = String(a.id).toLowerCase();
+        const extras = (Array.isArray(a.creditData?.additionalCards) ? a.creditData.additionalCards : []).map(c => last4(c.number)).filter(Boolean);
+        statements.accounts.run(userId, itemId, accountId, shortText(a.name || a.marketingName, 100),
+          last4(a.number), shortText(a.creditData?.brand, 50), shortText(a.creditData?.status, 40), JSON.stringify([...new Set(extras)]));
+        counts.accounts += 1;
+        for (const b of entry.bills) {
+          if (!b?.id) throw new Error('Fatura sem ID no retorno da Pluggy.');
+          statements.bills.run(userId, itemId, accountId, String(b.id).toLowerCase(),
+            isoOrNull(b.dueDate), isoOrNull(b.billClosingDate), cents(b.totalAmount));
+          counts.bills += 1;
+        }
+        for (const t of entry.transactions) {
+          if (!t?.id || t.accountId !== a.id || !Number.isFinite(Number(t.amount))) {
+            throw new Error('Transacao sem identificador, valor ou com conta divergente.');
+          }
+          const m = t.creditCardMetadata || {};
+          const month = monthPattern.test(String(m.billForecastDate || '')) ? m.billForecastDate : null;
+          statements.transactions.run(userId, itemId, accountId, String(t.id).toLowerCase(),
+            isoOrNull(t.date), shortText(t.description, 250), cents(t.amount), shortText(t.type, 20),
+            shortText(t.status, 20), shortText(t.operationType, 80), last4(m.cardNumber),
+            m.billId ? String(m.billId).toLowerCase() : null, month,
+            Number.isInteger(m.installmentNumber) ? m.installmentNumber : null,
+            Number.isInteger(m.totalInstallments) ? m.totalInstallments : null,
+            isoOrNull(m.purchaseDate), isoOrNull(m.transactionDateTime), isoOrNull(m.billPostDate));
+          counts.transactions += 1;
+        }
+      }
+      db.prepare(`UPDATE pluggy_items SET connector_name=?, remote_status=?, execution_status=?,
+        consent_expires_at=?, remote_updated_at=?, last_checked_at=?, last_success_at=?, last_error=NULL, updated_at=?
+        WHERE user_id=? AND item_id=?`)
+        .run(shortText(item.connector?.name, 100), shortText(item.status, 40), shortText(item.executionStatus, 50),
+          isoOrNull(item.consentExpiresAt), isoOrNull(item.lastUpdatedAt), now, now, now, userId, itemId);
+      db.prepare(`UPDATE pluggy_sync_runs SET status='SUCCESS',finished_at=?,accounts_count=?,bills_count=?,
+        transactions_count=?,pages_count=? WHERE id=? AND user_id=? AND item_id=?`)
+        .run(now, counts.accounts, counts.bills, counts.transactions, pages, runId, userId, itemId);
+    })();
+    return counts;
+  }
+  function listAccounts(userId, itemId) {
+    const accounts = db.prepare('SELECT * FROM pluggy_accounts WHERE user_id=? AND item_id=? ORDER BY name').all(userId, itemId);
+    return accounts.map(a => ({ ...a, additionalCards: JSON.parse(a.additional_cards_json || '[]') }));
+  }
+  function listBills(userId, itemId) {
+    return db.prepare(`SELECT b.*, a.name AS account_name FROM pluggy_bills b
+      JOIN pluggy_accounts a ON a.user_id=b.user_id AND a.item_id=b.item_id AND a.account_id=b.account_id
+      WHERE b.user_id=? AND b.item_id=? ORDER BY b.due_date DESC LIMIT 24`).all(userId, itemId);
+  }
+  function stats(userId, itemId) {
+    const statuses = db.prepare('SELECT status,COUNT(*) count FROM pluggy_transactions WHERE user_id=? AND item_id=? GROUP BY status').all(userId, itemId);
+    const cards = db.prepare(`SELECT account_id, card_last4, COUNT(*) count FROM pluggy_transactions
+      WHERE user_id=? AND item_id=? GROUP BY account_id,card_last4 ORDER BY count DESC`).all(userId, itemId);
+    const total = statuses.reduce((sum, a) => sum + Number(a.count), 0);
+    return { statuses, cards, total };
+  }
+  function movements(userId, itemId, filters = {}) {
+    const page = Math.max(1, Math.min(1000, Number.parseInt(filters.page, 10) || 1));
+    let where = 'WHERE user_id=? AND item_id=?';
+    const args = [userId, itemId];
+    if (filters.status && ['PENDING', 'POSTED'].includes(filters.status)) { where += ' AND status=?'; args.push(filters.status); }
+    if (filters.month && monthPattern.test(filters.month)) { where += ' AND forecast_month=?'; args.push(filters.month); }
+    if (filters.card && /^\d{4}$/.test(filters.card)) { where += ' AND card_last4=?'; args.push(filters.card); }
+    const count = db.prepare(`SELECT COUNT(*) count FROM pluggy_transactions ${where}`).get(...args).count;
+    const rows = db.prepare(`SELECT * FROM pluggy_transactions ${where}
+      ORDER BY COALESCE(forecast_month,'9999-99') DESC, transaction_date DESC, transaction_id DESC LIMIT 50 OFFSET ?`)
+      .all(...args, (page - 1) * 50);
+    return { rows, page, pages: Math.ceil(count / 50), count };
+  }
+  function runs(userId, itemId) {
+    const fields=new Set(db.prepare("PRAGMA table_info(pluggy_sync_runs)").all().map(x=>x.name));
+    const extra=['trigger_kind','imported_count','updated_count','confirmed_count','removed_count','review_count'].filter(x=>fields.has(x));
+    return db.prepare(`SELECT status,started_at,finished_at,accounts_count,bills_count,transactions_count,pages_count,error_code${extra.length?','+extra.join(','):''}
+      FROM pluggy_sync_runs WHERE user_id=? AND item_id=? ORDER BY id DESC LIMIT 15`).all(userId, itemId);
+  }
+  function removeItem(userId,itemId) {
+    if(!getItem(userId,itemId)) return false;
+    const now=ISO();
+    db.transaction(()=>{
+      // Operational state is removed, while bank-origin financial links and audit
+      // records remain so imported purchases keep their provenance and identity.
+      db.prepare(`UPDATE pluggy_reconciliation_queue SET status='resolved',updated_at=?,resolved_at=COALESCE(resolved_at,?)
+        WHERE user_id=? AND item_id=? AND status='open'`).run(now,now,userId,itemId);
+      db.prepare(`UPDATE pluggy_duplicate_cases SET status='resolved',decision='no_longer_match',updated_at=?,resolved_at=COALESCE(resolved_at,?)
+        WHERE owner_user_id=? AND item_id=? AND status='open'`).run(now,now,userId,itemId);
+      db.prepare('DELETE FROM pluggy_import_baseline WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_review_decisions WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_import_policies WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_remote_absences WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_seen_transactions WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_card_endings WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_account_links WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_transactions WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_bills WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_accounts WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_sync_runs WHERE user_id=? AND item_id=?').run(userId,itemId);
+      db.prepare('DELETE FROM pluggy_items WHERE user_id=? AND item_id=?').run(userId,itemId);
+    })();
+    return true;
+  }
+  return { credentialsStatus, privateCredentials, saveCredentials, setEnabled, removeCredentials, listItems, getItem,
+    addItem, beginRun, failRun, commitSnapshot, listAccounts, listBills, stats, movements, runs, removeItem };
+}
+module.exports = { createRepository, cents, last4 };

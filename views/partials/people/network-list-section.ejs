@@ -161,17 +161,6 @@
                   </div>
                 <% } %>
 
-                <% if (p.friendship_active && p.has_app_user) { %>
-                  <a href="/people/<%= p.id %>/compras-comigo" class="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-center text-sm font-bold leading-none text-cyan-700 shadow-sm transition-colors hover:bg-cyan-100 dark:border-cyan-900 dark:bg-cyan-900/20 dark:text-cyan-200 dark:hover:bg-cyan-900/35" title="<%= (p.compras_comigo_badge_count || 0) > 0 ? `${p.compras_comigo_badge_count} item(ns) pedindo sua ação nessa amizade.` : 'Abrir a leitura mensal das compras em que você entrou nessa amizade.' %>">
-                    <span class="inline-flex items-center justify-center gap-2 leading-none">
-                      <span class="block leading-none">Compras comigo</span>
-                      <% if ((p.compras_comigo_badge_count || 0) > 0) { %>
-                        <span class="inline-flex min-w-[1.65rem] items-center justify-center rounded-full border border-cyan-200 bg-white px-2 py-0.5 text-[11px] font-bold leading-none text-cyan-700 shadow-sm dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-200"><%= p.compras_comigo_badge_count %></span>
-                      <% } %>
-                    </span>
-                  </a>
-                <% } %>
-
                 <form method="post" action="/people/<%= p.id %>/toggle" class="min-w-0">
                   <button class="<%= personActionMatchComprasClass %> bg-white dark:bg-slate-900 <%= p.active ? 'border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-900/20' : 'border-green-200 text-green-700 hover:bg-green-50 dark:border-green-900 dark:text-green-400 dark:hover:bg-green-900/20' %>">
                     <span class="<%= personActionMatchComprasLabelClass %>"><%= p.active ? 'Desativar' : 'Reativar' %></span>

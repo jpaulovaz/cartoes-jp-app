@@ -1,0 +1,203 @@
+<%- include('partials/header', { title: title || 'AcerttaPay | Política Pluggy' }) %>
+<% const base='/pluggy/items/'+item.item_id+'/importacao'; %>
+<% const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((Number(cents)||0)/100); %>
+<% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—'; %>
+<% const scopeOptions=[['current','Fatura atual e futuras'],['all','Todo o histórico disponível'],['next','Próxima fatura e futuras'],['new','Somente novas compras após ativação'],['custom','Escolher a fatura inicial']]; %>
+<% const modeOptions=[['auto','Automático'],['review','Com revisão'],['manual','Manual']]; %>
+<% const labels={ready:'Pronta para importar',review:'A revisar',selected:'Selecionada',ignored:'Ignorada',outside:'Fora do período',blocked:'Bloqueada'}; %>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-7xl space-y-5 pb-24">
+  <div><a href="/pluggy/items/<%= item.item_id %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
+  <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
+    <div>
+      <span class="op-page-hero__eyebrow">Compras do cartão</span>
+      <h1 class="op-page-hero__title mt-3">Importação</h1>
+      <p class="op-page-hero__subtitle mt-3">Escolha de quais faturas trazer compras e se elas entram automaticamente ou passam por revisão.</p>
+      <div class="op-page-hero__meta mt-4"><span class="badge"><%= item.connector_name || 'Instituição bancária' %></span><span class="badge">Última coleta: <%= readable(item.last_success_at) %></span></div>
+    </div>
+  </section>
+  <%- include('partials/pluggy-duplicate-review', { duplicateCases, openDuplicateReview, duplicateCloseHref:base, duplicateOpenHref:base+'?duplicidades=1' }) %>
+
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-4">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Como trazer as compras</h2>
+      <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Escolha o período e o jeito que funciona melhor para você.</p>
+    </div>
+    <form method="post" action="<%= base %>/politica" class="space-y-4">
+      <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="text-sm font-semibold text-slate-700 dark:text-slate-200">1. Quais dados considerar?
+          <select name="scope" class="mt-2 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-3 text-slate-900 dark:text-white">
+            <% scopeOptions.forEach(function(o){ %><option value="<%= o[0] %>" <%= (policy?.scope||'current')===o[0]?'selected':'' %>><%= o[1] %></option><% }); %>
+          </select>
+        </label>
+        <label class="text-sm font-semibold text-slate-700 dark:text-slate-200">2. Como importar?
+          <select name="mode" class="mt-2 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-3 text-slate-900 dark:text-white">
+            <% modeOptions.forEach(function(o){ %><option value="<%= o[0] %>" <%= (policy?.mode||'auto')===o[0]?'selected':'' %>><%= o[1] %></option><% }); %>
+          </select>
+        </label>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="text-sm font-semibold text-slate-700 dark:text-slate-200">Fatura inicial (somente para "Escolher fatura")
+          <input type="month" name="initial_month" value="<%= policy?.initial_month||'' %>" class="mt-2 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-3 text-slate-900 dark:text-white">
+        </label>
+        <label class="text-sm font-semibold text-slate-700 dark:text-slate-200">Fatura de referência (opcional, para atual/próxima)
+          <input type="month" name="reference_month" value="<%= policy?.reference_month||'' %>" class="mt-2 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-3 text-slate-900 dark:text-white">
+        </label>
+      </div>
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs text-slate-600 dark:text-slate-300"><summary class="cursor-pointer font-semibold">Entenda estas opções</summary><div class="mt-2 space-y-1"><p><strong>Automático:</strong> salva, ativa e importa as compras elegíveis sozinho; possíveis duplicidades ficam para sua decisão.</p><p><strong>Com revisão:</strong> consulta automaticamente e espera você escolher o que entra.</p><p><strong>Manual:</strong> só consulta quando você usar Verificar agora.</p><p>Fatura atual começa no mês atual; próxima fatura começa no mês seguinte. Qualquer alteração passa a valer ao salvar.</p></div></details>
+      <% if(policy?.scope==='new'&&policy.baseline_at){ %><p class="text-xs text-slate-500">Base inicial fixada em: <%= readable(policy.baseline_at) %>.</p><% } %>
+      <div class="flex flex-wrap items-center gap-3"><button class="op-btn op-btn-primary op-btn--compact" type="submit">Salvar configuração</button></div>
+    </form>
+  </section>
+  <% if(!policy){ %>
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6"><h2 class="font-bold">Ainda não configurado</h2><p class="mt-2 text-sm text-slate-600 dark:text-slate-300">Salve as opções acima para continuar.</p></section>
+  <% }else if(!preview){ %>
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6"><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as compras disponíveis.</p></section>
+  <% }else{ %>
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Resumo encontrado</h2>
+        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= policy.mode==='auto' ? 'As compras elegíveis entram automaticamente. Aqui você acompanha o que foi encontrado.' : (policy.mode==='review' ? 'As novas compras ficam aguardando sua escolha antes de entrar.' : 'Estas são as compras disponíveis na última consulta manual.') %></p>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <% [['Compras encontradas',preview.count.total],['Prontas para importar',preview.count.ready+preview.count.selected],['A revisar / bloqueados',preview.count.review+preview.count.blocked],['Fora do período',preview.count.outside]].forEach(function(k){ %>
+          <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3"><div class="text-xs text-slate-500 dark:text-slate-400"><%= k[0] %></div><div class="mt-1 text-xl font-bold"><%= k[1] %></div></div>
+        <% }); %>
+      </div>
+      <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-600 dark:text-slate-300">
+        <span><strong><%= preview.count.pending %></strong> em Fatura Aberta</span>
+        <span><strong><%= preview.count.payments %></strong> possíveis pagamentos de fatura (não são compras)</span>
+        <span><strong><%= preview.count.refunds %></strong> créditos/estornos</span>
+        <span><strong><%= preview.count.fees %></strong> tarifas/encargos</span>
+        <span><strong><%= preview.count.possibleDuplicates %></strong> coincidências com compras locais (apenas alertas)</span>
+        <span><strong><%= preview.count.possibleOffsets %></strong> possível(is) crédito(s) compensatório(s) de parcelas</span>
+        <span><strong><%= preview.count.changed %></strong> decisões com fonte modificada</span>
+      </div>
+      <p class="text-sm text-slate-700 dark:text-slate-200"><strong>Total previsto:</strong> <%= money(preview.count.netCents) %> em <%= preview.count.netCount %> item(ns).</p>
+      <% if(preview.accounts.length){ %>
+        <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+          <summary class="cursor-pointer font-semibold text-sm">Ver resumo por conta e competência de referência</summary>
+          <div class="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+            <% preview.accounts.forEach(function(a){ %><div class="rounded-lg bg-slate-50 dark:bg-slate-900 p-3"><strong><%= a.name %></strong> · Carteira: <%= a.localCard||'não vinculada' %> · Referência: <%= a.anchor||'não definida' %> · <%= a.total %> movimentos · <%= a.ready %> aptos · <%= a.review+a.blocked %> a revisar</div><% }); %>
+          </div>
+        </details>
+      <% } %>
+    </section>
+    <% if (financeSummary && policy.mode!=='auto') { %>
+      <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-cyan-200 dark:border-cyan-800 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-4">
+        <div><h2 class="text-lg font-bold text-slate-900 dark:text-white">Importar selecionadas</h2><p class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= policy.mode==='review' ? 'Escolha as compras abaixo e importe quando terminar a revisão.' : 'Selecione as compras desejadas da última consulta.' %></p></div>
+        <div class="flex flex-wrap gap-3 text-sm">
+          <span><strong><%= financeSummary.eligible %></strong> selecionada(s)</span>
+          <span><strong><%= financeSummary.already %></strong> já importadas</span>
+          <span><strong><%= financeSummary.closed %></strong> em meses fechados</span>
+          <% if (financeSummary.duplicate_review) { %><span class="text-amber-700 dark:text-amber-300"><strong><%= financeSummary.duplicate_review %></strong> possível(is) duplicidade(s)</span><% } %>
+        </div>
+        <% if (financeSummary.eligible > 0) { %>
+          <form method="post" action="<%= base %>/aplicar" class="flex flex-wrap items-center gap-3">
+            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+            <input type="hidden" name="digest" value="<%= financeSummary.digest %>">
+            <button type="submit" class="op-btn op-btn-primary op-btn--compact">Importar <%= financeSummary.eligible %> selecionada(s)</button>
+          </form>
+        <% } else { %>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Nenhuma compra selecionada para importar.</p>
+        <% } %>
+      </section>
+    <% } %>
+    <% if (policy?.activated_at) { %>
+      <section class="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/20 p-4 text-sm text-emerald-800 dark:text-emerald-200">
+        <strong><%= policy.mode==='auto'?'Automático ativo':(policy.mode==='review'?'Com revisão ativo':'Manual ativo') %>.</strong>
+        <%= policy.mode==='auto'?' Compras elegíveis entram sozinhas; possíveis duplicidades aguardam sua decisão.':(policy.mode==='review'?' A conexão é consultada automaticamente e novas compras aguardam sua revisão.':' Nenhuma consulta automática é executada.') %>
+      </section>
+    <% } %>
+    <% if (financeDeleted && financeDeleted.length) { %>
+      <details class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6">
+        <summary class="cursor-pointer font-semibold">Compras Pluggy excluídas por você (<%= financeDeleted.length %> recentes)</summary>
+        <div class="mt-3 space-y-2"><% financeDeleted.forEach(function(x){ %>
+          <form method="post" action="<%= base %>/restaurar/<%= x.account_id %>/<%= x.transaction_id %>" class="flex flex-wrap gap-3 justify-between items-center rounded-lg border border-slate-200 dark:border-slate-700 p-3 text-xs">
+            <span>Compra excluída · <%= x.deleted_at ? readable(x.deleted_at) : 'data indisponível' %> · ID <%= String(x.transaction_id).slice(0,8) %>…</span>
+            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-ghost op-btn--compact">Restaurar individualmente</button>
+          </form>
+        <% }); %></div>
+      </details>
+    <% } %>
+    <% if (reconciliationIssues && reconciliationIssues.length) { %>
+      <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-3">
+        <div><h2 class="text-lg font-bold text-slate-900 dark:text-white">Pendências para conferir</h2><p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Algumas mudanças precisam da sua atenção antes de serem aplicadas.</p></div>
+        <div class="space-y-2">
+          <% reconciliationIssues.forEach(function(q){ let detail={}; try{detail=JSON.parse(q.details_json||'{}')}catch(_){detail={}}; %>
+            <div class="rounded-lg border border-amber-100 dark:border-amber-900 p-3 text-xs text-slate-700 dark:text-slate-300">
+              <div class="flex flex-wrap justify-between gap-2"><strong><%= q.issue_type %></strong><span><%= readable(q.updated_at) %></span></div>
+              <div class="mt-1 text-slate-500 dark:text-slate-400">Movimento <%= String(q.transaction_id).slice(0,8) %>…<% if(detail.protection){ %> · proteção: <%= detail.protection %><% } %><% if(detail.missingStreak){ %> · ausência confirmada em <%= detail.missingStreak %> coleta(s)<% } %></div>
+            </div>
+          <% }); %>
+        </div>
+      </section>
+    <% } %>
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+      <div><h2 class="text-lg font-bold text-slate-900 dark:text-white">Revisar compras</h2><p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Escolha o que quer importar, ignorar ou deixar para depois.</p></div>
+      <form method="get" action="<%= base %>" class="flex flex-wrap items-end gap-3">
+        <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Situação
+          <select name="state" class="mt-1 block rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
+            <% [['all','Todos'],['ready','Prontos'],['selected','Selecionados'],['review','A revisar'],['blocked','Bloqueados'],['outside','Fora do período'],['ignored','Ignorados']].forEach(function(o){ %><option value="<%= o[0] %>" <%= preview.filters.state===o[0]?'selected':'' %>><%= o[1] %></option><% }); %>
+          </select>
+        </label>
+        <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Competência
+          <input type="month" name="month" value="<%= preview.filters.month %>" class="mt-1 block rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
+        </label>
+        <label class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex-1 min-w-[12rem]">Buscar
+          <input name="q" maxlength="80" value="<%= preview.filters.q %>" placeholder="Descrição ou final" class="mt-1 block w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
+        </label>
+        <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Filtrar</button>
+      </form>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Exibindo <%= preview.rows.length %> de <%= preview.matching %> resultado(s), página <%= preview.page %> de <%= Math.max(1,preview.pages) %>.</p>
+      <% if(!preview.rows.length){ %><p class="rounded-lg bg-slate-50 dark:bg-slate-900 p-4 text-sm text-slate-500 dark:text-slate-400">Nenhuma compra encontrada com esses filtros.</p><% } %>
+      <div class="space-y-3">
+        <% preview.rows.forEach(function(t){ %>
+          <article class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2">
+            <div class="flex flex-wrap gap-2 items-start justify-between">
+              <div class="min-w-0 flex-1">
+                <div class="font-semibold break-words text-slate-900 dark:text-white"><%= t.description||'Movimento sem descrição' %></div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= t.bank_account_name||'Conta' %> · final <%= t.card_last4||'não informado' %> · Fatura <%= t.month||'não identificada' %> · Compra <%= t.original_date?t.original_date.split('-').reverse().join('/'):'não informada' %><% if(t.bank_date && t.bank_date!==t.original_date){ %> · Lançamento previsto <%= t.bank_date.split('-').reverse().join('/') %><% } %></p>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= t.kindLabel %> · <%= t.installment_number&&t.total_installments?`Parcela ${t.installment_number}/${t.total_installments} · `:'' %><%= t.status==='PENDING' ? 'Fatura Aberta' : (t.status==='POSTED' ? 'Fatura Fechada' : t.status) %> · <%= labels[t.state]||t.state %></p>
+              </div>
+              <span class="font-bold whitespace-nowrap"><%= money(t.amount_cents) %></span>
+            </div>
+            <% if(t.reasons.length){ %><p class="text-xs text-amber-700 dark:text-amber-300"><%= t.reasons.join(' · ') %></p><% } %>
+            <% if(t.stale){ %><p class="text-xs text-amber-700 dark:text-amber-300">O banco alterou o lançamento depois da última decisão. Revise a escolha antes de importar.</p><% } %>
+            <div class="flex flex-wrap gap-2 items-center">
+              <% if(t.canInclude){ %>
+                <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+                  <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="include"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
+                  <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Selecionar para importar</button>
+                </form>
+              <% } %>
+              <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+                <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="ignore"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
+                <button type="submit" class="op-btn op-btn-warning-soft op-btn--compact">Ignorar</button>
+              </form>
+              <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+                <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="later"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
+                <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Revisar depois</button>
+              </form>
+              <% if(t.decision){ %>
+                <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+                  <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="reset"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
+                  <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Restaurar padrão</button>
+                </form>
+              <% } %>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+      <% if(preview.pages>1){ %>
+        <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+          <% const qp=(p)=>'?state='+encodeURIComponent(preview.filters.state)+'&month='+encodeURIComponent(preview.filters.month)+'&q='+encodeURIComponent(preview.filters.q)+'&page='+p; %>
+          <% if(preview.page>1){ %><a class="op-btn op-btn-ghost op-btn--compact" href="<%= base+qp(preview.page-1) %>">Anterior</a><% }else{ %><span></span><% } %>
+          <% if(preview.page<preview.pages){ %><a class="op-btn op-btn-ghost op-btn--compact" href="<%= base+qp(preview.page+1) %>">Próxima</a><% } %>
+        </div>
+      <% } %>
+    </section>
+  <% } %>
+  <p class="text-xs text-slate-500 dark:text-slate-400 px-1">Consultas automáticas ocorrem a cada 6 horas nos modos Automático e Com revisão; Manual permanece sob demanda. A fonte nunca altera silenciosamente valores protegidos por fechamento ou pagamento local.</p>
+</div>
+<%- include('partials/footer') %>

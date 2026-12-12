@@ -1,0 +1,532 @@
+'use strict';
+const express = require('express');
+const crypto = require('crypto');
+const { createRepository } = require('./repository');
+const { createLinkService } = require('./links');
+const { makeClient, validateUuid, safeError } = require('./client');
+const { registerItem, syncItem } = require('./collector');
+const { masterKey } = require('./crypto');
+const { createPolicyService } = require('./policy-l3');
+const { createPreviewService } = require('./preview-l3');
+const { createFinanceService } = require('./finance-l4');
+const { createL5Service } = require('./sync-l5');
+const { createShareService } = require('./sharing-l5-2');
+const { createDuplicateService } = require('./duplicates-fin07b1');
+
+const messages = {
+  HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
+  HTTP_401: 'Credenciais Pluggy invalidas ou expiradas.',
+  HTTP_403: 'A Pluggy negou o acesso a esta conexao. Confira a autorizacao e as credenciais.',
+  HTTP_404: 'Conexao nao encontrada com este Item ID.',
+  HTTP_429: 'Limite temporario de consultas Pluggy atingido. Tente novamente mais tarde.',
+  HTTP_500: 'Servico Pluggy indisponivel. O snapshot anterior permanece intacto.',
+  HTTP_503: 'Servico Pluggy indisponivel. O snapshot anterior permanece intacto.',
+  ITEM_NOT_READY: 'A conexao ainda nao esta totalmente atualizada na Pluggy. Os dados anteriores foram preservados.',
+  AUTHORIZATION_EXPIRED: 'Autorizacao Open Finance expirada. Renove no Meu Pluggy.',
+  SYNC_ALREADY_RUNNING: 'Ja existe uma consulta em andamento para esta conexao.',
+  CREDENTIALS_NOT_CONFIGURED: 'Cadastre e ative as credenciais antes de conectar.',
+  INVALID_ITEM_ID: 'Informe um Item ID UUID valido.',
+  MISMATCH_ITEM: 'O Item ID retornado pela Pluggy e diferente do solicitado.',
+  NETWORK_OR_PARSE_ERROR: 'Falha na consulta. Confira a internet e tente novamente. Dados anteriores preservados.',
+  TIMEOUT: 'A Pluggy demorou para responder. Os dados anteriores foram preservados.',
+  ACCOUNT_NOT_FOUND: 'A conta nao pertence a esta conexao ou nao esta mais disponivel.',
+  CARD_NOT_FOUND: 'Selecione um cartao ativo da sua carteira.',
+  CARD_ALREADY_EXISTS: 'Ja existe um cartao com esse nome. Selecione-o na lista.',
+  PERSON_ALREADY_EXISTS: 'Essa pessoa ja esta cadastrada. Selecione-a na lista.',
+  PERSON_NOT_FOUND: 'Selecione uma pessoa ativa da sua lista.',
+  PERSON_REQUIRES_CARD_CLASSIFICATION: 'Para atribuir uma pessoa, marque primeiro Cartão de compra. Nenhuma alteração foi salva.',
+  INVALID_REFERENCE: 'A identificacao selecionada e invalida.',
+  INVALID_DAY: 'Informe um dia entre 1 e 31 ou deixe em branco.',
+  INVALID_BRAND: 'Bandeira invalida. Selecione uma das opcoes.',
+  INVALID_NAME: 'Informe um nome valido (ate 90 caracteres).',
+  INVALID_ENDING: 'Informe exatamente quatro digitos do final.',
+  ENDING_ALREADY_EXISTS: 'Este final ja foi detectado ou cadastrado para a conta.',
+  ENDING_NOT_FOUND: 'Esse final nao pertence a conta selecionada.',
+  ENDING_BATCH_INCOMPLETE: 'Recarregue a pagina antes de salvar os cartoes. A lista de finais mudou.',
+  INVALID_CLASSIFICATION: 'Selecione uma classificacao valida.',
+  L3_MONTH_INVALID: 'Informe uma competencia valida no formato AAAA-MM.',
+  L3_SCOPE_INVALID: 'Abrangencia de importacao invalida.',
+  L3_MODE_INVALID: 'Modalidade de importacao invalida.',
+  L3_ITEM_NOT_FOUND: 'Conexao Pluggy nao encontrada.',
+  L3_SNAPSHOT_REQUIRED: 'Execute Verificar agora com sucesso antes de configurar a importacao.',
+  L3_POLICY_REQUIRED: 'Salve a politica de importacao antes de revisar movimentos.',
+  L3_TXN_NOT_FOUND: 'Movimento remoto inexistente ou nao pertence a esta instituicao.',
+  L3_DECISION_INVALID: 'Escolha de revisao invalida.',
+  L3_CANNOT_INCLUDE: 'Associe o cartao, classifique o final e verifique a competencia antes de selecionar esta compra.',
+  L3_PREVIEW_STALE: 'A transacao ou a previa mudou desde a abertura da pagina. Recarregue e tente novamente.',
+  L4_NOT_APPROVED: 'Confirme novamente a previa atual antes de executar a importacao financeira.',
+  L4_CONFIRM_REQUIRED: 'Marque a confirmacao explicita antes de gravar compras.',
+  L4_RESTORE_FAILED: 'Nao foi possivel restaurar o movimento excluido.',
+  L4_SOURCE_NOT_FOUND: 'O movimento nao existe mais no ultimo snapshot da Pluggy.',
+  L4_SOURCE_BLOCKED: 'Revise o cartao, classificacao ou fatura antes de restaurar.',
+  L4_CLOSED_MONTH: 'A fatura esta fechada e nao admite exclusao nesta etapa.',
+  L4_DELETE_FAILED: 'Falha ao excluir o movimento individual; nenhuma alteracao parcial foi salva.',
+  L5_ITEM_SYNC_TOGGLE_FAILED: 'Nao foi possivel alterar o agendamento desta conexao.',
+  L5_POLICY_ACTIVATION_FAILED: 'A importacao ocorreu, mas a ativacao da rotina automatica nao foi concluida.',
+  RECONCILE_FAILED: 'A coleta foi concluida, mas a conciliacao financeira falhou. O snapshot integro foi preservado para nova tentativa.',
+  L5_ACTIVATION_CONFIRM_REQUIRED: 'Confirme explicitamente a ativacao desta politica.',
+  L5_ACTIVATION_STALE: 'A previa mudou. Confirme novamente a previa atual antes de ativar a rotina.',
+  L52_ACCOUNT_NOT_FOUND: 'Conta Pluggy não encontrada.',
+  L52_CARD_LINK_REQUIRED: 'Vincule primeiro esta conta a um cartão ativo do AcerttaPay.',
+  L52_ACTIVE_FRIEND_REQUIRED: 'O compartilhamento só pode ser enviado para uma amizade ativa em Minha Rede.',
+  L52_ENDING_REQUIRED: 'Escolha um final de cartão válido.',
+  L52_ENDING_PERSON_REQUIRED: 'O compartilhamento precisa estar ligado ao final e à pessoa configurada nesse cartão.',
+  L52_SHARE_ALREADY_ACTIVE: 'Este cartão já está compartilhado com essa pessoa.',
+  L52_SCOPE_INVALID: 'Escolha uma abrangência válida para o compartilhamento.',
+  L52_MONTH_INVALID: 'Informe uma competência válida no formato AAAA-MM.',
+  L52_REFERENCE_REQUIRED: 'Informe a fatura de referência ou configure o dia de fechamento do cartão.',
+  L52_SHARE_NOT_FOUND: 'Compartilhamento não encontrado.',
+  L52_SHARE_NOT_PENDING: 'Este convite não está mais aguardando resposta.',
+  L52_SHARE_NOT_ACTIVE: 'Este compartilhamento não está ativo.',
+  L52_ACTION_INVALID: 'Ação de compartilhamento inválida.',
+  SHARED_CARD_REQUIRED: 'Escolha em qual cartão seu este compartilhamento deve entrar.',
+  SHARED_CARD_NAME_INVALID: 'Informe um nome válido para o novo cartão.',
+  SHARED_CARD_ALREADY_EXISTS: 'Já existe um cartão com esse nome. Selecione-o na lista.',
+  DUPLICATE_CASE_NOT_FOUND: 'Essa possível duplicidade não está mais disponível.',
+  DUPLICATE_CASE_NOT_OPEN: 'Essa possível duplicidade já foi resolvida.',
+  DUPLICATE_DECISION_INVALID: 'Escolha uma ação válida para essa possível duplicidade.',
+  DUPLICATE_IMPORT_BLOCKED: 'A compra continua bloqueada por outra regra financeira. Ela permaneceu na fila para revisão.'
+};
+function friendly(error) {
+  const code = error?.code && messages[error.code] ? error.code : safeError(error);
+  return messages[code] || 'Nao foi possivel concluir a operacao. Nenhuma compra do AcerttaPay foi alterada.';
+}
+function createCsrfToken(req) {
+  if (!req.session.pluggyCsrfToken) req.session.pluggyCsrfToken = crypto.randomBytes(32).toString('hex');
+  return req.session.pluggyCsrfToken;
+}
+function csrfCheck(req,res,next) {
+  const expected=Buffer.from(String(req.session?.pluggyCsrfToken||''),'utf8');
+  const received=Buffer.from(String(req.body?._csrf||''),'utf8');
+  if (expected.length!==64 || received.length!==expected.length || !crypto.timingSafeEqual(expected,received)) {
+    return res.status(403).send('Formulario expirado. Recarregue a pagina e tente novamente.');
+  }
+  next();
+}
+function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,onNewTransactions,onDuplicateCases,notifyShareEvent,shareService,duplicateService}={}) {
+  const duplicates=duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases});
+  const shares=shareService||createShareService(db,{notifyShareEvent,duplicateService:duplicates});
+  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares});
+  const repo=l5.repo;
+  const links=createLinkService(db);
+  const policies=l5.policies;
+  const previewer=l5.previewer;
+  const finance=l5.finance;
+  const router=express.Router();
+  router.use(ensureAuthenticated);
+  router.use((req,res,next)=>{
+    res.set('Cache-Control','no-store, private');
+    res.locals.pluggyCSRF=createCsrfToken(req);
+    next();
+  });
+  const clientOpts={...(fetchImpl?{fetchImpl}:{})};
+  const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
+  function itemFor(req) {
+    const itemId=validateUuid(req.params.itemId);
+    return [itemId,repo.getItem(req.user.id,itemId)];
+  }
+  function itemAccountFor(req) {
+    const [itemId,item]=itemFor(req);
+    if (!item) return null;
+    const accountId=validateUuid(req.params.accountId);
+    const account=links.getAccount(req.user.id,itemId,accountId);
+    return account ? {item,itemId,account,accountId} : null;
+  }
+  function withAccountAction(action) {
+    return (req,res)=>{
+      let refs;
+      try { refs=itemAccountFor(req); } catch (_) { refs=null; }
+      if (!refs) return res.status(404).send('Conta nao encontrada.');
+      try { action(req,refs); }
+      catch(error) { setFlash(req,'error',friendly(error)); }
+      return res.redirect(redirectAccount(refs.itemId,refs.accountId));
+    };
+  }
+
+  router.get('/',(req,res)=>{
+    const keyReady=(()=>{try{masterKey();return true;}catch(_){return false;}})();
+    const pluggyItems=repo.listItems(req.user.id);
+    return safeRenderView(res,'pluggy',{
+      title:'AcerttaPay | Pluggy',keyReady,
+      pluggyCredentials:repo.credentialsStatus(req.user.id),pluggyItems,
+      overviews:Object.fromEntries(pluggyItems.map(i=>[i.item_id,links.itemOverview(req.user.id,i.item_id)])),
+      incomingShares:shares.listIncoming(req.user.id),
+      duplicateCases:duplicates.listOpen(req.user.id),
+      openDuplicateReview:String(req.query.duplicidades||'')==='1',
+      openAddInstitution:String(req.query.adicionar||'')==='1'
+    });
+  });
+  router.post('/credentials',csrfCheck,async(req,res)=>{
+    const userId=req.user.id,clientId=String(req.body.client_id||'').trim(),secret=String(req.body.client_secret||'').trim();
+    if(clientId.length<8||clientId.length>180||secret.length<8||secret.length>1000){
+      setFlash(req,'error','Preencha Client ID e Client Secret validos.');return res.redirect('/settings#pluggy');
+    }
+    try { masterKey(); const api=makeClient(clientId,secret,clientOpts);await api.auth();repo.saveCredentials(userId,clientId,secret);
+      setFlash(req,'success','Credenciais validadas e armazenadas com criptografia.'); }
+    catch(error) {setFlash(req,'error',friendly(error));}
+    return res.redirect('/settings#pluggy');
+  });
+  router.post('/credentials/toggle',csrfCheck,(req,res)=>{
+    const enabled=req.body.enabled==='1',changed=repo.setEnabled(req.user.id,enabled);
+    setFlash(req,changed?'success':'error',changed?(enabled?'Pluggy ativada.':'Pluggy pausada.'):'Cadastre as credenciais primeiro.');
+    return res.redirect('/settings#pluggy');
+  });
+  router.post('/credentials/remove',csrfCheck,(req,res)=>{
+    const confirmed=String(req.body.confirm_remove||'')==='1';
+    if(!confirmed){
+      setFlash(req,'error','Confirme a remoção das credenciais antes de continuar.');
+      return res.redirect('/settings#pluggy');
+    }
+    const changed=repo.removeCredentials(req.user.id);
+    setFlash(req,changed?'success':'error',changed
+      ? 'Credenciais Pluggy removidas. As consultas foram interrompidas; conexões, compras importadas e histórico foram preservados.'
+      : 'Nenhuma credencial Pluggy estava configurada.');
+    return res.redirect('/settings#pluggy');
+  });
+  router.post('/items',csrfCheck,async(req,res)=>{
+    let itemId;
+    try{itemId=validateUuid(req.body.item_id);}catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
+    try {const label=String(req.body.label||'').trim().slice(0,80);
+      await registerItem(repo,req.user.id,itemId,label,clientOpts);
+      setFlash(req,'success','Conexao cadastrada. Use Verificar agora para consultar as contas e configurar os vinculos.');
+      return res.redirect(`/pluggy/items/${itemId}`);
+    }catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
+  });
+  router.post('/items/:itemId/check',csrfCheck,async(req,res)=>{
+    let itemId;
+    try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!repo.getItem(req.user.id,itemId))return res.status(404).send('Conexao nao encontrada.');
+    try {const s=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'manual'});
+      const financeText=(s.imported||s.updated||s.confirmed||s.removed||s.review)
+        ? ` Financeiro: ${s.imported||0} nova(s), ${s.updated||0} atualizada(s), ${s.confirmed||0} confirmada(s), ${s.removed||0} removida(s) e ${s.review||0} pendencia(s) para revisao.`
+        : ' Nenhuma alteracao financeira foi necessaria.';
+      setFlash(req,'success',`Consulta concluida: ${s.accounts} conta(s), ${s.bills} fatura(s), ${s.transactions} movimento(s).${financeText}`);
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}`);
+  });
+  router.post('/items/:itemId/sync/toggle',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    try{
+      const enabled=req.body.enabled==='1';
+      l5.setItemAutoSync(req.user.id,itemId,enabled);
+      setFlash(req,'success',enabled?'Consultas automaticas desta instituicao retomadas.':'Consultas automaticas desta instituicao pausadas. Verificar agora continua disponivel.');
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}`);
+  });
+
+  router.post('/items/:itemId/remove',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    try{
+      shares.revokeItem(req.user.id,itemId);
+      if(duplicates.resolveByItem)duplicates.resolveByItem(req.user.id,itemId);
+      repo.removeItem(req.user.id,itemId);
+      setFlash(req,'success','Instituição removida do Pluggy. Compras já importadas e suas credenciais foram preservadas.');
+      return res.redirect('/pluggy');
+    }catch(error){
+      setFlash(req,'error',friendly(error));
+      return res.redirect(`/pluggy/items/${itemId}`);
+    }
+  });
+
+  router.get('/items/:itemId/accounts/:accountId',(req,res)=>{
+    let refs;
+    try{refs=itemAccountFor(req);}catch(_){refs=null;}
+    if(!refs)return res.status(404).send('Conta nao encontrada.');
+    return safeRenderView(res,'pluggy-account',{
+      title:'AcerttaPay | Vinculos do cartao',...refs,
+      cards:links.listCards(req.user.id),people:links.listPeople(req.user.id),
+      endings:links.detectEndings(req.user.id,refs.itemId,refs.accountId),
+      shareCandidates:shares.candidates(req.user.id),
+      accountShares:shares.listOwnerAccount(req.user.id,refs.itemId,refs.accountId)
+    });
+  });
+  router.post('/items/:itemId/accounts/:accountId/link',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
+    links.accountCardLink(req.user.id,itemId,accountId,req.body.card_id);
+    setFlash(req,'success','Vinculo da conta atualizado. Nenhuma compra foi modificada.');
+  }));
+  router.post('/items/:itemId/accounts/:accountId/create-card',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
+    links.createCardAndLink(req.user.id,itemId,accountId,req.body);
+    setFlash(req,'success','Cartao criado na carteira e vinculado a esta conta. Nenhuma compra foi criada.');
+  }));
+  router.post('/items/:itemId/accounts/:accountId/create-person',csrfCheck,withAccountAction((req)=>{
+    links.createLocalPerson(req.user.id,req.body.name);
+    setFlash(req,'success','Pessoa local cadastrada. Agora voce pode atribui-la a um final. Nenhuma amizade foi enviada.');
+  }));
+  router.post('/items/:itemId/accounts/:accountId/manual-ending',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
+    links.addManualEnding(req.user.id,itemId,accountId,req.body.last4);
+    setFlash(req,'success','Final cadastrado para revisao, sem vinculacao automatica.');
+  }));
+  router.post('/items/:itemId/accounts/:accountId/endings',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
+    const detected=links.detectEndings(req.user.id,itemId,accountId);
+    const rows=detected.map(e=>({
+      last4:e.last4,
+      classification:req.body[`classification_${e.last4}`],
+      person_id:req.body[`person_id_${e.last4}`]
+    }));
+    const saved=links.saveEndingsBatch(req.user.id,itemId,accountId,rows);
+    let invites=0,kept=0,localOnly=0,revoked=0;
+    for(const row of saved){
+      const result=shares.syncEndingShare(req.user.id,itemId,accountId,row.last4);
+      if(result.action==='invited')invites++;
+      else if(result.action==='kept')kept++;
+      else if(result.action==='local-only')localOnly++;
+      else if(result.action==='revoked')revoked++;
+    }
+    const parts=['Cartões atualizados.'];
+    if(invites)parts.push(`${invites} convite(s) enviado(s) para Minha Rede.`);
+    if(localOnly)parts.push('Pessoas sem amizade ativa ficaram apenas como atribuição local.');
+    setFlash(req,'success',parts.join(' '));
+  }));
+
+  // Compatibilidade defensiva com links antigos: salvar um único final continua
+  // permitido, mas a UI L6.1 usa o salvamento em lote e sincroniza o convite pelo final.
+  router.post('/items/:itemId/accounts/:accountId/endings/:last4',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
+    const result=links.saveEnding(req.user.id,itemId,accountId,req.params.last4,req.body.classification,req.body.person_id);
+    shares.syncEndingShare(req.user.id,itemId,accountId,result.last4);
+    setFlash(req,'success','Cartão atualizado. Compras já importadas não foram alteradas.');
+  }));
+  router.get('/compartilhamentos',(req,res)=>{
+    return safeRenderView(res,'pluggy-shares',{
+      title:'AcerttaPay | Compartilhamentos Pluggy',
+      shares:shares.listIncoming(req.user.id),
+      cards:shares.recipientCards(req.user.id)
+    });
+  });
+  router.post('/shares/:shareId/respond',csrfCheck,(req,res)=>{
+    try{
+      const result=shares.respond(req.user.id,req.params.shareId,req.body);
+      setFlash(req,'success',result.status==='accepted'?'Compartilhamento aceito. As compras elegíveis já entram no seu cartão e nos seus totais; você pode dividir entre suas pessoas sem alterar os dados bancários.':'Convite recusado.');
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect('/pluggy/compartilhamentos');
+  });
+  router.post('/shares/:shareId/card',csrfCheck,(req,res)=>{
+    try{
+      shares.configureRecipientCard(req.user.id,req.params.shareId,req.body);
+      setFlash(req,'success','Cartão local atualizado. As compras compartilhadas elegíveis foram sincronizadas.');
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect('/pluggy/compartilhamentos');
+  });
+
+  router.post('/shares/:shareId/revoke',csrfCheck,(req,res)=>{
+    try{shares.revoke(req.user.id,req.params.shareId);setFlash(req,'success','Compartilhamento encerrado. A projeção some imediatamente da conta de destino.');}
+    catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(req.get('referer')||'/pluggy');
+  });
+  router.post('/shares/:shareId/leave',csrfCheck,(req,res)=>{
+    try{shares.leave(req.user.id,req.params.shareId);setFlash(req,'success','Compartilhamento removido da sua conta. Nenhuma compra do titular foi alterada.');}
+    catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect('/pluggy/compartilhamentos');
+  });
+
+  // L3: optional import policies and review. All writes below go exclusively
+  // to pluggy_import_* / pluggy_review_* tables, never to financial purchases.
+  router.get('/items/:itemId/importacao',(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    const policy=policies.getPolicy(req.user.id,itemId);
+    const preview=policy&&item.last_success_at?previewer.preview(req.user.id,itemId,policy,req.query):null;
+    return safeRenderView(res,'pluggy-import',{
+      title:'AcerttaPay | Política de importação',item,policy,preview,
+      financeSummary:policy?finance.summary(req.user.id,itemId):null,
+      financeDeleted:policy?finance.excluded(req.user.id,itemId):[],
+      reconciliationIssues:l5.openIssues(req.user.id,itemId),
+      auditEvents:l5.audits(req.user.id,itemId,15),
+      duplicateCases:duplicates.listOpen(req.user.id),
+      openDuplicateReview:String(req.query.duplicidades||'')==='1'
+    });
+  });
+  router.post('/items/:itemId/importacao/politica',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    try{
+      const saved=policies.savePolicy(req.user.id,itemId,req.body);
+      const applied=l5.activateConfiguredPolicy(req.user.id,itemId);
+      const dup=applied.importResult?.duplicate_review||0;
+      if(saved.mode==='auto'){
+        const imported=applied.imported||0;
+        const parts=[`Automático ativo. ${imported} compra(s) elegível(is) foram importadas agora.`];
+        if(dup)parts.push(`${dup} possível(is) duplicidade(s) ficaram para sua decisão.`);
+        parts.push('As próximas consultas serão feitas automaticamente a cada 6 horas.');
+        setFlash(req,'success',parts.join(' '));
+      }else if(saved.mode==='review'){
+        setFlash(req,'success','Com revisão ativo. A conexão será consultada automaticamente a cada 6 horas e as compras novas ficarão aguardando sua decisão.');
+      }else{
+        setFlash(req,'success','Manual ativo. Nada será consultado automaticamente; use Verificar agora quando quiser buscar novas compras.');
+      }
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}/importacao`);
+  });
+  router.post('/items/:itemId/importacao/movimentos/:accountId/:transactionId',csrfCheck,(req,res)=>{
+    let itemId,item,accountId,transactionId;
+    try{
+      [itemId,item]=itemFor(req);
+      accountId=validateUuid(req.params.accountId);
+      transactionId=validateUuid(req.params.transactionId);
+    }catch(_){return res.status(404).send('Movimento nao encontrado.');}
+    if(!item)return res.status(404).send('Movimento nao encontrado.');
+    try{
+      const policy=policies.getPolicy(req.user.id,itemId);
+      if(!policy)throw Object.assign(new Error('L3_POLICY_REQUIRED'),{code:'L3_POLICY_REQUIRED'});
+      if(req.body.decision==='include'&&!previewer.canChooseInclude(req.user.id,itemId,policy,accountId,transactionId)){
+        throw Object.assign(new Error('L3_CANNOT_INCLUDE'),{code:'L3_CANNOT_INCLUDE'});
+      }
+      policies.saveDecision(req.user.id,itemId,accountId,transactionId,req.body.decision,req.body.fingerprint);
+      if(policy.mode==='auto'&&policy.activated_at&&req.body.decision==='include'){
+        const applied=finance.applyAutomatic(req.user.id,itemId);
+        const extra=applied.duplicate_review?` ${applied.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
+        setFlash(req,'success',`${applied.created||0} compra(s) importada(s) automaticamente após sua escolha.${extra}`);
+      }else{
+        setFlash(req,'success',policy.mode==='auto'?'Decisão salva. O Automático continuará cuidando das compras elegíveis.':'Decisão salva. Importe as selecionadas quando terminar sua revisão.');
+      }
+    }catch(error){setFlash(req,'error',friendly(error));}
+    const state=['all','ready','review','ignored','outside','blocked','selected'].includes(req.body.return_state)?req.body.return_state:'all';
+    return res.redirect(`/pluggy/items/${itemId}/importacao?state=${state}`);
+  });
+  // Compatibilidade com formulários antigos: salvar a configuração já ativa
+  // a política. Não existe mais uma segunda etapa de confirmação/ativação.
+  router.post('/items/:itemId/importacao/confirmar-previa',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    setFlash(req,'success','A configuração já está ativa. Não é mais necessário confirmar uma prévia separadamente.');
+    return res.redirect(`/pluggy/items/${itemId}/importacao`);
+  });
+  router.post('/items/:itemId/importacao/ativar',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    try{l5.activateConfiguredPolicy(req.user.id,itemId);setFlash(req,'success','A configuração já está ativa.');}
+    catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}/importacao`);
+  });
+
+  router.post('/items/:itemId/importacao/aplicar',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    try{
+      const result=finance.apply(req.user.id,itemId,String(req.body.digest||''));
+      const duplicateText=result.duplicate_review?` ${result.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
+      setFlash(req,'success',`${result.created} movimento(s) importado(s). Ignorados: ${result.already} ja existentes, ${result.suppressed} excluidos anteriormente, ${result.closed} meses fechados, ${result.blocked} bloqueados e ${result.date} sem data.${duplicateText}`);
+      if(result.duplicate_review)return res.redirect(`/pluggy/items/${itemId}/importacao?duplicidades=1`);
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}/importacao`);
+  });
+  router.post('/items/:itemId/importacao/restaurar/:accountId/:transactionId',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Movimento nao encontrado.');}
+    if(!item)return res.status(404).send('Movimento nao encontrado.');
+    try{
+      const accountId=validateUuid(req.params.accountId),transactionId=validateUuid(req.params.transactionId);
+      finance.restore(req.user.id,itemId,accountId,transactionId);
+      shares.syncRecipientProjectionsForOwner(req.user.id,itemId,{notifyDuplicates:true});
+      setFlash(req,'success','Movimento restaurado na fatura original informada pelo banco.');
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}/importacao`);
+  });
+
+  function resolveDuplicateCase(userId,caseId,decision){
+    const current=duplicates.getCase(userId,caseId);
+    if(!current)throw Object.assign(new Error('DUPLICATE_CASE_NOT_FOUND'),{code:'DUPLICATE_CASE_NOT_FOUND'});
+    if(current.status!=='open')throw Object.assign(new Error('DUPLICATE_CASE_NOT_OPEN'),{code:'DUPLICATE_CASE_NOT_OPEN'});
+    if(current.context==='owner'){
+      if(decision==='keep_existing'){
+        if(current.pluggy_local_txn_id){
+          finance.deleteIndividual(userId,Number(current.pluggy_local_txn_id));
+          shares.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+        }
+        return duplicates.resolve(userId,current.id,'keep_existing');
+      }
+      if(decision==='import_anyway'){
+        const resolved=duplicates.resolve(userId,current.id,'import_anyway');
+        if(current.pluggy_local_txn_id)return resolved;
+        try{
+          const imported=finance.importRemote(userId,current.item_id,current.account_id,current.transaction_id);
+          if(!imported?.localId&&imported?.reason&&imported.reason!=='already'){
+            duplicates.reopen(userId,current.id);
+            throw Object.assign(new Error('DUPLICATE_IMPORT_BLOCKED'),{code:'DUPLICATE_IMPORT_BLOCKED'});
+          }
+          shares.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+          return duplicates.getCase(userId,current.id);
+        }catch(error){
+          const latest=duplicates.getCase(userId,current.id);
+          if(latest?.status==='resolved'&&latest.decision==='import_anyway')duplicates.reopen(userId,current.id);
+          throw error;
+        }
+      }
+    }else if(current.context==='shared'){
+      if(decision==='keep_existing'||decision==='show_both'){
+        const resolved=duplicates.resolve(userId,current.id,decision);
+        shares.syncShare(current.share_id,{notifyDuplicates:false});
+        return resolved;
+      }
+    }
+    throw Object.assign(new Error('DUPLICATE_DECISION_INVALID'),{code:'DUPLICATE_DECISION_INVALID'});
+  }
+  router.post('/duplicidades/:caseId/resolve',csrfCheck,(req,res)=>{
+    try{
+      resolveDuplicateCase(req.user.id,Number(req.params.caseId||0),String(req.body.decision||''));
+      setFlash(req,'success','Decisão salva. A lista foi atualizada.');
+    }catch(error){setFlash(req,'error',friendly(error));}
+    const left=duplicates.countOpen(req.user.id);
+    return res.redirect(left?'/pluggy?duplicidades=1':'/pluggy');
+  });
+  router.post('/duplicidades/resolve-bulk',csrfCheck,(req,res)=>{
+    const action=String(req.body.action||'');
+    if(!['keep_all','include_all'].includes(action)){
+      setFlash(req,'error','Escolha uma ação válida.');return res.redirect('/pluggy?duplicidades=1');
+    }
+    const cases=duplicates.listOpen(req.user.id);let ok=0,failed=0;
+    for(const row of cases){
+      const decision=action==='keep_all'?'keep_existing':(row.context==='owner'?'import_anyway':'show_both');
+      try{resolveDuplicateCase(req.user.id,row.id,decision);ok++;}catch(_){failed++;}
+    }
+    if(ok)setFlash(req,'success',`${ok} possível(is) duplicidade(s) resolvida(s).`);
+    if(failed)setFlash(req,'error',`${failed} item(ns) permaneceram na fila porque exigem outra verificação.`);
+    const left=duplicates.countOpen(req.user.id);
+    return res.redirect(left?'/pluggy?duplicidades=1':'/pluggy');
+  });
+
+  router.get('/items/:itemId/diagnostico',(req,res)=>{
+    let itemId,item;
+    try {[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    const filters={page:req.query.page,status:req.query.status,month:req.query.month,card:req.query.card};
+    return safeRenderView(res,'pluggy-diagnostics',{
+      title:'AcerttaPay | Diagnostico Pluggy',item,
+      accounts:repo.listAccounts(req.user.id,itemId),bills:repo.listBills(req.user.id,itemId),
+      stats:repo.stats(req.user.id,itemId),movements:repo.movements(req.user.id,itemId,filters),
+      runs:repo.runs(req.user.id,itemId),
+      importPolicy:policies.getPolicy(req.user.id,itemId),filters
+    });
+  });
+  router.get('/items/:itemId',(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    return safeRenderView(res,'pluggy-item',{
+      title:'AcerttaPay | Conexao Pluggy',item,
+      accounts:links.listAccounts(req.user.id,itemId),overview:links.itemOverview(req.user.id,itemId),
+      runs:repo.runs(req.user.id,itemId),
+      importPolicy:policies.getPolicy(req.user.id,itemId)
+    });
+  });
+  return router;
+}
+function createSettingsPluggyMiddleware(db){
+  const repo=createRepository(db);
+  return(req,res,next)=>{
+    if(req.path!=='/settings'||!req.isAuthenticated?.()||!req.user?.id)return next();
+    res.locals.pluggyCredentials=repo.credentialsStatus(req.user.id);
+    res.locals.pluggyCSRF=createCsrfToken(req);
+    try{masterKey();res.locals.pluggyKeyReady=true;}catch(_){res.locals.pluggyKeyReady=false;}
+    next();
+  };
+}
+module.exports={createPluggyRouter,createSettingsPluggyMiddleware,friendly,createCsrfToken,csrfCheck};

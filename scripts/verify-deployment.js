@@ -1,0 +1,73 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..');
+const errors = [];
+const exists = (rel) => fs.existsSync(path.join(root, rel));
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const fail = (condition, message) => { if (!condition) errors.push(message); };
+
+const pkg = JSON.parse(read('package.json'));
+const lock = JSON.parse(read('package-lock.json'));
+fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
+fail(pkg.version === '5.1.1', `versao inesperada: ${pkg.version}`);
+fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
+fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
+fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
+
+const required = [
+  'server.js', 'server.runtime.js', 'scripts/migrate.js', 'scripts/cleanup-preprod.js',
+  'src/pluggy/migrations.js', 'src/pluggy/routes.js', 'src/pluggy/finance-l4.js',
+  'src/pluggy/shared-finance-fin07c1.js', 'views/pluggy.ejs', 'views/pluggy-shares.ejs',
+  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js'
+];
+required.forEach((rel) => fail(exists(rel), `arquivo essencial ausente: ${rel}`));
+
+const obsolete = [
+  'views/shared-debts.ejs', 'views/people-compras-comigo.ejs', 'import.ejs',
+  'ARQUIVOS_ALTERADOS.txt', 'ARQUIVOS_DO_HOTFIX.txt', 'MANIFESTO_ALTERACOES.txt',
+  'REMOVER_ARQUIVOS.txt', 'REMOVER_OBSOLETOS_V5.sh', 'pluggy_exportar_cartoes.sh',
+  'scripts/run-tests-or-verify.js', 'scripts/reset-pluggy-lab-fin07b1.js',
+  'scripts/reset-pluggy-lab-fin07b2.js', 'scripts/reset-pluggy-lab-l4a.js'
+];
+obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
+
+const migration = read('scripts/migrate.js');
+fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
+
+const dbPath = process.env.ORGANIZAPAY_DB_PATH || path.join(root, 'data', 'app.db');
+if (fs.existsSync(dbPath)) {
+  let Database;
+  try { Database = require('better-sqlite3'); }
+  catch (error) {
+    errors.push(`better-sqlite3 nao pode ser carregado neste ambiente: ${error.message}`);
+    Database = null;
+  }
+  const db = Database ? new Database(dbPath, { readonly: true, fileMustExist: true }) : null;
+  if (db) try {
+    const integrity = db.pragma('integrity_check', { simple: true });
+    fail(integrity === 'ok', `SQLite integrity_check: ${integrity}`);
+    const expectedTables = [
+      'pluggy_credentials', 'pluggy_items', 'pluggy_transactions', 'pluggy_account_links',
+      'pluggy_card_endings', 'pluggy_import_policies', 'pluggy_financial_links',
+      'pluggy_duplicate_cases', 'pluggy_card_ending_shares', 'pluggy_shared_financial_links'
+    ];
+    for (const table of expectedTables) {
+      const row = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
+      fail(!!row, `tabela esperada ausente: ${table}`);
+    }
+    const shareCols = db.prepare('PRAGMA table_info(pluggy_card_ending_shares)').all().map((r) => r.name);
+    fail(shareCols.includes('recipient_card_id'), 'pluggy_card_ending_shares.recipient_card_id ausente');
+  } finally {
+    db.close();
+  }
+}
+
+if (errors.length) {
+  console.error(`Falhas na verificacao de deploy (${errors.length}):`);
+  errors.forEach((error) => console.error(`- ${error}`));
+  process.exit(1);
+}
+console.log('OK - pacote consolidado 5.1.1 e schema de deploy coerentes.');

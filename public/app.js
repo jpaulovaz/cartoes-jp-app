@@ -4355,79 +4355,6 @@
     callback();
   }
 
-  function findChargeForm(button) {
-    const selector = button?.dataset?.comprasComigoForm || '';
-    const bySelector = selector ? document.querySelector(selector) : null;
-    if (bySelector instanceof HTMLFormElement) return bySelector;
-    const closest = button.closest('form[data-compras-comigo-create-form]');
-    return closest instanceof HTMLFormElement ? closest : null;
-  }
-
-  function submitChargeForm(form, scope, button) {
-    const scopeInput = form.querySelector('[data-compras-comigo-scope-input]');
-    if (scopeInput instanceof HTMLInputElement) {
-      scopeInput.value = scope === 'future' ? 'future' : 'single';
-    }
-    if (button instanceof HTMLButtonElement) {
-      button.disabled = true;
-      button.classList.add('opacity-70', 'cursor-wait');
-    }
-    if (typeof form.requestSubmit === 'function') {
-      form.requestSubmit();
-      return;
-    }
-    form.submit();
-  }
-
-  function buildFutureInstallmentsMessage(button) {
-    const count = Number(button.dataset.futureCount || 0);
-    const total = String(button.dataset.futureTotal || '').trim();
-    const description = String(button.dataset.description || '').trim();
-    const countText = count === 1 ? '1 parcela futura elegível' : `${count} parcelas futuras elegíveis`;
-    return [
-      description ? `Compra: ${description}` : '',
-      `Encontramos ${countText}${total ? `, somando ${total}` : ''}.`,
-      'A cobrança criada agora vai para a caixa de saída, para você revisar e enviar quando quiser.'
-    ].filter(Boolean).join('\n\n');
-  }
-
-  function bindComprasComigoChargeButtons() {
-    document.querySelectorAll('[data-compras-comigo-create-charge]').forEach((button) => {
-      if (!(button instanceof HTMLButtonElement) || button.dataset.comprasComigoBound === '1') return;
-      button.dataset.comprasComigoBound = '1';
-      button.addEventListener('click', async () => {
-        const form = findChargeForm(button);
-        if (!(form instanceof HTMLFormElement)) return;
-
-        const hasFuture = String(button.dataset.hasFuture || '') === '1';
-        if (!hasFuture) {
-          submitChargeForm(form, 'single', button);
-          return;
-        }
-
-        let choice = null;
-        if (typeof window.showActionDialog === 'function') {
-          choice = await window.showActionDialog({
-            title: 'Criar cobrança para parcelas?',
-            message: buildFutureInstallmentsMessage(button),
-            options: [
-              { label: 'Somente esta parcela', value: 'single', tone: 'secondary' },
-              { label: 'Esta e próximas parcelas', value: 'future', tone: 'primary' },
-              { label: 'Cancelar', value: null, tone: 'cancel' }
-            ],
-            dismissValue: null
-          });
-        } else {
-          choice = window.confirm('Incluir também as próximas parcelas elegíveis na caixa de saída?') ? 'future' : 'single';
-        }
-
-        if (!choice) return;
-        submitChargeForm(form, choice, button);
-      });
-    });
-  }
-
-
   function bindDraftPreviewToggles() {
     document.querySelectorAll('[data-draft-preview-toggle]').forEach((button) => {
       if (!(button instanceof HTMLButtonElement) || button.dataset.draftPreviewBound === '1') return;
@@ -4447,5 +4374,95 @@
   }
 
   onReady(bindDraftPreviewToggles);
-  onReady(bindComprasComigoChargeButtons);
+})();
+
+/* ========================================================================== */
+/* UI-07B/C/D - acessibilidade, foco modal e acoes avancadas                 */
+/* ========================================================================== */
+(function () {
+  function onReady(callback) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', callback, { once: true });
+      return;
+    }
+    callback();
+  }
+
+  function isVisible(element) {
+    if (!(element instanceof HTMLElement)) return false;
+    if (element.closest('[aria-hidden="true"]')) return false;
+    if (element.closest('.hidden')) return false;
+    const style = window.getComputedStyle(element);
+    return style.display !== 'none' && style.visibility !== 'hidden' && element.getClientRects().length > 0;
+  }
+
+  function activeModal() {
+    const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).filter(isVisible);
+    return dialogs.length ? dialogs[dialogs.length - 1] : null;
+  }
+
+  function focusables(dialog) {
+    if (!dialog) return [];
+    return Array.from(dialog.querySelectorAll([
+      'a[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])',
+      'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])'
+    ].join(','))).filter(isVisible);
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const dialog = activeModal();
+    if (!dialog) return;
+    const items = focusables(dialog);
+    if (!items.length) {
+      event.preventDefault();
+      if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
+      dialog.focus();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    } else if (!dialog.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  function bindPluggyCredentialRemoval() {
+    const button = document.querySelector('[data-pluggy-remove-credentials]');
+    const form = document.querySelector('[data-pluggy-remove-credentials-form]');
+    if (!(button instanceof HTMLButtonElement) || !(form instanceof HTMLFormElement) || button.dataset.bound === '1') return;
+    button.dataset.bound = '1';
+    button.addEventListener('click', async () => {
+      const fallback = () => window.confirm('Remover as credenciais Pluggy? As consultas serão interrompidas, mas conexões e histórico financeiro serão preservados.');
+      let confirmed = false;
+      if (typeof window.showActionDialog === 'function') {
+        const result = await window.showActionDialog({
+          title: 'Remover credenciais Pluggy?',
+          subtitle: 'As consultas param até você cadastrar novas credenciais.',
+          message: 'Instituições já cadastradas, compras importadas, compartilhamentos e histórico financeiro permanecem no AcerttaPay. Client ID e Client Secret serão removidos desta conta.',
+          tone: 'warning',
+          closeOnBackdrop: false,
+          options: [
+            { label: 'Cancelar', value: false, tone: 'secondary', autofocus: true },
+            { label: 'Remover credenciais', value: true, tone: 'danger' }
+          ]
+        });
+        confirmed = result === true;
+      } else {
+        confirmed = fallback();
+      }
+      if (!confirmed) return;
+      button.disabled = true;
+      form.submit();
+    });
+  }
+
+  onReady(bindPluggyCredentialRemoval);
 })();

@@ -1512,6 +1512,10 @@ function runMigrations() {
 
   require('./migrate-v5-remove-sharing')(db);
 
+  const { migratePluggyAll } = require('../src/pluggy/migrations');
+  const pluggyMigration = migratePluggyAll(db);
+  console.log(`✅ Pluggy consolidado: ${pluggyMigration.steps.join(' → ')}`);
+
   console.log("✅ Categorias de compra opcionais preparadas");
 }
 

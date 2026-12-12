@@ -27,38 +27,48 @@
       <h2 class="text-lg font-bold text-slate-900 dark:text-white">Cartão no AcerttaPay</h2>
       <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Escolha qual cartão da sua carteira recebe as compras desta conta.</p>
     </div>
-    <form action="<%= actionBase %>/link" method="post" class="grid gap-3 sm:grid-cols-[1fr_auto] items-end">
+    <% const selectedLocalCard=(cards||[]).find(c=>match(c.id,account.card_id)); const selectedLocalCardMeta=selectedLocalCard?getCardBrandMeta(selectedLocalCard.brand):null; %>
+    <form id="pluggy-card-link-form" action="<%= actionBase %>/link" method="post" class="grid gap-3 sm:grid-cols-[1fr_auto] items-end">
       <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-      <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Cartão da carteira
-        <select name="card_id" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-3 text-slate-900 dark:text-white">
-          <option value="">Sem vínculo</option>
-          <% cards.forEach(function(c){ const meta=getCardBrandMeta(c.brand); %><option value="<%= c.id %>" <%= match(c.id,account.card_id)?'selected':'' %>><%= c.name %><%= meta ? ' · '+meta.label : '' %></option><% }); %>
-        </select>
-      </label>
+      <div class="block text-sm font-semibold text-slate-600 dark:text-slate-300">
+        <span>Cartão da carteira</span>
+        <div class="relative mt-1" data-pluggy-card-picker>
+          <input type="hidden" name="card_id" value="<%= selectedLocalCard ? selectedLocalCard.id : '' %>" data-pluggy-card-link>
+          <button type="button" data-pluggy-card-toggle class="op-rich-select-toggle" aria-expanded="false">
+            <span data-pluggy-card-display class="flex min-w-0 flex-1 items-center gap-3">
+              <% if(selectedLocalCard){ %>
+                <span class="op-rich-select-icon"><% if(selectedLocalCardMeta){ %><img src="<%= selectedLocalCardMeta.asset %>" alt="" class="h-full w-full object-contain"><% } else { %><span aria-hidden="true">▣</span><% } %></span>
+                <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-slate-800 dark:text-slate-100"><%= selectedLocalCard.name %></span><span class="block truncate text-[11px] font-medium text-slate-400 dark:text-slate-500"><%= selectedLocalCardMeta ? selectedLocalCardMeta.label : 'Cartão local' %></span></span>
+              <% } else { %>
+                <span class="op-rich-select-icon" aria-hidden="true">—</span>
+                <span class="min-w-0 flex-1 truncate font-semibold text-slate-500 dark:text-slate-400">Sem vínculo</span>
+              <% } %>
+            </span>
+            <span class="op-rich-select-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div data-pluggy-card-menu class="op-rich-select-menu hidden">
+            <button type="button" data-pluggy-card-option data-card-id="" class="op-rich-select-option">
+              <span data-card-option-content class="flex min-w-0 flex-1 items-center gap-3"><span class="op-rich-select-icon" aria-hidden="true">—</span><span class="min-w-0 flex-1 truncate font-semibold text-slate-600 dark:text-slate-300">Sem vínculo</span></span>
+            </button>
+            <% cards.forEach(function(c){ const meta=getCardBrandMeta(c.brand); %>
+              <button type="button" data-pluggy-card-option data-card-id="<%= c.id %>" class="op-rich-select-option">
+                <span data-card-option-content class="flex min-w-0 flex-1 items-center gap-3">
+                  <span class="op-rich-select-icon"><% if(meta){ %><img src="<%= meta.asset %>" alt="" class="h-full w-full object-contain"><% } else { %><span aria-hidden="true">▣</span><% } %></span>
+                  <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-slate-800 dark:text-slate-100"><%= c.name %></span><span class="block truncate text-[11px] font-medium text-slate-400 dark:text-slate-500"><%= meta ? meta.label : 'Cartão local' %></span></span>
+                </span>
+              </button>
+            <% }); %>
+            <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
+            <button type="button" data-pluggy-card-option data-card-id="__new__" data-create-card class="op-rich-select-option op-rich-select-option--create">
+              <span data-card-option-content class="flex min-w-0 flex-1 items-center gap-3"><span class="op-rich-select-icon" aria-hidden="true">+</span><span class="min-w-0 flex-1"><span class="block truncate font-bold">Adicionar novo cartão</span><span class="block text-[11px] font-medium opacity-70">Criar automaticamente com os dados da Pluggy</span></span></span>
+            </button>
+          </div>
+        </div>
+      </div>
       <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar vínculo</button>
     </form>
     <% if (account.card_id && !account.linked_card_active) { %><p class="text-xs text-amber-700 dark:text-amber-300">O cartão vinculado não está ativo. Escolha outro cartão.</p><% } %>
-    <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
-      <summary class="cursor-pointer font-semibold text-slate-800 dark:text-slate-100">Criar um cartão novo</summary>
-      <form method="post" action="<%= actionBase %>/create-card" class="mt-4 grid gap-3 sm:grid-cols-2">
-        <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-        <label class="sm:col-span-2 block text-sm font-semibold text-slate-600 dark:text-slate-300">Nome
-          <input name="name" required maxlength="90" placeholder="Ex.: Inter BLACK" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
-        </label>
-        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Fecha dia
-          <input name="close_day" type="number" min="1" max="31" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
-        </label>
-        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Vence dia
-          <input name="due_day" type="number" min="1" max="31" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
-        </label>
-        <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Bandeira
-          <select name="brand" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
-            <% (cardBrandOptions||[]).forEach(function(option){ %><option value="<%= option.value %>" <%= getCardBrandMeta(account.brand)?.value===option.value?'selected':'' %>><%= option.label %></option><% }); %>
-          </select>
-        </label>
-        <div class="flex items-end"><button type="submit" class="op-btn op-btn-primary op-btn--compact">Criar e vincular</button></div>
-      </form>
-    </details>
+    <p class="text-xs text-slate-500 dark:text-slate-400">A opção “Adicionar novo cartão” usa o nome e a bandeira já identificados pela Pluggy; fechamento e vencimento continuam opcionais e podem ser ajustados depois em Cartões.</p>
   </section>
 
   <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-5">
@@ -206,6 +216,31 @@
   <p class="px-1 text-xs text-slate-500 dark:text-slate-400">Cada final é tratado separadamente. Compartilhamentos são somente leitura e seguem a pessoa configurada nesse cartão.</p>
 </div>
 <script>
+  (function(){
+    const picker=document.querySelector('[data-pluggy-card-picker]');
+    const form=document.getElementById('pluggy-card-link-form');
+    if(!picker||!form)return;
+    const input=picker.querySelector('[data-pluggy-card-link]');
+    const toggle=picker.querySelector('[data-pluggy-card-toggle]');
+    const display=picker.querySelector('[data-pluggy-card-display]');
+    const menu=picker.querySelector('[data-pluggy-card-menu]');
+    const options=Array.from(picker.querySelectorAll('[data-pluggy-card-option]'));
+    if(!input||!toggle||!display||!menu)return;
+    const close=function(){menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');};
+    toggle.addEventListener('click',function(){const opening=menu.classList.contains('hidden');menu.classList.toggle('hidden',!opening);toggle.setAttribute('aria-expanded',opening?'true':'false');});
+    options.forEach(function(option){option.addEventListener('click',function(){
+      input.value=option.dataset.cardId||'';
+      const content=option.querySelector('[data-card-option-content]');
+      if(content)display.innerHTML=content.innerHTML;
+      close();
+      if(option.dataset.createCard!==undefined){
+        toggle.disabled=true;
+        if(typeof form.requestSubmit==='function')form.requestSubmit();else form.submit();
+      }
+    });});
+    document.addEventListener('click',function(event){if(!picker.contains(event.target))close();});
+  })();
+
   document.querySelectorAll('[data-pluggy-ending-card]').forEach(function(card){
     const classification=card.querySelector('[data-pluggy-classification]');
     const classificationPicker=card.querySelector('[data-pluggy-classification-picker]');

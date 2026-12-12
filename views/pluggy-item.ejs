@@ -34,7 +34,7 @@
         <% } %>
         <form action="/pluggy/items/<%= item.item_id %>/remove" method="post" data-confirm-prompt="Remover <%= item.institution_display_name %> do Pluggy? As compras já importadas permanecerão no financeiro e suas credenciais serão preservadas.">
           <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-          <button type="submit" class="op-btn op-btn-warning-soft op-btn--compact">Remover instituição</button>
+          <button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Remover instituição</button>
         </form>
       </div>
     </div>
@@ -62,8 +62,8 @@
     <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6 text-sm text-slate-500">Nenhuma conta de cartão de crédito identificada. Execute Verificar agora para consultar a fonte.</div><% } %>
     <% accounts.forEach(function(a) { %>
       <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 hover:border-cyan-400 transition-colors">
-        <div class="flex flex-wrap justify-between gap-3">
-          <div class="flex items-start gap-3 min-w-0">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3 min-w-0">
             <% const accountBrandMeta=getCardBrandMeta(a.brand); %>
             <div class="op-card-brand-face shrink-0"><% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %></div>
             <div>
@@ -76,7 +76,7 @@
             <p class="mt-1 text-xs text-slate-500"><%= a.mapped_endings %> cartão(ões) identificado(s)</p>
             </div>
           </div>
-          <span class="op-btn op-btn-info op-btn--compact">Gerenciar vínculos</span>
+          <span class="op-btn op-btn-info op-btn--compact shrink-0">Gerenciar vínculos</span>
         </div>
       </a>
     <% }); %>

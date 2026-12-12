@@ -17,6 +17,11 @@
     return isSelfParticipant(person) ? "Eu" : String(person.name || "").trim();
   }
 
+  function getParticipantInitials(person) {
+    const label = String((person && person.name) || '').trim();
+    return label.split(/\s+/).filter(Boolean).slice(0,2).map(part => part.charAt(0).toUpperCase()).join('') || 'AP';
+  }
+
   function sortByFriendlyName(list) {
     return (Array.isArray(list) ? list.slice() : []).sort((a, b) => String((a && a.name) || '').localeCompare(String((b && b.name) || ''), 'pt-BR', { sensitivity: 'base' }));
   }
@@ -34,6 +39,7 @@
   const sortedActivePurchaseCategories = sortByFriendlyName(activePurchaseCategories || []);
   const sortedPurchaseCategories = sortByFriendlyName(purchaseCategories || []);
   const sortedPeopleForSelection = sortPeopleForSelection(people || []);
+  const selectedFilterPerson = sortedPeopleForSelection.find(p => String(p.id) === String((filters && filters.f_person) || '')) || null;
   const monthLedgerRowsForView = (Array.isArray(monthLedgerRows) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn })));
   const ledgerItemCount = monthLedgerRowsForView.length;
 
@@ -418,13 +424,34 @@
 
         <div class="md:col-span-2 lg:col-span-1">
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Pessoa</label>
-          <select name="f_person"
-            class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-cyan-500 outline-none">
-            <option value="">Todas</option>
-            <% sortedPeopleForSelection.forEach(p => { %>
-              <option value="<%= p.id %>" <%= String(filters.f_person || '') === String(p.id) ? 'selected' : '' %>><%= getParticipantDisplayName(p) %></option>
-            <% }) %>
-          </select>
+          <div class="relative" data-month-person-picker>
+            <input type="hidden" name="f_person" value="<%= selectedFilterPerson ? selectedFilterPerson.id : '' %>" data-month-person-input>
+            <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-month-person-toggle aria-expanded="false">
+              <span class="flex min-w-0 flex-1 items-center gap-2" data-month-person-display>
+                <% if(selectedFilterPerson){ const selectedPhoto=getParticipantPhotoUrl(selectedFilterPerson); %>
+                  <span class="op-rich-select-avatar"><% if(selectedPhoto){ %><img src="<%= selectedPhoto %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer"><% } else { %><%= getParticipantInitials(selectedFilterPerson) %><% } %></span>
+                  <span class="min-w-0 flex-1 truncate text-left font-semibold"><%= getParticipantDisplayName(selectedFilterPerson) %></span>
+                <% } else { %>
+                  <span class="op-rich-select-avatar" aria-hidden="true">•</span><span class="min-w-0 flex-1 truncate text-left font-semibold">Todas</span>
+                <% } %>
+              </span>
+              <span class="op-rich-select-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="op-rich-select-menu hidden" data-month-person-menu>
+              <button type="button" class="op-rich-select-option" data-month-person-option data-person-id="">
+                <span data-month-person-option-content class="flex min-w-0 flex-1 items-center gap-3"><span class="op-rich-select-avatar" aria-hidden="true">•</span><span class="min-w-0 flex-1 truncate font-semibold">Todas</span></span>
+              </button>
+              <% sortedPeopleForSelection.forEach(p => { const photo=getParticipantPhotoUrl(p); %>
+                <button type="button" class="op-rich-select-option" data-month-person-option data-person-id="<%= p.id %>">
+                  <span data-month-person-option-content class="flex min-w-0 flex-1 items-center gap-3">
+                    <span class="op-rich-select-avatar"><% if(photo){ %><img src="<%= photo %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer"><% } else { %><%= getParticipantInitials(p) %><% } %></span>
+                    <span class="min-w-0 flex-1 truncate font-semibold"><%= getParticipantDisplayName(p) %></span>
+                    <% if(isSelfParticipant(p)){ %><span class="op-rich-select-badge">Você</span><% } else if(p.friendship_active){ %><span class="op-rich-select-badge op-rich-select-badge--network">Minha Rede</span><% } %>
+                  </span>
+                </button>
+              <% }) %>
+            </div>
+          </div>
         </div>
 
         <div class="md:col-span-2 lg:col-span-2 xl:col-span-2">
@@ -528,7 +555,7 @@
                 <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-bold text-slate-800 dark:text-white" title="<%= t.description %>">
                   <div class="flex items-start justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 pt-0.5">Descrição</span>
-                    <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= t.description %><% if(t.pluggy_status){ %><span class="mt-1 block text-[10px] font-normal text-slate-500 dark:text-slate-400">Via Pluggy · <%= t.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %><% if ((t.shared_pluggy && t.shared_owner_name) || (isSharedRow && sharedItem.ownerName)) { %> · Compartilhada por <%= t.shared_owner_name || sharedItem.ownerName %><% } %></span><% } %></span>
+                    <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= t.description %><% if(t.pluggy_status){ %><span class="mt-1 flex items-center justify-end gap-1.5 text-[10px] font-normal text-slate-500 dark:text-slate-400 md:justify-start"><img src="https://www.pluggy.ai/favicon.ico" data-pluggy-origin-logo alt="" aria-hidden="true" class="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"><span class="sr-only">Importada via Pluggy · </span><span><%= t.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %><% if ((t.shared_pluggy && t.shared_owner_name) || (isSharedRow && sharedItem.ownerName)) { %> · Compartilhada por <%= t.shared_owner_name || sharedItem.ownerName %><% } %></span></span><% } %></span>
                   </div>
                 </td>
                 <td class="hidden md:table-cell px-4 py-3 align-middle text-center min-w-[13rem]">
@@ -834,11 +861,34 @@
   </style>
 
   <script>
+    (function(){
+      const picker=document.querySelector('[data-month-person-picker]');
+      if(picker){
+        const input=picker.querySelector('[data-month-person-input]');
+        const toggle=picker.querySelector('[data-month-person-toggle]');
+        const display=picker.querySelector('[data-month-person-display]');
+        const menu=picker.querySelector('[data-month-person-menu]');
+        const options=Array.from(picker.querySelectorAll('[data-month-person-option]'));
+        const close=function(){menu?.classList.add('hidden');toggle?.setAttribute('aria-expanded','false');};
+        toggle?.addEventListener('click',function(){const opening=menu?.classList.contains('hidden');menu?.classList.toggle('hidden',!opening);toggle.setAttribute('aria-expanded',opening?'true':'false');});
+        options.forEach(function(option){option.addEventListener('click',function(){
+          if(input)input.value=option.dataset.personId||'';
+          const content=option.querySelector('[data-month-person-option-content]');
+          if(content&&display)display.innerHTML=content.innerHTML;
+          close();
+        });});
+        document.addEventListener('click',function(event){if(!picker.contains(event.target))close();});
+      }
+      document.querySelectorAll('[data-pluggy-origin-logo]').forEach(function(image){
+        image.addEventListener('error',function(){if(image.dataset.fallbackApplied==='1')return;image.dataset.fallbackApplied='1';image.src='/institutions/default.svg';},{once:true});
+      });
+    })();
+
     window.monthViewBootstrap = {
       month: <%= month %>,
       year: <%= year %>,
       isClosed: <%- JSON.stringify(!!isClosed) %>,
-      people: <%- JSON.stringify(sortedPeopleForSelection.map(p => ({ id: Number(p.id), name: p.name, is_owner: !!p.is_owner, is_self: !!p.is_self, profile_kind: p.profile_kind || '', photo_url: p.photo_url || '', linked_user_photo_url: p.linked_user_photo_url || '' }))).replace(/</g, '\u003c') %>,
+      people: <%- JSON.stringify(sortedPeopleForSelection.map(p => ({ id: Number(p.id), name: p.name, is_owner: !!p.is_owner, is_self: !!p.is_self, profile_kind: p.profile_kind || '', photo_url: p.photo_url || '', linked_user_photo_url: p.linked_user_photo_url || '', friendship_active: !!p.friendship_active }))).replace(/</g, '\u003c') %>,
       cards: <%- JSON.stringify((cards || []).map(card => ({ id: Number(card.id), name: card.name, close_day: card.close_day || '', due_day: card.due_day || '', brand: card.brand || '', brandMeta: getCardBrandMeta(card.brand) }))).replace(/</g, '\\u003c') %>,
       purchaseCategories: <%- JSON.stringify(sortedActivePurchaseCategories.map(category => ({ id: Number(category.id), name: category.name }))).replace(/</g, '\u003c') %>,
       txns: <%- JSON.stringify((txns || []).map(t => ({

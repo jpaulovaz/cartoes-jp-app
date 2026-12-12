@@ -35,7 +35,7 @@ test('L6 Pluggy UI uses the AcerttaPay component hierarchy and hides milestone j
     assert.match(text,/op-pluggy-hero-v6/,`${rel} sem hero L6`);
     assert.doesNotMatch(text,/\bL[1-5](?:\.|\b)/,`${rel} exibe marco tecnico`);
     for(const m of text.matchAll(/<button\b[^>]*class="([^"]*)"[^>]*>/g)){
-      if(/data-pluggy-(?:person|classification)-(?:toggle|option)/.test(m[0])) continue; // listbox internals are controls, not action buttons
+      if(/data-pluggy-(?:person|classification|card)-(?:toggle|option)/.test(m[0])) continue; // listbox internals are controls, not action buttons
       assert.match(m[1],/(?:^|\s)op-btn(?:\s|$)/,`${rel} contem botao fora do padrao: ${m[0]}`);
     }
   }
@@ -74,7 +74,7 @@ test('L6 route layer keeps sharing actions bound to the authenticated user',()=>
 
 test('L6/FIN-07C1 preserves Pluggy provenance while shared purchases use local financial projection',()=>{
   const month=read('views/month.ejs');
-  assert.match(month,/Via Pluggy/);
+  assert.match(month,/Importada via Pluggy/);
   assert.match(month,/Compartilhada por/);
   assert.match(month,/shared_pluggy/);
   assert.doesNotMatch(month,/Compartilhada via Pluggy/);

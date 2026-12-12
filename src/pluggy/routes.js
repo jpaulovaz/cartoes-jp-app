@@ -247,6 +247,11 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     });
   });
   router.post('/items/:itemId/accounts/:accountId/link',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
+    if(String(req.body.card_id||'')==='__new__'){
+      links.createCardFromAccountAndLink(req.user.id,itemId,accountId);
+      setFlash(req,'success','Cartao criado automaticamente com os dados da Pluggy e vinculado a esta conta. Nenhuma compra foi modificada.');
+      return;
+    }
     links.accountCardLink(req.user.id,itemId,accountId,req.body.card_id);
     setFlash(req,'success','Vinculo da conta atualizado. Nenhuma compra foi modificada.');
   }));

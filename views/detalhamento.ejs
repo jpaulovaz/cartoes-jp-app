@@ -8,17 +8,6 @@
             if (f.type === 'expense') expCents += f.amount_cents;
         });
 
-        const cardHealthModule = cardHealthDetailModuleSummary || {};
-        const cardHealthCurrent = cardHealthModule.current || {};
-        const cardHealthFuture = cardHealthModule.future || {};
-        const cardHealthThird = cardHealthModule.thirdParties || {};
-        const cardHealthRadar = cardHealthModule.radar || {};
-        const cardHealthChips = Array.isArray(cardHealthModule.chips) ? cardHealthModule.chips : [];
-        const cardHealthCompact = cardHealthModule.compact || {};
-        const cardHealthUseCompact = !!cardHealthModule.useCompactState;
-        const cardHealthPrimaryCta = cardHealthModule.primaryCta || { href: `/summary/${year}/${month}`, label: 'Fechamento do mês' };
-        const cardHealthSecondaryCta = cardHealthModule.secondaryCta || { href: '/geral', label: 'Ver cartões' };
-
         const saldoCents = incCents - expCents - cardTotalCents;
 
         let prevM = parseInt(month, 10) - 1;
@@ -151,24 +140,6 @@
                     : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-900/20 dark:text-emerald-200 dark:hover:bg-emerald-900/30';
             }
             return 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-200 dark:hover:bg-slate-800';
-        }
-
-        function healthChipClasses(tone) {
-            if (tone === 'warning') return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100';
-            if (tone === 'success') return 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-100';
-            return 'border-slate-200 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-900/70 dark:text-slate-200';
-        }
-
-        function healthCompactBadgeClasses(tone) {
-            if (tone === 'warning') return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100';
-            if (tone === 'success') return 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-100';
-            return 'border-slate-200 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-900/70 dark:text-slate-200';
-        }
-
-        function healthRadarItemClasses(tone) {
-            if (tone === 'warning') return 'border-amber-200 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-900/20';
-            if (tone === 'success') return 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-900/20';
-            return 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/60';
         }
 
         function buildMaskedMoneyLabel(value, includeCurrency = true) {
@@ -461,174 +432,7 @@
                     </div>
                 <% } %>
 
-                <section class="op-detalhamento-card-health mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-                    <div class="border-b border-slate-200 bg-slate-50/90 px-5 py-5 dark:border-slate-700 dark:bg-slate-900/70 sm:px-6">
-                        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                            <div class="min-w-0">
-                                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-300"><%= cardHealthModule.eyebrow || 'Saúde dos cartões' %></div>
-                                <h2 class="mt-1 text-xl font-bold text-slate-900 dark:text-white"><%= cardHealthModule.title || 'Saúde dos cartões' %></h2>
-                                <p class="mt-2 max-w-3xl text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= cardHealthModule.subtitle || 'Aqui entra a visão operacional do crédito: fatura do mês, próximos meses, o pedaço distribuído entre pessoas e o que pede sua atenção.' %></p>
-                            </div>
-                            <div class="flex flex-col gap-2 sm:flex-row">
-                                <a href="<%= cardHealthPrimaryCta.href || `/summary/${year}/${month}` %>" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"><%= cardHealthPrimaryCta.label || 'Fechamento do mês' %></a>
-                                <a href="<%= cardHealthSecondaryCta.href || '/geral' %>" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"><%= cardHealthSecondaryCta.label || 'Ver cartões' %></a>
-                            </div>
-                        </div>
-
-                        <% if (cardHealthChips.length) { %>
-                            <div class="mt-4 flex flex-wrap gap-2">
-                                <% cardHealthChips.forEach((chip) => { %>
-                                    <a href="<%= chip.href || cardHealthPrimaryCta.href || `/summary/${year}/${month}` %>" class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold tracking-[0.02em] <%= healthChipClasses(chip.tone) %>">
-                                        <%= chip.label %>
-                                    </a>
-                                <% }) %>
-                            </div>
-                        <% } %>
-                    </div>
-
-                    <% if (cardHealthUseCompact) { %>
-                        <div class="p-4 sm:p-6">
-                            <div class="rounded-2xl border px-5 py-6 sm:px-6 <%= cardHealthCompact.tone === 'success' ? 'border-emerald-200 bg-emerald-50/80 dark:border-emerald-800 dark:bg-emerald-900/20' : 'border-slate-200 bg-slate-50/80 dark:border-slate-600 dark:bg-slate-900/50' %>">
-                                <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                                    <div class="min-w-0">
-                                        <h3 class="text-lg font-bold <%= cardHealthCompact.tone === 'success' ? 'text-emerald-900 dark:text-emerald-100' : 'text-slate-900 dark:text-white' %>"><%= cardHealthCompact.title || 'Seu painel de cartão está estável.' %></h3>
-                                        <p class="mt-2 max-w-3xl text-sm font-medium leading-6 <%= cardHealthCompact.tone === 'success' ? 'text-emerald-900/80 dark:text-emerald-100/80' : 'text-slate-500 dark:text-slate-400' %>"><%= cardHealthCompact.description || 'Quando houver fatura, mês futuro ou rateio com terceiros, este bloco volta a aparecer sem poluir o painel principal.' %></p>
-                                        <% if (Array.isArray(cardHealthCompact.badges) && cardHealthCompact.badges.length) { %>
-                                            <div class="mt-4 flex flex-wrap gap-2">
-                                                <% cardHealthCompact.badges.forEach((badge) => { %>
-                                                    <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold tracking-[0.02em] <%= healthCompactBadgeClasses(badge.tone) %>"><%= badge.label %></span>
-                                                <% }) %>
-                                            </div>
-                                        <% } %>
-                                    </div>
-                                    <div class="flex flex-col gap-2 sm:flex-row">
-                                        <a href="<%= cardHealthPrimaryCta.href || `/summary/${year}/${month}` %>" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"><%= cardHealthPrimaryCta.label || 'Fechamento do mês' %></a>
-                                        <a href="<%= cardHealthSecondaryCta.href || '/geral' %>" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"><%= cardHealthSecondaryCta.label || 'Ver cartões' %></a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    <% } else { %>
-                        <div class="space-y-4 p-4 sm:p-6">
-                            <div class="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                                <a href="<%= cardHealthCurrent.ctaHref || cardHealthPrimaryCta.href || `/summary/${year}/${month}` %>" class="op-card-health-card op-card-health-card--current group block overflow-hidden rounded-2xl border p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5 xl:col-span-2">
-                                    <div class="flex items-start justify-between gap-4">
-                                        <div class="min-w-0">
-                                            <p class="text-xs font-bold uppercase tracking-[0.12em] opacity-80">Fatura em aberto</p>
-                                            <h3 class="mt-2 text-2xl font-bold sm:text-[2rem]"><%= formatBRLFromCents(Number(cardHealthCurrent.totalCents || 0)) %></h3>
-                                            <p class="mt-2 text-sm font-semibold opacity-90"><%= cardHealthCurrent.countLabel || 'Sem cartão puxando esta referência.' %></p>
-                                        </div>
-                                        <div class="op-card-health-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" ry="3" stroke-width="1.9"></rect><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 10h18"></path></svg></div>
-                                    </div>
-                                    <div class="mt-4 h-2 w-full rounded-full bg-white/15">
-                                        <div class="h-2 rounded-full bg-white" style="width: <%= Math.max(0, Math.min(100, Number(cardHealthCurrent.progressPct || 0))) %>%"></div>
-                                    </div>
-                                    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                                        <div class="rounded-2xl bg-white/10 px-3 py-3 backdrop-blur-sm">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] opacity-70">Já pago</p>
-                                            <p class="mt-2 text-lg font-bold"><%= formatBRLFromCents(Number(cardHealthCurrent.paidCents || 0)) %></p>
-                                        </div>
-                                        <div class="rounded-2xl bg-white/10 px-3 py-3 backdrop-blur-sm">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] opacity-70">Falta</p>
-                                            <p class="mt-2 text-lg font-bold"><%= formatBRLFromCents(Number(cardHealthCurrent.remainingCents || 0)) %></p>
-                                        </div>
-                                        <div class="rounded-2xl bg-white/10 px-3 py-3 backdrop-blur-sm">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] opacity-70">Próx. vencimento</p>
-                                            <p class="mt-2 text-lg font-bold"><%= cardHealthCurrent.nextDueLabel || '--/--' %></p>
-                                            <% if (cardHealthCurrent.nextDueCardName) { %>
-                                                <p class="mt-1 text-[11px] font-semibold opacity-75"><%= cardHealthCurrent.nextDueCardName %></p>
-                                            <% } %>
-                                        </div>
-                                    </div>
-                                    <p class="mt-4 text-sm font-medium leading-6 opacity-90"><%= cardHealthCurrent.pressureLabel || 'Sem cartão pressionando o mês por aqui.' %></p>
-                                    <p class="mt-4 text-xs font-bold uppercase tracking-[0.12em] opacity-90"><%= cardHealthCurrent.ctaLabel || 'Abrir fechamento' %></p>
-                                </a>
-
-                                <a href="<%= cardHealthFuture.ctaHref || '/geral' %>" class="op-card-health-card op-card-health-card--future group block rounded-2xl border p-5 text-white shadow-sm transition-transform hover:-translate-y-0.5">
-                                    <div class="flex items-start justify-between gap-4">
-                                        <div class="min-w-0">
-                                            <p class="text-xs font-bold uppercase tracking-[0.12em] opacity-80">Próximas faturas</p>
-                                            <h3 class="mt-2 text-2xl font-bold sm:text-[1.85rem]"><%= formatBRLFromCents(Number(cardHealthFuture.totalCents || 0)) %></h3>
-                                            <p class="mt-2 text-sm font-semibold opacity-90"><%= cardHealthFuture.countLabel || 'Nenhuma competência futura aberta por enquanto.' %></p>
-                                        </div>
-                                        <div class="op-card-health-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M8 3v3m8-3v3M4 9h16"></path><rect x="4" y="5" width="16" height="15" rx="3" ry="3" stroke-width="1.9"></rect></svg></div>
-                                    </div>
-                                    <div class="mt-4 grid grid-cols-2 gap-3">
-                                        <div class="rounded-2xl bg-white/10 px-3 py-3 backdrop-blur-sm">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] opacity-70">Competências</p>
-                                            <p class="mt-2 text-lg font-bold"><%= Number(cardHealthFuture.monthCount || 0) %></p>
-                                        </div>
-                                        <div class="rounded-2xl bg-white/10 px-3 py-3 backdrop-blur-sm">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] opacity-70">Primeira parada</p>
-                                            <p class="mt-2 text-lg font-bold"><%= cardHealthFuture.firstLabel || '--/--' %></p>
-                                        </div>
-                                    </div>
-                                    <p class="mt-4 text-sm font-medium leading-6 opacity-90"><%= cardHealthFuture.leadLabel || 'Quando os próximos meses aparecerem em /geral, eles pousam aqui.' %></p>
-                                    <p class="mt-4 text-xs font-bold uppercase tracking-[0.12em] opacity-90"><%= cardHealthFuture.ctaLabel || 'Ver próximos meses' %></p>
-                                </a>
-                            </div>
-
-                            <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                                <a href="<%= cardHealthThird.ctaHref || `/summary/${year}/${month}` %>" class="op-card-health-card op-card-health-card--third group block rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm transition-transform hover:-translate-y-0.5 dark:border-slate-700 dark:bg-slate-900/40">
-                                    <div class="flex items-start justify-between gap-4">
-                                        <div class="min-w-0">
-                                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Com terceiros</p>
-                                            <h3 class="mt-2 text-2xl font-bold text-slate-900 dark:text-white sm:text-[1.85rem]"><%= formatBRLFromCents(Number(cardHealthThird.totalCents || 0)) %></h3>
-                                            <p class="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200"><%= cardHealthThird.countLabel || 'Sem rateio com terceiros neste mês.' %></p>
-                                        </div>
-                                        <div class="op-card-health-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M8 12l2 2 3-3"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M5 10V8a2 2 0 012-2h2l2 2h2a2 2 0 012 2v2"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M6 14v2a2 2 0 002 2h8a2 2 0 002-2v-2"></path></svg></div>
-                                    </div>
-                                    <div class="mt-4 h-2 w-full rounded-full bg-slate-200 dark:bg-slate-700">
-                                        <div class="h-2 rounded-full bg-cyan-500" style="width: <%= Math.max(0, Math.min(100, Number(cardHealthThird.progressPct || 0))) %>%"></div>
-                                    </div>
-                                    <div class="mt-4 grid grid-cols-2 gap-3">
-                                        <div class="rounded-2xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Já entrou</p>
-                                            <p class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= formatBRLFromCents(Number(cardHealthThird.paidCents || 0)) %></p>
-                                        </div>
-                                        <div class="rounded-2xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70">
-                                            <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Ainda falta</p>
-                                            <p class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= formatBRLFromCents(Number(cardHealthThird.remainingCents || 0)) %></p>
-                                        </div>
-                                    </div>
-                                    <p class="mt-4 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400"><%= cardHealthThird.highlightLabel || 'Quando alguém participar da conta, o retrato aparece aqui.' %></p>
-                                    <p class="mt-4 text-xs font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300"><%= cardHealthThird.ctaLabel || 'Ver pessoas do mês' %></p>
-                                </a>
-
-                                <div class="op-card-health-card op-card-health-card--radar rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900/40">
-                                    <div class="flex items-start justify-between gap-4">
-                                        <div class="min-w-0">
-                                            <p class="text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Radar do cartão</p>
-                                            <h3 class="mt-2 text-2xl font-bold text-slate-900 dark:text-white sm:text-[1.85rem]"><%= Number(cardHealthRadar.signalCount || 0) > 0 ? `${Number(cardHealthRadar.signalCount || 0)} sinal${Number(cardHealthRadar.signalCount || 0) === 1 ? '' : 's'}` : 'Tudo no trilho' %></h3>
-                                            <p class="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200"><%= cardHealthRadar.signalLabel || 'Sem susto operacional por agora.' %></p>
-                                        </div>
-                                        <div class="op-card-health-card__icon flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="18" rx="3" ry="3" stroke-width="1.9"></rect><circle cx="12" cy="8" r="1" stroke-width="1.9"></circle><circle cx="12" cy="12" r="1" stroke-width="1.9"></circle><circle cx="12" cy="16" r="1" stroke-width="1.9"></circle></svg></div>
-                                    </div>
-
-                                    <% if (cardHealthRadar.items && cardHealthRadar.items.length) { %>
-                                        <div class="mt-4 grid gap-3">
-                                            <% cardHealthRadar.items.forEach((item) => { %>
-                                                <a href="<%= item.href || cardHealthRadar.ctaHref || `/month/${year}/${month}` %>" class="block rounded-2xl border px-4 py-3 <%= healthRadarItemClasses(item.tone) %>">
-                                                    <div class="min-w-0">
-                                                        <p class="text-sm font-bold text-slate-900 dark:text-white"><%= item.title %></p>
-                                                        <p class="mt-1 text-xs font-medium leading-5 text-slate-600 dark:text-slate-300"><%= item.description %></p>
-                                                    </div>
-                                                </a>
-                                            <% }) %>
-                                        </div>
-                                    <% } else { %>
-                                        <div class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-medium leading-6 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-100">
-                                            Sem vencimento estourando e sem compra sem dono neste momento.
-                                        </div>
-                                    <% } %>
-
-                                    <a href="<%= cardHealthRadar.ctaHref || `/month/${year}/${month}` %>" class="mt-4 inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"><%= cardHealthRadar.ctaLabel || 'Abrir mês' %></a>
-                                </div>
-                            </div>
-                        </div>
-                    <% } %>
-                </section>
-                <div class="op-detalhamento-operational-grid grid grid-cols-1 lg:grid-cols-2 gap-8">
+<div class="op-detalhamento-operational-grid grid grid-cols-1 lg:grid-cols-2 gap-8">
 
                     <div class="op-detalhamento-stack space-y-8">
                         <div id="grana-entra" class="op-surface-card op-detalhamento-finance-card op-detalhamento-finance-card--income bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">

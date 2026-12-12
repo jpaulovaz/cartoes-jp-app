@@ -164,6 +164,12 @@ function createLinkService(db) {
       return Number(created.lastInsertRowid);
     })();
   }
+  function createCardFromAccountAndLink(userId,itemId,accountId) {
+    const account=assertAccount(userId,itemId,accountId);
+    const name=nameValue(account.display_name || normalizePluggyDisplayText(account.name || ''));
+    const brand=displayBrand(account.brand);
+    return createCardAndLink(userId,itemId,accountId,{name,brand});
+  }
   function createLocalPerson(userId,rawName) {
     const name=nameValue(rawName);
     return db.transaction(()=>{
@@ -248,6 +254,6 @@ function createLinkService(db) {
     return {accounts:accounts.length, linkedAccounts:linked, endings, pending};
   }
   return {getAccount, listAccounts, listCards, listPeople, detectEndings, accountCardLink,
-    createCardAndLink, createLocalPerson, addManualEnding, saveEnding, saveEndingsBatch, itemOverview};
+    createCardAndLink, createCardFromAccountAndLink, createLocalPerson, addManualEnding, saveEnding, saveEndingsBatch, itemOverview};
 }
 module.exports = {createLinkService,numericId,validDay,displayBrand,namedError};

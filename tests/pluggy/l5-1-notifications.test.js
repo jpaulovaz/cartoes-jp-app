@@ -41,10 +41,10 @@ test('Pluggy discovery messages exist in the customizable message catalog',()=>{
   assert.match(many.defaultTitle,/novos movimentos via Pluggy/);
 });
 
-test('monthly UI shows Via Pluggy and human invoice state',()=>{
+test('monthly UI identifies Pluggy origin accessibly and shows human invoice state',()=>{
   const month=fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8');
   const txn=fs.readFileSync(path.join(__dirname,'../../views/txn.ejs'),'utf8');
   const diag=fs.readFileSync(path.join(__dirname,'../../views/pluggy-diagnostics.ejs'),'utf8');
-  assert.match(month,/Via Pluggy/);assert.match(month,/Fatura Aberta/);assert.match(month,/Fatura Fechada/);
+  assert.match(month,/Importada via Pluggy/);assert.match(month,/Fatura Aberta/);assert.match(month,/Fatura Fechada/);
   assert.match(txn,/Via Pluggy/);assert.match(diag,/Fatura Aberta/);assert.match(diag,/Fatura Fechada/);
 });

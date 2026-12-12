@@ -11861,3 +11861,226 @@ html[data-op-ui-stage="preprod"] :where(table) td {
     border: 2px solid Highlight;
   }
 }
+
+/* =========================================================
+   AcerttaPay 5.2.0 - unified picklists and compact actions
+   ========================================================= */
+html[data-op-ui-stage="preprod"] select:not([multiple]) {
+  min-height: 44px;
+  border-radius: 1rem !important;
+  border-color: rgb(203 213 225 / .95) !important;
+  background-color: rgb(255 255 255 / .96) !important;
+  padding-top: .65rem !important;
+  padding-bottom: .65rem !important;
+  padding-left: .85rem !important;
+  padding-right: 2.35rem !important;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+html[data-op-ui-stage="preprod"] select:not([multiple]):hover {
+  border-color: rgb(103 232 249 / .8) !important;
+}
+html[data-op-ui-stage="preprod"] select:not([multiple]):focus {
+  border-color: rgb(34 211 238 / .9) !important;
+  box-shadow: 0 0 0 3px rgb(207 250 254 / .9) !important;
+  outline: none !important;
+}
+html.dark[data-op-ui-stage="preprod"] select:not([multiple]) {
+  border-color: rgb(71 85 105 / .95) !important;
+  background-color: rgb(15 23 42 / .96) !important;
+  color: rgb(241 245 249) !important;
+  box-shadow: none;
+}
+html.dark[data-op-ui-stage="preprod"] select:not([multiple]):focus {
+  border-color: rgb(8 145 178 / .95) !important;
+  box-shadow: 0 0 0 3px rgb(8 145 178 / .18) !important;
+}
+
+.op-rich-select-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: .65rem;
+  border: 1px solid rgb(203 213 225 / .95);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / .98);
+  padding: .55rem .75rem;
+  text-align: left;
+  color: rgb(30 41 59);
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.op-rich-select-toggle:hover { border-color: rgb(103 232 249 / .9); }
+.op-rich-select-toggle:focus-visible {
+  border-color: rgb(34 211 238);
+  box-shadow: 0 0 0 3px rgb(207 250 254 / .9);
+  outline: none;
+}
+.op-rich-select-toggle--filter { min-height: 42px; padding-block: .35rem; }
+.op-rich-select-chevron { margin-left: auto; flex: 0 0 auto; color: rgb(100 116 139); font-size: 1rem; line-height: 1; }
+.op-rich-select-menu {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + .4rem);
+  left: 0;
+  right: 0;
+  max-height: min(22rem, 52vh);
+  overflow-y: auto;
+  border: 1px solid rgb(226 232 240);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / .99);
+  padding: .4rem;
+  box-shadow: 0 18px 42px rgb(15 23 42 / .16);
+}
+.op-rich-select-option {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: .7rem;
+  border-radius: .8rem;
+  padding: .5rem .6rem;
+  text-align: left;
+  color: rgb(51 65 85);
+  transition: background-color .14s ease, color .14s ease;
+}
+.op-rich-select-option:hover,
+.op-rich-select-option:focus-visible { background: rgb(236 254 255); color: rgb(14 116 144); outline: none; }
+.op-rich-select-option--create { color: rgb(8 145 178); }
+.op-rich-select-icon,
+.op-rich-select-avatar {
+  display: inline-flex;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 2rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgb(226 232 240);
+  border-radius: .7rem;
+  background: rgb(248 250 252);
+  color: rgb(71 85 105);
+  font-size: .72rem;
+  font-weight: 800;
+}
+.op-rich-select-avatar { border-radius: 999px; }
+.op-rich-select-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  border: 1px solid rgb(226 232 240);
+  border-radius: 999px;
+  background: rgb(248 250 252);
+  padding: .18rem .45rem;
+  color: rgb(100 116 139);
+  font-size: .58rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.op-rich-select-badge--network {
+  border-color: rgb(167 243 208);
+  background: rgb(236 253 245);
+  color: rgb(4 120 87);
+}
+html.dark .op-rich-select-toggle {
+  border-color: rgb(71 85 105);
+  background: rgb(15 23 42 / .98);
+  color: rgb(241 245 249);
+  box-shadow: none;
+}
+html.dark .op-rich-select-toggle:hover { border-color: rgb(14 116 144); }
+html.dark .op-rich-select-toggle:focus-visible { border-color: rgb(8 145 178); box-shadow: 0 0 0 3px rgb(8 145 178 / .18); }
+html.dark .op-rich-select-menu { border-color: rgb(51 65 85); background: rgb(15 23 42 / .99); box-shadow: 0 18px 42px rgb(0 0 0 / .35); }
+html.dark .op-rich-select-option { color: rgb(226 232 240); }
+html.dark .op-rich-select-option:hover,
+html.dark .op-rich-select-option:focus-visible { background: rgb(8 145 178 / .18); color: rgb(165 243 252); }
+html.dark .op-rich-select-icon,
+html.dark .op-rich-select-avatar { border-color: rgb(51 65 85); background: rgb(30 41 59); color: rgb(226 232 240); }
+html.dark .op-rich-select-badge { border-color: rgb(71 85 105); background: rgb(30 41 59); color: rgb(203 213 225); }
+html.dark .op-rich-select-badge--network { border-color: rgb(6 95 70); background: rgb(6 78 59 / .35); color: rgb(167 243 208); }
+
+html[data-op-ui-stage="preprod"] .op-pluggy-connection-card { padding-block: 1.05rem; }
+html[data-op-ui-stage="preprod"] .op-pluggy-connection-card > div + div { margin-top: .75rem; }
+
+@media (max-width: 640px) {
+  .op-rich-select-menu { max-height: 45vh; }
+}
+
+/* AcerttaPay Gate - login and PIN share one visual language in 5.2.0. */
+.op-gate-page,
+.op-lock-screen-v4 {
+  background:
+    radial-gradient(circle at 18% 12%, rgb(8 145 178 / .08), transparent 32rem),
+    linear-gradient(180deg, rgb(248 250 252), rgb(241 245 249));
+}
+html.dark .op-gate-page,
+html.dark .op-lock-screen-v4 {
+  background:
+    radial-gradient(circle at 18% 12%, rgb(8 145 178 / .12), transparent 32rem),
+    linear-gradient(180deg, rgb(2 6 23), rgb(15 23 42));
+}
+.op-gate-card,
+.op-lock-screen-v4 .op-auth-card {
+  border-radius: 1.5rem;
+}
+.op-gate-logo,
+body.op-mobile-native-keyboard .op-gate-logo {
+  max-width: 168px !important;
+  margin-bottom: 0 !important;
+  filter: none !important;
+}
+.op-lock-screen-v4 .op-gate-profile,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-gate-profile {
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.op-lock-screen-v4 .op-gate-profile .op-lock-profile-avatar,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-gate-profile .op-lock-profile-avatar {
+  width: 3rem !important;
+  height: 3rem !important;
+  border-radius: 999px !important;
+}
+.op-lock-screen-v4 .op-gate-profile .op-lock-profile-name,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-gate-profile .op-lock-profile-name {
+  font-size: 1rem !important;
+  line-height: 1.4 !important;
+}
+.op-lock-screen-v4 .op-lock-intro,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-lock-intro {
+  margin-bottom: 0 !important;
+}
+.op-lock-screen-v4 .op-lock-intro-title,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-lock-intro-title {
+  font-size: 1.5rem !important;
+  line-height: 1.2 !important;
+}
+.op-lock-screen-v4 .op-lock-form,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-lock-form { gap: .75rem !important; }
+.op-lock-screen-v4 .op-lock-pin-input,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-lock-pin-input {
+  min-height: 52px;
+  padding-top: .8rem !important;
+  padding-bottom: .8rem !important;
+  font-size: 1.3rem !important;
+}
+.op-lock-screen-v4 .op-lock-slots { margin-top: .6rem !important; }
+.op-lock-screen-v4 .op-lock-pin-help,
+body.op-mobile-native-keyboard .op-lock-screen-v4 .op-lock-pin-help {
+  display: block !important;
+  margin-top: .5rem !important;
+  font-size: .68rem !important;
+  line-height: 1.4 !important;
+}
+.op-gate-more > summary { list-style: none; }
+.op-gate-more > summary::-webkit-details-marker { display:none; }
+@media (max-width: 640px) {
+  .op-gate-card { border-radius: 1.35rem; }
+  .op-lock-screen-v4 .op-lock-main { align-items:center; }
+  .op-lock-screen-v4 .op-gate-card-body { padding: 1.35rem 1.15rem 1.25rem !important; }
+}

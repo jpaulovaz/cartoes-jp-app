@@ -182,7 +182,9 @@
 
   <% if (selfProfile) { %>
     <%- include('partials/people/my-profile-section', peoplePartialLocals) %>
-    <%- include('partials/people/friend-requests-section', peoplePartialLocals) %>
+    <% if (pendingRequests.length) { %>
+      <%- include('partials/people/friend-requests-section', peoplePartialLocals) %>
+    <% } %>
   <% } %>
 
   <%- include('partials/people/contact-modal', peoplePartialLocals) %>

@@ -72,34 +72,7 @@
         </div>
       </div>
       <div class="grid gap-6">
-        <section class="op-settings-profile-card op-settings-overview-card rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Resumo rápido</div>
-              <h3 class="mt-2 text-xl font-bold text-slate-900 dark:text-white">Visão geral da conta</h3>
-            </div>
-            <p class="max-w-sm text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Os indicadores ao lado mostram o estado atual do seu perfil, alertas e acesso.</p>
-          </div>
-          <div class="op-settings-overview-grid mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-slate-900/70">
-              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Alertas</div>
-              <div class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= notificationPreferenceEnabledCount %>/<%= notificationPreferenceTotalCount %></div>
-              <p class="mt-1 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">Grupos ligados.</p>
-            </div>
-            <div class="rounded-xl border border-amber-200/70 bg-amber-50/80 px-4 py-3 shadow-sm dark:border-amber-900/50 dark:bg-amber-950/20">
-              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">PIN</div>
-              <div class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= appPinEnabled ? appPinIdleLabel : 'Desligado' %></div>
-              <p class="mt-1 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400"><%= appPinEnabled ? 'Tempo atual do bloqueio.' : 'Proteção extra ainda desligada.' %></p>
-            </div>
-            <div class="rounded-xl border border-cyan-200/70 bg-cyan-50/80 px-4 py-3 shadow-sm dark:border-cyan-900/50 dark:bg-cyan-950/20">
-              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Aparelhos</div>
-              <div class="mt-2 text-lg font-bold text-slate-900 dark:text-white"><%= appPasskeyCount %>/<%= appPasskeyMaxCount || 6 %></div>
-              <p class="mt-1 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">Prontos para desbloqueio.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="profile-photo" class="op-settings-photo-card flex h-full flex-col rounded-2xl border border-cyan-200 bg-white p-5 shadow-sm dark:border-cyan-900/50 dark:bg-slate-800 sm:p-6">
+<section id="profile-photo" class="op-settings-photo-card flex h-full flex-col rounded-2xl border border-cyan-200 bg-white p-5 shadow-sm dark:border-cyan-900/50 dark:bg-slate-800 sm:p-6">
           <div>
             <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Foto do perfil</div>
             <h3 class="mt-2 text-xl font-bold text-slate-900 dark:text-white">Sua foto na conta</h3>

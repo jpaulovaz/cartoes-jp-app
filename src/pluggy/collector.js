@@ -6,12 +6,22 @@ async function createClientForUser(repo, userId, opts = {}) {
   await api.auth();
   return api;
 }
-async function registerItem(repo, userId, itemId, label, opts = {}) {
+async function registerItem(repo, userId, itemId, opts = {}) {
   const api = await createClientForUser(repo, userId, opts);
   const remote = await api.item(itemId);
   if (String(remote.id || '').toLowerCase() !== itemId) throw new PluggyApiError('MISMATCH_ITEM');
-  repo.addItem(userId, itemId, label, remote);
-  return remote;
+  let accountRows = [];
+  let metadataWarning = null;
+  try {
+    const accountsData = await api.allAccounts(itemId);
+    accountRows = accountsData.results;
+  } catch (error) {
+    // A connection can be registered even if account metadata is temporarily unavailable.
+    // The next successful sync refreshes institution/owner metadata atomically.
+    metadataWarning = safeError(error);
+  }
+  repo.addItem(userId, itemId, remote, accountRows);
+  return { remote, metadataWarning };
 }
 async function syncItem(repo, userId, itemId, opts = {}) {
   const item = repo.getItem(userId, itemId);
@@ -26,7 +36,7 @@ async function syncItem(repo, userId, itemId, opts = {}) {
     if (remote.status !== 'UPDATED' || (remote.executionStatus && remote.executionStatus !== 'SUCCESS')) {
       throw new PluggyApiError(remote.error?.code === 'USER_AUTHORIZATION_EXPIRED' ? 'AUTHORIZATION_EXPIRED' : 'ITEM_NOT_READY');
     }
-    const accountsData = await api.accounts(itemId);
+    const accountsData = await api.allAccounts(itemId);
     pages += accountsData.pages;
     const entries = [];
     for (const account of accountsData.results) {
@@ -36,7 +46,7 @@ async function syncItem(repo, userId, itemId, opts = {}) {
       pages += billsData.pages + txData.pages;
       entries.push({ account, bills: billsData.results, transactions: txData.results });
     }
-    const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages);
+    const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results);
     return { ...counts, pages, runId };
   } catch (error) {
     repo.failRun(userId, itemId, runId, safeError(error));

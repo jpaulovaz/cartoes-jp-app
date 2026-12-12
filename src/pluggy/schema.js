@@ -17,6 +17,9 @@ function migratePluggyL1(db) {
       item_id TEXT NOT NULL,
       label TEXT NOT NULL DEFAULT '',
       connector_name TEXT NOT NULL DEFAULT '',
+      institution_name TEXT NOT NULL DEFAULT '',
+      owner_name TEXT NOT NULL DEFAULT '',
+      connector_image_url TEXT NOT NULL DEFAULT '',
       remote_status TEXT NOT NULL DEFAULT '',
       execution_status TEXT NOT NULL DEFAULT '',
       consent_expires_at TEXT,
@@ -35,6 +38,7 @@ function migratePluggyL1(db) {
       name TEXT NOT NULL DEFAULT '',
       last4 TEXT NOT NULL DEFAULT '',
       brand TEXT NOT NULL DEFAULT '',
+      level TEXT NOT NULL DEFAULT '',
       account_status TEXT NOT NULL DEFAULT '',
       additional_cards_json TEXT NOT NULL DEFAULT '[]',
       PRIMARY KEY (user_id, item_id, account_id)

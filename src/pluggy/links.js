@@ -1,5 +1,6 @@
 'use strict';
 const { last4 } = require('./repository');
+const { normalizePluggyDisplayText } = require('./display');
 const ISO = () => new Date().toISOString();
 const VALID_END = /^\d{4}$/;
 const CLASSIFICATIONS = new Set(['review', 'card', 'administrative', 'ignored']);
@@ -31,13 +32,18 @@ function nameValue(raw, code = 'INVALID_NAME') {
 }
 
 function createLinkService(db) {
-  const getAccount = (userId,itemId,accountId) => db.prepare(`
+  const decorateAccount = row => row ? {
+    ...row,
+    display_name: normalizePluggyDisplayText(row.name || ''),
+    display_level: normalizePluggyDisplayText(row.level || '')
+  } : row;
+  const getAccount = (userId,itemId,accountId) => decorateAccount(db.prepare(`
     SELECT a.*, l.card_id, c.name AS linked_card_name, c.active AS linked_card_active
       FROM pluggy_accounts a
       LEFT JOIN pluggy_account_links l ON l.user_id=a.user_id AND l.item_id=a.item_id AND l.account_id=a.account_id
       LEFT JOIN cards c ON c.user_id=a.user_id AND c.id=l.card_id
       WHERE a.user_id=? AND a.item_id=? AND a.account_id=?
-  `).get(userId,itemId,accountId);
+  `).get(userId,itemId,accountId));
   function assertAccount(userId,itemId,accountId) {
     const a = getAccount(userId,itemId,accountId);
     if (!a) throw namedError('ACCOUNT_NOT_FOUND');
@@ -50,7 +56,7 @@ function createLinkService(db) {
       LEFT JOIN pluggy_account_links l ON l.user_id=a.user_id AND l.item_id=a.item_id AND l.account_id=a.account_id
       LEFT JOIN cards c ON c.user_id=a.user_id AND c.id=l.card_id
       WHERE a.user_id=? AND a.item_id=? ORDER BY a.name, a.account_id
-  `).all(userId,itemId);
+  `).all(userId,itemId).map(decorateAccount);
   const listCards = userId => db.prepare(`SELECT id,name,brand,close_day,due_day,active FROM cards
     WHERE user_id=? AND COALESCE(active,1)=1 ORDER BY name`).all(userId);
   const listPeople = userId => db.prepare(`

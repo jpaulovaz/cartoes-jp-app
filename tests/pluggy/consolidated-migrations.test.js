@@ -28,10 +28,14 @@ test('migratePluggyAll aplica a cadeia final na ordem e e idempotente',()=>{
     const first=migratePluggyAll(db);
     const second=migratePluggyAll(db);
     assert.deepEqual(first.steps,second.steps);
-    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1']);
+    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E']);
     const tables=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r=>r.name));
     for(const name of ['pluggy_credentials','pluggy_items','pluggy_account_links','pluggy_card_endings','pluggy_import_policies','pluggy_financial_links','pluggy_seen_transactions','pluggy_card_ending_shares','pluggy_duplicate_cases','pluggy_shared_financial_links']) assert.ok(tables.has(name),name);
     const cols=db.prepare('PRAGMA table_info(pluggy_card_ending_shares)').all().map(r=>r.name);
     assert.ok(cols.includes('recipient_card_id'));
+    const itemCols=db.prepare('PRAGMA table_info(pluggy_items)').all().map(r=>r.name);
+    for(const name of ['institution_name','owner_name','connector_image_url']) assert.ok(itemCols.includes(name),name);
+    const accountCols=db.prepare('PRAGMA table_info(pluggy_accounts)').all().map(r=>r.name);
+    assert.ok(accountCols.includes('level'));
   }finally{db.close();}
 });

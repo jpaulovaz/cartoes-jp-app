@@ -5,7 +5,7 @@
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div>
       <span class="op-page-hero__eyebrow">Instituição conectada</span>
-      <h1 class="op-page-hero__title mt-3"><%= item.label %></h1>
+      <h1 class="op-page-hero__title mt-3"><%= item.institution_display_name %></h1>
       <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • <%= item.remote_status || 'sem status' %></p>
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><%= overview.accounts %> conta(s) de crédito</span>
@@ -32,7 +32,7 @@
             <button type="submit" class="op-btn op-btn-ghost op-btn--compact"><%= item.auto_sync_enabled ? 'Pausar consultas' : 'Retomar consultas' %></button>
           </form>
         <% } %>
-        <form action="/pluggy/items/<%= item.item_id %>/remove" method="post" data-confirm-prompt="Remover <%= item.label %> do Pluggy? As compras já importadas permanecerão no financeiro e suas credenciais serão preservadas.">
+        <form action="/pluggy/items/<%= item.item_id %>/remove" method="post" data-confirm-prompt="Remover <%= item.institution_display_name %> do Pluggy? As compras já importadas permanecerão no financeiro e suas credenciais serão preservadas.">
           <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
           <button type="submit" class="op-btn op-btn-warning-soft op-btn--compact">Remover instituição</button>
         </form>
@@ -67,7 +67,8 @@
             <% const accountBrandMeta=getCardBrandMeta(a.brand); %>
             <div class="op-card-brand-face shrink-0"><% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %></div>
             <div>
-            <h3 class="font-bold text-slate-900 dark:text-white"><%= a.name || 'Cartão de crédito' %></h3>
+            <h3 class="font-bold text-slate-900 dark:text-white"><%= a.display_name || 'Cartão de crédito' %></h3>
+            <% if(a.display_level){ %><p class="mt-0.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500"><%= a.display_level %></p><% } %>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= accountBrandMeta ? accountBrandMeta.label : (a.brand || 'Bandeira não identificada') %><% if(a.last4){ %> · final <%= a.last4 %><% } %></p>
             <p class="mt-2 text-sm <%= a.linked_card_name && a.linked_card_active ? 'text-slate-600 dark:text-slate-300' : 'text-amber-700 dark:text-amber-300' %>">
               <% if (a.linked_card_name && a.linked_card_active) { %>Carteira: <strong><%= a.linked_card_name %></strong><% } else { %>Sem vínculo com um cartão ativo da carteira<% } %>

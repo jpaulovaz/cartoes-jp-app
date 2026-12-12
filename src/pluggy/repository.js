@@ -1,5 +1,6 @@
 'use strict';
 const { encryptSecret, decryptSecret } = require('./crypto');
+const { normalizePluggyDisplayText, connectionMetadata } = require('./display');
 const ISO = () => new Date().toISOString();
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 function cents(amount) {
@@ -42,26 +43,48 @@ function createRepository(db) {
     // validates a new Client ID / Client Secret pair.
     return db.prepare('DELETE FROM pluggy_credentials WHERE user_id=?').run(userId).changes;
   }
+  function decorateItem(row) {
+    if (!row) return row;
+    const institutionRaw = row.institution_name || '';
+    return {
+      ...row,
+      institution_display_name: normalizePluggyDisplayText(institutionRaw) || 'Instituição não identificada',
+      owner_display_name: normalizePluggyDisplayText(row.owner_name || ''),
+      connector_display_name: normalizePluggyDisplayText(row.connector_name || '')
+    };
+  }
   function listItems(userId) {
     return db.prepare(`SELECT *,
       (SELECT COUNT(*) FROM pluggy_accounts a WHERE a.user_id=i.user_id AND a.item_id=i.item_id) AS accounts_count,
       (SELECT COUNT(*) FROM pluggy_transactions t WHERE t.user_id=i.user_id AND t.item_id=i.item_id) AS transactions_count,
       (SELECT COUNT(*) FROM pluggy_bills b WHERE b.user_id=i.user_id AND b.item_id=i.item_id) AS bills_count
-      FROM pluggy_items i WHERE user_id=? ORDER BY created_at DESC`).all(userId);
+      FROM pluggy_items i WHERE user_id=? ORDER BY created_at DESC`).all(userId).map(decorateItem);
   }
   function getItem(userId, itemId) {
-    return db.prepare('SELECT * FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId, itemId);
+    return decorateItem(db.prepare('SELECT * FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId, itemId));
   }
-  function addItem(userId, itemId, label, item) {
+  function addItem(userId, itemId, labelOrItem, itemOrAccounts, maybeAccounts) {
+    const legacy = typeof labelOrItem !== 'object' || labelOrItem === null || Array.isArray(labelOrItem);
+    const legacyLabel = legacy ? shortText(labelOrItem, 80) : '';
+    const item = legacy ? itemOrAccounts : labelOrItem;
+    const accountRows = legacy ? (Array.isArray(maybeAccounts) ? maybeAccounts : []) : (Array.isArray(itemOrAccounts) ? itemOrAccounts : []);
+    const metadata = connectionMetadata(accountRows);
+    const institutionName = shortText(metadata.institutionName, 100);
+    const ownerName = shortText(metadata.ownerName, 160);
+    const label = institutionName || legacyLabel || 'Instituição não identificada';
     const now = ISO();
-    db.prepare(`INSERT INTO pluggy_items(user_id,item_id,label,connector_name,remote_status,execution_status,consent_expires_at,remote_updated_at,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(user_id,item_id) DO UPDATE SET label=excluded.label, connector_name=excluded.connector_name,
+    db.prepare(`INSERT INTO pluggy_items(user_id,item_id,label,connector_name,institution_name,owner_name,connector_image_url,remote_status,execution_status,consent_expires_at,remote_updated_at,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(user_id,item_id) DO UPDATE SET
+      label=CASE WHEN excluded.institution_name<>'' THEN excluded.label ELSE pluggy_items.label END, connector_name=excluded.connector_name,
+      institution_name=CASE WHEN excluded.institution_name<>'' THEN excluded.institution_name ELSE pluggy_items.institution_name END,
+      owner_name=CASE WHEN excluded.owner_name<>'' THEN excluded.owner_name ELSE pluggy_items.owner_name END,
+      connector_image_url=CASE WHEN excluded.connector_image_url<>'' THEN excluded.connector_image_url ELSE pluggy_items.connector_image_url END,
       remote_status=excluded.remote_status, execution_status=excluded.execution_status,
       consent_expires_at=excluded.consent_expires_at, remote_updated_at=excluded.remote_updated_at, updated_at=excluded.updated_at`)
-      .run(userId, itemId, shortText(label || item.connector?.name || 'Conexao', 80),
-        shortText(item.connector?.name, 100), shortText(item.status, 40), shortText(item.executionStatus, 50),
-        isoOrNull(item.consentExpiresAt), isoOrNull(item.lastUpdatedAt), now, now);
+      .run(userId, itemId, label, shortText(item?.connector?.name, 100), institutionName, ownerName,
+        shortText(item?.connector?.imageUrl, 1000), shortText(item?.status, 40), shortText(item?.executionStatus, 50),
+        isoOrNull(item?.consentExpiresAt), isoOrNull(item?.lastUpdatedAt), now, now);
   }
   function beginRun(userId, itemId, triggerKind = 'manual') {
     const now = ISO();
@@ -88,10 +111,10 @@ function createRepository(db) {
         .run(now, shortText(code, 80), now, userId, itemId);
     })();
   }
-  function commitSnapshot(userId, itemId, runId, item, accountEntries, pages) {
+  function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = []) {
     const now = ISO();
     const statements = {
-      accounts: db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?)`),
+      accounts: db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)`),
       bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?)`),
       transactions: db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
@@ -110,7 +133,7 @@ function createRepository(db) {
         const accountId = String(a.id).toLowerCase();
         const extras = (Array.isArray(a.creditData?.additionalCards) ? a.creditData.additionalCards : []).map(c => last4(c.number)).filter(Boolean);
         statements.accounts.run(userId, itemId, accountId, shortText(a.name || a.marketingName, 100),
-          last4(a.number), shortText(a.creditData?.brand, 50), shortText(a.creditData?.status, 40), JSON.stringify([...new Set(extras)]));
+          last4(a.number), shortText(a.creditData?.brand, 50), shortText(a.creditData?.level, 50), shortText(a.creditData?.status, 40), JSON.stringify([...new Set(extras)]));
         counts.accounts += 1;
         for (const b of entry.bills) {
           if (!b?.id) throw new Error('Fatura sem ID no retorno da Pluggy.');
@@ -134,10 +157,17 @@ function createRepository(db) {
           counts.transactions += 1;
         }
       }
-      db.prepare(`UPDATE pluggy_items SET connector_name=?, remote_status=?, execution_status=?,
+      const metadata = connectionMetadata(metadataAccounts);
+      const institutionName = shortText(metadata.institutionName, 100);
+      const ownerName = shortText(metadata.ownerName, 160);
+      db.prepare(`UPDATE pluggy_items SET label=CASE WHEN ?<>'' THEN ? ELSE label END, connector_name=?,
+        institution_name=CASE WHEN ?<>'' THEN ? ELSE institution_name END,
+        owner_name=CASE WHEN ?<>'' THEN ? ELSE owner_name END, connector_image_url=?, remote_status=?, execution_status=?,
         consent_expires_at=?, remote_updated_at=?, last_checked_at=?, last_success_at=?, last_error=NULL, updated_at=?
         WHERE user_id=? AND item_id=?`)
-        .run(shortText(item.connector?.name, 100), shortText(item.status, 40), shortText(item.executionStatus, 50),
+        .run(institutionName, institutionName, shortText(item.connector?.name, 100),
+          institutionName, institutionName, ownerName, ownerName, shortText(item.connector?.imageUrl, 1000),
+          shortText(item.status, 40), shortText(item.executionStatus, 50),
           isoOrNull(item.consentExpiresAt), isoOrNull(item.lastUpdatedAt), now, now, now, userId, itemId);
       db.prepare(`UPDATE pluggy_sync_runs SET status='SUCCESS',finished_at=?,accounts_count=?,bills_count=?,
         transactions_count=?,pages_count=? WHERE id=? AND user_id=? AND item_id=?`)
@@ -147,7 +177,11 @@ function createRepository(db) {
   }
   function listAccounts(userId, itemId) {
     const accounts = db.prepare('SELECT * FROM pluggy_accounts WHERE user_id=? AND item_id=? ORDER BY name').all(userId, itemId);
-    return accounts.map(a => ({ ...a, additionalCards: JSON.parse(a.additional_cards_json || '[]') }));
+    return accounts.map(a => ({ ...a,
+      display_name: normalizePluggyDisplayText(a.name || ''),
+      display_level: normalizePluggyDisplayText(a.level || ''),
+      additionalCards: JSON.parse(a.additional_cards_json || '[]')
+    }));
   }
   function listBills(userId, itemId) {
     return db.prepare(`SELECT b.*, a.name AS account_name FROM pluggy_bills b

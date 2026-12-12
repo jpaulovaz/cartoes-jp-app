@@ -186,9 +186,11 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.post('/items',csrfCheck,async(req,res)=>{
     let itemId;
     try{itemId=validateUuid(req.body.item_id);}catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
-    try {const label=String(req.body.label||'').trim().slice(0,80);
-      await registerItem(repo,req.user.id,itemId,label,clientOpts);
-      setFlash(req,'success','Conexao cadastrada. Use Verificar agora para consultar as contas e configurar os vinculos.');
+    try {
+      const registered=await registerItem(repo,req.user.id,itemId,clientOpts);
+      setFlash(req,'success',registered.metadataWarning
+        ? 'Conexao cadastrada. Nome e titular serao atualizados automaticamente na primeira verificacao completa.'
+        : 'Conexao cadastrada com identificacao automatica da instituicao e do titular. Use Verificar agora para consultar as compras e configurar os vinculos.');
       return res.redirect(`/pluggy/items/${itemId}`);
     }catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
   });

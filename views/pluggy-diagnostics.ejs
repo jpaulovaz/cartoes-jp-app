@@ -8,7 +8,7 @@
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div>
       <span class="op-page-hero__eyebrow">Diagnóstico técnico • área de manutenção</span>
-      <h1 class="op-page-hero__title mt-3">Diagnóstico: <%= item.label %></h1>
+      <h1 class="op-page-hero__title mt-3">Diagnóstico: <%= item.institution_display_name %></h1>
       <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • Estado da Pluggy: <%= item.remote_status || 'não informado' %> • Execução: <%= item.execution_status || 'não informada' %></p>
       <div class="op-page-hero__meta mt-4"><span class="badge"><%= stats.total %> movimentos armazenados</span><span class="badge"><%= accounts.length %> contas de crédito</span><span class="badge">Diagnóstico da fonte</span></div>
     </div>

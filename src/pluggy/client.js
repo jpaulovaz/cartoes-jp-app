@@ -45,6 +45,23 @@ function makeClient(clientId, clientSecret, { fetchImpl = global.fetch } = {}) {
     if (!data || typeof data !== 'object') throw new PluggyApiError('INVALID_API_RESPONSE');
     return data;
   }
+  async function fetchAccounts(itemId, { creditOnly = false } = {}) {
+    const output = [];
+    let page = 1;
+    while (page <= MAX_PAGES) {
+      const filter = creditOnly ? '&type=CREDIT' : '';
+      const suffix = `?itemId=${validateUuid(itemId)}${filter}&page=${page}&pageSize=500`;
+      const data = await request('/accounts' + suffix);
+      if (!Array.isArray(data.results)) throw new PluggyApiError('INVALID_ACCOUNTS_RESPONSE');
+      output.push(...data.results);
+      if (output.length > 10000) throw new PluggyApiError('TOO_MANY_ACCOUNTS');
+      const totalPages = Number(data.totalPages || 1);
+      if (!Number.isInteger(totalPages) || totalPages < 1 || totalPages > MAX_PAGES) throw new PluggyApiError('INVALID_ACCOUNTS_PAGINATION');
+      if (page >= totalPages) return { results: output, pages: page };
+      page += 1;
+    }
+    throw new PluggyApiError('ACCOUNTS_PAGE_LIMIT');
+  }
   return {
     async auth() {
       const result = await request('/auth', {
@@ -55,22 +72,8 @@ function makeClient(clientId, clientSecret, { fetchImpl = global.fetch } = {}) {
       return true;
     },
     item(itemId) { return request(`/items/${validateUuid(itemId)}`); },
-    async accounts(itemId) {
-      const output = [];
-      let page = 1;
-      while (page <= MAX_PAGES) {
-        const suffix = `?itemId=${validateUuid(itemId)}&type=CREDIT&page=${page}&pageSize=500`;
-        const data = await request('/accounts' + suffix);
-        if (!Array.isArray(data.results)) throw new PluggyApiError('INVALID_ACCOUNTS_RESPONSE');
-        output.push(...data.results);
-        if (output.length > 10000) throw new PluggyApiError('TOO_MANY_ACCOUNTS');
-        const totalPages = Number(data.totalPages || 1);
-        if (!Number.isInteger(totalPages) || totalPages < 1 || totalPages > MAX_PAGES) throw new PluggyApiError('INVALID_ACCOUNTS_PAGINATION');
-        if (page >= totalPages) return { results: output, pages: page };
-        page += 1;
-      }
-      throw new PluggyApiError('ACCOUNTS_PAGE_LIMIT');
-    },
+    accounts(itemId) { return fetchAccounts(itemId, { creditOnly: true }); },
+    allAccounts(itemId) { return fetchAccounts(itemId, { creditOnly: false }); },
     async bills(accountId) {
       const output = [];
       for (let page = 1; page <= MAX_PAGES; page += 1) {

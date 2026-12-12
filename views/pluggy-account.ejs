@@ -14,8 +14,9 @@
         <% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %>
       </div>
       <div>
-        <span class="op-page-hero__eyebrow"><%= item.label %></span>
-        <h1 class="op-page-hero__title mt-2"><%= account.name || 'Cartão de crédito' %></h1>
+        <span class="op-page-hero__eyebrow"><%= item.institution_display_name %></span>
+        <h1 class="op-page-hero__title mt-2"><%= account.display_name || 'Cartão de crédito' %></h1>
+        <% if(account.display_level){ %><p class="mt-1 text-xs font-semibold text-slate-400 dark:text-slate-500"><%= account.display_level %></p><% } %>
         <p class="op-page-hero__subtitle mt-2"><%= accountBrandMeta ? accountBrandMeta.label : (account.brand || 'Bandeira não identificada') %><% if(account.last4){ %> · final <%= account.last4 %><% } %></p>
       </div>
     </div>

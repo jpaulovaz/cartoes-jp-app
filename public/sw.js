@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v5.1.1-ui07bcd';
-const RUNTIME_CACHE = 'acerttapay-runtime-v5.1.1-ui07bcd';
+const STATIC_CACHE = 'acerttapay-static-v5.1.1-ui07e';
+const RUNTIME_CACHE = 'acerttapay-runtime-v5.1.1-ui07e';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -12,7 +12,8 @@ const PRECACHE_URLS = [
   '/favicon-32x32.png',
   '/favicon-16x16.png',
   '/favicon.ico',
-  '/logo.png'
+  '/logo.png',
+  '/institutions/default.svg'
 ];
 const CACHEABLE_DESTINATIONS = new Set(['style', 'script', 'image', 'font', 'manifest']);
 

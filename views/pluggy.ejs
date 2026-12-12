@@ -43,12 +43,18 @@
     <% if (!pluggyItems.length) { %>
       <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 text-sm text-slate-500 dark:text-slate-400">Nenhuma conexão cadastrada. Configure as credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</div>
     <% } %>
-    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; %>
+    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.connector_image_url || '/institutions/default.svg'; %>
       <a href="/pluggy/items/<%= item.item_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 hover:border-cyan-400 transition-colors">
         <div class="flex flex-wrap items-start justify-between gap-3">
-          <div class="min-w-0">
-            <h3 class="font-bold text-slate-900 dark:text-white"><%= item.label %></h3>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= item.connector_name || 'Instituição ainda não identificada' %> • <%= item.remote_status || 'sem consulta' %></p>
+          <div class="flex min-w-0 items-start gap-3">
+            <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-900">
+              <img src="<%= institutionImage %>" data-institution-logo alt="<%= item.institution_display_name %>" class="h-full w-full object-contain" loading="lazy">
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-bold text-slate-900 dark:text-white"><%= item.institution_display_name %></h3>
+              <% if(item.owner_display_name){ %><p class="mt-0.5 truncate text-sm text-slate-600 dark:text-slate-300"><%= item.owner_display_name %></p><% } %>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= item.connector_display_name || 'Pluggy' %> • <%= item.remote_status || 'sem consulta' %></p>
+            </div>
           </div>
           <span class="op-btn op-btn-info op-btn--compact">Gerenciar</span>
         </div>
@@ -77,10 +83,7 @@
             <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Item ID
               <input name="item_id" required maxlength="36" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="op-input mt-1 block w-full">
             </label>
-            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Apelido <span class="font-normal text-slate-400">(opcional)</span>
-              <input name="label" maxlength="80" placeholder="Ex.: Banco Inter" class="op-input mt-1 block w-full">
-            </label>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Informe o Item ID da instituição no Meu Pluggy.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Informe somente o Item ID. Nome da instituição, titular e identificação visual serão obtidos automaticamente pela Pluggy.</p>
             <div class="flex flex-wrap justify-end gap-2"><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-pluggy-add-close>Cancelar</button><button type="submit" class="op-btn op-btn-primary op-btn--compact">Adicionar</button></div>
           </form>
         </section>
@@ -109,5 +112,12 @@
   document.addEventListener('keydown',function(event){if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
   if(modal.dataset.initialOpen==='1')setOpen(true);
 })();
+document.querySelectorAll('[data-institution-logo]').forEach(function(image){
+  image.addEventListener('error',function(){
+    if(image.dataset.fallbackApplied==='1')return;
+    image.dataset.fallbackApplied='1';
+    image.src='/institutions/default.svg';
+  },{once:true});
+});
 </script>
 <%- include('partials/footer') %>

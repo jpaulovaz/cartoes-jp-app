@@ -89,7 +89,7 @@
   </section>
   <% if(policy && !preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6"><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as compras disponíveis.</p></section>
-  <% }else{ %>
+  <% }else if(preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
       <div>
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Resumo encontrado</h2>

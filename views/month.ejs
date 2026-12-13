@@ -40,6 +40,10 @@
   const sortedPurchaseCategories = sortByFriendlyName(purchaseCategories || []);
   const sortedPeopleForSelection = sortPeopleForSelection(people || []);
   const selectedFilterPerson = sortedPeopleForSelection.find(p => String(p.id) === String((filters && filters.f_person) || '')) || null;
+  const selectedFilterCategory = sortedPurchaseCategories.find(category => String(category.id) === String((filters && filters.f_category) || '')) || null;
+  const selectedFilterCategoryLabel = String((filters && filters.f_category) || '') === 'none' ? 'Sem categoria' : (selectedFilterCategory ? `${selectedFilterCategory.name}${selectedFilterCategory.active ? '' : ' (arquivada)'}` : 'Todas');
+  const selectedAllocatedLabel = (filters && filters.f_allocated) === 'sim' ? 'Sim' : ((filters && filters.f_allocated) === 'nao' ? 'Não' : 'Todos');
+  const selectedOrderLabel = listOrder === 'oldest' ? 'Mais antigos primeiro' : 'Mais recentes primeiro';
   const monthLedgerRowsForView = (Array.isArray(monthLedgerRows) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn })));
   const ledgerItemCount = monthLedgerRowsForView.length;
 
@@ -402,42 +406,55 @@
 
         <div class="md:col-span-2 lg:col-span-2 xl:col-span-1">
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Categoria</label>
-          <select name="f_category"
-            class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-cyan-500 outline-none">
-            <option value="">Todas</option>
-            <option value="none" <%= String(filters.f_category || '') === 'none' ? 'selected' : '' %>>Sem categoria</option>
-            <% sortedPurchaseCategories.forEach(category => { %>
-              <option value="<%= category.id %>" <%= String(filters.f_category || '') === String(category.id) ? 'selected' : '' %>><%= category.name %><%= category.active ? '' : ' (arquivada)' %></option>
-            <% }) %>
-          </select>
+          <div class="relative" data-month-filter-picker>
+            <input type="hidden" name="f_category" value="<%= filters.f_category || '' %>" data-month-filter-input>
+            <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-month-filter-toggle aria-haspopup="listbox" aria-expanded="false">
+              <span class="min-w-0 flex-1 truncate text-left font-semibold" data-month-filter-display><%= selectedFilterCategoryLabel %></span>
+              <span class="op-rich-select-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="op-rich-select-menu hidden" data-month-filter-menu role="listbox" aria-label="Categoria">
+              <button type="button" class="op-rich-select-option" data-month-filter-option data-value=""><span class="min-w-0 flex-1 truncate font-semibold">Todas</span></button>
+              <button type="button" class="op-rich-select-option" data-month-filter-option data-value="none"><span class="min-w-0 flex-1 truncate font-semibold">Sem categoria</span></button>
+              <% sortedPurchaseCategories.forEach(category => { %>
+                <button type="button" class="op-rich-select-option" data-month-filter-option data-value="<%= category.id %>"><span class="min-w-0 flex-1 truncate font-semibold"><%= category.name %><%= category.active ? '' : ' (arquivada)' %></span></button>
+              <% }) %>
+            </div>
+          </div>
         </div>
 
         <div class="md:col-span-2 lg:col-span-1">
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Distribuído</label>
-          <select name="f_allocated"
-            class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-cyan-500 outline-none">
-            <option value="">Todos</option>
-            <option value="sim" <%=filters.f_allocated==='sim' ? 'selected' : '' %>>Sim</option>
-            <option value="nao" <%=filters.f_allocated==='nao' ? 'selected' : '' %>>Não</option>
-          </select>
+          <div class="relative" data-month-filter-picker>
+            <input type="hidden" name="f_allocated" value="<%= filters.f_allocated || '' %>" data-month-filter-input>
+            <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-month-filter-toggle aria-haspopup="listbox" aria-expanded="false">
+              <span class="min-w-0 flex-1 truncate text-left font-semibold" data-month-filter-display><%= selectedAllocatedLabel %></span>
+              <span class="op-rich-select-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="op-rich-select-menu hidden" data-month-filter-menu role="listbox" aria-label="Distribuído">
+              <button type="button" class="op-rich-select-option" data-month-filter-option data-value=""><span class="font-semibold">Todos</span></button>
+              <button type="button" class="op-rich-select-option" data-month-filter-option data-value="sim"><span class="font-semibold">Sim</span></button>
+              <button type="button" class="op-rich-select-option" data-month-filter-option data-value="nao"><span class="font-semibold">Não</span></button>
+            </div>
+          </div>
         </div>
 
-        <div class="md:col-span-2 lg:col-span-1">
+        <div class="md:col-span-2 lg:col-span-2 xl:col-span-3 op-month-filter-person-field">
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Pessoa</label>
           <div class="relative" data-month-person-picker>
             <input type="hidden" name="f_person" value="<%= selectedFilterPerson ? selectedFilterPerson.id : '' %>" data-month-person-input>
-            <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-month-person-toggle aria-expanded="false">
+            <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-month-person-toggle aria-haspopup="listbox" aria-expanded="false">
               <span class="flex min-w-0 flex-1 items-center gap-2" data-month-person-display>
                 <% if(selectedFilterPerson){ const selectedPhoto=getParticipantPhotoUrl(selectedFilterPerson); %>
                   <span class="op-rich-select-avatar"><% if(selectedPhoto){ %><img src="<%= selectedPhoto %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer"><% } else { %><%= getParticipantInitials(selectedFilterPerson) %><% } %></span>
                   <span class="min-w-0 flex-1 truncate text-left font-semibold"><%= getParticipantDisplayName(selectedFilterPerson) %></span>
+                  <% if(isSelfParticipant(selectedFilterPerson)){ %><span class="op-rich-select-badge">Você</span><% } else if(selectedFilterPerson.friendship_active){ %><span class="op-rich-select-badge op-rich-select-badge--network">Minha Rede</span><% } %>
                 <% } else { %>
                   <span class="op-rich-select-avatar" aria-hidden="true">•</span><span class="min-w-0 flex-1 truncate text-left font-semibold">Todas</span>
                 <% } %>
               </span>
               <span class="op-rich-select-chevron" aria-hidden="true">⌄</span>
             </button>
-            <div class="op-rich-select-menu hidden" data-month-person-menu>
+            <div class="op-rich-select-menu hidden" data-month-person-menu role="listbox" aria-label="Pessoa">
               <button type="button" class="op-rich-select-option" data-month-person-option data-person-id="">
                 <span data-month-person-option-content class="flex min-w-0 flex-1 items-center gap-3"><span class="op-rich-select-avatar" aria-hidden="true">•</span><span class="min-w-0 flex-1 truncate font-semibold">Todas</span></span>
               </button>
@@ -456,15 +473,21 @@
 
         <div class="md:col-span-2 lg:col-span-2 xl:col-span-2">
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Ordem dos itens</label>
-          <select name="order"
-            class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-sm bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-cyan-500 outline-none">
-            <option value="recent" <%= listOrder === 'recent' ? 'selected' : '' %>>Mais recentes primeiro</option>
-            <option value="oldest" <%= listOrder === 'oldest' ? 'selected' : '' %>>Mais antigos primeiro</option>
-          </select>
+          <div class="relative" data-month-filter-picker>
+            <input type="hidden" name="order" value="<%= listOrder %>" data-month-filter-input>
+            <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-month-filter-toggle aria-haspopup="listbox" aria-expanded="false">
+              <span class="min-w-0 flex-1 truncate text-left font-semibold" data-month-filter-display><%= selectedOrderLabel %></span>
+              <span class="op-rich-select-chevron" aria-hidden="true">⌄</span>
+            </button>
+            <div class="op-rich-select-menu hidden" data-month-filter-menu role="listbox" aria-label="Ordem dos itens">
+              <button type="button" class="op-rich-select-option" data-month-filter-option data-value="recent"><span class="font-semibold">Mais recentes primeiro</span></button>
+              <button type="button" class="op-rich-select-option" data-month-filter-option data-value="oldest"><span class="font-semibold">Mais antigos primeiro</span></button>
+            </div>
+          </div>
           <p class="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">Ao aplicar, a lista volta a ser organizada por data.</p>
         </div>
 
-        <div class="op-month-filter-actions md:col-span-2 lg:col-span-4 xl:col-span-4 flex flex-col sm:flex-row sm:items-end gap-3">
+        <div class="op-month-filter-actions md:col-span-2 lg:col-span-4 xl:col-span-3 flex flex-col sm:flex-row sm:items-end sm:justify-end gap-3">
           <button
             class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all shadow-sm">Filtrar</button>
           <a class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all shadow-sm"
@@ -862,23 +885,48 @@
 
   <script>
     (function(){
-      const picker=document.querySelector('[data-month-person-picker]');
-      if(picker){
-        const input=picker.querySelector('[data-month-person-input]');
-        const toggle=picker.querySelector('[data-month-person-toggle]');
-        const display=picker.querySelector('[data-month-person-display]');
-        const menu=picker.querySelector('[data-month-person-menu]');
-        const options=Array.from(picker.querySelectorAll('[data-month-person-option]'));
+      const pickerEntries=[];
+      const registerPicker=function(picker, config){
+        if(!picker)return;
+        const input=picker.querySelector(config.input);
+        const toggle=picker.querySelector(config.toggle);
+        const display=picker.querySelector(config.display);
+        const menu=picker.querySelector(config.menu);
+        const options=Array.from(picker.querySelectorAll(config.option));
         const close=function(){menu?.classList.add('hidden');toggle?.setAttribute('aria-expanded','false');};
-        toggle?.addEventListener('click',function(){const opening=menu?.classList.contains('hidden');menu?.classList.toggle('hidden',!opening);toggle.setAttribute('aria-expanded',opening?'true':'false');});
+        pickerEntries.push({picker,close});
+        toggle?.addEventListener('click',function(){
+          const opening=!!menu?.classList.contains('hidden');
+          pickerEntries.forEach(function(entry){if(entry.picker!==picker)entry.close();});
+          menu?.classList.toggle('hidden',!opening);
+          toggle.setAttribute('aria-expanded',opening?'true':'false');
+          if(opening){const current=options.find(option => String(config.value(option))===String(input?.value||''));(current||options[0])?.focus({preventScroll:true});}
+        });
         options.forEach(function(option){option.addEventListener('click',function(){
-          if(input)input.value=option.dataset.personId||'';
-          const content=option.querySelector('[data-month-person-option-content]');
-          if(content&&display)display.innerHTML=content.innerHTML;
+          if(input)input.value=config.value(option);
+          config.render(option,display);
           close();
+          toggle?.focus({preventScroll:true});
         });});
-        document.addEventListener('click',function(event){if(!picker.contains(event.target))close();});
-      }
+        picker.addEventListener('keydown',function(event){if(event.key==='Escape'){close();toggle?.focus({preventScroll:true});}});
+      };
+
+      document.querySelectorAll('[data-month-filter-picker]').forEach(function(picker){
+        registerPicker(picker,{
+          input:'[data-month-filter-input]',toggle:'[data-month-filter-toggle]',display:'[data-month-filter-display]',menu:'[data-month-filter-menu]',option:'[data-month-filter-option]',
+          value:function(option){return option.dataset.value||'';},
+          render:function(option,display){if(display)display.textContent=String(option.textContent||'').trim();}
+        });
+      });
+
+      const personPicker=document.querySelector('[data-month-person-picker]');
+      registerPicker(personPicker,{
+        input:'[data-month-person-input]',toggle:'[data-month-person-toggle]',display:'[data-month-person-display]',menu:'[data-month-person-menu]',option:'[data-month-person-option]',
+        value:function(option){return option.dataset.personId||'';},
+        render:function(option,display){const content=option.querySelector('[data-month-person-option-content]');if(content&&display)display.innerHTML=content.innerHTML;}
+      });
+
+      document.addEventListener('click',function(event){pickerEntries.forEach(function(entry){if(!entry.picker.contains(event.target))entry.close();});});
       document.querySelectorAll('[data-pluggy-origin-logo]').forEach(function(image){
         image.addEventListener('error',function(){if(image.dataset.fallbackApplied==='1')return;image.dataset.fallbackApplied='1';image.src='/institutions/default.svg';},{once:true});
       });

@@ -12084,3 +12084,30 @@ body.op-mobile-native-keyboard .op-lock-screen-v4 .op-lock-pin-help {
   .op-lock-screen-v4 .op-lock-main { align-items:center; }
   .op-lock-screen-v4 .op-gate-card-body { padding: 1.35rem 1.15rem 1.25rem !important; }
 }
+
+/* =========================================================
+   AcerttaPay 5.2.1 - month filter picklist alignment hotfix
+   ========================================================= */
+html[data-op-ui-stage="preprod"] .op-month-filter-person-field .op-rich-select-toggle {
+  min-width: 0;
+}
+html[data-op-ui-stage="preprod"] .op-month-filter-person-field .op-rich-select-badge {
+  display: inline-flex;
+}
+html[data-op-ui-stage="preprod"] .op-month-filter-actions {
+  align-self: end;
+  justify-content: flex-end;
+}
+html[data-op-ui-stage="preprod"] .op-month-filter-grid [data-month-filter-picker] .op-rich-select-toggle,
+html[data-op-ui-stage="preprod"] .op-month-filter-grid [data-month-person-picker] .op-rich-select-toggle {
+  min-height: 46px;
+}
+html[data-op-ui-stage="preprod"] .op-month-filter-grid [data-month-filter-picker] .op-rich-select-menu,
+html[data-op-ui-stage="preprod"] .op-month-filter-grid [data-month-person-picker] .op-rich-select-menu {
+  min-width: 100%;
+}
+@media (min-width: 1280px) {
+  html[data-op-ui-stage="preprod"] .op-month-filter-person-field .op-rich-select-menu {
+    min-width: min(30rem, 42vw);
+  }
+}

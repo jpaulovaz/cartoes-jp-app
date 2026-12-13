@@ -146,11 +146,13 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.get('/',(req,res)=>{
     const keyReady=(()=>{try{masterKey();return true;}catch(_){return false;}})();
     const pluggyItems=repo.listItems(req.user.id);
+    const incomingShares=shares.listIncoming(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
+    const outgoingShares=shares.listOutgoing(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
     return safeRenderView(res,'pluggy',{
       title:'AcerttaPay | Pluggy',keyReady,
       pluggyCredentials:repo.credentialsStatus(req.user.id),pluggyItems,
       overviews:Object.fromEntries(pluggyItems.map(i=>[i.item_id,links.itemOverview(req.user.id,i.item_id)])),
-      incomingShares:shares.listIncoming(req.user.id),
+      incomingShares,outgoingShares,
       duplicateCases:duplicates.listOpen(req.user.id),
       openDuplicateReview:String(req.query.duplicidades||'')==='1',
       openAddInstitution:String(req.query.adicionar||'')==='1'
@@ -297,9 +299,12 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     setFlash(req,'success','Cartão atualizado. Compras já importadas não foram alteradas.');
   }));
   router.get('/compartilhamentos',(req,res)=>{
+    const incomingShares=shares.listIncoming(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
+    const outgoingShares=shares.listOutgoing(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
+    if(!incomingShares.length&&!outgoingShares.length)return res.redirect('/pluggy');
     return safeRenderView(res,'pluggy-shares',{
-      title:'AcerttaPay | Compartilhamentos Pluggy',
-      shares:shares.listIncoming(req.user.id),
+      title:'AcerttaPay | Central de compartilhamentos',
+      incomingShares,outgoingShares,
       cards:shares.recipientCards(req.user.id)
     });
   });

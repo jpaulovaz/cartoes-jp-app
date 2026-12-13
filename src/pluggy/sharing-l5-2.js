@@ -64,6 +64,11 @@ function createShareService(db,{notifyShareEvent=null,duplicateService=null,shar
     FROM pluggy_card_ending_shares s JOIN users u ON u.id=s.owner_user_id JOIN people p ON p.id=s.owner_person_id AND p.user_id=s.owner_user_id
     LEFT JOIN cards rc ON rc.id=s.recipient_card_id AND rc.user_id=s.recipient_user_id
     WHERE s.recipient_user_id=? ORDER BY CASE s.status WHEN 'pending' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END,s.updated_at DESC`);
+  const outgoingShares=db.prepare(`SELECT s.*,u.name AS recipient_name,u.email AS recipient_email,p.name AS person_name
+    FROM pluggy_card_ending_shares s
+    JOIN users u ON u.id=s.recipient_user_id
+    JOIN people p ON p.id=s.owner_person_id AND p.user_id=s.owner_user_id
+    WHERE s.owner_user_id=? ORDER BY CASE s.status WHEN 'pending' THEN 0 WHEN 'accepted' THEN 1 ELSE 2 END,s.updated_at DESC`);
   const selfPerson=db.prepare(`SELECT id FROM people WHERE user_id=? AND COALESCE(profile_kind,CASE WHEN COALESCE(is_owner,0)=1 THEN 'self' ELSE 'contact' END)='self'
     AND COALESCE(status,'active')<>'deleted' ORDER BY id LIMIT 1`);
 
@@ -214,6 +219,7 @@ function createShareService(db,{notifyShareEvent=null,duplicateService=null,shar
       friendshipActive:activeFriendship(row.owner_user_id,recipientUserId),
       personLinkActive:activePersonLink(row),endingBindingActive:activeEndingBinding(row)}));
   }
+  function listOutgoing(ownerUserId){return outgoingShares.all(ownerUserId);}
   function listSharedRowsForRecipient(){
     // FIN-07C1: compras aceitas são materializadas como transações locais do destinatário.
     // Esta API permanece apenas por compatibilidade com o ledger antigo para não duplicar linhas.
@@ -225,6 +231,6 @@ function createShareService(db,{notifyShareEvent=null,duplicateService=null,shar
   function syncRecipientProjectionsForOwner(ownerUserId,itemId,options){return sharedFinance.syncRecipientProjectionsForOwner(ownerUserId,itemId,options);}
   function getSharedByLocalId(userId,localId){return sharedFinance.getByLocalId(userId,localId);}
 
-  return {candidates,invite,syncEndingShare,revokeByEnding,respond,revoke,leave,revokeItem,listOwnerAccount,listIncoming,listSharedRowsForRecipient,recipientCards,configureRecipientCard,syncShare,syncRecipientProjectionsForOwner,getSharedByLocalId,activeFriendship,activePersonLink,activeEndingBinding,computeScope};
+  return {candidates,invite,syncEndingShare,revokeByEnding,respond,revoke,leave,revokeItem,listOwnerAccount,listIncoming,listOutgoing,listSharedRowsForRecipient,recipientCards,configureRecipientCard,syncShare,syncRecipientProjectionsForOwner,getSharedByLocalId,activeFriendship,activePersonLink,activeEndingBinding,computeScope};
 }
 module.exports={createShareService,SCOPES};

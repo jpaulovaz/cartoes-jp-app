@@ -117,7 +117,9 @@ test('UI contract removes extra preview/activation steps and automatic save acti
   assert.doesNotMatch(view,/Aguardando confirmação da prévia/);
   assert.doesNotMatch(view,/>Ativar importação</);
   assert.doesNotMatch(view,/confirm_financial_write/);
-  assert.match(view,/Automático:<\/strong> salva, ativa e importa/);
+  assert.match(view,/data-import-policy-picker/);
+  assert.doesNotMatch(view,/Entenda estas opções/);
+  assert.doesNotMatch(view,/Ainda não configurado/);
   assert.match(view,/Importar selecionadas/);
 });
 

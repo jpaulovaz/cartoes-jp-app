@@ -5,7 +5,6 @@
       <div>
         <span class="op-page-hero__eyebrow">Carteira do app</span>
         <h1 class="op-page-hero__title mt-4">Carteira de cartões</h1>
-        <p class="op-page-hero__subtitle mt-3">Defina fechamento, vencimento e bandeira para manter a leitura mensal consistente.</p>
         <div class="op-page-hero__meta mt-4">
           <span class="badge"><%= cards ? cards.length : 0 %> cartão(ões)</span>
           <span class="badge">Base pronta para o mês e o resumo</span>
@@ -18,7 +17,6 @@
       <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-bold text-slate-900 dark:text-white">Seus cartões</h2>
-          <p class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">Edite os cartões existentes ou adicione um novo quando precisar.</p>
         </div>
         <button type="button" class="op-btn op-btn-primary op-btn--compact" data-card-modal-open>+ Adicionar cartão</button>
       </div>
@@ -30,7 +28,6 @@
               <div>
                 <p class="text-xs font-bold uppercase tracking-[0.08em] text-slate-400">Carteira</p>
                 <h2 id="card-form-title" class="mt-1 text-lg font-bold text-slate-900 dark:text-white">Cadastrar cartão</h2>
-                <p id="card-form-subtitle" class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">Preencha os dados necessários para manter o cálculo mensal alinhado.</p>
               </div>
               <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-card-modal-close aria-label="Fechar">Fechar</button>
             </div>
@@ -54,7 +51,6 @@
                   </select>
                 </label>
               </div>
-              <p class="mt-4 text-xs font-medium leading-5 text-slate-400 dark:text-slate-500">Se o vencimento cair em fim de semana ou feriado nacional, o app joga para o próximo dia útil. O fechamento ajuda a sugerir em qual fatura a compra entra.</p>
               <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" id="card-form-cancel" class="op-btn op-btn-ghost" data-card-modal-close>Cancelar</button>
                 <button id="card-form-submit" type="submit" class="op-btn op-btn-primary"><span id="card-form-submit-label">Salvar cartão</span></button>
@@ -167,7 +163,6 @@
 
       const createState = {
         title: 'Cadastrar cartão',
-        subtitle: 'Preencha os dados necessários para manter o cálculo mensal alinhado.',
         submit: 'Salvar cartão'
       };
       const editState = {

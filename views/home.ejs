@@ -22,7 +22,6 @@
     <div>
       <span class="op-page-hero__eyebrow">Painel financeiro do mês</span>
       <h1 class="op-page-hero__title mt-4">Meu Radar</h1>
-      <p class="op-page-hero__subtitle mt-3">Acompanhe entradas, saídas, cartões e alertas do mês em um só painel.</p>
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><span class="md:hidden"><%= groupedRecent ? groupedRecent.filter(group => !group.__section).length : 0 %> mês(es) no radar</span><span class="hidden md:inline"><%= groupedRecent ? groupedRecent.filter(group => !group.__section).length : 0 %> período(s) no radar</span></span>
       </div>
@@ -99,7 +98,6 @@
           <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Fatura de destino</label>
           <input type="month" name="first_due" value="<%= featuredOpenGroup ? `${featuredOpenGroup.year}-${String(featuredOpenGroup.month).padStart(2, '0')}` : `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` %>" required data-manual-first-due
             class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
-          <p class="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">Sugerida com base na data da compra e no fechamento do cartão.</p>
         </div>
 
         <div>
@@ -133,7 +131,6 @@
             class="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 bg-white dark:bg-slate-800">
           <span>
             <span class="block text-sm font-bold text-slate-800 dark:text-white">Compra 100% minha</span>
-            <span class="mt-1 block text-xs font-medium text-slate-500 dark:text-slate-400">A compra não será dividida com outras pessoas.</span>
           </span>
         </label>
 
@@ -142,7 +139,6 @@
             class="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 bg-white dark:bg-slate-800">
           <span>
             <span class="block text-sm font-bold text-slate-800 dark:text-white">Repetir todo mês</span>
-            <span class="mt-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Para assinaturas e despesas fixas mensais.</span>
           </span>
         </label>
 
@@ -334,7 +330,6 @@
                         </div>
 
                         <div class="op-radar-card__file text-xs font-medium text-slate-400 dark:text-slate-500 mb-4 break-all">
-                          Arquivo usado: <%= card.original_filename || "N/A" %>
                         </div>
 
                         <div class="op-radar-card__metrics grid grid-cols-2 gap-3 mb-4">
@@ -355,7 +350,7 @@
                           </a>
                           <% if (group.isClosed) { %>
                             <div class="block w-full text-center px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm rounded-lg dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200">
-                              Mês fechado — sem apagar nada por aqui
+                              Mês fechado
                             </div>
                           <% } else { %>
                             <form method="post" action="/geral/<%= card.year %>/<%= card.month %>/card/<%= card.card_id %>/delete"

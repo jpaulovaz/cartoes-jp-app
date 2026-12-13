@@ -4,7 +4,6 @@
     <div>
       <span class="op-page-hero__eyebrow">Open Finance • conexões e vínculos</span>
       <h1 class="op-page-hero__title mt-3">Pluggy</h1>
-      <p class="op-page-hero__subtitle mt-3">Conecte seus cartões e escolha como as compras entram no AcerttaPay.</p>
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><%= pluggyItems.length %> conexão(ões)</span>
       </div>
@@ -89,7 +88,7 @@
             <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Item ID
               <input name="item_id" required maxlength="36" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="op-input mt-1 block w-full">
             </label>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Informe somente o Item ID. Nome da instituição, titular e identificação visual serão obtidos automaticamente pela Pluggy.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Cole o Item ID do Meu Pluggy.</p>
             <div class="flex flex-wrap justify-end gap-2"><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-pluggy-add-close>Cancelar</button><button type="submit" class="op-btn op-btn-primary op-btn--compact">Adicionar</button></div>
           </form>
         </section>
@@ -97,7 +96,6 @@
     </div>
   <% } %>
 
-  <p class="px-1 text-xs text-slate-500 dark:text-slate-400">Suas compras continuam nas telas financeiras de sempre.</p>
 </div>
 
 <script>

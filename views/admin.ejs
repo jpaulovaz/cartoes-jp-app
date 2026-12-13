@@ -173,9 +173,6 @@
       <div class="min-w-0 max-w-4xl">
         <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Painel administrativo</span>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Controle do aplicativo</h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          Central de operação para revisar acessos, integrações, backup e parâmetros do produto com leitura direta e mais compacta.
-        </p>
         <div class="mt-5 op-admin-v5-stat-grid">
           <article class="op-admin-v5-stat">
             <div class="op-admin-v5-stat__label">Acessos</div>
@@ -320,23 +317,8 @@
             </div>
 
             <div class="space-y-4">
-              <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 p-5">
-                <div class="text-xs font-bold uppercase tracking-[0.12em] text-cyan-500 dark:text-cyan-300">Prioridades operacionais</div>
-                <h3 class="mt-2 text-lg font-bold tracking-tight text-slate-900 dark:text-white">Prioridades</h3>
-                <ul class="mt-4 space-y-3 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300">
-                  <li>• Use as ações rápidas do topo para liberar acesso, testar e-mail ou executar backup sem mudar de contexto.</li>
-                  <li>• As seções abaixo seguem agrupadas por rotina operacional e infraestrutura para reduzir ruído visual.</li>
-                  <li>• Históricos e blocos de apoio permanecem em áreas secundárias para preservar a leitura principal.</li>
-                </ul>
-              </div>
-              <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 p-5 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300">
-                <div class="text-xs font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Documentação</div>
-                <p class="mt-2">
-                  O guia completo continua disponível como referência operacional.
-                </p>
-                <a href="<%= adminGuideUrl %>" class="mt-4 inline-flex items-center rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
-                  Abrir guia completo
-                </a>
+              <div class="flex justify-end">
+                <a href="<%= adminGuideUrl %>" class="inline-flex items-center rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-white dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">Abrir guia</a>
               </div>
             </div>
           </div>
@@ -411,13 +393,13 @@
                       <div class="rounded-2xl border p-4 border-cyan-200 bg-cyan-50/80 dark:border-cyan-900/60 dark:bg-cyan-950/20">
                         <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-200">Rotinas ativas</div>
                         <div class="mt-2 text-lg font-bold tracking-tight text-slate-900 dark:text-white"><%= pushStateForSection.activeCount %> de <%= pushStateForSection.totalCount %></div>
-                        <p class="mt-3 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300">Sem adivinhação: você vê quem toca, quem só avisa no app e quem ficou na geladeira.</p>
+                        
                       </div>
                     </div>
 
                     <% if (!pushStateForSection.infrastructure.configured && pushStateForSection.hasInAppFallback) { %>
                       <div class="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-4 text-sm font-medium leading-relaxed text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
-                        O push web ainda depende do trio VAPID, mas as rotinas que também geram aviso interno continuam ativas na central do app. Ou seja: mesmo sem notificação do navegador, o alerta interno continua registrado.
+                        Push web indisponível; alertas internos continuam ativos.
                       </div>
                     <% } %>
 
@@ -427,7 +409,7 @@
                           <div class="min-w-0 flex-1">
                             <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-600 dark:text-emerald-300">Bloco 1</div>
                             <h3 class="mt-2 text-xl font-bold tracking-tight text-slate-900 dark:text-white">Saúde do push web</h3>
-                            <p class="mt-2 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300">Aqui mora a tomada do sininho: sem VAPID completo, nenhum push web sai. O teste operacional continua no catálogo de mensagens.</p>
+                            <p class="mt-2 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300">VAPID completo é obrigatório para push web.</p>
                           </div>
                           <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] <%= toneBadgeClasses[pushStateForSection.infrastructure.tone || 'muted'] || toneBadgeClasses.muted %>"><%= pushStateForSection.infrastructure.status %></span>
                         </div>
@@ -511,35 +493,8 @@
                 </form>
 
                 <aside class="space-y-4">
-                  <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 p-5">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Resumo da seção</div>
-                    <h3 class="mt-2 text-lg font-semibold tracking-tight text-slate-900 dark:text-white">Visão rápida</h3>
-                    <div class="mt-4 space-y-3 text-sm font-medium leading-relaxed text-slate-600 dark:text-slate-300">
-                      <% if (sectionStatus) { %>
-                        <p><span class="font-bold text-slate-900 dark:text-white"><%= sectionStatus.status %>.</span> <%= sectionStatus.text %></p>
-                      <% } else { %>
-                        <p>Esta seção não possui painel operacional dedicado; use este bloco como referência principal de configuração.</p>
-                      <% } %>
-                      <p><%= restartCount > 0 ? `${restartCount} campo(s) desta seção exigem reinício.` : 'As alterações desta seção entram em vigor imediatamente após salvar.' %></p>
-                      <% if (secretCount > 0) { %>
-                        <p><%= secretCount %> campo(s) permanecem mascarados por padrão para proteger dados sensíveis.</p>
-                      <% } %>
-                    </div>
-                  </div>
 
                   <% if (pushStateForSection) { %>
-                    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-4">
-                      <div>
-                        <div class="text-xs font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Escopo da seção</div>
-                        <h3 class="mt-2 text-lg font-bold tracking-tight text-slate-900 dark:text-white">O que está controlado aqui</h3>
-                        <p class="mt-2 text-sm font-medium leading-relaxed text-slate-500 dark:text-slate-400">Infraestrutura, agenda compartilhada e famílias automáticas foram separadas para deixar claro o que cada bloco controla.</p>
-                      </div>
-                      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/40 px-4 py-4 text-sm font-medium text-slate-600 dark:text-slate-300 space-y-3">
-                        <p><span class="font-bold text-slate-900 dark:text-white">Push web:</span> <%= pushStateForSection.infrastructure.status %>.</p>
-                        <p><span class="font-bold text-slate-900 dark:text-white">Agenda:</span> <%= pushStateForSection.schedule.label %> com varredura a cada <%= pushStateForSection.schedule.checkIntervalMinutes %> min.</p>
-                        <p><span class="font-bold text-slate-900 dark:text-white">Rotinas ativas:</span> <%= pushStateForSection.activeCount %> de <%= pushStateForSection.totalCount %>.</p>
-                      </div>
-                    </div>
 
                     <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-4">
                       <div>

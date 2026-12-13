@@ -2,8 +2,6 @@
       <div class="op-settings-profile-panel rounded-2xl border border-amber-200 bg-white shadow-sm dark:border-amber-900/50 dark:bg-slate-800">
         <div class="border-b border-amber-100 px-5 py-5 dark:border-amber-900/40 sm:px-6 sm:py-6">
           <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Perfil</div>
-          <h2 class="mt-2 text-xl font-bold text-slate-900 dark:text-white">Atualize seus dados principais</h2>
-          <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">Seus dados de perfil e contato.</p>
         </div>
         <div id="selfIdentityShell" class="border-t border-amber-100 p-5 dark:border-amber-900/40 sm:p-6">
           <form method="post" action="/people" id="selfIdentityForm" class="space-y-4" autocomplete="on">
@@ -61,7 +59,6 @@
             </div>
 
             <div class="op-settings-context-note rounded-xl border border-cyan-100 bg-cyan-50/80 px-4 py-3.5 text-sm font-medium leading-6 text-slate-600 shadow-sm dark:border-cyan-900/50 dark:bg-cyan-950/20 dark:text-slate-300">
-              Esses dados ajudam outras pessoas a reconhecer você.
             </div>
 
             <div class="pt-8 flex flex-col gap-3 sm:flex-row sm:justify-end">
@@ -76,7 +73,6 @@
           <div>
             <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Foto do perfil</div>
             <h3 class="mt-2 text-xl font-bold text-slate-900 dark:text-white">Sua foto na conta</h3>
-            <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">A foto aparece no topo do app e nas divisões. Se não houver imagem, o app usa sua identificação padrão.</p>
           </div>
 
           <% const hasGoogleDefaultPhoto = !!(selfProfile && selfProfile.google_photo_url); %>
@@ -97,7 +93,6 @@
                 </div>
               </div>
               <div class="w-full rounded-2xl border border-cyan-200/80 bg-white/80 p-3 text-sm font-medium leading-6 text-slate-600 shadow-sm dark:border-cyan-900/60 dark:bg-slate-900/70 dark:text-slate-300">
-                Você pode escolher a imagem, ajustar e salvar quando a prévia estiver certa.
               </div>
             </form>
 
@@ -127,7 +122,6 @@
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Ajuste sua foto</div>
                 <h4 class="mt-2 text-lg font-bold text-slate-900 dark:text-white">Escolha o melhor enquadramento</h4>
-                <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">Arraste para posicionar, ajuste o zoom e centralize a imagem antes de salvar.</p>
               </div>
               <button type="button" class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800" data-profile-photo-modal-close>Fechar</button>
             </div>
@@ -138,7 +132,7 @@
                   <div class="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-white/35"></div>
                   <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0,transparent_56%,rgba(15,23,42,0.42)_100%)]"></div>
                 </div>
-                <p class="mt-3 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">Se houver mais gente na foto, arraste até deixar você no centro. A moldura redonda serve como prévia do recorte final.</p>
+                <p class="mt-3 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400">Arraste para centralizar e ajuste o zoom.</p>
               </div>
               <div class="rounded-xl border border-cyan-200/80 bg-cyan-50/70 p-4 shadow-sm dark:border-cyan-900/60 dark:bg-cyan-950/20">
                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Como vai ficar</div>

@@ -39,11 +39,9 @@
       </div>
     </div>
     <% if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
-    <p class="text-xs text-slate-500 dark:text-slate-400">Use Verificar agora para atualizar os dados da instituição a qualquer momento.</p>
   </section>
   <section class="space-y-3">
     <h2 class="text-lg font-bold text-slate-900 dark:text-white">Contas e cartões financeiros</h2>
-    <p class="text-sm text-slate-500 dark:text-slate-400">Primeiro vincule os cartões encontrados, configure os finais e defina as pessoas que usam cada um.</p>
     <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6 text-sm text-slate-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
     <% accounts.forEach(function(a) { %>
       <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 hover:border-cyan-400 transition-colors">
@@ -70,7 +68,6 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-bold text-slate-900 dark:text-white">Importação e revisão</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Depois de organizar os cartões e vínculos, escolha quais faturas acompanhar e como as novas compras entram.</p>
       </div>
       <a href="/pluggy/items/<%= item.item_id %>/importacao" class="op-btn op-btn-primary op-btn--compact">Configurar importação</a>
     </div>
@@ -84,7 +81,6 @@
   <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
     <details>
       <summary class="cursor-pointer font-semibold text-slate-900 dark:text-white">Diagnóstico e histórico de consultas</summary>
-      <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">Movimentos brutos, faturas e logs ficam disponíveis para manutenção, mas não fazem parte da página principal de compras.</p>
       <a href="/pluggy/items/<%= item.item_id %>/diagnostico" class="mt-3 inline-block text-sm font-bold text-cyan-700 dark:text-cyan-300">Abrir diagnóstico</a>
       <% if (runs.length) { const run=runs[0]; %><p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Última tentativa: <%= readable(run.started_at) %> • <%= run.status %><%= run.trigger_kind ? ' • '+run.trigger_kind : '' %><%= Number(run.imported_count||0)+Number(run.updated_count||0)+Number(run.confirmed_count||0)+Number(run.removed_count||0) ? ' • '+(run.imported_count||0)+' novas / '+(run.updated_count||0)+' atualizadas / '+(run.confirmed_count||0)+' confirmadas / '+(run.removed_count||0)+' removidas' : '' %></p><% } %>
     </details>

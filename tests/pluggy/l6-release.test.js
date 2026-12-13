@@ -35,7 +35,7 @@ test('L6 Pluggy UI uses the AcerttaPay component hierarchy and hides milestone j
     assert.match(text,/op-pluggy-hero-v6/,`${rel} sem hero L6`);
     assert.doesNotMatch(text,/\bL[1-5](?:\.|\b)/,`${rel} exibe marco tecnico`);
     for(const m of text.matchAll(/<button\b[^>]*class="([^"]*)"[^>]*>/g)){
-      if(/data-pluggy-(?:person|classification|card)-(?:toggle|option)/.test(m[0])) continue; // listbox internals are controls, not action buttons
+      if(/data-pluggy-(?:person|classification|card)-(?:toggle|option)|data-import-policy-(?:toggle|option)/.test(m[0])) continue; // listbox internals are controls, not action buttons
       assert.match(m[1],/(?:^|\s)op-btn(?:\s|$)/,`${rel} contem botao fora do padrao: ${m[0]}`);
     }
   }

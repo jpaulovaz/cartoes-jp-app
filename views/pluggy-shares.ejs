@@ -6,14 +6,13 @@
     <div>
       <span class="op-page-hero__eyebrow">Compartilhamentos</span>
       <h1 class="op-page-hero__title mt-3">Central de compartilhamentos</h1>
-      <p class="op-page-hero__subtitle mt-3">Acompanhe o que você recebeu e o que compartilhou. A criação de novos compartilhamentos continua sendo feita nos vínculos de cada cartão.</p>
     </div>
   </section>
 
   <% if (received.length) { %>
     <section class="space-y-3" aria-labelledby="shares-received-title">
       <div class="flex flex-wrap items-end justify-between gap-3 px-1">
-        <div><h2 id="shares-received-title" class="text-lg font-bold text-slate-900 dark:text-white">Recebidos</h2><p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Convites e compartilhamentos que chegam até você.</p></div>
+        <h2 id="shares-received-title" class="text-lg font-bold text-slate-900 dark:text-white">Recebidos</h2>
         <span class="badge"><%= received.length %> relevante(s)</span>
       </div>
       <% received.forEach(function(share){ %>
@@ -61,7 +60,7 @@
   <% if (sent.length) { %>
     <section class="space-y-3" aria-labelledby="shares-sent-title">
       <div class="flex flex-wrap items-end justify-between gap-3 px-1">
-        <div><h2 id="shares-sent-title" class="text-lg font-bold text-slate-900 dark:text-white">Enviados</h2><p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Compartilhamentos que você enviou pela configuração dos seus cartões.</p></div>
+        <h2 id="shares-sent-title" class="text-lg font-bold text-slate-900 dark:text-white">Enviados</h2>
         <span class="badge"><%= sent.length %> relevante(s)</span>
       </div>
       <% sent.forEach(function(share){ const recipient=share.recipient_name || share.recipient_email; %>

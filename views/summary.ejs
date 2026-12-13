@@ -6,7 +6,6 @@
       <div>
         <span class="op-page-hero__eyebrow">Fechamento do período</span>
         <h1 class="op-page-hero__title mt-4">Resumo financeiro — <%= String(month).padStart(2,'0') %>/<%= year %></h1>
-        <p class="op-page-hero__subtitle mt-3">Acompanhe cartões, repasses e pagamentos do período em um único painel.</p>
       </div>
       <div class="op-page-hero__actions">
         <a href="/month/<%= year %>/<%= month %>"
@@ -76,7 +75,7 @@
 
     <% if (isClosed) { %>
       <div class="mb-8 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
-        Este mês já foi fechado. As compras continuam visíveis, e os campos de pagamento e vencimento ficam disponíveis apenas para consulta.
+        Mês fechado — pagamentos e vencimentos em leitura.
       </div>
     <% } %>
 
@@ -109,7 +108,7 @@
       </div>
       <% } %>
 
-        <div class="op-summary-primary-grid grid grid-cols-1 xl:grid-cols-2 gap-6 lg:gap-8 mb-8">
+        <div class="op-summary-primary-grid grid grid-cols-1 <%= visiblePersonPanel.length > 0 ? 'xl:grid-cols-2' : '' %> gap-6 lg:gap-8 mb-8">
 
           <div>
             <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
@@ -196,24 +195,20 @@
               <div class="border-b border-slate-200 bg-slate-50/80 px-5 py-4 dark:border-slate-700 dark:bg-slate-900/70">
                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-200">Caixa das faturas</div>
                 <h3 class="mt-1 text-lg font-bold text-slate-900 dark:text-white">Caixa disponível para faturas</h3>
-                <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">Entradas confirmadas menos o que já saiu para quitar faturas.</p>
               </div>
               <div class="p-5">
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 op-summary-cash-grid">
                   <article class="rounded-2xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-900/70 op-summary-cash-card">
                     <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Faturas próprias</div>
                     <div data-summary-cash-total-bills class="op-summary-kpi-value op-summary-cash-value mt-2 text-slate-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.total_cents) %></div>
-                    <p class="op-summary-kpi-note mt-2 text-slate-500 dark:text-slate-400">Só seus cartões entram nessa caixinha.</p>
                   </article>
                   <article class="rounded-2xl border border-cyan-200 bg-cyan-50/70 px-4 py-4 dark:border-cyan-800 dark:bg-cyan-950/20 op-summary-cash-card">
                     <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-200">Já reunido</div>
                     <div data-summary-cash-inflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-cyan-700 dark:text-cyan-200"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></div>
-                    <p class="op-summary-kpi-note mt-2 text-cyan-900/80 dark:text-cyan-100/80">Já entrou.</p>
                   </article>
                   <article class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-700 dark:bg-slate-900/80 op-summary-cash-card">
                     <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Já saiu nos cartões</div>
                     <div data-summary-cash-outflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-slate-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.paid_cents) %></div>
-                    <p class="op-summary-kpi-note mt-2 text-slate-500 dark:text-slate-400">Pago nas suas faturas.</p>
                   </article>
                   <article class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 dark:border-emerald-800 dark:bg-emerald-950/20 op-summary-cash-card">
                     <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-200">Saldo em caixa</div>
@@ -225,6 +220,7 @@
             </div>
           </div>
 
+          <% if (visiblePersonPanel.length > 0) { %>
           <div>
             <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
               <svg class="w-6 h-6 mr-2 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -301,16 +297,14 @@
                     </tfoot>
                   </table>
                 </div>
-                <% } else { %>
-                  <div class="px-5 py-8 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
-                    Quando ninguém estiver com valor em aberto neste mês, essa visão some da muvuca e deixa só o que realmente pede atenção.
-                  </div>
                 <% } %>
               </div>
             </div>
           </div>
+          <% } %>
         </div>
 
+        <% if (visibleDetailPeople.length > 0 && visibleDetailCards.length > 0) { %>
         <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
           <svg class="w-6 h-6 mr-2 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -320,7 +314,6 @@
           Distribuição por pessoa e cartão
         </h2>
         <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-8">
-          <% if (visibleDetailPeople.length > 0 && visibleDetailCards.length > 0) { %>
           <div class="overflow-x-auto op-summary-scroll-shell">
             <table class="w-full text-sm text-left">
               <thead class="bg-slate-900 text-white font-bold text-xs uppercase tracking-wider">
@@ -380,12 +373,8 @@
               </tbody>
             </table>
           </div>
-          <% } else { %>
-            <div class="px-5 py-8 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
-              O resumo detalhado só aparece quando já existe valor distribuído entre pessoa e cartão neste mês.
-            </div>
-          <% } %>
         </div>
+        <% } %>
 
   </div>
 

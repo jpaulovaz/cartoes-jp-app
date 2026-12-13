@@ -25,7 +25,6 @@
   <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-4">
     <div>
       <h2 class="text-lg font-bold text-slate-900 dark:text-white">Cartão no AcerttaPay</h2>
-      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Escolha qual cartão da sua carteira recebe as compras desta conta.</p>
     </div>
     <% const selectedLocalCard=(cards||[]).find(c=>match(c.id,account.card_id)); const selectedLocalCardMeta=selectedLocalCard?getCardBrandMeta(selectedLocalCard.brand):null; %>
     <form id="pluggy-card-link-form" action="<%= actionBase %>/link" method="post" class="grid gap-3 sm:grid-cols-[1fr_auto] items-end">
@@ -60,7 +59,6 @@
             <% }); %>
             <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
             <button type="button" data-pluggy-card-option data-card-id="__new__" data-create-card class="op-rich-select-option op-rich-select-option--create">
-              <span data-card-option-content class="flex min-w-0 flex-1 items-center gap-3"><span class="op-rich-select-icon" aria-hidden="true">+</span><span class="min-w-0 flex-1"><span class="block truncate font-bold">Adicionar novo cartão</span><span class="block text-[11px] font-medium opacity-70">Criar automaticamente com os dados da Pluggy</span></span></span>
             </button>
           </div>
         </div>
@@ -74,7 +72,6 @@
   <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-5">
     <div>
       <h2 class="text-lg font-bold text-slate-900 dark:text-white">Cartões identificados</h2>
-      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Diga quais finais são cartões de compra e, se quiser, escolha quem usa cada um.</p>
     </div>
 
     <% if (!endings.length) { %><p class="text-sm text-slate-500">Nenhum final identificado.</p><% } else { %>
@@ -180,7 +177,6 @@
           <% }); %>
         </div>
         <div class="flex justify-end pt-1"><button type="submit" class="op-btn op-btn-primary">Salvar cartões</button></div>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Se a pessoa estiver ativa em Minha Rede, o convite deste final é enviado ao salvar. Compras já importadas não mudam de pessoa.</p>
       </form>
       <% (accountShares||[]).filter(s=>s.status==='pending'||s.status==='accepted').forEach(function(share){ %>
         <form id="pluggy-revoke-share-<%= share.id %>" method="post" action="/pluggy/shares/<%= share.id %>/revoke" class="hidden">
@@ -213,7 +209,6 @@
     </div>
   </section>
 
-  <p class="px-1 text-xs text-slate-500 dark:text-slate-400">Cada final é tratado separadamente. Compartilhamentos são somente leitura e seguem a pessoa configurada nesse cartão.</p>
 </div>
 <script>
   (function(){

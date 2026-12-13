@@ -36,7 +36,6 @@
     <div>
       <span class="op-page-hero__eyebrow">Envio manual</span>
       <h1 class="op-page-hero__title mt-4">Compartilhar resumo</h1>
-      <p class="op-page-hero__subtitle mt-3">Ajuste a ordem, gere a imagem e compartilhe o resumo com clareza.</p>
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><%= person.name %></span>
         <span class="badge">Ref. <%= periodLabel %></span>
@@ -79,7 +78,6 @@
       <div class="min-w-0">
         <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600/70 dark:text-cyan-300/80"><%= pixAvailable ? 'Pix no resumo' : 'Texto do resumo' %></div>
         <% if (pixAvailable) { %>
-          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100">O texto segue com o Pix pronto para pagamento.</h2>
           <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= sharePixContext.helperText %></p>
           <div class="mt-3 flex flex-wrap gap-2">
             <% if (sharePixContext.keyTypeLabel) { %><span class="badge"><%= sharePixContext.keyTypeLabel %></span><% } %>
@@ -87,8 +85,8 @@
             <% if (sharePixContext.ownerName) { %><span class="badge">Pix de <%= sharePixContext.ownerName %></span><% } %>
           </div>
         <% } else { %>
-          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100"><%= shareContext && shareContext.state === 'settled' ? 'Aqui está o resumo do período.' : 'A imagem continua pronta, e o Pix entra assim que você deixar isso redondinho.' %></h2>
-          <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= sharePixContext && sharePixContext.reason ? sharePixContext.reason : 'Mesmo sem Pix nesta rodada, o texto continua pronto para compartilhamento manual.' %></p>
+          <h2 class="mt-2 text-lg font-bold tracking-[-0.03em] text-slate-900 dark:text-slate-100">Resumo pronto</h2>
+          <% if (sharePixContext && sharePixContext.reason) { %><p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300"><%= sharePixContext.reason %></p><% } %>
         <% } %>
       </div>
       <div class="flex flex-wrap gap-3">

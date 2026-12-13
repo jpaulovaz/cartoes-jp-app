@@ -16,7 +16,6 @@
     <div>
       <span class="op-page-hero__eyebrow">Divisão da compra</span>
       <h1 class="op-page-hero__title mt-4">Rachar essa compra</h1>
-      <p class="op-page-hero__subtitle mt-3">Escolha quem entra nessa compra e decida se o app reparte sozinho ou se você quer ditar o valor certinho de cada pessoa.</p>
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><%= txn.card_name %></span>
         <span class="badge"><%= txn.txn_date || '-' %></span>
@@ -56,7 +55,6 @@
     <div class="op-form-card op-fade-up">
       <div class="relative z-10">
         <div class="op-form-card__title">Quem entrou nessa rodada</div>
-        <p class="op-form-card__subtitle">Marque quem participou. Se mais de uma pessoa entrar na roda, você escolhe entre partes iguais ou valor definido.</p>
 
         <form
           id="txn-alloc-form"
@@ -107,7 +105,6 @@
                   </span>
                   <span>
                     <span class="block text-sm font-bold text-slate-900 dark:text-slate-100">Partes iguais</span>
-                    <span class="mt-1 block text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">O app reparte sozinho entre as pessoas marcadas e deixa tudo redondinho.</span>
                   </span>
                 </span>
               </label>
@@ -145,7 +142,6 @@
 
           <% if (!isClosed) { %>
             <div class="rounded-xl border border-cyan-200 bg-cyan-50/90 px-4 py-3 text-sm font-medium text-cyan-900 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200">
-              A divisão fica salva nesta compra. Você pode voltar e ajustar quando precisar.
             </div>
             <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
               <button type="submit" data-txn-save-button data-delivery-mode-button data-delivery-mode="draft" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-900/15 transition-all hover:-translate-y-0.5 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">Guardar divisão</button>
@@ -234,7 +230,6 @@
         <div class="relative z-10 space-y-4">
           <div>
             <div class="op-form-card__title">Resumo da compra</div>
-            <p class="op-form-card__subtitle">Confira os dados antes de dividir.</p>
           </div>
           <div class="space-y-3">
             <div class="rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/55">
@@ -257,7 +252,6 @@
         <div class="relative z-10 space-y-4">
           <div>
             <div class="op-form-card__title">Categoria da compra</div>
-            <p class="op-form-card__subtitle">Opcional, mas uma mão na roda para organizar depois sem mudar o valor da compra.</p>
           </div>
 
           <div class="rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/55">
@@ -289,7 +283,6 @@
                     class="w-full rounded-2xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-900 outline-none transition focus:border-cyan-400 focus:bg-white focus:ring-2 focus:ring-cyan-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:bg-slate-950">
                 </div>
               </div>
-              <p class="text-xs font-medium text-slate-500 dark:text-slate-400">A categoria ajuda a organizar a leitura do mês e prepara o terreno para relatórios mais bonitos depois.</p>
               <% if (!txn.import_id && txn.recurring_rule_id) { %>
                 <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Como essa compra é recorrente, ao salvar você pode decidir se a mudança vale só neste mês ou também nas próximas recorrências.</p>
               <% } else if (!txn.import_id && hasFutureInstallments) { %>
@@ -303,34 +296,6 @@
         </div>
       </section>
 
-      <section class="op-form-card">
-        <div class="relative z-10">
-          <div class="op-form-card__title">Jeito mais fácil de fazer</div>
-          <div class="op-step-list">
-            <div class="op-step-item">
-              <div class="op-step-item__index">1</div>
-              <div>
-                <div class="op-step-item__title">Escolha as pessoas</div>
-                <div class="op-step-item__text">Pode incluir você também. Isso é ótimo quando a compra tem sua parte + a galera.</div>
-              </div>
-            </div>
-            <div class="op-step-item">
-              <div class="op-step-item__index">2</div>
-              <div>
-                <div class="op-step-item__title">Defina o jeito do rateio</div>
-                <div class="op-step-item__text">Em partes iguais o app resolve. Em valor definido, você dita o valor exato de cada pessoa.</div>
-              </div>
-            </div>
-            <div class="op-step-item">
-              <div class="op-step-item__index">3</div>
-              <div>
-                <div class="op-step-item__title">Salve a divisão</div>
-                <div class="op-step-item__text">O valor de cada pessoa fica registrado no seu controle.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
     </aside>
   </section>
 </div>

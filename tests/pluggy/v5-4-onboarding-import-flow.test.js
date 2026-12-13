@@ -19,8 +19,8 @@ test('5.4 institution page puts card/link setup before import policy',()=>{
   const cards=view.indexOf('Contas e cartões financeiros');
   const policy=view.indexOf('Importação e revisão');
   assert.ok(cards>=0&&policy>=0&&cards<policy,'cartões/vínculos devem aparecer antes da configuração de importação');
-  assert.match(view,/Primeiro vincule os cartões encontrados/);
-  assert.match(view,/Depois de organizar os cartões e vínculos/);
+  assert.doesNotMatch(view,/Primeiro vincule os cartões encontrados/);
+  assert.doesNotMatch(view,/Depois de organizar os cartões e vínculos/);
 });
 
 test('5.4 import policy progressively discloses month fields',()=>{
@@ -29,7 +29,7 @@ test('5.4 import policy progressively discloses month fields',()=>{
   assert.match(view,/A partir de qual fatura\?/);
   assert.match(view,/initialInput\.required=custom/);
   assert.match(view,/data-import-reference-month/);
-  assert.match(view,/Mês de referência/);
+  assert.match(view,/Primeira fatura considerada/);
   assert.match(view,/data-reference-month-toggle/);
   assert.match(view,/Usar mês atual automaticamente/);
   assert.match(view,/scope\.value==='current'\|\|scope\.value==='next'/);
@@ -37,8 +37,8 @@ test('5.4 import policy progressively discloses month fields',()=>{
 });
 
 test('5.4 version and PWA cache are aligned',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'5.4.0');
+  assert.equal(JSON.parse(read('package.json')).version,'5.5.0');
   const sw=read('public/sw.js');
-  assert.match(sw,/acerttapay-static-v5\.4\.0/);
-  assert.match(sw,/acerttapay-runtime-v5\.4\.0/);
+  assert.match(sw,/acerttapay-static-v5\.5\.0/);
+  assert.match(sw,/acerttapay-runtime-v5\.5\.0/);
 });

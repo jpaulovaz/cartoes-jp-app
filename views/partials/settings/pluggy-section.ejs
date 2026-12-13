@@ -6,7 +6,6 @@
     <div class="min-w-0">
       <p class="op-settings-section-kicker">Open Finance</p>
       <h2 class="op-settings-section-title">Pluggy</h2>
-      <p class="op-settings-section-copy">Credenciais da integração e controles gerais de consulta. Instituições e cartões ficam na área Pluggy.</p>
     </div>
     <a href="/pluggy" class="op-btn op-btn-ghost op-btn--compact">Gerenciar instituições</a>
   </div>
@@ -49,7 +48,6 @@
       </div>
       <div class="op-settings-pluggy-form__actions">
         <button type="submit" class="op-btn op-btn-primary op-btn--compact" <%= !keyReady ? 'disabled' : '' %>>Validar e salvar credenciais</button>
-        <span>A validação consulta a API antes de armazenar o segredo.</span>
       </div>
     </form>
   <% } else { %>
@@ -80,7 +78,6 @@
           </div>
           <div class="op-settings-pluggy-form__actions">
             <button type="submit" class="op-btn op-btn-secondary op-btn--compact" <%= !keyReady ? 'disabled' : '' %>>Validar e substituir</button>
-            <span>Se a validação falhar, as credenciais atuais permanecem intactas.</span>
           </div>
         </form>
 

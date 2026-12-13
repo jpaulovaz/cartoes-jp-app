@@ -164,7 +164,6 @@
                         <div class="op-detalhamento-hero__copy min-w-0">
                             <span class="op-page-hero__eyebrow">Painel do mês</span>
                             <h1 class="op-page-hero__title mt-4">Meu Controle</h1>
-                            <p class="op-page-hero__subtitle mt-3">Olá, <span class="font-bold text-cyan-600 dark:text-cyan-300"><%= heroOwnerName %></span>. Aqui você acompanha o que entra, o que sai, o cartão do mês e o saldo previsto sem sair do mesmo painel.</p>
                         </div>
                         <button type="button"
                             class="op-icon-btn op-sensitive-toggle op-sensitive-toggle--mobile"
@@ -294,7 +293,6 @@
                                 <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Vai cair em qual fatura?</label>
                                 <input type="month" name="first_due" value="<%= year %>-<%= String(month).padStart(2, '0') %>" required data-manual-first-due <%= isClosed ? 'disabled' : '' %>
                                     class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
-                                <p class="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">A gente sugere isso pela data da compra e pelo fechamento do cartão. Se precisar, pode ajustar sem cerimônia.</p>
                             </div>
 
                             <div>
@@ -314,7 +312,6 @@
                                         <% }) %>
                                         <option value="__new__">Nova categoria</option>
                                     </select>
-                                    <p class="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500">Você pode organizar agora ou deixar sem categoria por enquanto.</p>
                                 </div>
                                 <div data-purchase-category-custom-shell hidden>
                                     <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Nome da nova categoria</label>
@@ -328,7 +325,6 @@
             class="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 bg-white dark:bg-slate-800">
           <span>
             <span class="block text-sm font-bold text-slate-800 dark:text-white">Lançamento só meu</span>
-            <span class="mt-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Use quando a compra não entrar em divisão com outras pessoas.</span>
           </span>
         </label>
 
@@ -361,7 +357,6 @@
                     <article class="op-dashboard-kpi-card op-dashboard-kpi-card--tone-income">
                         <p class="op-dashboard-kpi-card__label">Entradas</p>
                         <h3 class="op-dashboard-kpi-card__value mt-2" data-sensitive-text data-sensitive-visible-value="<%= incomeTopLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(incomeTopLabel, true) %>"><%= incomeTopLabel %></h3>
-                        <p class="op-dashboard-kpi-card__note mt-3">Entradas previstas no mês.</p>
                     </article>
 
                     <article class="op-dashboard-kpi-card op-paid-progress-card op-paid-progress-card--expense op-dashboard-kpi-card--tone-expense" data-progress-card="expense" style="<%= getProgressCardStyle(expenseProgress) %>">
@@ -395,7 +390,6 @@
                     <article class="op-dashboard-kpi-card op-dashboard-kpi-card--tone-committed">
                         <p class="op-dashboard-kpi-card__label">Comprometido</p>
                         <h3 class="op-dashboard-kpi-card__value mt-2"><%= formatBRLFromCents(expCents + cardTotalCents) %></h3>
-                        <p class="op-dashboard-kpi-card__note mt-3">Despesas e cartões.</p>
                     </article>
 
                     <% const balanceTopLabel = formatBRLFromCents(saldoCents); const balanceTopDisplayLabel = String(balanceTopLabel || '').replace(/\s+/g, '\u00a0'); %>
@@ -412,7 +406,6 @@
                     <div class="mb-8 op-surface-card op-detalhamento-alerts bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
                             <h2 class="text-lg font-bold text-slate-800 dark:text-white">Pontos de atenção</h2>
-                            <p class="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">Itens que pedem ação ou acompanhamento neste mês.</p>
                         </div>
                         <div class="p-4 md:p-5 grid gap-3">
                             <% alerts.forEach(alert => { %>
@@ -439,7 +432,6 @@
                             <div class="op-detalhamento-panel-head bg-slate-900 px-4 py-4 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
                                     <h5 class="text-white font-bold">Entradas</h5>
-                                    <p class="text-xs font-medium text-white/70 mt-1">Lançamentos previstos para entrar no mês.</p>
                                 </div>
                                 <button type="button" onclick="openFinanceCreator('income')" <%= isClosed ? 'hidden' : '' %> class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-white/20 sm:min-w-[10.5rem]">
                                     <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -504,7 +496,6 @@
                             <div class="op-detalhamento-panel-head bg-slate-800 dark:bg-slate-900 px-4 py-4 sm:px-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
                                     <h5 class="text-white font-bold">Saídas</h5>
-                                    <p class="text-xs font-medium text-white/70 mt-1">Despesas do mês acompanhadas por valor, data e status.</p>
                                 </div>
                                 <button type="button" onclick="openFinanceCreator('expense')" <%= isClosed ? 'hidden' : '' %> class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/10 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-white/20 sm:min-w-[10.5rem]">
                                     <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -614,7 +605,7 @@
                                 <div>
                                     <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300" id="finance-modal-eyebrow">Nova entrada</div>
                                     <h2 id="finance-modal-title" class="mt-1 text-xl font-bold text-slate-900 dark:text-white">Criar item</h2>
-                                    <p id="finance-modal-subtitle" class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">Crie um item único ou uma lista de lançamentos.</p>
+                                    <p id="finance-modal-subtitle" class="hidden" aria-hidden="true"></p>
                                 </div>
                                 <button type="button" class="op-icon-btn shrink-0" data-finance-close aria-label="Fechar janela">✕</button>
                             </div>
@@ -639,7 +630,6 @@
                                         </div>
 
                                         <div id="finance-fixed-panel" class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-4 dark:border-slate-700 dark:bg-slate-950/60">
-                                            <p id="finance-fixed-copy" class="text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Use valor único para itens simples. Se quiser, marque o dia para os alertas do mês.</p>
                                             <div id="finance-fixed-kind-shell" class="mt-4">
                                                 <div class="mb-2 block text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Esse dia significa</div>
                                                 <div class="grid gap-3 sm:grid-cols-2">
@@ -664,14 +654,13 @@
                                                 </div>
                                             </div>
                                             <div class="mt-4 rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-[11px] font-medium leading-5 text-cyan-800 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-100">
-                                                Dica boa: se você marcar dia 31, nos meses curtinhos o app usa o último dia disponível sem bagunçar a rotina.
                                             </div>
                                         </div>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-4 shadow-sm dark:border-slate-700 dark:bg-slate-950/70">
                                         <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Total que vai pra tela</div>
                                         <div id="finance-total-preview" class="mt-2 text-2xl font-bold text-slate-900 dark:text-white">R$ 0,00</div>
-                                        <p id="finance-total-caption" class="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">O total do item aparece aqui.</p>
+                                        <p id="finance-total-caption" class="hidden" aria-hidden="true"></p>
                                     </div>
                                 </div>
 
@@ -679,7 +668,6 @@
                                     <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-4 dark:border-slate-700 dark:bg-slate-950/60 sm:flex-row sm:items-center sm:justify-between">
                                         <div>
                                             <div class="text-sm font-bold text-slate-800 dark:text-white">Listinha dos lançamentos</div>
-                                            <p id="finance-variable-copy" class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">Cada linha soma no total. Descreva o lançamento, informe a data e marque o que já foi pago.</p>
                                         </div>
                                         <button type="button" id="finance-add-item-btn" class="op-btn op-btn-primary px-4 py-2 text-sm">+ Adicionar linha</button>
                                     </div>
@@ -1252,8 +1240,6 @@
 
                     if (financeRefs.variableCopy) {
                         financeRefs.variableCopy.textContent = isExpense
-                            ? 'Cada linha soma no total. Descreva o lançamento, informe a data e marque o que já foi pago.'
-                            : 'Cada linha soma no total. Descreva o lançamento e informe a data.';
                     }
 
                     setModeButtonState(financeModalState.amountMode);

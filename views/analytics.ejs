@@ -72,9 +72,6 @@
   <section class="mb-8 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/90 lg:p-6 op-analytics-shell-card" data-op-tabs>
     <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
       <div>
-        <div class="op-analytics-chip inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200">Visão do período</div>
-        <h2 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Resumo analítico do mês</h2>
-        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">Navegue entre resumo, fluxo, distribuição por pessoas/cartões e estabelecimentos do período.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2 xl:justify-end">
         <a href="/analytics/<%= previousSummaryRef.year %>/<%= previousSummaryRef.month %>" class="op-phase3-nav-btn inline-flex items-center justify-center rounded-2xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 transition hover:-translate-y-0.5 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700/60">← <span class="ml-2">Mês anterior</span></a>
@@ -119,7 +116,6 @@
             <div>
               <div class="op-analytics-chip inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200">Visão do cartão</div>
               <h3 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Principais pressões do cartão</h3>
-              <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">Distribuição por categoria e evolução mensal do valor que ficou no cartão.</p>
             </div>
             <div class="grid gap-3 sm:grid-cols-2 xl:w-[25rem]">
               <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-700 dark:bg-slate-900/50">
@@ -147,9 +143,7 @@
 
           <div class="mt-5 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 px-3 py-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300">
             <span class="font-bold text-slate-800 dark:text-slate-100">Dica:</span>
-            <span>Toque em uma categoria ou mês para ver as compras correspondentes.</span>
             <div class="hidden sm:block h-4 w-px bg-slate-300 dark:bg-slate-700"></div>
-            <span data-summary-interaction-hint class="font-medium text-slate-500 dark:text-slate-400">Toque para explorar o detalhe.</span>
           </div>
 
           <div class="mt-6 grid gap-4 xl:grid-cols-2 op-analytics-graph-grid op-analytics-graph-grid--overview">
@@ -157,12 +151,11 @@
               <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="min-w-0">
                   <h3 class="text-lg font-bold text-slate-900 dark:text-white">Distribuição por categoria</h3>
-                  <p class="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400"><%= hasSharedAcceptedAnalytics ? 'Participação das categorias considerando cartões próprios e compartilhadas aceitas.' : 'Participação das categorias no cartão do período.' %></p>
                 </div>
                 <span class="op-analytics-chip inline-flex items-center self-start rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Categorias</span>
               </div>
               <div class="mt-4 op-analytics-donut-layout">
-                <div class="op-analytics-donut-stage" data-summary-donut-chart><div class="flex min-h-[260px] animate-pulse items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 px-6 py-10 text-center text-sm font-semibold leading-6 text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500">Assando a pizza financeira...</div></div>
+                <div class="op-analytics-donut-stage" data-summary-donut-chart><div class="flex min-h-[260px] animate-pulse items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 px-6 py-10 text-center text-sm font-semibold leading-6 text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500"></div></div>
                 <div class="op-analytics-donut-legend min-w-0 flex-1" data-summary-donut-legend><div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-2"><div class="h-20 animate-pulse rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60"></div><div class="h-20 animate-pulse rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60"></div><div class="h-20 animate-pulse rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60"></div><div class="h-20 animate-pulse rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60"></div></div></div>
               </div>
               <div class="mt-4" data-summary-donut-summary><div class="grid gap-3 md:grid-cols-3"><div class="h-24 animate-pulse rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60"></div><div class="h-24 animate-pulse rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60"></div><div class="h-24 animate-pulse rounded-2xl border border-slate-200 bg-slate-50/80 dark:border-slate-700 dark:bg-slate-800/60"></div></div></div>
@@ -172,11 +165,10 @@
               <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="min-w-0">
                   <h3 class="text-lg font-bold text-slate-900 dark:text-white">Evolução do seu mês</h3>
-                  <p class="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">Histórico dos últimos 6 meses com cartões próprios e compartilhadas aceitas.</p>
                 </div>
                 <span class="op-analytics-chip inline-flex items-center self-start rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Últimos 6 meses</span>
               </div>
-              <div class="mt-4 op-analytics-line-wrap" data-summary-line-chart><div class="flex min-h-[260px] animate-pulse items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 px-6 py-10 text-center text-sm font-semibold leading-6 text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500">Afinando a linha do tempo das compras...</div></div>
+              <div class="mt-4 op-analytics-line-wrap" data-summary-line-chart><div class="flex min-h-[260px] animate-pulse items-center justify-center rounded-xl border border-slate-200 bg-slate-50/80 px-6 py-10 text-center text-sm font-semibold leading-6 text-slate-400 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-500"></div></div>
               <div class="mt-4 grid gap-3 sm:grid-cols-2">
                 <div class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/70">
                   <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Vs. mês anterior</div>
@@ -233,8 +225,6 @@
 
         <div class="mt-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900/50 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Ajustes operacionais</div>
-            <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">As entradas e saídas fora do cartão continuam disponíveis no painel mensal.</p>
           </div>
           <a href="/detalhamento/<%= year %>/<%= month %>" class="op-btn op-btn-export op-btn--compact whitespace-nowrap">Abrir entra e sai</a>
         </div>
@@ -358,17 +348,14 @@
           <div class="rounded-xl border border-slate-200 bg-white/90 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900/50">
             <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Dividido entre pessoas</div>
             <div class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white"><%= formatBRLFromCents(totalKpis.totalPeopleAssignedCents || 0) %></div>
-            <p class="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">Tudo que já está repartido dentro das compras do mês.</p>
           </div>
           <div class="rounded-xl border border-amber-200 bg-amber-50/90 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
             <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Sem dono ainda</div>
             <div class="mt-2 text-2xl font-bold tracking-tight text-amber-900 dark:text-amber-100"><%= formatBRLFromCents(totalKpis.totalUnassignedCents || 0) %></div>
-            <p class="mt-2 text-xs leading-5 text-amber-800/80 dark:text-amber-100/80">Bom para achar o que ainda não foi distribuído.</p>
           </div>
           <div class="rounded-xl border border-cyan-200 bg-cyan-50/90 p-4 dark:border-cyan-900/60 dark:bg-cyan-950/20">
             <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-300">Compartilhadas aceitas</div>
             <div class="mt-2 text-2xl font-bold tracking-tight text-cyan-900 dark:text-cyan-100"><%= formatBRLFromCents(sharedAcceptedCents) %></div>
-            <p class="mt-2 text-xs leading-5 text-cyan-800/80 dark:text-cyan-100/80">Entram no retrato do mês como recebidas de amigos.</p>
           </div>
           <div class="rounded-xl border border-emerald-200 bg-emerald-50/90 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/20">
             <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">Pago nos cartões</div>
@@ -387,7 +374,6 @@
             <div class="flex items-start justify-between gap-3">
               <div>
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white">Participantes com maior participação</h3>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Ajuda a entender a divisão do mês pelas pessoas que entraram na conta.</p>
               </div>
               <span class="op-analytics-chip inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Pessoas</span>
             </div>
@@ -418,7 +404,6 @@
             <div class="flex items-start justify-between gap-3">
               <div>
                 <h3 class="text-lg font-bold text-slate-900 dark:text-white">Cartões que mais carregaram o mês</h3>
-                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Mostra onde o total do mês ficou concentrado e o que ainda está pendente.</p>
               </div>
               <span class="op-analytics-chip inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Cartões</span>
             </div>
@@ -692,21 +677,11 @@
 <section class="mb-8 op-surface-card rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/90 lg:p-6" data-summary-intel-root>
       <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div class="op-analytics-chip inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">Ajuda com nomes</div>
-          <h2 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Como os nomes são consolidados</h2>
-          <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 dark:text-slate-300">Quando você confirma um nome, o app consolida a leitura sem assumir agrupamentos sem validação.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 lg:justify-end">
-          <button type="button" class="inline-flex items-center justify-center rounded-2xl bg-slate-900 px-4 py-2 text-sm font-bold text-white transition hover:-translate-y-0.5 hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white" data-summary-intel-toggle aria-expanded="<%= merchantSectionDefaultOpen ? 'true' : 'false' %>">
-            <span data-summary-intel-toggle-label><%= merchantSectionDefaultOpen ? 'Esconder ajuda com nomes' : 'Mostrar ajuda com nomes' %></span>
-          </button>
         </div>
       </div>
 
-      <div class="mt-5 space-y-5" data-summary-intel-panel <%= merchantSectionDefaultOpen ? '' : 'hidden' %>>
+      <div class="mt-5 space-y-5" data-summary-intel-panel>
         <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300 lg:max-w-sm">
-          <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Como isso entra nos eixos</div>
-          <p class="mt-2 leading-6">Você confirma quando fizer sentido, o app aprende com cautela e permite pausar qualquer regra.</p>
         </div>
 
       <div class="mt-5 grid gap-3 lg:grid-cols-3">
@@ -733,9 +708,6 @@
           <p class="mt-2 text-xs leading-5 text-cyan-800/80 dark:text-cyan-100/80">Dessas, <span class="font-bold"><%= Number(graphInsights?.recognizedMerchantCount || 0) %></span> vieram de agrupamentos confirmados por regra. <% if (Number(graphInsights?.learnedMerchantCount || 0) > 0) { %><span class="font-bold"><%= Number(graphInsights?.learnedMerchantCount || 0) %></span> já foram aprendidas com as suas confirmações.<% } else { %>O restante permaneceu em análise prudente, sem consolidação automática.<% } %></p>
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/90 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
-          <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Como isso ajuda</div>
-          <div class="mt-2 text-xl font-bold tracking-tight text-amber-900 dark:text-amber-100">Ranking que já abre a investigação</div>
-          <p class="mt-2 text-xs leading-5 text-amber-800/80 dark:text-amber-100/80">Ao tocar em um estabelecimento, o mês abre com a descrição já filtrada para investigação direta.</p>
         </div>
       </div>
 
@@ -743,17 +715,13 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900/40">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h3 class="text-lg font-bold text-slate-900 dark:text-white">Memória que você ensinou pro app</h3>
-              <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Cada confirmação cria uma regra útil. Cada pausa evita consolidação indevida. O controle continua com você.</p>
             </div>
-            <span class="op-analytics-chip inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Aprende com você</span>
           </div>
 
           <div class="mt-4 grid gap-3 md:grid-cols-3">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 dark:border-emerald-900/50 dark:bg-emerald-950/20">
               <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">Memórias ativas</div>
               <div class="mt-2 text-2xl font-bold text-emerald-900 dark:text-emerald-100"><%= Number(merchantLearning?.activeCount || 0) %></div>
-              <p class="mt-1 text-xs leading-5 text-emerald-800/80 dark:text-emerald-100/80">Nomes aprovados que podem ser reaproveitados nas próximas compras.</p>
             </div>
             <div class="rounded-2xl border border-cyan-200 bg-cyan-50/80 px-4 py-3 dark:border-cyan-900/50 dark:bg-cyan-950/20">
               <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-300">Aplicadas no mês</div>
@@ -763,7 +731,6 @@
             <div class="rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 dark:border-amber-900/50 dark:bg-amber-950/20">
               <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Sugestões na fila</div>
               <div class="mt-2 text-2xl font-bold text-amber-900 dark:text-amber-100"><%= Number(graphInsights?.merchantSuggestionCount || 0) %></div>
-              <p class="mt-1 text-xs leading-5 text-amber-800/80 dark:text-amber-100/80">Quando surgir repetição relevante, ela será enviada para validação.</p>
             </div>
           </div>
 
@@ -780,7 +747,6 @@
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-lg font-bold text-slate-900 dark:text-white">Regras já aprendidas</h3>
-              <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Regras validadas com a sua ajuda.</p>
             </div>
             <span class="op-analytics-chip inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">Você no comando</span>
           </div>

@@ -591,6 +591,15 @@ function bindSelfPixToggle() {
   sync();
 }
 
+function bindSelfPixKeyHelp() {
+  const type = document.getElementById('selfPixKeyType');
+  const help = document.querySelector('[data-pix-phone-help]');
+  if (!type || !help) return;
+  const sync = () => help.classList.toggle('hidden', type.value !== 'phone');
+  type.addEventListener('change', sync);
+  sync();
+}
+
 function updateNetworkFilterButtonState(button, isActive) {
   if (!button) return;
   button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
@@ -1590,6 +1599,7 @@ function bindPixForm(prefix, options = {}) {
     bindPhoneField('self');
     bindPixForm('self');
     bindSelfPixToggle();
+    bindSelfPixKeyHelp();
     bindPhoneField('contact');
     resetSelfIdentityForm();
     resetContactForm();

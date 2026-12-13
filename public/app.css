@@ -12124,10 +12124,13 @@ html.dark .op-directory-picker-option:hover,html.dark .op-directory-picker-optio
 html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293b}
 
 /* 5.7 - credit-card wallet */
-.op-credit-card-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:1.35rem}
-@media(min-width:850px){.op-credit-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.op-credit-card-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:1.1rem}
+@media(min-width:720px){.op-credit-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15rem}}
+@media(min-width:1180px){.op-credit-card-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}}
 .op-credit-card-entry{min-width:0}
 .op-credit-card-scene{height:19rem;perspective:1400px}
+@media(min-width:720px) and (max-width:1179px){.op-credit-card-scene{height:17rem}}
+@media(min-width:1180px){.op-credit-card-scene{height:14.25rem}}
 .op-credit-card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1);border-radius:1.45rem}
 .op-credit-card-scene.is-flipped .op-credit-card-inner{transform:rotateY(180deg)}
 .op-credit-card-face{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:1.45rem;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 20px 45px rgba(15,23,42,.18);color:#fff}
@@ -12187,6 +12190,37 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293
 .op-credit-card-meta span{display:block;font-size:.65rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .op-credit-card-meta strong{display:block;margin-top:.14rem;font-size:.82rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .op-credit-card-meta strong.is-active{color:#047857}.op-credit-card-meta strong.is-paused{color:#64748b}
+@media(min-width:1180px){
+  .op-credit-card-front{padding:.95rem 1rem}
+  .op-credit-card-edit{top:.7rem;right:.7rem;width:2.15rem;height:2.15rem;border-radius:.68rem}
+  .op-credit-card-edit svg{width:1.05rem;height:1.05rem}
+  .op-credit-card-topline{gap:.6rem;padding-right:2.55rem;min-height:2.65rem}
+  .op-credit-card-institution-logo{width:2.45rem;height:2.45rem;flex-basis:2.45rem;border-radius:.72rem;padding:.32rem}
+  .op-credit-card-institution{font-size:.98rem}
+  .op-credit-card-subtitle{margin-top:.16rem;font-size:.68rem}
+  .op-credit-card-chip{width:2.55rem;height:1.92rem;padding:.2rem;border-radius:.5rem}
+  .op-credit-card-number{padding-top:1.05rem;font-size:1rem;letter-spacing:.075em}
+  .op-credit-card-bottomline{gap:.65rem;margin-top:.8rem;min-height:2.3rem}
+  .op-credit-card-holder{font-size:.68rem;letter-spacing:.055em}
+  .op-credit-card-source{gap:.24rem;margin-top:.25rem;padding:.16rem .4rem;font-size:.6rem}
+  .op-credit-card-brand{max-width:3.65rem;max-height:1.75rem}
+  .op-credit-card-back{padding:.7rem .76rem}
+  .op-credit-card-back-head{gap:.6rem;margin-bottom:.38rem}
+  .op-credit-card-back-head strong{font-size:.88rem}
+  .op-credit-card-back-head button{font-size:.64rem}
+  .op-credit-card-edit-form{gap:.32rem}
+  .op-credit-card-edit-form label,.op-credit-card-readonly{gap:.12rem;font-size:.56rem;letter-spacing:.045em}
+  .op-credit-card-edit-form input,.op-credit-card-edit-form select{height:1.78rem;border-radius:.52rem;padding:.22rem .45rem;font-size:.69rem}
+  .op-credit-card-readonly{min-height:2.5rem;border-radius:.52rem;padding:.25rem .45rem}
+  .op-credit-card-readonly strong{font-size:.69rem}
+  .op-credit-card-readonly small{font-size:.51rem}
+  .op-credit-card-back-actions{gap:.28rem;padding-top:.38rem}
+  .op-credit-card-action{min-height:1.78rem;border-radius:.52rem;padding:.22rem .3rem;font-size:.6rem}
+  .op-credit-card-meta{margin:.55rem .22rem 0;border-radius:.82rem}
+  .op-credit-card-meta>div{padding:.52rem .48rem}
+  .op-credit-card-meta span{font-size:.56rem}
+  .op-credit-card-meta strong{margin-top:.1rem;font-size:.72rem}
+}
 html.dark .op-credit-card-meta{border-color:rgba(51,65,85,.9);background:rgba(15,23,42,.72)}
 html.dark .op-credit-card-meta>div{border-color:rgba(51,65,85,.9)}
 html.dark .op-credit-card-meta span{color:#94a3b8}html.dark .op-credit-card-meta strong{color:#f8fafc}html.dark .op-credit-card-meta strong.is-active{color:#6ee7b7}

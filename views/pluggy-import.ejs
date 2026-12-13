@@ -5,6 +5,11 @@
 <% const scopeOptions=[['current','Fatura atual e futuras'],['all','Todo o histórico disponível'],['next','Próxima fatura e futuras'],['new','Somente novas compras após ativação'],['custom','Escolher a fatura inicial']]; %>
 <% const modeOptions=[['auto','Automático'],['review','Com revisão'],['manual','Manual']]; %>
 <% const labels={ready:'Pronta para importar',review:'A revisar',selected:'Selecionada',ignored:'Ignorada',outside:'Fora do período',blocked:'Bloqueada'}; %>
+<% const monthLabel=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return ''; const [y,m]=String(value).split('-').map(Number); const text=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1,12))); return text.charAt(0).toUpperCase()+text.slice(1); }; %>
+<% const nowParts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value])); %>
+<% const automaticReferenceMonth=nowParts.year+'-'+nowParts.month; %>
+<% const effectiveReferenceMonth=policy?.reference_month||automaticReferenceMonth; %>
+
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-7xl space-y-5 pb-24">
   <div><a href="/pluggy/items/<%= item.item_id %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
@@ -36,15 +41,31 @@
           </select>
         </label>
       </div>
-      <div class="grid gap-4 sm:grid-cols-2">
-        <label class="text-sm font-semibold text-slate-700 dark:text-slate-200">Fatura inicial (somente para "Escolher fatura")
-          <input type="month" name="initial_month" value="<%= policy?.initial_month||'' %>" class="mt-2 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-3 text-slate-900 dark:text-white">
-        </label>
-        <label class="text-sm font-semibold text-slate-700 dark:text-slate-200">Fatura de referência (opcional, para atual/próxima)
-          <input type="month" name="reference_month" value="<%= policy?.reference_month||'' %>" class="mt-2 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-3 text-slate-900 dark:text-white">
-        </label>
+      <div data-import-scope-options data-current-reference-month="<%= automaticReferenceMonth %>" class="space-y-3">
+        <div data-import-initial-month class="hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-4">
+          <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200">A partir de qual fatura?
+            <input type="month" name="initial_month" value="<%= policy?.initial_month||'' %>" class="op-input mt-2 block w-full sm:max-w-sm">
+          </label>
+          <p class="mt-2 text-xs text-slate-500 dark:text-slate-400">Obrigatório somente quando você escolher uma fatura inicial específica.</p>
+        </div>
+        <div data-import-reference-month class="hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/40 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Mês de referência</div>
+              <p class="mt-1 text-sm text-slate-700 dark:text-slate-200"><strong data-reference-month-label><%= monthLabel(effectiveReferenceMonth) %></strong><%= policy?.reference_month ? ' · definido manualmente' : ' · automático' %></p>
+              <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Normalmente o AcerttaPay usa o mês atual. Altere apenas se precisar tratar outro mês como referência para “atual” ou “próxima”.</p>
+            </div>
+            <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-reference-month-toggle>Alterar</button>
+          </div>
+          <div data-reference-month-editor class="mt-4 hidden border-t border-slate-200 dark:border-slate-700 pt-4">
+            <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200">Usar outro mês como referência
+              <input type="month" name="reference_month" value="<%= policy?.reference_month||'' %>" class="op-input mt-2 block w-full sm:max-w-sm">
+            </label>
+            <button type="button" class="op-btn op-btn-ghost op-btn--compact mt-3" data-reference-month-auto>Usar mês atual automaticamente</button>
+          </div>
+        </div>
       </div>
-      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs text-slate-600 dark:text-slate-300"><summary class="cursor-pointer font-semibold">Entenda estas opções</summary><div class="mt-2 space-y-1"><p><strong>Automático:</strong> salva, ativa e importa as compras elegíveis sozinho; possíveis duplicidades ficam para sua decisão.</p><p><strong>Com revisão:</strong> consulta automaticamente e espera você escolher o que entra.</p><p><strong>Manual:</strong> só consulta quando você usar Verificar agora.</p><p>Fatura atual começa no mês atual; próxima fatura começa no mês seguinte. Qualquer alteração passa a valer ao salvar.</p></div></details>
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs text-slate-600 dark:text-slate-300"><summary class="cursor-pointer font-semibold">Entenda estas opções</summary><div class="mt-2 space-y-1"><p><strong>Automático:</strong> salva, ativa e importa as compras elegíveis sozinho; possíveis duplicidades ficam para sua decisão.</p><p><strong>Com revisão:</strong> consulta automaticamente e espera você escolher o que entra.</p><p><strong>Manual:</strong> só consulta quando você usar Verificar agora.</p><p>Fatura atual começa no mês de referência; próxima fatura começa no mês seguinte. O mês atual é usado automaticamente, salvo se você escolher outro. Qualquer alteração passa a valer ao salvar.</p></div></details>
       <% if(policy?.scope==='new'&&policy.baseline_at){ %><p class="text-xs text-slate-500">Base inicial fixada em: <%= readable(policy.baseline_at) %>.</p><% } %>
       <div class="flex flex-wrap items-center gap-3"><button class="op-btn op-btn-primary op-btn--compact" type="submit">Salvar configuração</button></div>
     </form>
@@ -200,4 +221,54 @@
   <% } %>
   <p class="text-xs text-slate-500 dark:text-slate-400 px-1">Consultas automáticas ocorrem a cada 6 horas nos modos Automático e Com revisão; Manual permanece sob demanda. A fonte nunca altera silenciosamente valores protegidos por fechamento ou pagamento local.</p>
 </div>
+<script>
+  (function(){
+    const form=document.querySelector('form[action$="/importacao/politica"]');
+    if(!form)return;
+    const scope=form.querySelector('select[name="scope"]');
+    const holder=form.querySelector('[data-import-scope-options]');
+    const initialWrap=form.querySelector('[data-import-initial-month]');
+    const referenceWrap=form.querySelector('[data-import-reference-month]');
+    const initialInput=form.querySelector('input[name="initial_month"]');
+    const referenceInput=form.querySelector('input[name="reference_month"]');
+    const referenceLabel=form.querySelector('[data-reference-month-label]');
+    const referenceToggle=form.querySelector('[data-reference-month-toggle]');
+    const referenceEditor=form.querySelector('[data-reference-month-editor]');
+    const referenceAuto=form.querySelector('[data-reference-month-auto]');
+    if(!scope||!holder||!initialWrap||!referenceWrap||!initialInput||!referenceInput)return;
+    const automaticMonth=holder.dataset.currentReferenceMonth||'';
+    const formatMonth=function(value){
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return 'Mês atual';
+      const parts=String(value).split('-').map(Number);
+      const text=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(parts[0],parts[1]-1,1,12)));
+      return text.charAt(0).toUpperCase()+text.slice(1);
+    };
+    const updateReferenceLabel=function(){
+      if(!referenceLabel)return;
+      referenceLabel.textContent=formatMonth(referenceInput.value||automaticMonth);
+      const suffix=referenceInput.value?' · definido manualmente':' · automático';
+      const parent=referenceLabel.parentElement;
+      if(parent){
+        Array.from(parent.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE).forEach(node=>node.remove());
+        parent.appendChild(document.createTextNode(suffix));
+      }
+    };
+    const refresh=function(){
+      const custom=scope.value==='custom';
+      const reference=scope.value==='current'||scope.value==='next';
+      initialWrap.classList.toggle('hidden',!custom);
+      referenceWrap.classList.toggle('hidden',!reference);
+      initialInput.disabled=!custom;
+      initialInput.required=custom;
+      referenceInput.disabled=!reference;
+      if(!reference&&referenceEditor)referenceEditor.classList.add('hidden');
+    };
+    scope.addEventListener('change',refresh);
+    referenceToggle&&referenceToggle.addEventListener('click',function(){referenceEditor&&referenceEditor.classList.toggle('hidden');});
+    referenceAuto&&referenceAuto.addEventListener('click',function(){referenceInput.value='';updateReferenceLabel();referenceEditor&&referenceEditor.classList.add('hidden');});
+    referenceInput.addEventListener('change',updateReferenceLabel);
+    updateReferenceLabel();
+    refresh();
+  })();
+</script>
 <%- include('partials/footer') %>

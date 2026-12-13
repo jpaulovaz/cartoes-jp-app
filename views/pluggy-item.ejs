@@ -39,27 +39,12 @@
       </div>
     </div>
     <% if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
-    <p class="text-xs text-slate-500 dark:text-slate-400">Confira agora se há compras novas disponíveis.</p>
-  </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="font-bold text-slate-900 dark:text-white">Importação e revisão</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Escolha quais faturas acompanhar e como as novas compras entram.</p>
-      </div>
-      <a href="/pluggy/items/<%= item.item_id %>/importacao" class="op-btn op-btn-primary op-btn--compact">Configurar importação</a>
-    </div>
-    <% if(importPolicy){ %>
-      <p class="text-sm text-slate-700 dark:text-slate-300">Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico',next:'Próxima fatura e futuras',new:'Somente novas',custom:'A partir da fatura indicada'})[importPolicy.scope] %></strong> · Modo: <strong><%= ({auto:'Automático',review:'Com revisão',manual:'Manual'})[importPolicy.mode] %></strong></p>
-      <p class="text-xs text-slate-500 dark:text-slate-400"><%= importPolicy.activated_at ? 'Importação ativa desde '+readable(importPolicy.activated_at) : 'Importação ainda não ativada' %>.</p>
-    <% }else{ %>
-      <p class="text-xs text-amber-700 dark:text-amber-300">A importação ainda não foi configurada.</p>
-    <% } %>
+    <p class="text-xs text-slate-500 dark:text-slate-400">Use Verificar agora para atualizar os dados da instituição a qualquer momento.</p>
   </section>
   <section class="space-y-3">
     <h2 class="text-lg font-bold text-slate-900 dark:text-white">Contas e cartões financeiros</h2>
-    <p class="text-sm text-slate-500 dark:text-slate-400">Escolha um cartão para configurar os finais e as pessoas que usam cada um.</p>
-    <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6 text-sm text-slate-500">Nenhuma conta de cartão de crédito identificada. Execute Verificar agora para consultar a fonte.</div><% } %>
+    <p class="text-sm text-slate-500 dark:text-slate-400">Primeiro vincule os cartões encontrados, configure os finais e defina as pessoas que usam cada um.</p>
+    <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6 text-sm text-slate-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
     <% accounts.forEach(function(a) { %>
       <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 hover:border-cyan-400 transition-colors">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -80,6 +65,21 @@
         </div>
       </a>
     <% }); %>
+  </section>
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-bold text-slate-900 dark:text-white">Importação e revisão</h2>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Depois de organizar os cartões e vínculos, escolha quais faturas acompanhar e como as novas compras entram.</p>
+      </div>
+      <a href="/pluggy/items/<%= item.item_id %>/importacao" class="op-btn op-btn-primary op-btn--compact">Configurar importação</a>
+    </div>
+    <% if(importPolicy){ %>
+      <p class="text-sm text-slate-700 dark:text-slate-300">Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico',next:'Próxima fatura e futuras',new:'Somente novas',custom:'A partir da fatura indicada'})[importPolicy.scope] %></strong> · Modo: <strong><%= ({auto:'Automático',review:'Com revisão',manual:'Manual'})[importPolicy.mode] %></strong></p>
+      <p class="text-xs text-slate-500 dark:text-slate-400"><%= importPolicy.activated_at ? 'Importação ativa desde '+readable(importPolicy.activated_at) : 'Importação ainda não ativada' %>.</p>
+    <% }else{ %>
+      <p class="text-xs text-amber-700 dark:text-amber-300">A importação ainda não foi configurada.</p>
+    <% } %>
   </section>
   <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
     <details>

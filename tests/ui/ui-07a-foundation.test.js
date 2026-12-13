@@ -16,7 +16,7 @@ assert.match(css, /html\[data-op-ui="v4"\] \.op-page-hero\s*\{[\s\S]*?border:\s*
 assert.match(css, /@media \(min-width: 768px\)[\s\S]*?\.op-btn\s*\{[\s\S]*?min-height:\s*var\(--op-control-height-desktop\)/);
 assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.op-btn\s*\{[\s\S]*?min-height:\s*var\(--op-control-height-touch\)/);
 assert.match(css, /\.op-surface-card[\s\S]*?box-shadow:\s*var\(--op-panel-shadow\)/);
-assert.match(sw, /acerttapay-static-(?:v5\.1\.1-ui07(?:a|a1|bcd|e)|v5\.2\.[01]|v5\.3\.0)/);
-assert.match(sw, /acerttapay-runtime-(?:v5\.1\.1-ui07(?:a|a1|bcd|e)|v5\.2\.[01]|v5\.3\.0)/);
+assert.match(sw, /acerttapay-static-(?:v5\.1\.1-ui07(?:a|a1|bcd|e)|v5\.2\.[01]|v5\.3\.0|v5\.4\.0)/);
+assert.match(sw, /acerttapay-runtime-(?:v5\.1\.1-ui07(?:a|a1|bcd|e)|v5\.2\.[01]|v5\.3\.0|v5\.4\.0)/);
 
 console.log('OK: UI-07A foundation contract preserved.');

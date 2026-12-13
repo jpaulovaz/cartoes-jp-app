@@ -189,10 +189,13 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     let itemId;
     try{itemId=validateUuid(req.body.item_id);}catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
     try {
-      const registered=await registerItem(repo,req.user.id,itemId,clientOpts);
-      setFlash(req,'success',registered.metadataWarning
-        ? 'Conexao cadastrada. Nome e titular serao atualizados automaticamente na primeira verificacao completa.'
-        : 'Conexao cadastrada com identificacao automatica da instituicao e do titular. Use Verificar agora para consultar as compras e configurar os vinculos.');
+      await registerItem(repo,req.user.id,itemId,clientOpts);
+      try{
+        const first=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'initial'});
+        setFlash(req,'success',`Instituicao adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} movimento(s). Configure os vinculos dos cartoes antes de definir como importar.`);
+      }catch(syncError){
+        setFlash(req,'error',`Instituicao adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexao foi preservada; use Verificar agora quando quiser tentar novamente.`);
+      }
       return res.redirect(`/pluggy/items/${itemId}`);
     }catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
   });

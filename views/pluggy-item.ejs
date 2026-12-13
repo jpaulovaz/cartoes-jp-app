@@ -3,14 +3,24 @@
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24">
   <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
-    <div>
-      <span class="op-page-hero__eyebrow">Instituição conectada</span>
-      <h1 class="op-page-hero__title mt-3"><%= item.institution_display_name %></h1>
-      <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • <%= item.remote_status || 'sem status' %></p>
-      <div class="op-page-hero__meta mt-4">
-        <span class="badge"><%= overview.accounts %> conta(s) de crédito</span>
-        <span class="badge"><%= overview.linkedAccounts %> vinculada(s)</span>
-        <% if (overview.pending) { %><span class="badge"><%= overview.pending %> finais a revisar</span><% } %>
+    <div class="flex items-start gap-4">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+        <img src="<%= item.institution_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
+      </div>
+      <div class="min-w-0 flex-1">
+        <span class="op-page-hero__eyebrow">Instituição conectada</span>
+        <div class="mt-3 flex items-center gap-2">
+          <h1 class="op-page-hero__title"><%= item.institution_display_name %></h1>
+          <button type="button" class="op-btn op-btn-ghost op-btn--compact !px-2" data-institution-name-open aria-label="Editar nome da instituição" title="Editar nome">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20l4.5-1 10.268-10.268a2.5 2.5 0 10-3.536-3.536L4.964 15.464 4 20z"/></svg>
+          </button>
+        </div>
+        <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • <%= item.remote_status || 'sem status' %></p>
+        <div class="op-page-hero__meta mt-4">
+          <span class="badge"><%= overview.accounts %> conta(s) de crédito</span>
+          <span class="badge"><%= overview.linkedAccounts %> vinculada(s)</span>
+          <% if (overview.pending) { %><span class="badge"><%= overview.pending %> finais a revisar</span><% } %>
+        </div>
       </div>
     </div>
   </section>
@@ -86,5 +96,57 @@
     </details>
   </section>
   <p class="px-1 text-xs text-slate-500 dark:text-slate-400"></p>
+
+  <div data-institution-name-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-slate-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
+    <div class="flex min-h-full items-end justify-center sm:items-center">
+      <section class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="institution-name-title">
+        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
+          <h2 id="institution-name-title" class="text-lg font-bold text-slate-900 dark:text-white">Editar nome da instituição</h2>
+          <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Fechar</button>
+        </div>
+        <form method="post" action="/pluggy/items/<%= item.item_id %>/name" class="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
+          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+          <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Nome
+            <input name="custom_name" required maxlength="120" autocomplete="off" value="<%= item.institution_name_is_custom ? item.institution_display_name : '' %>" placeholder="<%= item.institution_auto_display_name %>" class="op-input mt-1 block w-full">
+          </label>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <% if(item.institution_name_is_custom){ %><button type="submit" name="action" value="auto" formnovalidate class="op-btn op-btn-ghost op-btn--compact">Usar nome automático</button><% } %>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Cancelar</button>
+              <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
 </div>
+<script>
+(function(){
+  const modal=document.querySelector('[data-institution-name-modal]');
+  const opener=document.querySelector('[data-institution-name-open]');
+  if(!modal||!opener)return;
+  const closers=Array.from(modal.querySelectorAll('[data-institution-name-close]'));
+  const input=modal.querySelector('input[name="custom_name"]');
+  function setOpen(open){
+    modal.classList.toggle('hidden',!open);
+    modal.setAttribute('aria-hidden',open?'false':'true');
+    if(open)setTimeout(function(){input?.focus();input?.select();},0);
+  }
+  opener.addEventListener('click',function(){setOpen(true);});
+  closers.forEach(function(button){button.addEventListener('click',function(){setOpen(false);});});
+  modal.addEventListener('click',function(event){if(event.target===modal)setOpen(false);});
+  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
+})();
+document.querySelectorAll('[data-institution-logo]').forEach(function(image){
+  image.addEventListener('error',function(){
+    const fallback=image.dataset.fallbackSrc||'';
+    const stage=Number(image.dataset.fallbackStage||0);
+    if(stage===0&&fallback&&image.src!==fallback){image.dataset.fallbackStage='1';image.src=fallback;return;}
+    if(stage<2){image.dataset.fallbackStage='2';image.src='/institutions/default.svg';}
+  });
+});
+</script>
 <%- include('partials/footer') %>

@@ -48,7 +48,8 @@ test('trilha oficial cria schema completo, inclusive Pluggy, em banco vazio e e 
         'pluggy_credentials', 'pluggy_items', 'pluggy_accounts', 'pluggy_bills', 'pluggy_transactions',
         'pluggy_account_links', 'pluggy_card_endings', 'pluggy_import_policies', 'pluggy_review_decisions',
         'pluggy_financial_links', 'pluggy_seen_transactions', 'pluggy_card_ending_shares',
-        'pluggy_duplicate_cases', 'pluggy_shared_financial_links'
+        'pluggy_duplicate_cases', 'pluggy_shared_financial_links',
+        'pluggy_openfinance_directory_meta', 'pluggy_openfinance_organisations', 'pluggy_institution_logo_cache'
       ]) assert.ok(tables.has(table), `tabela ausente: ${table}`);
 
       for (const removed of [
@@ -58,6 +59,8 @@ test('trilha oficial cria schema completo, inclusive Pluggy, em banco vazio e e 
 
       const shareCols = db.prepare('PRAGMA table_info(pluggy_card_ending_shares)').all().map((r) => r.name);
       assert.ok(shareCols.includes('recipient_card_id'));
+      const itemCols = db.prepare('PRAGMA table_info(pluggy_items)').all().map((r) => r.name);
+      for (const col of ['institution_cnpj','institution_legal_name','institution_friendly_name','institution_custom_name','institution_logo_url','institution_name_source','institution_logo_source','institution_match_source','institution_match_confidence','institution_identity_updated_at']) assert.ok(itemCols.includes(col), `coluna ausente: ${col}`);
       assert.equal(db.pragma('integrity_check', { simple: true }), 'ok');
       assert.equal(db.pragma('foreign_key_check').length, 0);
     } finally {

@@ -30,6 +30,23 @@ function normalizePluggyDisplayText(value) {
     .join(' ');
 }
 
+
+function normalizeInstitutionDisplayText(value) {
+  const clean = compactSpaces(value);
+  if (!clean) return '';
+  if (!isAllUpperOrLower(clean)) return clean;
+  const words = clean.split(' ');
+  return words.map((word, index) => {
+    if (!word) return word;
+    const lower = word.toLocaleLowerCase('pt-BR');
+    if (index > 0 && LOWERCASE_PT.has(lower)) return lower;
+    if (/^[A-ZÀ-Ý]{2,3}$/u.test(word)) return word;
+    if (/^S[./-]?A\.?$/i.test(word)) return word.toLocaleUpperCase('pt-BR');
+    const chars=[...lower];
+    return chars.length ? chars[0].toLocaleUpperCase('pt-BR') + chars.slice(1).join('') : word;
+  }).join(' ');
+}
+
 function distinctNormalized(values) {
   const out = [];
   const seen = new Set();
@@ -56,4 +73,4 @@ function connectionMetadata(accounts = []) {
   };
 }
 
-module.exports = { compactSpaces, normalizePluggyDisplayText, connectionMetadata };
+module.exports = { compactSpaces, normalizePluggyDisplayText, normalizeInstitutionDisplayText, connectionMetadata };

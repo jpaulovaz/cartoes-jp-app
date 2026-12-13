@@ -30,7 +30,7 @@ function buildRawInfo(row,kind){
     bankDate:row.transaction_date||null,bankPurchaseDate:row.purchase_date||null,
     bankTransactionDateTime:row.transaction_datetime||null,bankBillPostDate:row.bill_post_date||null};
 }
-function createL5Service(db,{fetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,duplicateService=null,shareService=null}={}){
+function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,duplicateService=null,shareService=null}={}){
   const repo=createRepository(db);
   const policies=createPolicyService(db);
   const previewer=createPreviewService(db);
@@ -281,7 +281,7 @@ function createL5Service(db,{fetchImpl,env,intervalHours=6,onNewTransactions=nul
     return new Date(Date.now()+(success?intervalMs:RETRY_MS)).toISOString();
   }
   function syncAndReconcile(userId,itemId,{triggerKind='manual'}={}){
-    const opts={...(fetchImpl?{fetchImpl}:{}),...(env?{env}:{})};
+    const opts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(env?{env}:{})};
     const beforeItem=repo.getItem(userId,itemId);
     const hadSuccessfulSnapshot=!!beforeItem?.last_success_at;
     return syncItem(repo,userId,itemId,{...opts,triggerKind}).then(snapshot=>{

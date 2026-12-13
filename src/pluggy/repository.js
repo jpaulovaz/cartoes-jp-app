@@ -1,6 +1,6 @@
 'use strict';
 const { encryptSecret, decryptSecret } = require('./crypto');
-const { normalizePluggyDisplayText, connectionMetadata } = require('./display');
+const { compactSpaces, normalizePluggyDisplayText, normalizeInstitutionDisplayText, connectionMetadata } = require('./display');
 const ISO = () => new Date().toISOString();
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 function cents(amount) {
@@ -45,10 +45,13 @@ function createRepository(db) {
   }
   function decorateItem(row) {
     if (!row) return row;
-    const institutionRaw = row.institution_name || '';
+    const automatic = normalizeInstitutionDisplayText(row.institution_name || row.institution_legal_name || '');
+    const custom = compactSpaces(row.institution_custom_name || '');
     return {
       ...row,
-      institution_display_name: normalizePluggyDisplayText(institutionRaw) || 'Instituição não identificada',
+      institution_auto_display_name: automatic || 'Instituição não identificada',
+      institution_display_name: custom || automatic || 'Instituição não identificada',
+      institution_name_is_custom: !!custom,
       owner_display_name: normalizePluggyDisplayText(row.owner_name || ''),
       connector_display_name: normalizePluggyDisplayText(row.connector_name || '')
     };
@@ -214,6 +217,85 @@ function createRepository(db) {
     return db.prepare(`SELECT status,started_at,finished_at,accounts_count,bills_count,transactions_count,pages_count,error_code${extra.length?','+extra.join(','):''}
       FROM pluggy_sync_runs WHERE user_id=? AND item_id=? ORDER BY id DESC LIMIT 15`).all(userId, itemId);
   }
+  function openFinanceDirectoryState(registrationNumber) {
+    const meta = db.prepare('SELECT fetched_at,expires_at FROM pluggy_openfinance_directory_meta WHERE id=1').get() || null;
+    const row = db.prepare('SELECT organisations_json,fetched_at FROM pluggy_openfinance_organisations WHERE registration_number=?').get(shortText(registrationNumber, 14));
+    let organisations = null;
+    if (row) {
+      try { organisations = JSON.parse(row.organisations_json || '[]'); } catch (_) { organisations = []; }
+    }
+    return { meta, organisations };
+  }
+  function replaceOpenFinanceDirectory(rows, fetchedAt, expiresAt) {
+    const insert = db.prepare(`INSERT INTO pluggy_openfinance_organisations(registration_number,organisations_json,fetched_at)
+      VALUES (?,?,?)`);
+    db.transaction(() => {
+      db.prepare('DELETE FROM pluggy_openfinance_organisations').run();
+      for (const row of rows || []) insert.run(shortText(row.registrationNumber,14), JSON.stringify(row.organisations || []), fetchedAt);
+      db.prepare(`INSERT INTO pluggy_openfinance_directory_meta(id,fetched_at,expires_at) VALUES (1,?,?)
+        ON CONFLICT(id) DO UPDATE SET fetched_at=excluded.fetched_at,expires_at=excluded.expires_at`).run(fetchedAt, expiresAt);
+    })();
+  }
+  function getInstitutionLogoCache(sourceUrl) {
+    return db.prepare('SELECT source_url,content_type,body,sha256,fetched_at,expires_at FROM pluggy_institution_logo_cache WHERE source_url=?')
+      .get(shortText(sourceUrl, 2000)) || null;
+  }
+  function saveInstitutionLogoCache(sourceUrl, contentType, body, sha256, fetchedAt, expiresAt) {
+    db.prepare(`INSERT INTO pluggy_institution_logo_cache(source_url,content_type,body,sha256,fetched_at,expires_at)
+      VALUES (?,?,?,?,?,?) ON CONFLICT(source_url) DO UPDATE SET content_type=excluded.content_type,body=excluded.body,
+      sha256=excluded.sha256,fetched_at=excluded.fetched_at,expires_at=excluded.expires_at`)
+      .run(shortText(sourceUrl,2000), shortText(contentType,80), body, shortText(sha256,64), fetchedAt, expiresAt);
+  }
+  function applyInstitutionResolution(userId, itemId, resolution = {}) {
+    const now = ISO();
+    const current = db.prepare('SELECT * FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId,itemId);
+    if (!current) return false;
+    const autoName = shortText(resolution.automaticName, 120);
+    const ownerName = shortText(resolution.ownerName, 160);
+    const cnpj = shortText(resolution.cnpj, 14);
+    const directoryAvailable = resolution.directoryAvailable === true;
+    const legalName = shortText(resolution.legalName, 160);
+    const friendlyName = shortText(resolution.friendlyName, 160);
+    const logoUrl = shortText(resolution.logoUrl, 2000);
+    const nameSource = shortText(resolution.nameSource, 60);
+    const logoSource = shortText(resolution.logoSource, 60);
+    const matchSource = shortText(resolution.matchSource, 60);
+    const confidence = Number.isFinite(Number(resolution.matchConfidence)) ? Number(resolution.matchConfidence) : null;
+
+    db.prepare(`UPDATE pluggy_items SET
+      label=CASE WHEN ?<>'' THEN ? ELSE label END,
+      institution_name=CASE WHEN ?<>'' THEN ? ELSE institution_name END,
+      owner_name=CASE WHEN ?<>'' THEN ? ELSE owner_name END,
+      institution_cnpj=CASE WHEN ?<>'' THEN ? ELSE institution_cnpj END,
+      institution_legal_name=CASE WHEN ?=1 THEN ? ELSE institution_legal_name END,
+      institution_friendly_name=CASE WHEN ?=1 THEN ? ELSE institution_friendly_name END,
+      institution_logo_url=CASE WHEN ?=1 THEN ? ELSE institution_logo_url END,
+      institution_name_source=CASE WHEN ?<>'' THEN ? ELSE institution_name_source END,
+      institution_logo_source=CASE WHEN ?=1 THEN ? ELSE institution_logo_source END,
+      institution_match_source=CASE WHEN ?<>'' THEN ? ELSE institution_match_source END,
+      institution_match_confidence=CASE WHEN ?<>'' THEN ? ELSE institution_match_confidence END,
+      institution_identity_updated_at=?,updated_at=?
+      WHERE user_id=? AND item_id=?`)
+      .run(autoName,autoName,autoName,autoName,ownerName,ownerName,cnpj,cnpj,
+        directoryAvailable?1:0,legalName,directoryAvailable?1:0,friendlyName,directoryAvailable?1:0,logoUrl,
+        nameSource,nameSource,directoryAvailable?1:0,logoSource,matchSource,matchSource,
+        String(confidence ?? ''),confidence,now,now,userId,itemId);
+    return true;
+  }
+  function setCustomInstitutionName(userId,itemId,value) {
+    const clean = compactSpaces(value || '');
+    if (clean.length > 120) throw Object.assign(new Error('INSTITUTION_NAME_INVALID'),{code:'INSTITUTION_NAME_INVALID'});
+    const changed=db.prepare('UPDATE pluggy_items SET institution_custom_name=?,updated_at=? WHERE user_id=? AND item_id=?')
+      .run(clean,ISO(),userId,itemId).changes;
+    return changed ? getItem(userId,itemId) : null;
+  }
+  function getInstitutionLogoForItem(userId,itemId) {
+    const item=db.prepare('SELECT institution_logo_url,connector_image_url FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId,itemId);
+    if(!item)return null;
+    const cached=item.institution_logo_url?getInstitutionLogoCache(item.institution_logo_url):null;
+    return { item, cached };
+  }
+
   function removeItem(userId,itemId) {
     if(!getItem(userId,itemId)) return false;
     const now=ISO();
@@ -240,6 +322,8 @@ function createRepository(db) {
     return true;
   }
   return { credentialsStatus, privateCredentials, saveCredentials, setEnabled, removeCredentials, listItems, getItem,
-    addItem, beginRun, failRun, commitSnapshot, listAccounts, listBills, stats, movements, runs, removeItem };
+    addItem, beginRun, failRun, commitSnapshot, listAccounts, listBills, stats, movements, runs,
+    openFinanceDirectoryState, replaceOpenFinanceDirectory, getInstitutionLogoCache, saveInstitutionLogoCache,
+    applyInstitutionResolution, setCustomInstitutionName, getInstitutionLogoForItem, removeItem };
 }
 module.exports = { createRepository, cents, last4 };

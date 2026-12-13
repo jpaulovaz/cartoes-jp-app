@@ -72,6 +72,7 @@ function makeClient(clientId, clientSecret, { fetchImpl = global.fetch } = {}) {
       return true;
     },
     item(itemId) { return request(`/items/${validateUuid(itemId)}`); },
+    identity(itemId) { return request(`/identity?itemId=${validateUuid(itemId)}`); },
     accounts(itemId) { return fetchAccounts(itemId, { creditOnly: true }); },
     allAccounts(itemId) { return fetchAccounts(itemId, { creditOnly: false }); },
     async bills(accountId) {

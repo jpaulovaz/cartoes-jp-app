@@ -39,6 +39,7 @@ const messages = {
   INVALID_DAY: 'Informe um dia entre 1 e 31 ou deixe em branco.',
   INVALID_BRAND: 'Bandeira invalida. Selecione uma das opcoes.',
   INVALID_NAME: 'Informe um nome valido (ate 90 caracteres).',
+  INSTITUTION_NAME_INVALID: 'Informe um nome válido para a instituição (até 120 caracteres).',
   INVALID_ENDING: 'Informe exatamente quatro digitos do final.',
   ENDING_ALREADY_EXISTS: 'Este final ja foi detectado ou cadastrado para a conta.',
   ENDING_NOT_FOUND: 'Esse final nao pertence a conta selecionada.',
@@ -103,10 +104,10 @@ function csrfCheck(req,res,next) {
   }
   next();
 }
-function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,onNewTransactions,onDuplicateCases,notifyShareEvent,shareService,duplicateService}={}) {
+function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,notifyShareEvent,shareService,duplicateService}={}) {
   const duplicates=duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases});
   const shares=shareService||createShareService(db,{notifyShareEvent,duplicateService:duplicates});
-  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares});
+  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares});
   const repo=l5.repo;
   const links=createLinkService(db);
   const policies=l5.policies;
@@ -119,7 +120,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     res.locals.pluggyCSRF=createCsrfToken(req);
     next();
   });
-  const clientOpts={...(fetchImpl?{fetchImpl}:{})};
+  const clientOpts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{})};
   const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
   function itemFor(req) {
     const itemId=validateUuid(req.params.itemId);
@@ -221,6 +222,43 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       setFlash(req,'success',enabled?'Consultas automaticas desta instituicao retomadas.':'Consultas automaticas desta instituicao pausadas. Verificar agora continua disponivel.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}`);
+  });
+
+  router.post('/items/:itemId/name',csrfCheck,(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    try{
+      if(String(req.body.action||'')==='auto'){
+        repo.setCustomInstitutionName(req.user.id,itemId,'');
+        setFlash(req,'success','Nome automático restaurado.');
+      }else{
+        const custom=String(req.body.custom_name||'').trim();
+        if(!custom||custom.length>120)throw Object.assign(new Error('INSTITUTION_NAME_INVALID'),{code:'INSTITUTION_NAME_INVALID'});
+        repo.setCustomInstitutionName(req.user.id,itemId,custom);
+        setFlash(req,'success','Nome da instituição atualizado.');
+      }
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}`);
+  });
+
+  router.get('/items/:itemId/logo',(req,res)=>{
+    let itemId;
+    try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).end();}
+    const result=repo.getInstitutionLogoForItem(req.user.id,itemId);
+    if(!result)return res.status(404).end();
+    if(result.cached?.body){
+      res.set('Content-Type',result.cached.content_type||'application/octet-stream');
+      res.set('Cache-Control','private, max-age=86400');
+      res.set('X-Content-Type-Options','nosniff');
+      res.set('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'");
+      res.set('ETag',`"${result.cached.sha256}"`);
+      if(req.get('if-none-match')===`"${result.cached.sha256}"`)return res.status(304).end();
+      return res.send(Buffer.from(result.cached.body));
+    }
+    const fallback=String(result.item.connector_image_url||'');
+    if(/^https:\/\//i.test(fallback))return res.redirect(302,fallback);
+    return res.redirect(302,'/institutions/default.svg');
   });
 
   router.post('/items/:itemId/remove',csrfCheck,(req,res)=>{

@@ -48,12 +48,12 @@
     <% if (!pluggyItems.length) { %>
       <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 text-sm text-slate-500 dark:text-slate-400">Nenhuma conexão cadastrada. Configure as credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</div>
     <% } %>
-    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.connector_image_url || '/institutions/default.svg'; %>
+    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.institution_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
       <a href="/pluggy/items/<%= item.item_id %>" class="op-surface-card op-pluggy-panel-v6 op-pluggy-connection-card block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 hover:border-cyan-400 transition-colors">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex min-w-0 items-center gap-3">
             <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-900">
-              <img src="<%= institutionImage %>" data-institution-logo alt="<%= item.institution_display_name %>" class="h-full w-full object-contain" loading="lazy">
+              <img src="<%= institutionImage %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="<%= item.institution_display_name %>" class="h-full w-full object-contain" loading="lazy">
             </div>
             <div class="min-w-0">
               <h3 class="font-bold text-slate-900 dark:text-white"><%= item.institution_display_name %></h3>
@@ -118,10 +118,11 @@
 })();
 document.querySelectorAll('[data-institution-logo]').forEach(function(image){
   image.addEventListener('error',function(){
-    if(image.dataset.fallbackApplied==='1')return;
-    image.dataset.fallbackApplied='1';
-    image.src='/institutions/default.svg';
-  },{once:true});
+    const fallback=image.dataset.fallbackSrc||'';
+    const stage=Number(image.dataset.fallbackStage||0);
+    if(stage===0&&fallback&&image.src!==fallback){image.dataset.fallbackStage='1';image.src=fallback;return;}
+    if(stage<2){image.dataset.fallbackStage='2';image.src='/institutions/default.svg';}
+  });
 });
 </script>
 <%- include('partials/footer') %>

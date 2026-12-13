@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {DatabaseSync}=require('node:sqlite');
-const {normalizePluggyDisplayText,connectionMetadata}=require('../../src/pluggy/display');
+const {normalizePluggyDisplayText,normalizeInstitutionDisplayText,connectionMetadata}=require('../../src/pluggy/display');
 const {migratePluggyL1}=require('../../src/pluggy/schema');
 const {migratePluggyUi07E}=require('../../src/pluggy/schema-ui07e');
 const {createRepository}=require('../../src/pluggy/repository');
@@ -28,6 +28,7 @@ test('UI-07E normalizes only all-upper/all-lower Pluggy labels and preserves mix
   assert.equal(normalizePluggyDisplayText('Itaú Click Múltiplo MC Plat'),'Itaú Click Múltiplo MC Plat');
   assert.equal(normalizePluggyDisplayText('Pão de Açúcar Mastercard Gold'),'Pão de Açúcar Mastercard Gold');
   assert.equal(normalizePluggyDisplayText('PLATINUM'),'Platinum');
+  assert.equal(normalizeInstitutionDisplayText('BANCO CSF S/A'),'Banco CSF S/A');
 });
 
 test('UI-07E derives institution only from BANK name and owner only when unambiguous',()=>{

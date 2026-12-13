@@ -48,7 +48,7 @@
     <% if (!pluggyItems.length) { %>
       <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 text-sm text-slate-500 dark:text-slate-400">Nenhuma conexão cadastrada. Configure as credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</div>
     <% } %>
-    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.institution_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
+    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
       <a href="/pluggy/items/<%= item.item_id %>" class="op-surface-card op-pluggy-panel-v6 op-pluggy-connection-card block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 hover:border-cyan-400 transition-colors">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex min-w-0 items-center gap-3">

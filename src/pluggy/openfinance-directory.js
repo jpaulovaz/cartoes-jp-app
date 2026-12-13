@@ -82,7 +82,7 @@ function createOpenFinanceDirectory(repo, { fetchImpl = global.fetch, now = () =
     let response;
     try {
       response = await fetchImpl(DIRECTORY_URL, {
-        headers: { accept: 'application/json', 'user-agent': 'AcerttaPay/5.6 OpenFinance Directory' },
+        headers: { accept: 'application/json', 'user-agent': 'AcerttaPay/5.7 OpenFinance Directory' },
         signal: AbortSignal.timeout(20000), redirect: 'error'
       });
     } catch (_) { return false; }
@@ -124,7 +124,7 @@ function createOpenFinanceDirectory(repo, { fetchImpl = global.fetch, now = () =
     let response;
     try {
       response = await fetchImpl(safe.href, {
-        headers: { accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8', 'user-agent': 'AcerttaPay/5.6 Logo Cache' },
+        headers: { accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8', 'user-agent': 'AcerttaPay/5.7 Logo Cache' },
         signal: AbortSignal.timeout(15000), redirect: 'error'
       });
     } catch (_) { return !!cached; }

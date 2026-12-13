@@ -5,7 +5,7 @@
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div class="flex items-start gap-4">
       <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
-        <img src="<%= item.institution_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
+        <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
       </div>
       <div class="min-w-0 flex-1">
         <span class="op-page-hero__eyebrow">Instituição conectada</span>
@@ -99,26 +99,56 @@
 
   <div data-institution-name-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-slate-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
     <div class="flex min-h-full items-end justify-center sm:items-center">
-      <section class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="institution-name-title">
+      <section class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="institution-name-title">
         <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
-          <h2 id="institution-name-title" class="text-lg font-bold text-slate-900 dark:text-white">Editar nome da instituição</h2>
+          <div>
+            <h2 id="institution-name-title" class="text-lg font-bold text-slate-900 dark:text-white">Editar instituição</h2>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= item.institution_identity_is_manual ? 'Identificação oficial escolhida manualmente' : 'Identificação oficial automática' %></p>
+          </div>
           <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Fechar</button>
         </div>
-        <form method="post" action="/pluggy/items/<%= item.item_id %>/name" class="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
-          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-          <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Nome
-            <input name="custom_name" required maxlength="120" autocomplete="off" value="<%= item.institution_name_is_custom ? item.institution_display_name : '' %>" placeholder="<%= item.institution_auto_display_name %>" class="op-input mt-1 block w-full">
-          </label>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <% if(item.institution_name_is_custom){ %><button type="submit" name="action" value="auto" formnovalidate class="op-btn op-btn-ghost op-btn--compact">Usar nome automático</button><% } %>
+        <div class="max-h-[calc(100dvh-9rem)] space-y-5 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
+          <form method="post" action="/pluggy/items/<%= item.item_id %>/institution" class="space-y-3" data-directory-form>
+            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+            <input type="hidden" name="authorisation_server_id" value="" data-directory-server-id>
+            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Instituição oficial
+              <div class="relative mt-1" data-directory-picker>
+                <input type="search" autocomplete="off" placeholder="Buscar por instituição, marca ou CNPJ" class="op-input block w-full" data-directory-search aria-autocomplete="list" aria-controls="institution-directory-results">
+                <div id="institution-directory-results" class="op-directory-picker-menu hidden" data-directory-results role="listbox" aria-label="Instituições do Open Finance"></div>
+              </div>
+            </label>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70" data-directory-selected>
+              <p class="text-xs font-bold uppercase tracking-[0.08em] text-slate-400">Atual</p>
+              <div class="mt-2 flex items-center gap-3">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-900">
+                  <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" alt="" class="h-full w-full object-contain" data-directory-current-logo>
+                </div>
+                <div class="min-w-0">
+                  <p class="truncate font-bold text-slate-900 dark:text-white" data-directory-current-name><%= item.institution_official_display_name %></p>
+                  <p class="truncate text-xs text-slate-500 dark:text-slate-400" data-directory-current-legal><%= item.institution_manual_legal_name || item.institution_legal_name || '' %></p>
+                </div>
+              </div>
             </div>
-            <div class="flex gap-2">
-              <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Cancelar</button>
-              <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar</button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div><% if(item.institution_identity_is_manual){ %><button type="submit" name="action" value="auto" formnovalidate class="op-btn op-btn-ghost op-btn--compact">Usar identificação automática</button><% } %></div>
+              <button type="submit" class="op-btn op-btn-primary op-btn--compact" data-directory-save disabled>Usar instituição selecionada</button>
             </div>
+          </form>
+
+          <div class="border-t border-slate-200 pt-5 dark:border-slate-700">
+            <form method="post" action="/pluggy/items/<%= item.item_id %>/name" class="space-y-3">
+              <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+              <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Nome personalizado
+                <input name="custom_name" maxlength="120" autocomplete="off" value="<%= item.institution_name_is_custom ? item.institution_display_name : '' %>" placeholder="<%= item.institution_official_display_name %>" class="op-input mt-1 block w-full">
+              </label>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div><% if(item.institution_name_is_custom){ %><button type="submit" name="action" value="auto" formnovalidate class="op-btn op-btn-ghost op-btn--compact">Usar nome automático</button><% } %></div>
+                <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar nome</button>
+              </div>
+            </form>
           </div>
-        </form>
+          <div class="flex justify-end"><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Cancelar</button></div>
+        </div>
       </section>
     </div>
   </div>
@@ -129,16 +159,67 @@
   const opener=document.querySelector('[data-institution-name-open]');
   if(!modal||!opener)return;
   const closers=Array.from(modal.querySelectorAll('[data-institution-name-close]'));
-  const input=modal.querySelector('input[name="custom_name"]');
+  const customInput=modal.querySelector('input[name="custom_name"]');
+  const search=modal.querySelector('[data-directory-search]');
+  const results=modal.querySelector('[data-directory-results]');
+  const serverInput=modal.querySelector('[data-directory-server-id]');
+  const save=modal.querySelector('[data-directory-save]');
+  const currentName=modal.querySelector('[data-directory-current-name]');
+  const currentLegal=modal.querySelector('[data-directory-current-legal]');
+  const currentLogo=modal.querySelector('[data-directory-current-logo]');
+  let timer=null,requestSeq=0;
   function setOpen(open){
     modal.classList.toggle('hidden',!open);
     modal.setAttribute('aria-hidden',open?'false':'true');
-    if(open)setTimeout(function(){input?.focus();input?.select();},0);
+    document.body.classList.toggle('overflow-hidden',open);
+    if(open)setTimeout(function(){search?.focus();},0);
+  }
+  function closeResults(){results?.classList.add('hidden');}
+  function escapeHtml(value){return String(value||'').replace(/[&<>'"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch];});}
+  function render(rows){
+    if(!results)return;
+    results.innerHTML='';
+    if(!rows.length){results.innerHTML='<div class="px-3 py-3 text-sm text-slate-500">Nenhum resultado.</div>';results.classList.remove('hidden');return;}
+    rows.forEach(function(row){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='op-directory-picker-option';
+      button.setAttribute('role','option');
+      button.innerHTML='<span class="op-directory-picker-logo">'+(row.logoAvailable?'<img src="'+escapeHtml(row.logoPath)+'" alt="" loading="lazy">':'<span aria-hidden="true">▣</span>')+'</span><span class="min-w-0 flex-1 text-left"><strong class="block truncate">'+escapeHtml(row.friendlyName)+'</strong><span class="block truncate text-xs text-slate-500 dark:text-slate-400">'+escapeHtml(row.legalName)+(row.registrationNumber?' · '+escapeHtml(row.registrationNumber):'')+'</span></span>';
+      button.addEventListener('click',function(){
+        serverInput.value=row.authorisationServerId||'';
+        save.disabled=!serverInput.value;
+        search.value=row.friendlyName||'';
+        if(currentName)currentName.textContent=row.friendlyName||'';
+        if(currentLegal)currentLegal.textContent=row.legalName||'';
+        if(currentLogo&&row.logoAvailable)currentLogo.src=row.logoPath;
+        closeResults();
+      });
+      results.appendChild(button);
+    });
+    results.classList.remove('hidden');
+  }
+  async function lookup(){
+    if(!search||!results)return;
+    const seq=++requestSeq;
+    const q=search.value.trim();
+    results.innerHTML='<div class="px-3 py-3 text-sm text-slate-500">Buscando...</div>';
+    results.classList.remove('hidden');
+    try{
+      const response=await fetch('/pluggy/directory/search?q='+encodeURIComponent(q),{headers:{accept:'application/json'}});
+      const payload=response.ok?await response.json():{results:[]};
+      if(seq!==requestSeq)return;
+      render(Array.isArray(payload.results)?payload.results:[]);
+    }catch(_){if(seq===requestSeq)render([]);}
   }
   opener.addEventListener('click',function(){setOpen(true);});
   closers.forEach(function(button){button.addEventListener('click',function(){setOpen(false);});});
   modal.addEventListener('click',function(event){if(event.target===modal)setOpen(false);});
-  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
+  document.addEventListener('click',function(event){if(results&&!results.contains(event.target)&&event.target!==search)closeResults();});
+  document.addEventListener('keydown',function(event){if(event.key==='Escape'){if(results&&!results.classList.contains('hidden'))closeResults();else if(modal.getAttribute('aria-hidden')==='false')setOpen(false);}});
+  search?.addEventListener('focus',lookup);
+  search?.addEventListener('input',function(){serverInput.value='';save.disabled=true;clearTimeout(timer);timer=setTimeout(lookup,180);});
+  customInput?.addEventListener('keydown',function(event){if(event.key==='Enter')event.stopPropagation();});
 })();
 document.querySelectorAll('[data-institution-logo]').forEach(function(image){
   image.addEventListener('error',function(){

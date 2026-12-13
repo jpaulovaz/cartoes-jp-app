@@ -12111,3 +12111,84 @@ html[data-op-ui-stage="preprod"] .op-month-filter-grid [data-month-person-picker
     min-width: min(30rem, 42vw);
   }
 }
+
+/* 5.7 - Open Finance institution directory picker */
+.op-directory-picker-menu{position:absolute;z-index:40;top:calc(100% + .4rem);left:0;right:0;max-height:20rem;overflow:auto;border:1px solid rgb(226 232 240);border-radius:1rem;background:rgb(255 255 255 / .99);box-shadow:0 18px 42px rgb(15 23 42 / .14);padding:.35rem}
+.op-directory-picker-option{display:flex;width:100%;align-items:center;gap:.75rem;border-radius:.75rem;padding:.65rem .7rem;color:#0f172a;transition:background .15s ease,color .15s ease}
+.op-directory-picker-option:hover,.op-directory-picker-option:focus-visible{background:rgb(236 254 255);color:rgb(14 116 144);outline:none}
+.op-directory-picker-logo{display:flex;height:2.5rem;width:2.5rem;flex:0 0 2.5rem;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgb(226 232 240);border-radius:.65rem;background:#fff;padding:.3rem;color:#64748b}
+.op-directory-picker-logo img{height:100%;width:100%;object-fit:contain}
+html.dark .op-directory-picker-menu{border-color:rgb(51 65 85);background:rgb(15 23 42 / .99);box-shadow:0 18px 42px rgb(0 0 0 / .35)}
+html.dark .op-directory-picker-option{color:#e2e8f0}
+html.dark .op-directory-picker-option:hover,html.dark .op-directory-picker-option:focus-visible{background:rgb(8 145 178 / .18);color:#a5f3fc}
+html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293b}
+
+/* 5.7 - credit-card wallet */
+.op-credit-card-grid{display:grid;grid-template-columns:repeat(1,minmax(0,1fr));gap:1.35rem}
+@media(min-width:850px){.op-credit-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.op-credit-card-entry{min-width:0}
+.op-credit-card-scene{height:19rem;perspective:1400px}
+.op-credit-card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1);border-radius:1.45rem}
+.op-credit-card-scene.is-flipped .op-credit-card-inner{transform:rotateY(180deg)}
+.op-credit-card-face{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:1.45rem;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 20px 45px rgba(15,23,42,.18);color:#fff}
+.op-credit-card-front{padding:1.35rem 1.45rem;background:linear-gradient(135deg,var(--card-a),var(--card-b) 56%,var(--card-c));isolation:isolate}
+.op-credit-card-front:before,.op-credit-card-front:after{content:"";position:absolute;border-radius:999px;pointer-events:none;z-index:-1}
+.op-credit-card-front:before{width:22rem;height:22rem;right:-10rem;bottom:-14rem;background:radial-gradient(circle,rgba(255,255,255,.19),rgba(255,255,255,0) 67%)}
+.op-credit-card-front:after{width:15rem;height:6rem;left:23%;bottom:13%;transform:rotate(-18deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);filter:blur(2px)}
+.op-credit-card--tone-1{--card-a:#172554;--card-b:#312e81;--card-c:#6d28d9}
+.op-credit-card--tone-2{--card-a:#082f49;--card-b:#0c4a6e;--card-c:#0369a1}
+.op-credit-card--tone-3{--card-a:#052e2b;--card-b:#115e59;--card-c:#0f766e}
+.op-credit-card--tone-4{--card-a:#3f0d2e;--card-b:#701a75;--card-c:#6b21a8}
+.op-credit-card--tone-5{--card-a:#111827;--card-b:#1f2937;--card-c:#7c5f21}
+.op-credit-card--tone-6{--card-a:#172554;--card-b:#1e3a8a;--card-c:#0e7490}
+.op-credit-card--tone-7{--card-a:#3f1010;--card-b:#7f1d1d;--card-c:#9f1239}
+.op-credit-card--tone-8{--card-a:#0f172a;--card-b:#334155;--card-c:#4338ca}
+.op-credit-card-entry.is-paused .op-credit-card-front{filter:saturate(.55) brightness(.88)}
+.op-credit-card-edit{position:absolute;top:1rem;right:1rem;z-index:3;width:2.55rem;height:2.55rem;display:grid;place-items:center;border:1px solid rgba(255,255,255,.18);border-radius:.8rem;background:rgba(15,23,42,.25);color:#fff;backdrop-filter:blur(8px);transition:background .16s ease,transform .16s ease}
+.op-credit-card-edit:hover,.op-credit-card-edit:focus-visible{background:rgba(255,255,255,.2);transform:translateY(-1px);outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
+.op-credit-card-edit svg{width:1.25rem;height:1.25rem}
+.op-credit-card-topline{display:flex;align-items:center;gap:.85rem;padding-right:3.1rem;min-height:3.5rem}
+.op-credit-card-institution-logo{width:3.05rem;height:3.05rem;flex:0 0 3.05rem;display:grid;place-items:center;border-radius:.9rem;background:rgba(255,255,255,.95);padding:.4rem;box-shadow:0 8px 18px rgba(15,23,42,.12)}
+.op-credit-card-institution-logo img{width:100%;height:100%;object-fit:contain}
+.op-credit-card-institution{font-size:1.12rem;font-weight:850;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(0,0,0,.12)}
+.op-credit-card-subtitle{margin-top:.25rem;font-size:.78rem;color:rgba(255,255,255,.76);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-credit-card-chip{width:3.1rem;height:2.35rem;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:1px;padding:.25rem;border-radius:.6rem;background:linear-gradient(135deg,#f5e7b0,#bda86f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.13)}
+.op-credit-card-chip span{border:1px solid rgba(71,85,105,.35);border-radius:.22rem}
+.op-credit-card-number{margin-top:auto;padding-top:2rem;font-size:clamp(1.14rem,3.2vw,1.42rem);font-weight:650;letter-spacing:.105em;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 12px rgba(0,0,0,.18)}
+.op-credit-card-bottomline{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-top:1.6rem;min-height:3.15rem}
+.op-credit-card-holder{max-width:20rem;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.88)}
+.op-credit-card-source{display:inline-flex;align-items:center;gap:.3rem;margin-top:.4rem;padding:.22rem .5rem;border-radius:999px;background:rgba(15,23,42,.24);font-size:.68rem;font-weight:750;color:rgba(255,255,255,.88)}
+.op-credit-card-brand{max-width:4.5rem;max-height:2.2rem;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.16))}
+.op-credit-card-back{transform:rotateY(180deg);padding:1rem 1.05rem;background:linear-gradient(145deg,#111827,#1e293b 58%,#0f172a)}
+.op-credit-card-back-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
+.op-credit-card-back-head strong{font-size:1rem}
+.op-credit-card-back-head button{font-size:.72rem;font-weight:750;color:#cbd5e1}
+.op-credit-card-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;min-height:0}
+.op-credit-card-edit-form label,.op-credit-card-readonly{display:flex;min-width:0;flex-direction:column;gap:.18rem;font-size:.64rem;font-weight:750;text-transform:uppercase;letter-spacing:.055em;color:#94a3b8}
+.op-credit-card-edit-form input,.op-credit-card-edit-form select{min-width:0;height:2.2rem;border:1px solid rgba(148,163,184,.3);border-radius:.62rem;background:rgba(255,255,255,.08);padding:.35rem .55rem;color:#fff;font-size:.78rem;text-transform:none;letter-spacing:normal;outline:none}
+.op-credit-card-edit-form select option{color:#0f172a}
+.op-credit-card-edit-form input:focus,.op-credit-card-edit-form select:focus{border-color:#67e8f9;box-shadow:0 0 0 2px rgba(34,211,238,.16)}
+.op-credit-card-readonly{min-height:3.15rem;border:1px solid rgba(148,163,184,.18);border-radius:.62rem;background:rgba(255,255,255,.045);padding:.38rem .55rem}
+.op-credit-card-readonly strong{font-size:.78rem;color:#f8fafc;text-transform:none;letter-spacing:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-credit-card-readonly small{font-size:.58rem;color:#67e8f9;text-transform:none;letter-spacing:normal}
+.op-credit-card-back-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.42rem;margin-top:auto;padding-top:.75rem}
+.op-credit-card-back-actions form{margin:0}
+.op-credit-card-action{width:100%;min-height:2.15rem;border-radius:.62rem;border:1px solid rgba(148,163,184,.26);padding:.35rem .45rem;font-size:.69rem;font-weight:800;transition:background .15s ease,border-color .15s ease}
+.op-credit-card-action.is-pause{color:#fde68a;background:rgba(245,158,11,.1)}
+.op-credit-card-action.is-resume{color:#a7f3d0;background:rgba(16,185,129,.1)}
+.op-credit-card-action.is-delete{color:#fecaca;background:rgba(239,68,68,.1)}
+.op-credit-card-action.is-cancel{color:#cbd5e1;background:rgba(255,255,255,.04)}
+.op-credit-card-action.is-save{color:#083344;background:#67e8f9;border-color:#67e8f9}
+.op-credit-card-action:hover,.op-credit-card-action:focus-visible{border-color:rgba(255,255,255,.5);outline:none;filter:brightness(1.08)}
+.op-credit-card-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:.75rem .35rem 0;border:1px solid rgba(203,213,225,.8);border-radius:1rem;background:rgba(255,255,255,.76);box-shadow:0 8px 24px rgba(15,23,42,.05);overflow:hidden;backdrop-filter:blur(8px)}
+@media(min-width:540px){.op-credit-card-meta{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.op-credit-card-meta>div{min-width:0;padding:.72rem .78rem;border-right:1px solid rgba(226,232,240,.9)}
+.op-credit-card-meta>div:last-child{border-right:0}
+.op-credit-card-meta span{display:block;font-size:.65rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-credit-card-meta strong{display:block;margin-top:.14rem;font-size:.82rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.op-credit-card-meta strong.is-active{color:#047857}.op-credit-card-meta strong.is-paused{color:#64748b}
+html.dark .op-credit-card-meta{border-color:rgba(51,65,85,.9);background:rgba(15,23,42,.72)}
+html.dark .op-credit-card-meta>div{border-color:rgba(51,65,85,.9)}
+html.dark .op-credit-card-meta span{color:#94a3b8}html.dark .op-credit-card-meta strong{color:#f8fafc}html.dark .op-credit-card-meta strong.is-active{color:#6ee7b7}
+@media(max-width:480px){.op-credit-card-scene{height:20rem}.op-credit-card-front{padding:1.15rem}.op-credit-card-number{font-size:1.03rem;letter-spacing:.075em}.op-credit-card-edit-form{gap:.45rem}.op-credit-card-back-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.op-credit-card-inner{transition:none}.op-credit-card-edit{transition:none}}

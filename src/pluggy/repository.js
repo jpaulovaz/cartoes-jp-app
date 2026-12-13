@@ -46,12 +46,17 @@ function createRepository(db) {
   function decorateItem(row) {
     if (!row) return row;
     const automatic = normalizeInstitutionDisplayText(row.institution_name || row.institution_legal_name || '');
+    const manual = normalizeInstitutionDisplayText(row.institution_manual_friendly_name || row.institution_manual_legal_name || '');
     const custom = compactSpaces(row.institution_custom_name || '');
+    const official = manual || automatic;
     return {
       ...row,
       institution_auto_display_name: automatic || 'Instituição não identificada',
-      institution_display_name: custom || automatic || 'Instituição não identificada',
+      institution_official_display_name: official || 'Instituição não identificada',
+      institution_display_name: custom || official || 'Instituição não identificada',
       institution_name_is_custom: !!custom,
+      institution_identity_is_manual: !!manual,
+      institution_effective_logo_url: compactSpaces(row.institution_manual_logo_url || row.institution_logo_url || ''),
       owner_display_name: normalizePluggyDisplayText(row.owner_name || ''),
       connector_display_name: normalizePluggyDisplayText(row.connector_name || '')
     };
@@ -116,8 +121,11 @@ function createRepository(db) {
   }
   function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = []) {
     const now = ISO();
+    const hasAvailableCreditLimit = !!db.prepare("SELECT 1 FROM pragma_table_info('pluggy_accounts') WHERE name='available_credit_limit_cents'").get();
     const statements = {
-      accounts: db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)`),
+      accounts: hasAvailableCreditLimit
+        ? db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json,available_credit_limit_cents) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+        : db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)`),
       bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?)`),
       transactions: db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
@@ -135,8 +143,10 @@ function createRepository(db) {
         }
         const accountId = String(a.id).toLowerCase();
         const extras = (Array.isArray(a.creditData?.additionalCards) ? a.creditData.additionalCards : []).map(c => last4(c.number)).filter(Boolean);
-        statements.accounts.run(userId, itemId, accountId, shortText(a.name || a.marketingName, 100),
-          last4(a.number), shortText(a.creditData?.brand, 50), shortText(a.creditData?.level, 50), shortText(a.creditData?.status, 40), JSON.stringify([...new Set(extras)]));
+        const accountArgs=[userId, itemId, accountId, shortText(a.name || a.marketingName, 100),
+          last4(a.number), shortText(a.creditData?.brand, 50), shortText(a.creditData?.level, 50), shortText(a.creditData?.status, 40), JSON.stringify([...new Set(extras)])];
+        if(hasAvailableCreditLimit)accountArgs.push(cents(a.creditData?.availableCreditLimit));
+        statements.accounts.run(...accountArgs);
         counts.accounts += 1;
         for (const b of entry.bills) {
           if (!b?.id) throw new Error('Fatura sem ID no retorno da Pluggy.');
@@ -229,11 +239,36 @@ function createRepository(db) {
   function replaceOpenFinanceDirectory(rows, fetchedAt, expiresAt) {
     const insert = db.prepare(`INSERT INTO pluggy_openfinance_organisations(registration_number,organisations_json,fetched_at)
       VALUES (?,?,?)`);
+    const byServer=new Map();
+    for(const row of rows||[]){
+      for(const organisation of row.organisations||[]){
+        for(const server of organisation.authorisationServers||[]){
+          if(!server?.id)continue;
+          byServer.set(String(server.id),{
+            organisationId:shortText(organisation.organisationId,120),
+            registrationNumber:shortText(organisation.registrationNumber||row.registrationNumber,14),
+            legalName:shortText(organisation.registeredName||organisation.legalEntityName||organisation.organisationName,160),
+            friendlyName:shortText(server.friendlyName,160),
+            logoUrl:shortText(server.logoUrl,2000)
+          });
+        }
+      }
+    }
     db.transaction(() => {
       db.prepare('DELETE FROM pluggy_openfinance_organisations').run();
       for (const row of rows || []) insert.run(shortText(row.registrationNumber,14), JSON.stringify(row.organisations || []), fetchedAt);
       db.prepare(`INSERT INTO pluggy_openfinance_directory_meta(id,fetched_at,expires_at) VALUES (1,?,?)
         ON CONFLICT(id) DO UPDATE SET fetched_at=excluded.fetched_at,expires_at=excluded.expires_at`).run(fetchedAt, expiresAt);
+      const selected=db.prepare(`SELECT user_id,item_id,institution_manual_authorisation_server_id AS server_id
+        FROM pluggy_items WHERE COALESCE(institution_manual_authorisation_server_id,'')<>''`).all();
+      const update=db.prepare(`UPDATE pluggy_items SET institution_manual_organisation_id=?,institution_manual_registration_number=?,
+        institution_manual_legal_name=?,institution_manual_friendly_name=?,institution_manual_logo_url=?,institution_manual_updated_at=?,updated_at=?
+        WHERE user_id=? AND item_id=?`);
+      for(const item of selected){
+        const current=byServer.get(String(item.server_id||''));
+        if(!current)continue;
+        update.run(current.organisationId,current.registrationNumber,current.legalName,current.friendlyName,current.logoUrl,fetchedAt,fetchedAt,item.user_id,item.item_id);
+      }
     })();
   }
   function getInstitutionLogoCache(sourceUrl) {
@@ -245,6 +280,59 @@ function createRepository(db) {
       VALUES (?,?,?,?,?,?) ON CONFLICT(source_url) DO UPDATE SET content_type=excluded.content_type,body=excluded.body,
       sha256=excluded.sha256,fetched_at=excluded.fetched_at,expires_at=excluded.expires_at`)
       .run(shortText(sourceUrl,2000), shortText(contentType,80), body, shortText(sha256,64), fetchedAt, expiresAt);
+  }
+  function openFinanceDirectoryMeta() {
+    return db.prepare('SELECT fetched_at,expires_at FROM pluggy_openfinance_directory_meta WHERE id=1').get() || null;
+  }
+  function listOpenFinanceDirectoryOrganisations() {
+    const rows = db.prepare('SELECT registration_number,organisations_json,fetched_at FROM pluggy_openfinance_organisations ORDER BY registration_number').all();
+    const result=[];
+    for(const row of rows){
+      let organisations=[];
+      try{organisations=JSON.parse(row.organisations_json||'[]');}catch(_){organisations=[];}
+      for(const organisation of organisations||[]) result.push(organisation);
+    }
+    return result;
+  }
+  function findOpenFinanceAuthorisationServer(serverId) {
+    const wanted=shortText(serverId, 120);
+    if(!wanted)return null;
+    for(const organisation of listOpenFinanceDirectoryOrganisations()){
+      for(const server of organisation.authorisationServers||[]){
+        if(String(server.id||'')===wanted){
+          return {
+            organisationId: shortText(organisation.organisationId,120),
+            registrationNumber: shortText(organisation.registrationNumber,14),
+            legalName: shortText(organisation.registeredName||organisation.legalEntityName||organisation.organisationName,160),
+            organisationName: shortText(organisation.organisationName||organisation.registeredName||organisation.legalEntityName,160),
+            organisationStatus: shortText(organisation.status,40),
+            authorisationServerId: wanted,
+            serverStatus: shortText(server.status,40),
+            friendlyName: shortText(server.friendlyName,160),
+            logoUrl: shortText(server.logoUrl,2000),
+            openid: shortText(server.openid,2000),
+            apiFamilies: Array.isArray(server.apiFamilies)?server.apiFamilies:[]
+          };
+        }
+      }
+    }
+    return null;
+  }
+  function setManualInstitutionIdentity(userId,itemId,candidate) {
+    if(!getItem(userId,itemId))return null;
+    const now=ISO();
+    if(!candidate){
+      db.prepare(`UPDATE pluggy_items SET institution_manual_organisation_id='',institution_manual_authorisation_server_id='',
+        institution_manual_registration_number='',institution_manual_legal_name='',institution_manual_friendly_name='',institution_manual_logo_url='',
+        institution_manual_updated_at=?,updated_at=? WHERE user_id=? AND item_id=?`).run(now,now,userId,itemId);
+      return getItem(userId,itemId);
+    }
+    db.prepare(`UPDATE pluggy_items SET institution_manual_organisation_id=?,institution_manual_authorisation_server_id=?,
+      institution_manual_registration_number=?,institution_manual_legal_name=?,institution_manual_friendly_name=?,institution_manual_logo_url=?,
+      institution_manual_updated_at=?,updated_at=? WHERE user_id=? AND item_id=?`)
+      .run(shortText(candidate.organisationId,120),shortText(candidate.authorisationServerId,120),shortText(candidate.registrationNumber,14),
+        shortText(candidate.legalName,160),shortText(candidate.friendlyName,160),shortText(candidate.logoUrl,2000),now,now,userId,itemId);
+    return getItem(userId,itemId);
   }
   function applyInstitutionResolution(userId, itemId, resolution = {}) {
     const now = ISO();
@@ -290,10 +378,11 @@ function createRepository(db) {
     return changed ? getItem(userId,itemId) : null;
   }
   function getInstitutionLogoForItem(userId,itemId) {
-    const item=db.prepare('SELECT institution_logo_url,connector_image_url FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId,itemId);
+    const item=db.prepare('SELECT institution_manual_logo_url,institution_logo_url,connector_image_url FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId,itemId);
     if(!item)return null;
-    const cached=item.institution_logo_url?getInstitutionLogoCache(item.institution_logo_url):null;
-    return { item, cached };
+    const effectiveUrl=compactSpaces(item.institution_manual_logo_url||item.institution_logo_url||'');
+    const cached=effectiveUrl?getInstitutionLogoCache(effectiveUrl):null;
+    return { item:{...item,institution_effective_logo_url:effectiveUrl}, cached };
   }
 
   function removeItem(userId,itemId) {
@@ -323,7 +412,8 @@ function createRepository(db) {
   }
   return { credentialsStatus, privateCredentials, saveCredentials, setEnabled, removeCredentials, listItems, getItem,
     addItem, beginRun, failRun, commitSnapshot, listAccounts, listBills, stats, movements, runs,
-    openFinanceDirectoryState, replaceOpenFinanceDirectory, getInstitutionLogoCache, saveInstitutionLogoCache,
-    applyInstitutionResolution, setCustomInstitutionName, getInstitutionLogoForItem, removeItem };
+    openFinanceDirectoryState, openFinanceDirectoryMeta, listOpenFinanceDirectoryOrganisations, findOpenFinanceAuthorisationServer,
+    replaceOpenFinanceDirectory, getInstitutionLogoCache, saveInstitutionLogoCache,
+    applyInstitutionResolution, setManualInstitutionIdentity, setCustomInstitutionName, getInstitutionLogoForItem, removeItem };
 }
 module.exports = { createRepository, cents, last4 };

@@ -12,6 +12,8 @@ const { createFinanceService } = require('./finance-l4');
 const { createL5Service } = require('./sync-l5');
 const { createShareService } = require('./sharing-l5-2');
 const { createDuplicateService } = require('./duplicates-fin07b1');
+const { createOpenFinanceDirectory } = require('./openfinance-directory');
+const { fold } = require('./institution-resolver');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -40,6 +42,7 @@ const messages = {
   INVALID_BRAND: 'Bandeira invalida. Selecione uma das opcoes.',
   INVALID_NAME: 'Informe um nome valido (ate 90 caracteres).',
   INSTITUTION_NAME_INVALID: 'Informe um nome válido para a instituição (até 120 caracteres).',
+  INSTITUTION_DIRECTORY_INVALID: 'Selecione uma instituição válida do Diretório Open Finance.',
   INVALID_ENDING: 'Informe exatamente quatro digitos do final.',
   ENDING_ALREADY_EXISTS: 'Este final ja foi detectado ou cadastrado para a conta.',
   ENDING_NOT_FOUND: 'Esse final nao pertence a conta selecionada.',
@@ -109,6 +112,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   const shares=shareService||createShareService(db,{notifyShareEvent,duplicateService:duplicates});
   const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares});
   const repo=l5.repo;
+  const directory=createOpenFinanceDirectory(repo,{fetchImpl:directoryFetchImpl===undefined?global.fetch:directoryFetchImpl});
   const links=createLinkService(db);
   const policies=l5.policies;
   const previewer=l5.previewer;
@@ -143,6 +147,69 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       return res.redirect(redirectAccount(refs.itemId,refs.accountId));
     };
   }
+
+  const isActiveDirectoryValue=(value)=>!value||String(value).toLowerCase()==='active';
+  async function ensureDirectoryFresh(){
+    const meta=repo.openFinanceDirectoryMeta();
+    if(meta?.expires_at && Date.parse(meta.expires_at)>Date.now() && repo.listOpenFinanceDirectoryOrganisations().length)return true;
+    return directory.refreshDirectory();
+  }
+  function directorySearchResults(query){
+    const q=fold(query||'');
+    const rows=[];
+    const seen=new Set();
+    for(const organisation of repo.listOpenFinanceDirectoryOrganisations()){
+      if(!isActiveDirectoryValue(organisation.status))continue;
+      const legal=String(organisation.registeredName||organisation.legalEntityName||organisation.organisationName||'').trim();
+      const orgName=String(organisation.organisationName||'').trim();
+      const registration=String(organisation.registrationNumber||'').replace(/\D/g,'');
+      for(const server of organisation.authorisationServers||[]){
+        if(!isActiveDirectoryValue(server.status) || !server.id || seen.has(server.id))continue;
+        const friendly=String(server.friendlyName||'').trim();
+        if(!friendly)continue;
+        const haystack=fold([friendly,legal,orgName,registration].join(' '));
+        if(q && !haystack.includes(q))continue;
+        const friendlyFold=fold(friendly),legalFold=fold(legal);
+        let rank=0;
+        if(q){
+          if(friendlyFold===q)rank+=100;
+          else if(friendlyFold.startsWith(q))rank+=70;
+          else if(friendlyFold.includes(q))rank+=45;
+          if(legalFold.startsWith(q))rank+=20;
+          if(registration.startsWith(String(query||'').replace(/\D/g,'')) && /\d/.test(String(query||'')))rank+=30;
+        }
+        seen.add(server.id);
+        rows.push({
+          authorisationServerId:String(server.id),organisationId:String(organisation.organisationId||''),registrationNumber:registration,
+          friendlyName:friendly,legalName:legal,logoAvailable:!!server.logoUrl,rank
+        });
+      }
+    }
+    return rows.sort((a,b)=>b.rank-a.rank||a.friendlyName.localeCompare(b.friendlyName,'pt-BR')).slice(0,30);
+  }
+
+  router.get('/directory/search',async(req,res)=>{
+    const query=String(req.query.q||'').trim().slice(0,100);
+    try{await ensureDirectoryFresh();}catch(_){}
+    const results=directorySearchResults(query).map(row=>({...row,logoPath:`/pluggy/directory/logo/${encodeURIComponent(row.authorisationServerId)}`}));
+    return res.json({results});
+  });
+
+  router.get('/directory/logo/:serverId',async(req,res)=>{
+    const serverId=String(req.params.serverId||'').trim();
+    if(!serverId||serverId.length>120)return res.status(404).end();
+    let candidate=repo.findOpenFinanceAuthorisationServer(serverId);
+    if(!candidate){try{await ensureDirectoryFresh();candidate=repo.findOpenFinanceAuthorisationServer(serverId);}catch(_){}}
+    if(!candidate?.logoUrl)return res.status(404).end();
+    try{await directory.ensureLogo(candidate.logoUrl);}catch(_){}
+    const cached=repo.getInstitutionLogoCache(candidate.logoUrl);
+    if(!cached?.body)return res.status(404).end();
+    res.set('Content-Type',cached.content_type||'application/octet-stream');
+    res.set('Cache-Control','private, max-age=86400');
+    res.set('X-Content-Type-Options','nosniff');
+    res.set('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'");
+    return res.send(Buffer.from(cached.body));
+  });
 
   router.get('/',(req,res)=>{
     const keyReady=(()=>{try{masterKey();return true;}catch(_){return false;}})();
@@ -224,6 +291,29 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return res.redirect(`/pluggy/items/${itemId}`);
   });
 
+  router.post('/items/:itemId/institution',csrfCheck,async(req,res)=>{
+    let itemId,item;
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    try{
+      if(String(req.body.action||'')==='auto'){
+        repo.setManualInstitutionIdentity(req.user.id,itemId,null);
+        setFlash(req,'success','Identificação automática restaurada.');
+      }else{
+        const serverId=String(req.body.authorisation_server_id||'').trim();
+        let candidate=repo.findOpenFinanceAuthorisationServer(serverId);
+        if(!candidate){await ensureDirectoryFresh();candidate=repo.findOpenFinanceAuthorisationServer(serverId);}
+        if(!candidate||!isActiveDirectoryValue(candidate.organisationStatus)||!isActiveDirectoryValue(candidate.serverStatus)){
+          throw Object.assign(new Error('INSTITUTION_DIRECTORY_INVALID'),{code:'INSTITUTION_DIRECTORY_INVALID'});
+        }
+        repo.setManualInstitutionIdentity(req.user.id,itemId,candidate);
+        if(candidate.logoUrl)try{await directory.ensureLogo(candidate.logoUrl);}catch(_){}
+        setFlash(req,'success',`Instituição oficial definida como ${candidate.friendlyName}.`);
+      }
+    }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}`);
+  });
+
   router.post('/items/:itemId/name',csrfCheck,(req,res)=>{
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
@@ -242,11 +332,14 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return res.redirect(`/pluggy/items/${itemId}`);
   });
 
-  router.get('/items/:itemId/logo',(req,res)=>{
+  router.get('/items/:itemId/logo',async(req,res)=>{
     let itemId;
     try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).end();}
-    const result=repo.getInstitutionLogoForItem(req.user.id,itemId);
+    let result=repo.getInstitutionLogoForItem(req.user.id,itemId);
     if(!result)return res.status(404).end();
+    if(!result.cached?.body && result.item.institution_effective_logo_url){
+      try{await directory.ensureLogo(result.item.institution_effective_logo_url);result=repo.getInstitutionLogoForItem(req.user.id,itemId)||result;}catch(_){}
+    }
     if(result.cached?.body){
       res.set('Content-Type',result.cached.content_type||'application/octet-stream');
       res.set('Cache-Control','private, max-age=86400');

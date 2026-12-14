@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 6.0.1: independente do banco de produção.
+// Verificação estrutural da versão 6.1.0: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -35,7 +35,7 @@ const required = [
   'src/pix.js', 'src/brazil-locations.js', 'src/routes/socialShare.routes.js',
   'src/messageCatalog.js', 'scripts/migrate.js', 'scripts/migrate-v5-remove-sharing.js',
   'public/app.js', 'public/app.css', 'public/sw.js', 'README.md',
-  'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js',
+  'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/installments-v61.js',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'views/cards.ejs'
 ];
 const deleted = [
@@ -48,7 +48,7 @@ required.forEach((name) => fail(exists(name), `Arquivo essencial ausente: ${name
 deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda existe: ${name}`));
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '6.0.1', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '6.1.0', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -85,6 +85,9 @@ fail(exists('scripts/restore-local-payments.py'), 'Utilitário de recuperação 
 fail(migration.includes("require('./migrate-v5-remove-sharing')(db)"), 'Migração v5 não é chamada');
 fail(read('src/pluggy/migrations.js').includes("schema-v56"), 'Migração Pluggy 5.6 não está na trilha consolidada');
 fail(read('src/pluggy/migrations.js').includes("schema-v57"), 'Migração Pluggy 5.7 não está na trilha consolidada');
+fail(read('src/pluggy/migrations.js').includes("schema-v61"), 'Migração Pluggy 6.1 não está na trilha consolidada');
+fail(read('src/pluggy/sync-l5.js').includes('reconcileItem'), 'Sync Pluggy não reconcilia famílias de parcelas 6.1');
+fail(read('src/pluggy/finance-l4.js').includes('applyRuleToLocalTxn'), 'Finance Pluggy não aplica regra futura de parcelamento 6.1');
 fail(!migrationV5.includes("'person_payments'") && migrationV5.includes('DROP TABLE'), 'A migração v5 não pode apagar os pagamentos manuais');
 fail(!/DROP TABLE[^\n]*(friendships|friend_requests|person_app_links)/i.test(migrationV5), 'Migração não deve apagar vínculos de amizade');
 fail(!/acertos automáticos|cobranças entre amigos/i.test(catalog), 'Mensagem de amizade ainda anuncia cobranças');
@@ -139,7 +142,7 @@ visit(root, ['.json'], (name) => {
 const catalogKeys=Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/g),m=>m[1]);
 fail(catalogKeys.some((x)=>x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x)=>/shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
-if(errors.length){console.error(`Falhas na versão 6.0.1 (${errors.length}):`);errors.forEach((x)=>console.error('- '+x));process.exit(1);}
+if(errors.length){console.error(`Falhas na versão 6.1.0 (${errors.length}):`);errors.forEach((x)=>console.error('- '+x));process.exit(1);}
 console.log(`OK - AcerttaPay ${pkg.version}: ${jsCount} JS, ${ejsCount} EJS, ${jsonCount} JSON, ${n8nCodeCount} scripts de automação; amizades e rateios preservados.`);
 console.log('Aviso: verificação estática; testes de integração reais dependem do ambiente instalado.');
 

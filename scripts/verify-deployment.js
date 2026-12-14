@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '6.0.1', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '6.1.0', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -20,10 +20,10 @@ fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock fi
 const required = [
   'server.js', 'server.runtime.js', 'scripts/migrate.js', 'scripts/cleanup-preprod.js',
   'src/pluggy/migrations.js', 'src/pluggy/routes.js', 'src/pluggy/finance-l4.js',
-  'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js',
+  'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/installments-v61.js',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'views/cards.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
-  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js'
+  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
 ];
 required.forEach((rel) => fail(exists(rel), `arquivo essencial ausente: ${rel}`));
 
@@ -55,7 +55,8 @@ if (fs.existsSync(dbPath)) {
       'pluggy_credentials', 'pluggy_items', 'pluggy_transactions', 'pluggy_account_links',
       'pluggy_card_endings', 'pluggy_import_policies', 'pluggy_financial_links',
       'pluggy_duplicate_cases', 'pluggy_card_ending_shares', 'pluggy_shared_financial_links',
-      'pluggy_openfinance_directory_meta', 'pluggy_openfinance_organisations', 'pluggy_institution_logo_cache'
+      'pluggy_openfinance_directory_meta', 'pluggy_openfinance_organisations', 'pluggy_institution_logo_cache',
+      'pluggy_installment_groups', 'pluggy_installment_members', 'pluggy_installment_rules'
     ];
     for (const table of expectedTables) {
       const row = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
@@ -66,6 +67,10 @@ if (fs.existsSync(dbPath)) {
     const itemCols = db.prepare('PRAGMA table_info(pluggy_items)').all().map((r) => r.name);
     for (const col of ['institution_cnpj','institution_legal_name','institution_friendly_name','institution_custom_name','institution_logo_url','institution_match_confidence','institution_manual_organisation_id','institution_manual_authorisation_server_id','institution_manual_registration_number','institution_manual_legal_name','institution_manual_friendly_name','institution_manual_logo_url']) {
       fail(itemCols.includes(col), `pluggy_items.${col} ausente`);
+    }
+    const txnCols = db.prepare('PRAGMA table_info(pluggy_transactions)').all().map((r) => r.name);
+    for (const col of ['merchant_cnpj','merchant_name','merchant_business_name']) {
+      fail(txnCols.includes(col), `pluggy_transactions.${col} ausente`);
     }
     const accountCols = db.prepare('PRAGMA table_info(pluggy_accounts)').all().map((r) => r.name);
     fail(accountCols.includes('available_credit_limit_cents'), 'pluggy_accounts.available_credit_limit_cents ausente');
@@ -81,4 +86,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 6.0.1 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 6.1.0 e schema de deploy coerentes.');

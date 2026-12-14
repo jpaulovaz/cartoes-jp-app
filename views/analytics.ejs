@@ -1,4 +1,4 @@
-<%- include("partials/header", { title: `AcerttaPay | Análises ${String(month).padStart(2,'0')}/${year}` }) %>
+<%- include("partials/header", { title: `AcerttaPay | Insights ${String(month).padStart(2,'0')}/${year}` }) %>
 <%
   const totalKpis = summaryCharts && summaryCharts.kpis ? summaryCharts.kpis : {};
   const analyticsSource = analyticsCharts || {};
@@ -43,7 +43,7 @@
   <section class="op-page-hero op-analytics-hero-v4 op-analytics-hero-v5 op-fade-up mb-6">
     <div>
       <span class="op-page-hero__eyebrow">Painel analítico</span>
-      <h1 class="op-page-hero__title mt-4">Análises do mês — <%= String(month).padStart(2,'0') %>/<%= year %></h1>
+      <h1 class="op-page-hero__title mt-4">Insights — <%= String(month).padStart(2,'0') %>/<%= year %></h1>
       <p class="op-page-hero__subtitle mt-3">Resumo executivo das entradas, saídas, cartão e principais pressões do período.</p>
       <div class="op-page-hero__meta mt-4">
         <span class="badge">Cartões próprios: <%= formatBRLFromCents(ownCardSpendCents) %></span>
@@ -55,10 +55,10 @@
     </div>
     <div class="op-page-hero__actions op-page-hero__actions--compact">
       <a href="/month/<%= year %>/<%= month %>" class="op-btn op-btn--compact op-hero-link op-hero-link--month whitespace-nowrap">
-        Ver mês
+        Compras
       </a>
       <a href="/summary/<%= year %>/<%= month %>" class="op-btn op-btn--compact op-hero-link op-hero-link--summary whitespace-nowrap">
-        Fechamento
+        Resumo
       </a>
       <a href="/detalhamento/<%= year %>/<%= month %>" class="op-btn op-btn--compact op-hero-link op-hero-link--radar whitespace-nowrap">
         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

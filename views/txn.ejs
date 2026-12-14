@@ -30,7 +30,7 @@
         <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
         </svg>
-        Voltar para o mês
+        Voltar para Compras
       </a>
       <% if (!isClosed) { %>
         <div class="flex flex-wrap gap-2 sm:justify-end">
@@ -62,7 +62,7 @@
           action="/txn/<%= txn.id %>"
           class="mt-6 space-y-5"
           data-installment-scope-form="alloc"
-          data-has-future-installments="<%= hasFutureInstallments ? '1' : '0' %>"
+          data-has-future-installments="<%= hasFutureAllocationScope ? '1' : '0' %>"
           data-installment-label="<%= txn.description %>"
           data-txn-amount-cents="<%= Number(txn.amount_cents || 0) %>"
           data-is-closed="<%= isClosed ? '1' : '0' %>"

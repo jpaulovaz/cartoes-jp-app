@@ -28,7 +28,7 @@ test('migratePluggyAll aplica a cadeia final na ordem e e idempotente',()=>{
     const first=migratePluggyAll(db);
     const second=migratePluggyAll(db);
     assert.deepEqual(first.steps,second.steps);
-    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7']);
+    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1']);
     const tables=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r=>r.name));
     for(const name of ['pluggy_credentials','pluggy_items','pluggy_account_links','pluggy_card_endings','pluggy_import_policies','pluggy_financial_links','pluggy_seen_transactions','pluggy_card_ending_shares','pluggy_duplicate_cases','pluggy_shared_financial_links','pluggy_openfinance_directory_meta','pluggy_openfinance_organisations','pluggy_institution_logo_cache']) assert.ok(tables.has(name),name);
     const cols=db.prepare('PRAGMA table_info(pluggy_card_ending_shares)').all().map(r=>r.name);

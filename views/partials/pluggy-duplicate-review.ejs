@@ -53,6 +53,9 @@
                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Já cadastrada</div>
                 <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= row.local_description || 'Compra local' %></div>
                 <div class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= dupDate(row.local_date) %> · <%= dupMoney(row.local_amount_cents) %></div>
+                <% if(row.local_installment_number && row.local_total_installments){ %>
+                  <div class="mt-2 inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">Parcela <%= String(row.local_installment_number).padStart(2,'0') %>/<%= String(row.local_total_installments).padStart(2,'0') %></div>
+                <% } %>
                 <div class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= row.local_origin || 'Local' %><%= row.local_due_month&&row.local_due_year ? ' · Fatura '+String(row.local_due_month).padStart(2,'0')+'/'+row.local_due_year : '' %></div>
                 <% if(candidates.length>1){ %><div class="mt-2 text-xs text-amber-700 dark:text-amber-300">Há <%= candidates.length %> compras locais coincidentes. A decisão vale para este movimento Pluggy.</div><% } %>
               </div>
@@ -60,6 +63,9 @@
                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Encontrada via Pluggy</div>
                 <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= row.pluggy_description || 'Compra bancária' %></div>
                 <div class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= dupDate(pluggyDate) %> · <%= dupMoney(shared ? (row.details?.sharedAmountCents ?? row.pluggy_amount_cents) : row.pluggy_amount_cents) %></div>
+                <% if(row.pluggy_installment_number && row.pluggy_total_installments){ %>
+                  <div class="mt-2 inline-flex rounded-full border border-cyan-200 bg-white/70 px-2.5 py-1 text-[11px] font-bold text-cyan-700 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-200"><%= row.pluggy_installment_probable ? 'Parcela provável' : 'Parcela' %> <%= String(row.pluggy_installment_number).padStart(2,'0') %>/<%= String(row.pluggy_total_installments).padStart(2,'0') %></div>
+                <% } %>
                 <div class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= row.pluggy_status==='PENDING'?'Fatura Aberta':'Fatura Fechada' %> · Via Pluggy</div>
               </div>
             </div>

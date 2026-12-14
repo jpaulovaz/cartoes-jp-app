@@ -1,20 +1,20 @@
-<%- include("partials/header", { title: `AcerttaPay | Resumo mensal ${String(month).padStart(2,'0')}/${year}` }) %>
+<%- include("partials/header", { title: `AcerttaPay | Resumo ${String(month).padStart(2,'0')}/${year}` }) %>
 
   <div class="op-screen op-screen--summary op-summary-screen-v4 op-summary-screen-v5 w-full max-w-[104rem] mx-auto space-y-5 pb-24" data-op-mobile-safe-area="bottom-nav" data-summary-autosave-root data-year="<%= year %>" data-month="<%= month %>">
 
     <section class="op-page-hero op-summary-hero-v4 op-summary-hero-v5 op-fade-up mb-6">
       <div>
-        <span class="op-page-hero__eyebrow">Fechamento do período</span>
-        <h1 class="op-page-hero__title mt-4">Resumo financeiro — <%= String(month).padStart(2,'0') %>/<%= year %></h1>
+        <span class="op-page-hero__eyebrow">Resumo do período</span>
+        <h1 class="op-page-hero__title mt-4">Resumo — <%= String(month).padStart(2,'0') %>/<%= year %></h1>
       </div>
       <div class="op-page-hero__actions">
         <a href="/month/<%= year %>/<%= month %>"
           class="op-btn op-btn--compact op-hero-link op-hero-link--month whitespace-nowrap">
-          Ver mês
+          Compras
         </a>
         <a href="/analytics/<%= year %>/<%= month %>"
           class="op-btn op-btn--compact op-hero-link op-hero-link--analytics whitespace-nowrap">
-          Análises
+          Insights
         </a>
       </div>
     </section>
@@ -61,8 +61,8 @@
           : 'Entrou e saiu no mesmo valor.');
     %>
     <div hidden data-offline-snapshot
-      data-snapshot-page="Resumo mensal"
-      data-snapshot-title="Resumo mensal - <%= String(month).padStart(2,'0') %>/<%= year %>"
+      data-snapshot-page="Resumo"
+      data-snapshot-title="Resumo - <%= String(month).padStart(2,'0') %>/<%= year %>"
       data-snapshot-summary="<%= `Cartões com ${formatBRLFromCents(summaryCardsRemainingCents)} em aberto, repasses com ${formatBRLFromCents(summaryPeopleRemainingCents)} pendentes.` %>"
       data-snapshot-primary-label="Próxima fatura"
       data-snapshot-primary-value="<%= nextDueCard ? `${nextDueCard.card_name} · ${nextDueLabel}` : 'Sem fatura visível' %>"

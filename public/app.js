@@ -1099,8 +1099,11 @@
 
   function getCurrentRouteLabel() {
     const path = String(window.location.pathname || '/');
-    if (path === '/' || path === '/geral') return 'Meu Radar';
-    if (/^\/month\//.test(path) || path === '/month') return 'Ver mês';
+    if (path === '/') return 'Painel';
+    if (path === '/geral') return 'Meses';
+    if (/^\/month\//.test(path) || path === '/month') return 'Compras';
+    if (/^\/summary\//.test(path) || path === '/summary') return 'Resumo';
+    if (/^\/analytics\//.test(path) || path === '/analytics') return 'Insights';
     if (/^\/detalhamento\//.test(path) || path === '/detalhamento') return 'Detalhamento';
     return document.title || 'app';
   }
@@ -3106,7 +3109,14 @@
 
 (function () {
   function detectNavKey(pathname) {
-    if (/^\/geral(?:\/|$)/.test(pathname) || /^\/month(?:\/|$)/.test(pathname) || /^\/summary(?:\/|$)/.test(pathname)) return 'geral';
+    const desktopV2 = document.body && document.body.dataset && document.body.dataset.opDesktopUi === 'v2';
+    if (desktopV2) {
+      if (/^\/geral(?:\/|$)/.test(pathname)) return 'geral';
+      if (/^\/month(?:\/|$)/.test(pathname)) return 'month';
+      if (/^\/summary(?:\/|$)/.test(pathname)) return 'summary';
+      if (/^\/analytics(?:\/|$)/.test(pathname)) return 'analytics';
+    }
+    if (/^\/geral(?:\/|$)/.test(pathname) || /^\/month(?:\/|$)/.test(pathname) || /^\/summary(?:\/|$)/.test(pathname) || /^\/analytics(?:\/|$)/.test(pathname)) return 'geral';
     if (/^\/notifications(?:\/|$)/.test(pathname)) return 'notifications';
     if (/^\/people(?:\/|$)/.test(pathname)) return 'people';
     if (/^\/cards(?:\/|$)/.test(pathname)) return 'cards';

@@ -122,13 +122,18 @@ function createRepository(db) {
   function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = []) {
     const now = ISO();
     const hasAvailableCreditLimit = !!db.prepare("SELECT 1 FROM pragma_table_info('pluggy_accounts') WHERE name='available_credit_limit_cents'").get();
+    const transactionColumns = new Set(db.prepare("PRAGMA table_info('pluggy_transactions')").all().map(row => row.name));
+    const hasMerchantMetadata = ['merchant_cnpj','merchant_name','merchant_business_name'].every(name => transactionColumns.has(name));
     const statements = {
       accounts: hasAvailableCreditLimit
         ? db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json,available_credit_limit_cents) VALUES (?,?,?,?,?,?,?,?,?,?)`)
         : db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)`),
       bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?)`),
-      transactions: db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      transactions: hasMerchantMetadata
+        ? db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date,merchant_cnpj,merchant_name,merchant_business_name)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        : db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     };
     const counts = { accounts: 0, bills: 0, transactions: 0 };
     db.transaction(() => {
@@ -160,13 +165,22 @@ function createRepository(db) {
           }
           const m = t.creditCardMetadata || {};
           const month = monthPattern.test(String(m.billForecastDate || '')) ? m.billForecastDate : null;
-          statements.transactions.run(userId, itemId, accountId, String(t.id).toLowerCase(),
+          const transactionArgs = [userId, itemId, accountId, String(t.id).toLowerCase(),
             isoOrNull(t.date), shortText(t.description, 250), cents(t.amount), shortText(t.type, 20),
             shortText(t.status, 20), shortText(t.operationType, 80), last4(m.cardNumber),
             m.billId ? String(m.billId).toLowerCase() : null, month,
             Number.isInteger(m.installmentNumber) ? m.installmentNumber : null,
             Number.isInteger(m.totalInstallments) ? m.totalInstallments : null,
-            isoOrNull(m.purchaseDate), isoOrNull(m.transactionDateTime), isoOrNull(m.billPostDate));
+            isoOrNull(m.purchaseDate), isoOrNull(m.transactionDateTime), isoOrNull(m.billPostDate)];
+          if (hasMerchantMetadata) {
+            const merchant = t.merchant && typeof t.merchant === 'object' ? t.merchant : {};
+            transactionArgs.push(
+              shortText(merchant.cnpj || merchant.taxId || merchant.document, 24),
+              shortText(merchant.name, 180),
+              shortText(merchant.businessName || merchant.legalName, 180)
+            );
+          }
+          statements.transactions.run(...transactionArgs);
           counts.transactions += 1;
         }
       }

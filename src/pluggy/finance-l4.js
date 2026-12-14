@@ -4,7 +4,7 @@ const {sourceDigest}=require('./policy-l3');
 const now=()=>new Date().toISOString();
 const error=code=>Object.assign(new Error(code),{code});
 const {formatBankDate,originalDate}=require('./dates-l4a');
-function createFinanceService(db,policies,previewer,{duplicateService=null,onDuplicateCases=null}={}){
+function createFinanceService(db,policies,previewer,{duplicateService=null,onDuplicateCases=null,installmentGroupService=null}={}){
   const statement=db.prepare(`SELECT t.*,l.card_id,c.name AS local_card_name,c.close_day,c.active AS card_active,
     e.classification,e.person_id,p.name AS person_name,b.due_date AS bill_due_date,
     d.decision,d.source_digest AS decision_digest,
@@ -89,6 +89,9 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     }
     if(row.person_id&&row.person_name){
       addAlloc.run(userId,localId,row.person_id,row.amount_cents,stamp);
+    }
+    if(installmentGroupService){
+      installmentGroupService.applyRuleToLocalTxn(userId,row.item_id,row.account_id,row.transaction_id,localId,row.amount_cents,row.month||null);
     }
     if(duplicateService)duplicateService.attachPluggyLocal(userId,row.item_id,row.account_id,row.transaction_id,localId);
     return {localId};

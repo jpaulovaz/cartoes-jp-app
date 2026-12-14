@@ -282,6 +282,33 @@ function buildEqualShareMap(totalCents, personIds) {
   return shareMap;
 }
 
+function buildWeightedShareMap(totalCents, personIds, weightMap) {
+  const normalizedIds = Array.from(new Set((personIds || []).map(Number).filter(Boolean))).sort((a, b) => a - b);
+  const shareMap = {};
+  if (!normalizedIds.length) return shareMap;
+
+  const numericTotal = Number(totalCents || 0);
+  const sign = numericTotal < 0 ? -1 : 1;
+  const targetAbs = Math.abs(numericTotal);
+  const weighted = normalizedIds.map((personId) => ({
+    personId,
+    weight: Math.abs(Number(weightMap?.[personId] ?? weightMap?.[String(personId)] ?? 0))
+  })).filter((row) => row.weight > 0);
+  const totalWeight = weighted.reduce((sum, row) => sum + row.weight, 0);
+  if (!weighted.length || totalWeight <= 0) return buildEqualShareMap(numericTotal, normalizedIds);
+
+  const working = weighted.map((row) => {
+    const exact = targetAbs * row.weight / totalWeight;
+    const base = Math.floor(exact);
+    return { ...row, base, fraction: exact - base };
+  });
+  let remainder = targetAbs - working.reduce((sum, row) => sum + row.base, 0);
+  working.sort((a, b) => (b.fraction - a.fraction) || (a.personId - b.personId));
+  for (let i = 0; i < working.length && remainder > 0; i += 1, remainder -= 1) working[i].base += 1;
+  working.forEach((row) => { shareMap[row.personId] = sign * row.base; });
+  return shareMap;
+}
+
 function inferAllocationMode(totalCents, allocationRows) {
   const rows = Array.isArray(allocationRows) ? allocationRows : [];
   const personIds = rows.map(row => Number(row.person_id || row.id || 0)).filter(Boolean);
@@ -317,7 +344,8 @@ function parseAllocationPlan({
   rawSplitMode,
   rawShareAmounts,
   targetRows,
-  requireSplitModeSelection = false
+  requireSplitModeSelection = false,
+  allowProportionalExactAcrossDifferentAmounts = false
 }) {
   const personIds = normalizeAllocationPersonIds(rawPersonIds, validPeople);
   if (!personIds.length) {
@@ -344,7 +372,7 @@ function parseAllocationPlan({
 
   const baseAmount = Number(rows[0]?.amount_cents || 0);
   const differentAmountRow = rows.find(row => Number(row.amount_cents || 0) !== baseAmount);
-  if (differentAmountRow) {
+  if (differentAmountRow && !allowProportionalExactAcrossDifferentAmounts) {
     throw new Error('O valor definido só funciona quando todas as compras escolhidas têm o mesmo valor. Use partes iguais ou aplique em uma compra por vez.');
   }
 
@@ -378,7 +406,11 @@ function parseAllocationPlan({
 
   const shareMapsByTxnId = new Map();
   rows.forEach((targetTxn) => {
-    shareMapsByTxnId.set(Number(targetTxn.id), { ...shareMap });
+    const targetAmount = Number(targetTxn.amount_cents || 0);
+    const nextMap = targetAmount === baseAmount
+      ? { ...shareMap }
+      : buildWeightedShareMap(targetAmount, personIds, shareMap);
+    shareMapsByTxnId.set(Number(targetTxn.id), nextMap);
   });
 
   return { personIds, splitMode: 'exact', shareMapsByTxnId };
@@ -7864,6 +7896,53 @@ function collectScopedTxnRows(userId, sourceRows, scope = 'single') {
   return dedupeTxnRows(scopedRows);
 }
 
+function hasFutureAllocationScope(userId, txnRow) {
+  if (!txnRow) return false;
+  if (hasFutureInstallments(userId, txnRow)) return true;
+  try {
+    return !!pluggyInstallmentService?.enabled && !!pluggyInstallmentService.hasFutureForLocalTxn(userId, txnRow.id);
+  } catch (_) {
+    return false;
+  }
+}
+
+function getAllocationScopeRows(userId, txnRow, scope = 'single') {
+  if (!txnRow) return [];
+  const normalizedScope = String(scope || 'single').trim().toLowerCase();
+  if (normalizedScope !== 'future') return [txnRow];
+
+  try {
+    if (pluggyInstallmentService?.enabled && pluggyInstallmentService.groupForLocalTxn(userId, txnRow.id)) {
+      const rows = pluggyInstallmentService.localScopeRows(userId, txnRow.id);
+      return rows && rows.length ? rows : [txnRow];
+    }
+  } catch (_) {
+    // Fall through to the manual installment chain.
+  }
+  return getInstallmentScopeRows(userId, txnRow, normalizedScope);
+}
+
+function collectScopedAllocationTxnRows(userId, sourceRows, scope = 'single') {
+  const scopedRows = [];
+  (sourceRows || []).forEach((row) => {
+    getAllocationScopeRows(userId, row, scope).forEach((target) => scopedRows.push(target));
+  });
+  return dedupeTxnRows(scopedRows);
+}
+
+function savePluggyInstallmentRuleFromPlan(userId, sourceRow, allocationPlan, applyScope) {
+  if (!sourceRow || String(applyScope || 'single').toLowerCase() !== 'future') return null;
+  if (!pluggyInstallmentService?.enabled) return null;
+  const group = pluggyInstallmentService.groupForLocalTxn(userId, sourceRow.id);
+  if (!group) return null;
+  const sourceShareMap = allocationPlan?.shareMapsByTxnId?.get(Number(sourceRow.id)) || {};
+  return pluggyInstallmentService.saveAllocationRule(userId, sourceRow.id, {
+    personIds: allocationPlan?.personIds || [],
+    splitMode: allocationPlan?.splitMode || 'equal',
+    shareMap: sourceShareMap
+  });
+}
+
 function collectScopedCategoryTxnRows(userId, sourceRows, scope = 'single') {
   const scopedRows = [];
   (sourceRows || []).forEach((row) => {
@@ -8769,6 +8848,7 @@ const { createL5Service } = require('./src/pluggy/sync-l5');
 const { createPluggyScheduler } = require('./src/pluggy/scheduler-l5');
 const { createShareService } = require('./src/pluggy/sharing-l5-2');
 const { createDuplicateService } = require('./src/pluggy/duplicates-fin07b1');
+const { createInstallmentGroupService } = require('./src/pluggy/installments-v61');
 function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [] }) {
   const safeRows = Array.isArray(rows) ? rows : [];
   if (!safeRows.length) return null;
@@ -8878,7 +8958,8 @@ function notifyPluggyShareEvent({ kind, share }) {
 }
 const pluggyDuplicateService = createDuplicateService(db, { onNewCases: notifyPluggyDuplicateCases });
 const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, duplicateService: pluggyDuplicateService });
-const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases });
+const pluggyInstallmentService = createInstallmentGroupService(db);
+const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService });
 const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, duplicateService: pluggyDuplicateService, shareService: pluggyShareService });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
@@ -10350,11 +10431,11 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     subtitle: 'Fatura, próximos meses e rateios em um só lugar.',
     primaryCta: {
       href: `/summary/${safeYear}/${safeMonth}`,
-      label: 'Fechamento do mês'
+      label: 'Resumo'
     },
     secondaryCta: {
       href: '/geral',
-      label: 'Ver cartões'
+      label: 'Meses'
     },
     chips: [],
     hasAnyData: false,
@@ -10381,7 +10462,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       nextDueCardName: null,
       pressureLabel: 'Sem cartão pressionando o mês por aqui.',
       ctaHref: `/summary/${safeYear}/${safeMonth}`,
-      ctaLabel: 'Abrir fechamento'
+      ctaLabel: 'Resumo'
     },
     future: {
       totalCents: 0,
@@ -10390,9 +10471,9 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       monthCount: 0,
       countLabel: 'Nenhuma competência futura aberta por enquanto.',
       firstLabel: null,
-      leadLabel: 'Quando os próximos meses aparecerem em /geral, eles pousam aqui.',
+      leadLabel: 'Os próximos períodos aparecem em Meses.',
       ctaHref: '/geral',
-      ctaLabel: 'Ver próximos meses'
+      ctaLabel: 'Meses'
     },
     thirdParties: {
       totalCents: 0,
@@ -10403,14 +10484,14 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       countLabel: 'Sem valores atribuídos a outras pessoas neste mês.',
       highlightLabel: 'Quando alguém participar da conta, o retrato aparece aqui.',
       ctaHref: `/summary/${safeYear}/${safeMonth}`,
-      ctaLabel: 'Ver pessoas do mês'
+      ctaLabel: 'Resumo'
     },
     radar: {
       signalCount: 0,
       signalLabel: 'Sem susto operacional por agora.',
       items: [],
       ctaHref: `/month/${safeYear}/${safeMonth}`,
-      ctaLabel: 'Abrir mês'
+      ctaLabel: 'Compras'
     }
   };
 
@@ -10517,7 +10598,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
         : `${pressureCard.card_name} levou a maior fatia da fatura, com ${formatBRLFromCents(pressureCard.total_cents)}.`)
       : 'Sem cartão pressionando o mês por aqui.',
     ctaHref: `/summary/${safeYear}/${safeMonth}`,
-    ctaLabel: currentTotals.totalCents > 0 ? 'Abrir fechamento' : 'Revisar fechamento'
+    ctaLabel: 'Resumo'
   };
 
   const personAllocationRows = db.prepare(`
@@ -10584,7 +10665,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       ? `${leadThirdParty.person_name}: ${formatBRLFromCents(leadThirdParty.total_cents)} atribuído neste mês.`
       : 'Quando alguém participar da conta, o retrato aparece aqui.',
     ctaHref: `/summary/${safeYear}/${safeMonth}`,
-    ctaLabel: thirdPartyRows.length > 0 ? 'Ver pessoas do mês' : 'Abrir fechamento'
+    ctaLabel: 'Resumo'
   };
 
   const futureTransactionRows = db.prepare(`
@@ -10660,9 +10741,9 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     firstLabel: firstFutureGroup?.label || null,
     leadLabel: leadFutureGroup
       ? `${leadFutureGroup.label} carrega a maior fatia à frente, com ${formatBRLFromCents(leadFutureGroup.total_cents)}.`
-      : 'Quando os próximos meses aparecerem em /geral, eles pousam aqui.',
+      : 'Os próximos períodos aparecem em Meses.',
     ctaHref: '/geral',
-    ctaLabel: futureGroups.length > 0 ? 'Ver próximos meses' : 'Abrir cartões'
+    ctaLabel: 'Meses'
   };
 
   const unassignedRow = !isClosed
@@ -10771,7 +10852,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       : 'Sem susto operacional por agora.',
     items: radarItems.slice(0, 4),
     ctaHref: radarItems[0]?.href || `/month/${safeYear}/${safeMonth}`,
-    ctaLabel: radarItems.length > 0 ? 'Resolver agora' : 'Abrir mês'
+    ctaLabel: radarItems.length > 0 ? 'Resolver agora' : 'Compras'
   };
 
   baseSummary.hasAnyData = currentTotals.totalCents > 0
@@ -11319,6 +11400,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
       });
     }
     t.has_future_installments = hasFutureInstallments(userId, t);
+    t.has_future_allocation_scope = hasFutureAllocationScope(userId, t);
   });
 
   const people = getVisiblePeopleForMonth(userId, month, year);
@@ -11554,7 +11636,7 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
   }
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
-  const targetRows = getInstallmentScopeRows(userId, txn, applyScope);
+  const targetRows = getAllocationScopeRows(userId, txn, applyScope);
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     return res.status(423).send(getMonthLockMessage(lockedTarget.month, lockedTarget.year));
@@ -11569,10 +11651,12 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
       rawSplitMode: req.body.split_mode,
       rawShareAmounts: req.body.share_amounts,
       targetRows,
-      requireSplitModeSelection: true
+      requireSplitModeSelection: true,
+      allowProportionalExactAcrossDifferentAmounts: !!pluggyInstallmentService?.enabled && !!pluggyInstallmentService.groupForLocalTxn(userId, txn.id)
     });
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
+    savePluggyInstallmentRuleFromPlan(userId, txn, allocationPlan, applyScope);
     pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
 
     setFlash(req, 'success', 'Distribuição salva.');
@@ -11618,6 +11702,7 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
   });
   const isClosed = isMonthClosed(userId, txn.month, txn.year);
   const hasFutureInstallmentsForTxn = hasFutureInstallments(userId, txn);
+  const hasFutureAllocationScopeForTxn = hasFutureAllocationScope(userId, txn);
   const canEditPurchase = !txn.pluggy_status;
   const canDeletePurchase = !txn.shared_pluggy;
   const initialSplitMode = inferAllocationMode(Number(txn.amount_cents || 0), allocationRows);
@@ -11640,6 +11725,7 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
     formatBRLFromCents,
     isClosed,
     hasFutureInstallments: hasFutureInstallmentsForTxn,
+    hasFutureAllocationScope: hasFutureAllocationScopeForTxn,
     canEditPurchase,
     canDeletePurchase
   });
@@ -11984,7 +12070,7 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
   }
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
-  const targetRows = getInstallmentScopeRows(userId, txn, applyScope);
+  const targetRows = getAllocationScopeRows(userId, txn, applyScope);
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     setFlash(req, "error", getMonthLockMessage(lockedTarget.month, lockedTarget.year));
@@ -12000,10 +12086,12 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
       rawSplitMode: req.body.split_mode,
       rawShareAmounts: req.body.share_amounts,
       targetRows,
-      requireSplitModeSelection: true
+      requireSplitModeSelection: true,
+      allowProportionalExactAcrossDifferentAmounts: !!pluggyInstallmentService?.enabled && !!pluggyInstallmentService.groupForLocalTxn(userId, txn.id)
     });
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
+    savePluggyInstallmentRuleFromPlan(userId, txn, allocationPlan, applyScope);
     pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
 
     setFlash(req, 'success', 'Distribuição salva.');
@@ -12083,7 +12171,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
   }
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
-  const targetRows = collectScopedTxnRows(userId, sourceRows, applyScope);
+  const targetRows = collectScopedAllocationTxnRows(userId, sourceRows, applyScope);
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     return res.status(423).json({ ok: false, error: getMonthLockMessage(lockedTarget.month, lockedTarget.year) });
@@ -12098,10 +12186,14 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
       rawSplitMode: req.body.split_mode,
       rawShareAmounts: req.body.share_amounts,
       targetRows,
-      requireSplitModeSelection: sourceRows.length === 1
+      requireSplitModeSelection: sourceRows.length === 1,
+      allowProportionalExactAcrossDifferentAmounts: sourceRows.length === 1 && !!pluggyInstallmentService?.enabled && !!pluggyInstallmentService.groupForLocalTxn(userId, sourceRows[0].id)
     });
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
+    if (applyScope === 'future') {
+      sourceRows.forEach((sourceRow) => savePluggyInstallmentRuleFromPlan(userId, sourceRow, allocationPlan, applyScope));
+    }
     pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
 
     const message = 'Distribuição salva.';

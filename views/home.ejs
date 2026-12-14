@@ -1,4 +1,4 @@
-<%- include("partials/header", { title: "AcerttaPay | Meu Radar" }) %>
+<%- include("partials/header", { title: "AcerttaPay | Meses" }) %>
 
 <%
   function safeRadarNumber(value) {
@@ -21,7 +21,7 @@
   <section class="op-page-hero op-radar-hero op-fade-up">
     <div>
       <span class="op-page-hero__eyebrow">Painel financeiro do mês</span>
-      <h1 class="op-page-hero__title mt-4">Meu Radar</h1>
+      <h1 class="op-page-hero__title mt-4">Meses</h1>
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><span class="md:hidden"><%= groupedRecent ? groupedRecent.filter(group => !group.__section).length : 0 %> mês(es) no radar</span><span class="hidden md:inline"><%= groupedRecent ? groupedRecent.filter(group => !group.__section).length : 0 %> período(s) no radar</span></span>
       </div>
@@ -251,7 +251,7 @@
                   <% if (group.hasSharedProjections) { %>
                     <div class="op-radar-shared-overview mt-3 ml-0 lg:ml-16 rounded-2xl border border-cyan-100 bg-cyan-50/80 px-3 py-2.5 text-xs font-bold text-cyan-800 dark:border-cyan-900/60 dark:bg-cyan-900/20 dark:text-cyan-100">
                       Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos neste mês.
-                      <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-cyan-300 underline-offset-2 hover:text-cyan-900 dark:hover:text-white" onclick="event.stopPropagation()">Ver no mês</a>
+                      <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-cyan-300 underline-offset-2 hover:text-cyan-900 dark:hover:text-white" onclick="event.stopPropagation()">Compras</a>
                     </div>
                   <% } %>
                 </div>
@@ -261,19 +261,19 @@
                     <a href="/month/<%= group.year %>/<%= group.month %>"
                       class="op-btn op-btn--compact op-hero-link op-hero-link--month"
                       onclick="event.stopPropagation()">
-                      Ver m&ecirc;s
+                      Compras
                     </a>
 
                     <a href="/summary/<%= group.year %>/<%= group.month %>"
                       class="op-btn op-btn--compact op-hero-link op-hero-link--summary"
                       onclick="event.stopPropagation()">
-                      Fechamento
+                      Resumo
                     </a>
 
                     <a href="/analytics/<%= group.year %>/<%= group.month %>"
                       class="op-btn op-btn--compact op-hero-link op-hero-link--analytics"
                       onclick="event.stopPropagation()">
-                      An&aacute;lises
+                      Insights
                     </a>
 
                     <button type="button"

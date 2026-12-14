@@ -1,5 +1,6 @@
 'use strict';
 const {originalDate}=require('./dates-l4a');
+const {parseDescriptionInstallment}=require('./installments-v61');
 
 const nowIso=()=>new Date().toISOString();
 function safeJson(value){try{return JSON.stringify(value??{});}catch(_){return '{}';}}
@@ -24,19 +25,33 @@ function createDuplicateService(db,{onNewCases=null}={}){
   const reopenStmt=db.prepare(`UPDATE pluggy_duplicate_cases SET status='open',decision=NULL,updated_at=?,resolved_at=NULL WHERE id=?`);
   const setPluggyLocal=db.prepare('UPDATE pluggy_duplicate_cases SET pluggy_local_txn_id=?,updated_at=? WHERE id=?');
   const getCaseById=db.prepare('SELECT * FROM pluggy_duplicate_cases WHERE id=? AND viewer_user_id=?');
+  const hasInstallmentGroups=tableExists(db,'pluggy_installment_members');
+  const installmentSelect=hasInstallmentGroups
+    ? `,pim.installment_number AS inferred_installment_number,pim.total_installments AS inferred_total_installments,pim.number_source AS inferred_number_source`
+    : `,NULL AS inferred_installment_number,NULL AS inferred_total_installments,'' AS inferred_number_source`;
+  const installmentJoin=hasInstallmentGroups
+    ? `LEFT JOIN pluggy_installment_members pim ON pim.user_id=q.owner_user_id AND pim.item_id=q.item_id AND pim.account_id=q.account_id AND pim.transaction_id=q.transaction_id`
+    : '';
   const listOpenStmt=db.prepare(`SELECT q.*,t.description AS local_description,t.txn_date AS local_date,t.amount_cents AS local_amount_cents,
+      t.parent_txn_id AS local_parent_txn_id,t.raw_json AS local_raw_json,t.id AS local_txn_id,
       COALESCE(t.due_month,i.month) AS local_due_month,COALESCE(t.due_year,i.year) AS local_due_year,
       CASE WHEN t.import_id IS NULL THEN 'Manual' ELSE 'PDF/CSV' END AS local_origin,
       pt.description AS pluggy_description,pt.amount_cents AS pluggy_amount_cents,pt.card_last4 AS pluggy_card_last4,
       pt.purchase_date,pt.transaction_datetime,pt.forecast_month,pt.status AS pluggy_status,
-      u.name AS owner_name
+      pt.installment_number AS reported_installment_number,pt.total_installments AS reported_total_installments,
+      u.name AS owner_name ${installmentSelect}
     FROM pluggy_duplicate_cases q
     LEFT JOIN transactions t ON t.user_id=q.viewer_user_id AND t.id=q.local_candidate_txn_id
     LEFT JOIN imports i ON i.id=t.import_id AND i.user_id=t.user_id
     LEFT JOIN pluggy_transactions pt ON pt.user_id=q.owner_user_id AND pt.item_id=q.item_id AND pt.account_id=q.account_id AND pt.transaction_id=q.transaction_id
+    ${installmentJoin}
     LEFT JOIN users u ON u.id=q.owner_user_id
     WHERE q.viewer_user_id=? AND q.status='open'
     ORDER BY COALESCE(pt.purchase_date,pt.transaction_datetime,t.txn_date) DESC,q.id DESC`);
+  const manualChainStmt=db.prepare(`SELECT t.id,COALESCE(t.due_year,i.year) AS year,COALESCE(t.due_month,i.month) AS month
+    FROM transactions t LEFT JOIN imports i ON i.id=t.import_id AND i.user_id=t.user_id
+    WHERE t.user_id=? AND (t.id=? OR t.parent_txn_id=?)
+    ORDER BY COALESCE(t.due_year,i.year),COALESCE(t.due_month,i.month),t.id`);
   const countOpenStmt=db.prepare("SELECT COUNT(*) AS n FROM pluggy_duplicate_cases WHERE viewer_user_id=? AND status='open'");
 
   const ownerMatchesStmt=db.prepare(`SELECT t.id,t.txn_date,t.description,t.amount_cents,t.card_id,t.import_id,
@@ -132,7 +147,49 @@ function createDuplicateService(db,{onNewCases=null}={}){
     if(result.created&&notify)emitNewCases(recipientUserId,1);
     return {blocked:result.hasMatch&&result.decision!=='show_both',created:result.created,decision:result.decision,case:result.case};
   }
-  function listOpen(userId){return listOpenStmt.all(userId).map(row=>({...row,details:safeParse(row.details_json)}));}
+  function installmentFromRaw(raw){
+    const parsed=safeParse(raw);
+    const meta=parsed?.creditCardMetadata||parsed?.credit_card_metadata||parsed||{};
+    const number=Number(meta.installmentNumber||meta.installment_number||0);
+    const total=Number(meta.totalInstallments||meta.total_installments||0);
+    return number>0&&total>1&&number<=total?{number,total,source:'metadata'}:null;
+  }
+  function localInstallmentMeta(userId,row){
+    const raw=installmentFromRaw(row.local_raw_json);
+    if(raw)return raw;
+    const text=parseDescriptionInstallment(row.local_description);
+    if(text)return {number:text.position,total:text.total,source:'description'};
+    const rootId=Number(row.local_parent_txn_id||row.local_txn_id||0);
+    if(!rootId)return null;
+    const chain=manualChainStmt.all(userId,rootId,rootId);
+    if(chain.length<=1)return null;
+    const idx=chain.findIndex(item=>Number(item.id)===Number(row.local_txn_id));
+    return idx>=0?{number:idx+1,total:chain.length,source:'manual_chain'}:null;
+  }
+  function pluggyInstallmentMeta(row){
+    const reportedNumber=Number(row.reported_installment_number||0);
+    const reportedTotal=Number(row.reported_total_installments||0);
+    if(reportedNumber>0&&reportedTotal>1&&reportedNumber<=reportedTotal){
+      return {number:reportedNumber,total:reportedTotal,source:'reported',probable:false};
+    }
+    const text=parseDescriptionInstallment(row.pluggy_description);
+    if(text)return {number:text.position,total:text.total,source:'description',probable:false};
+    const inferredNumber=Number(row.inferred_installment_number||0);
+    const inferredTotal=Number(row.inferred_total_installments||0);
+    if(inferredNumber>0&&inferredTotal>1&&inferredNumber<=inferredTotal){
+      const source=String(row.inferred_number_source||'inferred');
+      return {number:inferredNumber,total:inferredTotal,source,probable:source==='inferred'};
+    }
+    return null;
+  }
+  function listOpen(userId){return listOpenStmt.all(userId).map(row=>{
+    const local=localInstallmentMeta(userId,row);
+    const remote=pluggyInstallmentMeta(row);
+    return {...row,details:safeParse(row.details_json),
+      local_installment_number:local?.number||null,local_total_installments:local?.total||null,local_installment_source:local?.source||'',
+      pluggy_installment_number:remote?.number||null,pluggy_total_installments:remote?.total||null,pluggy_installment_source:remote?.source||'',pluggy_installment_probable:!!remote?.probable};
+  });}
+
   function countOpen(userId){return Number(countOpenStmt.get(userId)?.n||0);}
   function getCase(userId,id){const row=getCaseById.get(Number(id||0),userId);return row?{...row,details:safeParse(row.details_json)}:null;}
   function resolve(userId,id,decision){

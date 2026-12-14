@@ -8,6 +8,7 @@ const {createFinanceService}=require('./finance-l4');
 const {originalDate}=require('./dates-l4a');
 const {createDiscoveryService}=require('./discovery-l5-1');
 const {createDuplicateService}=require('./duplicates-fin07b1');
+const {createInstallmentGroupService}=require('./installments-v61');
 
 const SIX_HOURS_MS=6*60*60*1000;
 const RETRY_MS=30*60*1000;
@@ -35,7 +36,8 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   const policies=createPolicyService(db);
   const previewer=createPreviewService(db);
   const duplicates=tableExists(db,'pluggy_duplicate_cases')?(duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases})):null;
-  const finance=createFinanceService(db,policies,previewer,{duplicateService:duplicates,onDuplicateCases});
+  const installmentGroups=tableExists(db,'pluggy_installment_groups')?createInstallmentGroupService(db):null;
+  const finance=createFinanceService(db,policies,previewer,{duplicateService:duplicates,onDuplicateCases,installmentGroupService:installmentGroups});
   const discovery=tableExists(db,'pluggy_seen_transactions')?createDiscoveryService(db):null;
   const intervalMs=Math.max(1,Number(intervalHours)||6)*60*60*1000;
   const syncShared=(userId,itemId)=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{notifyDuplicates:true})||null;
@@ -287,6 +289,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     return syncItem(repo,userId,itemId,{...opts,triggerKind}).then(snapshot=>{
       const runId=snapshot.runId;
       try{
+        const installmentGrouping=installmentGroups?installmentGroups.reconcileItem(userId,itemId):{groupsCreated:0,membersLinked:0,ambiguous:0};
         const outcome=db.transaction(()=>{
           const existing=reconcileExisting(userId,itemId);
           const policy=policies.getPolicy(userId,itemId);
@@ -296,7 +299,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           const stamp=nowIso();
           itemSchedule.run(next,stamp,imported.created?stamp:null,userId,itemId);
           runFinish.run('SUCCESS',imported.created||0,existing.updated||0,existing.confirmed||0,existing.removed||0,review,runId,userId,itemId);
-          return {...snapshot,imported:imported.created||0,updated:existing.updated||0,confirmed:existing.confirmed||0,removed:existing.removed||0,review,nextSyncAt:next};
+          return {...snapshot,imported:imported.created||0,updated:existing.updated||0,confirmed:existing.confirmed||0,removed:existing.removed||0,review,nextSyncAt:next,installmentGrouping};
         })();
         if(duplicates){
           if(outcome.duplicateNew)duplicates.emitNewCases(userId,outcome.duplicateNew);

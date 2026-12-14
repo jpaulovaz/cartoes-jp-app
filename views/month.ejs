@@ -1,4 +1,4 @@
-<%- include("partials/header", { title: `AcerttaPay | Itens ${String(month).padStart(2,'0')}/${year}` }) %>
+<%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
 
 <%
   function isSelfParticipant(person) {
@@ -71,11 +71,11 @@
         <div class="op-month-hero-actions__row op-month-hero-actions__row--dual">
           <a href="/summary/<%= year %>/<%= month %>"
             class="op-btn op-btn--compact op-hero-link op-hero-link--summary whitespace-nowrap">
-            Fechamento</a>
+            Resumo</a>
 
           <a href="/analytics/<%= year %>/<%= month %>"
             class="op-btn op-btn--compact op-hero-link op-hero-link--analytics whitespace-nowrap">
-            Análises</a>
+            Insights</a>
         </div>
 
         <div class="op-month-hero-actions__row op-month-hero-actions__row--triple">
@@ -947,6 +947,7 @@
         selected_ids: (t.selected_ids || []).map(Number),
         selected_shares: Object.fromEntries(Object.entries(t.selected_shares || {}).map(([key, value]) => [Number(key), Number(value || 0)])),
         has_future_installments: !!t.has_future_installments,
+        has_future_allocation_scope: !!t.has_future_allocation_scope,
         recurring_rule_id: t.recurring_rule_id ? Number(t.recurring_rule_id) : null,
         purchase_category_id: t.purchase_category_id ? Number(t.purchase_category_id) : null,
         purchase_category_name: t.purchase_category_name || '',
@@ -992,6 +993,7 @@
           ? Object.fromEntries(Object.entries(item.selected_shares).map(([key, value]) => [Number(key), Number(value || 0)]))
           : {},
         has_future_installments: !!item.has_future_installments,
+        has_future_allocation_scope: !!item.has_future_allocation_scope,
         recurring_rule_id: item.recurring_rule_id ? Number(item.recurring_rule_id) : null,
         purchase_category_id: item.purchase_category_id ? Number(item.purchase_category_id) : null,
         purchase_category_name: item.purchase_category_name || ''
@@ -1283,14 +1285,14 @@
         return state;
       }
 
-      async function resolveSelectionScope(items, { actionLabel = 'alterar a distribuição', destructive = false, moveAction = false, subjectLabel = 'participantes', includeRecurring = false } = {}) {
-        const scopedItems = (items || []).filter(item => item.has_future_installments || (includeRecurring && Number(item.recurring_rule_id || 0) > 0));
+      async function resolveSelectionScope(items, { actionLabel = 'alterar a distribuição', destructive = false, moveAction = false, subjectLabel = 'participantes', includeRecurring = false, allocationScope = false } = {}) {
+        const scopedItems = (items || []).filter(item => (allocationScope ? item.has_future_allocation_scope : item.has_future_installments) || (includeRecurring && Number(item.recurring_rule_id || 0) > 0));
         if (!scopedItems.length) {
           return 'single';
         }
 
         const recurringCount = scopedItems.filter(item => Number(item.recurring_rule_id || 0) > 0).length;
-        const installmentCount = scopedItems.filter(item => item.has_future_installments && Number(item.recurring_rule_id || 0) <= 0).length;
+        const installmentCount = scopedItems.filter(item => (allocationScope ? item.has_future_allocation_scope : item.has_future_installments) && Number(item.recurring_rule_id || 0) <= 0).length;
         const plainCount = Math.max(0, (items || []).length - scopedItems.length);
         const hasRecurring = recurringCount > 0;
         const hasInstallments = installmentCount > 0;
@@ -2121,7 +2123,7 @@ Tente novamente em instantes.`,
             }, {});
           }
 
-          const scope = await resolveSelectionScope(items, { actionLabel: 'salvar a divisão' });
+          const scope = await resolveSelectionScope(items, { actionLabel: 'salvar a divisão', allocationScope: true });
           if (!scope) return false;
           payload.apply_scope = scope;
           const ok = await postBulkAction(`/month/${currentYear}/${currentMonth}/bulk/alloc`, payload);

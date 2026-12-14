@@ -13,9 +13,32 @@ function createPeopleController(deps = {}) {
     return res.redirect(result.redirectTo || fallback);
   }
 
+  function respondToPhotoUpload(req, res, result, fallback) {
+    const isAsync = String(req.get?.('x-acerttapay-async') || '') === '1';
+    if (!isAsync) return redirectWithResult(req, res, result, fallback);
+    const ok = result?.flash?.type !== 'error';
+    if (ok) applyFlash(req, result.flash);
+    return res.status(ok ? 200 : 422).json({
+      ok,
+      redirectTo: result?.redirectTo || fallback,
+      message: result?.flash?.message || (ok ? 'Foto salva.' : 'Não consegui salvar a foto.')
+    });
+  }
+
+  function logPhotoUpload(req, error, scope) {
+    const bytes = Number(req.file?.size || 0);
+    const mimetype = String(req.file?.mimetype || '');
+    if (error) {
+      console.warn(`[profile-photo] ${scope} falhou`, { userId: Number(req.user?.id || 0), bytes, mimetype, error: error.message });
+    } else if (req.file) {
+      console.info(`[profile-photo] ${scope} recebido`, { userId: Number(req.user?.id || 0), bytes, mimetype });
+    }
+  }
+
   return {
     uploadProfilePhoto(req, res) {
       profilePhotoUpload.single('profile_photo')(req, res, async (error) => {
+        logPhotoUpload(req, error, 'perfil');
         const result = await service.uploadProfilePhoto({
           userId: req.user.id,
           req,
@@ -23,19 +46,20 @@ function createPeopleController(deps = {}) {
           error,
           currentUser: req.user
         });
-        return redirectWithResult(req, res, result, '/settings#profile-photo');
+        return respondToPhotoUpload(req, res, result, '/settings#profile-photo');
       });
     },
 
     uploadPersonPhoto(req, res) {
       profilePhotoUpload.single('profile_photo')(req, res, async (error) => {
+        logPhotoUpload(req, error, 'contato');
         const result = await service.uploadPersonPhoto({
           userId: req.user.id,
           personId: Number(req.params.id),
           file: req.file,
           error
         });
-        return redirectWithResult(req, res, result, '/people#network-list');
+        return respondToPhotoUpload(req, res, result, '/people#network-list');
       });
     },
 

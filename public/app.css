@@ -13073,3 +13073,100 @@ html.dark .op-analytics-v6__flow-legend{color:#94a3b8}
     gap: clamp(.85rem, 1vw, 1.25rem) !important;
   }
 }
+
+/* AcerttaPay 6.2.2 - Summary desktop density without changing the two-panel composition */
+@media (min-width: 1200px) {
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-primary-grid,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-primary-grid {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) !important;
+    gap: .85rem !important;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 :is(.op-summary-cards-table, .op-summary-people-table),
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 :is(.op-summary-cards-table, .op-summary-people-table) {
+    font-size: .76rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 :is(.op-summary-cards-table, .op-summary-people-table) :is(th, td),
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 :is(.op-summary-cards-table, .op-summary-people-table) :is(th, td) {
+    padding-left: .34rem;
+    padding-right: .34rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 :is(.op-summary-cards-table, .op-summary-people-table) tbody :is(th, td),
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 :is(.op-summary-cards-table, .op-summary-people-table) tbody :is(th, td) {
+    padding-top: .64rem;
+    padding-bottom: .64rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 :is(.op-summary-cards-table, .op-summary-people-table) thead,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 :is(.op-summary-cards-table, .op-summary-people-table) thead {
+    font-size: .56rem;
+    letter-spacing: .045em;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-person-name,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-person-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .75rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-card { width: 26%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-due { width: 22%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-total { width: 16%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-paid { width: 20%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-remaining { width: 16%; }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name { width: 22%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-total { width: 16%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid { width: 22%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-manual { width: 22%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining { width: 18%; }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-date-input,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-date-input {
+    max-width: 8.35rem;
+    font-size: .78rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-money-input,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-money-input {
+    max-width: 6.35rem;
+    font-size: .76rem;
+    padding-left: .32rem;
+    padding-right: .32rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-amount-cell,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-amount-cell {
+    font-size: .76rem;
+  }
+}
+
+@media (min-width: 1200px) and (max-width: 1439px) {
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cash-grid,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cash-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (min-width: 1440px) {
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cash-grid,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cash-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: .5rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cash-card,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cash-card {
+    padding: .72rem !important;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cash-value,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cash-value {
+    font-size: clamp(.88rem, .76rem + .22vw, 1.04rem);
+    letter-spacing: -.04em;
+  }
+}

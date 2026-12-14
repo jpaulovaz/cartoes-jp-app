@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-6.2.1-0891b2">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-6.2.2-0891b2">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **6.2.1 consolidada em 14/12/2026**. Ele inclui a experiência responsiva atual, a integração Pluggy/Open Finance, movimentos rastreáveis por sincronização, diagnóstico técnico, fotos locais de contatos, a nova área de Análises, Resumo integrado ao shell Desktop e o cartão completo de compartilhamento/WhatsApp.
+Este repositório corresponde à baseline **6.2.2 consolidada em 14/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, movimentos rastreáveis por sincronização, diagnóstico técnico, fotos locais de contatos, Análises, Resumo Desktop mais compacto, compartilhamento/WhatsApp completo e upload de fotos preparado no navegador antes do envio.
 
 ---
 
@@ -93,12 +93,12 @@ O AcerttaPay nasceu para lidar com situações que aplicativos genéricos normal
 - **divisão em partes iguais**;
 - **divisão por valor definido**;
 - edição individual e também em fluxo de lote na visão mensal;
-- participantes selecionados aparecem com avatar e primeiro nome na listagem mensal.
+- participantes selecionados aparecem somente com avatar e primeiro nome na listagem mensal, sem chips auxiliares nessa área.
 
 ### 🤝 Amizades e contatos
 - convites e vínculos de amizade entre usuários;
 - cadastro independente de pessoas para distribuição local;
-- foto personalizada por contato, com fallback para foto da rede ou iniciais;
+- foto personalizada por contato, com fallback para foto da rede ou iniciais; o recorte é preparado em JPEG 512×512 no navegador antes do upload;
 - nenhuma cobrança ou confirmação de pagamento é enviada entre usuários.
 
 ### 📲 Comunicação e automações
@@ -478,7 +478,7 @@ npm run seed
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 6.2.1.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 6.2.2.
 
 ---
 

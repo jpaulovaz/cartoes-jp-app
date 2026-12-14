@@ -662,24 +662,8 @@
                               <span class="text-center text-[9px] font-bold leading-none text-slate-400">mais</span>
                             </span>
                           <% } %>
-                        <% } else { %>
-                          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Sem participantes</span>
                         <% } %>
                       </div>
-
-                      <div class="mt-2 flex flex-wrap gap-2">
-                        <% if (t.purchase_category_name) { %>
-                          <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-center text-[11px] font-bold leading-none text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200 md:hidden"><%= t.purchase_category_name %></span>
-                        <% } %>
-                        <% if (t.has_future_installments) { %>
-                          <span class="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-bold text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200">Parcelada</span>
-                        <% } %>
-                        <% if (t.recurring_rule_id) { %>
-                          <span class="inline-flex items-center rounded-full border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-bold text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200">Recorrente</span>
-                        <% } %>
-                      </div>
-
-
                     </div>
                   </div>
                   <% } %>

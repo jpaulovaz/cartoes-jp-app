@@ -1,6 +1,6 @@
-# AcerttaPay 6.2.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 6.2.1 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 6.2.0 consolidado em 14/12/2026.
+Referência atual: AcerttaPay 6.2.1 consolidado em 14/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
 ## O que é preservado

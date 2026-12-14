@@ -11,7 +11,7 @@ const settingsProfile = read('views/partials/settings/profile-section.ejs');
 const admin = read('views/admin.ejs');
 const adminField = read('views/partials/admin/setting-field.ejs');
 
-assert.equal(pkg.version, '6.2.0');
+assert.equal(pkg.version, '6.2.1');
 assert(css.includes('@media (min-width:1550px) and (hover:hover) and (pointer:fine)'));
 assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
 assert(css.includes('aspect-ratio:1.586 / 1'));

@@ -14095,7 +14095,7 @@ async function buildSharePixContext({ userId, month, year, person, totalCents, p
   const nativeText = `Resumo ${periodLabel} - ${personName}\nTotal: ${totalText}\nFalta: ${remainderText}` +
     (pix.available ? `\n\nPix copia e cola:\n${pix.payload}` : '');
   return {
-    state: amountCents > 0 ? 'full_due' : 'settled', periodLabel,
+    state: resolveStatementShareState({ paidCents, remainingCents: amountCents }), periodLabel,
     shareTitle: `Resumo ${periodLabel} - ${personName}`,
     nativeShareText: nativeText,
     whatsappCaption: caption,

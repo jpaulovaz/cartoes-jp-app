@@ -2,20 +2,10 @@
 
   <div class="op-screen op-screen--summary op-summary-screen-v4 op-summary-screen-v5 w-full max-w-[104rem] mx-auto space-y-5 pb-24" data-op-mobile-safe-area="bottom-nav" data-summary-autosave-root data-year="<%= year %>" data-month="<%= month %>">
 
-    <section class="op-page-hero op-summary-hero-v4 op-summary-hero-v5 op-fade-up mb-6">
+    <section class="op-page-hero op-summary-hero-v4 op-summary-hero-v5 op-summary-hero-integrated op-fade-up mb-6">
       <div>
         <span class="op-page-hero__eyebrow">Resumo do período</span>
         <h1 class="op-page-hero__title mt-4">Resumo — <%= String(month).padStart(2,'0') %>/<%= year %></h1>
-      </div>
-      <div class="op-page-hero__actions">
-        <a href="/month/<%= year %>/<%= month %>"
-          class="op-btn op-btn--compact op-hero-link op-hero-link--month whitespace-nowrap">
-          Compras
-        </a>
-        <a href="/analytics/<%= year %>/<%= month %>"
-          class="op-btn op-btn--compact op-hero-link op-hero-link--analytics whitespace-nowrap">
-          Insights
-        </a>
       </div>
     </section>
 

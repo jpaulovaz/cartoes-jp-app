@@ -13042,3 +13042,34 @@ html.dark .op-analytics-v6__flow-legend{color:#94a3b8}
   .op-analytics-v6__stat:first-child{grid-column:1/-1}
   .op-analytics-v6__chart-stage{min-width:31rem}
 }
+
+
+/* AcerttaPay 6.2.1 - Summary desktop integration */
+@media (min-width: 1024px) {
+  html[data-op-ui="v4"] .op-screen--summary.op-summary-screen-v5::before,
+  html[data-op-ui-stage="preprod"] .op-screen--summary.op-summary-screen-v5::before {
+    display: none;
+  }
+
+  html[data-op-ui="v4"] .op-screen--summary .op-summary-hero-integrated,
+  html[data-op-ui-stage="preprod"] .op-screen--summary .op-summary-hero-integrated {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none !important;
+    backdrop-filter: none;
+    padding: 0 0 .65rem;
+    margin-bottom: .4rem !important;
+  }
+
+  html[data-op-ui="v4"] .op-screen--summary .op-summary-hero-integrated .op-page-hero__title {
+    margin-top: .45rem !important;
+  }
+}
+
+@media (min-width: 1200px) {
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-primary-grid {
+    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) !important;
+    gap: clamp(.85rem, 1vw, 1.25rem) !important;
+  }
+}

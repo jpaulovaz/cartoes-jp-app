@@ -3,16 +3,30 @@
     ? heroText
     : 'Confira as compras atribuídas neste período.';
   const safePeriodLabelText = typeof periodLabelText !== 'undefined' ? periodLabelText : 'Período';
-  const safePaymentTitle = typeof paymentTitle !== 'undefined' ? paymentTitle : 'Compras atribuídas';
+  const safePaymentTitle = typeof paymentTitle !== 'undefined' ? paymentTitle : 'Situação do pagamento';
   const safeTotalLabel = typeof totalLabel !== 'undefined' ? totalLabel : 'Total do período';
   const safeListTitle = typeof listTitle !== 'undefined' ? listTitle : 'Compras do período';
   const safeFooterLeft = typeof footerLeft !== 'undefined' ? footerLeft : 'Feito no AcerttaPay';
   const safeCaptureScale = typeof captureScale !== 'undefined' ? captureScale : 2;
   const safeSharePixContext = typeof sharePixContext !== 'undefined' ? sharePixContext : null;
-  const numericTotalCents = Number(totalCents || 0) || 0;
-  const normalizedRemainingCents = Math.max(0, numericTotalCents);
+  const numericTotalCents = Math.max(0, Number(totalCents || 0) || 0);
+  const numericPaidCents = Math.max(0, Number(typeof paidCents !== 'undefined' ? paidCents : 0) || 0);
+  const rawRemainingCents = typeof remainingCents !== 'undefined'
+    ? Number(remainingCents || 0)
+    : (numericTotalCents - numericPaidCents);
+  const normalizedRemainingCents = Math.max(0, rawRemainingCents);
 
-  const paymentStatusText = 'Resumo do período';
+  let paymentStatusText = 'Pagamento ainda não informado';
+  let paymentStatusTone = 'neutral';
+  if (numericTotalCents <= 0) {
+    paymentStatusText = 'Sem valor no período';
+  } else if (normalizedRemainingCents <= 0) {
+    paymentStatusText = 'Pagamento concluído';
+    paymentStatusTone = 'success';
+  } else if (numericPaidCents > 0) {
+    paymentStatusText = 'Pagamento parcial';
+    paymentStatusTone = 'warning';
+  }
 %>
 
 <div
@@ -46,8 +60,18 @@
 
     <div class="relative z-10 mt-5 share-summary-card__summary-grid">
       <div class="share-summary-card__payment-shell">
-        <div class="share-summary-card__section-label">Compras atribuídas</div>
-        <div class="mt-3 share-summary-card__status share-summary-card__status--neutral">Valores do período</div>
+        <div class="share-summary-card__section-label"><%= safePaymentTitle %></div>
+        <div class="mt-3 share-summary-card__status share-summary-card__status--<%= paymentStatusTone %>"><%= paymentStatusText %></div>
+        <div class="mt-3 share-summary-card__metrics">
+          <div class="share-summary-card__metric">
+            <div class="share-summary-card__metric-label">Já pago</div>
+            <div class="share-summary-card__metric-value <%= numericPaidCents > 0 ? 'share-summary-card__metric-value--positive' : '' %>"><%= formatBRL(numericPaidCents) %></div>
+          </div>
+          <div class="share-summary-card__metric">
+            <div class="share-summary-card__metric-label">Falta pagar</div>
+            <div class="share-summary-card__metric-value <%= normalizedRemainingCents > 0 ? 'share-summary-card__metric-value--danger' : 'share-summary-card__metric-value--positive' %>"><%= formatBRL(normalizedRemainingCents) %></div>
+          </div>
+        </div>
       </div>
       <div class="share-summary-card__total-shell">
         <div class="share-summary-card__total-label"><%= safeTotalLabel %></div>
@@ -58,7 +82,7 @@
     <% if (safeSharePixContext && safeSharePixContext.available && normalizedRemainingCents > 0) { %>
       <div class="relative z-10 mt-5 share-summary-card__pix-shell">
         <div class="share-summary-card__pix-copy">
-          <div class="share-summary-card__section-label">Pix do resumo</div>
+          <div class="share-summary-card__section-label">Pix desta vez</div>
           <div class="mt-2 share-summary-card__pix-amount"><%= formatBRL(Number(safeSharePixContext.amountCents || normalizedRemainingCents)) %></div>
           <p class="mt-2 share-summary-card__pix-text"><%= safeSharePixContext.helperText || 'No banco, é só escanear ou usar o código que segue no texto.' %></p>
           <div class="mt-3 share-summary-card__pix-chips">

@@ -24,7 +24,7 @@
   const remainingCents = Math.max(0, Number(rawRemainingCents || 0) || 0);
   const visibleItems = items;
   const captureScale = items.length > 48 ? 1.85 : 2;
-  const heroText = 'Confira as compras atribuídas a esta pessoa neste período.';
+  const heroText = 'Confira abaixo as compras deste período e o valor que ainda falta pagar.';
   const whatsappCaptionText = (shareContext && shareContext.whatsappCaption) || `Resumo de ${periodLabel} pronto para conferência.`;
   const whatsappFollowUpText = (shareContext && shareContext.whatsappFollowUpMessage) || '';
   const whatsappCopyText = [whatsappCaptionText, whatsappFollowUpText].filter(Boolean).join('\n\n');
@@ -135,7 +135,7 @@
         captureScale,
         footerLeft: 'Feito no AcerttaPay',
         totalLabel: 'Total do período',
-        paymentTitle: 'Compras atribuídas',
+        paymentTitle: 'Situação do pagamento',
         heroText,
         sharePixContext
       }) %>
@@ -161,7 +161,7 @@
     captureScale,
     footerLeft: 'Feito no AcerttaPay',
     totalLabel: 'Total do período',
-    paymentTitle: 'Compras atribuídas',
+    paymentTitle: 'Situação do pagamento',
     heroText,
     sharePixContext
   }) %>

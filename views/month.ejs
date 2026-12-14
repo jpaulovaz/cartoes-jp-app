@@ -558,7 +558,6 @@
                      recurring_rule_id: null
                    } : (ledgerRow.txn || ledgerRow);
                    const participantPeople = isSharedRow ? [] : (t.selected_ids || []).map(pid => people.find(p => Number(p.id) === Number(pid))).filter(Boolean);
-                   const shortParticipantNames = participantPeople.map(person => getParticipantChipLabel(person, participantPeople.length)).filter(Boolean);
               %>
               <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm shadow-slate-900/5 dark:border-slate-700 dark:bg-slate-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-slate-700 hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors align-middle space-y-1 md:space-y-0 <%= isSharedRow ? 'cursor-default' : 'cursor-pointer' %>"
                 <% if (!isSharedRow) { %>data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="Abrir ações para <%= t.description %>"<% } %>>
@@ -639,13 +638,29 @@
                       </span>
                     <% } %>
                     <div class="min-w-0 flex-1 md:pr-12">
-                      <div class="flex flex-wrap gap-2">
-                        <% if (shortParticipantNames.length) { %>
-                          <% shortParticipantNames.slice(0, 3).forEach(name => { %>
-                            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-200"><%= name %></span>
+                      <div class="flex flex-wrap items-start gap-2.5" data-month-participant-avatars>
+                        <% if (participantPeople.length) { %>
+                          <% participantPeople.slice(0, 4).forEach(person => {
+                               const participantPhoto = getParticipantPhotoUrl(person);
+                               const participantLabel = getParticipantChipLabel(person, participantPeople.length);
+                               const participantFullName = getParticipantDisplayName(person) || person.name || participantLabel;
+                          %>
+                            <span class="inline-flex w-11 flex-col items-center gap-1" title="<%= participantFullName %>">
+                              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-[10px] font-bold text-slate-700 ring-1 ring-white dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:ring-slate-900">
+                                <% if (participantPhoto) { %>
+                                  <img src="<%= participantPhoto %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer">
+                                <% } else { %>
+                                  <%= getParticipantInitials(person) %>
+                                <% } %>
+                              </span>
+                              <span class="max-w-[3.25rem] truncate text-center text-[9px] font-bold leading-none text-slate-500 dark:text-slate-400"><%= participantLabel %></span>
+                            </span>
                           <% }) %>
-                          <% if (shortParticipantNames.length > 3) { %>
-                            <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-400">+<%= shortParticipantNames.length - 3 %></span>
+                          <% if (participantPeople.length > 4) { %>
+                            <span class="inline-flex w-11 flex-col items-center gap-1" title="Mais <%= participantPeople.length - 4 %> participante(s)">
+                              <span class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-500 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">+<%= participantPeople.length - 4 %></span>
+                              <span class="text-center text-[9px] font-bold leading-none text-slate-400">mais</span>
+                            </span>
                           <% } %>
                         <% } else { %>
                           <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Sem participantes</span>

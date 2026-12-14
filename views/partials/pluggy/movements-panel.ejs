@@ -1,0 +1,166 @@
+<%
+  const pf = filters || {};
+  const clean = (v) => String(v || '').trim();
+  const currentFilters = {
+    status: ['PENDING','POSTED'].includes(pf.status) ? pf.status : '',
+    month: /^\d{4}-(0[1-9]|1[0-2])$/.test(clean(pf.month)) ? clean(pf.month) : '',
+    card: /^\d{4}$/.test(clean(pf.card)) ? clean(pf.card) : '',
+    account: clean(pf.account), q: clean(pf.q), date_from: clean(pf.date_from), date_to: clean(pf.date_to),
+    amount_min: clean(pf.amount_min), amount_max: clean(pf.amount_max),
+    imported: ['yes','no','excluded'].includes(pf.imported) ? pf.imported : '',
+    run: /^\d+$/.test(clean(pf.run)) ? clean(pf.run) : '', seen_from: clean(pf.seen_from), seen_to: clean(pf.seen_to)
+  };
+  const basePath = movementsBasePath || ('/pluggy/items/' + item.item_id + '/movimentos');
+  const pageUrl = (page) => {
+    const qs = new URLSearchParams();
+    Object.entries(currentFilters).forEach(([key,value]) => { if (value) qs.set(key,value); });
+    qs.set('page', String(page));
+    return basePath + '?' + qs.toString();
+  };
+  const money = c => Number.isInteger(c) ? new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(c/100) : '—';
+  const shortDate = value => value ? String(value).slice(0,10).split('-').reverse().join('/') : '—';
+  const dateTime = value => value ? new Date(value).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}) : '—';
+  const importedOptions = [['','Todas'],['yes','Importada'],['no','Não importada'],['excluded','Excluída']];
+  const statusOptions = [['','Todas'],['PENDING','Fatura Aberta'],['POSTED','Fatura Fechada']];
+  const importedLabel = (importedOptions.find(([value]) => value === currentFilters.imported) || importedOptions[0])[1];
+  const statusLabel = (statusOptions.find(([value]) => value === currentFilters.status) || statusOptions[0])[1];
+  const selectedAccount = (accounts || []).find(a => String(a.account_id) === currentFilters.account);
+  const accountLabel = selectedAccount ? `${selectedAccount.name}${selectedAccount.last4 ? ' · '+selectedAccount.last4 : ''}` : 'Todos';
+  const selectedRun = (runs || []).find(run => String(run.id) === currentFilters.run);
+  const runLabel = selectedRun ? `#${selectedRun.id} · ${dateTime(selectedRun.started_at)}` : 'Todas';
+%>
+<section class="op-surface-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800 sm:p-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white"><%= movementsTitle || 'Movimentos' %></h2>
+      <% if (currentFilters.run) { %><p class="mt-1 text-xs font-medium text-cyan-700 dark:text-cyan-300">Encontrados na sincronização #<%= currentFilters.run %></p><% } %>
+    </div>
+    <% if (currentFilters.run && basePath.indexOf('/movimentos') !== -1) { %><a href="<%= basePath %>" class="op-btn op-btn-ghost op-btn--compact">Ver todos</a><% } %>
+  </div>
+
+  <details class="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-900/40" <%= Object.values(currentFilters).some(Boolean) ? 'open' : '' %>>
+    <summary class="cursor-pointer px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200">Filtros</summary>
+    <form method="get" class="grid gap-3 border-t border-slate-200 p-4 dark:border-slate-700 sm:grid-cols-2 lg:grid-cols-4">
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Buscar
+        <input name="q" type="search" value="<%= currentFilters.q %>" placeholder="Descrição" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Importação
+        <div class="relative mt-1" data-pluggy-filter-picker>
+          <input type="hidden" name="imported" value="<%= currentFilters.imported %>" data-pluggy-filter-input>
+          <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-pluggy-filter-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-pluggy-filter-display><%= importedLabel %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+          <div class="op-rich-select-menu hidden" data-pluggy-filter-menu role="listbox" aria-label="Importação"><% importedOptions.forEach(function(option){ %><button type="button" class="op-rich-select-option" data-pluggy-filter-option data-value="<%= option[0] %>" data-label="<%= option[1] %>"><span class="font-semibold"><%= option[1] %></span></button><% }); %></div>
+        </div>
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Situação da fatura
+        <div class="relative mt-1" data-pluggy-filter-picker>
+          <input type="hidden" name="status" value="<%= currentFilters.status %>" data-pluggy-filter-input>
+          <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-pluggy-filter-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-pluggy-filter-display><%= statusLabel %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+          <div class="op-rich-select-menu hidden" data-pluggy-filter-menu role="listbox" aria-label="Situação da fatura"><% statusOptions.forEach(function(option){ %><button type="button" class="op-rich-select-option" data-pluggy-filter-option data-value="<%= option[0] %>" data-label="<%= option[1] %>"><span class="font-semibold"><%= option[1] %></span></button><% }); %></div>
+        </div>
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Competência
+        <input name="month" type="month" value="<%= currentFilters.month %>" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Cartão / conta
+        <div class="relative mt-1" data-pluggy-filter-picker>
+          <input type="hidden" name="account" value="<%= currentFilters.account %>" data-pluggy-filter-input>
+          <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-pluggy-filter-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-pluggy-filter-display><%= accountLabel %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+          <div class="op-rich-select-menu hidden" data-pluggy-filter-menu role="listbox" aria-label="Cartão ou conta"><button type="button" class="op-rich-select-option" data-pluggy-filter-option data-value="" data-label="Todos"><span class="font-semibold">Todos</span></button><% (accounts || []).forEach(function(a){ const label = a.name + (a.last4 ? ' · '+a.last4 : ''); %><button type="button" class="op-rich-select-option" data-pluggy-filter-option data-value="<%= a.account_id %>" data-label="<%= label %>"><span class="min-w-0 flex-1 truncate font-semibold"><%= label %></span></button><% }); %></div>
+        </div>
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Final
+        <input name="card" inputmode="numeric" maxlength="4" value="<%= currentFilters.card %>" placeholder="0000" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Compra de
+        <input name="date_from" type="date" value="<%= currentFilters.date_from %>" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Compra até
+        <input name="date_to" type="date" value="<%= currentFilters.date_to %>" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Valor mínimo
+        <input name="amount_min" inputmode="decimal" value="<%= currentFilters.amount_min %>" placeholder="0,00" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Valor máximo
+        <input name="amount_max" inputmode="decimal" value="<%= currentFilters.amount_max %>" placeholder="0,00" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Primeira detecção de
+        <input name="seen_from" type="date" value="<%= currentFilters.seen_from %>" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Primeira detecção até
+        <input name="seen_to" type="date" value="<%= currentFilters.seen_to %>" class="op-input mt-1 block w-full">
+      </label>
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Sincronização
+        <div class="relative mt-1" data-pluggy-filter-picker>
+          <input type="hidden" name="run" value="<%= currentFilters.run %>" data-pluggy-filter-input>
+          <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-pluggy-filter-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-pluggy-filter-display><%= runLabel %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+          <div class="op-rich-select-menu hidden" data-pluggy-filter-menu role="listbox" aria-label="Sincronização"><button type="button" class="op-rich-select-option" data-pluggy-filter-option data-value="" data-label="Todas"><span class="font-semibold">Todas</span></button><% (runs || []).forEach(function(run){ const label = '#'+run.id+' · '+dateTime(run.started_at); %><button type="button" class="op-rich-select-option" data-pluggy-filter-option data-value="<%= run.id %>" data-label="<%= label %>"><span class="min-w-0 flex-1 truncate font-semibold"><%= label %></span></button><% }); %></div>
+        </div>
+      </label>
+      <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
+        <button type="submit" class="op-btn op-btn-primary op-btn--compact">Aplicar</button>
+        <a href="<%= basePath %>" class="op-btn op-btn-ghost op-btn--compact">Limpar</a>
+      </div>
+    </form>
+  </details>
+
+  <p class="mt-4 text-xs text-slate-500 dark:text-slate-400"><%= movements.count %> resultado(s) · 50 por página</p>
+  <div class="mt-3 overflow-x-auto">
+    <table class="min-w-full text-left text-sm text-slate-700 dark:text-slate-300">
+      <thead class="border-b border-slate-200 text-xs uppercase text-slate-500 dark:border-slate-700"><tr><th class="py-3 pr-3">Data</th><th class="py-3 pr-3">Descrição</th><th class="py-3 pr-3">Valor</th><th class="py-3 pr-3">Cartão</th><th class="py-3 pr-3">Competência</th><th class="py-3 pr-3">Fatura</th><th class="py-3 pr-3">Importada?</th><th class="py-3 pr-3">Primeira detecção</th></tr></thead>
+      <tbody>
+        <% movements.rows.forEach(function(t){ %>
+          <tr class="border-b border-slate-100 align-top dark:border-slate-700/60">
+            <td class="whitespace-nowrap py-3 pr-3"><%= shortDate(t.purchase_date || t.transaction_date) %></td>
+            <td class="min-w-[13rem] py-3 pr-3"><span class="font-semibold"><%= t.description %></span><% if(t.installment_number){ %><br><span class="text-xs text-slate-500">Parcela <%= t.installment_number %>/<%= t.total_installments || '?' %></span><% } %></td>
+            <td class="whitespace-nowrap py-3 pr-3"><%= money(t.amount_cents) %></td>
+            <td class="py-3 pr-3"><%= t.card_last4 || '—' %></td>
+            <td class="whitespace-nowrap py-3 pr-3"><%= t.forecast_month || '—' %></td>
+            <td class="py-3 pr-3"><%= t.status==='PENDING' ? 'Fatura Aberta' : (t.status==='POSTED' ? 'Fatura Fechada' : (t.status || '—')) %></td>
+            <td class="min-w-[11rem] py-3 pr-3"><span class="badge"><%= t.imported_label %></span><% if(t.import_reason){ %><div class="mt-1 max-w-[15rem] text-[11px] font-medium leading-4 text-slate-500 dark:text-slate-400"><%= t.import_reason %></div><% } %></td>
+            <td class="whitespace-nowrap py-3 pr-3"><%= dateTime(t.first_seen_at) %><% if(t.first_seen_run_id){ %><br><span class="text-[11px] text-slate-500">run #<%= t.first_seen_run_id %></span><% } %></td>
+          </tr>
+        <% }); %>
+        <% if(!movements.rows.length){ %><tr><td colspan="8" class="py-6 text-slate-500">Nenhum movimento encontrado.</td></tr><% } %>
+      </tbody>
+    </table>
+  </div>
+  <% if(movements.pages > 1){ %><div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"><span>Página <%= movements.page %> de <%= movements.pages %></span><div class="flex gap-2"><% if(movements.page > 1){ %><a class="op-btn op-btn-ghost op-btn--compact" href="<%= pageUrl(movements.page-1) %>">Anterior</a><% } %><% if(movements.page < movements.pages){ %><a class="op-btn op-btn-ghost op-btn--compact" href="<%= pageUrl(movements.page+1) %>">Próxima</a><% } %></div></div><% } %>
+</section>
+<script>
+(function(){
+  const pickers=Array.from(document.querySelectorAll('[data-pluggy-filter-picker]'));
+  if(!pickers.length)return;
+  const closeAll=(except)=>pickers.forEach((picker)=>{
+    if(picker===except)return;
+    const menu=picker.querySelector('[data-pluggy-filter-menu]');
+    const toggle=picker.querySelector('[data-pluggy-filter-toggle]');
+    if(menu)menu.classList.add('hidden');
+    if(toggle)toggle.setAttribute('aria-expanded','false');
+  });
+  pickers.forEach((picker)=>{
+    const input=picker.querySelector('[data-pluggy-filter-input]');
+    const toggle=picker.querySelector('[data-pluggy-filter-toggle]');
+    const display=picker.querySelector('[data-pluggy-filter-display]');
+    const menu=picker.querySelector('[data-pluggy-filter-menu]');
+    const options=Array.from(picker.querySelectorAll('[data-pluggy-filter-option]'));
+    if(!input||!toggle||!display||!menu)return;
+    toggle.addEventListener('click',()=>{
+      const open=menu.classList.contains('hidden');
+      closeAll(open?picker:null);
+      menu.classList.toggle('hidden',!open);
+      toggle.setAttribute('aria-expanded',open?'true':'false');
+    });
+    options.forEach((option)=>option.addEventListener('click',()=>{
+      input.value=String(option.dataset.value||'');
+      display.textContent=String(option.dataset.label||option.textContent||'').trim();
+      menu.classList.add('hidden');
+      toggle.setAttribute('aria-expanded','false');
+      toggle.focus();
+    }));
+  });
+  document.addEventListener('click',(event)=>{
+    if(!event.target.closest('[data-pluggy-filter-picker]'))closeAll(null);
+  });
+  document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeAll(null);});
+})();
+</script>

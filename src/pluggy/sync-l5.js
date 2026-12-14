@@ -313,7 +313,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           try{
             const policy=policies.getPolicy(userId,itemId);
             const item=repo.getItem(userId,itemId);
-            onNewTransactions({userId,itemId,item,policy,rows:newlySeen,triggerKind,outcome});
+            onNewTransactions({userId,itemId,item,policy,rows:newlySeen,triggerKind,outcome,runId});
           }catch(notificationError){
             console.error('Falha ao registrar alerta de novos movimentos Pluggy:',notificationError?.message||notificationError);
           }

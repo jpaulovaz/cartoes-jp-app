@@ -1,6 +1,7 @@
 'use strict';
 const { encryptSecret, decryptSecret } = require('./crypto');
 const { compactSpaces, normalizePluggyDisplayText, normalizeInstitutionDisplayText, connectionMetadata } = require('./display');
+const { characterize } = require('./preview-l3');
 const ISO = () => new Date().toISOString();
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 function cents(amount) {
@@ -15,6 +16,19 @@ function last4(value) {
   return digits ? digits.slice(-4) : '';
 }
 function isoOrNull(value) { return value ? shortText(value, 40) : null; }
+function dayFromIso(value) {
+  const match = String(value || '').match(/^\d{4}-\d{2}-(\d{2})/);
+  const day = match ? Number(match[1]) : 0;
+  return day >= 1 && day <= 31 ? day : null;
+}
+function pickCurrentBill(bills = []) {
+  const today = new Date().toISOString().slice(0, 10);
+  const rows = (bills || []).map(bill => ({ bill, key: String(bill?.dueDate || bill?.billClosingDate || '').slice(0, 10) })).filter(row => /^\d{4}-\d{2}-\d{2}$/.test(row.key));
+  const future = rows.filter(row => row.key >= today).sort((a, b) => a.key.localeCompare(b.key));
+  if (future.length) return future[0].bill;
+  rows.sort((a, b) => b.key.localeCompare(a.key));
+  return rows[0]?.bill || null;
+}
 function createRepository(db) {
   function credentialsStatus(userId) {
     const r = db.prepare('SELECT user_id, client_id, enabled, updated_at FROM pluggy_credentials WHERE user_id=?').get(userId);
@@ -136,6 +150,8 @@ function createRepository(db) {
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     };
     const counts = { accounts: 0, bills: 0, transactions: 0 };
+    const canSyncCardDays = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cards'").get()
+      && !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_account_links'").get();
     db.transaction(() => {
       // Replacing a snapshot is an atomic operation. Partial API fetches never reach here.
       db.prepare('DELETE FROM pluggy_transactions WHERE user_id=? AND item_id=?').run(userId, itemId);
@@ -158,6 +174,20 @@ function createRepository(db) {
           statements.bills.run(userId, itemId, accountId, String(b.id).toLowerCase(),
             isoOrNull(b.dueDate), isoOrNull(b.billClosingDate), cents(b.totalAmount));
           counts.bills += 1;
+        }
+        const currentBill = pickCurrentBill(entry.bills);
+        if (currentBill && canSyncCardDays) {
+          const dueDay = dayFromIso(currentBill.dueDate);
+          const closeDay = dayFromIso(currentBill.billClosingDate);
+          if (dueDay || closeDay) {
+            db.prepare(`UPDATE cards
+              SET due_day=COALESCE(due_day, ?), close_day=COALESCE(close_day, ?)
+              WHERE user_id=? AND id=(
+                SELECT card_id FROM pluggy_account_links
+                WHERE user_id=? AND item_id=? AND account_id=? AND card_id IS NOT NULL
+                LIMIT 1
+              )`).run(dueDay, closeDay, userId, userId, itemId, accountId);
+          }
         }
         for (const t of entry.transactions) {
           if (!t?.id || t.accountId !== a.id || !Number.isFinite(Number(t.amount))) {
@@ -224,21 +254,139 @@ function createRepository(db) {
   }
   function movements(userId, itemId, filters = {}) {
     const page = Math.max(1, Math.min(1000, Number.parseInt(filters.page, 10) || 1));
-    let where = 'WHERE user_id=? AND item_id=?';
+    let where = 'WHERE t.user_id=? AND t.item_id=?';
     const args = [userId, itemId];
-    if (filters.status && ['PENDING', 'POSTED'].includes(filters.status)) { where += ' AND status=?'; args.push(filters.status); }
-    if (filters.month && monthPattern.test(filters.month)) { where += ' AND forecast_month=?'; args.push(filters.month); }
-    if (filters.card && /^\d{4}$/.test(filters.card)) { where += ' AND card_last4=?'; args.push(filters.card); }
-    const count = db.prepare(`SELECT COUNT(*) count FROM pluggy_transactions ${where}`).get(...args).count;
-    const rows = db.prepare(`SELECT * FROM pluggy_transactions ${where}
-      ORDER BY COALESCE(forecast_month,'9999-99') DESC, transaction_date DESC, transaction_id DESC LIMIT 50 OFFSET ?`)
-      .all(...args, (page - 1) * 50);
-    return { rows, page, pages: Math.ceil(count / 50), count };
+    const clean = value => String(value ?? '').trim();
+    const parseMoneyCents = value => {
+      const raw = clean(value).replace(/\s/g, '').replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.');
+      if (!raw) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) ? Math.round(n * 100) : null;
+    };
+    const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(clean(value));
+    const tableExists = name => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+    if (filters.status && ['PENDING', 'POSTED'].includes(filters.status)) { where += ' AND t.status=?'; args.push(filters.status); }
+    if (filters.month && monthPattern.test(filters.month)) { where += ' AND t.forecast_month=?'; args.push(filters.month); }
+    if (filters.card && /^\d{4}$/.test(filters.card)) { where += ' AND t.card_last4=?'; args.push(filters.card); }
+    if (filters.account) { where += ' AND t.account_id=?'; args.push(clean(filters.account)); }
+    if (filters.q) { where += ' AND LOWER(COALESCE(t.description,\'\')) LIKE ?'; args.push(`%${clean(filters.q).toLowerCase()}%`); }
+    if (validDate(filters.date_from)) { where += ' AND substr(COALESCE(t.purchase_date,t.transaction_date),1,10)>=?'; args.push(clean(filters.date_from)); }
+    if (validDate(filters.date_to)) { where += ' AND substr(COALESCE(t.purchase_date,t.transaction_date),1,10)<=?'; args.push(clean(filters.date_to)); }
+    const minCents = parseMoneyCents(filters.amount_min);
+    const maxCents = parseMoneyCents(filters.amount_max);
+    if (minCents !== null) { where += ' AND ABS(t.amount_cents)>=?'; args.push(Math.abs(minCents)); }
+    if (maxCents !== null) { where += ' AND ABS(t.amount_cents)<=?'; args.push(Math.abs(maxCents)); }
+
+    const hasSeen = tableExists('pluggy_seen_transactions');
+    const hasLinks = tableExists('pluggy_financial_links');
+    const hasPolicies = tableExists('pluggy_import_policies');
+    const hasReview = tableExists('pluggy_review_decisions');
+    const hasAccountLinks = tableExists('pluggy_account_links');
+    const hasCards = tableExists('cards');
+    const hasEndings = tableExists('pluggy_card_endings');
+    const hasBills = tableExists('pluggy_bills');
+    const hasBaseline = tableExists('pluggy_import_baseline');
+    const hasDuplicates = tableExists('pluggy_duplicate_cases');
+    const hasClosedMonths = tableExists('closed_months');
+
+    if (hasSeen && validDate(filters.seen_from)) { where += ' AND substr(s.first_seen_at,1,10)>=?'; args.push(clean(filters.seen_from)); }
+    if (hasSeen && validDate(filters.seen_to)) { where += ' AND substr(s.first_seen_at,1,10)<=?'; args.push(clean(filters.seen_to)); }
+    const runId = Number.parseInt(filters.run, 10);
+    if (hasSeen && Number.isInteger(runId) && runId > 0) { where += ' AND s.first_seen_run_id=?'; args.push(runId); }
+    if (hasLinks && filters.imported === 'yes') where += " AND l.state='active'";
+    if (hasLinks && filters.imported === 'no') where += ' AND l.transaction_id IS NULL';
+    if (hasLinks && filters.imported === 'excluded') where += " AND l.state IN ('user_deleted','bank_deleted')";
+    if (!hasLinks && ['yes','excluded'].includes(filters.imported)) where += ' AND 1=0';
+
+    const joins = ` FROM pluggy_transactions t
+      ${hasSeen ? 'LEFT JOIN pluggy_seen_transactions s ON s.user_id=t.user_id AND s.item_id=t.item_id AND s.account_id=t.account_id AND s.transaction_id=t.transaction_id' : ''}
+      ${hasLinks ? 'LEFT JOIN pluggy_financial_links l ON l.user_id=t.user_id AND l.item_id=t.item_id AND l.account_id=t.account_id AND l.transaction_id=t.transaction_id' : ''}
+      ${hasAccountLinks ? 'LEFT JOIN pluggy_account_links al ON al.user_id=t.user_id AND al.item_id=t.item_id AND al.account_id=t.account_id' : ''}
+      ${hasCards && hasAccountLinks ? 'LEFT JOIN cards c ON c.user_id=t.user_id AND c.id=al.card_id AND COALESCE(c.active,1)=1' : ''}
+      ${hasEndings ? 'LEFT JOIN pluggy_card_endings e ON e.user_id=t.user_id AND e.item_id=t.item_id AND e.account_id=t.account_id AND e.last4=t.card_last4' : ''}
+      ${hasBills ? 'LEFT JOIN pluggy_bills b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.bill_id=t.bill_id' : ''}
+      ${hasReview ? 'LEFT JOIN pluggy_review_decisions d ON d.user_id=t.user_id AND d.item_id=t.item_id AND d.account_id=t.account_id AND d.transaction_id=t.transaction_id' : ''}
+      ${hasBaseline ? 'LEFT JOIN pluggy_import_baseline base ON base.user_id=t.user_id AND base.item_id=t.item_id AND base.account_id=t.account_id AND base.transaction_id=t.transaction_id' : ''}
+      ${hasDuplicates ? "LEFT JOIN pluggy_duplicate_cases dc ON dc.viewer_user_id=t.user_id AND dc.owner_user_id=t.user_id AND dc.item_id=t.item_id AND dc.account_id=t.account_id AND dc.transaction_id=t.transaction_id AND dc.context='owner' AND dc.share_id=0" : ''}`;
+    const count = Number(db.prepare(`SELECT COUNT(*) count ${joins} ${where}`).get(...args)?.count || 0);
+    const extras = [
+      hasSeen ? 's.first_seen_at, s.first_seen_run_id' : 'NULL AS first_seen_at, NULL AS first_seen_run_id',
+      hasLinks ? 'l.state AS import_state, l.local_txn_id' : 'NULL AS import_state, NULL AS local_txn_id',
+      hasAccountLinks ? 'al.card_id' : 'NULL AS card_id',
+      hasCards && hasAccountLinks ? 'c.name AS local_card_name, c.active AS card_active' : 'NULL AS local_card_name, NULL AS card_active',
+      hasEndings ? 'e.classification, e.person_id' : 'NULL AS classification, NULL AS person_id',
+      hasBills ? 'b.due_date AS bill_due_date' : 'NULL AS bill_due_date',
+      hasReview ? 'd.decision AS review_decision, d.source_digest AS review_digest' : 'NULL AS review_decision, NULL AS review_digest',
+      hasBaseline ? 'CASE WHEN base.transaction_id IS NULL THEN 0 ELSE 1 END AS in_baseline' : '0 AS in_baseline',
+      hasDuplicates ? 'dc.status AS duplicate_status, dc.decision AS duplicate_decision' : 'NULL AS duplicate_status, NULL AS duplicate_decision'
+    ].join(', ');
+
+    const policy = hasPolicies ? db.prepare('SELECT * FROM pluggy_import_policies WHERE user_id=? AND item_id=?').get(userId, itemId) || null : null;
+    const policyFields = hasPolicies ? new Set(db.prepare("PRAGMA table_info('pluggy_import_policies')").all().map(row => row.name)) : new Set();
+    const closedStmt = hasClosedMonths ? db.prepare('SELECT 1 FROM closed_months WHERE user_id=? AND month=? AND year=?') : null;
+    const shortReason = reason => ({
+      'Compet\u00eancia banc\u00e1ria ausente':'Compet\u00eancia ausente',
+      'Data original da compra ausente; atualize a coleta antes de importar':'Data da compra ausente',
+      'Compet\u00eancia diverge da fatura do banco':'Compet\u00eancia divergente da fatura',
+      'Conta sem cart\u00e3o ativo vinculado':'Cart\u00e3o n\u00e3o vinculado',
+      'Situa\u00e7\u00e3o banc\u00e1ria n\u00e3o reconhecida':'Situa\u00e7\u00e3o banc\u00e1ria n\u00e3o reconhecida',
+      'Fatura da origem n\u00e3o localizada':'Fatura n\u00e3o localizada',
+      'Final n\u00e3o marcado como Cart\u00e3o de compra':'Final n\u00e3o marcado como cart\u00e3o de compra',
+      'Final marcado como ignorado':'Final do cart\u00e3o marcado como ignorado',
+      'Final administrativo (n\u00e3o \u00e9 cart\u00e3o de compra)':'Final classificado como administrativo'
+    }[reason] || reason);
+    function importReason(row) {
+      if (row.import_state === 'active') return '';
+      if (row.import_state === 'user_deleted') return 'Exclu\u00edda pelo usu\u00e1rio';
+      if (row.import_state === 'bank_deleted') return 'Removida na origem';
+      if (row.duplicate_status === 'open') return 'Poss\u00edvel duplicidade \u00b7 aguardando decis\u00e3o';
+      if (row.duplicate_status === 'resolved' && row.duplicate_decision === 'keep_existing') return 'Duplicidade rejeitada \u00b7 lan\u00e7amento existente mantido';
+      if (row.review_decision === 'ignore') return 'Ignorada pelo usu\u00e1rio';
+      if (row.review_decision === 'later') return 'Aguardando an\u00e1lise';
+      if (!policy) return 'Importa\u00e7\u00e3o ainda n\u00e3o configurada';
+      if (policyFields.has('activated_at') && !policy.activated_at) return 'Importa\u00e7\u00e3o ainda n\u00e3o ativada';
+      let characterized = null;
+      try {
+        characterized = characterize({
+          ...row,
+          decision: row.review_decision,
+          decision_digest: row.review_digest
+        }, policy);
+      } catch (_) {}
+      if (!characterized) return 'Aguardando an\u00e1lise';
+      if (characterized.month && closedStmt) {
+        const [year, month] = characterized.month.split('-').map(Number);
+        if (year && month && closedStmt.get(userId, month, year)) return 'Compet\u00eancia fechada';
+      }
+      if (characterized.kind === 'payment') return 'Pagamento de fatura';
+      if (characterized.state === 'outside') return 'Fora do escopo de importa\u00e7\u00e3o';
+      if (characterized.state === 'ignored') {
+        if (characterized.classification === 'ignored') return 'Final do cart\u00e3o marcado como ignorado';
+        if (characterized.classification === 'administrative') return 'Final classificado como administrativo';
+        return 'Ignorada pela regra de importa\u00e7\u00e3o';
+      }
+      if (characterized.state === 'blocked') return shortReason(characterized.reasons?.[0] || 'Movimento n\u00e3o eleg\u00edvel');
+      if (characterized.state === 'selected') return 'Selecionada \u00b7 aguardando importa\u00e7\u00e3o';
+      if (characterized.state === 'ready') return 'Eleg\u00edvel \u00b7 aguardando importa\u00e7\u00e3o';
+      if (characterized.state === 'review') return 'Aguardando an\u00e1lise';
+      return shortReason(characterized.reasons?.[0] || 'Aguardando an\u00e1lise');
+    }
+
+    const rows = db.prepare(`SELECT t.*, ${extras}
+      ${joins} ${where}
+      ORDER BY COALESCE(t.forecast_month,'9999-99') DESC, t.transaction_date DESC, t.transaction_id DESC LIMIT 50 OFFSET ?`)
+      .all(...args, (page - 1) * 50).map(row => ({
+        ...row,
+        imported_label: row.import_state === 'active' ? 'Sim' : (row.import_state ? 'Exclu\u00edda' : 'N\u00e3o'),
+        imported_tone: row.import_state === 'active' ? 'success' : (row.import_state ? 'danger' : 'muted'),
+        import_reason: importReason(row)
+      }));
+    return { rows, page, pages: Math.max(1, Math.ceil(count / 50)), count };
   }
   function runs(userId, itemId) {
     const fields=new Set(db.prepare("PRAGMA table_info(pluggy_sync_runs)").all().map(x=>x.name));
     const extra=['trigger_kind','imported_count','updated_count','confirmed_count','removed_count','review_count'].filter(x=>fields.has(x));
-    return db.prepare(`SELECT status,started_at,finished_at,accounts_count,bills_count,transactions_count,pages_count,error_code${extra.length?','+extra.join(','):''}
+    return db.prepare(`SELECT id,status,started_at,finished_at,accounts_count,bills_count,transactions_count,pages_count,error_code${extra.length?','+extra.join(','):''}
       FROM pluggy_sync_runs WHERE user_id=? AND item_id=? ORDER BY id DESC LIMIT 15`).all(userId, itemId);
   }
   function openFinanceDirectoryState(registrationNumber) {

@@ -7,7 +7,7 @@ function createPeopleRepository(deps = {}) {
 
   function getEditablePerson(userId, personId) {
     return db.prepare(`
-      SELECT id, name, phone, email,
+      SELECT id, name, phone, email, photo_url,
              COALESCE(active, 1) AS active,
              COALESCE(is_owner, 0) AS is_owner,
              COALESCE(profile_kind, CASE WHEN COALESCE(is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) AS profile_kind,
@@ -33,6 +33,12 @@ function createPeopleRepository(deps = {}) {
       .run(p.enabled ? 1 : 0, p.keyType || null, p.keyValue || null,
            p.city || null, p.state || null, p.label || null, p.updatedAt || null,
            p.personId, userId);
+  }
+
+  function updatePersonPhoto(userId, personId, photoUrl) {
+    return db.prepare(`UPDATE people SET photo_url=? WHERE id=? AND user_id=?
+      AND COALESCE(profile_kind, CASE WHEN COALESCE(is_owner,0)=1 THEN 'self' ELSE 'contact' END) <> 'self'`)
+      .run(photoUrl || null, personId, userId);
   }
 
   function updateUserProfilePhoto(userId, profilePhotoUrl, profilePhotoMode) {
@@ -133,6 +139,7 @@ function createPeopleRepository(deps = {}) {
     withTransaction,
     getEditablePerson,
     getSelfPixProfile, updateSelfPixProfile,
+    updatePersonPhoto,
     updateUserProfilePhoto,
     updateUserProfileSignature,
     updatePerson,

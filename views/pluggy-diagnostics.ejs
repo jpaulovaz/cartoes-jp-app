@@ -1,8 +1,6 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %>
 <% const brl = c => Number.isInteger(c) ? new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(c/100) : '—'; %>
 <% const readable = s => s ? new Date(s).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}) : 'não informado'; %>
-<% const currentFilters = { status: ['PENDING','POSTED'].includes(filters.status) ? filters.status : '', month: /^\d{4}-(0[1-9]|1[0-2])$/.test(filters.month || '') ? filters.month : '', card: /^\d{4}$/.test(filters.card || '') ? filters.card : '' }; %>
-<% const urlForPage = page => '/pluggy/items/' + item.item_id + '/diagnostico?' + new URLSearchParams({...currentFilters, page:String(page)}).toString(); %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-7xl space-y-5 pb-24">
   <div><a href="/pluggy/items/<%= item.item_id %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
@@ -54,52 +52,7 @@
       </div>
     </div>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-7 space-y-4">
-    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Movimentos da Pluggy</h2>
-    <form method="get" class="flex flex-wrap items-end gap-3">
-      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Situação
-        <select name="status" class="mt-1 block rounded-lg border bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white">
-          <option value="">Todos</option><option value="PENDING" <%= currentFilters.status==='PENDING'?'selected':'' %>>Fatura Aberta</option><option value="POSTED" <%= currentFilters.status==='POSTED'?'selected':'' %>>Fatura Fechada</option>
-        </select>
-      </label>
-      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Competência (AAAA-MM)
-        <input name="month" type="text" maxlength="7" placeholder="2027-01" value="<%= currentFilters.month %>" class="mt-1 block rounded-lg border bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white">
-      </label>
-      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Final do cartão
-        <input name="card" type="text" maxlength="4" placeholder="0402" value="<%= currentFilters.card %>" class="mt-1 block rounded-lg border bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-white">
-      </label>
-      <button type="submit" class="op-btn op-btn-primary op-btn--compact">Filtrar</button>
-      <a href="/pluggy/items/<%= item.item_id %>/diagnostico" class="op-btn op-btn-ghost op-btn--compact">Limpar</a>
-    </form>
-    <p class="text-xs text-slate-500 dark:text-slate-400"><%= movements.count %> resultado(s) • 50 por página • dados recebidos do banco sem edição</p>
-    <div class="overflow-x-auto">
-      <table class="min-w-full text-left text-sm text-slate-700 dark:text-slate-300">
-        <thead class="border-b border-slate-200 dark:border-slate-700 text-xs uppercase text-slate-500"><tr><th class="py-3 pr-3">Data do movimento</th><th class="py-3 pr-3">Descrição</th><th class="py-3 pr-3">Valor</th><th class="py-3 pr-3">Final</th><th class="py-3 pr-3">Fatura</th><th class="py-3 pr-3">Situação</th></tr></thead>
-        <tbody>
-          <% movements.rows.forEach(function(t) { %>
-            <tr class="border-b border-slate-100 dark:border-slate-700/60 align-top">
-              <td class="py-3 pr-3 whitespace-nowrap"><%= t.transaction_date ? t.transaction_date.slice(0,10).split('-').reverse().join('/') : '—' %><% if(t.purchase_date && t.purchase_date.slice(0,10)!==(t.transaction_date||'').slice(0,10)){ %><br><span class="text-[11px] text-slate-500 dark:text-slate-400">Compra: <%= t.purchase_date.slice(0,10).split('-').reverse().join('/') %></span><% } %></td>
-              <td class="py-3 pr-3 min-w-[13rem]"><span class="font-semibold"><%= t.description %></span><br><span class="text-xs text-slate-500"><%= t.type %> • <%= t.operation_type || 'sem categoria' %><%= t.installment_number ? ' • parcela '+t.installment_number+'/'+(t.total_installments || '?') : '' %></span></td>
-              <td class="py-3 pr-3 whitespace-nowrap"><%= brl(t.amount_cents) %></td>
-              <td class="py-3 pr-3"><%= t.card_last4 || '—' %></td>
-              <td class="py-3 pr-3 whitespace-nowrap"><%= t.forecast_month || '—' %></td>
-              <td class="py-3 pr-3"><span class="text-xs text-slate-500"><%= t.status==='PENDING' ? 'Fatura Aberta' : (t.status==='POSTED' ? 'Fatura Fechada' : (t.status || '—')) %></span></td>
-            </tr>
-          <% }); %>
-          <% if (!movements.rows.length) { %><tr><td colspan="6" class="py-6 text-slate-500">Nenhum movimento encontrado para este filtro.</td></tr><% } %>
-        </tbody>
-      </table>
-    </div>
-    <% if (movements.pages > 1) { %>
-      <div class="flex flex-wrap gap-3 items-center justify-between pt-2 text-sm">
-        <span>Página <%= movements.page %> de <%= movements.pages %></span>
-        <div class="flex gap-2">
-          <% if (movements.page > 1) { %><a class="op-btn op-btn-ghost op-btn--compact" href="<%= urlForPage(movements.page - 1) %>">Anterior</a><% } %>
-          <% if (movements.page < movements.pages) { %><a class="op-btn op-btn-ghost op-btn--compact" href="<%= urlForPage(movements.page + 1) %>">Próxima</a><% } %>
-        </div>
-      </div>
-    <% } %>
-  </section>
+  <%- include('partials/pluggy/movements-panel', { item, movements, accounts, runs, filters, movementsTitle: 'Movimentos da Pluggy', movementsBasePath: '/pluggy/items/' + item.item_id + '/diagnostico' }) %>
   <section class="grid gap-4 lg:grid-cols-2">
     <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
       <h2 class="text-lg font-bold text-slate-900 dark:text-white">Faturas disponíveis (até 24)</h2>

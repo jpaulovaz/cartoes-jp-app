@@ -36,6 +36,44 @@ function createPeopleService(deps = {}) {
     }
   }
 
+  async function uploadPersonPhoto({ userId, personId, file, error }) {
+    const uploadedPath = file ? `/uploads/profile-photos/${file.filename}` : '';
+    const redirectTo = '/people#network-list';
+    const person = repository.getEditablePerson(userId, personId);
+    if (!person || deps.isSelfPersonRow(person)) {
+      if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
+      return { redirectTo, flash: { type: 'error', message: 'Não encontrei esse contato para atualizar a foto.' } };
+    }
+    if (error) {
+      if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
+      return { redirectTo, flash: { type: 'error', message: error.message || 'Não consegui salvar a foto desse contato agora.' } };
+    }
+    if (!uploadedPath) return { redirectTo, flash: { type: 'error', message: 'Escolha uma imagem antes de salvar.' } };
+    try {
+      const previous = person.photo_url || '';
+      repository.updatePersonPhoto(userId, personId, uploadedPath);
+      if (previous) await deps.removeManagedProfilePhoto(previous);
+      return { redirectTo, flash: { type: 'success', message: `Foto de ${person.name} atualizada.` } };
+    } catch (saveError) {
+      await deps.removeManagedProfilePhoto(uploadedPath);
+      return { redirectTo, flash: { type: 'error', message: 'Não consegui salvar a foto desse contato agora.' } };
+    }
+  }
+
+  async function removePersonPhoto({ userId, personId }) {
+    const redirectTo = '/people#network-list';
+    const person = repository.getEditablePerson(userId, personId);
+    if (!person || deps.isSelfPersonRow(person)) return { redirectTo, flash: { type: 'error', message: 'Contato não encontrado.' } };
+    try {
+      const previous = person.photo_url || '';
+      repository.updatePersonPhoto(userId, personId, null);
+      if (previous) await deps.removeManagedProfilePhoto(previous);
+      return { redirectTo, flash: { type: 'success', message: `Foto personalizada de ${person.name} removida.` } };
+    } catch (removeError) {
+      return { redirectTo, flash: { type: 'error', message: 'Não consegui remover essa foto agora.' } };
+    }
+  }
+
   async function useDefaultProfilePhoto({ userId, req, currentUser }) {
     const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#profile-photo');
     try {
@@ -471,6 +509,8 @@ function createPeopleService(deps = {}) {
   return {
     getPeoplePageViewModel,
     uploadProfilePhoto,
+    uploadPersonPhoto,
+    removePersonPhoto,
     useDefaultProfilePhoto,
     removeProfilePhoto,
     saveNotificationPreferences,

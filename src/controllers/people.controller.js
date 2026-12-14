@@ -27,6 +27,23 @@ function createPeopleController(deps = {}) {
       });
     },
 
+    uploadPersonPhoto(req, res) {
+      profilePhotoUpload.single('profile_photo')(req, res, async (error) => {
+        const result = await service.uploadPersonPhoto({
+          userId: req.user.id,
+          personId: Number(req.params.id),
+          file: req.file,
+          error
+        });
+        return redirectWithResult(req, res, result, '/people#network-list');
+      });
+    },
+
+    async removePersonPhoto(req, res) {
+      const result = await service.removePersonPhoto({ userId: req.user.id, personId: Number(req.params.id) });
+      return redirectWithResult(req, res, result, '/people#network-list');
+    },
+
     async useDefaultProfilePhoto(req, res) {
       const result = await service.useDefaultProfilePhoto({
         userId: req.user.id,

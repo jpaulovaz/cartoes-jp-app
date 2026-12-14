@@ -82,8 +82,8 @@ test('5.7 wallet enriches linked card with Pluggy data but keeps manual card sim
     assert.equal(linked.display_brand,'mastercard');
     assert.equal(linked.pluggy_level,'Platinum');
     assert.equal(linked.holder_name,'Joao Teste');
-    assert.equal(linked.display_due,'15/12');
-    assert.equal(linked.display_close,'08/12');
+    assert.equal(linked.display_due,'Dia 20');
+    assert.equal(linked.display_close,'Dia 9');
     assert.equal(linked.due_is_dynamic,true);
     assert.equal(linked.close_is_dynamic,true);
     assert.match(linked.available_limit_label,/8\.750,00/);

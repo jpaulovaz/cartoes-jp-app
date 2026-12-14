@@ -8,6 +8,8 @@ function createPeopleRouter(deps = {}) {
   router.post('/people/profile-photo', deps.ensureAuthenticated, controller.uploadProfilePhoto);
   router.post('/people/profile-photo/use-default', deps.ensureAuthenticated, controller.useDefaultProfilePhoto);
   router.post('/people/profile-photo/remove', deps.ensureAuthenticated, controller.removeProfilePhoto);
+  router.post('/people/:id/photo', deps.ensureAuthenticated, controller.uploadPersonPhoto);
+  router.post('/people/:id/photo/remove', deps.ensureAuthenticated, controller.removePersonPhoto);
   router.get('/people', deps.ensureAuthenticated, controller.renderPeoplePage);
   router.get('/settings', deps.ensureAuthenticated, controller.renderSettingsPage);
   router.post('/people/notification-preferences', deps.ensureAuthenticated, controller.saveNotificationPreferences);

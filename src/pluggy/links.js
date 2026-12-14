@@ -4,6 +4,11 @@ const { normalizePluggyDisplayText } = require('./display');
 const ISO = () => new Date().toISOString();
 const VALID_END = /^\d{4}$/;
 const CLASSIFICATIONS = new Set(['review', 'card', 'administrative', 'ignored']);
+function dayFromIso(value) {
+  const match = String(value || '').match(/^\d{4}-\d{2}-(\d{2})/);
+  const day = match ? Number(match[1]) : 0;
+  return day >= 1 && day <= 31 ? day : null;
+}
 
 function namedError(code) { const err = new Error(code); err.code = code; return err; }
 function numericId(raw, { optional = true } = {}) {
@@ -32,6 +37,9 @@ function nameValue(raw, code = 'INVALID_NAME') {
 }
 
 function createLinkService(db) {
+  const tableExists = name => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  const peopleColumns = tableExists('people') ? new Set(db.prepare("PRAGMA table_info('people')").all().map(row => row.name)) : new Set();
+  const localPersonPhotoExpr = peopleColumns.has('photo_url') ? "NULLIF(TRIM(COALESCE(p.photo_url,'')),'')" : 'NULL';
   const decorateAccount = row => row ? {
     ...row,
     display_name: normalizePluggyDisplayText(row.name || ''),
@@ -66,6 +74,7 @@ function createLinkService(db) {
       CASE WHEN f.rowid IS NOT NULL THEN 1 ELSE 0 END AS friendship_active,
       pal.linked_user_id,
       CASE
+        WHEN ${localPersonPhotoExpr} IS NOT NULL THEN ${localPersonPhotoExpr}
         WHEN COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner,0)=1 THEN 'self' ELSE 'contact' END)='self' THEN
           CASE
             WHEN COALESCE(self_u.profile_photo_mode,'default')='none' THEN NULL
@@ -149,6 +158,14 @@ function createLinkService(db) {
       VALUES(?,?,?,?,?) ON CONFLICT(user_id,item_id,account_id)
       DO UPDATE SET card_id=excluded.card_id,updated_at=excluded.updated_at`)
       .run(userId,itemId,accountId,cardId,ISO());
+    if (cardId) {
+      const bill=tableExists('pluggy_bills') ? db.prepare(`SELECT due_date,closing_date FROM pluggy_bills
+        WHERE user_id=? AND item_id=? AND account_id=?
+        ORDER BY CASE WHEN due_date>=date('now') THEN 0 ELSE 1 END, CASE WHEN due_date>=date('now') THEN due_date END ASC, due_date DESC
+        LIMIT 1`).get(userId,itemId,accountId) : null;
+      const dueDay=dayFromIso(bill?.due_date), closeDay=dayFromIso(bill?.closing_date);
+      if (dueDay || closeDay) db.prepare('UPDATE cards SET due_day=COALESCE(due_day,?), close_day=COALESCE(close_day,?) WHERE id=? AND user_id=?').run(dueDay,closeDay,cardId,userId);
+    }
     return cardId;
   }
   function createCardAndLink(userId,itemId,accountId,fields={}) {
@@ -168,7 +185,15 @@ function createLinkService(db) {
     const account=assertAccount(userId,itemId,accountId);
     const name=nameValue(account.display_name || normalizePluggyDisplayText(account.name || ''));
     const brand=displayBrand(account.brand);
-    return createCardAndLink(userId,itemId,accountId,{name,brand});
+    const bills=tableExists('pluggy_bills') ? db.prepare(`SELECT due_date,closing_date FROM pluggy_bills
+      WHERE user_id=? AND item_id=? AND account_id=?
+      ORDER BY CASE WHEN due_date>=date('now') THEN 0 ELSE 1 END, CASE WHEN due_date>=date('now') THEN due_date END ASC, due_date DESC
+      LIMIT 1`).get(userId,itemId,accountId) : null;
+    return createCardAndLink(userId,itemId,accountId,{
+      name,brand,
+      due_day:dayFromIso(bills?.due_date),
+      close_day:dayFromIso(bills?.closing_date)
+    });
   }
   function createLocalPerson(userId,rawName) {
     const name=nameValue(rawName);

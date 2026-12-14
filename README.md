@@ -13,6 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-6.1.0-0891b2">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -23,15 +24,19 @@
 
 O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em controle financeiro com ênfase em:
 
-- **cartões de crédito** com vencimento e fechamento;
+- **cartões de crédito** com vencimento e fechamento por dia do mês;
 - **competência mensal** como regra de organização;
-- **lançamentos à vista, parcelados e recorrentes**;
+- **lançamentos à vista, parcelados e recorrentes**, com ações individuais e em lote;
 - **rateio por pessoa** com divisão igual ou valor definido;
-- **convites de amizade** e rede de contatos;
+- **convites de amizade**, contatos locais e fotos personalizadas por contato;
 - **central administrativa** para Google, WhatsApp, push, segurança, backup e mais;
-- **integração Pluggy** para importar cartões/faturas com conciliação, duplicidades e compartilhamento controlado.
+- **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, movimentos auditáveis e compartilhamento controlado.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
+
+### Referência consolidada
+
+Este repositório corresponde à baseline **6.1.0 consolidada em 14/12/2026**. Ele inclui a experiência responsiva atual, a integração Pluggy/Open Finance, movimentos rastreáveis por sincronização, diagnóstico técnico, fotos locais de contatos e a suíte de regressão usada para homologar upgrades.
 
 ---
 
@@ -73,11 +78,12 @@ O AcerttaPay nasceu para lidar com situações que aplicativos genéricos normal
 
 ### 💳 Cartões e competência mensal
 - cadastro de cartões com vencimento, fechamento e status ativo/inativo;
+- fechamento e vencimento tratados como **dia do mês**, inclusive nos cartões vinculados ao Pluggy;
 - cálculo orientado por **competência**, não só por data bruta de compra;
-- visão mensal para conferência e ajustes em lote.
+- visão mensal com filtros, seleção em lote e ações compatíveis com a origem do lançamento.
 
 ### 🧾 Lançamentos flexíveis
-- importação de fatura por **CSV**;
+- importação de fatura por **CSV/PDF**;
 - lançamento manual à vista;
 - compras parceladas com vínculo entre parcelas;
 - recorrências mensais com controle de exceções.
@@ -91,6 +97,7 @@ O AcerttaPay nasceu para lidar com situações que aplicativos genéricos normal
 ### 🤝 Amizades e contatos
 - convites e vínculos de amizade entre usuários;
 - cadastro independente de pessoas para distribuição local;
+- foto personalizada por contato, com fallback para foto da rede ou iniciais;
 - nenhuma cobrança ou confirmação de pagamento é enviada entre usuários.
 
 ### 📲 Comunicação e automações
@@ -114,6 +121,15 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 - cópia em mais de um local do servidor;
 - upload opcional para Google Drive;
 - restauração a partir de pacote `.zip` gerado pelo próprio app.
+
+### 🏦 Pluggy / Open Finance
+- conexões por instituição e vínculo de contas/cartões;
+- importação automática, em revisão ou manual conforme a política configurada;
+- detecção e decisão humana para possíveis duplicidades;
+- tela de **Movimentos Pluggy** com filtros, origem da sincronização e situação de importação;
+- notificações de novos movimentos apontam para o conjunto exato encontrado naquele `run`;
+- diagnóstico técnico com filtros ampliados para conferência;
+- compartilhamento controlado de cartões por final e pessoa.
 
 ---
 
@@ -171,10 +187,10 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 │   ├── services/               # orquestração de regra de negócio por domínio
 │   ├── importers/              # importadores CSV e integrações auxiliares
 │   └── *.js                    # módulos de suporte (backup, segurança, utilitários)
-├── tests/characterization/     # opcional: suíte de caracterização usada durante implantação e homologação
+├── tests/                      # regressão funcional, Pluggy, UI e contratos de deploy
 ├── views/                      # páginas EJS
 │   └── partials/               # partials reutilizáveis e componentes de tela
-├── docs/refactor/              # smokes e documentação operacional da trilha
+├── docs/deployment/            # instalação completa e upgrade de Pre-Prod
 ├── data/                       # banco SQLite local e arquivos auxiliares
 ├── server.js                   # bootstrap fino: config, migração oficial e start
 ├── server.runtime.js           # runtime legado já modularizado por routers
@@ -385,6 +401,8 @@ O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já cont
 | Pessoas | `/people` | cadastro e vínculos |
 | Cartões | `/cards` | cadastro e manutenção dos cartões |
 | Pluggy | `/pluggy` | instituições, cartões, importação bancária, revisão e compartilhamentos |
+| Movimentos Pluggy | `/pluggy/items/:itemId/movimentos` | movimentos da instituição, filtros e estado de importação |
+| Diagnóstico Pluggy | `/pluggy/items/:itemId/diagnostico` | conferência técnica de sincronizações e movimentos |
 | Importação | `/import` | upload e processamento de CSV/PDF |
 | Administração | `/admin` | central de configurações e manutenção |
 
@@ -448,7 +466,7 @@ npm run seed
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod a partir da base comparada em 12/12/2026.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 6.1.0.
 
 ---
 
@@ -467,7 +485,6 @@ Guias de implantação consolidados:
 
 Evoluções que combinam com o AcerttaPay:
 
-- filtros e busca mais avançados nas telas principais;
 - auditoria de ações sensíveis;
 - regras automáticas por estabelecimento/descrição;
 - orçamento vs realizado;

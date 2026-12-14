@@ -19,6 +19,6 @@ assert(cards.includes('<div class="op-credit-card-chip" aria-hidden="true"><span
 assert(css.includes('.op-credit-card-edit-form{grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem .32rem}'), 'desktop edit face must use three columns to fit fields in two rows');
 assert(css.includes('.op-credit-card-edit-form>:first-child{grid-column:span 2}'), 'card name must span two desktop edit columns so final stays on the first row');
 assert(css.includes('.op-credit-card-back-actions{gap:.28rem;padding-top:.3rem}'), 'desktop edit actions must remain inside the compact card face');
-assert(css.includes('@media(min-width:1180px){.op-credit-card-scene{height:14.25rem}}'), '5.7.2 must not increase the compact desktop card height');
+assert(css.includes('.op-credit-card-scene{width:100%;aspect-ratio:1.586/1;height:auto;'), 'card face must keep the approved physical-card proportion');
 
 console.log('PASS v5.7.2 card-face layout contracts');

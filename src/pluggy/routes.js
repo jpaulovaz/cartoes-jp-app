@@ -639,11 +639,29 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return res.redirect(left?'/pluggy?duplicidades=1':'/pluggy');
   });
 
+  function movementFilters(query={}){
+    return {
+      page:query.page,status:query.status,month:query.month,card:query.card,account:query.account,
+      q:query.q,date_from:query.date_from,date_to:query.date_to,amount_min:query.amount_min,amount_max:query.amount_max,
+      imported:query.imported,run:query.run,seen_from:query.seen_from,seen_to:query.seen_to
+    };
+  }
+  router.get('/items/:itemId/movimentos',(req,res)=>{
+    let itemId,item;
+    try {[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!item)return res.status(404).send('Conexao nao encontrada.');
+    const filters=movementFilters(req.query);
+    return safeRenderView(res,'pluggy-movements',{
+      title:'AcerttaPay | Movimentos Pluggy',item,
+      accounts:repo.listAccounts(req.user.id,itemId),movements:repo.movements(req.user.id,itemId,filters),
+      runs:repo.runs(req.user.id,itemId),filters
+    });
+  });
   router.get('/items/:itemId/diagnostico',(req,res)=>{
     let itemId,item;
     try {[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
-    const filters={page:req.query.page,status:req.query.status,month:req.query.month,card:req.query.card};
+    const filters=movementFilters(req.query);
     return safeRenderView(res,'pluggy-diagnostics',{
       title:'AcerttaPay | Diagnostico Pluggy',item,
       accounts:repo.listAccounts(req.user.id,itemId),bills:repo.listBills(req.user.id,itemId),

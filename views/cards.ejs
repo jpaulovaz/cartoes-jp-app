@@ -29,10 +29,14 @@
               <input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="op-input mt-1 block w-full" placeholder="0111">
             </label>
             <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Bandeira (opcional)
-              <select name="brand" class="op-select mt-1 block w-full">
-                <option value="">Não informar</option>
-                <% (cardBrandOptions || []).forEach((brandOption) => { %><option value="<%= brandOption.value %>"><%= brandOption.label %></option><% }) %>
-              </select>
+              <div class="op-card-brand-picker relative mt-1" data-card-brand-picker>
+                <input type="hidden" name="brand" value="" data-card-brand-input>
+                <button type="button" class="op-rich-select-toggle" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display>Não informar</span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+                <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
+                  <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
+                  <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
+                </div>
+              </div>
             </label>
             <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Fechamento
               <input name="close_day" type="number" min="1" max="31" class="op-input mt-1 block w-full" placeholder="Dia">
@@ -83,7 +87,7 @@
               <div class="op-credit-card-bottomline">
                 <div class="min-w-0">
                   <% if(c.holder_name){ %><div class="op-credit-card-holder"><%= c.holder_name %></div><% } %>
-                  <% if(c.pluggy_linked){ %><span class="op-credit-card-source"><span aria-hidden="true">↗</span> Pluggy</span><% } %>
+                  <% if(c.pluggy_linked){ %><span class="op-credit-card-source"><img src="https://www.pluggy.ai/favicon.ico" alt="" aria-hidden="true" class="op-credit-card-source__logo"> Pluggy</span><% } %>
                 </div>
                 <% if(brandMeta){ %><img src="<%= brandMeta.asset %>" alt="<%= brandMeta.label %>" class="op-credit-card-brand op-card-brand-face__logo" loading="lazy"><% } %>
               </div>
@@ -101,8 +105,17 @@
                   <div class="op-credit-card-readonly"><span>Final</span><strong><%= c.pluggy_last4 %></strong><small>Pluggy</small></div>
                 <% } %>
 
-                <% if(!c.pluggy_brand){ %>
-                  <label>Bandeira<select name="brand"><option value="">Não informar</option><% (cardBrandOptions || []).forEach((brandOption) => { %><option value="<%= brandOption.value %>" <%= c.brand===brandOption.value?'selected':'' %>><%= brandOption.label %></option><% }) %></select></label>
+                <% if(!c.pluggy_brand){ const selectedBrandOption=(cardBrandOptions || []).find(option => option.value===c.brand); %>
+                  <label>Bandeira
+                    <div class="op-card-brand-picker relative" data-card-brand-picker>
+                      <input type="hidden" name="brand" value="<%= c.brand || '' %>" data-card-brand-input>
+                      <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display><%= selectedBrandOption ? selectedBrandOption.label : 'Não informar' %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+                      <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
+                        <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
+                        <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
+                      </div>
+                    </div>
+                  </label>
                 <% } else { %>
                   <div class="op-credit-card-readonly"><span>Bandeira</span><strong><%= brandMeta ? brandMeta.label : c.pluggy_brand %></strong><small>Pluggy</small></div>
                 <% } %>
@@ -153,6 +166,31 @@
     modal.addEventListener('click',event=>{if(event.target===modal)setOpen(false);});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
   }
+
+  const brandPickers=[];
+  document.querySelectorAll('[data-card-brand-picker]').forEach(picker=>{
+    const input=picker.querySelector('[data-card-brand-input]');
+    const toggle=picker.querySelector('[data-card-brand-toggle]');
+    const display=picker.querySelector('[data-card-brand-display]');
+    const menu=picker.querySelector('[data-card-brand-menu]');
+    const options=Array.from(picker.querySelectorAll('[data-card-brand-option]'));
+    const close=()=>{menu?.classList.add('hidden');toggle?.setAttribute('aria-expanded','false');};
+    brandPickers.push({picker,close});
+    toggle?.addEventListener('click',()=>{
+      const opening=!!menu?.classList.contains('hidden');
+      brandPickers.forEach(entry=>{if(entry.picker!==picker)entry.close();});
+      menu?.classList.toggle('hidden',!opening);
+      toggle?.setAttribute('aria-expanded',opening?'true':'false');
+      if(opening){(options.find(option=>String(option.dataset.value||'')===String(input?.value||''))||options[0])?.focus({preventScroll:true});}
+    });
+    options.forEach(option=>option.addEventListener('click',()=>{
+      if(input)input.value=option.dataset.value||'';
+      if(display)display.textContent=String(option.textContent||'').trim();
+      close();toggle?.focus({preventScroll:true});
+    }));
+    picker.addEventListener('keydown',event=>{if(event.key==='Escape'){close();toggle?.focus({preventScroll:true});}});
+  });
+  document.addEventListener('click',event=>brandPickers.forEach(entry=>{if(!entry.picker.contains(event.target))entry.close();}));
 
   document.querySelectorAll('[data-credit-card-entry]').forEach(entry=>{
     const scene=entry.querySelector('[data-card-scene]');

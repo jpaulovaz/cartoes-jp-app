@@ -489,6 +489,18 @@
     populateSelfIdentityForm();
   }
 
+  function cancelSelfIdentityEdit() {
+    populateSelfIdentityForm();
+    try {
+      const previous = document.referrer ? new URL(document.referrer) : null;
+      if (previous && previous.origin === window.location.origin && previous.pathname !== window.location.pathname) {
+        window.history.back();
+        return;
+      }
+    } catch (_error) {}
+    window.location.href = '/';
+  }
+
 function editContactFromButton(button) {
   const personId = getField('contact', 'PersonId');
   const name = getField('contact', 'Name');

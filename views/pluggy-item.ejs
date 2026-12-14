@@ -79,7 +79,7 @@
       <div>
         <h2 class="font-bold text-slate-900 dark:text-white">Importação e revisão</h2>
       </div>
-      <a href="/pluggy/items/<%= item.item_id %>/importacao" class="op-btn op-btn-primary op-btn--compact">Configurar importação</a>
+      <div class="flex flex-wrap gap-2"><a href="/pluggy/items/<%= item.item_id %>/movimentos" class="op-btn op-btn-ghost op-btn--compact">Ver movimentos</a><a href="/pluggy/items/<%= item.item_id %>/importacao" class="op-btn op-btn-primary op-btn--compact">Configurar importação</a></div>
     </div>
     <% if(importPolicy){ %>
       <p class="text-sm text-slate-700 dark:text-slate-300">Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico',next:'Próxima fatura e futuras',new:'Somente novas',custom:'A partir da fatura indicada'})[importPolicy.scope] %></strong> · Modo: <strong><%= ({auto:'Automático',review:'Com revisão',manual:'Manual'})[importPolicy.mode] %></strong></p>

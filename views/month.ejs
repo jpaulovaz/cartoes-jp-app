@@ -505,7 +505,7 @@
           <% if (!isClosed) { %>
             <div class="flex flex-col sm:flex-row gap-2">
               <button type="button" id="monthEnterSelectionBtn" data-op-batch-trigger
-                class="inline-flex items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">
+                class="op-btn op-btn-info op-btn--compact">
                 Selecionar em lote
               </button>
               <button type="button" id="monthExitSelectionBtn"
@@ -703,15 +703,15 @@
         </div>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5 lg:justify-end">
           <button type="button" id="monthBulkPeopleBtn"
-            class="inline-flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">Participantes</button>
+            class="op-btn op-btn-secondary op-btn--compact w-full">Participantes</button>
           <button type="button" id="monthBulkCategoryBtn"
-            class="inline-flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">Categoria</button>
+            class="op-btn op-btn-secondary op-btn--compact w-full">Categoria</button>
           <button type="button" id="monthBulkMoveBtn"
-            class="inline-flex w-full items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">Mover Fatura</button>
+            class="op-btn op-btn-secondary op-btn--compact w-full">Mover Fatura</button>
           <button type="button" id="monthBulkDeleteBtn"
-            class="inline-flex w-full items-center justify-center rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 transition hover:-translate-y-0.5 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200 dark:hover:bg-red-900/35">Excluir</button>
+            class="op-btn op-btn-danger-soft op-btn--compact w-full">Excluir</button>
           <button type="button" id="monthBulkCancelBtn"
-            class="inline-flex w-full items-center justify-center rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700 transition hover:-translate-y-0.5 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200 dark:hover:bg-red-900/35">Cancelar</button>
+            class="op-btn op-btn-ghost op-btn--compact w-full">Cancelar</button>
         </div>
       </div>
     </div>
@@ -922,6 +922,12 @@
       document.querySelectorAll('[data-pluggy-origin-logo]').forEach(function(image){
         image.addEventListener('error',function(){if(image.dataset.fallbackApplied==='1')return;image.dataset.fallbackApplied='1';image.src='/institutions/default.svg';},{once:true});
       });
+      document.querySelectorAll('.op-screen--month input[type="date"], .op-screen--month input[type="month"]').forEach(function(input){
+        input.addEventListener('click',function(){
+          if(input.disabled||input.readOnly||typeof input.showPicker!=='function')return;
+          try{input.showPicker();}catch(_error){}
+        });
+      });
     })();
 
     window.monthViewBootstrap = {
@@ -1009,7 +1015,6 @@
         document.body.appendChild(toolbar);
       }
       const selectionCountEl = document.getElementById('monthSelectionCount');
-      const toolbarSummaryEl = document.getElementById('monthSelectionSummary');
       const bulkPeopleBtn = document.getElementById('monthBulkPeopleBtn');
       const bulkCategoryBtn = document.getElementById('monthBulkCategoryBtn');
       const bulkMoveBtn = document.getElementById('monthBulkMoveBtn');
@@ -1116,17 +1121,29 @@
           }
         });
 
-        if (toolbar && selectionCountEl && toolbarSummaryEl) {
-          toolbar.classList.toggle('is-visible', selectionMode);
-          selectionCountEl.textContent = String(selectedCount);
-          toolbarSummaryEl.textContent = selectedCount
-            ? `${selectedCount} item(ns) · ${formatMoney(sumAmounts(selectedItems))}`
-            : 'Selecione um ou mais itens para abrir as ações do lote.';
-        }
+        if (toolbar) toolbar.classList.toggle('is-visible', selectionMode);
+        if (selectionCountEl) selectionCountEl.textContent = String(selectedCount);
 
-        [bulkPeopleBtn, bulkCategoryBtn, bulkMoveBtn, bulkDeleteBtn].forEach(button => {
-          if (button) button.disabled = selectedCount === 0;
-        });
+        const allAllowCategory = selectedCount > 0 && selectedItems.every(item => !item.pluggy_status);
+        const allAllowMove = selectedCount > 0 && selectedItems.every(item => !item.pluggy_status && !item.recurring_rule_id);
+        const allAllowDelete = selectedCount > 0 && selectedItems.every(item => !item.shared_pluggy);
+
+        if (bulkPeopleBtn) {
+          bulkPeopleBtn.hidden = false;
+          bulkPeopleBtn.disabled = selectedCount === 0;
+        }
+        if (bulkCategoryBtn) {
+          bulkCategoryBtn.hidden = !allAllowCategory;
+          bulkCategoryBtn.disabled = !allAllowCategory;
+        }
+        if (bulkMoveBtn) {
+          bulkMoveBtn.hidden = !allAllowMove;
+          bulkMoveBtn.disabled = !allAllowMove;
+        }
+        if (bulkDeleteBtn) {
+          bulkDeleteBtn.hidden = !allAllowDelete;
+          bulkDeleteBtn.disabled = !allAllowDelete;
+        }
 
         if (enterSelectionBtn) enterSelectionBtn.classList.toggle('hidden', selectionMode);
         if (exitSelectionBtn) exitSelectionBtn.classList.toggle('hidden', !selectionMode);
@@ -2567,17 +2584,14 @@ Tente novamente em instantes.`,
           options: [
             { label: 'Selecionar Participantes', value: 'people', tone: 'secondary' },
             ...(!item.pluggy_status ? [{ label: 'Editar Compra', value: 'edit', tone: 'secondary' }] : []),
-            ...(!item.pluggy_status ? [
-              { label: 'Trocar categoria', value: 'category', tone: 'secondary' },
-              { label: 'Mover para Outra Fatura', value: 'move', tone: 'secondary' },
-              { label: 'Selecionar Vários', value: 'multi', tone: 'secondary' }
-            ] : [{ label: 'Detalhes do movimento', value: 'details', tone: 'secondary' }]),
+            ...(!item.pluggy_status ? [{ label: 'Trocar categoria', value: 'category', tone: 'secondary' }] : []),
+            ...(!item.pluggy_status && !item.recurring_rule_id ? [{ label: 'Mover para Outra Fatura', value: 'move', tone: 'secondary' }] : []),
+            { label: 'Selecionar Vários', value: 'multi', tone: 'secondary' },
             ...(!item.shared_pluggy ? [{ label: 'Excluir Compra', value: 'delete', tone: 'danger' }] : []),
             { label: 'Cancelar', value: null, tone: 'cancel' }
           ]
         });
 
-        if (choice === 'details') { window.location.href = `/txn/${txnId}`; return; }
         if (choice === 'people') {
           openPeopleSheet([txnId]);
           return;
@@ -2598,7 +2612,6 @@ Tente novamente em instantes.`,
           enterSelectionMode([txnId]);
           return;
         }
-        if (choice === 'delete' && item.pluggy_status) { window.location.href = `/txn/${txnId}`; return; }
         if (choice === 'delete') {
           window.requestAnimationFrame(() => {
             window.requestAnimationFrame(() => {

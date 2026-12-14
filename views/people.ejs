@@ -51,7 +51,7 @@
     const source = String((person && person.name) || '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
     return source.length ? source.map((part) => part.charAt(0).toUpperCase()).join('') : 'OP';
   };
-  const personActionMatchComprasClass = 'inline-flex h-full min-h-[48px] w-full items-center justify-center rounded-2xl border px-4 py-3 text-center text-sm font-bold leading-none shadow-sm transition-colors';
+  const personActionMatchComprasClass = 'inline-flex h-full min-h-[44px] w-full items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-bold leading-tight shadow-sm transition-colors sm:min-h-[40px]';
   const personActionMatchComprasLabelClass = 'block max-w-full whitespace-normal text-center leading-[1.05rem] sm:max-w-[7rem]';
 
   const renderPersonStatusChips = (person) => {
@@ -188,6 +188,7 @@
   <% } %>
 
   <%- include('partials/people/contact-modal', peoplePartialLocals) %>
+  <%- include('partials/people/contact-photo-editor', peoplePartialLocals) %>
   <%- include('partials/people/network-list-section', peoplePartialLocals) %>
 </div>
 
@@ -385,6 +386,56 @@ function closeContactComposeModal(options = {}) {
   setContactModalVisibility(false, options);
 }
 
+async function manageContactPhoto(button) {
+  const personId = Number(button?.dataset?.personId || 0);
+  const personName = String(button?.dataset?.personName || 'contato');
+  const hasLocalPhoto = String(button?.dataset?.hasLocalPhoto || '') === '1';
+  if (!personId) return;
+
+  let choice = 'change';
+  if (hasLocalPhoto && window.showActionDialog) {
+    choice = await window.showActionDialog({
+      title: `Foto de ${personName}`,
+      message: 'A foto personalizada aparece apenas na sua conta. Ao remover, o app volta para a foto da rede ou para as iniciais.',
+      options: [
+        { label: 'Trocar foto', value: 'change', tone: 'primary' },
+        { label: 'Remover foto personalizada', value: 'remove', tone: 'danger' },
+        { label: 'Cancelar', value: null, tone: 'cancel' }
+      ]
+    });
+  }
+  if (!choice) return;
+  if (choice === 'remove') {
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = `/people/${personId}/photo/remove`;
+    document.body.appendChild(form);
+    form.submit();
+    return;
+  }
+
+  const form = document.getElementById('profilePhotoForm');
+  const input = document.getElementById('profilePhotoInput');
+  if (!form || !input) return;
+  form.action = `/people/${personId}/photo`;
+  form.dataset.autoSubmit = 'contact';
+  const returnInput = form.querySelector('input[name="return_to"]');
+  if (returnInput) returnInput.value = '/people#network-list';
+  input.value = '';
+  input.click();
+}
+
+function manageContactPhotoFromModal() {
+  const modal = document.getElementById('contactModal');
+  const personId = modal?.dataset?.photoPersonId || '';
+  if (!personId) return;
+  manageContactPhoto({ dataset: {
+    personId,
+    personName: modal.dataset.photoPersonName || 'contato',
+    hasLocalPhoto: modal.dataset.photoHasLocal || '0'
+  }});
+}
+
 function editContactFromButton(button) {
   const personId = getField('contact', 'PersonId');
   const name = getField('contact', 'Name');
@@ -399,6 +450,20 @@ function editContactFromButton(button) {
   const badge = document.getElementById('contactEditingBadge');
 
   contactModalLastTrigger = button instanceof HTMLElement ? button : null;
+
+  const contactModal = document.getElementById('contactModal');
+  const photoEditor = document.getElementById('contactPhotoEditor');
+  const photoImage = document.getElementById('contactPhotoImage');
+  const photoFallback = document.getElementById('contactPhotoFallback');
+  if (contactModal) {
+    contactModal.dataset.photoPersonId = button.dataset.id || '';
+    contactModal.dataset.photoPersonName = button.dataset.name || '';
+    contactModal.dataset.photoHasLocal = button.dataset.localPhoto || '0';
+  }
+  if (photoEditor) photoEditor.classList.remove('hidden');
+  const avatarUrl = String(button.dataset.avatarUrl || '');
+  if (photoImage) { photoImage.src = avatarUrl; photoImage.classList.toggle('hidden', !avatarUrl); }
+  if (photoFallback) { photoFallback.textContent = String(button.dataset.initials || '?'); photoFallback.classList.toggle('hidden', !!avatarUrl); }
 
   if (personId) personId.value = button.dataset.id || '';
   if (name) name.value = button.dataset.name || '';
@@ -458,6 +523,10 @@ function resetContactForm() {
   if (title) title.textContent = 'Adicionar ou editar contato';
   if (hint) hint.textContent = 'Salve nome, telefone e e-mail. Se ela também usa o app, você pode enviar um convite depois.';
   if (badge) badge.classList.add('hidden');
+  const contactModal = document.getElementById('contactModal');
+  const photoEditor = document.getElementById('contactPhotoEditor');
+  if (contactModal) { delete contactModal.dataset.photoPersonId; delete contactModal.dataset.photoPersonName; delete contactModal.dataset.photoHasLocal; }
+  if (photoEditor) photoEditor.classList.add('hidden');
 }
 
 function bindContactComposeModal() {
@@ -853,7 +922,11 @@ function bindProfileSignatureForm() {
           previewObjectUrl = '';
         }
         showPreview(prepared.previewUrl, 'Boa! Agora ela já está pronta para salvar.');
+        const autoSubmitContact = form.dataset.autoSubmit === 'contact';
         closeModal();
+        if (autoSubmitContact) {
+          window.setTimeout(() => form.requestSubmit(), 0);
+        }
       } catch (_error) {
         hint.textContent = 'Não foi possível recortar a foto. Tente novamente.';
       } finally {

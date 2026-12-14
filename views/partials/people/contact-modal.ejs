@@ -18,6 +18,18 @@
         <input type="hidden" name="return_to" value="/people#network-list">
 
         <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+          <div id="contactPhotoEditor" class="mb-5 hidden">
+            <div class="flex items-center gap-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-900/60">
+              <div class="relative h-16 w-16 shrink-0">
+                <img id="contactPhotoImage" alt="Foto do contato" class="hidden h-16 w-16 rounded-full object-cover ring-2 ring-slate-200 dark:ring-slate-700">
+                <div id="contactPhotoFallback" class="flex h-16 w-16 items-center justify-center rounded-full bg-slate-200 text-lg font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">?</div>
+                <button type="button" onclick="manageContactPhotoFromModal()" class="absolute -bottom-1 -right-1 inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-cyan-600 text-white shadow-md transition hover:bg-cyan-700 dark:border-slate-800 dark:bg-cyan-500 dark:text-slate-950" aria-label="Editar foto do contato" title="Editar foto">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                </button>
+              </div>
+              <div class="min-w-0"><div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Foto</div><p class="mt-1 text-sm font-medium text-slate-600 dark:text-slate-300">Use o lápis para trocar ou remover a foto personalizada.</p></div>
+            </div>
+          </div>
           <div class="grid gap-4">
             <div class="w-full relative">
               <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">

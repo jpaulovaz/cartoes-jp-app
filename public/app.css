@@ -133,17 +133,12 @@ html.dark .badge {
 html.dark input[type="date"],
 html.dark input[type="month"] {
   color-scheme: dark;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ffffff' stroke-width='1.9'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M8 2v3m8-3v3M3 10h18M5 5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.9rem center;
-  background-size: 1.1rem 1.1rem;
-  padding-right: 2.9rem;
 }
 
 html.dark input[type="date"]::-webkit-calendar-picker-indicator,
 html.dark input[type="month"]::-webkit-calendar-picker-indicator {
   filter: invert(1) brightness(2.4) contrast(1.2);
-  opacity: 0.02;
+  opacity: 0.85;
   width: 1.35rem;
   height: 1.35rem;
   margin: 0;
@@ -152,7 +147,7 @@ html.dark input[type="month"]::-webkit-calendar-picker-indicator {
 
 html.dark input[type="date"]::-webkit-calendar-picker-indicator:hover,
 html.dark input[type="month"]::-webkit-calendar-picker-indicator:hover {
-  opacity: 0.08;
+  opacity: 1;
 }
 
 html.dark input[type="date"]::-webkit-datetime-edit,
@@ -6613,7 +6608,7 @@ html[data-op-ui="v4"] .op-network-request-card > .h-1\.5 {
 html[data-op-ui="v4"] .op-network-card-actions > *,
 html[data-op-ui="v4"] .op-network-card-actions form > button,
 html[data-op-ui="v4"] .op-network-card-actions a {
-  min-height: 46px;
+  min-height: 40px;
   border-radius: 10px !important;
 }
 
@@ -6656,6 +6651,12 @@ html[data-op-ui="v4"] .op-settings-security-action-card form button {
 
   html[data-op-ui="v4"] .op-network-card-actions {
     grid-template-columns: 1fr;
+  }
+
+  html[data-op-ui="v4"] .op-network-card-actions > *,
+  html[data-op-ui="v4"] .op-network-card-actions form > button,
+  html[data-op-ui="v4"] .op-network-card-actions a {
+    min-height: 44px;
   }
 }
 
@@ -12128,9 +12129,9 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293
 @media(min-width:720px){.op-credit-card-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.15rem}}
 @media(min-width:1180px){.op-credit-card-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}}
 .op-credit-card-entry{min-width:0}
-.op-credit-card-scene{height:19rem;perspective:1400px}
-@media(min-width:720px) and (max-width:1179px){.op-credit-card-scene{height:17rem}}
-@media(min-width:1180px){.op-credit-card-scene{height:14.25rem}}
+.op-credit-card-scene{width:100%;aspect-ratio:1.586/1;height:auto;perspective:1400px}
+@media(min-width:720px) and (max-width:1179px){.op-credit-card-scene{height:auto}}
+@media(min-width:1180px){.op-credit-card-scene{height:auto}}
 .op-credit-card-inner{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1);border-radius:1.45rem}
 .op-credit-card-scene.is-flipped .op-credit-card-inner{transform:rotateY(180deg)}
 .op-credit-card-face{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:1.45rem;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 20px 45px rgba(15,23,42,.18);color:#fff}
@@ -12160,7 +12161,8 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293
 .op-credit-card-number{margin-top:auto;padding-top:2rem;font-size:clamp(1.14rem,3.2vw,1.42rem);font-weight:650;letter-spacing:.105em;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 12px rgba(0,0,0,.18)}
 .op-credit-card-bottomline{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-top:1.6rem;min-height:3.15rem}
 .op-credit-card-holder{max-width:20rem;font-size:.78rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.88)}
-.op-credit-card-source{display:inline-flex;align-items:center;gap:.3rem;margin-top:.4rem;padding:.22rem .5rem;border-radius:999px;background:rgba(15,23,42,.24);font-size:.68rem;font-weight:750;color:rgba(255,255,255,.88)}
+.op-credit-card-source{display:inline-flex;align-items:center;gap:.32rem;margin-top:.4rem;padding:.22rem .5rem;border-radius:999px;background:rgba(15,23,42,.24);font-size:.68rem;font-weight:750;color:rgba(255,255,255,.88)}
+.op-credit-card-source__logo{width:.88rem;height:.88rem;object-fit:contain;border-radius:.18rem;background:#fff}
 .op-credit-card-brand{max-width:4.5rem;max-height:2.2rem;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.16))}
 .op-credit-card-back{transform:rotateY(180deg);padding:1rem 1.05rem;background:linear-gradient(145deg,#111827,#1e293b 58%,#0f172a)}
 .op-credit-card-back-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
@@ -12225,7 +12227,7 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293
 html.dark .op-credit-card-meta{border-color:rgba(51,65,85,.9);background:rgba(15,23,42,.72)}
 html.dark .op-credit-card-meta>div{border-color:rgba(51,65,85,.9)}
 html.dark .op-credit-card-meta span{color:#94a3b8}html.dark .op-credit-card-meta strong{color:#f8fafc}html.dark .op-credit-card-meta strong.is-active{color:#6ee7b7}
-@media(max-width:480px){.op-credit-card-scene{height:20rem}.op-credit-card-front{padding:1.15rem}.op-credit-card-number{font-size:1.03rem;letter-spacing:.075em}.op-credit-card-edit-form{gap:.45rem}.op-credit-card-back-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.op-credit-card-scene{height:auto}.op-credit-card-front{padding:.9rem 1rem}.op-credit-card-topline{min-height:2.6rem}.op-credit-card-institution-logo{width:2.45rem;height:2.45rem;flex-basis:2.45rem}.op-credit-card-institution{font-size:.96rem}.op-credit-card-chip{left:1rem;width:2.55rem;height:1.92rem}.op-credit-card-number{padding-top:1rem;font-size:1rem;letter-spacing:.07em}.op-credit-card-bottomline{margin-top:.75rem;min-height:2.2rem}.op-credit-card-back{overflow-y:auto;padding:.7rem .8rem}.op-credit-card-back-head{margin-bottom:.45rem}.op-credit-card-edit-form{gap:.38rem}.op-credit-card-edit-form input,.op-credit-card-edit-form select{height:1.9rem}.op-credit-card-readonly{min-height:2.65rem}.op-credit-card-back-actions{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:.45rem}.op-credit-card-action{min-height:1.9rem}}
 @media(prefers-reduced-motion:reduce){.op-credit-card-inner{transition:none}.op-credit-card-edit{transition:none}}
 
 /* ========================================================================== */
@@ -12568,7 +12570,7 @@ html.dark .op-credit-card-meta span{color:#94a3b8}html.dark .op-credit-card-meta
     max-width: none !important;
     min-height: 0 !important;
     display: flex !important;
-    justify-content: flex-end;
+    justify-content: flex-start;
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -12582,7 +12584,7 @@ html.dark .op-credit-card-meta span{color:#94a3b8}html.dark .op-credit-card-meta
   }
 
   body[data-op-desktop-ui="v2"] .op-settings-index__search {
-    width: min(100%, 420px);
+    width: min(100%, 34rem);
     margin: 0 !important;
   }
 
@@ -12829,3 +12831,84 @@ html.dark .op-credit-card-meta span{color:#94a3b8}html.dark .op-credit-card-meta
     gap:.82rem;
   }
 }
+
+
+/* AcerttaPay - paleta semantica unificada de botoes */
+:root {
+  --op-action-primary:#0e7490;
+  --op-action-primary-hover:#155e75;
+  --op-action-success:#0f766e;
+  --op-action-success-hover:#115e59;
+  --op-action-dark:#0f172a;
+  --op-action-dark-hover:#1e293b;
+  --op-action-danger:#be123c;
+  --op-action-danger-soft:#fff1f2;
+}
+html.dark {
+  --op-action-dark:#334155;
+  --op-action-dark-hover:#475569;
+  --op-action-danger-soft:rgba(159,18,57,.16);
+}
+.op-btn-primary,.op-btn-info {background:var(--op-action-primary)!important;border-color:var(--op-action-primary)!important;color:#fff!important;box-shadow:none!important}
+.op-btn-primary:hover,.op-btn-info:hover {background:var(--op-action-primary-hover)!important;border-color:var(--op-action-primary-hover)!important}
+.op-btn-success {background:var(--op-action-success)!important;border-color:var(--op-action-success)!important;color:#fff!important;box-shadow:none!important}
+.op-btn-success:hover {background:var(--op-action-success-hover)!important;border-color:var(--op-action-success-hover)!important}
+.op-btn-export,.op-btn-secondary {background:var(--op-action-dark)!important;border:1px solid var(--op-action-dark)!important;color:#fff!important;box-shadow:none!important}
+.op-btn-export:hover,.op-btn-secondary:hover {background:var(--op-action-dark-hover)!important;border-color:var(--op-action-dark-hover)!important;color:#fff!important}
+.op-btn-danger-soft {background:var(--op-action-danger-soft)!important;border:1px solid rgba(190,18,60,.42)!important;color:var(--op-action-danger)!important;box-shadow:none!important}
+.op-btn-danger-soft:hover {background:#ffe4e6!important;border-color:rgba(190,18,60,.62)!important;color:#9f1239!important}
+html.dark .op-btn-danger-soft:hover {background:rgba(159,18,57,.26)!important;color:#fecdd3!important}
+.op-btn-danger {background:#be123c!important;border-color:#be123c!important;color:#fff!important;box-shadow:none!important}
+.op-btn-danger:hover {background:#9f1239!important;border-color:#9f1239!important}
+.op-btn-ghost {box-shadow:none!important}
+
+
+/* Normaliza botoes legados que ainda usam utilitarios de cor diretamente. */
+:is(button,a,input[type="submit"],input[type="button"]).bg-cyan-600,
+:is(button,a,input[type="submit"],input[type="button"]).bg-sky-600 {background:var(--op-action-primary)!important;color:#fff!important;border-color:var(--op-action-primary)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-cyan-600:hover,
+:is(button,a,input[type="submit"],input[type="button"]).bg-sky-600:hover {background:var(--op-action-primary-hover)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-emerald-600,
+:is(button,a,input[type="submit"],input[type="button"]).bg-green-600,
+:is(button,a,input[type="submit"],input[type="button"]).bg-teal-600 {background:var(--op-action-success)!important;color:#fff!important;border-color:var(--op-action-success)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-emerald-600:hover,
+:is(button,a,input[type="submit"],input[type="button"]).bg-green-600:hover,
+:is(button,a,input[type="submit"],input[type="button"]).bg-teal-600:hover {background:var(--op-action-success-hover)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-slate-900 {background:var(--op-action-dark)!important;color:#fff!important;border-color:var(--op-action-dark)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-slate-900:hover {background:var(--op-action-dark-hover)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-red-600,
+:is(button,a,input[type="submit"],input[type="button"]).bg-rose-600 {background:#be123c!important;color:#fff!important;border-color:#be123c!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-red-600:hover,
+:is(button,a,input[type="submit"],input[type="button"]).bg-rose-600:hover {background:#9f1239!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-red-50,
+:is(button,a,input[type="submit"],input[type="button"]).bg-rose-50 {background:var(--op-action-danger-soft)!important;color:var(--op-action-danger)!important;border-color:rgba(190,18,60,.42)!important}
+html.dark :is(button,a,input[type="submit"],input[type="button"]).bg-slate-900 {background:#334155!important;border-color:#475569!important;color:#f8fafc!important}
+
+/* Consolida variacoes historicas de tons nos mesmos papeis semanticos. */
+:is(button,a,input[type="submit"],input[type="button"]).bg-cyan-400,
+:is(button,a,input[type="submit"],input[type="button"]).bg-cyan-500,
+:is(button,a,input[type="submit"],input[type="button"]).bg-cyan-700,
+:is(button,a,input[type="submit"],input[type="button"]).bg-sky-400,
+:is(button,a,input[type="submit"],input[type="button"]).bg-sky-500,
+:is(button,a,input[type="submit"],input[type="button"]).bg-sky-700 {background:var(--op-action-primary)!important;color:#fff!important;border-color:var(--op-action-primary)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-emerald-500,
+:is(button,a,input[type="submit"],input[type="button"]).bg-emerald-700,
+:is(button,a,input[type="submit"],input[type="button"]).bg-green-500,
+:is(button,a,input[type="submit"],input[type="button"]).bg-green-700,
+:is(button,a,input[type="submit"],input[type="button"]).bg-teal-500,
+:is(button,a,input[type="submit"],input[type="button"]).bg-teal-700 {background:var(--op-action-success)!important;color:#fff!important;border-color:var(--op-action-success)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-slate-800,
+:is(button,a,input[type="submit"],input[type="button"]).bg-slate-950 {background:var(--op-action-dark)!important;color:#fff!important;border-color:var(--op-action-dark)!important}
+:is(button,a,input[type="submit"],input[type="button"]).bg-red-500,
+:is(button,a,input[type="submit"],input[type="button"]).bg-red-700,
+:is(button,a,input[type="submit"],input[type="button"]).bg-rose-400,
+:is(button,a,input[type="submit"],input[type="button"]).bg-rose-500,
+:is(button,a,input[type="submit"],input[type="button"]).bg-rose-700 {background:#be123c!important;color:#fff!important;border-color:#be123c!important}
+
+/* Cards/month polish batch */
+.op-credit-card-source__logo{background:transparent!important;border-radius:0!important}
+.op-card-brand-picker{min-width:0}
+.op-credit-card-edit-form .op-card-brand-picker .op-rich-select-toggle{height:auto;min-height:1.9rem;padding:.22rem .45rem;font-size:.68rem;border-radius:.55rem}
+.op-credit-card-edit-form .op-card-brand-picker .op-rich-select-menu{z-index:120;min-width:10.5rem;max-height:13rem}
+.op-credit-card-edit-form .op-card-brand-picker .op-rich-select-option{min-height:2rem;padding:.3rem .45rem;font-size:.68rem}
+@media (max-width:640px){.op-credit-card-edit-form .op-card-brand-picker .op-rich-select-menu{max-height:10rem}}

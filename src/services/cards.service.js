@@ -11,9 +11,10 @@ function createCardsService(deps = {}) {
     return digits;
   }
 
-  function shortDate(value) {
-    const match = String(value || '').match(/^\d{4}-(\d{2})-(\d{2})/);
-    return match ? `${match[2]}/${match[1]}` : '';
+  function dayFromDate(value) {
+    const match = String(value || '').match(/^\d{4}-\d{2}-(\d{2})/);
+    const day = match ? Number(match[1]) : 0;
+    return day >= 1 && day <= 31 ? day : null;
   }
 
   function brl(cents) {
@@ -37,8 +38,8 @@ function createCardsService(deps = {}) {
       visual_tone: palette(card.palette_seed || card.id),
       masked_number: `XXXX XXXX XXXX ${last4 || 'XXXX'}`,
       display_brand: card.effective_brand || '',
-      display_close: dynamicClose ? shortDate(card.pluggy_closing_date) : (card.close_day ? `Dia ${card.close_day}` : 'A definir'),
-      display_due: dynamicDue ? shortDate(card.pluggy_due_date) : (card.due_day ? `Dia ${card.due_day}` : 'A definir'),
+      display_close: (card.close_day || dayFromDate(card.pluggy_closing_date)) ? `Dia ${card.close_day || dayFromDate(card.pluggy_closing_date)}` : 'A definir',
+      display_due: (card.due_day || dayFromDate(card.pluggy_due_date)) ? `Dia ${card.due_day || dayFromDate(card.pluggy_due_date)}` : 'A definir',
       close_is_dynamic: dynamicClose,
       due_is_dynamic: dynamicDue,
       available_limit_label: card.pluggy_linked ? brl(card.available_credit_limit_cents) : '',

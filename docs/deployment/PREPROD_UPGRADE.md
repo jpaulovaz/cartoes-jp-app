@@ -1,7 +1,7 @@
-# AcerttaPay 5.1.1 — upgrade consolidado de Pre-Prod
+# AcerttaPay 6.1.0 — upgrade consolidado de Pre-Prod
 
-Base analisada: `cartoes-jp-app_pre_prod.zip` fornecido em 12/12/2026.
-Destino: código consolidado do laboratório após FIN-07C1 + UI-07BCD1.
+Referência atual: AcerttaPay 6.1.0 consolidado em 14/12/2026.
+Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
 ## O que é preservado
 

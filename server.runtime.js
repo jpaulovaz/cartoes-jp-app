@@ -6862,7 +6862,7 @@ function getPeopleAll(userId) {
   const rows = db.prepare(`
     SELECT p.id, p.name, COALESCE(p.active, 1) AS active, COALESCE(p.is_owner, 0) AS is_owner,
            COALESCE(p.profile_kind, CASE WHEN COALESCE(p.is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) AS profile_kind,
-           p.phone, p.email,
+           p.phone, p.email, p.photo_url,
            pal.linked_user_id AS stable_linked_user_id,
            stable_u.name AS stable_linked_user_name, stable_u.email AS stable_linked_user_email,
            stable_u.google_photo_url AS stable_linked_user_google_photo_url,
@@ -8849,7 +8849,7 @@ const { createPluggyScheduler } = require('./src/pluggy/scheduler-l5');
 const { createShareService } = require('./src/pluggy/sharing-l5-2');
 const { createDuplicateService } = require('./src/pluggy/duplicates-fin07b1');
 const { createInstallmentGroupService } = require('./src/pluggy/installments-v61');
-function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [] }) {
+function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], runId = null }) {
   const safeRows = Array.isArray(rows) ? rows : [];
   if (!safeRows.length) return null;
   const institution = String(item?.label || item?.connector_name || 'sua instituição').trim() || 'sua instituição';
@@ -8860,8 +8860,9 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [] }
       ? 'As compras elegíveis foram processadas automaticamente.'
       : mode === 'manual'
         ? 'A consulta manual encontrou itens novos.'
-        : 'Abra a integração para revisar os novos movimentos.';
-  const href = `/pluggy/items/${encodeURIComponent(String(itemId || ''))}/importacao`;
+        : 'Veja os movimentos encontrados.';
+  const notificationRunId = Number.parseInt(runId, 10);
+  const href = `/pluggy/items/${encodeURIComponent(String(itemId || ''))}/movimentos${Number.isInteger(notificationRunId) && notificationRunId > 0 ? `?run=${notificationRunId}` : ''}`;
   if (safeRows.length === 1) {
     const row = safeRows[0];
     return createNotification({

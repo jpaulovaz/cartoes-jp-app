@@ -289,7 +289,13 @@ function runMigrations() {
     UNIQUE(user_id, name),
     FOREIGN KEY (user_id) REFERENCES users(id)
   );
+  `);
 
+  if (!columnExists("people", "photo_url")) {
+    db.exec("ALTER TABLE people ADD COLUMN photo_url TEXT;");
+  }
+
+  db.exec(`
   CREATE TABLE IF NOT EXISTS imports (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -1515,6 +1521,35 @@ function runMigrations() {
   const { migratePluggyAll } = require('../src/pluggy/migrations');
   const pluggyMigration = migratePluggyAll(db);
   console.log(`✅ Pluggy consolidado: ${pluggyMigration.steps.join(' → ')}`);
+
+  // Mantem a semantica historica do AcerttaPay: cartoes trabalham com dia do mes.
+  // As datas completas continuam preservadas em pluggy_bills para conciliacao.
+  if (tableExists('pluggy_account_links') && tableExists('pluggy_bills')) {
+    db.exec(`
+      UPDATE cards
+      SET due_day = COALESCE(due_day, (
+        SELECT CAST(substr(b.due_date,9,2) AS INTEGER)
+        FROM pluggy_account_links l
+        JOIN pluggy_bills b ON b.user_id=l.user_id AND b.item_id=l.item_id AND b.account_id=l.account_id
+        WHERE l.user_id=cards.user_id AND l.card_id=cards.id AND b.due_date IS NOT NULL
+        ORDER BY CASE WHEN date(b.due_date)>=date('now') THEN 0 ELSE 1 END,
+                 CASE WHEN date(b.due_date)>=date('now') THEN date(b.due_date) END ASC,
+                 date(b.due_date) DESC
+        LIMIT 1
+      )),
+      close_day = COALESCE(close_day, (
+        SELECT CAST(substr(b.closing_date,9,2) AS INTEGER)
+        FROM pluggy_account_links l
+        JOIN pluggy_bills b ON b.user_id=l.user_id AND b.item_id=l.item_id AND b.account_id=l.account_id
+        WHERE l.user_id=cards.user_id AND l.card_id=cards.id AND b.closing_date IS NOT NULL
+        ORDER BY CASE WHEN date(COALESCE(b.due_date,b.closing_date))>=date('now') THEN 0 ELSE 1 END,
+                 CASE WHEN date(COALESCE(b.due_date,b.closing_date))>=date('now') THEN date(COALESCE(b.due_date,b.closing_date)) END ASC,
+                 date(COALESCE(b.due_date,b.closing_date)) DESC
+        LIMIT 1
+      ))
+      WHERE EXISTS (SELECT 1 FROM pluggy_account_links l WHERE l.user_id=cards.user_id AND l.card_id=cards.id);
+    `);
+  }
 
   console.log("✅ Categorias de compra opcionais preparadas");
 }

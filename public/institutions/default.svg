@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Instituição financeira</title>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#e2e8f0"/>
+  <path d="M32 14 13 23v5h38v-5L32 14Zm-13 18h6v14h-6V32Zm10 0h6v14h-6V32Zm10 0h6v14h-6V32ZM13 50h38v4H13v-4Z" fill="#475569"/>
+</svg>

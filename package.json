@@ -1,13 +1,20 @@
 {
   "name": "acerttapay-app",
-  "version": "4.1.28",
+  "version": "6.1.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "migrate": "node scripts/migrate.js",
     "seed": "node scripts/seed.js",
-    "test": "node scripts/run-tests-or-verify.js tests/characterization/phase0b.test.js tests/characterization/phase1a.test.js tests/characterization/phase1b.test.js tests/characterization/phase2.test.js tests/characterization/phase3a.test.js tests/characterization/phase3b.test.js tests/characterization/phase4a.test.js tests/characterization/phase4b.test.js tests/characterization/phase5a.test.js tests/characterization/phase5b.test.js tests/characterization/phase6.test.js tests/characterization/ui-v4-beta1.test.js tests/characterization/ui-v4-beta2.test.js tests/characterization/ui-v4-beta3.test.js tests/characterization/ui-v4-beta4.test.js tests/characterization/ui-v4-beta5.test.js tests/characterization/ui-v4-beta6.test.js tests/characterization/ui-v4-release.test.js",
-    "verify:refactor": "node scripts/verify-refactor.js"
+    "test": "node scripts/run-all-tests.js",
+    "verify:refactor": "node scripts/verify-refactor.js",
+    "verify:summary": "node scripts/verify-summary-view-model.js",
+    "verify:summary-ui": "node scripts/verify-summary-ui-restoration.js",
+    "verify:ui-theme": "node scripts/verify-ui-theme-v4.js",
+    "verify:import-edit": "node scripts/verify-import-edit-v5-1.js",
+    "verify:import-edit-route": "node scripts/verify-import-edit-route-v5-1.js",
+    "verify:edit-modal": "node scripts/verify-edit-modal-v5-1-1.js",
+    "verify:deployment": "node scripts/verify-deployment.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "^8.3.5",
@@ -25,10 +32,10 @@
     "html2canvas": "^1.4.1",
     "libphonenumber-js": "^1.12.40",
     "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.10.1",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "qrcode": "^1.5.4",
-    "web-push": "^3.6.7",
-    "nodemailer": "^6.10.1"
+    "web-push": "^3.6.7"
   }
 }

@@ -1,0 +1,106 @@
+<%
+  const dupRows = Array.isArray(duplicateCases) ? duplicateCases : [];
+  const dupOpen = Boolean(openDuplicateReview && dupRows.length);
+  const dupClose = duplicateCloseHref || '/pluggy';
+  const dupOpenHref = duplicateOpenHref || '/pluggy?duplicidades=1';
+  const dupMoney = cents => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((Number(cents)||0)/100);
+  const dupDate = value => {
+    const raw=String(value||'').slice(0,10);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return 'Data não informada';
+    const [y,m,d]=raw.split('-');return `${d}/${m}/${y}`;
+  };
+%>
+<% if (dupRows.length) { %>
+  <section class="op-surface-card rounded-2xl border border-amber-200 bg-amber-50/75 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-bold text-amber-900 dark:text-amber-100"><%= dupRows.length %> <%= dupRows.length===1?'compra precisa':'compras precisam' %> de revisão</h2>
+        <p class="mt-1 text-xs text-amber-800/80 dark:text-amber-200/80">Encontramos compras que podem já estar cadastradas.</p>
+      </div>
+      <a href="<%= dupOpenHref %>" class="op-btn op-btn-warning op-btn--compact">Revisar</a>
+    </div>
+  </section>
+<% } %>
+
+<% if (dupOpen) { %>
+  <div class="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="pluggy-dup-title">
+    <section class="max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-t-3xl bg-white shadow-2xl dark:bg-slate-900 sm:rounded-2xl">
+      <header class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
+        <div>
+          <h2 id="pluggy-dup-title" class="text-lg font-bold text-slate-900 dark:text-white">Possíveis compras repetidas</h2>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Nada é descartado sozinho. Compare e escolha o que faz sentido.</p>
+        </div>
+        <a href="<%= dupClose %>" class="op-btn op-btn-ghost op-btn--compact" aria-label="Fechar revisão">Fechar</a>
+      </header>
+
+      <div class="max-h-[68vh] space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
+        <% dupRows.forEach(function(row){
+          const shared=row.context==='shared';
+          const pluggyDate=row.purchase_date||row.transaction_datetime||row.local_date;
+          const candidates=(row.details&&Array.isArray(row.details.matches))?row.details.matches:[];
+        %>
+          <article class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-950/40">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">Possível duplicidade</span>
+                <% if(shared){ %><span class="text-xs font-semibold text-cyan-700 dark:text-cyan-300">Compartilhada por <%= row.owner_name || 'Minha Rede' %></span><% } %>
+              </div>
+              <span class="text-xs font-semibold text-slate-500 dark:text-slate-400"><%= row.pluggy_card_last4 ? 'Final '+row.pluggy_card_last4 : '' %></span>
+            </div>
+
+            <div class="grid gap-3 md:grid-cols-2">
+              <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Já cadastrada</div>
+                <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= row.local_description || 'Compra local' %></div>
+                <div class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= dupDate(row.local_date) %> · <%= dupMoney(row.local_amount_cents) %></div>
+                <% if(row.local_installment_number && row.local_total_installments){ %>
+                  <div class="mt-2 inline-flex rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">Parcela <%= String(row.local_installment_number).padStart(2,'0') %>/<%= String(row.local_total_installments).padStart(2,'0') %></div>
+                <% } %>
+                <div class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= row.local_origin || 'Local' %><%= row.local_due_month&&row.local_due_year ? ' · Fatura '+String(row.local_due_month).padStart(2,'0')+'/'+row.local_due_year : '' %></div>
+                <% if(candidates.length>1){ %><div class="mt-2 text-xs text-amber-700 dark:text-amber-300">Há <%= candidates.length %> compras locais coincidentes. A decisão vale para este movimento Pluggy.</div><% } %>
+              </div>
+              <div class="rounded-xl border border-cyan-200 bg-cyan-50/60 p-3 dark:border-cyan-900/60 dark:bg-cyan-950/20">
+                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Encontrada via Pluggy</div>
+                <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= row.pluggy_description || 'Compra bancária' %></div>
+                <div class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= dupDate(pluggyDate) %> · <%= dupMoney(shared ? (row.details?.sharedAmountCents ?? row.pluggy_amount_cents) : row.pluggy_amount_cents) %></div>
+                <% if(row.pluggy_installment_number && row.pluggy_total_installments){ %>
+                  <div class="mt-2 inline-flex rounded-full border border-cyan-200 bg-white/70 px-2.5 py-1 text-[11px] font-bold text-cyan-700 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-200"><%= row.pluggy_installment_probable ? 'Parcela provável' : 'Parcela' %> <%= String(row.pluggy_installment_number).padStart(2,'0') %>/<%= String(row.pluggy_total_installments).padStart(2,'0') %></div>
+                <% } %>
+                <div class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= row.pluggy_status==='PENDING'?'Fatura Aberta':'Fatura Fechada' %> · Via Pluggy</div>
+              </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap justify-end gap-2">
+              <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve">
+                <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+                <input type="hidden" name="decision" value="keep_existing">
+                <button class="op-btn op-btn-secondary op-btn--compact" type="submit"><%= shared?'Manter minha compra':'Manter existente' %></button>
+              </form>
+              <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve">
+                <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+                <input type="hidden" name="decision" value="<%= shared?'show_both':'import_anyway' %>">
+                <button class="op-btn op-btn-primary op-btn--compact" type="submit"><%= shared?'Mostrar também':'Importar também' %></button>
+              </form>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+
+      <footer class="flex flex-col-reverse gap-2 border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <p class="text-xs text-slate-500 dark:text-slate-400">A fila desaparece quando todos os casos forem decididos.</p>
+        <div class="flex flex-wrap gap-2">
+          <form method="post" action="/pluggy/duplicidades/resolve-bulk">
+            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+            <input type="hidden" name="action" value="keep_all">
+            <button class="op-btn op-btn-secondary op-btn--compact" type="submit">Manter todas as existentes</button>
+          </form>
+          <form method="post" action="/pluggy/duplicidades/resolve-bulk">
+            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+            <input type="hidden" name="action" value="include_all">
+            <button class="op-btn op-btn-primary op-btn--compact" type="submit">Importar / mostrar todas</button>
+          </form>
+        </div>
+      </footer>
+    </section>
+  </div>
+<% } %>

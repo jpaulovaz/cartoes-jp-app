@@ -154,6 +154,8 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
   const personalSpentCents = toSafeNumber(kpis.totalSpentCents);
   const personalPaidCents = toSafeNumber(kpis.totalPaidCardsCents);
   const personalRemainingCents = toSafeNumber(kpis.totalRemainingCardsCents);
+  const ownCardSpentCents = toSafeNumber(kpis.ownCardSpentCents || personalSpentCents);
+  const ownPaidCardsCents = toSafeNumber(kpis.ownPaidCardsCents || personalPaidCents);
   const outsideExpenseCents = toSafeNumber(financeTotals.expenseCents);
   const incomeCents = toSafeNumber(financeTotals.incomeCents);
   const estimatedNetCents = incomeCents - outsideExpenseCents - personalSpentCents;
@@ -174,19 +176,20 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
     people: sections.people !== false
   };
 
-  const introCards = buildKpiGrid([
-    buildKpiCard('Cartoes no mes', formatBRLFromCents(cardsSummary.totalCents), `${cardsSummary.count} cartao(oes) no radar`),
+  const introCardItems = [
+    buildKpiCard('Cartoes no mes', formatBRLFromCents(cardsSummary.totalCents), `${cardsSummary.count} cartao(oes) proprio(s) no radar`),
     buildKpiCard('Ja pago', formatBRLFromCents(cardsSummary.paidCents), `${formatBRLFromCents(cardsSummary.remainingCents)} ainda falta`),
-    buildKpiCard('Meu pedaco', formatBRLFromCents(personalSpentCents), `${formatBRLFromCents(personalRemainingCents)} pendente para voce`),
+    buildKpiCard('Meu mes', formatBRLFromCents(personalSpentCents), `${formatBRLFromCents(personalRemainingCents)} pendente para voce`),
     buildKpiCard('Saldo previsto', formatBRLFromCents(estimatedNetCents), `${statusLabel} - entradas menos saidas mapeadas`)
-  ]);
+  ];
+  const introCards = buildKpiGrid(introCardItems);
 
   const overviewHtml = enabledSections.overview ? renderSection(
     'Retrato do mes',
     'Um resumo executivo para bater o olho antes de encarar a planilha.',
     `${introCards}
     <div style="margin-top:14px;padding:14px;border-radius:16px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:13px;line-height:1.6;">
-      ${escapeHtml(csvMeta && attachments.transactionsCsv ? `CSV anexado com ${csvMeta.rowCount} compra(s).` : 'CSV nao foi anexado neste envio.')}
+      ${escapeHtml(csvMeta && attachments.transactionsCsv ? `CSV anexado com ${csvMeta.rowCount} linha(s).` : 'CSV nao foi anexado neste envio.')}
       ${analyticsUrl ? ` <a href="${escapeHtml(analyticsUrl)}" style="color:#1d4ed8;font-weight:900;text-decoration:none;">Abrir analises no app</a>` : ''}
     </div>`
   ) : '';
@@ -224,7 +227,7 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
   const flowRows = [
     ['Entradas do mes', formatBRLFromCents(incomeCents), `${toSafeNumber(financeTotals.incomeRowCount)} item(ns)`],
     ['Saidas fora do cartao', formatBRLFromCents(outsideExpenseCents), `${toSafeNumber(financeTotals.expenseRowCount)} item(ns)`],
-    ['Cartoes - meu pedaco', formatBRLFromCents(personalSpentCents), `${formatBRLFromCents(personalPaidCents)} ja pago`],
+    ['Cartoes - meu pedaco', formatBRLFromCents(ownCardSpentCents), `${formatBRLFromCents(ownPaidCardsCents)} ja pago`],
     ['Saldo previsto', formatBRLFromCents(estimatedNetCents), estimatedNetCents >= 0 ? 'Ficou no azul' : 'Pediu freio de mao']
   ];
   const financeHtml = enabledSections.financeFlow ? renderSection(
@@ -234,18 +237,13 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
   ) : '';
 
   const peopleRows = (Array.isArray(viewModel.personPanel) ? viewModel.personPanel : [])
-    .filter((item) => toSafeNumber(item.total_cents) > 0 || toSafeNumber(item.paid_cents) > 0)
+    .filter((item) => toSafeNumber(item.total_cents) > 0)
     .slice(0, 10)
-    .map((item) => [
-      item.person_name || 'Pessoa',
-      formatBRLFromCents(item.total_cents),
-      formatBRLFromCents(item.paid_cents),
-      formatBRLFromCents(Math.max(0, toSafeNumber(item.total_cents) - toSafeNumber(item.paid_cents)))
-    ]);
+    .map((item) => [item.person_name || 'Pessoa', formatBRLFromCents(item.total_cents)]);
   const peopleHtml = enabledSections.people ? renderSection(
-    'Pessoas e acertos',
-    'Como o resumo vai so para voce, esse bloco mostra o combinado da sua rede de despesas.',
-    renderSimpleTable(['Pessoa', 'Total', 'Pago', 'Pendente'], peopleRows)
+    'Divisão por pessoa',
+    'Distribuição local das compras, sem controle de recebimentos.',
+    renderSimpleTable(['Pessoa', 'Total atribuído'], peopleRows)
   ) : '';
 
   const ctaHtml = analyticsUrl
@@ -284,17 +282,17 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
     `Seu resumo financeiro de ${monthLabel} chegou.`,
     `${statusLabel} - gerado em ${generatedAtLabel}`,
     ...buildTextLines('Retrato do mes', enabledSections.overview ? [
-      `Cartoes: ${formatBRLFromCents(cardsSummary.totalCents)}`,
+      `Cartoes proprios: ${formatBRLFromCents(cardsSummary.totalCents)}`,
       `Ja pago: ${formatBRLFromCents(cardsSummary.paidCents)}`,
-      `Meu pedaco: ${formatBRLFromCents(personalSpentCents)}`,
+      `Meu mes: ${formatBRLFromCents(personalSpentCents)}`,
       `Saldo previsto: ${formatBRLFromCents(estimatedNetCents)}`
     ] : []),
     ...buildTextLines('Cartoes', enabledSections.cards ? cardRows.map((row) => `${row[0]} - total ${row[1]}, pago ${row[2]}, falta ${row[3]}`) : []),
     ...buildTextLines('Categorias', enabledSections.analytics ? (analytics.categories || []).slice(0, 5).map((item) => `${item.label}: ${formatBRLFromCents(item.total_cents)}`) : []),
     ...buildTextLines('Fluxo financeiro', enabledSections.financeFlow ? flowRows.map((row) => `${row[0]}: ${row[1]} (${row[2]})`) : []),
-    ...buildTextLines('Pessoas e acertos', enabledSections.people ? peopleRows.map((row) => `${row[0]} - total ${row[1]}, pago ${row[2]}, pendente ${row[3]}`) : []),
+    ...buildTextLines('Divisão por pessoa', enabledSections.people ? peopleRows.map((row) => `${row[0]} - total ${row[1]}`) : []),
     attachments.transactionsCsv && csvMeta ? '' : '',
-    attachments.transactionsCsv && csvMeta ? `CSV anexado: ${csvMeta.filename} com ${csvMeta.rowCount} compra(s).` : '',
+    attachments.transactionsCsv && csvMeta ? `CSV anexado: ${csvMeta.filename} com ${csvMeta.rowCount} linha(s).` : '',
     analyticsUrl ? `Abrir analises: ${analyticsUrl}` : '',
     appUrl ? `Abrir app: ${appUrl}` : ''
   ].filter((line) => line !== false && line != null).join('\n');

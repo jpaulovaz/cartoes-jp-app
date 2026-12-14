@@ -77,6 +77,7 @@ function buildSafePayloadForAudit({ month, year, sections, attachments, csvMeta,
       csvByteLength: Number(csvMeta?.byteLength || 0)
     },
     urls,
+    audit: template?.audit || null,
     accepted: sendResult?.accepted,
     rejected: sendResult?.rejected,
     response: sendResult?.response

@@ -27,6 +27,23 @@ function createPeopleController(deps = {}) {
       });
     },
 
+    uploadPersonPhoto(req, res) {
+      profilePhotoUpload.single('profile_photo')(req, res, async (error) => {
+        const result = await service.uploadPersonPhoto({
+          userId: req.user.id,
+          personId: Number(req.params.id),
+          file: req.file,
+          error
+        });
+        return redirectWithResult(req, res, result, '/people#network-list');
+      });
+    },
+
+    async removePersonPhoto(req, res) {
+      const result = await service.removePersonPhoto({ userId: req.user.id, personId: Number(req.params.id) });
+      return redirectWithResult(req, res, result, '/people#network-list');
+    },
+
     async useDefaultProfilePhoto(req, res) {
       const result = await service.useDefaultProfilePhoto({
         userId: req.user.id,
@@ -59,34 +76,29 @@ function createPeopleController(deps = {}) {
       });
     },
 
-    redirectComprasComigo(req, res) {
-      const result = service.redirectComprasComigo({
-        userId: req.user.id,
-        personId: Number(req.params.id || 0)
-      });
-      return redirectWithResult(req, res, result);
-    },
-
-    renderComprasComigoPage(req, res) {
-      const result = service.getComprasComigoPage({
-        userId: req.user.id,
-        personId: Number(req.params.id || 0),
-        params: req.params,
-        query: req.query
-      });
-      if (result.badRequest) return res.status(400).send(result.badRequest);
-      if (result.redirectTo) return redirectWithResult(req, res, result);
-      return safeRenderView(res, 'people-compras-comigo', result.viewModel);
-    },
-
     saveNotificationPreferences(req, res) {
       const result = service.saveNotificationPreferences({ userId: req.user.id, body: req.body, req });
       return redirectWithResult(req, res, result, '/settings#alerts');
     },
 
+    enableWhatsappAutomation(req, res) {
+      const result = service.enableWhatsappAutomation({ userId: req.user.id, req });
+      return redirectWithResult(req, res, result, '/settings#whatsapp-automation');
+    },
+
+    disableWhatsappAutomation(req, res) {
+      const result = service.disableWhatsappAutomation({ userId: req.user.id, req });
+      return redirectWithResult(req, res, result, '/settings#whatsapp-automation');
+    },
+
     savePerson(req, res) {
       const result = service.savePerson({ userId: req.user.id, body: req.body, req, currentUser: req.user });
       return redirectWithResult(req, res, result);
+    },
+
+    savePixProfile(req, res) {
+      const result = service.savePixProfile({ userId: req.user.id, body: req.body });
+      return redirectWithResult(req, res, result, '/settings#pix');
     },
 
     sendFriendRequest(req, res) {

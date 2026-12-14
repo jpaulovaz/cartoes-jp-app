@@ -1,60 +1,190 @@
+const { normalizePluggyDisplayText, normalizeInstitutionDisplayText } = require('../pluggy/display');
+
 function createCardsRepository(deps = {}) {
-  const { db, getCards, normalizeDayNumber, normalizeCardBrand, findCardByNameForUser } = deps;
+  const { db, normalizeDayNumber, normalizeCardBrand, findCardByNameForUser } = deps;
+
+  function cleanLast4(value) {
+    const digits = String(value || '').replace(/\D/g, '');
+    return digits.length === 4 ? digits : '';
+  }
+
+  function dayKey(value) {
+    const match = String(value || '').match(/^(\d{4}-\d{2}-\d{2})/);
+    return match ? match[1] : '';
+  }
+
+  function pickDisplayBill(rows = [], today = new Date().toISOString().slice(0, 10)) {
+    const prepared = rows.map(row => ({
+      ...row,
+      _key: dayKey(row.due_date) || dayKey(row.closing_date)
+    })).filter(row => row._key);
+    if (!prepared.length) return null;
+    const future = prepared.filter(row => row._key >= today).sort((a, b) => a._key.localeCompare(b._key));
+    if (future.length) return future[0];
+    return prepared.sort((a, b) => b._key.localeCompare(a._key))[0];
+  }
+
+  const pluggyLinkStmt = db.prepare(`
+    SELECT
+      l.item_id,
+      l.account_id,
+      l.updated_at AS link_updated_at,
+      a.name AS pluggy_account_name,
+      a.last4 AS pluggy_last4,
+      a.brand AS pluggy_brand,
+      a.level AS pluggy_level,
+      a.account_status AS pluggy_account_status,
+      a.available_credit_limit_cents,
+      i.label AS pluggy_item_label,
+      i.owner_name AS pluggy_owner_name,
+      i.connector_name AS pluggy_connector_name,
+      i.connector_image_url AS pluggy_connector_image_url,
+      i.institution_name,
+      i.institution_legal_name,
+      i.institution_friendly_name,
+      i.institution_custom_name,
+      i.institution_logo_url,
+      i.institution_manual_legal_name,
+      i.institution_manual_friendly_name,
+      i.institution_manual_logo_url
+    FROM pluggy_account_links l
+    JOIN pluggy_accounts a
+      ON a.user_id=l.user_id AND a.item_id=l.item_id AND a.account_id=l.account_id
+    JOIN pluggy_items i
+      ON i.user_id=l.user_id AND i.item_id=l.item_id
+    WHERE l.user_id=? AND l.card_id=?
+    ORDER BY COALESCE(l.updated_at,'') DESC, l.item_id, l.account_id
+    LIMIT 1
+  `);
+
+  const billsStmt = db.prepare(`
+    SELECT bill_id,due_date,closing_date,total_cents
+    FROM pluggy_bills
+    WHERE user_id=? AND item_id=? AND account_id=?
+  `);
+
+  function decorateCard(card, userId) {
+    const link = pluggyLinkStmt.get(userId, card.id);
+    if (!link) {
+      return {
+        ...card,
+        pluggy_linked: false,
+        effective_last4: cleanLast4(card.last4),
+        effective_brand: normalizeCardBrand(card.brand) || '',
+        palette_seed: Number(card.id || 0)
+      };
+    }
+
+    const bill = pickDisplayBill(billsStmt.all(userId, link.item_id, link.account_id));
+    const officialName = normalizeInstitutionDisplayText(
+      link.institution_custom_name ||
+      link.institution_manual_friendly_name ||
+      link.institution_manual_legal_name ||
+      link.institution_name ||
+      link.institution_friendly_name ||
+      link.institution_legal_name ||
+      link.pluggy_item_label || ''
+    );
+
+    return {
+      ...card,
+      pluggy_linked: true,
+      pluggy_item_id: link.item_id,
+      pluggy_account_id: link.account_id,
+      pluggy_account_name: normalizePluggyDisplayText(link.pluggy_account_name || ''),
+      pluggy_level: normalizePluggyDisplayText(link.pluggy_level || ''),
+      pluggy_account_status: String(link.pluggy_account_status || '').trim(),
+      pluggy_owner_name: normalizePluggyDisplayText(link.pluggy_owner_name || ''),
+      pluggy_institution_name: officialName || 'Instituição não identificada',
+      pluggy_logo_path: `/pluggy/items/${encodeURIComponent(link.item_id)}/logo`,
+      pluggy_last4: cleanLast4(link.pluggy_last4),
+      pluggy_brand: normalizeCardBrand(link.pluggy_brand) || '',
+      available_credit_limit_cents: link.available_credit_limit_cents !== null && link.available_credit_limit_cents !== undefined && Number.isFinite(Number(link.available_credit_limit_cents))
+        ? Number(link.available_credit_limit_cents)
+        : null,
+      pluggy_due_date: bill?.due_date || null,
+      pluggy_closing_date: bill?.closing_date || null,
+      pluggy_bill_id: bill?.bill_id || null,
+      pluggy_bill_total_cents: bill?.total_cents !== null && bill?.total_cents !== undefined && Number.isFinite(Number(bill.total_cents)) ? Number(bill.total_cents) : null,
+      effective_last4: cleanLast4(link.pluggy_last4) || cleanLast4(card.last4),
+      effective_brand: normalizeCardBrand(link.pluggy_brand) || normalizeCardBrand(card.brand) || '',
+      palette_seed: Number(card.id || 0)
+    };
+  }
+
+  function getCardsForPage(userId) {
+    const cards = db.prepare(`
+      SELECT id,name,due_day,close_day,holiday_scope,brand,last4,COALESCE(active,1) AS active
+      FROM cards
+      WHERE user_id=?
+      ORDER BY COALESCE(active,1) DESC,name,id
+    `).all(userId);
+    return cards.map(card => decorateCard(card, userId));
+  }
 
   function findCardById(userId, cardId) {
-    return db.prepare('SELECT id, name FROM cards WHERE id = ? AND user_id = ?').get(cardId, userId);
+    return db.prepare(`SELECT id,name,due_day,close_day,holiday_scope,brand,last4,COALESCE(active,1) AS active
+      FROM cards WHERE id=? AND user_id=?`).get(cardId, userId);
   }
 
-  function updateCard(userId, cardId, { name, dueDay, closeDay, brand }) {
-    return db.prepare('UPDATE cards SET name = ?, due_day = ?, close_day = ?, brand = ? WHERE id = ? AND user_id = ?')
-      .run(name, dueDay, closeDay, brand, cardId, userId);
+  function findCardForEdit(userId, cardId) {
+    const card = findCardById(userId, cardId);
+    return card ? decorateCard(card, userId) : null;
   }
 
-  function createCard(userId, { name, dueDay, closeDay, brand }) {
-    return db.prepare('INSERT INTO cards(user_id, name, due_day, close_day, holiday_scope, brand) VALUES (?, ?, ?, ?, ?, ?)')
-      .run(userId, name, dueDay, closeDay, 'BR', brand);
+  function updateCard(userId, cardId, { name, dueDay, closeDay, brand, last4 }) {
+    return db.prepare('UPDATE cards SET name=?,due_day=?,close_day=?,brand=?,last4=? WHERE id=? AND user_id=?')
+      .run(name, dueDay, closeDay, brand, last4 || null, cardId, userId);
+  }
+
+  function createCard(userId, { name, dueDay, closeDay, brand, last4 }) {
+    return db.prepare('INSERT INTO cards(user_id,name,due_day,close_day,holiday_scope,brand,last4) VALUES (?,?,?,?,?,?,?)')
+      .run(userId, name, dueDay, closeDay, 'BR', brand, last4 || null);
   }
 
   function findCardToggleState(userId, cardId) {
-    return db.prepare('SELECT id, name, COALESCE(active, 1) AS active FROM cards WHERE id = ? AND user_id = ?').get(cardId, userId);
+    return db.prepare('SELECT id,name,COALESCE(active,1) AS active FROM cards WHERE id=? AND user_id=?').get(cardId, userId);
   }
 
   function toggleCard(userId, cardId) {
     return db.prepare(`
       UPDATE cards
-      SET active = CASE COALESCE(active, 1) WHEN 1 THEN 0 ELSE 1 END
-      WHERE id = ? AND user_id = ?
+      SET active=CASE COALESCE(active,1) WHEN 1 THEN 0 ELSE 1 END
+      WHERE id=? AND user_id=?
     `).run(cardId, userId);
   }
 
   function getCardUsage(userId, cardId) {
     return db.prepare(`
       SELECT
-        EXISTS(SELECT 1 FROM transactions WHERE user_id = ? AND card_id = ?) AS has_transactions,
-        EXISTS(SELECT 1 FROM card_statements WHERE user_id = ? AND card_id = ?) AS has_statements
+        EXISTS(SELECT 1 FROM transactions WHERE user_id=? AND card_id=?) AS has_transactions,
+        EXISTS(SELECT 1 FROM card_statements WHERE user_id=? AND card_id=?) AS has_statements
     `).get(userId, cardId, userId, cardId);
   }
 
   function deleteCard(userId, cardId) {
     return db.transaction(() => {
-      db.prepare('DELETE FROM imports WHERE user_id = ? AND card_id = ?').run(userId, cardId);
-      db.prepare('DELETE FROM cards WHERE id = ? AND user_id = ?').run(cardId, userId);
+      db.prepare('DELETE FROM imports WHERE user_id=? AND card_id=?').run(userId, cardId);
+      db.prepare('DELETE FROM cards WHERE id=? AND user_id=?').run(cardId, userId);
     })();
   }
 
   return {
     db,
-    getCards,
     normalizeDayNumber,
     normalizeCardBrand,
     findCardByNameForUser,
+    getCardsForPage,
     findCardById,
+    findCardForEdit,
     updateCard,
     createCard,
     findCardToggleState,
     toggleCard,
     getCardUsage,
-    deleteCard
+    deleteCard,
+    cleanLast4,
+    pickDisplayBill
   };
 }
 

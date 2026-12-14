@@ -22,7 +22,7 @@
         <span class="op-bottom-nav__icon">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
         </span>
-        <span class="op-bottom-nav__label">Resumo</span>
+        <span class="op-bottom-nav__label">Meses</span>
       </a>
       <a href="/people" data-nav-key="people" class="op-bottom-nav__link">
         <span class="op-bottom-nav__icon">
@@ -30,17 +30,15 @@
         </span>
         <span class="op-bottom-nav__label">Minha Rede</span>
       </a>
-      <a href="/shared-debts" data-nav-key="shared" class="op-bottom-nav__link">
-        <span class="op-bottom-nav__icon">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m-3-9h6a2 2 0 012 2 2 2 0 01-2 2H9a2 2 0 00-2 2 2 2 0 002 2h6"></path></svg>
-        </span>
-        <span class="op-bottom-nav__label">Acertos</span>
-      </a>
       <a href="/cards" data-nav-key="cards" class="op-bottom-nav__link">
         <span class="op-bottom-nav__icon">
           <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h3m3 0h2m-9 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
         </span>
         <span class="op-bottom-nav__label">Cartões</span>
+      </a>
+      <a href="/pluggy" data-nav-key="pluggy" class="op-bottom-nav__link">
+        <span class="op-bottom-nav__icon"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h12M5 19h14M7 4v16m10-16v16"></path></svg></span>
+        <span class="op-bottom-nav__label">Pluggy</span>
       </a>
       <% if (bottomCanImportData) { %>
         <a href="/import" data-nav-key="import" class="op-bottom-nav__link">
@@ -60,5 +58,13 @@
       <% } %>
     </div>
   </nav>
+<script>
+  // Pluggy L1 uses the existing navigation without changing cached app.js assets.
+  if (/^\/pluggy(?:\/|$)/.test(window.location.pathname)) {
+    document.querySelectorAll('[data-nav-key="pluggy"]').forEach(link => link.classList.add('is-active'));
+    const current = document.querySelector('.op-bottom-nav__link[data-nav-key="pluggy"]');
+    if (current) window.requestAnimationFrame(() => current.scrollIntoView({block:'nearest',inline:'center',behavior:'auto'}));
+  }
+</script>
 </body>
 </html>

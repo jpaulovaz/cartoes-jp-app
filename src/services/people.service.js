@@ -1,7 +1,9 @@
 const { createPeopleRepository } = require('../repositories/people.repository');
+const { createAutomationApiService } = require('./automationApi.service');
 
 function createPeopleService(deps = {}) {
   const repository = deps.repository || createPeopleRepository(deps);
+  const automationService = deps.automationService || createAutomationApiService(deps);
 
   function getPeoplePageViewModel(req) {
     return deps.buildPeoplePageViewModel(req);
@@ -31,6 +33,44 @@ function createPeopleService(deps = {}) {
     } catch (err) {
       await deps.removeManagedProfilePhoto(uploadedPath);
       return { redirectTo, flash: { type: 'error', message: 'A foto tropeçou no caminho. Tenta de novo daqui a pouquinho.' } };
+    }
+  }
+
+  async function uploadPersonPhoto({ userId, personId, file, error }) {
+    const uploadedPath = file ? `/uploads/profile-photos/${file.filename}` : '';
+    const redirectTo = '/people#network-list';
+    const person = repository.getEditablePerson(userId, personId);
+    if (!person || deps.isSelfPersonRow(person)) {
+      if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
+      return { redirectTo, flash: { type: 'error', message: 'Não encontrei esse contato para atualizar a foto.' } };
+    }
+    if (error) {
+      if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
+      return { redirectTo, flash: { type: 'error', message: error.message || 'Não consegui salvar a foto desse contato agora.' } };
+    }
+    if (!uploadedPath) return { redirectTo, flash: { type: 'error', message: 'Escolha uma imagem antes de salvar.' } };
+    try {
+      const previous = person.photo_url || '';
+      repository.updatePersonPhoto(userId, personId, uploadedPath);
+      if (previous) await deps.removeManagedProfilePhoto(previous);
+      return { redirectTo, flash: { type: 'success', message: `Foto de ${person.name} atualizada.` } };
+    } catch (saveError) {
+      await deps.removeManagedProfilePhoto(uploadedPath);
+      return { redirectTo, flash: { type: 'error', message: 'Não consegui salvar a foto desse contato agora.' } };
+    }
+  }
+
+  async function removePersonPhoto({ userId, personId }) {
+    const redirectTo = '/people#network-list';
+    const person = repository.getEditablePerson(userId, personId);
+    if (!person || deps.isSelfPersonRow(person)) return { redirectTo, flash: { type: 'error', message: 'Contato não encontrado.' } };
+    try {
+      const previous = person.photo_url || '';
+      repository.updatePersonPhoto(userId, personId, null);
+      if (previous) await deps.removeManagedProfilePhoto(previous);
+      return { redirectTo, flash: { type: 'success', message: `Foto personalizada de ${person.name} removida.` } };
+    } catch (removeError) {
+      return { redirectTo, flash: { type: 'error', message: 'Não consegui remover essa foto agora.' } };
     }
   }
 
@@ -77,70 +117,6 @@ function createPeopleService(deps = {}) {
     }
   }
 
-  function redirectComprasComigo({ userId, personId }) {
-    if (!personId) {
-      return { redirectTo: '/people', flash: { type: 'error', message: 'Esse atalho de amizade chegou sem endereço.' } };
-    }
-
-    try {
-      const preferred = deps.getPreferredPeopleComprasComigoMonth(userId, personId);
-      if (!preferred) {
-        return { redirectTo: '/people', flash: { type: 'error', message: 'Essa amizade ainda não está pronta para abrir as compras por aqui.' } };
-      }
-
-      return { redirectTo: `/people/${personId}/compras-comigo/${preferred.year}/${preferred.month}` };
-    } catch (error) {
-      return { redirectTo: '/people', flash: { type: 'error', message: error?.message || 'Não consegui abrir esse resumo agora.' } };
-    }
-  }
-
-  function getComprasComigoPage({ userId, personId, params, query }) {
-    const parsed = deps.parseMonthYear(params.month, params.year);
-    if (!parsed) return { badRequest: 'Esse mês/ano veio estranho por aqui.' };
-
-    const tab = String(query.tab || 'open').trim().toLowerCase() === 'history' ? 'history' : 'open';
-
-    try {
-      const ledger = deps.buildPeopleComprasComigoLedger(userId, personId, parsed.month, parsed.year);
-      const contact = ledger.contact;
-      const prevMonth = deps.shiftMonth(parsed.year, parsed.month, -1);
-      const nextMonth = deps.shiftMonth(parsed.year, parsed.month, 1);
-      const now = deps.dayjs();
-      const currentMonth = { year: now.year(), month: now.month() + 1 };
-      const isCurrentMonth = currentMonth.year === parsed.year && currentMonth.month === parsed.month;
-      const basePath = `/people/${personId}/compras-comigo/${parsed.year}/${parsed.month}`;
-      const currentMonthPath = `/people/${personId}/compras-comigo/${currentMonth.year}/${currentMonth.month}`;
-
-      return {
-        viewModel: {
-          title: `AcerttaPay | Compras comigo · ${contact.name || 'Amizade'}`,
-          person: contact,
-          contact,
-          month: parsed.month,
-          year: parsed.year,
-          monthLabel: deps.monthLabel,
-          formatBRLFromCents: deps.formatBRLFromCents,
-          formatDateBR: deps.formatDateBR,
-          openItems: ledger.openItems,
-          historyItems: ledger.historyItems,
-          summary: ledger.summary,
-          activeTab: tab,
-          availableRanks: ledger.availableRanks,
-          previousMonthHref: `/people/${personId}/compras-comigo/${prevMonth.year}/${prevMonth.month}?tab=${tab}`,
-          nextMonthHref: `/people/${personId}/compras-comigo/${nextMonth.year}/${nextMonth.month}?tab=${tab}`,
-          currentMonthHref: `${currentMonthPath}?tab=${tab}`,
-          openTabHref: `${basePath}?tab=open`,
-          historyTabHref: `${basePath}?tab=history`,
-          backHref: '/people#network-lounge',
-          sharedDebtsHref: '/shared-debts#received',
-          isCurrentMonth
-        }
-      };
-    } catch (error) {
-      return { redirectTo: '/people', flash: { type: 'error', message: error?.message || 'Não consegui abrir as compras dessa amizade agora.' } };
-    }
-  }
-
   function saveNotificationPreferences({ userId, body, req }) {
     try {
       const nextValues = deps.USER_NOTIFICATION_PREFERENCE_KEYS.reduce((acc, key) => {
@@ -161,73 +137,62 @@ function createPeopleService(deps = {}) {
     }
   }
 
-  function savePerson({ userId, body, req, currentUser }) {
-    const id = Number(body.id) || null;
-    const targetPerson = id ? repository.getEditablePerson(userId, id) : null;
-    const isSelfTarget = deps.isSelfPersonRow(targetPerson);
-    const requestedSection = isSelfTarget ? String(body.profile_section || '').trim().toLowerCase() : '';
-    const defaultRedirectTarget = isSelfTarget
-      ? (requestedSection === 'pix' ? '/settings#pix' : requestedSection === 'signature' ? '/people#profile-signature' : '/settings#profile')
-      : '/people#network-lounge';
-    const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, defaultRedirectTarget);
-
-    const currentName = targetPerson ? String(targetPerson.name || '').trim() : '';
-    const currentPhone = targetPerson ? String(targetPerson.phone || '').trim() : '';
-    const currentEmail = targetPerson ? deps.normalizeEmail(targetPerson.email) : null;
-    const requestedPhoneCountry = String(body.phone_country || deps.DEFAULT_PHONE_COUNTRY).trim().toUpperCase() || deps.DEFAULT_PHONE_COUNTRY;
-
-    const name = isSelfTarget && requestedSection === 'pix' ? currentName : String(body.name || '').trim();
-    const rawPhoneInput = isSelfTarget && requestedSection === 'pix' ? currentPhone : String(body.phone || '').trim();
-    const normalizedPhone = isSelfTarget && requestedSection === 'pix'
-      ? { ok: true, value: currentPhone, countryCode: requestedPhoneCountry }
-      : deps.normalizePhoneForStorage(rawPhoneInput, requestedPhoneCountry, { allowEmpty: true });
-    const phone = normalizedPhone.ok ? normalizedPhone.value : rawPhoneInput;
-    const email = isSelfTarget && requestedSection === 'pix' ? currentEmail : deps.normalizeEmail(body.email);
-
-    const currentPixEnabled = isSelfTarget ? deps.normalizePixToggle(targetPerson?.pix_enabled) : false;
-    const currentPixKeyType = isSelfTarget ? deps.normalizePixKeyType(targetPerson?.pix_key_type) : null;
-    const currentPixKeyValue = isSelfTarget ? deps.normalizePixKeyValue(targetPerson?.pix_key_type, targetPerson?.pix_key_value) : null;
-    const currentPixStateRaw = isSelfTarget
-      ? (deps.normalizePixState(targetPerson?.pix_state) || deps.guessPixStateByCity(targetPerson?.pix_city) || null)
-      : null;
-    const currentPixCityRaw = isSelfTarget ? String(targetPerson?.pix_city || '').trim() : '';
-    const currentPixLabelRaw = isSelfTarget ? String(targetPerson?.pix_label || '').trim() : '';
-
-    const pixEnabled = isSelfTarget
-      ? deps.normalizePixToggle(requestedSection === 'identity' ? currentPixEnabled : body.pix_enabled)
-      : false;
-    const pixKeyType = isSelfTarget
-      ? deps.normalizePixKeyType(requestedSection === 'identity' ? currentPixKeyType : body.pix_key_type)
-      : null;
-    const pixKeyValue = isSelfTarget
-      ? deps.normalizePixKeyValue(pixKeyType, requestedSection === 'identity' ? currentPixKeyValue : body.pix_key_value)
-      : null;
-    const pixStateRaw = isSelfTarget
-      ? (requestedSection === 'identity'
-        ? currentPixStateRaw
-        : (deps.normalizePixState(body.pix_state) || deps.guessPixStateByCity(body.pix_city) || null))
-      : null;
-    const pixCityRaw = isSelfTarget ? (requestedSection === 'identity' ? currentPixCityRaw : String(body.pix_city || '').trim()) : '';
-    const pixLabelRaw = isSelfTarget ? (requestedSection === 'identity' ? currentPixLabelRaw : String(body.pix_label || '').trim()) : '';
-    const duplicatedPerson = deps.findPersonByNameForUser(userId, name, id);
-    const pixProfile = isSelfTarget
-      ? deps.validatePixProfile({
-          enabled: pixEnabled,
-          keyType: pixKeyType,
-          keyValue: pixKeyValue,
-          city: pixCityRaw,
-          state: pixStateRaw,
-          label: pixLabelRaw,
-          name: name || email || 'ACERTTAPAY'
-        })
-      : { valid: true, enabled: false, keyType: null, keyValue: null, city: null, state: null, label: null };
-    const storedPixProfile = pixEnabled ? pixProfile : { keyType: null, keyValue: null, city: null, state: null, label: null };
-
-    if (id && !targetPerson) {
-      return { redirectTo: deps.resolvePeopleSettingsRedirectTarget(req, '/people'), flash: { type: 'error', message: 'Não encontrei essa pessoa por aqui para atualizar.' } };
+  function enableWhatsappAutomation({ userId, req }) {
+    const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#whatsapp-automation');
+    try {
+      const result = automationService.enableWhatsappForUser(userId);
+      return {
+        redirectTo,
+        flash: {
+          type: 'success',
+          message: `WhatsApp do AcerttaPay ligado para ${result.display_phone || result.phone_e164}. Pode mandar compra que a gente tenta acertar a fatura sem drama.`
+        }
+      };
+    } catch (error) {
+      return {
+        redirectTo,
+        flash: {
+          type: 'error',
+          message: error?.message || 'Não consegui ativar o WhatsApp automático agora.'
+        }
+      };
     }
+  }
 
-    if (isSelfTarget && requestedSection === 'signature') {
+  function disableWhatsappAutomation({ userId, req }) {
+    const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#whatsapp-automation');
+    try {
+      automationService.disableWhatsappForUser(userId);
+      return {
+        redirectTo,
+        flash: {
+          type: 'success',
+          message: 'WhatsApp automático desligado. O app segue na paz, só sem lançar compras por mensagem.'
+        }
+      };
+    } catch (error) {
+      return {
+        redirectTo,
+        flash: {
+          type: 'error',
+          message: error?.message || 'Não consegui desligar o WhatsApp automático agora.'
+        }
+      };
+    }
+  }
+
+  function savePerson({ userId, body, req, currentUser }) {
+    const id = Number(body.id || 0) || null;
+    const person = id ? repository.getEditablePerson(userId, id) : null;
+    if (id && !person) {
+      return { redirectTo: '/people', flash: { type: 'error', message: 'Não encontrei essa pessoa para atualizar.' } };
+    }
+    const isSelf = deps.isSelfPersonRow(person);
+    const section = isSelf ? String(body.profile_section || '').trim().toLowerCase() : '';
+    const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req,
+      isSelf ? (section === 'signature' ? '/people#profile-signature' : '/settings#profile') : '/people#network-lounge');
+
+    if (isSelf && section === 'signature') {
       const signatureText = deps.normalizeProfileSignatureText(body.profile_signature_text);
       const signatureVibe = deps.normalizeProfileSignatureVibe(body.profile_signature_vibe);
       repository.updateUserProfileSignature(userId, signatureText, signatureVibe, (signatureText || signatureVibe) ? deps.nowIso() : null);
@@ -235,77 +200,68 @@ function createPeopleService(deps = {}) {
         currentUser.profile_signature_text = signatureText;
         currentUser.profile_signature_vibe = signatureVibe;
       }
-      return {
-        redirectTo,
-        flash: {
-          type: 'success',
-          message: signatureText || signatureVibe
-            ? 'Sua assinatura no app ficou salva do seu jeitinho.'
-            : 'Sua assinatura voltou para o modo discreto por aqui.'
-        }
-      };
+      return { redirectTo, flash: { type: 'success', message: 'Sua assinatura foi salva.' } };
     }
 
-    if (!name) {
-      return {
-        redirectTo,
-        flash: {
-          type: 'error',
-          message: id && deps.isSelfPersonRow(targetPerson)
-            ? 'Me passa pelo menos como você quer aparecer no app para eu salvar seu perfil direitinho.'
-            : 'Me dá pelo menos o nome dessa pessoa para eu conseguir salvar direitinho.'
-        }
-      };
+    const name = String(body.name || '').trim();
+    const country = String(body.phone_country || deps.DEFAULT_PHONE_COUNTRY).trim().toUpperCase() || deps.DEFAULT_PHONE_COUNTRY;
+    const phoneInput = String(body.phone || '').trim();
+    const normalizedPhone = deps.normalizePhoneForStorage(phoneInput, country, { allowEmpty: true });
+    const email = deps.normalizeEmail(body.email);
+    if (!name) return { redirectTo, flash: { type: 'error', message: 'Informe o nome para salvar.' } };
+    if (!normalizedPhone.ok) return { redirectTo, flash: { type: 'error', message: normalizedPhone.reason || 'Revise o telefone.' } };
+    if (deps.findPersonByNameForUser(userId, name, id)) {
+      return { redirectTo, flash: { type: 'error', message: 'Já existe uma pessoa com esse nome.' } };
     }
 
-    if (duplicatedPerson) {
-      return { redirectTo, flash: { type: 'error', message: 'Já existe alguém com esse nome na sua lista. Se forem xará, vale colocar um apelido para não virar bagunça.' } };
-    }
-
-    if (!normalizedPhone.ok) {
-      return { redirectTo, flash: { type: 'error', message: normalizedPhone.reason || 'Não consegui entender esse telefone ainda. Confere o país e o número e tenta de novo.' } };
-    }
-
-    if (pixEnabled && requestedSection !== 'identity' && !pixProfile.valid) {
-      return { redirectTo, flash: { type: 'error', message: pixProfile.reason || 'Faltou acertar um detalhe do Pix antes de salvar.' } };
-    }
-
-    const pixUpdatedAt = pixEnabled ? deps.nowIso() : null;
-    const payload = {
-      name,
-      phone,
-      email,
-      pixEnabled,
-      pixKeyType: storedPixProfile.keyType,
-      pixKeyValue: storedPixProfile.keyValue || null,
-      pixCity: storedPixProfile.city || null,
-      pixState: storedPixProfile.state || deps.guessPixStateByCity(storedPixProfile.city) || null,
-      pixLabel: storedPixProfile.label || null,
-      pixUpdatedAt
-    };
-
-    if (id) {
-      repository.updatePerson(userId, id, payload);
-    } else {
-      repository.createPerson(userId, payload);
-    }
-
-    let successMessage = 'Contato salvo direitinho por aqui. Quando rolar amizade e pagamento, o Pix vem do perfil da própria pessoa.';
-    if (isSelfTarget) {
-      if (requestedSection === 'identity') {
-        successMessage = 'Seu perfil por aqui foi salvo direitinho.';
-      } else if (requestedSection === 'pix') {
-        successMessage = pixEnabled
-          ? 'Seu Pix ficou salvo e prontinho para entrar em cena nas cobranças.'
-          : 'Seu Pix foi desligado por aqui. Quando quiser, é só ligar de novo.';
-      } else {
-        successMessage = pixEnabled
-          ? 'Seu perfil foi salvo com o Pix prontinho para entrar em cena.'
-          : 'Seu perfil foi atualizado direitinho por aqui.';
+    if (isSelf && section === 'identity') {
+      const availability = automationService.ensurePhoneAvailableForUser(userId, normalizedPhone.value);
+      if (!availability.ok) {
+        return { redirectTo, flash: { type: 'error', message: availability.message || 'Esse telefone já está em uso.' } };
       }
     }
 
-    return { redirectTo, flash: { type: 'success', message: successMessage } };
+    const payload = { name, phone: normalizedPhone.value, email };
+    if (id) repository.updatePerson(userId, id, payload);
+    else repository.createPerson(userId, payload);
+
+    const phoneSync = isSelf && section === 'identity'
+      ? automationService.syncAuthorizationAfterSelfPhoneChange(userId, normalizedPhone.value)
+      : { disabled: false };
+    const message = phoneSync.disabled
+      ? 'Perfil salvo. O WhatsApp foi pausado após a troca de telefone por segurança.'
+      : (isSelf ? 'Seu perfil foi salvo.' : 'Contato salvo.');
+    return { redirectTo, flash: { type: 'success', message } };
+  }
+
+  function savePixProfile({ userId, body = {} }) {
+    const redirectTo = '/settings#pix';
+    const current = repository.getSelfPixProfile(userId);
+    if (!current) return { redirectTo, flash: { type: 'error', message: 'Não encontrei seu perfil para salvar o Pix.' } };
+    const enabled = deps.normalizePixToggle(body.pix_enabled);
+    const validation = deps.validatePixProfile({
+      enabled,
+      keyType: body.pix_key_type,
+      keyValue: body.pix_key_value,
+      city: body.pix_city,
+      state: body.pix_state,
+      label: body.pix_label,
+      name: current.name || 'ACERTTAPAY'
+    });
+    if (enabled && !validation.valid) {
+      return { redirectTo, flash: { type: 'error', message: validation.reason || 'Confira os dados do Pix.' } };
+    }
+    const profile = enabled ? validation : {};
+    repository.updateSelfPixProfile(userId, {
+      personId: current.id, enabled, keyType: profile.keyType,
+      keyValue: profile.keyValue, city: profile.city,
+      state: profile.state || deps.normalizePixState(body.pix_state) || deps.guessPixStateByCity(body.pix_city),
+      label: profile.label,
+      updatedAt: enabled ? deps.nowIso() : null
+    });
+    return { redirectTo, flash: { type: 'success', message: enabled
+      ? 'Seu Pix foi salvo e pode acompanhar os resumos enviados pelo WhatsApp.'
+      : 'Seu Pix foi desligado.' } };
   }
 
   function sendFriendRequest({ userId, personId }) {
@@ -333,7 +289,7 @@ function createPeopleService(deps = {}) {
 
     const incomingPending = deps.getPendingFriendRequestBetweenUsers(resolved.linked_user_id, userId);
     if (incomingPending) {
-      return { redirectTo: `/people?friendRequest=${incomingPending.id}`, flash: { type: 'info', message: 'Boa! Essa pessoa já te mandou um pedido. É só aceitar para liberar as cobranças automáticas dos dois lados.' } };
+      return { redirectTo: `/people?friendRequest=${incomingPending.id}`, flash: { type: 'info', message: 'Boa! Essa pessoa já te mandou um pedido. Você pode aceitar o convite agora.' } };
     }
 
     const outgoingPending = deps.getPendingFriendRequestBetweenUsers(userId, resolved.linked_user_id);
@@ -431,7 +387,7 @@ function createPeopleService(deps = {}) {
           pessoa: targetUser?.name || 'Essa pessoa'
         }, {
           fallbackTitle: 'Amizade ativada',
-          fallbackBody: `${targetUser?.name || 'Essa pessoa'} aceitou seu pedido. Agora vocês já podem trocar cobranças automáticas com mais privacidade.`
+          fallbackBody: `${targetUser?.name || 'Essa pessoa'} aceitou seu pedido. Agora vocês estão conectados no AcerttaPay.`
         });
         deps.createNotification({
           userId: requestRow.requester_user_id,
@@ -445,7 +401,7 @@ function createPeopleService(deps = {}) {
         });
       });
 
-      return { redirectTo: '/people', flash: { type: 'success', message: `${requestRow.requester_name || 'Pedido aceito'} entrou para sua rede. Os acertos automáticos entre vocês já estão liberados.` } };
+      return { redirectTo: '/people', flash: { type: 'success', message: `${requestRow.requester_name || 'Pedido aceito'} entrou para sua rede. A amizade está ativa.` } };
     }
 
     repository.rejectFriendRequest(userId, requestId, now);
@@ -466,7 +422,7 @@ function createPeopleService(deps = {}) {
       groupKey: 'friendship_activity'
     });
 
-    return { redirectTo: '/people', flash: { type: 'success', message: 'Pedido recusado. Nada mudou nas cobranças e a vida segue leve.' } };
+    return { redirectTo: '/people', flash: { type: 'success', message: 'Pedido recusado. A amizade não foi ativada.' } };
   }
 
   function unfriend({ userId, personId }) {
@@ -515,7 +471,7 @@ function createPeopleService(deps = {}) {
     const person = repository.getEditablePerson(userId, personId);
     if (!person) return { redirectTo: '/people', flash: { type: 'error', message: 'Não encontrei essa pessoa por aqui.' } };
     if (deps.isSelfPersonRow(person)) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil fica sempre ativo por aqui. O que dá para ajustar nele são seus dados e seu Pix.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil fica sempre ativo por aqui. O que dá para ajustar nele são seus dados.' } };
     }
 
     const becameActive = Number(person.active || 0) === 0;
@@ -535,30 +491,7 @@ function createPeopleService(deps = {}) {
     const person = repository.getEditablePerson(userId, personId);
     if (!person) return { redirectTo: '/people', flash: { type: 'error', message: 'Pessoa não encontrada.' } };
     if (deps.isSelfPersonRow(person)) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil não pode ser excluído daqui. Ele é a base da sua conta e dos seus acertos.' } };
-    }
-
-    const blockers = deps.getContactDeletionBlockers(userId, personId);
-    if (blockers.openBalanceMonths.length > 0) {
-      const firstOpenMonth = blockers.openBalanceMonths[0];
-      const extraMonths = blockers.openBalanceMonths.length - 1;
-      const monthText = deps.monthLabel(firstOpenMonth.month, firstOpenMonth.year);
-      return {
-        redirectTo: '/people',
-        flash: {
-          type: 'info',
-          message: `${person.name} ainda tem valor em aberto em ${monthText}${extraMonths > 0 ? ` e em mais ${extraMonths} ${extraMonths === 1 ? 'mês' : 'meses'}` : ''}. Antes de excluir da sua lista, precisamos fechar essas pendências.`
-        }
-      };
-    }
-    if (blockers.hasDraftQueue) {
-      return { redirectTo: '/people', flash: { type: 'info', message: `${person.name} ainda está em uma caixa de saída de acertos. Envie ou descarte esse rascunho antes de excluir da sua lista.` } };
-    }
-    if (blockers.hasOpenPixIntent) {
-      return { redirectTo: '/people', flash: { type: 'info', message: `${person.name} ainda tem um Pix do mês aguardando andamento. Fecha esse fluxo primeiro e depois a exclusão fica liberada.` } };
-    }
-    if (blockers.hasOpenRequests) {
-      return { redirectTo: '/people', flash: { type: 'info', message: `${person.name} ainda participa de acertos em aberto. Resolve isso primeiro e depois eu libero a exclusão sem apagar o passado.` } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil não pode ser excluído daqui. Ele é a base da sua conta.' } };
     }
 
     try {
@@ -576,12 +509,15 @@ function createPeopleService(deps = {}) {
   return {
     getPeoplePageViewModel,
     uploadProfilePhoto,
+    uploadPersonPhoto,
+    removePersonPhoto,
     useDefaultProfilePhoto,
     removeProfilePhoto,
-    redirectComprasComigo,
-    getComprasComigoPage,
     saveNotificationPreferences,
+    enableWhatsappAutomation,
+    disableWhatsappAutomation,
     savePerson,
+    savePixProfile,
     sendFriendRequest,
     cancelFriendRequest,
     respondFriendRequest,

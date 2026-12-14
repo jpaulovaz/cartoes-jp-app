@@ -1,0 +1,98 @@
+<section id="pluggy" data-settings-section data-settings-label="Pluggy Open Finance bancos cartões credenciais" class="op-settings-pluggy-panel op-surface-card scroll-mt-28 mt-6 mb-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:p-6 xl:mx-auto xl:max-w-[80rem]">
+  <% const p = typeof pluggyCredentials !== 'undefined' ? pluggyCredentials : { configured: false, enabled: false }; %>
+  <% const keyReady = typeof pluggyKeyReady !== 'undefined' ? pluggyKeyReady : false; %>
+
+  <div class="op-settings-pluggy-head">
+    <div class="min-w-0">
+      <p class="op-settings-section-kicker">Open Finance</p>
+      <h2 class="op-settings-section-title">Pluggy</h2>
+    </div>
+    <a href="/pluggy" class="op-btn op-btn-ghost op-btn--compact">Gerenciar instituições</a>
+  </div>
+
+  <div class="op-settings-pluggy-summary" aria-label="Estado da integração Pluggy">
+    <div>
+      <span class="op-settings-pluggy-summary__label">Credenciais</span>
+      <strong><%= p.configured ? 'Configuradas' : 'Não configuradas' %></strong>
+      <% if (p.configured && p.clientSuffix) { %><small>Client ID final <%= p.clientSuffix %></small><% } else { %><small>Necessárias para consultar a API</small><% } %>
+    </div>
+    <div>
+      <span class="op-settings-pluggy-summary__label">Consultas</span>
+      <strong><%= p.configured ? (p.enabled ? 'Ativas' : 'Pausadas') : 'Indisponíveis' %></strong>
+      <small>Controle global desta conta</small>
+    </div>
+    <div>
+      <span class="op-settings-pluggy-summary__label">Proteção local</span>
+      <strong><%= keyReady ? 'Pronta' : 'Pendente' %></strong>
+      <small>Segredos criptografados no servidor</small>
+    </div>
+  </div>
+
+  <% if (!keyReady) { %>
+    <div class="op-pluggy-notice op-pluggy-notice--warning" role="status">
+      <strong>Configuração técnica pendente.</strong>
+      <span>Falta <code>PLUGGY_ENCRYPTION_KEY</code> no servidor. Não cadastre Client Secret antes de configurar essa chave.</span>
+    </div>
+  <% } %>
+
+  <% if (!p.configured) { %>
+    <form method="post" action="/pluggy/credentials" class="op-settings-pluggy-form" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
+      <div>
+        <label for="pluggy-client-id" class="op-field-label">Client ID</label>
+        <input id="pluggy-client-id" name="client_id" type="text" maxlength="180" required autocomplete="off" class="op-input" placeholder="Client ID obtido no dashboard Pluggy">
+      </div>
+      <div>
+        <label for="pluggy-client-secret" class="op-field-label">Client Secret</label>
+        <input id="pluggy-client-secret" name="client_secret" type="password" maxlength="1000" required autocomplete="new-password" class="op-input" placeholder="O segredo não será exibido novamente">
+      </div>
+      <div class="op-settings-pluggy-form__actions">
+        <button type="submit" class="op-btn op-btn-primary op-btn--compact" <%= !keyReady ? 'disabled' : '' %>>Validar e salvar credenciais</button>
+      </div>
+    </form>
+  <% } else { %>
+    <div class="op-settings-pluggy-footer">
+      <div>
+        <strong><%= p.enabled ? 'Integração ativa' : 'Integração pausada' %></strong>
+        <span><%= p.enabled ? 'As instituições configuradas podem consultar a Pluggy conforme suas políticas.' : 'Nenhuma consulta automática será executada até você reativar a integração.' %></span>
+      </div>
+      <form method="post" action="/pluggy/credentials/toggle">
+        <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
+        <input type="hidden" name="enabled" value="<%= p.enabled ? '0' : '1' %>">
+        <button type="submit" class="op-btn <%= p.enabled ? 'op-btn-warning-soft' : 'op-btn-success' %> op-btn--compact"><%= p.enabled ? 'Pausar consultas' : 'Reativar Pluggy' %></button>
+      </form>
+    </div>
+
+    <details class="op-settings-advanced-disclosure mt-4">
+      <summary>Credenciais e ações avançadas</summary>
+      <div class="op-settings-advanced-disclosure__body">
+        <form method="post" action="/pluggy/credentials" class="op-settings-pluggy-form" autocomplete="off">
+          <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
+          <div>
+            <label for="pluggy-client-id-replace" class="op-field-label">Novo Client ID</label>
+            <input id="pluggy-client-id-replace" name="client_id" type="text" maxlength="180" required autocomplete="off" class="op-input" placeholder="Informe o novo Client ID">
+          </div>
+          <div>
+            <label for="pluggy-client-secret-replace" class="op-field-label">Novo Client Secret</label>
+            <input id="pluggy-client-secret-replace" name="client_secret" type="password" maxlength="1000" required autocomplete="new-password" class="op-input" placeholder="Informe o novo segredo">
+          </div>
+          <div class="op-settings-pluggy-form__actions">
+            <button type="submit" class="op-btn op-btn-secondary op-btn--compact" <%= !keyReady ? 'disabled' : '' %>>Validar e substituir</button>
+          </div>
+        </form>
+
+        <div class="op-settings-danger-zone" aria-labelledby="pluggy-danger-title">
+          <div>
+            <strong id="pluggy-danger-title">Remover credenciais</strong>
+            <span>Interrompe todas as consultas Pluggy desta conta. Instituições locais, compras já importadas, compartilhamentos e histórico financeiro permanecem.</span>
+          </div>
+          <button type="button" class="op-btn op-btn-danger-soft op-btn--compact" data-pluggy-remove-credentials>Remover credenciais</button>
+        </div>
+        <form method="post" action="/pluggy/credentials/remove" data-pluggy-remove-credentials-form class="hidden">
+          <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
+          <input type="hidden" name="confirm_remove" value="1">
+        </form>
+      </div>
+    </details>
+  <% } %>
+</section>

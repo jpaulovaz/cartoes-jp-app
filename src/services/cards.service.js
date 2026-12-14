@@ -3,8 +3,53 @@ const { createCardsRepository } = require('../repositories/cards.repository');
 function createCardsService(deps = {}) {
   const repository = deps.repository || createCardsRepository(deps);
 
+  function normalizeLast4(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length !== 4) return null;
+    return digits;
+  }
+
+  function dayFromDate(value) {
+    const match = String(value || '').match(/^\d{4}-\d{2}-(\d{2})/);
+    const day = match ? Number(match[1]) : 0;
+    return day >= 1 && day <= 31 ? day : null;
+  }
+
+  function brl(cents) {
+    if (cents === null || cents === undefined || cents === '') return '';
+    const value = Number(cents);
+    if (!Number.isFinite(value)) return '';
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value / 100);
+  }
+
+  function palette(seed) {
+    const n = Math.abs(Number(seed || 0));
+    return ((n * 7 + 3) % 8) + 1;
+  }
+
+  function presentCard(card) {
+    const last4 = card.effective_last4 || '';
+    const dynamicDue = !!card.pluggy_due_date;
+    const dynamicClose = !!card.pluggy_closing_date;
+    return {
+      ...card,
+      visual_tone: palette(card.palette_seed || card.id),
+      masked_number: `XXXX XXXX XXXX ${last4 || 'XXXX'}`,
+      display_brand: card.effective_brand || '',
+      display_close: (card.close_day || dayFromDate(card.pluggy_closing_date)) ? `Dia ${card.close_day || dayFromDate(card.pluggy_closing_date)}` : 'A definir',
+      display_due: (card.due_day || dayFromDate(card.pluggy_due_date)) ? `Dia ${card.due_day || dayFromDate(card.pluggy_due_date)}` : 'A definir',
+      close_is_dynamic: dynamicClose,
+      due_is_dynamic: dynamicDue,
+      available_limit_label: card.pluggy_linked ? brl(card.available_credit_limit_cents) : '',
+      pluggy_subtitle: card.pluggy_account_name || card.pluggy_level || '',
+      holder_name: card.pluggy_linked ? (card.pluggy_owner_name || '') : ''
+    };
+  }
+
   function getCardsPage(userId) {
-    return { cards: repository.getCards(userId) };
+    return { cards: repository.getCardsForPage(userId).map(presentCard) };
   }
 
   function saveCard(userId, body = {}) {
@@ -13,93 +58,58 @@ function createCardsService(deps = {}) {
     const dueDay = repository.normalizeDayNumber(body.due_day);
     const closeDay = repository.normalizeDayNumber(body.close_day);
     const brand = repository.normalizeCardBrand(body.brand) || null;
+    const last4 = normalizeLast4(body.last4);
 
     if (!name) {
-      return {
-        redirectTo: '/cards',
-        flash: { type: 'error', message: 'Me conta o nome do cartão antes de salvar.' }
-      };
+      return { redirectTo: '/cards', flash: { type: 'error', message: 'Informe o nome do cartão.' } };
+    }
+    if (last4 === null) {
+      return { redirectTo: '/cards', flash: { type: 'error', message: 'O final do cartão deve ter exatamente 4 dígitos.' } };
     }
 
-    if (editId) {
-      const existingCard = repository.findCardById(userId, editId);
-      if (!existingCard) {
-        return {
-          redirectTo: '/cards',
-          flash: { type: 'error', message: 'Não achei esse cartão por aqui.' }
-        };
-      }
-
-      if (repository.findCardByNameForUser(userId, name, editId)) {
-        return {
-          redirectTo: '/cards',
-          flash: { type: 'error', message: 'Esse nome já está na carteira. Se quiser diferenciar, dá para usar um apelido.' }
-        };
-      }
-
-      repository.updateCard(userId, editId, { name, dueDay, closeDay, brand });
-      return {
-        redirectTo: '/cards',
-        flash: { type: 'success', message: `${name} ficou atualizado direitinho.` }
-      };
-    }
+    if (editId) return updateCard(userId, editId, body);
 
     if (repository.findCardByNameForUser(userId, name)) {
-      return {
-        redirectTo: '/cards',
-        flash: { type: 'error', message: 'Esse cartão já está na carteira. Se quiser diferenciar, dá para usar um apelido.' }
-      };
+      return { redirectTo: '/cards', flash: { type: 'error', message: 'Já existe um cartão com esse nome.' } };
     }
 
-    repository.createCard(userId, { name, dueDay, closeDay, brand });
-    return {
-      redirectTo: '/cards',
-      flash: { type: 'success', message: `${name} entrou na carteira direitinho.` }
-    };
+    repository.createCard(userId, { name, dueDay, closeDay, brand, last4 });
+    return { redirectTo: '/cards', flash: { type: 'success', message: `${name} foi adicionado à carteira.` } };
   }
 
   function updateCard(userId, cardIdRaw, body = {}) {
     const cardId = Number(cardIdRaw);
-    const currentCard = repository.findCardById(userId, cardId);
+    const currentCard = repository.findCardForEdit(userId, cardId);
 
     if (!currentCard) {
-      return {
-        redirectTo: '/cards',
-        flash: { type: 'error', message: 'Não achei esse cartão por aqui.' }
-      };
+      return { redirectTo: '/cards', flash: { type: 'error', message: 'Cartão não encontrado.' } };
     }
 
     const name = String(body.name || currentCard.name || '').trim() || currentCard.name;
     if (repository.findCardByNameForUser(userId, name, cardId)) {
-      return {
-        redirectTo: '/cards',
-        flash: { type: 'error', message: 'Esse nome já está na carteira. Se quiser diferenciar, dá para usar um apelido.' }
-      };
+      return { redirectTo: '/cards', flash: { type: 'error', message: 'Já existe um cartão com esse nome.' } };
+    }
+
+    const manualLast4 = normalizeLast4(body.last4);
+    if (!currentCard.pluggy_last4 && manualLast4 === null) {
+      return { redirectTo: '/cards', flash: { type: 'error', message: 'O final do cartão deve ter exatamente 4 dígitos.' } };
     }
 
     repository.updateCard(userId, cardId, {
       name,
-      dueDay: repository.normalizeDayNumber(body.due_day),
-      closeDay: repository.normalizeDayNumber(body.close_day),
-      brand: repository.normalizeCardBrand(body.brand) || null
+      dueDay: currentCard.pluggy_due_date ? currentCard.due_day : repository.normalizeDayNumber(body.due_day),
+      closeDay: currentCard.pluggy_closing_date ? currentCard.close_day : repository.normalizeDayNumber(body.close_day),
+      brand: currentCard.pluggy_brand ? currentCard.brand : (repository.normalizeCardBrand(body.brand) || null),
+      last4: currentCard.pluggy_last4 ? currentCard.last4 : manualLast4
     });
 
-    return {
-      redirectTo: '/cards',
-      flash: { type: 'success', message: `${name} ficou atualizado direitinho.` }
-    };
+    return { redirectTo: '/cards', flash: { type: 'success', message: `${name} foi atualizado.` } };
   }
 
   function toggleCard(userId, cardIdRaw) {
     const cardId = Number(cardIdRaw);
     const card = repository.findCardToggleState(userId, cardId);
-
-    if (!card) {
-      return {
-        redirectTo: '/cards',
-        flash: { type: 'error', message: 'Cartão não encontrado.' }
-      };
-    }
+    if (!card) return { redirectTo: '/cards', flash: { type: 'error', message: 'Cartão não encontrado.' } };
 
     repository.toggleCard(userId, cardId);
     const becameActive = card.active !== 1;
@@ -108,8 +118,8 @@ function createCardsService(deps = {}) {
       flash: {
         type: 'success',
         message: becameActive
-          ? `${card.name} foi reativado e voltou a aparecer nos novos lançamentos.`
-          : `${card.name} foi desativado e ficará oculto em novos lançamentos/importações, sem afetar o histórico.`
+          ? `${card.name} foi reativado.`
+          : `${card.name} foi pausado sem alterar o histórico.`
       }
     };
   }
@@ -117,41 +127,21 @@ function createCardsService(deps = {}) {
   function deleteCard(userId, cardIdRaw) {
     const cardId = Number(cardIdRaw);
     const card = repository.findCardById(userId, cardId);
-
-    if (!card) {
-      return {
-        redirectTo: '/cards',
-        flash: { type: 'error', message: 'Cartão não encontrado.' }
-      };
-    }
+    if (!card) return { redirectTo: '/cards', flash: { type: 'error', message: 'Cartão não encontrado.' } };
 
     const usage = repository.getCardUsage(userId, cardId);
     if (usage.has_transactions || usage.has_statements) {
       return {
         redirectTo: '/cards',
-        flash: {
-          type: 'info',
-          message: `Não foi possível excluir ${card.name} porque já existe histórico vinculado. Use Desativar para ocultar o cartão sem perder dados passados.`
-        }
+        flash: { type: 'info', message: `Não foi possível excluir ${card.name} porque existe histórico vinculado. Pause o cartão para preservá-lo.` }
       };
     }
 
     repository.deleteCard(userId, cardId);
-    return {
-      redirectTo: '/cards',
-      flash: { type: 'success', message: `${card.name} foi excluído com sucesso.` }
-    };
+    return { redirectTo: '/cards', flash: { type: 'success', message: `${card.name} foi excluído.` } };
   }
 
-  return {
-    getCardsPage,
-    saveCard,
-    updateCard,
-    toggleCard,
-    deleteCard
-  };
+  return { getCardsPage, saveCard, updateCard, toggleCard, deleteCard, presentCard };
 }
 
-module.exports = {
-  createCardsService
-};
+module.exports = { createCardsService };

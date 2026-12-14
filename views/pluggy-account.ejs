@@ -1,0 +1,312 @@
+<%- include('partials/header', { title: title || 'AcerttaPay | Cartões e pessoas' }) %>
+<% const itemBase='/pluggy/items/'+itemId; %>
+<% const actionBase=itemBase+'/accounts/'+accountId; %>
+<% const match=(a,b)=>String(a)===String(b); %>
+<% const accountBrandMeta=getCardBrandMeta(account.brand); %>
+<% const shareStatusLabel={pending:'Convite pendente',accepted:'Compartilhado',rejected:'Convite recusado',revoked:'Compartilhamento encerrado'}; %>
+<% const personInitials=p=>String((p&&p.name)||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join('')||'OP'; %>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24">
+  <div><a href="<%= itemBase %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
+
+  <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
+    <div class="flex items-center gap-4">
+      <div class="op-card-brand-face shrink-0">
+        <% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %>
+      </div>
+      <div>
+        <span class="op-page-hero__eyebrow"><%= item.institution_display_name %></span>
+        <h1 class="op-page-hero__title mt-2"><%= account.display_name || 'Cartão de crédito' %></h1>
+        <% if(account.display_level){ %><p class="mt-1 text-xs font-semibold text-slate-400 dark:text-slate-500"><%= account.display_level %></p><% } %>
+        <p class="op-page-hero__subtitle mt-2"><%= accountBrandMeta ? accountBrandMeta.label : (account.brand || 'Bandeira não identificada') %><% if(account.last4){ %> · final <%= account.last4 %><% } %></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-4">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Cartão no AcerttaPay</h2>
+    </div>
+    <% const selectedLocalCard=(cards||[]).find(c=>match(c.id,account.card_id)); const selectedLocalCardMeta=selectedLocalCard?getCardBrandMeta(selectedLocalCard.brand):null; %>
+    <form id="pluggy-card-link-form" action="<%= actionBase %>/link" method="post" class="grid gap-3 sm:grid-cols-[1fr_auto] items-end">
+      <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+      <div class="block text-sm font-semibold text-slate-600 dark:text-slate-300">
+        <span>Cartão da carteira</span>
+        <div class="relative mt-1" data-pluggy-card-picker>
+          <input type="hidden" name="card_id" value="<%= selectedLocalCard ? selectedLocalCard.id : '' %>" data-pluggy-card-link>
+          <button type="button" data-pluggy-card-toggle class="op-rich-select-toggle" aria-expanded="false">
+            <span data-pluggy-card-display class="flex min-w-0 flex-1 items-center gap-3">
+              <% if(selectedLocalCard){ %>
+                <span class="op-rich-select-icon"><% if(selectedLocalCardMeta){ %><img src="<%= selectedLocalCardMeta.asset %>" alt="" class="h-full w-full object-contain"><% } else { %><span aria-hidden="true">▣</span><% } %></span>
+                <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-slate-800 dark:text-slate-100"><%= selectedLocalCard.name %></span><span class="block truncate text-[11px] font-medium text-slate-400 dark:text-slate-500"><%= selectedLocalCardMeta ? selectedLocalCardMeta.label : 'Cartão local' %></span></span>
+              <% } else { %>
+                <span class="op-rich-select-icon" aria-hidden="true">—</span>
+                <span class="min-w-0 flex-1 truncate font-semibold text-slate-500 dark:text-slate-400">Sem vínculo</span>
+              <% } %>
+            </span>
+            <span class="op-rich-select-chevron" aria-hidden="true">⌄</span>
+          </button>
+          <div data-pluggy-card-menu class="op-rich-select-menu hidden">
+            <button type="button" data-pluggy-card-option data-card-id="" class="op-rich-select-option">
+              <span data-card-option-content class="flex min-w-0 flex-1 items-center gap-3"><span class="op-rich-select-icon" aria-hidden="true">—</span><span class="min-w-0 flex-1 truncate font-semibold text-slate-600 dark:text-slate-300">Sem vínculo</span></span>
+            </button>
+            <% cards.forEach(function(c){ const meta=getCardBrandMeta(c.brand); %>
+              <button type="button" data-pluggy-card-option data-card-id="<%= c.id %>" class="op-rich-select-option">
+                <span data-card-option-content class="flex min-w-0 flex-1 items-center gap-3">
+                  <span class="op-rich-select-icon"><% if(meta){ %><img src="<%= meta.asset %>" alt="" class="h-full w-full object-contain"><% } else { %><span aria-hidden="true">▣</span><% } %></span>
+                  <span class="min-w-0 flex-1"><span class="block truncate font-semibold text-slate-800 dark:text-slate-100"><%= c.name %></span><span class="block truncate text-[11px] font-medium text-slate-400 dark:text-slate-500"><%= meta ? meta.label : 'Cartão local' %></span></span>
+                </span>
+              </button>
+            <% }); %>
+            <div class="my-1 border-t border-slate-200 dark:border-slate-700"></div>
+            <button type="button" data-pluggy-card-option data-card-id="__new__" data-create-card class="op-rich-select-option op-rich-select-option--create">
+            </button>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar vínculo</button>
+    </form>
+    <% if (account.card_id && !account.linked_card_active) { %><p class="text-xs text-amber-700 dark:text-amber-300">O cartão vinculado não está ativo. Escolha outro cartão.</p><% } %>
+    <p class="text-xs text-slate-500 dark:text-slate-400">A opção “Adicionar novo cartão” usa o nome e a bandeira já identificados pela Pluggy; fechamento e vencimento continuam opcionais e podem ser ajustados depois em Cartões.</p>
+  </section>
+
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-5">
+    <div>
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Cartões identificados</h2>
+    </div>
+
+    <% if (!endings.length) { %><p class="text-sm text-slate-500">Nenhum final identificado.</p><% } else { %>
+      <form method="post" action="<%= actionBase %>/endings" data-pluggy-endings-batch class="space-y-4">
+        <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+        <div class="op-wallet-grid grid gap-4 sm:grid-cols-2">
+          <% endings.forEach(function(e){ const activeShare=(accountShares||[]).find(s=>s.card_last4===e.last4 && (s.status==='pending'||s.status==='accepted')); const selectedPerson=(people||[]).find(p=>match(p.id,e.person_id)); const typeOptions=[{value:'review',label:'A revisar',mark:'?'},{value:'card',label:'Cartão de compra',mark:'✓'},{value:'administrative',label:'Movimento administrativo',mark:'≡'},{value:'ignored',label:'Ignorar final',mark:'×'}]; const selectedType=typeOptions.find(o=>o.value===e.classification)||typeOptions[0]; %>
+            <article class="op-wallet-card border border-slate-200 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-slate-800 relative overflow-hidden" data-pluggy-ending-card>
+              <div class="flex items-start justify-between gap-4 mb-5">
+                <div class="flex items-start gap-4 min-w-0">
+                  <div class="op-card-brand-face shrink-0">
+                    <% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-800 dark:text-white text-lg">Final <%= e.last4 %></div>
+                    <div class="mt-2 flex flex-wrap gap-2 text-xs font-bold">
+                      <% if(accountBrandMeta){ %><span class="inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500"><%= accountBrandMeta.label %></span><% } %>
+                      <% if(activeShare){ %><span class="inline-flex items-center px-2.5 py-1 rounded-lg border border-cyan-200 dark:border-cyan-800 text-cyan-700 dark:text-cyan-300"><%= shareStatusLabel[activeShare.status] %></span><% } %>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <div class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  <span>Tipo</span>
+                  <div class="mt-1" data-pluggy-classification-picker>
+                    <input type="hidden" name="classification_<%= e.last4 %>" value="<%= selectedType.value %>" data-pluggy-classification>
+                    <button type="button" data-pluggy-classification-toggle class="flex w-full items-center gap-3 rounded-2xl border border-slate-300 bg-white px-3 py-2.5 text-left shadow-sm transition hover:border-cyan-300 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-cyan-700 dark:focus:border-cyan-600 dark:focus:ring-cyan-900/40" aria-expanded="false">
+                      <span data-pluggy-classification-display class="flex min-w-0 flex-1 items-center gap-3">
+                        <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600 ring-2 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"><%= selectedType.mark %></span>
+                        <span class="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-slate-100"><%= selectedType.label %></span>
+                      </span>
+                      <span class="shrink-0 text-xs text-slate-400" aria-hidden="true">⌄</span>
+                    </button>
+                    <div data-pluggy-classification-menu class="mt-2 hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                      <% typeOptions.forEach(function(o){ %>
+                        <button type="button" data-pluggy-classification-option data-classification-value="<%= o.value %>" class="<%= o.value===typeOptions[0].value ? '' : 'mt-1 ' %>flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-cyan-50 dark:hover:bg-cyan-900/20">
+                          <span data-classification-option-content class="flex min-w-0 flex-1 items-center gap-3">
+                            <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600 ring-2 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700"><%= o.mark %></span>
+                            <span class="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-slate-100"><%= o.label %></span>
+                          </span>
+                        </button>
+                      <% }); %>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  <span>Pessoa</span>
+                  <div class="mt-1" data-pluggy-person-picker>
+                    <input type="hidden" name="person_id_<%= e.last4 %>" value="<%= e.person_id || '' %>" data-pluggy-person>
+                    <button type="button" data-pluggy-person-toggle class="flex w-full items-center gap-3 rounded-2xl border border-slate-300 bg-white px-3 py-2.5 text-left shadow-sm transition hover:border-cyan-300 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:bg-slate-900 dark:hover:border-cyan-700 dark:focus:border-cyan-600 dark:focus:ring-cyan-900/40" aria-expanded="false">
+                      <span data-pluggy-person-display class="flex min-w-0 flex-1 items-center gap-3">
+                        <% if(selectedPerson){ %>
+                          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xs font-bold text-slate-600 ring-2 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
+                            <% if(selectedPerson.photo_url){ %><img src="<%= selectedPerson.photo_url %>" alt="<%= selectedPerson.name %>" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer"><% } else { %><%= personInitials(selectedPerson) %><% } %>
+                          </span>
+                          <span class="min-w-0 flex-1">
+                            <span class="block truncate font-semibold text-slate-800 dark:text-slate-100"><%= selectedPerson.name %></span>
+                          </span>
+                          <% if(selectedPerson.friendship_active){ %><span class="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">Minha Rede</span><% } %>
+                        <% } else { %>
+                          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">—</span>
+                          <span class="min-w-0 flex-1 truncate font-medium text-slate-500 dark:text-slate-400">Sem pessoa definida</span>
+                        <% } %>
+                      </span>
+                      <span class="shrink-0 text-xs text-slate-400" aria-hidden="true">⌄</span>
+                    </button>
+                    <div data-pluggy-person-menu class="mt-2 hidden max-h-72 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-900">
+                      <button type="button" data-pluggy-person-option data-person-id="" class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800">
+                        <span data-person-option-content class="flex min-w-0 flex-1 items-center gap-3">
+                          <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500">—</span>
+                          <span class="min-w-0 flex-1 truncate font-medium text-slate-500 dark:text-slate-400">Sem pessoa definida</span>
+                        </span>
+                      </button>
+                      <% people.forEach(function(p){ %>
+                        <button type="button" data-pluggy-person-option data-person-id="<%= p.id %>" class="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-cyan-50 dark:hover:bg-cyan-900/20">
+                          <span data-person-option-content class="flex min-w-0 flex-1 items-center gap-3">
+                            <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xs font-bold text-slate-600 ring-2 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700">
+                              <% if(p.photo_url){ %><img src="<%= p.photo_url %>" alt="<%= p.name %>" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer"><% } else { %><%= personInitials(p) %><% } %>
+                            </span>
+                            <span class="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-slate-100"><%= p.name %></span>
+                            <% if(p.friendship_active){ %><span class="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">Minha Rede</span><% } %>
+                          </span>
+                        </button>
+                      <% }); %>
+                    </div>
+                  </div>
+                </div>
+                <% if(activeShare){ %>
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-slate-500 dark:text-slate-400"><%= activeShare.status==='pending' ? 'Aguardando aceite em Minha Rede.' : 'Compartilhamento somente leitura ativo.' %></p>
+                    <button type="submit" form="pluggy-revoke-share-<%= activeShare.id %>" class="op-btn op-btn-danger-soft op-btn--compact">Encerrar</button>
+                  </div>
+                <% } %>
+                <% if(e.possibleAdministrative){ %><p class="text-xs text-amber-700 dark:text-amber-300">Este final tem mais créditos que compras. Confira antes de marcá-lo como cartão.</p><% } %>
+                <details class="text-xs text-slate-500 dark:text-slate-400">
+                  <summary class="cursor-pointer font-semibold">Detalhes</summary>
+                  <p class="mt-2"><%= e.count %> movimento(s) · <%= e.debits %> compra(s) · <%= e.credits %> crédito(s)<%= e.lastSeen ? ' · último em '+e.lastSeen.slice(0,10).split('-').reverse().join('/') : '' %></p>
+                </details>
+              </div>
+            </article>
+          <% }); %>
+        </div>
+        <div class="flex justify-end pt-1"><button type="submit" class="op-btn op-btn-primary">Salvar cartões</button></div>
+      </form>
+      <% (accountShares||[]).filter(s=>s.status==='pending'||s.status==='accepted').forEach(function(share){ %>
+        <form id="pluggy-revoke-share-<%= share.id %>" method="post" action="/pluggy/shares/<%= share.id %>/revoke" class="hidden">
+          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+        </form>
+      <% }); %>
+    <% } %>
+
+    <div class="grid gap-3 md:grid-cols-2">
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+        <summary class="cursor-pointer font-semibold text-slate-800 dark:text-slate-100">Adicionar final manualmente</summary>
+        <form method="post" action="<%= actionBase %>/manual-ending" class="mt-3 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+          <label class="text-sm font-semibold text-slate-600 dark:text-slate-300">Últimos 4 dígitos
+            <input name="last4" type="text" inputmode="numeric" pattern="[0-9]{4}" required minlength="4" maxlength="4" class="mt-1 block rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
+          </label>
+          <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Adicionar</button>
+        </form>
+      </details>
+      <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+        <summary class="cursor-pointer font-semibold text-slate-800 dark:text-slate-100">Adicionar pessoa</summary>
+        <form method="post" action="<%= actionBase %>/create-person" class="mt-3 flex flex-wrap items-end gap-3">
+          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+          <label class="min-w-[12rem] flex-1 text-sm font-semibold text-slate-600 dark:text-slate-300">Nome
+            <input name="name" required maxlength="90" class="mt-1 block w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
+          </label>
+          <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Adicionar</button>
+        </form>
+      </details>
+    </div>
+  </section>
+
+</div>
+<script>
+  (function(){
+    const picker=document.querySelector('[data-pluggy-card-picker]');
+    const form=document.getElementById('pluggy-card-link-form');
+    if(!picker||!form)return;
+    const input=picker.querySelector('[data-pluggy-card-link]');
+    const toggle=picker.querySelector('[data-pluggy-card-toggle]');
+    const display=picker.querySelector('[data-pluggy-card-display]');
+    const menu=picker.querySelector('[data-pluggy-card-menu]');
+    const options=Array.from(picker.querySelectorAll('[data-pluggy-card-option]'));
+    if(!input||!toggle||!display||!menu)return;
+    const close=function(){menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');};
+    toggle.addEventListener('click',function(){const opening=menu.classList.contains('hidden');menu.classList.toggle('hidden',!opening);toggle.setAttribute('aria-expanded',opening?'true':'false');});
+    options.forEach(function(option){option.addEventListener('click',function(){
+      input.value=option.dataset.cardId||'';
+      const content=option.querySelector('[data-card-option-content]');
+      if(content)display.innerHTML=content.innerHTML;
+      close();
+      if(option.dataset.createCard!==undefined){
+        toggle.disabled=true;
+        if(typeof form.requestSubmit==='function')form.requestSubmit();else form.submit();
+      }
+    });});
+    document.addEventListener('click',function(event){if(!picker.contains(event.target))close();});
+  })();
+
+  document.querySelectorAll('[data-pluggy-ending-card]').forEach(function(card){
+    const classification=card.querySelector('[data-pluggy-classification]');
+    const classificationPicker=card.querySelector('[data-pluggy-classification-picker]');
+    const classificationToggle=classificationPicker&&classificationPicker.querySelector('[data-pluggy-classification-toggle]');
+    const classificationDisplay=classificationPicker&&classificationPicker.querySelector('[data-pluggy-classification-display]');
+    const classificationMenu=classificationPicker&&classificationPicker.querySelector('[data-pluggy-classification-menu]');
+    const classificationOptions=classificationPicker?Array.from(classificationPicker.querySelectorAll('[data-pluggy-classification-option]')):[];
+    const person=card.querySelector('[data-pluggy-person]');
+    const picker=card.querySelector('[data-pluggy-person-picker]');
+    const toggle=picker&&picker.querySelector('[data-pluggy-person-toggle]');
+    const display=picker&&picker.querySelector('[data-pluggy-person-display]');
+    const menu=picker&&picker.querySelector('[data-pluggy-person-menu]');
+    const options=picker?Array.from(picker.querySelectorAll('[data-pluggy-person-option]')):[];
+    if(!classification||!classificationPicker||!classificationToggle||!classificationDisplay||!classificationMenu||!person||!picker||!toggle||!display||!menu)return;
+
+    const choosePerson=function(option){
+      if(!option)return;
+      person.value=option.dataset.personId||'';
+      const content=option.querySelector('[data-person-option-content]');
+      if(content)display.innerHTML=content.innerHTML;
+      menu.classList.add('hidden');
+      toggle.setAttribute('aria-expanded','false');
+    };
+    const emptyOption=options.find(function(option){return !option.dataset.personId;});
+
+    const refresh=function(){
+      const enabled=classification.value==='card';
+      if(!enabled){person.value='';choosePerson(emptyOption);}
+      toggle.disabled=!enabled;
+      if(!enabled){menu.classList.add('hidden');toggle.setAttribute('aria-expanded','false');}
+    };
+
+    const chooseClassification=function(option){
+      if(!option)return;
+      classification.value=option.dataset.classificationValue||'review';
+      const content=option.querySelector('[data-classification-option-content]');
+      if(content)classificationDisplay.innerHTML=content.innerHTML;
+      classificationMenu.classList.add('hidden');
+      classificationToggle.setAttribute('aria-expanded','false');
+      refresh();
+    };
+
+    classificationToggle.addEventListener('click',function(){
+      const opening=classificationMenu.classList.contains('hidden');
+      classificationMenu.classList.toggle('hidden',!opening);
+      classificationToggle.setAttribute('aria-expanded',opening?'true':'false');
+      menu.classList.add('hidden');
+      toggle.setAttribute('aria-expanded','false');
+    });
+    classificationOptions.forEach(function(option){option.addEventListener('click',function(){chooseClassification(option);});});
+
+    toggle.addEventListener('click',function(){
+      if(toggle.disabled)return;
+      const opening=menu.classList.contains('hidden');
+      menu.classList.toggle('hidden',!opening);
+      toggle.setAttribute('aria-expanded',opening?'true':'false');
+      classificationMenu.classList.add('hidden');
+      classificationToggle.setAttribute('aria-expanded','false');
+    });
+    options.forEach(function(option){option.addEventListener('click',function(){choosePerson(option);});});
+    refresh();
+  });
+
+  document.addEventListener('click',function(event){
+    document.querySelectorAll('[data-pluggy-person-picker],[data-pluggy-classification-picker]').forEach(function(picker){
+      if(picker.contains(event.target))return;
+      const menu=picker.querySelector('[data-pluggy-person-menu],[data-pluggy-classification-menu]');
+      const toggle=picker.querySelector('[data-pluggy-person-toggle],[data-pluggy-classification-toggle]');
+      if(menu)menu.classList.add('hidden');
+      if(toggle)toggle.setAttribute('aria-expanded','false');
+    });
+  });
+</script>
+<%- include('partials/footer') %>

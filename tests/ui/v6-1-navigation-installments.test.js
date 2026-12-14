@@ -1,0 +1,66 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+
+test('6.1 desktop adds financial shortcuts while global route naming is coherent',()=>{
+  const pkg=JSON.parse(read('package.json'));
+  assert.equal(pkg.version,'6.1.0');
+  const header=read('views/partials/header.ejs');
+  const footer=read('views/partials/footer.ejs');
+  const home=read('views/home.ejs');
+  const month=read('views/month.ejs');
+  const summary=read('views/summary.ejs');
+  const analytics=read('views/analytics.ejs');
+  const app=read('public/app.js');
+  assert.match(header,/href="\/geral"[^>]*data-nav-key="geral"[^>]*>[\s\S]*?<span>Meses<\/span>/);
+  assert.match(header,/href="\/month\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="month"/);
+  assert.match(header,/href="\/summary\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="summary"/);
+  assert.match(header,/href="\/analytics\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="analytics"/);
+  assert.match(footer,/>Meses<\/span>/);
+  assert.match(home,/AcerttaPay \| Meses/);assert.match(home,/>Meses<\/h1>/);
+  assert.match(month,/AcerttaPay \| Compras/);assert.match(month,/>Compras do mês —/);
+  assert.match(summary,/AcerttaPay \| Resumo/);assert.match(summary,/>Resumo —/);
+  assert.match(analytics,/AcerttaPay \| Insights/);assert.match(analytics,/>Insights —/);
+  assert.match(app,/return 'Meses'/);assert.match(app,/return 'Compras'/);assert.match(app,/return 'Resumo'/);assert.match(app,/return 'Insights'/);
+  assert.doesNotMatch([home,month,summary,analytics].join('\n'),/>\s*Ver m[eê]s\s*</i);
+  assert.doesNotMatch([home,month,summary,analytics].join('\n'),/>\s*An[aá]lises\s*</i);
+  assert.doesNotMatch(footer,/href="\/month\//);
+  assert.doesNotMatch(footer,/href="\/summary\//);
+  assert.doesNotMatch(footer,/href="\/analytics\//);
+  const navigationCorpus = [
+    header, footer, home, month, summary, analytics,
+    read('views/detalhamento.ejs'), read('views/share.ejs'), read('views/whatsapp.ejs'), read('views/txn.ejs'),
+    read('server.runtime.js'), read('public/offline.html')
+  ].join('\n');
+  for (const obsolete of ['Meu Radar','Ver mês','Ver mes','Abrir fechamento','Revisar fechamento','Ver próximos meses','Ver proximos meses','Ver pessoas do mês','Ver pessoas do mes']) {
+    assert.equal(navigationCorpus.includes(obsolete), false, `nomenclatura antiga ainda visível: ${obsolete}`);
+  }
+});
+
+test('6.1 duplicate review exposes reported and probable installment labels',()=>{
+  const view=read('views/partials/pluggy-duplicate-review.ejs');
+  const service=read('src/pluggy/duplicates-fin07b1.js');
+  assert.match(view,/Parcela provável/);
+  assert.match(view,/local_installment_number/);
+  assert.match(view,/pluggy_installment_number/);
+  assert.match(service,/reported_installment_number/);
+  assert.match(service,/inferred_installment_number/);
+  assert.match(service,/manualChainStmt/);
+});
+
+test('6.1 allocation scope is separate from destructive manual installment scope',()=>{
+  const server=read('server.runtime.js');
+  const month=read('views/month.ejs');
+  const txn=read('views/txn.ejs');
+  assert.match(server,/function getAllocationScopeRows/);
+  assert.match(server,/function savePluggyInstallmentRuleFromPlan/);
+  assert.match(server,/allowProportionalExactAcrossDifferentAmounts/);
+  assert.match(month,/has_future_allocation_scope/);
+  assert.match(month,/allocationScope: true/);
+  assert.match(txn,/data-has-future-installments="<%= hasFutureAllocationScope/);
+  assert.match(txn,/data-installment-scope-form="delete"[\s\S]*hasFutureInstallments/);
+});

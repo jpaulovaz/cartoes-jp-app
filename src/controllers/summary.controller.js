@@ -30,6 +30,7 @@ function createSummaryController(deps = {}) {
       if (result.badRequest) return sendBadRequest(res, result.badRequest);
       return safeRenderView(res, 'summary', {
         ...result.viewModel,
+        isAdmin: typeof deps.isAdminUser === 'function' ? deps.isAdminUser(req.user.id) : false,
         formatBRLFromCents
       });
     },

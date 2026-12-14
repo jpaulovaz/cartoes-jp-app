@@ -19,8 +19,8 @@ function createImportRepository(deps = {}) {
     getMonthLockMessage,
     getTransactionScopeRowsByIds,
     syncEqualAllocationsForEditedTransactions,
-    queueSharedDebtDraftsForTransactions,
-    buildImportConfirmationMessage
+    buildImportConfirmationMessage,
+    validateEditedImportedReimport
   } = deps;
 
   function findActiveCardById(userId, cardId) {
@@ -35,6 +35,10 @@ function createImportRepository(deps = {}) {
       let importedCurrentCount = 0;
       let futureCreatedCount = 0;
       let blockedFutureExpansionCount = 0;
+
+      if (typeof validateEditedImportedReimport === 'function') {
+        validateEditedImportedReimport(userId, preview, transactionPayload.importedItems || []);
+      }
 
       const ensureImportRecord = () => {
         if (importId) return importId;
@@ -143,6 +147,7 @@ function createImportRepository(deps = {}) {
       `);
 
       const overwrittenIds = [];
+      const overwriteChanges = [];
       (transactionPayload.overwriteActions || []).forEach((action) => {
         const currentTarget = getImportOverwriteTargetRow(userId, action.targetTransactionId);
         if (!currentTarget) {
@@ -256,6 +261,13 @@ function createImportRepository(deps = {}) {
           now
         );
         overwrittenIds.push(action.targetTransactionId);
+        overwriteChanges.push({
+          transactionId: Number(action.targetTransactionId || 0),
+          beforeSnapshot,
+          afterSnapshot,
+          importId: importId || null,
+          previewItemId: action.item.id || null
+        });
 
         if (installmentPlan && !installmentPlan.hasConflict) {
           const rootParentTxnId = installmentPlan.overwriteCurrentParentTxnId
@@ -277,6 +289,7 @@ function createImportRepository(deps = {}) {
       return {
         importId,
         overwrittenIds: Array.from(new Set(overwrittenIds)),
+        overwriteChanges,
         createdTransactionCount,
         importedCurrentCount,
         futureCreatedCount,
@@ -307,7 +320,6 @@ function createImportRepository(deps = {}) {
     getMonthLockMessage,
     getTransactionScopeRowsByIds,
     syncEqualAllocationsForEditedTransactions,
-    queueSharedDebtDraftsForTransactions,
     buildImportConfirmationMessage,
     findActiveCardById,
     persistImportConfirmation

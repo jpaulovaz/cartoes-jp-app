@@ -4,23 +4,23 @@
 <%
   const pendingRequests = Array.isArray(pendingFriendRequests) ? pendingFriendRequests : [];
   const selfProfile = selfPerson || null;
+  const pixStateList = Array.isArray(pixStateOptions) ? pixStateOptions : [];
+  const getPixStateCode = (entry) => entry && typeof entry === 'object' ? String(entry.code || entry.sigla || '').trim() : String(entry || '').trim();
+  const getPixStateLabel = (entry) => { const code = getPixStateCode(entry); return code ? (entry?.name ? `${code} - ${entry.name}` : code) : ''; };
+  const pixStateDefault = pixDefaultState || 'RJ';
+  const pixCityDefault = pixDefaultCity || 'Rio de Janeiro';
+  const selfPixEnabled = !!selfProfile?.pix_enabled;
+  const selfPixKeyType = selfProfile?.pix_key_type || '';
+  const selfPixKeyValueInput = selfProfile?.pix_key_value_input || selfProfile?.pix_key_value || '';
+  const selfPixState = selfProfile?.pix_state || pixStateDefault;
+  const selfPixCity = selfProfile?.pix_city || pixCityDefault;
+  const selfPixLabel = selfProfile?.pix_label || '';
+
   const contactList = Array.isArray(contacts) ? contacts : (Array.isArray(people) ? people : []);
   const activeFriendCount = contactList.filter(p => p && p.friendship_active).length;
   const discoverableCount = contactList.filter(p => p && p.friendship_state === 'discoverable').length;
   const pendingContactCount = contactList.filter(p => p && (p.friendship_state === 'pending_sent' || p.friendship_state === 'pending_received')).length;
   const localOnlyCount = contactList.filter(p => p && !p.has_app_user).length;
-  const readyPixNetworkCount = contactList.filter(p => p && p.friendship_active && p.linked_user_pix_ready).length;
-  const pixStateList = Array.isArray(pixStateOptions) ? pixStateOptions : [];
-  const getPixStateCode = (entry) => entry && typeof entry === 'object' ? String(entry.code || entry.sigla || '').trim() : String(entry || '').trim();
-  const getPixStateName = (entry) => entry && typeof entry === 'object' ? String(entry.name || entry.nome || '').trim() : '';
-  const getPixStateLabel = (entry) => {
-    const code = getPixStateCode(entry);
-    const name = getPixStateName(entry);
-    if (code && name) return `${code} · ${name}`;
-    return code || name || '';
-  };
-  const pixStateDefault = pixDefaultState || 'RJ';
-  const pixCityDefault = pixDefaultCity || 'Rio de Janeiro';
   const phoneCountryOptionsList = Array.isArray(phoneCountryOptions) ? phoneCountryOptions : [];
   const preferredPhoneCountryOptions = phoneCountryOptionsList.filter((option) => option && option.preferred);
   const otherPhoneCountryOptions = phoneCountryOptionsList.filter((option) => option && !option.preferred);
@@ -41,50 +41,16 @@
   const appPasskeyItems = Array.isArray(appPasskeyState.items) ? appPasskeyState.items : [];
   const appPasskeyCount = Number(appPasskeyState.count || 0) || 0;
   const appPasskeyMaxCount = Number(appPasskeyState.maxCount || 0) || 0;
-  const selfPixEnabled = !!selfProfile?.pix_enabled;
-  const selfPixKeyType = selfProfile?.pix_key_type || '';
-  const selfPixKeyValueInput = selfProfile?.pix_key_value_input || selfProfile?.pix_key_value || '';
-  const selfPixState = selfProfile?.pix_state || pixStateDefault;
-  const selfPixCity = selfProfile?.pix_city || pixCityDefault;
-  const selfPixLabel = selfProfile?.pix_label || '';
   const signatureMaxLength = Number(profileSignatureMaxLength || 60) || 60;
   const notificationPreferenceState = notificationPreferences || {};
+  const automationWhatsappState = automationWhatsapp || {};
   const notificationPreferenceGroups = Array.isArray(notificationPreferenceState.groups) ? notificationPreferenceState.groups : [];
   const notificationPreferenceEnabledCount = Number(notificationPreferenceState.enabledCount || 0) || 0;
   const notificationPreferenceTotalCount = Number(notificationPreferenceState.totalCount || 0) || notificationPreferenceGroups.length;
   const notificationPreferenceCopy = {
-    friendship_activity: {
-      title: 'Minha Rede',
-      description: 'Pedidos, aceites e mudanças na sua rede.'
-    },
-    shared_debt_new: {
-      title: 'Novos acertos',
-      description: 'Quando entra um novo acerto ou lembrete.'
-    },
-    shared_debt_updates: {
-      title: 'Respostas dos acertos',
-      description: 'Aceites, recusas, revisões e novas respostas.'
-    },
-    shared_debt_payments: {
-      title: 'Pagamentos',
-      description: 'Quando alguém avisa pagamento ou confirma recebimento.'
-    },
-    finance_date_alerts: {
-      title: 'Datas do mês',
-      description: 'Lembretes das datas marcadas de entradas e saídas.'
-    },
-    due_date_alerts: {
-      title: 'Datas combinadas',
-      description: 'Lembretes de acertos avulsos e lembretes privados.'
-    },
-    monthly_pix_updates: {
-      title: 'Pix do mês',
-      description: 'Atualizações do Pix informado ou confirmado no mês.'
-    },
-    card_due_today: {
-      title: 'Fatura vencendo',
-      description: 'Aviso no dia do vencimento do cartão.'
-    }
+    friendship_activity: { title: 'Minha Rede', description: 'Pedidos de amizade e atualizações da sua rede.' },
+    finance_date_alerts: { title: 'Datas do mês', description: 'Lembretes de entradas e saídas.' },
+    card_due_today: { title: 'Fatura vencendo', description: 'Aviso no dia do vencimento do cartão.' }
   };
   const signatureVibeOptions = Array.isArray(profileSignatureVibeOptions) ? profileSignatureVibeOptions : [];
   const signatureVibeMap = new Map(signatureVibeOptions.map((option) => [String(option?.code || '').trim(), option]));
@@ -113,35 +79,15 @@
     }
 
     if (!person.is_self && person.friendship_state === 'discoverable' && person.has_app_user) {
-      addChip('border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-900/20 dark:text-sky-200', 'No app');
+      addChip('border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200', 'No app');
     }
 
     if (!person.email) {
       addChip('border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-200', 'Sem e-mail');
     }
 
-    if (person.is_self) {
-      if (person.pix_enabled && person.pix_valid) {
-        addChip('border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-900/20 dark:text-violet-200', 'Pix ok');
-      } else if (person.pix_enabled && !person.pix_valid) {
-        addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pix pendente');
-      }
-    }
-
     if (!person.is_self && person.friendship_active) {
       addChip('border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200', 'Minha Rede');
-      if (person.can_share_charge) {
-        addChip('border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200', 'Pode cobrar');
-      } else if (!person.active) {
-        addChip('border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300', 'Acerto pausado');
-      }
-      if (person.linked_user_pix_ready) {
-        addChip('border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-900/20 dark:text-violet-200', 'Pix ok');
-      } else if (person.linked_user_pix_enabled) {
-        addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pix pendente');
-      } else if (person.has_app_user) {
-        addChip('border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300', 'Pix pendente');
-      }
     } else if (!person.is_self && person.friendship_state === 'pending_sent') {
       addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pedido enviado');
     } else if (!person.is_self && person.friendship_state === 'pending_received') {
@@ -156,9 +102,9 @@
       return {
         key: 'friend',
         label: 'Minha Rede',
-        summary: 'Já podem dividir e cobrar.',
+        summary: 'Vocês já estão conectados.',
         badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200',
-        barClasses: 'from-emerald-400 via-cyan-400 to-sky-500'
+        barClasses: 'from-emerald-400 via-cyan-400 to-cyan-500'
       };
     }
 
@@ -168,7 +114,7 @@
         label: 'Te chamou',
         summary: 'Falta você aceitar.',
         badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200',
-        barClasses: 'from-emerald-400 via-amber-300 to-orange-400'
+        barClasses: 'from-emerald-400 via-amber-300 to-amber-400'
       };
     }
 
@@ -178,7 +124,7 @@
         label: 'Convite enviado',
         summary: 'Agora é esperar a resposta.',
         badgeClasses: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200',
-        barClasses: 'from-amber-300 via-orange-400 to-rose-400'
+        barClasses: 'from-amber-300 via-amber-400 to-rose-400'
       };
     }
 
@@ -187,8 +133,8 @@
         key: 'discover',
         label: 'No app',
         summary: 'Dá para mandar convite.',
-        badgeClasses: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-900/20 dark:text-sky-200',
-        barClasses: 'from-sky-400 via-cyan-400 to-violet-400'
+        badgeClasses: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200',
+        barClasses: 'from-cyan-400 via-cyan-400 to-cyan-400'
       };
     }
 
@@ -201,55 +147,18 @@
     };
   };
 
-  const getPixStateMeta = (person) => {
-    if (person && person.friendship_active && person.linked_user_pix_ready) {
-      return {
-        label: 'Pix ok',
-        summary: 'Quando houver pagamento, o app usa o Pix do perfil.',
-        badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200'
-      };
-    }
 
-    if (person && person.friendship_active && person.linked_user_pix_enabled) {
-      return {
-        label: 'Pix pendente',
-        summary: 'O Pix foi informado e ainda está em validação.',
-        badgeClasses: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200'
-      };
-    }
-
-    if (person && person.friendship_active && person.has_app_user) {
-      return {
-        label: 'Pix pendente',
-        summary: 'A amizade está ativa. O Pix ainda não foi configurado.',
-        badgeClasses: 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300'
-      };
-    }
-
-    if (person && person.has_app_user) {
-      return {
-        label: 'Depois da amizade',
-        summary: 'Depois da amizade, o Pix passa a vir do perfil.',
-        badgeClasses: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-900/20 dark:text-sky-200'
-      };
-    }
-
-    return {
-      label: 'Sem Pix por aqui',
-      summary: 'Quando esse contato entrar no app, o Pix poderá ser configurado no perfil.',
-      badgeClasses: 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300'
-    };
-  };
 %>
 
 <%
   const settingsPartialLocals = {
-    pendingRequests, selfProfile, contactList, activeFriendCount, discoverableCount, pendingContactCount, localOnlyCount, readyPixNetworkCount,
+    pendingRequests, selfProfile, contactList, activeFriendCount, discoverableCount, pendingContactCount, localOnlyCount,
     preferredPhoneCountryOptions, otherPhoneCountryOptions, phoneDefaultCountryCode, selfName, selfPhoneCountry, selfPhone, selfPhoneDisplay, selfPhoneStored, selfEmail,
     appPinEnabled, appPinIdleLabel, appPinIdleOptions, appPinMinLength, appPinMaxLength, appPasskeyState, appPasskeyItems, appPasskeyCount, appPasskeyMaxCount,
-    selfPixEnabled, selfPixKeyType, selfPixKeyValueInput, selfPixState, selfPixCity, selfPixLabel, pixStateList, signatureMaxLength, notificationPreferenceCopy,
-    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, signatureVibeOptions, selfSignatureText, selfSignatureVibe, selfSignatureMeta,
-    getAvatarUrl, getAvatarInitials, renderPersonStatusChips, getNetworkState, getPixStateMeta, getPixStateCode, getPixStateLabel
+    selfPixEnabled, selfPixKeyType, selfPixKeyValueInput, selfPixState, selfPixCity, selfPixLabel,
+    pixStateList, getPixStateCode, getPixStateLabel, signatureMaxLength, notificationPreferenceCopy,
+    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, automationWhatsappState, signatureVibeOptions, selfSignatureText, selfSignatureVibe, selfSignatureMeta,
+    getAvatarUrl, getAvatarInitials, renderPersonStatusChips, getNetworkState
   };
 %>
 
@@ -258,40 +167,102 @@
     { href: '#profile', label: 'Perfil' },
     { href: '#alerts', label: 'Alertas' },
     { href: '#pix', label: 'Pix' },
+    { href: '#whatsapp-automation', label: 'WhatsApp' },
     { href: '#security', label: 'Segurança' },
+    { href: '#pluggy', label: 'Pluggy' },
     { href: '/people#my-profile', label: 'Minha Rede' }
   ];
 
   const settingsHeroMetaHtml = [
     `<span class="badge">${notificationPreferenceEnabledCount}/${notificationPreferenceTotalCount} alertas ativos</span>`,
-    `<span class="badge">${selfPixEnabled && selfProfile?.pix_valid ? 'Pix pronto' : (selfPixEnabled ? 'Pix em ajuste' : 'Pix desligado')}</span>`,
+    `<span class="badge">${automationWhatsappState.enabled ? 'WhatsApp ativo' : 'WhatsApp desligado'}</span>`,
     `<span class="badge">${appPinEnabled ? 'PIN ativo' : 'PIN desligado'}</span>`,
     `<span class="badge">${appPasskeyCount}/${appPasskeyMaxCount || 6} aparelho(s)</span>`
   ].join('');
 %>
 
-<div class="op-page-shell op-settings-screen-v4 mx-auto max-w-7xl space-y-5">
+<div class="op-page-shell op-settings-screen-v4 op-settings-screen-preprod mx-auto max-w-7xl space-y-5">
   <%- include('partials/page-hero', {
     eyebrow: 'Preferências da conta',
     title: 'Configurações',
-    subtitle: 'Perfil, alertas, Pix e segurança reunidos com leitura mais clara e operacional.',
+    subtitle: 'Ajuste sua conta sem perder o contexto do que já está funcionando.',
     metaHtml: settingsHeroMetaHtml,
     heroClass: 'op-settings-hero-v4'
   }) %>
 
-  <%- include('partials/page-chip-nav', { items: settingsNavItems, shellClass: 'op-settings-chip-nav' }) %>
+  <div class="op-settings-layout" data-settings-layout>
+    <aside class="op-settings-index" aria-label="Índice de configurações">
+      <div class="op-settings-index__search">
+        <label for="settingsSearch" class="sr-only">Buscar nas configurações</label>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
+        <input id="settingsSearch" type="search" inputmode="search" autocomplete="off" placeholder="Buscar configuração" data-settings-search>
+      </div>
+      <nav class="op-settings-index__nav" data-settings-nav>
+        <% settingsNavItems.forEach((item) => { %>
+          <a href="<%= item.href %>" class="op-settings-index__link" data-settings-nav-link data-settings-label="<%= item.label %>"><span><%= item.label %></span><span aria-hidden="true">›</span></a>
+        <% }) %>
+      </nav>
+      <p class="op-settings-index__hint" data-settings-search-hint>Digite para filtrar as seções desta página.</p>
+    </aside>
 
-  <% if (selfProfile) { %>
-    <%- include('partials/settings/profile-section', settingsPartialLocals) %>
-    <%- include('partials/settings/alerts-section', settingsPartialLocals) %>
-    <%- include('partials/settings/pix-section', settingsPartialLocals) %>
-    <%- include('partials/settings/security-section', settingsPartialLocals) %>
-  <% } %>
+    <div class="op-settings-content" data-settings-content>
+      <% if (selfProfile) { %>
+        <%- include('partials/settings/profile-section', settingsPartialLocals) %>
+        <%- include('partials/settings/alerts-section', settingsPartialLocals) %>
+        <%- include('partials/settings/pix-section', settingsPartialLocals) %>
+        <%- include('partials/settings/whatsapp-automation-section', settingsPartialLocals) %>
+        <%- include('partials/settings/security-section', settingsPartialLocals) %>
+        <%- include('partials/settings/pluggy-section') %>
+      <% } %>
+      <div class="op-settings-no-results hidden" data-settings-no-results role="status">Nenhuma configuração corresponde à busca.</div>
+    </div>
+  </div>
 </div>
 <script>
+  (function bindSettingsIndex(){
+    const root=document.querySelector('[data-settings-layout]');
+    if(!root)return;
+    const search=root.querySelector('[data-settings-search]');
+    const links=Array.from(root.querySelectorAll('[data-settings-nav-link]'));
+    const noResults=root.querySelector('[data-settings-no-results]');
+    const hint=root.querySelector('[data-settings-search-hint]');
+    const normalize=(value)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+    const sectionEntries=links.filter(link=>String(link.getAttribute('href')||'').startsWith('#')).map(link=>{
+      const selector=link.getAttribute('href');
+      const section=selector?document.querySelector(selector):null;
+      if(section){section.dataset.settingsSection='1';section.dataset.settingsSearchText=normalize(`${link.dataset.settingsLabel||''} ${section.dataset.settingsLabel||''} ${section.textContent||''}`);}
+      return {link,section};
+    }).filter(entry=>entry.section);
+
+    function applyFilter(){
+      const query=normalize(search?.value||'');
+      let visible=0;
+      sectionEntries.forEach(({link,section})=>{
+        const matches=!query || String(section.dataset.settingsSearchText||'').includes(query);
+        section.classList.toggle('hidden',!matches);
+        link.classList.toggle('hidden',!matches);
+        if(matches)visible++;
+      });
+      if(noResults)noResults.classList.toggle('hidden',visible!==0);
+      if(hint)hint.textContent=query ? `${visible} seção(ões) encontrada(s).` : 'Digite para filtrar as seções desta página.';
+    }
+
+    if(search){search.addEventListener('input',applyFilter);search.addEventListener('search',applyFilter);}
+
+    const observer=('IntersectionObserver' in window)?new IntersectionObserver((entries)=>{
+      const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];
+      if(!visible)return;
+      links.forEach(link=>{
+        const active=link.getAttribute('href')===`#${visible.target.id}`;
+        link.classList.toggle('is-active',active);
+        if(active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
+      });
+    },{rootMargin:'-22% 0px -68% 0px',threshold:[0,0.1,0.5]}):null;
+    if(observer)sectionEntries.forEach(({section})=>observer.observe(section));
+    applyFilter();
+  })();
   const PIX_CITY_SUGGESTIONS_BY_STATE = <%- JSON.stringify(pixCitySuggestionsByState || {}) %>;
   const PIX_ALL_CITY_SUGGESTIONS = <%- JSON.stringify(pixAllCitySuggestions || []) %>;
-  const PIX_DEFAULT_STATE = <%- JSON.stringify(pixStateDefault) %>;
   const PIX_DEFAULT_CITY = <%- JSON.stringify(pixCityDefault) %>;
   const PHONE_COUNTRY_OPTIONS = <%- JSON.stringify(phoneCountryOptionsList || []) %>;
   const PHONE_DEFAULT_COUNTRY = <%- JSON.stringify(phoneDefaultCountryCode) %>;
@@ -518,6 +489,18 @@
     populateSelfIdentityForm();
   }
 
+  function cancelSelfIdentityEdit() {
+    populateSelfIdentityForm();
+    try {
+      const previous = document.referrer ? new URL(document.referrer) : null;
+      if (previous && previous.origin === window.location.origin && previous.pathname !== window.location.pathname) {
+        window.history.back();
+        return;
+      }
+    } catch (_error) {}
+    window.location.href = '/';
+  }
+
 function editContactFromButton(button) {
   const personId = getField('contact', 'PersonId');
   const name = getField('contact', 'Name');
@@ -541,8 +524,8 @@ function editContactFromButton(button) {
 
   if (submit) {
     submit.innerHTML = `<svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Salvar mudanças`;
-    submit.classList.remove('bg-sky-600', 'hover:bg-sky-700');
-    submit.classList.add('bg-blue-600', 'hover:bg-blue-700');
+    submit.classList.remove('bg-cyan-600', 'hover:bg-cyan-700');
+    submit.classList.add('bg-cyan-600', 'hover:bg-cyan-700');
   }
 
   if (cancel) cancel.classList.remove('hidden');
@@ -551,7 +534,7 @@ function editContactFromButton(button) {
   if (hint) hint.textContent = 'Mude só o que precisar e salve. O resto continua como está.';
   if (badge) badge.classList.remove('hidden');
   if (composer) {
-    composer.classList.add('ring-2', 'ring-sky-200', 'dark:ring-sky-900/60');
+    composer.classList.add('ring-2', 'ring-cyan-200', 'dark:ring-cyan-900/60');
   }
 
   const target = document.getElementById('contactForm');
@@ -581,17 +564,17 @@ function resetContactForm() {
 
   if (submit) {
     submit.innerHTML = `<svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>Salvar contato`;
-    submit.classList.remove('bg-blue-600', 'hover:bg-blue-700');
-    submit.classList.add('bg-sky-600', 'hover:bg-sky-700');
+    submit.classList.remove('bg-cyan-600', 'hover:bg-cyan-700');
+    submit.classList.add('bg-cyan-600', 'hover:bg-cyan-700');
   }
 
   if (cancel) cancel.classList.add('hidden');
   if (eyebrow) eyebrow.textContent = 'Adicionar à sua rede';
   if (title) title.textContent = 'Quem vai entrar nessa roda?';
-  if (hint) hint.textContent = 'Salve nome, telefone e e-mail. Se essa pessoa também usa o app, você pode mandar o convite depois. O Pix fica por conta dela.';
+  if (hint) hint.textContent = 'Salve nome, telefone e e-mail. Se ela também usa o app, você pode enviar um convite depois.';
   if (badge) badge.classList.add('hidden');
   if (composer) {
-    composer.classList.remove('ring-2', 'ring-sky-200', 'dark:ring-sky-900/60');
+    composer.classList.remove('ring-2', 'ring-cyan-200', 'dark:ring-cyan-900/60');
   }
 }
 
@@ -617,6 +600,15 @@ function bindSelfPixToggle() {
   };
 
   toggle.addEventListener('change', sync);
+  sync();
+}
+
+function bindSelfPixKeyHelp() {
+  const type = document.getElementById('selfPixKeyType');
+  const help = document.querySelector('[data-pix-phone-help]');
+  if (!type || !help) return;
+  const sync = () => help.classList.toggle('hidden', type.value !== 'phone');
+  type.addEventListener('change', sync);
   sync();
 }
 
@@ -699,7 +691,7 @@ function bindProfileSignatureForm() {
   const vibeButtons = Array.from(document.querySelectorAll('[data-signature-vibe-option]'));
   if (!textInput || !vibeInput || !previewText || !previewVibe || !vibeButtons.length) return;
 
-  const selectedClasses = ['border-sky-600', 'bg-sky-600', 'text-white', 'shadow-lg', 'shadow-sky-500/15', 'dark:border-sky-400', 'dark:bg-sky-400', 'dark:text-slate-950'];
+  const selectedClasses = ['border-cyan-600', 'bg-cyan-600', 'text-white', 'shadow-lg', 'shadow-cyan-500/15', 'dark:border-cyan-400', 'dark:bg-cyan-400', 'dark:text-slate-950'];
   const idleClasses = ['border-slate-200', 'bg-white', 'text-slate-600', 'dark:border-slate-700', 'dark:bg-slate-900', 'dark:text-slate-300'];
 
   const sanitizeTextLive = (value) => String(value || '')
@@ -720,12 +712,12 @@ function bindProfileSignatureForm() {
     vibeButtons.forEach((button) => {
       const isActive = button === activeButton;
       button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      button.classList.toggle('hover:border-sky-200', !isActive);
-      button.classList.toggle('hover:bg-sky-50', !isActive);
-      button.classList.toggle('hover:text-sky-700', !isActive);
-      button.classList.toggle('dark:hover:border-sky-800', !isActive);
-      button.classList.toggle('dark:hover:bg-sky-900/20', !isActive);
-      button.classList.toggle('dark:hover:text-sky-200', !isActive);
+      button.classList.toggle('hover:border-cyan-200', !isActive);
+      button.classList.toggle('hover:bg-cyan-50', !isActive);
+      button.classList.toggle('hover:text-cyan-700', !isActive);
+      button.classList.toggle('dark:hover:border-cyan-800', !isActive);
+      button.classList.toggle('dark:hover:bg-cyan-900/20', !isActive);
+      button.classList.toggle('dark:hover:text-cyan-200', !isActive);
       selectedClasses.forEach((className) => button.classList.toggle(className, isActive));
       idleClasses.forEach((className) => button.classList.toggle(className, !isActive));
     });
@@ -801,7 +793,7 @@ function bindPixForm(prefix, options = {}) {
     return new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('A imagem não abriu direitinho.'));
+      image.onerror = () => reject(new Error('Não foi possível carregar a imagem.'));
       image.src = src;
     });
   }
@@ -963,7 +955,7 @@ function bindPixForm(prefix, options = {}) {
         releaseObjectUrls();
         previewWrap.classList.add('hidden');
         previewWrap.classList.remove('flex');
-        hint.textContent = 'Essa foto tropeçou aqui. Tenta outra imagem rapidinho.';
+        hint.textContent = 'Não foi possível carregar a foto. Tente outra imagem.';
         input.value = '';
         submit.textContent = 'Salvar foto';
       } finally {
@@ -1024,7 +1016,7 @@ function bindPixForm(prefix, options = {}) {
         showPreview(prepared.previewUrl, 'Boa! Agora ela já está pronta para salvar.');
         closeModal();
       } catch (_error) {
-        hint.textContent = 'A foto tropeçou no corte. Tenta de novo rapidinho.';
+        hint.textContent = 'Não foi possível recortar a foto. Tente novamente.';
       } finally {
         applyButton.disabled = false;
         applyButton.textContent = 'Usar essa foto';
@@ -1376,9 +1368,9 @@ function bindPixForm(prefix, options = {}) {
     const setFeedback = (message, tone = 'slate') => {
       const safeMessage = String(message || '').trim();
       feedback.textContent = safeMessage;
-      feedback.classList.remove('text-slate-600', 'text-violet-700', 'text-emerald-700', 'text-amber-700', 'text-rose-700', 'dark:text-slate-300', 'dark:text-violet-200', 'dark:text-emerald-200', 'dark:text-amber-200', 'dark:text-rose-200');
+      feedback.classList.remove('text-slate-600', 'text-cyan-700', 'text-emerald-700', 'text-amber-700', 'text-rose-700', 'dark:text-slate-300', 'dark:text-cyan-200', 'dark:text-emerald-200', 'dark:text-amber-200', 'dark:text-rose-200');
       if (tone === 'violet') {
-        feedback.classList.add('text-violet-700', 'dark:text-violet-200');
+        feedback.classList.add('text-cyan-700', 'dark:text-cyan-200');
       } else if (tone === 'emerald') {
         feedback.classList.add('text-emerald-700', 'dark:text-emerald-200');
       } else if (tone === 'amber') {
@@ -1540,7 +1532,7 @@ function bindPixForm(prefix, options = {}) {
 
     if (!(registerButton instanceof HTMLButtonElement)) {
       if (!hasClientSupport && feedback.textContent.trim()) {
-        setFeedback('Se este navegador topar, depois você consegue preparar o desbloqueio por digital, rosto ou a proteção dele.', 'slate');
+        setFeedback('Se este navegador for compatível, você poderá configurar o desbloqueio por digital ou rosto.', 'slate');
       }
       return;
     }
@@ -1617,10 +1609,11 @@ function bindPixForm(prefix, options = {}) {
 
   window.addEventListener('load', () => {
     bindPhoneField('self');
-    bindPhoneField('contact');
-    resetSelfIdentityForm();
     bindPixForm('self');
     bindSelfPixToggle();
+    bindSelfPixKeyHelp();
+    bindPhoneField('contact');
+    resetSelfIdentityForm();
     resetContactForm();
     bindNetworkDiscoveryControls();
     bindProfilePhotoForm();

@@ -41,7 +41,6 @@ function buildMonthTransactionsCsv(rows = [], { month, year } = {}) {
     'Total de parcelas',
     'Compra base',
     'Fatura',
-    'Origem',
     'Compet\u00eancia'
   ];
   const lines = [header.map(csvEscape).join(';')];
@@ -64,7 +63,6 @@ function buildMonthTransactionsCsv(rows = [], { month, year } = {}) {
       row.installment_total,
       row.base_description,
       row.due_label,
-      row.origem,
       monthLabel(safeMonth, safeYear)
     ].map(csvEscape).join(';'));
   });

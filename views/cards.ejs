@@ -1,219 +1,212 @@
 <%- include("partials/header", { title: "AcerttaPay | Carteira de cartões" }) %>
 
-  <div class="op-screen op-screen--cards op-cards-screen-v4 op-cards-screen-v5 mx-auto max-w-5xl space-y-5 pb-24">
-    <section class="op-page-hero op-fade-up op-cards-hero-v4 op-cards-hero-v5 mb-6">
-      <div>
-        <span class="op-page-hero__eyebrow">Carteira do app</span>
-        <h1 class="op-page-hero__title mt-4">Carteira de cartões</h1>
-        <p class="op-page-hero__subtitle mt-3">Defina fechamento, vencimento e bandeira para manter a leitura mensal consistente.</p>
-        <div class="op-page-hero__meta mt-4">
-          <span class="badge"><%= cards ? cards.length : 0 %> cartão(ões)</span>
-          <span class="badge">Base pronta para o mês e o resumo</span>
+<div class="op-screen op-screen--cards op-cards-screen-v4 op-cards-screen-v5 op-cards-screen-v57 mx-auto max-w-6xl space-y-5 pb-24">
+  <section class="op-page-hero op-fade-up mb-5">
+    <div>
+      <span class="op-page-hero__eyebrow">Carteira</span>
+      <h1 class="op-page-hero__title mt-3">Cartões</h1>
+      <div class="op-page-hero__meta mt-3"><span class="badge"><%= cards ? cards.length : 0 %> cartão(ões)</span></div>
+    </div>
+  </section>
+
+  <div class="mb-4 flex justify-end">
+    <button type="button" class="op-btn op-btn-primary op-btn--compact" data-card-modal-open>+ Adicionar cartão</button>
+  </div>
+
+  <div id="card-form-modal" class="hidden fixed inset-0 z-[10030] bg-slate-950/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6" aria-hidden="true" data-card-modal>
+    <div class="flex min-h-full items-end justify-center sm:items-center">
+      <section class="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="card-form-title">
+        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
+          <div><p class="text-xs font-bold uppercase tracking-[0.08em] text-slate-400">Carteira</p><h2 id="card-form-title" class="mt-1 text-lg font-bold text-slate-900 dark:text-white">Adicionar cartão</h2></div>
+          <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-card-modal-close aria-label="Fechar">Fechar</button>
         </div>
-      </div>
-    </section>
-
-    <div class="op-surface-card op-cards-shell bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 p-6 sm:p-8">
-
-      <form id="card-form" method="post" action="/cards" class="op-cards-form-shell mb-8 pb-8 border-b border-slate-100 dark:border-slate-700">
-        <input type="hidden" name="edit_id" id="card-form-edit-id" value="">
-
-        <div class="op-cards-form-intro mb-5">
-          <h2 id="card-form-title" class="text-xl font-black text-slate-900 dark:text-white">Cadastrar cartão</h2>
-          <p id="card-form-subtitle" class="mt-1 text-sm font-medium text-slate-500 dark:text-slate-400">Preencha uma vez e mantenha o cálculo mensal alinhado ao fechamento real do cartão.</p>
-        </div>
-
-        <div class="grid md:grid-cols-12 gap-3 items-end">
-          <div class="md:col-span-5">
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Nome do cartão</label>
-            <input id="card-form-name" name="name"
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-900 dark:text-white"
-              placeholder="Ex: Nubank, Inter..." required />
-          </div>
-          <div class="md:col-span-2">
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Fechamento</label>
-            <input id="card-form-close-day" name="close_day" type="number" min="1" max="31"
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-900 dark:text-white"
-              placeholder="Dia" />
-          </div>
-          <div class="md:col-span-2">
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Vencimento</label>
-            <input id="card-form-due-day" name="due_day" type="number" min="1" max="31"
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-900 dark:text-white"
-              placeholder="Dia" />
-          </div>
-          <div class="md:col-span-3">
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">Bandeira (opcional)</label>
-            <select id="card-form-brand" name="brand" class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-3 bg-slate-50 dark:bg-slate-900 focus:bg-white dark:focus:bg-slate-950 focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-900 dark:text-white">
-              <option value="">Sem informar por enquanto</option>
-              <% (cardBrandOptions || []).forEach((brandOption) => { %>
-                <option value="<%= brandOption.value %>"><%= brandOption.label %></option>
-              <% }) %>
-            </select>
-          </div>
-        </div>
-
-        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-          <button type="button" id="card-form-cancel" class="hidden op-btn op-btn-ghost w-full sm:w-auto sm:min-w-[12rem]">
-            Cancelar edição
-          </button>
-          <button id="card-form-submit" type="submit"
-            class="op-btn op-btn-primary w-full sm:w-auto sm:min-w-[13.5rem]">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg>
-            <span id="card-form-submit-label">Salvar cartão</span>
-          </button>
-        </div>
-        <p class="text-xs font-medium text-slate-400 dark:text-slate-500 mt-3 flex items-center">
-          <svg class="w-4 h-4 mr-1 text-slate-400 dark:text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          Se o vencimento cair em fim de semana ou feriado nacional, o app joga para o próximo dia útil. O fechamento ajuda a sugerir em qual fatura a compra entra.
-        </p>
-      </form>
-
-      <div class="op-wallet-grid grid gap-4 sm:grid-cols-2">
-        <% cards.forEach(c=> { const brandMeta = getCardBrandMeta(c.brand); %>
-          <div
-            class="op-wallet-card group flex flex-col justify-between border border-slate-200 dark:border-slate-700 rounded-2xl p-5 hover:border-blue-300 dark:hover:border-blue-500 hover:shadow-md transition-all <%= c.active ? 'bg-white dark:bg-slate-800' : 'bg-slate-50/80 dark:bg-slate-900/80' %> relative overflow-hidden">
-
-            <div class="flex items-start justify-between gap-4 mb-5">
-              <div class="flex items-start gap-4 min-w-0">
-                <div class="op-card-brand-face">
-                  <% if (brandMeta) { %>
-                    <img src="<%= brandMeta.asset %>" alt="<%= brandMeta.label %>" class="op-card-brand-face__logo" loading="lazy">
-                  <% } else { %>
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
-                    </svg>
-                  <% } %>
-                </div>
-                <div class="min-w-0">
-                  <div class="font-extrabold text-slate-800 dark:text-white text-lg break-words leading-tight">
-                    <%= c.name %>
-                  </div>
-                  <div class="mt-2 space-y-2 text-xs font-bold">
-                    <% if (brandMeta) { %>
-                      <span class="op-card-brand-badge">
-                        <img src="<%= brandMeta.asset %>" alt="<%= brandMeta.label %>" class="op-card-brand-logo" loading="lazy">
-                        <span><%= brandMeta.label %></span>
-                      </span>
-                    <% } %>
-                    <div class="flex flex-wrap sm:flex-nowrap gap-2">
-                      <span class="inline-flex flex-1 min-w-0 items-center justify-center sm:justify-start px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 whitespace-nowrap">
-                        Fecha: <span class="ml-1"><%= c.close_day ? 'Dia ' + c.close_day : 'A definir' %></span>
-                      </span>
-                      <span class="inline-flex flex-1 min-w-0 items-center justify-center sm:justify-start px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 whitespace-nowrap">
-                        Vence: <span class="ml-1"><%= c.due_day ? 'Dia ' + c.due_day : 'A definir' %></span>
-                      </span>
-                    </div>
-                  </div>
+        <form method="post" action="/cards" class="max-h-[calc(100dvh-9rem)] overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="sm:col-span-2 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nome
+              <input name="name" class="op-input mt-1 block w-full" placeholder="Ex: Cartão principal" required maxlength="90">
+            </label>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Final (opcional)
+              <input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="op-input mt-1 block w-full" placeholder="0111">
+            </label>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Bandeira (opcional)
+              <div class="op-card-brand-picker relative mt-1" data-card-brand-picker>
+                <input type="hidden" name="brand" value="" data-card-brand-input>
+                <button type="button" class="op-rich-select-toggle" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display>Não informar</span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+                <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
+                  <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
+                  <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
                 </div>
               </div>
-              <span
-                class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold border shrink-0 <%= c.active ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300' %>">
-                <%= c.active ? 'Ativo' : 'Em pausa' %>
-              </span>
-            </div>
-
-            <div class="mt-auto border-t border-slate-100 dark:border-slate-700 pt-4 space-y-3">
-              <button
-                type="button"
-                data-card-edit-button
-                data-card-id="<%= c.id %>"
-                data-card-name="<%= c.name %>"
-                data-card-close-day="<%= c.close_day || '' %>"
-                data-card-due-day="<%= c.due_day || '' %>"
-                data-card-brand="<%= c.brand || '' %>"
-                class="op-btn op-btn-info op-btn--block">
-                Editar dados
-              </button>
-
-              <div class="grid gap-2 sm:grid-cols-2">
-                <form method="post" action="/cards/<%= c.id %>/toggle"
-                  data-confirm-prompt="<%= c.active ? 'Pausar cartão' : 'Reativar cartão' %> o cartão <%= c.name %>? Esta ação não apaga histórico."
-                  data-confirm-phrase="Eu confirmo">
-                  <button
-                    class="w-full px-4 py-2.5 text-sm font-bold rounded-xl border <%= c.active ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100' %> transition-colors shadow-sm">
-                    <%= c.active ? 'Pausar cartão' : 'Reativar cartão' %>
-                  </button>
-                </form>
-
-                <form method="post" action="/cards/<%= c.id %>/delete"
-                  data-confirm-prompt="Apagar o cartão <%= c.name %>? Isso só vai até o fim se não houver histórico pendurado nele."
-                  data-confirm-phrase="Eu confirmo">
-                  <button
-                    class="w-full px-4 py-2.5 text-sm font-bold rounded-xl border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 transition-colors shadow-sm">
-                    Excluir cartão
-                  </button>
-                </form>
-              </div>
-            </div>
-
+            </label>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Fechamento
+              <input name="close_day" type="number" min="1" max="31" class="op-input mt-1 block w-full" placeholder="Dia">
+            </label>
+            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Vencimento
+              <input name="due_day" type="number" min="1" max="31" class="op-input mt-1 block w-full" placeholder="Dia">
+            </label>
           </div>
-        <% }) %>
-      </div>
-
+          <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" class="op-btn op-btn-ghost" data-card-modal-close>Cancelar</button>
+            <button type="submit" class="op-btn op-btn-primary">Salvar cartão</button>
+          </div>
+        </form>
+      </section>
     </div>
   </div>
 
-  <script>
-    (() => {
-      const form = document.getElementById('card-form');
-      if (!form) return;
+  <% if (!cards || !cards.length) { %>
+    <div class="op-surface-card rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">Nenhum cartão cadastrado.</div>
+  <% } %>
 
-      const editIdInput = document.getElementById('card-form-edit-id');
-      const nameInput = document.getElementById('card-form-name');
-      const closeDayInput = document.getElementById('card-form-close-day');
-      const dueDayInput = document.getElementById('card-form-due-day');
-      const brandInput = document.getElementById('card-form-brand');
-      const title = document.getElementById('card-form-title');
-      const subtitle = document.getElementById('card-form-subtitle');
-      const submitLabel = document.getElementById('card-form-submit-label');
-      const cancelButton = document.getElementById('card-form-cancel');
+  <div class="op-credit-card-grid">
+    <% cards.forEach(function(c){ const brandMeta=getCardBrandMeta(c.display_brand); %>
+      <article class="op-credit-card-entry <%= c.active ? '' : 'is-paused' %>" data-credit-card-entry>
+        <div class="op-credit-card-scene" data-card-scene>
+          <div class="op-credit-card-inner op-credit-card--tone-<%= c.visual_tone %>">
+            <section class="op-credit-card-face op-credit-card-front" aria-label="<%= c.name %>">
+              <button type="button" class="op-credit-card-edit" data-card-flip-open aria-label="Editar <%= c.name %>" title="Editar cartão">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20Zm12.3-13.5 1.2-1.2a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2l-1.2 1.2-2.2-2.2Z" fill="currentColor"/></svg>
+              </button>
 
-      const createState = {
-        title: 'Cadastrar cartão',
-        subtitle: 'Preencha uma vez e mantenha o cálculo mensal alinhado ao fechamento real do cartão.',
-        submit: 'Salvar cartão'
-      };
+              <div class="op-credit-card-topline">
+                <% if(c.pluggy_linked){ %>
+                  <span class="op-credit-card-institution-logo"><img src="<%= c.pluggy_logo_path %>" alt="" loading="lazy"></span>
+                  <div class="min-w-0">
+                    <div class="op-credit-card-institution"><%= c.pluggy_institution_name %></div>
+                    <% if(c.pluggy_account_name){ %><div class="op-credit-card-subtitle"><%= c.pluggy_account_name %><% if(c.pluggy_level && !c.pluggy_account_name.toLowerCase().includes(c.pluggy_level.toLowerCase())){ %> · <%= c.pluggy_level %><% } %></div><% } %>
+                  </div>
+                <% } else { %>
+                  <div class="min-w-0"><div class="op-credit-card-institution"><%= c.name %></div><div class="op-credit-card-subtitle">Cartão manual</div></div>
+                <% } %>
+              </div>
 
-      const editState = {
-        title: 'Editar cartão',
-        subtitle: 'Atualize nome, bandeira ou datas sempre que o cartão mudar.',
-        submit: 'Atualizar cartão'
-      };
+              <div class="op-credit-card-chip" aria-hidden="true"><span></span><span></span><span></span></div>
 
-      const resetForm = () => {
-        form.reset();
-        editIdInput.value = '';
-        title.textContent = createState.title;
-        subtitle.textContent = createState.subtitle;
-        submitLabel.textContent = createState.submit;
-        cancelButton.classList.add('hidden');
-      };
+              <div class="op-credit-card-number"><%= c.masked_number %></div>
 
-      cancelButton?.addEventListener('click', resetForm);
+              <div class="op-credit-card-bottomline">
+                <div class="min-w-0">
+                  <% if(c.holder_name){ %><div class="op-credit-card-holder"><%= c.holder_name %></div><% } %>
+                  <% if(c.pluggy_linked){ %><span class="op-credit-card-source"><img src="https://www.pluggy.ai/favicon.ico" alt="" aria-hidden="true" class="op-credit-card-source__logo"> Pluggy</span><% } %>
+                </div>
+                <% if(brandMeta){ %><img src="<%= brandMeta.asset %>" alt="<%= brandMeta.label %>" class="op-credit-card-brand op-card-brand-face__logo" loading="lazy"><% } %>
+              </div>
+            </section>
 
-      document.querySelectorAll('[data-card-edit-button]').forEach((button) => {
-        button.addEventListener('click', () => {
-          editIdInput.value = button.dataset.cardId || '';
-          nameInput.value = button.dataset.cardName || '';
-          closeDayInput.value = button.dataset.cardCloseDay || '';
-          dueDayInput.value = button.dataset.cardDueDay || '';
-          brandInput.value = button.dataset.cardBrand || '';
-          title.textContent = editState.title;
-          subtitle.textContent = editState.subtitle;
-          submitLabel.textContent = editState.submit;
-          cancelButton.classList.remove('hidden');
-          form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          window.setTimeout(() => nameInput.focus(), 180);
-        });
-      });
-    })();
-  </script>
+            <section class="op-credit-card-face op-credit-card-back" aria-label="Editar <%= c.name %>">
+              <div class="op-credit-card-back-head"><strong>Editar cartão</strong><button type="button" data-card-flip-close aria-label="Voltar para a frente">Voltar</button></div>
 
-  <%- include("partials/footer") %>
+              <form id="card-edit-<%= c.id %>" method="post" action="/cards/<%= c.id %>/update" class="op-credit-card-edit-form">
+                <label>Nome<input name="name" value="<%= c.name %>" maxlength="90" required></label>
+
+                <% if(!c.pluggy_last4){ %>
+                  <label>Final<input name="last4" value="<%= c.last4 || '' %>" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0111"></label>
+                <% } else { %>
+                  <div class="op-credit-card-readonly"><span>Final</span><strong><%= c.pluggy_last4 %></strong><small>Pluggy</small></div>
+                <% } %>
+
+                <% if(!c.pluggy_brand){ const selectedBrandOption=(cardBrandOptions || []).find(option => option.value===c.brand); %>
+                  <label>Bandeira
+                    <div class="op-card-brand-picker relative" data-card-brand-picker>
+                      <input type="hidden" name="brand" value="<%= c.brand || '' %>" data-card-brand-input>
+                      <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display><%= selectedBrandOption ? selectedBrandOption.label : 'Não informar' %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+                      <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
+                        <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
+                        <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
+                      </div>
+                    </div>
+                  </label>
+                <% } else { %>
+                  <div class="op-credit-card-readonly"><span>Bandeira</span><strong><%= brandMeta ? brandMeta.label : c.pluggy_brand %></strong><small>Pluggy</small></div>
+                <% } %>
+
+                <% if(c.close_is_dynamic){ %>
+                  <div class="op-credit-card-readonly"><span>Fechamento</span><strong><%= c.display_close %></strong><small>Pluggy</small></div>
+                <% } else { %>
+                  <label>Fechamento<input name="close_day" type="number" min="1" max="31" value="<%= c.close_day || '' %>" placeholder="Dia"></label>
+                <% } %>
+
+                <% if(c.due_is_dynamic){ %>
+                  <div class="op-credit-card-readonly"><span>Vencimento</span><strong><%= c.display_due %></strong><small>Pluggy</small></div>
+                <% } else { %>
+                  <label>Vencimento<input name="due_day" type="number" min="1" max="31" value="<%= c.due_day || '' %>" placeholder="Dia"></label>
+                <% } %>
+              </form>
+
+              <div class="op-credit-card-back-actions">
+                <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
+                <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover</button></form>
+                <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
+                <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar</button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <div class="op-credit-card-meta <%= c.available_limit_label ? 'has-limit' : '' %>">
+          <div><span>Fechamento</span><strong><%= c.display_close %></strong></div>
+          <div><span>Vencimento</span><strong><%= c.display_due %></strong></div>
+          <% if(c.available_limit_label){ %><div class="op-credit-card-meta__limit"><span>Limite disponível</span><strong><%= c.available_limit_label %></strong></div><% } %>
+          <div class="op-credit-card-meta__status"><span>Status</span><strong class="<%= c.active ? 'is-active' : 'is-paused' %>"><%= c.active ? 'Ativo' : 'Em pausa' %></strong></div>
+        </div>
+      </article>
+    <% }); %>
+  </div>
+</div>
+
+<script>
+(() => {
+  const modal=document.querySelector('[data-card-modal]');
+  const opener=document.querySelector('[data-card-modal-open]');
+  if(modal&&opener){
+    const closers=Array.from(modal.querySelectorAll('[data-card-modal-close]'));
+    const setOpen=(open)=>{modal.classList.toggle('hidden',!open);modal.setAttribute('aria-hidden',open?'false':'true');document.body.classList.toggle('overflow-hidden',open);if(open)setTimeout(()=>modal.querySelector('input[name="name"]')?.focus(),0);};
+    opener.addEventListener('click',()=>setOpen(true));
+    closers.forEach(button=>button.addEventListener('click',()=>setOpen(false)));
+    modal.addEventListener('click',event=>{if(event.target===modal)setOpen(false);});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
+  }
+
+  const brandPickers=[];
+  document.querySelectorAll('[data-card-brand-picker]').forEach(picker=>{
+    const input=picker.querySelector('[data-card-brand-input]');
+    const toggle=picker.querySelector('[data-card-brand-toggle]');
+    const display=picker.querySelector('[data-card-brand-display]');
+    const menu=picker.querySelector('[data-card-brand-menu]');
+    const options=Array.from(picker.querySelectorAll('[data-card-brand-option]'));
+    const close=()=>{menu?.classList.add('hidden');toggle?.setAttribute('aria-expanded','false');};
+    brandPickers.push({picker,close});
+    toggle?.addEventListener('click',()=>{
+      const opening=!!menu?.classList.contains('hidden');
+      brandPickers.forEach(entry=>{if(entry.picker!==picker)entry.close();});
+      menu?.classList.toggle('hidden',!opening);
+      toggle?.setAttribute('aria-expanded',opening?'true':'false');
+      if(opening){(options.find(option=>String(option.dataset.value||'')===String(input?.value||''))||options[0])?.focus({preventScroll:true});}
+    });
+    options.forEach(option=>option.addEventListener('click',()=>{
+      if(input)input.value=option.dataset.value||'';
+      if(display)display.textContent=String(option.textContent||'').trim();
+      close();toggle?.focus({preventScroll:true});
+    }));
+    picker.addEventListener('keydown',event=>{if(event.key==='Escape'){close();toggle?.focus({preventScroll:true});}});
+  });
+  document.addEventListener('click',event=>brandPickers.forEach(entry=>{if(!entry.picker.contains(event.target))entry.close();}));
+
+  document.querySelectorAll('[data-credit-card-entry]').forEach(entry=>{
+    const scene=entry.querySelector('[data-card-scene]');
+    if(!scene)return;
+    const open=entry.querySelector('[data-card-flip-open]');
+    const close=Array.from(entry.querySelectorAll('[data-card-flip-close]'));
+    const setFlipped=(flipped)=>{
+      scene.classList.toggle('is-flipped',flipped);
+      if(flipped)setTimeout(()=>entry.querySelector('.op-credit-card-back input:not([type="hidden"]), .op-credit-card-back select')?.focus(),120);
+      else open?.focus();
+    };
+    open?.addEventListener('click',()=>setFlipped(true));
+    close.forEach(button=>button.addEventListener('click',()=>setFlipped(false)));
+    entry.addEventListener('keydown',event=>{if(event.key==='Escape'&&scene.classList.contains('is-flipped'))setFlipped(false);});
+  });
+})();
+</script>
+
+<%- include("partials/footer") %>

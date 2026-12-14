@@ -174,9 +174,7 @@ function createImportService(deps = {}) {
 
       if (overwrittenRows.length) {
         repository.syncEqualAllocationsForEditedTransactions(userId, overwrittenRows);
-        repository.queueSharedDebtDraftsForTransactions(userId, overwrittenRows);
       }
-
       const feedback = repository.buildImportConfirmationMessage(preview, {
         importedLineCount: importedItems.length,
         overwrittenCount: persistResult.overwrittenIds.length,

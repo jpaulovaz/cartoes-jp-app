@@ -1,10 +1,10 @@
 <div align="center">
-  <img src="public/logo.png" alt="Logo do OrganizaPay" width="96" />
-  <h1>💳 OrganizaPay</h1>
-  <p><strong>Seu cantinho financeiro para cartões, competências mensais, contas compartilhadas e cobranças entre amigos.</strong></p>
+  <img src="public/logo.png" alt="Logo do AcerttaPay" width="96" />
+  <h1>💳 AcerttaPay</h1>
+  <p><strong>Controle de cartões, faturas e gastos distribuídos por pessoa.</strong></p>
   <p>
     Um app web/PWA pensado para a vida real: importa fatura, organiza mês, divide gastos por pessoa,
-    acompanha cobranças compartilhadas e ainda cabe direitinho no bolso — ou no desktop.
+    mantém o controle local de cada pessoa e funciona no bolso ou no desktop.
   </p>
   <p>
     <img alt="Node.js" src="https://img.shields.io/badge/Node.js-App-339933?logo=node.js&logoColor=white">
@@ -13,6 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-6.1.0-0891b2">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -21,17 +22,21 @@
 
 ## ✨ Visão rápida
 
-O **OrganizaPay** é uma aplicação web com experiência de **PWA** focada em controle financeiro com ênfase em:
+O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em controle financeiro com ênfase em:
 
-- **cartões de crédito** com vencimento e fechamento;
+- **cartões de crédito** com vencimento e fechamento por dia do mês;
 - **competência mensal** como regra de organização;
-- **lançamentos à vista, parcelados e recorrentes**;
+- **lançamentos à vista, parcelados e recorrentes**, com ações individuais e em lote;
 - **rateio por pessoa** com divisão igual ou valor definido;
-- **cobranças compartilhadas** entre usuários do sistema;
-- **compartilhamento de resumos** e automações de comunicação;
-- **central administrativa** para Google, WhatsApp, push, segurança, backup e mais.
+- **convites de amizade**, contatos locais e fotos personalizadas por contato;
+- **central administrativa** para Google, WhatsApp, push, segurança, backup e mais;
+- **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, movimentos auditáveis e compartilhamento controlado.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
+
+### Referência consolidada
+
+Este repositório corresponde à baseline **6.1.0 consolidada em 14/12/2026**. Ele inclui a experiência responsiva atual, a integração Pluggy/Open Finance, movimentos rastreáveis por sincronização, diagnóstico técnico, fotos locais de contatos e a suíte de regressão usada para homologar upgrades.
 
 ---
 
@@ -57,12 +62,12 @@ O **OrganizaPay** é uma aplicação web com experiência de **PWA** focada em c
 <a id="o-que-o-app-resolve"></a>
 ## 📌 O que o app resolve
 
-O OrganizaPay nasceu para lidar com situações que aplicativos genéricos normalmente tratam mal:
+O AcerttaPay nasceu para lidar com situações que aplicativos genéricos normalmente tratam mal:
 
 - compras que caem em **competências diferentes** por causa do fechamento do cartão;
 - gastos que precisam ser **divididos entre 2, 3 ou 20 pessoas**;
 - parcelas que precisam manter **histórico e rastreabilidade**;
-- cobranças entre amigos sem perder o contexto de quem pagou, quem confirmou e o que ainda está pendente;
+- distribuição de valores por pessoa sem necessidade de enviar cobranças;
 - necessidade de usar o sistema tanto no **mobile/PWA** quanto no **desktop**;
 - administração centralizada de integrações e da “memória do app”, incluindo **backup e restauração**.
 
@@ -73,11 +78,12 @@ O OrganizaPay nasceu para lidar com situações que aplicativos genéricos norma
 
 ### 💳 Cartões e competência mensal
 - cadastro de cartões com vencimento, fechamento e status ativo/inativo;
+- fechamento e vencimento tratados como **dia do mês**, inclusive nos cartões vinculados ao Pluggy;
 - cálculo orientado por **competência**, não só por data bruta de compra;
-- visão mensal para conferência e ajustes em lote.
+- visão mensal com filtros, seleção em lote e ações compatíveis com a origem do lançamento.
 
 ### 🧾 Lançamentos flexíveis
-- importação de fatura por **CSV**;
+- importação de fatura por **CSV/PDF**;
 - lançamento manual à vista;
 - compras parceladas com vínculo entre parcelas;
 - recorrências mensais com controle de exceções.
@@ -88,17 +94,16 @@ O OrganizaPay nasceu para lidar com situações que aplicativos genéricos norma
 - **divisão por valor definido**;
 - edição individual e também em fluxo de lote na visão mensal.
 
-### 🤝 Cobranças entre amigos
-- solicitação automática ou manual de cobrança compartilhada;
-- resposta, contestação, aceite, marcação de pagamento e confirmação de recebimento;
-- histórico completo por solicitação;
-- notificações in-app e push para não deixar pendência virar mistério.
+### 🤝 Amizades e contatos
+- convites e vínculos de amizade entre usuários;
+- cadastro independente de pessoas para distribuição local;
+- foto personalizada por contato, com fallback para foto da rede ou iniciais;
+- nenhuma cobrança ou confirmação de pagamento é enviada entre usuários.
 
-### 📤 Compartilhamento e comunicação
-- página de compartilhamento por pessoa;
-- uso de **Web Share API** quando disponível;
-- fallback para download da imagem;
-- automação opcional de envio via **WhatsApp / Evolution API** para administradores.
+### 📲 Comunicação e automações
+- notificações, e-mail e push;
+- rotinas opcionais via WhatsApp / Evolution API;
+- controle de compras e consultas financeiras sem cobranças entre usuários.
 
 ### 🛠️ Central administrativa
 A rota `/admin` concentra as configurações do sistema em uma central organizada por assunto:
@@ -107,7 +112,6 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 - **WhatsApp automático**;
 - **alertas e push**;
 - **sessão e segurança**;
-- **cobranças entre amigos**;
 - **backup e restauração**;
 - **ajustes estruturais do sistema**.
 
@@ -117,6 +121,15 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 - cópia em mais de um local do servidor;
 - upload opcional para Google Drive;
 - restauração a partir de pacote `.zip` gerado pelo próprio app.
+
+### 🏦 Pluggy / Open Finance
+- conexões por instituição e vínculo de contas/cartões;
+- importação automática, em revisão ou manual conforme a política configurada;
+- detecção e decisão humana para possíveis duplicidades;
+- tela de **Movimentos Pluggy** com filtros, origem da sincronização e situação de importação;
+- notificações de novos movimentos apontam para o conjunto exato encontrado naquele `run`;
+- diagnóstico técnico com filtros ampliados para conferência;
+- compartilhamento controlado de cartões por final e pessoa.
 
 ---
 
@@ -173,11 +186,11 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 │   ├── routes/                 # composição express.Router() por área
 │   ├── services/               # orquestração de regra de negócio por domínio
 │   ├── importers/              # importadores CSV e integrações auxiliares
-│   └── *.js                    # módulos de suporte (Pix, backup, segurança, utilitários)
-├── tests/characterization/     # opcional: suíte de caracterização usada durante implantação e homologação
+│   └── *.js                    # módulos de suporte (backup, segurança, utilitários)
+├── tests/                      # regressão funcional, Pluggy, UI e contratos de deploy
 ├── views/                      # páginas EJS
 │   └── partials/               # partials reutilizáveis e componentes de tela
-├── docs/refactor/              # smokes e documentação operacional da trilha
+├── docs/deployment/            # instalação completa e upgrade de Pre-Prod
 ├── data/                       # banco SQLite local e arquivos auxiliares
 ├── server.js                   # bootstrap fino: config, migração oficial e start
 ├── server.runtime.js           # runtime legado já modularizado por routers
@@ -214,12 +227,19 @@ Esse desenho preserva a stack atual, mas deixa a manutenção previsível sem de
 ### Instalação
 
 ```bash
-npm install
+npm ci
 cp .env.example .env
+# preencha os segredos do ambiente
 npm run migrate
 npm test
-npm run verify:refactor
+npm run verify:deployment
 npm start
+```
+
+Para uma instalação nova, também existe o fluxo automatizado:
+
+```bash
+bash scripts/install-fresh.sh
 ```
 
 A aplicação sobe por padrão em:
@@ -241,17 +261,14 @@ Em uma instalação nova, o fluxo mais seguro é:
 ### Comandos úteis de manutenção
 
 ```bash
-npm start                 # sobe o app normalmente
-npm run migrate           # executa a trilha oficial de migração
-npm test                  # roda a suíte de caracterização se ela existir; sem tests/, cai para verify-refactor
-npm run verify:refactor   # confere wiring estrutural e partials críticos
+npm start                  # sobe o app normalmente
+npm run migrate            # executa a trilha oficial completa, inclusive Pluggy
+npm test                   # executa toda a suíte empacotada (Pluggy + UI + deploy)
+npm run verify:refactor    # confere wiring estrutural e partials críticos
+npm run verify:deployment  # confere pacote, lockfile e schema final
 ```
 
-### Quando a pasta `tests/` não for mais necessária
-
-A aplicação não depende da pasta `tests/` para funcionar em produção. Depois do fechamento da implantação, você pode removê-la do pacote operacional.
-
-Com o patch de limpeza, `npm test` passa a usar a suíte de caracterização **quando ela existir** e faz fallback automático para `npm run verify:refactor` quando a pasta `tests/` já tiver sido removida.
+A pasta `tests/` faz parte da referência do repositório e deve permanecer no GitHub. Ela não é necessária para servir requisições em runtime, mas é usada para homologar upgrades e instalações novas.
 
 ### Como manter sem reabrir o caos do entrypoint
 
@@ -295,7 +312,9 @@ CARD_DUE_PUSH_ENABLED=1
 CARD_DUE_PUSH_MAX_SENDS_PER_DAY=1
 CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES=0
 MONTHLY_FINANCE_DATE_ALERT_ENABLED=1
-DATE_DRIVEN_ALERTS_ENABLED=1
+
+# Gere uma vez por ambiente: openssl rand -base64 32
+PLUGGY_ENCRYPTION_KEY=...
 ```
 
 <details>
@@ -309,8 +328,7 @@ DATE_DRIVEN_ALERTS_ENABLED=1
 - `CARD_DUE_PUSH_TIMEZONE`, `CARD_DUE_PUSH_HOUR`, `CARD_DUE_PUSH_MINUTE` e `CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES` → agenda compartilhada das rotinas automáticas;
 - `CARD_DUE_PUSH_ENABLED`, `CARD_DUE_PUSH_MAX_SENDS_PER_DAY` e `CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES` → rotina de vencimento da fatura;
 - `MONTHLY_FINANCE_DATE_ALERT_ENABLED` → liga ou pausa os alertas automáticos das datas do mês;
-- `DATE_DRIVEN_ALERTS_ENABLED` → liga ou pausa os alertas automáticos das datas combinadas;
-- `FRIENDSHIP_GATE_SHARED_DEBT_ENABLED` → controla regra de vínculo para cobranças entre amigos.
+- `PLUGGY_ENCRYPTION_KEY` → chave local de 32 bytes em Base64 usada para proteger o Client Secret Pluggy salvo no banco. Não deve ser trocada após cadastrar credenciais;
 
 </details>
 
@@ -346,20 +364,19 @@ A área `/admin` virou a “casinha oficial das configurações” do app. É l�
 - WhatsApp automático;
 - push web, agenda automática e rotinas de alerta;
 - sessão e segurança;
-- comportamento das cobranças compartilhadas;
 - rotina de backup e restauração;
 - ajustes estruturais do sistema.
 
 ### Documentação já disponível no projeto
-- [Guia da Central Admin](public/docs/guia-central-admin-organizapay.pdf)
-- [Guia de Backup](public/docs/guia-backup-organizapay.pdf)
+- [Guia da Central Admin](public/docs/guia-central-admin-acerttapay.pdf)
+- [Guia de Backup](public/docs/guia-backup-acerttapay.pdf)
 
 ---
 
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
-O OrganizaPay pode ser instalado como app em dispositivos compatíveis e já conta com:
+O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já conta com:
 
 - `manifest.json`;
 - ícones para instalação;
@@ -383,10 +400,10 @@ O OrganizaPay pode ser instalado como app em dispositivos compatíveis e já con
 | Detalhamento | `/detalhamento/:year/:month` | visão ampliada do mês |
 | Pessoas | `/people` | cadastro e vínculos |
 | Cartões | `/cards` | cadastro e manutenção dos cartões |
-| Importação | `/import` | upload e processamento de CSV |
-| Compartilhamento | `/share/:year/:month/:personId` | resumo compartilhável |
-| WhatsApp | `/whatsapp/:year/:month/:personId` | automação de envio (admin) |
-| Cobranças | `/shared-debts` | fluxo de cobranças entre amigos |
+| Pluggy | `/pluggy` | instituições, cartões, importação bancária, revisão e compartilhamentos |
+| Movimentos Pluggy | `/pluggy/items/:itemId/movimentos` | movimentos da instituição, filtros e estado de importação |
+| Diagnóstico Pluggy | `/pluggy/items/:itemId/diagnostico` | conferência técnica de sincronizações e movimentos |
+| Importação | `/import` | upload e processamento de CSV/PDF |
 | Administração | `/admin` | central de configurações e manutenção |
 
 ---
@@ -439,10 +456,17 @@ pm2 start ecosystem.config.js
 ### Scripts úteis
 
 ```bash
-npm start      # sobe o servidor
+npm start
 npm run migrate
+npm test
+npm run verify:deployment
 npm run seed
 ```
+
+Guias de implantação consolidados:
+
+- `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 6.1.0.
 
 ---
 
@@ -459,9 +483,8 @@ npm run seed
 
 ## 🗺️ Roadmap natural do produto
 
-Evoluções que combinam com o OrganizaPay:
+Evoluções que combinam com o AcerttaPay:
 
-- filtros e busca mais avançados nas telas principais;
 - auditoria de ações sensíveis;
 - regras automáticas por estabelecimento/descrição;
 - orçamento vs realizado;

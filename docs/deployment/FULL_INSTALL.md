@@ -1,6 +1,6 @@
-# AcerttaPay 6.2.2 — instalação completa consolidada
+# AcerttaPay 6.2.3 — instalação completa consolidada
 
-Este repositório é a referência consolidada 6.2.2 em 14/12/2026, incluindo Pluggy/Open Finance, UI responsiva e a suíte de regressão atual.
+Este repositório é a referência consolidada 6.2.3 em 14/12/2026, incluindo Pluggy/Open Finance, UI responsiva e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos

@@ -53,8 +53,10 @@ function createAutomationOperationsService(deps = {}) {
           hmacSecretConfigured,
           tokenConfigured,
           allowedIps: String(repository.getAppSetting('AUTOMATION_ALLOWED_IPS', '') || '').trim(),
-          logRetentionDays: Number(repository.getAppSetting('AUTOMATION_LOG_RETENTION_DAYS', '90') || 90),
-          errorRetentionDays: Number(repository.getAppSetting('AUTOMATION_ERROR_RETENTION_DAYS', '180') || 180)
+          logRetentionHours: Number(repository.getAppSetting('AUTOMATION_LOG_RETENTION_HOURS', '24') || 24),
+          errorRetentionHours: Number(repository.getAppSetting('AUTOMATION_ERROR_RETENTION_HOURS', '168') || 168),
+          lastPruneAt: String(repository.getAppSetting('AUTOMATION_LOG_LAST_PRUNE_AT', '') || ''),
+          lastPruneRemoved: Number(repository.getAppSetting('AUTOMATION_LOG_LAST_PRUNE_REMOVED', '0') || 0)
         }
       }
     };
@@ -133,11 +135,16 @@ function createAutomationOperationsService(deps = {}) {
     const forbidden = ensureAdmin(userId);
     if (forbidden) return { forbidden };
     try {
-      const requestDays = Number(body.request_days || repository.getAppSetting('AUTOMATION_LOG_RETENTION_DAYS', '90') || 90);
-      const errorDays = Number(body.error_days || repository.getAppSetting('AUTOMATION_ERROR_RETENTION_DAYS', '180') || 180);
-      const result = repository.pruneAutomationLogs({ requestDays, errorDays, intentDays: requestDays });
+      const requestHours = Math.max(1, Math.min(87600, Number(body.request_hours || repository.getAppSetting('AUTOMATION_LOG_RETENTION_HOURS', '24') || 24)));
+      const errorHours = Math.max(1, Math.min(87600, Number(body.error_hours || repository.getAppSetting('AUTOMATION_ERROR_RETENTION_HOURS', '168') || 168)));
+      repository.setAppSetting('AUTOMATION_LOG_RETENTION_HOURS', String(requestHours), userId);
+      repository.setAppSetting('AUTOMATION_ERROR_RETENTION_HOURS', String(errorHours), userId);
+      const result = repository.pruneAutomationLogs({ requestHours, errorHours, intentHours: requestHours });
+      const removed = Number(result.requestLogs || 0) + Number(result.intentLogs || 0) + Number(result.errorEvents || 0);
+      repository.setAppSetting('AUTOMATION_LOG_LAST_PRUNE_AT', new Date().toISOString(), userId);
+      repository.setAppSetting('AUTOMATION_LOG_LAST_PRUNE_REMOVED', String(removed), userId);
       return buildPageState(userId, {}, {
-        success: `Limpeza concluída: ${result.requestLogs} log(s) técnicos, ${result.intentLogs} intent(s) e ${result.errorEvents} erro(s) arquivaram a chuteira.`,
+        success: `Retenção salva e limpeza concluída: ${removed} registro(s) técnico(s) removido(s).`,
         activePanel: 'logs'
       });
     } catch (error) {

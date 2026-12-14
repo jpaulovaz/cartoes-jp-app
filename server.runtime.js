@@ -211,6 +211,7 @@ const { parseCsvByCardName } = require("./src/importers");
 const { formatBRLFromCents, parseMonthYear, toISOFromBRDate, centsFromPtBrMoney } = require("./src/utils");
 const { buildMonthTransactionsCsv } = require("./src/monthTransactionsCsv");
 const { createAutomationApiService } = require("./src/services/automationApi.service");
+const { createDatabaseMaintenanceService } = require("./src/services/databaseMaintenance.service");
 const {
   PIX_DEFAULT_STATE, PIX_DEFAULT_CITY, PIX_STATE_OPTIONS,
   PIX_CITY_SUGGESTIONS_BY_STATE, PIX_ALL_CITY_SUGGESTIONS,
@@ -543,12 +544,18 @@ let financeDateAlertSchedulerIntervalHandle = null;
 let recurringSweepRunning = false;
 let recurringSchedulerInitialHandle = null;
 let recurringSchedulerIntervalHandle = null;
+let databaseMaintenanceRunning = false;
+let databaseMaintenanceSchedulerInitialHandle = null;
+let databaseMaintenanceSchedulerIntervalHandle = null;
 let backupSchedulerHandle = null;
 let backupSchedulerNextRunAt = null;
 let backupJobRunning = false;
 let backupRestoreRunning = false;
 const RECURRING_SYNC_INITIAL_DELAY_MS = Math.max(1000, Number(process.env.RECURRING_SYNC_INITIAL_DELAY_MS || 10000) || 10000);
 const RECURRING_SYNC_INTERVAL_MINUTES = Math.max(1, Number(process.env.RECURRING_SYNC_INTERVAL_MINUTES || 5) || 5);
+const DB_MAINTENANCE_INITIAL_DELAY_MS = Math.max(5000, Number(process.env.DB_MAINTENANCE_INITIAL_DELAY_MS || 20000) || 20000);
+const DB_MAINTENANCE_INTERVAL_MINUTES = Math.max(15, Number(process.env.DB_MAINTENANCE_INTERVAL_MINUTES || 60) || 60);
+const databaseMaintenanceService = createDatabaseMaintenanceService({ db });
 
 function seedAppSettingsFromBootstrap() {
   const now = currentConfigTimestamp();
@@ -2036,6 +2043,46 @@ function clearRecurringScheduler() {
   }
 }
 
+function clearDatabaseMaintenanceScheduler() {
+  if (databaseMaintenanceSchedulerInitialHandle) {
+    clearTimeout(databaseMaintenanceSchedulerInitialHandle);
+    databaseMaintenanceSchedulerInitialHandle = null;
+  }
+  if (databaseMaintenanceSchedulerIntervalHandle) {
+    clearInterval(databaseMaintenanceSchedulerIntervalHandle);
+    databaseMaintenanceSchedulerIntervalHandle = null;
+  }
+}
+
+async function runDatabaseMaintenanceSweep() {
+  if (databaseMaintenanceRunning) return null;
+  databaseMaintenanceRunning = true;
+  try {
+    const result = databaseMaintenanceService.run({ vacuum: false });
+    const removed = Number(result.requestLogs || 0) + Number(result.intentLogs || 0) + Number(result.errorEvents || 0);
+    if (removed > 0) {
+      console.log(`[db-maintenance] expurgo automático removeu ${removed} registro(s) técnico(s); logs=${result.logRetentionHours}h erros=${result.errorRetentionHours}h.`);
+    }
+    return result;
+  } catch (error) {
+    console.error('[db-maintenance] Falha na manutenção automática:', error?.message || error);
+    return null;
+  } finally {
+    databaseMaintenanceRunning = false;
+  }
+}
+
+function restartDatabaseMaintenanceScheduler() {
+  clearDatabaseMaintenanceScheduler();
+  const intervalMs = DB_MAINTENANCE_INTERVAL_MINUTES * 60 * 1000;
+  databaseMaintenanceSchedulerInitialHandle = setTimeout(() => {
+    runDatabaseMaintenanceSweep().catch((error) => console.error('[db-maintenance]', error?.message || error));
+  }, DB_MAINTENANCE_INITIAL_DELAY_MS);
+  databaseMaintenanceSchedulerIntervalHandle = setInterval(() => {
+    runDatabaseMaintenanceSweep().catch((error) => console.error('[db-maintenance]', error?.message || error));
+  }, intervalMs);
+}
+
 async function runRecurringTransactionSweep(referenceDate = dayjs()) {
   if (recurringSweepRunning) return;
   recurringSweepRunning = true;
@@ -2107,6 +2154,7 @@ function refreshRuntimeSettings({ restartScheduler = true } = {}) {
     restartCardDueTodayPushScheduler();
     restartFinanceDateAlertScheduler();
     restartRecurringScheduler();
+    restartDatabaseMaintenanceScheduler();
     restartBackupScheduler();
   }
   return runtimeSettingsCache;
@@ -4291,12 +4339,16 @@ function buildEnsureAuthenticated({ skipPinLock = false } = {}) {
       return res.redirect(isInitialSetupRequired() ? '/setup' : '/login');
     }
 
-    const currentUser = getUserRecord(req.user?.id, { includeDeleted: false });
+    const cachedUser = req.currentUser && Number(req.currentUser.id || 0) === Number(req.user?.id || 0)
+      ? req.currentUser
+      : null;
+    const currentUser = cachedUser || getUserRecord(req.user?.id, { includeDeleted: false });
     if (!currentUser) {
       return expireDeletedAccessSession(req, res);
     }
+    req.currentUser = currentUser;
 
-    const pinSettings = getUserSecuritySettings(currentUser.id);
+    const pinSettings = req.appPinSettings || getUserSecuritySettings(currentUser.id);
 
     req.user = {
       ...req.user,
@@ -4449,25 +4501,25 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use("/vendor/html2canvas", express.static(path.join(__dirname, "node_modules", "html2canvas", "dist")));
 
 app.use((req, res, next) => {
+  const thresholdMs = Math.max(0, Number(getSettingInt('PERFORMANCE_SLOW_REQUEST_MS', 300) || 0));
+  if (thresholdMs <= 0) return next();
+
+  const startedAt = process.hrtime.bigint();
+  res.once('finish', () => {
+    const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
+    if (elapsedMs < thresholdMs) return;
+    const pathName = String(req.path || '/');
+    console.warn(`[slow-request] ${String(req.method || 'GET').toUpperCase()} ${pathName} ${Math.round(elapsedMs)}ms status=${res.statusCode}`);
+  });
+  return next();
+});
+
+app.use((req, res, next) => {
   if (!req.isAuthenticated || !req.isAuthenticated()) {
     return next();
   }
 
   syncRequestUserPresence(req);
-  return next();
-});
-
-app.use((req, res, next) => {
-  if (!shouldSyncRecurringTransactionsForRequest(req)) {
-    return next();
-  }
-
-  try {
-    syncRecurringTransactionsForRequest(req);
-  } catch (error) {
-    console.error(`[recurring-request-sync] Falha ao sincronizar recorrentes do usuario ${req.user?.id || 'desconhecido'}:`, error?.message || error);
-  }
-
   return next();
 });
 
@@ -4510,10 +4562,12 @@ app.use((req, res, next) => {
   }
 
   if (req.isAuthenticated() && req.user?.id) {
-    res.locals.unreadNotificationCount = Number(getUnreadNotificationCount(req.user.id) || 0);
-    res.locals.readNotificationCount = Number(getReadNotificationCount(req.user.id) || 0);
-    res.locals.recentNotifications = getNotificationsForUser(req.user.id);
-    const currentUser = getUserRecord(req.user.id, { includeDeleted: false });
+    const notificationCounts = getNotificationCountsForUser(req.user.id);
+    res.locals.unreadNotificationCount = Number(notificationCounts.unread || 0);
+    res.locals.readNotificationCount = Number(notificationCounts.read || 0);
+    res.locals.recentNotifications = getRecentNotificationsPreview(req.user.id, 6);
+    const currentUser = req.currentUser || getUserRecord(req.user.id, { includeDeleted: false });
+    req.currentUser = currentUser || null;
 
     if (currentUser) {
       req.user.email = currentUser.email || req.user.email;
@@ -4527,7 +4581,8 @@ app.use((req, res, next) => {
       req.user.profile_signature_vibe = normalizeProfileSignatureVibe(currentUser.profile_signature_vibe || '');
     }
 
-    const pinSettings = getUserSecuritySettings(req.user.id);
+    const pinSettings = req.appPinSettings || getUserSecuritySettings(req.user.id);
+    req.appPinSettings = pinSettings;
     res.locals.user = req.user;
     res.locals.userAvatar = getAvatarPayload(req.user, req.user.name || req.user.email);
     res.locals.userId = req.user.id;
@@ -4536,7 +4591,8 @@ app.use((req, res, next) => {
     res.locals.appPin = buildAppPinViewModel(pinSettings, { reauthFresh: hasFreshPinReauthSession(req, req.user.id) });
 
     try {
-      const selfProfile = ensureSelfPerson(req.user.id, currentUser?.name || req.user.name || req.user.email, currentUser?.email || req.user.email);
+      const selfProfile = getSelfPerson(req.user.id)
+        || ensureSelfPerson(req.user.id, currentUser?.name || req.user.name || req.user.email, currentUser?.email || req.user.email);
       res.locals.nomeTitular = selfProfile ? `Detalhamento ${selfProfile.name}` : "Meu Detalhamento";
     } catch (e) {
       res.locals.nomeTitular = "Meu Detalhamento";
@@ -6133,55 +6189,6 @@ function syncRecurringTransactionsForUserOpenPeriod(userId, referenceDate = dayj
   return target;
 }
 
-function getRecurringRequestPeriod(req) {
-  const pathName = String(req?.path || '');
-  const match = pathName.match(/^\/(?:detalhamento|month|summary|analytics)\/(\d{4})\/(\d{1,2})(?:\/)?$/);
-  if (!match) return null;
-
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  if (!year || !month || month < 1 || month > 12) return null;
-
-  return { year, month };
-}
-
-function syncRecurringTransactionsForRequest(req, referenceDate = dayjs()) {
-  const safeUserId = Number(req?.user?.id || 0);
-  if (!safeUserId) return null;
-
-  const currentDate = dayjs(referenceDate);
-  const baseDate = currentDate.isValid() ? currentDate : dayjs();
-  const requestedPeriod = getRecurringRequestPeriod(req);
-  const automaticTarget = resolveRecurringSyncTargetForUser(safeUserId, baseDate);
-  const target = getLaterMonthYear(requestedPeriod, automaticTarget) || requestedPeriod || automaticTarget;
-
-  syncRecurringTransactions(safeUserId, target.year, target.month, {
-    referenceDate: baseDate,
-    includeCurrentMonthBeforeDate: false,
-    allowFutureOpenMonth: false,
-    scope: 'up_to_target'
-  });
-
-  return target;
-}
-
-function shouldSyncRecurringTransactionsForRequest(req) {
-  if (!req || !req.isAuthenticated || !req.isAuthenticated() || !req.user?.id) return false;
-
-  const method = String(req.method || 'GET').toUpperCase();
-  if (method !== 'GET' && method !== 'HEAD') return false;
-
-  if (isAjaxLikeRequest(req)) return false;
-
-  const pathName = String(req.path || '/');
-  if (pathName === '/' || pathName === '/geral' || pathName === '/month') return true;
-
-  return /^\/detalhamento\/\d{4}\/\d{1,2}(?:\/)?$/.test(pathName)
-    || /^\/month\/\d{4}\/\d{1,2}(?:\/)?$/.test(pathName)
-    || /^\/summary\/\d{4}\/\d{1,2}(?:\/)?$/.test(pathName)
-    || /^\/analytics\/\d{4}\/\d{1,2}(?:\/)?$/.test(pathName);
-}
-
 function getRecurringSyncLimitForRule(rule, targetYear, targetMonth, referenceDate = dayjs(), { includeCurrentMonthBeforeDate = false, allowFutureOpenMonth = false } = {}) {
   const requestedYear = Number(targetYear || 0);
   const requestedMonth = Number(targetMonth || 0);
@@ -7562,29 +7569,18 @@ async function runDateDrivenAlertSweep() {
   await runMonthlyFinanceDateAlertSweep();
 }
 
-function getUnreadNotificationCount(userId) {
-  return db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM notifications
-    WHERE user_id = ? AND is_read = 0
-  `).get(userId)?.total || 0;
-}
-
-function getReadNotificationCount(userId) {
-  return db.prepare(`
-    SELECT COUNT(*) AS total
-    FROM notifications
-    WHERE user_id = ? AND is_read = 1
-  `).get(userId)?.total || 0;
-}
-
-function getNotificationsForUser(userId) {
-  return db.prepare(`
-    SELECT *
+function getNotificationCountsForUser(userId) {
+  const row = db.prepare(`
+    SELECT
+      SUM(CASE WHEN is_read = 0 THEN 1 ELSE 0 END) AS unread,
+      SUM(CASE WHEN is_read = 1 THEN 1 ELSE 0 END) AS read
     FROM notifications
     WHERE user_id = ?
-    ORDER BY created_at DESC, id DESC
-  `).all(userId);
+  `).get(userId) || {};
+  return {
+    unread: Number(row.unread || 0),
+    read: Number(row.read || 0)
+  };
 }
 
 function getRecentNotificationsPreview(userId, limit = 6) {
@@ -7766,6 +7762,74 @@ function buildImportOverwriteAuditSnapshot(userId, txnRow, extra = {}) {
     allocations,
     ...extra
   };
+}
+
+function getFutureScopeFlagsForTransactions(userId, rows, currentMonth, currentYear) {
+  const safeRows = Array.isArray(rows) ? rows : [];
+  const safeUserId = Number(userId || 0);
+  const month = Number(currentMonth || 0);
+  const year = Number(currentYear || 0);
+  const futureInstallmentTxnIds = new Set();
+  const futureAllocationTxnIds = new Set();
+  if (!safeUserId || !month || !year || !safeRows.length) {
+    return { futureInstallmentTxnIds, futureAllocationTxnIds };
+  }
+
+  const rootIds = Array.from(new Set(safeRows
+    .map((row) => Number(row?.parent_txn_id || row?.id || 0))
+    .filter((value) => Number.isInteger(value) && value > 0)));
+
+  if (rootIds.length) {
+    const marks = rootIds.map(() => '?').join(',');
+    const futureRoots = new Set(db.prepare(`
+      SELECT DISTINCT COALESCE(parent_txn_id, id) AS root_id
+      FROM transactions
+      WHERE user_id = ?
+        AND COALESCE(parent_txn_id, id) IN (${marks})
+        AND due_year IS NOT NULL
+        AND due_month IS NOT NULL
+        AND (due_year > ? OR (due_year = ? AND due_month > ?))
+    `).all(safeUserId, ...rootIds, year, year, month).map((row) => Number(row.root_id || 0)));
+
+    safeRows.forEach((row) => {
+      const rootId = Number(row?.parent_txn_id || row?.id || 0);
+      if (!futureRoots.has(rootId)) return;
+      const txnId = Number(row?.id || 0);
+      if (txnId) {
+        futureInstallmentTxnIds.add(txnId);
+        futureAllocationTxnIds.add(txnId);
+      }
+    });
+  }
+
+  const txnIds = safeRows.map((row) => Number(row?.id || 0)).filter((value) => Number.isInteger(value) && value > 0);
+  if (txnIds.length) {
+    try {
+      const marks = txnIds.map(() => '?').join(',');
+      const pluggyRows = db.prepare(`
+        SELECT DISTINCT pfl.local_txn_id
+        FROM pluggy_financial_links pfl
+        JOIN pluggy_installment_members m
+          ON m.user_id = pfl.user_id
+         AND m.item_id = pfl.item_id
+         AND m.account_id = pfl.account_id
+         AND m.transaction_id = pfl.transaction_id
+        JOIN pluggy_installment_groups g ON g.id = m.group_id
+        WHERE pfl.user_id = ?
+          AND pfl.state = 'active'
+          AND pfl.local_txn_id IN (${marks})
+          AND COALESCE(g.total_installments, m.total_installments, 0) > 1
+      `).all(safeUserId, ...txnIds);
+      pluggyRows.forEach((row) => {
+        const txnId = Number(row.local_txn_id || 0);
+        if (txnId) futureAllocationTxnIds.add(txnId);
+      });
+    } catch (_) {
+      // Bancos antigos ou schemas mínimos de teste podem não ter os grupos Pluggy.
+    }
+  }
+
+  return { futureInstallmentTxnIds, futureAllocationTxnIds };
 }
 
 function hasFutureInstallments(userId, txnRow) {
@@ -8200,26 +8264,30 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
   const now = dayjs();
   const nextReference = shiftMonth(now.year(), now.month() + 1, 1);
 
-  // 1. Puxamos todas as importações e transações manuais do usuário logado
+  // 1. O SQLite entrega o radar já agregado por competência/cartão.
+  // Evita transportar milhares de transações individuais para o Node só para somá-las depois.
   const recent = db.prepare(`
     SELECT
-      t.id,
       COALESCE(t.due_month, i.month) AS month,
       COALESCE(t.due_year, i.year) AS year,
-      t.created_at,
-      CASE WHEN t.import_id IS NULL THEN 'Manual' ELSE COALESCE(i.original_filename, 'N/A') END AS original_filename,
       c.name AS card_name,
       c.id AS card_id,
       c.brand AS card_brand,
-      1 AS txn_count,
-      t.amount_cents AS import_total
+      COUNT(*) AS txn_count,
+      COALESCE(SUM(t.amount_cents), 0) AS import_total
     FROM transactions t
     JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
     WHERE t.user_id = ?
       AND COALESCE(t.due_month, i.month) IS NOT NULL
       AND COALESCE(t.due_year, i.year) IS NOT NULL
-    ORDER BY year DESC, month DESC, t.id DESC
+    GROUP BY
+      COALESCE(t.due_year, i.year),
+      COALESCE(t.due_month, i.month),
+      c.id,
+      c.name,
+      c.brand
+    ORDER BY year DESC, month DESC, c.name ASC
   `).all(userId);
 
   // 2. Puxamos o que já foi marcado como pago na tela de Resumo
@@ -8268,9 +8336,7 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
         month: r.month,
         year: r.year,
         txn_count: 0,
-        import_total: 0,
-        original_filename: r.original_filename,
-        filenames: new Set()
+        import_total: 0
       });
     }
 
@@ -8278,26 +8344,19 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
     cardGroup.txn_count += r.txn_count;
     cardGroup.import_total += r.import_total;
 
-    if (r.original_filename) {
-      cardGroup.filenames.add(r.original_filename);
-    }
   });
 
   const groupedRecent = Array.from(groupedMap.values()).map(group => {
     const cards = Array.from(group.cardsMap.values())
-      .map(card => {
-        const filenames = Array.from(card.filenames.values());
-        return {
-          card_id: card.card_id,
-          card_name: card.card_name,
-          card_brand: card.card_brand || '',
-          month: card.month,
-          year: card.year,
-          txn_count: card.txn_count,
-          import_total: card.import_total,
-          original_filename: filenames.length > 1 ? filenames.join(' + ') : (filenames[0] || 'N/A')
-        };
-      })
+      .map(card => ({
+        card_id: card.card_id,
+        card_name: card.card_name,
+        card_brand: card.card_brand || '',
+        month: card.month,
+        year: card.year,
+        txn_count: card.txn_count,
+        import_total: card.import_total
+      }))
       .sort((a, b) => a.card_name.localeCompare(b.card_name, 'pt-BR', { sensitivity: 'base' }));
 
     const own_total_cents = Number(group.total_cents || 0);
@@ -11390,6 +11449,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     ORDER BY ${orderBy}
   `).all(userId, ...params);
 
+  const futureScopeFlags = getFutureScopeFlagsForTransactions(userId, txns, month, year);
   txns.forEach(t => {
     t.selected_ids = (t.selected_csv ? t.selected_csv.split(",").map(x => Number(x)) : []).filter(Boolean);
     t.selected_shares = {};
@@ -11400,8 +11460,8 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
         if (personId) t.selected_shares[personId] = Number(shareRaw || 0);
       });
     }
-    t.has_future_installments = hasFutureInstallments(userId, t);
-    t.has_future_allocation_scope = hasFutureAllocationScope(userId, t);
+    t.has_future_installments = futureScopeFlags.futureInstallmentTxnIds.has(Number(t.id || 0));
+    t.has_future_allocation_scope = futureScopeFlags.futureAllocationTxnIds.has(Number(t.id || 0));
   });
 
   const people = getVisiblePeopleForMonth(userId, month, year);
@@ -12466,37 +12526,6 @@ function upsertPersonPaymentsForMonth(userId, month, year, entries) {
   })(entries);
 }
 
-function getSummaryCategoryDistribution(userId, month, year) {
-  const rows = db.prepare(`
-    SELECT
-      t.purchase_category_id AS category_id,
-      COALESCE(NULLIF(TRIM(pc.name), ''), 'Sem categoria') AS label,
-      SUM(t.amount_cents) AS total_cents,
-      COUNT(*) AS txn_count,
-      CASE WHEN t.purchase_category_id IS NULL THEN 1 ELSE 0 END AS is_uncategorized
-    FROM transactions t
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
-    WHERE t.user_id = ?
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-    GROUP BY CASE WHEN t.purchase_category_id IS NULL THEN 0 ELSE t.purchase_category_id END, label
-    HAVING SUM(t.amount_cents) > 0
-    ORDER BY total_cents DESC, label COLLATE NOCASE ASC
-  `).all(userId, month, year, month, year);
-
-  return rows.map((row) => ({
-    id: row.category_id ? Number(row.category_id) : null,
-    label: row.label,
-    total_cents: row.total_cents || 0,
-    txn_count: row.txn_count || 0,
-    is_uncategorized: Number(row.is_uncategorized || 0) === 1
-  }));
-}
-
-
 function getPersonShareCategoryDistribution(userId, personId, month, year) {
   const safePersonId = Number(personId || 0);
   if (!safePersonId) return [];
@@ -12533,624 +12562,6 @@ function getPersonShareCategoryDistribution(userId, personId, month, year) {
   }));
 }
 
-const MERCHANT_KEYWORD_RULES = [
-  { label: 'iFood', searchTerm: 'ifood', keywords: ['ifood', 'ifd*ifood', 'ifood mercado'] },
-  { label: 'Uber', searchTerm: 'uber', keywords: ['uber', 'uber trip', 'uber eats'] },
-  { label: '99', searchTerm: '99', keywords: ['99app', '99 pop', '99pay', '99*'] },
-  { label: 'Amazon', searchTerm: 'amazon', keywords: ['amazon', 'amzn', 'amazon br'] },
-  { label: 'Mercado Livre', searchTerm: 'mercado livre', keywords: ['mercado livre', 'mercadolivre', 'ml mercado livre', 'merc libre'] },
-  { label: 'Shopee', searchTerm: 'shopee', keywords: ['shopee'] },
-  { label: 'Magalu', searchTerm: 'magalu', keywords: ['magazine luiza', 'magalu'] },
-  { label: 'Shein', searchTerm: 'shein', keywords: ['shein'] },
-  { label: 'AliExpress', searchTerm: 'aliexpress', keywords: ['aliexpress', 'ali express'] },
-  { label: 'Mercado Pago', searchTerm: 'mercado pago', keywords: ['mercado pago', 'mercadopago', 'mp*'] },
-  { label: 'PicPay', searchTerm: 'picpay', keywords: ['picpay'] },
-  { label: 'PayPal', searchTerm: 'paypal', keywords: ['paypal'] },
-  { label: 'Nubank', searchTerm: 'nubank', keywords: ['nubank', 'nu pagamentos'] },
-  { label: 'Netflix', searchTerm: 'netflix', keywords: ['netflix'] },
-  { label: 'Spotify', searchTerm: 'spotify', keywords: ['spotify'] },
-  { label: 'YouTube', searchTerm: 'youtube', keywords: ['youtube', 'google youtube'] },
-  { label: 'Google', searchTerm: 'google', keywords: ['google', 'google play'] },
-  { label: 'Apple', searchTerm: 'apple', keywords: ['apple', 'apple com bill', 'itunes'] },
-  { label: 'Steam', searchTerm: 'steam', keywords: ['steam'] },
-  { label: 'PlayStation', searchTerm: 'playstation', keywords: ['playstation', 'psn'] },
-  { label: 'Xbox', searchTerm: 'xbox', keywords: ['xbox', 'microsoft xbox'] },
-  { label: 'McDonald\'s', searchTerm: 'mcdonald', keywords: ['mcdonald', 'mcdonalds', 'mc donald'] },
-  { label: 'Burger King', searchTerm: 'burger king', keywords: ['burger king', 'bk brasil'] },
-  { label: 'Habib\'s', searchTerm: 'habibs', keywords: ['habibs', 'habib'] },
-  { label: 'Outback', searchTerm: 'outback', keywords: ['outback'] },
-  { label: 'Starbucks', searchTerm: 'starbucks', keywords: ['starbucks'] },
-  { label: 'Rappi', searchTerm: 'rappi', keywords: ['rappi'] },
-  { label: 'Zé Delivery', searchTerm: 'ze delivery', keywords: ['ze delivery', 'zedelivery'] },
-  { label: 'Airbnb', searchTerm: 'airbnb', keywords: ['airbnb'] },
-  { label: 'Booking', searchTerm: 'booking', keywords: ['booking'] },
-  { label: 'Decolar', searchTerm: 'decolar', keywords: ['decolar'] },
-  { label: 'Localiza', searchTerm: 'localiza', keywords: ['localiza'] },
-  { label: 'Shell', searchTerm: 'shell', keywords: ['shell'] },
-  { label: 'Ipiranga', searchTerm: 'ipiranga', keywords: ['ipiranga'] },
-  { label: 'Petrobras', searchTerm: 'petrobras', keywords: ['petrobras', 'br mania', 'posto br'] },
-  { label: 'Drogasil', searchTerm: 'drogasil', keywords: ['drogasil'] },
-  { label: 'Droga Raia', searchTerm: 'droga raia', keywords: ['droga raia'] },
-  { label: 'Pague Menos', searchTerm: 'pague menos', keywords: ['pague menos'] },
-  { label: 'Carrefour', searchTerm: 'carrefour', keywords: ['carrefour'] },
-  { label: 'Assaí', searchTerm: 'assai', keywords: ['assai', 'assai atacadista'] },
-  { label: 'Atacadão', searchTerm: 'atacadao', keywords: ['atacadao', 'atacadão'] },
-  { label: 'Extra', searchTerm: 'extra', keywords: ['extra hiper', 'extra mercado', 'extra'] },
-  { label: 'Pão de Açúcar', searchTerm: 'pao de acucar', keywords: ['pao de acucar', 'pão de açúcar', 'paodeacucar'] },
-  { label: 'Americanas', searchTerm: 'americanas', keywords: ['americanas'] }
-];
-
-function normalizeMerchantText(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\(\d{2}\/\d{2}\)\s*$/g, ' ')
-    .replace(/[^a-zA-Z0-9]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-function humanizeMerchantLabel(value) {
-  return String(value || '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
-    .trim();
-}
-
-function buildMerchantTextTokens(normalized) {
-  if (!normalized) return [];
-  const cleaned = normalized
-    .replace(/compra(?:\s+no)?/g, ' ')
-    .replace(/debito/g, ' ')
-    .replace(/credito/g, ' ')
-    .replace(/parcela(?:do)?/g, ' ')
-    .replace(/pagamento/g, ' ')
-    .replace(/transacao/g, ' ')
-    .replace(/pix/g, ' ')
-    .replace(/elo/g, ' ')
-    .replace(/mastercard/g, ' ')
-    .replace(/visa/g, ' ')
-    .replace(/deb/g, ' ')
-    .replace(/cred/g, ' ')
-    .replace(/online/g, ' ')
-    .replace(/app/g, ' ')
-    .replace(/marketplace/g, ' ')
-    .replace(/brasil/g, ' ')
-    .replace(/sao/g, ' ')
-    .replace(/paulo/g, ' ')
-    .replace(/sp/g, ' ')
-    .replace(/rj/g, ' ')
-    .replace(/mg/g, ' ')
-    .replace(/curitiba/g, ' ')
-    .replace(/belo\s+horizonte/g, ' ')
-    .replace(/porto\s+alegre/g, ' ')
-    .replace(/recife/g, ' ')
-    .replace(/fortaleza/g, ' ')
-    .replace(/salvador/g, ' ')
-    .replace(/\d+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  const stopwords = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em', 'para', 'na', 'no', 'com', 'sem', 'por', 'via']);
-  return cleaned.split(' ').filter((token) => token.length >= 2 && !stopwords.has(token));
-}
-
-function buildMerchantPatternFromDescription(description) {
-  const normalized = normalizeMerchantText(description);
-  const tokens = buildMerchantTextTokens(normalized);
-  return tokens.slice(0, 2).join(' ').trim();
-}
-
-function getMerchantLearningRules(userId) {
-  return db.prepare(`
-    SELECT normalized_pattern, merchant_label, search_term, source_sample, status, updated_at
-    FROM merchant_learning_feedback
-    WHERE user_id = ?
-    ORDER BY updated_at DESC, id DESC
-  `).all(userId).map((row) => ({
-    normalizedPattern: normalizeMerchantText(row.normalized_pattern),
-    merchantLabel: String(row.merchant_label || '').trim(),
-    searchTerm: String(row.search_term || '').trim(),
-    sourceSample: String(row.source_sample || '').trim(),
-    status: String(row.status || 'confirmed').trim().toLowerCase(),
-    updatedAt: row.updated_at
-  })).filter((row) => row.normalizedPattern && row.merchantLabel);
-}
-
-function upsertMerchantLearningFeedback(userId, { normalizedPattern, merchantLabel, searchTerm = '', sourceSample = '', status = 'confirmed' }) {
-  const pattern = normalizeMerchantText(normalizedPattern);
-  const label = humanizeMerchantLabel(merchantLabel) || 'Estabelecimento sugerido';
-  const safeSearchTerm = normalizeMerchantText(searchTerm).split(' ').slice(0, 3).join(' ');
-  if (!pattern) {
-    const error = new Error('Padrão de agrupamento inválido.');
-    error.status = 400;
-    throw error;
-  }
-  const now = new Date().toISOString();
-  db.prepare(`
-    INSERT INTO merchant_learning_feedback (
-      user_id, normalized_pattern, merchant_label, search_term, source_sample, status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT(user_id, normalized_pattern) DO UPDATE SET
-      merchant_label = excluded.merchant_label,
-      search_term = excluded.search_term,
-      source_sample = excluded.source_sample,
-      status = excluded.status,
-      updated_at = excluded.updated_at
-  `).run(userId, pattern, label, safeSearchTerm, String(sourceSample || '').trim(), String(status || 'confirmed'), now, now);
-}
-
-function resolveMerchantFromDescription(description, userRules = []) {
-  const raw = String(description || '').trim();
-  const normalized = normalizeMerchantText(raw);
-  if (!normalized) {
-    return {
-      label: 'Sem estabelecimento definido',
-      normalizedLabel: 'sem estabelecimento definido',
-      searchTerm: '',
-      confidence: 'empty',
-      raw,
-      source: 'empty'
-    };
-  }
-
-  for (const rule of userRules) {
-    if (rule.status !== 'confirmed') continue;
-    const normalizedPattern = normalizeMerchantText(rule.normalizedPattern || rule.normalized_pattern);
-    if (normalizedPattern && normalized.includes(normalizedPattern)) {
-      return {
-        label: rule.merchantLabel,
-        normalizedLabel: normalizeMerchantText(rule.merchantLabel),
-        searchTerm: rule.searchTerm || normalizedPattern,
-        confidence: 'high',
-        raw,
-        source: 'user-rule'
-      };
-    }
-  }
-
-  for (const rule of MERCHANT_KEYWORD_RULES) {
-    const matched = rule.keywords.some((keyword) => {
-      const normalizedKeyword = normalizeMerchantText(keyword).replace(/\*/g, '');
-      return normalizedKeyword && normalized.includes(normalizedKeyword);
-    });
-    if (matched) {
-      return {
-        label: rule.label,
-        normalizedLabel: normalizeMerchantText(rule.label),
-        searchTerm: rule.searchTerm,
-        confidence: 'high',
-        raw,
-        source: 'keyword-rule'
-      };
-    }
-  }
-
-  const tokens = buildMerchantTextTokens(normalized);
-  const baseTokens = tokens.slice(0, 3);
-  const fallbackLabel = humanizeMerchantLabel(baseTokens.join(' ')) || humanizeMerchantLabel(normalized.split(' ').slice(0, 3).join(' ')) || 'Estabelecimento variado';
-  const searchTerm = baseTokens.slice(0, 2).join(' ') || normalized.split(' ').slice(0, 2).join(' ');
-
-  return {
-    label: fallbackLabel,
-    normalizedLabel: normalizeMerchantText(fallbackLabel),
-    searchTerm,
-    confidence: baseTokens.length >= 1 ? 'medium' : 'low',
-    raw,
-    source: 'fallback'
-  };
-}
-
-function getRelativeMonthYear(month, year, offset) {
-  const baseMonth = Number(month || 1);
-  const baseYear = Number(year || 1970);
-  const date = new Date(Date.UTC(baseYear, Math.max(0, baseMonth - 1) + Number(offset || 0), 1));
-  return {
-    month: date.getUTCMonth() + 1,
-    year: date.getUTCFullYear()
-  };
-}
-
-function getSummaryMerchantRanking(userId, month, year, limit = 6) {
-  const rows = db.prepare(`
-    SELECT t.id, t.description, t.amount_cents
-    FROM transactions t
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.user_id = ?
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-      AND t.amount_cents > 0
-    ORDER BY t.amount_cents DESC, t.id DESC
-  `).all(userId, month, year, month, year);
-
-  const userRules = getMerchantLearningRules(userId);
-  const grouped = new Map();
-
-  rows.forEach((row) => {
-    const merchant = resolveMerchantFromDescription(row.description, userRules);
-    const key = merchant.normalizedLabel || normalizeMerchantText(merchant.label) || 'sem estabelecimento definido';
-    const current = grouped.get(key) || {
-      id: key,
-      label: merchant.label,
-      search_term: merchant.searchTerm || '',
-      total_cents: 0,
-      txn_count: 0,
-      shared_total_cents: 0,
-      shared_txn_count: 0,
-      has_shared_origin: false,
-      confidence: merchant.confidence,
-      source: merchant.source,
-      sample_descriptions: []
-    };
-    const amountCents = Number(row.amount_cents || 0);
-    const isSharedOrigin = row?.origin_kind === 'shared_received' || row?.is_shared === true;
-    current.total_cents += amountCents;
-    current.txn_count += 1;
-    if (isSharedOrigin) {
-      current.shared_total_cents += amountCents;
-      current.shared_txn_count += 1;
-      current.has_shared_origin = true;
-    }
-    const sample = String(row.description || '').trim();
-    if (sample && current.sample_descriptions.length < 2 && !current.sample_descriptions.includes(sample)) {
-      current.sample_descriptions.push(sample);
-    }
-    if (!current.search_term && merchant.searchTerm) current.search_term = merchant.searchTerm;
-    if (current.confidence !== 'high' && merchant.confidence === 'high') current.confidence = 'high';
-    if (current.source !== 'user-rule' && merchant.source === 'user-rule') current.source = 'user-rule';
-    grouped.set(key, current);
-  });
-
-  const ranking = Array.from(grouped.values())
-    .sort((a, b) => {
-      const totalDiff = Number(b.total_cents || 0) - Number(a.total_cents || 0);
-      if (totalDiff !== 0) return totalDiff;
-      return String(a.label || '').localeCompare(String(b.label || ''), 'pt-BR', { sensitivity: 'base' });
-    });
-
-  const recognizedCount = ranking.filter((item) => item.confidence === 'high').length;
-  const learnedCount = ranking.filter((item) => item.source === 'user-rule').length;
-  const totalCents = ranking.reduce((acc, item) => acc + Number(item.total_cents || 0), 0);
-  const visible = ranking.slice(0, Math.max(1, Number(limit || 6)));
-  const previousRef = getRelativeMonthYear(month, year, -1);
-  const previousRows = db.prepare(`
-    SELECT t.id, t.description, t.amount_cents
-    FROM transactions t
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.user_id = ?
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-      AND t.amount_cents > 0
-    ORDER BY t.amount_cents DESC, t.id DESC
-  `).all(userId, previousRef.month, previousRef.year, previousRef.month, previousRef.year);
-  const previousGrouped = new Map();
-  previousRows.forEach((row) => {
-    const merchant = resolveMerchantFromDescription(row.description, userRules);
-    const key = merchant.normalizedLabel || normalizeMerchantText(merchant.label) || 'sem estabelecimento definido';
-    previousGrouped.set(key, (previousGrouped.get(key) || 0) + Number(row.amount_cents || 0));
-  });
-
-  return {
-    ranking: visible.map((item, index) => {
-      const previousTotalCents = Number(previousGrouped.get(item.id) || 0);
-      const deltaCents = Number(item.total_cents || 0) - previousTotalCents;
-      const deltaPct = previousTotalCents > 0 ? Math.round((deltaCents / previousTotalCents) * 100) : null;
-      return {
-        ...item,
-        position: index + 1,
-        share_pct: totalCents > 0 ? Math.round((Number(item.total_cents || 0) / totalCents) * 100) : 0,
-        avg_ticket_cents: Number(item.txn_count || 0) > 0 ? Math.round(Number(item.total_cents || 0) / Number(item.txn_count || 1)) : 0,
-        previous_total_cents: previousTotalCents,
-        delta_cents: deltaCents,
-        delta_pct: deltaPct
-      };
-    }),
-    totalCents,
-    merchantCount: ranking.length,
-    recognizedCount,
-    learnedCount,
-    totalTransactions: rows.length,
-    topMerchant: ranking[0]
-      ? {
-          ...ranking[0],
-          share_pct: totalCents > 0 ? Math.round((Number(ranking[0].total_cents || 0) / totalCents) * 100) : 0,
-          avg_ticket_cents: Number(ranking[0].txn_count || 0) > 0 ? Math.round(Number(ranking[0].total_cents || 0) / Number(ranking[0].txn_count || 1)) : 0
-        }
-      : null
-  };
-}
-
-function getSummaryMerchantSuggestions(userId, month, year, limit = 4) {
-  const rows = db.prepare(`
-    SELECT t.id, t.description, t.amount_cents
-    FROM transactions t
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.user_id = ?
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-      AND t.amount_cents > 0
-    ORDER BY t.amount_cents DESC, t.id DESC
-  `).all(userId, month, year, month, year);
-
-  const userRules = getMerchantLearningRules(userId);
-  const blockedPatterns = new Set(
-    userRules
-      .filter((rule) => rule.status !== 'confirmed')
-      .map((rule) => normalizeMerchantText(rule.normalizedPattern || rule.normalized_pattern))
-      .filter(Boolean)
-  );
-  const confirmedPatterns = new Set(
-    userRules
-      .filter((rule) => rule.status === 'confirmed')
-      .map((rule) => normalizeMerchantText(rule.normalizedPattern || rule.normalized_pattern))
-      .filter(Boolean)
-  );
-
-  const grouped = new Map();
-  rows.forEach((row) => {
-    const merchant = resolveMerchantFromDescription(row.description, userRules);
-    if (merchant.source !== 'fallback' || merchant.confidence !== 'medium') return;
-    const pattern = buildMerchantPatternFromDescription(row.description);
-    if (!pattern || pattern.length < 4 || blockedPatterns.has(pattern) || confirmedPatterns.has(pattern)) return;
-    const key = `${pattern}::${merchant.normalizedLabel}`;
-    const current = grouped.get(key) || {
-      pattern,
-      label: merchant.label,
-      normalizedLabel: merchant.normalizedLabel,
-      search_term: merchant.searchTerm || pattern,
-      total_cents: 0,
-      txn_count: 0,
-      sample_descriptions: []
-    };
-    current.total_cents += Number(row.amount_cents || 0);
-    current.txn_count += 1;
-    const sample = String(row.description || '').trim();
-    if (sample && current.sample_descriptions.length < 3 && !current.sample_descriptions.includes(sample)) {
-      current.sample_descriptions.push(sample);
-    }
-    grouped.set(key, current);
-  });
-
-  return Array.from(grouped.values())
-    .filter((item) => item.txn_count >= 2 || item.total_cents >= 5000)
-    .sort((a, b) => {
-      const totalDiff = Number(b.total_cents || 0) - Number(a.total_cents || 0);
-      if (totalDiff !== 0) return totalDiff;
-      return Number(b.txn_count || 0) - Number(a.txn_count || 0);
-    })
-    .slice(0, Math.max(1, Number(limit || 4)))
-    .map((item, index) => ({
-      ...item,
-      position: index + 1,
-      preview_label: humanizeMerchantLabel(item.pattern),
-      sample_description: item.sample_descriptions[0] || ''
-    }));
-}
-
-function buildMerchantRankingOverviewFromRows({ rows = [], previousRows = [], userRules = [], limit = 6 } = {}) {
-  const grouped = new Map();
-
-  rows.forEach((row) => {
-    const merchant = resolveMerchantFromDescription(row.description, userRules);
-    const key = merchant.normalizedLabel || normalizeMerchantText(merchant.label) || 'sem estabelecimento definido';
-    const current = grouped.get(key) || {
-      id: key,
-      label: merchant.label,
-      search_term: merchant.searchTerm || '',
-      total_cents: 0,
-      txn_count: 0,
-      shared_total_cents: 0,
-      shared_txn_count: 0,
-      has_shared_origin: false,
-      confidence: merchant.confidence,
-      source: merchant.source,
-      sample_descriptions: []
-    };
-    const amountCents = Number(row.amount_cents || 0);
-    const isSharedOrigin = row?.origin_kind === 'shared_received' || row?.is_shared === true;
-    current.total_cents += amountCents;
-    current.txn_count += 1;
-    if (isSharedOrigin) {
-      current.shared_total_cents += amountCents;
-      current.shared_txn_count += 1;
-      current.has_shared_origin = true;
-    }
-    const sample = String(row.description || '').trim();
-    if (sample && current.sample_descriptions.length < 2 && !current.sample_descriptions.includes(sample)) {
-      current.sample_descriptions.push(sample);
-    }
-    if (!current.search_term && merchant.searchTerm) current.search_term = merchant.searchTerm;
-    if (current.confidence !== 'high' && merchant.confidence === 'high') current.confidence = 'high';
-    if (current.source !== 'user-rule' && merchant.source === 'user-rule') current.source = 'user-rule';
-    grouped.set(key, current);
-  });
-
-  const ranking = Array.from(grouped.values())
-    .sort((a, b) => {
-      const totalDiff = Number(b.total_cents || 0) - Number(a.total_cents || 0);
-      if (totalDiff !== 0) return totalDiff;
-      return String(a.label || '').localeCompare(String(b.label || ''), 'pt-BR', { sensitivity: 'base' });
-    });
-
-  const recognizedCount = ranking.filter((item) => item.confidence === 'high').length;
-  const learnedCount = ranking.filter((item) => item.source === 'user-rule').length;
-  const totalCents = ranking.reduce((acc, item) => acc + Number(item.total_cents || 0), 0);
-  const visible = ranking.slice(0, Math.max(1, Number(limit || 6)));
-  const previousGrouped = new Map();
-  previousRows.forEach((row) => {
-    const merchant = resolveMerchantFromDescription(row.description, userRules);
-    const key = merchant.normalizedLabel || normalizeMerchantText(merchant.label) || 'sem estabelecimento definido';
-    previousGrouped.set(key, (previousGrouped.get(key) || 0) + Number(row.amount_cents || 0));
-  });
-
-  return {
-    ranking: visible.map((item, index) => {
-      const previousTotalCents = Number(previousGrouped.get(item.id) || 0);
-      const deltaCents = Number(item.total_cents || 0) - previousTotalCents;
-      const deltaPct = previousTotalCents > 0 ? Math.round((deltaCents / previousTotalCents) * 100) : null;
-      return {
-        ...item,
-        position: index + 1,
-        share_pct: totalCents > 0 ? Math.round((Number(item.total_cents || 0) / totalCents) * 100) : 0,
-        avg_ticket_cents: Number(item.txn_count || 0) > 0 ? Math.round(Number(item.total_cents || 0) / Number(item.txn_count || 1)) : 0,
-        previous_total_cents: previousTotalCents,
-        delta_cents: deltaCents,
-        delta_pct: deltaPct
-      };
-    }),
-    totalCents,
-    merchantCount: ranking.length,
-    recognizedCount,
-    learnedCount,
-    totalTransactions: rows.length,
-    topMerchant: ranking[0]
-      ? {
-          ...ranking[0],
-          share_pct: totalCents > 0 ? Math.round((Number(ranking[0].total_cents || 0) / totalCents) * 100) : 0,
-          avg_ticket_cents: Number(ranking[0].txn_count || 0) > 0 ? Math.round(Number(ranking[0].total_cents || 0) / Number(ranking[0].txn_count || 1)) : 0
-        }
-      : null
-  };
-}
-
-function getPersonMerchantRanking(userId, personId, month, year, limit = 6, options = {}) {
-  const safePersonId = Number(personId || 0);
-  const extraRows = Array.isArray(options.extraRows) ? options.extraRows : [];
-  const extraPreviousRows = Array.isArray(options.extraPreviousRows) ? options.extraPreviousRows : [];
-  if (!safePersonId) {
-    return {
-      ranking: [],
-      totalCents: 0,
-      merchantCount: 0,
-      recognizedCount: 0,
-      learnedCount: 0,
-      totalTransactions: 0,
-      topMerchant: null
-    };
-  }
-
-  const rows = db.prepare(`
-    SELECT t.id, t.description, a.share_cents AS amount_cents
-    FROM allocations a
-    JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE a.user_id = ?
-      AND a.person_id = ?
-      AND a.share_cents > 0
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-    ORDER BY a.share_cents DESC, t.id DESC
-  `).all(userId, safePersonId, month, year, month, year);
-
-  const previousRef = getRelativeMonthYear(month, year, -1);
-  const previousRows = db.prepare(`
-    SELECT t.id, t.description, a.share_cents AS amount_cents
-    FROM allocations a
-    JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE a.user_id = ?
-      AND a.person_id = ?
-      AND a.share_cents > 0
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-    ORDER BY a.share_cents DESC, t.id DESC
-  `).all(userId, safePersonId, previousRef.month, previousRef.year, previousRef.month, previousRef.year);
-
-  return buildMerchantRankingOverviewFromRows({
-    rows: rows.concat(extraRows),
-    previousRows: previousRows.concat(extraPreviousRows),
-    userRules: getMerchantLearningRules(userId),
-    limit
-  });
-}
-
-function getPersonMerchantSuggestions(userId, personId, month, year, limit = 4) {
-  const safePersonId = Number(personId || 0);
-  if (!safePersonId) return [];
-
-  const rows = db.prepare(`
-    SELECT t.id, t.description, a.share_cents AS amount_cents
-    FROM allocations a
-    JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE a.user_id = ?
-      AND a.person_id = ?
-      AND a.share_cents > 0
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-    ORDER BY a.share_cents DESC, t.id DESC
-  `).all(userId, safePersonId, month, year, month, year);
-
-  const userRules = getMerchantLearningRules(userId);
-  const blockedPatterns = new Set(
-    userRules
-      .filter((rule) => rule.status !== 'confirmed')
-      .map((rule) => normalizeMerchantText(rule.normalizedPattern || rule.normalized_pattern))
-      .filter(Boolean)
-  );
-  const confirmedPatterns = new Set(
-    userRules
-      .filter((rule) => rule.status === 'confirmed')
-      .map((rule) => normalizeMerchantText(rule.normalizedPattern || rule.normalized_pattern))
-      .filter(Boolean)
-  );
-
-  const grouped = new Map();
-  rows.forEach((row) => {
-    const merchant = resolveMerchantFromDescription(row.description, userRules);
-    if (merchant.source !== 'fallback' || merchant.confidence !== 'medium') return;
-    const pattern = buildMerchantPatternFromDescription(row.description);
-    if (!pattern || pattern.length < 4 || blockedPatterns.has(pattern) || confirmedPatterns.has(pattern)) return;
-    const key = `${pattern}::${merchant.normalizedLabel}`;
-    const current = grouped.get(key) || {
-      pattern,
-      label: merchant.label,
-      normalizedLabel: merchant.normalizedLabel,
-      search_term: merchant.searchTerm || pattern,
-      total_cents: 0,
-      txn_count: 0,
-      sample_descriptions: []
-    };
-    current.total_cents += Number(row.amount_cents || 0);
-    current.txn_count += 1;
-    const sample = String(row.description || '').trim();
-    if (sample && current.sample_descriptions.length < 3 && !current.sample_descriptions.includes(sample)) {
-      current.sample_descriptions.push(sample);
-    }
-    grouped.set(key, current);
-  });
-
-  return Array.from(grouped.values())
-    .filter((item) => item.txn_count >= 2 || item.total_cents >= 5000)
-    .sort((a, b) => {
-      const totalDiff = Number(b.total_cents || 0) - Number(a.total_cents || 0);
-      if (totalDiff !== 0) return totalDiff;
-      return Number(b.txn_count || 0) - Number(a.txn_count || 0);
-    })
-    .slice(0, Math.max(1, Number(limit || 4)))
-    .map((item, index) => ({
-      ...item,
-      position: index + 1,
-      preview_label: humanizeMerchantLabel(item.pattern),
-      sample_description: item.sample_descriptions[0] || ''
-    }));
-}
-
 function getPersonShareMonthlyTrend(userId, personId, month, year, monthsBack = 5) {
   const safePersonId = Number(personId || 0);
   const points = [];
@@ -13183,205 +12594,6 @@ function getPersonShareMonthlyTrend(userId, personId, month, year, monthsBack = 
   }
 
   return points;
-}
-
-
-function normalizeProjectionCategoryLabel(value) {
-  const label = String(value || '').replace(/\s+/g, ' ').trim();
-  return label || 'Compartilhadas';
-}
-
-function getSummaryMonthlyTrend(userId, month, year, monthsBack = 5) {
-  const points = [];
-  const selectTotal = db.prepare(`
-    SELECT COALESCE(SUM(t.amount_cents), 0) AS total_cents
-    FROM transactions t
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.user_id = ?
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-  `);
-
-  for (let offset = Number(monthsBack || 0) * -1; offset <= 0; offset += 1) {
-    const ref = shiftMonth(year, month, offset);
-    const row = selectTotal.get(userId, ref.month, ref.year, ref.month, ref.year);
-    points.push({
-      month: ref.month,
-      year: ref.year,
-      key: `${ref.year}-${String(ref.month).padStart(2, '0')}`,
-      label: `${String(ref.month).padStart(2, '0')}/${ref.year}`,
-      total_cents: row?.total_cents || 0,
-      is_current: ref.month === Number(month) && ref.year === Number(year)
-    });
-  }
-
-  return points;
-}
-
-function getSummaryMerchantLearningOverview(userId, month, year, activeLimit = 6, pausedLimit = 3) {
-  const rules = getMerchantLearningRules(userId);
-  const confirmedRules = rules.filter((rule) => rule.status === 'confirmed');
-  const dismissedRules = rules.filter((rule) => rule.status !== 'confirmed');
-  const monthRows = db.prepare(`
-    SELECT t.description, t.amount_cents
-    FROM transactions t
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.user_id = ?
-      AND (
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
-        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
-      )
-      AND t.amount_cents > 0
-  `).all(userId, month, year, month, year);
-
-  const activeRules = confirmedRules
-    .map((rule) => {
-      const normalizedPattern = normalizeMerchantText(rule.normalizedPattern || rule.normalized_pattern);
-      let appliedTxnCount = 0;
-      let appliedTotalCents = 0;
-      let latestSample = rule.sourceSample || '';
-      monthRows.forEach((row) => {
-        const normalizedDescription = normalizeMerchantText(row.description);
-        if (!normalizedPattern || !normalizedDescription.includes(normalizedPattern)) return;
-        appliedTxnCount += 1;
-        appliedTotalCents += Number(row.amount_cents || 0);
-        if (!latestSample && row.description) latestSample = String(row.description || '').trim();
-      });
-      return {
-        normalizedPattern,
-        label: humanizeMerchantLabel(rule.merchantLabel),
-        search_term: rule.searchTerm || normalizedPattern,
-        source_sample: latestSample,
-        applied_txn_count: appliedTxnCount,
-        applied_total_cents: appliedTotalCents,
-        updated_at: rule.updatedAt || null
-      };
-    })
-    .sort((a, b) => {
-      const appliedDiff = Number(b.applied_txn_count || 0) - Number(a.applied_txn_count || 0);
-      if (appliedDiff !== 0) return appliedDiff;
-      const centsDiff = Number(b.applied_total_cents || 0) - Number(a.applied_total_cents || 0);
-      if (centsDiff !== 0) return centsDiff;
-      return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
-    });
-
-  const pausedRules = dismissedRules
-    .slice(0, Math.max(0, Number(pausedLimit || 3)))
-    .map((rule) => ({
-      normalizedPattern: normalizeMerchantText(rule.normalizedPattern || rule.normalized_pattern),
-      label: humanizeMerchantLabel(rule.merchantLabel),
-      search_term: rule.searchTerm || '',
-      source_sample: rule.sourceSample || '',
-      updated_at: rule.updatedAt || null
-    }));
-
-  const appliedRuleTxnCount = activeRules.reduce((acc, item) => acc + Number(item.applied_txn_count || 0), 0);
-  const appliedRuleTotalCents = activeRules.reduce((acc, item) => acc + Number(item.applied_total_cents || 0), 0);
-  const mostAppliedRule = activeRules.find((item) => Number(item.applied_txn_count || 0) > 0) || activeRules[0] || null;
-
-  return {
-    activeCount: activeRules.length,
-    pausedCount: dismissedRules.length,
-    appliedRuleTxnCount,
-    appliedRuleTotalCents,
-    mostAppliedRule: mostAppliedRule ? {
-      label: mostAppliedRule.label,
-      applied_txn_count: mostAppliedRule.applied_txn_count,
-      applied_total_cents: mostAppliedRule.applied_total_cents,
-      search_term: mostAppliedRule.search_term || '',
-      source_sample: mostAppliedRule.source_sample || ''
-    } : null,
-    activeRules: activeRules.slice(0, Math.max(0, Number(activeLimit || 6))),
-    pausedRules,
-    lastLearnedAt: confirmedRules.length ? confirmedRules[0].updatedAt || null : null
-  };
-}
-
-function buildSummaryChartsPayload({ userId, month, year, cardsPanel = [], personPanel = [], unassigned = [] }) {
-  const categories = getSummaryCategoryDistribution(userId, month, year);
-  const monthlyTrend = getSummaryMonthlyTrend(userId, month, year, 5);
-  const merchantIntel = getSummaryMerchantRanking(userId, month, year, 6);
-  const merchantSuggestions = getSummaryMerchantSuggestions(userId, month, year, 4);
-  const merchantLearning = getSummaryMerchantLearningOverview(userId, month, year, 6, 3);
-  const totalSpentCents = cardsPanel.reduce((acc, item) => acc + Number(item?.total_cents || 0), 0);
-  const totalPaidCardsCents = cardsPanel.reduce((acc, item) => acc + Number(item?.paid_cents || 0), 0);
-  const totalRemainingCardsCents = cardsPanel.reduce((acc, item) => acc + (Number(item?.total_cents || 0) - Number(item?.paid_cents || 0)), 0);
-  const totalPeopleAssignedCents = personPanel.reduce((acc, item) => acc + Number(item?.total_cents || 0), 0);
-  const totalUnassignedCents = unassigned.reduce((acc, item) => acc + Number(item?.total_cents || 0), 0);
-  const categorizedCents = categories
-    .filter((item) => !item.is_uncategorized)
-    .reduce((acc, item) => acc + Number(item?.total_cents || 0), 0);
-  const categoryCoveragePct = totalSpentCents > 0 ? Math.round((categorizedCents / totalSpentCents) * 100) : 0;
-  const topCategory = categories.find((item) => Number(item?.total_cents || 0) > 0) || null;
-  const previousPoint = monthlyTrend.length > 1 ? monthlyTrend[monthlyTrend.length - 2] : null;
-  const currentPoint = monthlyTrend.length > 0 ? monthlyTrend[monthlyTrend.length - 1] : null;
-  const deltaCents = previousPoint ? Number(currentPoint?.total_cents || 0) - Number(previousPoint?.total_cents || 0) : 0;
-  const deltaPct = previousPoint && Number(previousPoint.total_cents || 0) > 0
-    ? Math.round((deltaCents / Number(previousPoint.total_cents || 0)) * 100)
-    : null;
-  const averageMonthlySpendCents = monthlyTrend.length
-    ? Math.round(monthlyTrend.reduce((acc, point) => acc + Number(point?.total_cents || 0), 0) / monthlyTrend.length)
-    : 0;
-  const peakPoint = monthlyTrend.reduce((best, point) => {
-    if (!best) return point;
-    return Number(point?.total_cents || 0) > Number(best?.total_cents || 0) ? point : best;
-  }, null);
-  const monthsWithSpend = monthlyTrend.filter((point) => Number(point?.total_cents || 0) > 0).length;
-
-  return {
-    categories,
-    monthlyTrend,
-    kpis: {
-      totalSpentCents,
-      totalPaidCardsCents,
-      totalRemainingCardsCents,
-      totalPeopleAssignedCents,
-      totalUnassignedCents,
-      uncategorizedCents: Math.max(0, totalSpentCents - categorizedCents),
-      categorizedCents,
-      categoryCoveragePct,
-      deltaCents,
-      deltaPct,
-      topCategory: topCategory ? {
-        label: topCategory.label,
-        total_cents: topCategory.total_cents,
-        share_pct: totalSpentCents > 0 ? Math.round((Number(topCategory.total_cents || 0) / totalSpentCents) * 100) : 0
-      } : null
-    },
-    insights: {
-      averageMonthlySpendCents,
-      peakPoint: peakPoint ? {
-        month: peakPoint.month,
-        year: peakPoint.year,
-        label: peakPoint.label,
-        total_cents: peakPoint.total_cents
-      } : null,
-      monthsWithSpend,
-      currentVsAveragePct: averageMonthlySpendCents > 0
-        ? Math.round(((Number(currentPoint?.total_cents || 0) - averageMonthlySpendCents) / averageMonthlySpendCents) * 100)
-        : null,
-      trackedCategories: categories.length,
-      merchantCount: merchantIntel.merchantCount,
-      recognizedMerchantCount: merchantIntel.recognizedCount,
-      learnedMerchantCount: merchantIntel.learnedCount,
-      merchantSuggestionCount: merchantSuggestions.length,
-      merchantLearning: merchantLearning,
-      topMerchant: merchantIntel.topMerchant
-        ? {
-            label: merchantIntel.topMerchant.label,
-            total_cents: merchantIntel.topMerchant.total_cents,
-            txn_count: merchantIntel.topMerchant.txn_count,
-            share_pct: merchantIntel.topMerchant.share_pct,
-            avg_ticket_cents: merchantIntel.topMerchant.avg_ticket_cents,
-            search_term: merchantIntel.topMerchant.search_term || ''
-          }
-        : null
-    },
-    establishments: merchantIntel.ranking,
-    establishmentSuggestions: merchantSuggestions
-  };
 }
 
 
@@ -13657,7 +12869,8 @@ function getMonthlyFinanceAnalytics(userId, month, year, span = 6) {
   };
 }
 
-function buildMonthlyReviewViewModel(userId, month, year) {
+function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
+  const includeAnalytics = options.includeAnalytics !== false;
   const isClosed = isMonthClosed(userId, month, year);
 
   const people = getVisiblePeopleForMonth(userId, month, year, { includePayments: true });
@@ -13771,6 +12984,22 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     };
   });
 
+  if (!includeAnalytics) {
+    return {
+      month,
+      year,
+      people,
+      cards,
+      rows,
+      unassigned,
+      cardsPanel,
+      personPanel,
+      isClosed,
+      previousSummaryRef: shiftMonth(year, month, -1),
+      nextSummaryRef: shiftMonth(year, month, 1)
+    };
+  }
+
   const financeAnalytics = getMonthlyFinanceAnalytics(userId, month, year, 12);
   const peopleBreakdown = buildAnalyticsBreakdown(personPanel, {
     idKey: 'person_id',
@@ -13785,7 +13014,6 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     totalKey: 'total_cents',
     paidKey: 'paid_cents'
   });
-  const summaryCharts = buildSummaryChartsPayload({ userId, month, year, cardsPanel, personPanel, unassigned });
   const selfPerson = people.find((person) => isSelfPersonRow(person)) || getSelfPerson(userId) || null;
   const selfPersonId = Number(selfPerson?.id || 0);
   const selfPersonPanel = selfPersonId
@@ -13808,8 +13036,6 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     };
   });
   const personalMonthlyTrend = getPersonShareMonthlyTrend(userId, selfPersonId, month, year, 11);
-  const personalMerchantRanking = getPersonMerchantRanking(userId, selfPersonId, month, year, 6);
-  const personalMerchantSuggestions = getPersonMerchantSuggestions(userId, selfPersonId, month, year, 4);
   const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 12);
   const personalCardShareCents = Number(selfPersonPanel?.total_cents || 0);
   const personalTotalSpendCents = personalCardShareCents;
@@ -13888,25 +13114,8 @@ function buildMonthlyReviewViewModel(userId, month, year) {
       currentVsAveragePct: personalAverageMonthlySpendCents > 0
         ? Math.round(((Number(personalCurrentPoint?.total_cents || 0) - personalAverageMonthlySpendCents) / personalAverageMonthlySpendCents) * 100)
         : null,
-      trackedCategories: personalCategories.length,
-      merchantCount: personalMerchantRanking.merchantCount,
-      recognizedMerchantCount: personalMerchantRanking.recognizedCount,
-      learnedMerchantCount: personalMerchantRanking.learnedCount,
-      merchantSuggestionCount: personalMerchantSuggestions.length,
-      merchantLearning: summaryCharts?.insights?.merchantLearning || { activeRules: [], pausedRules: [] },
-      topMerchant: personalMerchantRanking.topMerchant
-        ? {
-            label: personalMerchantRanking.topMerchant.label,
-            total_cents: personalMerchantRanking.topMerchant.total_cents,
-            txn_count: personalMerchantRanking.topMerchant.txn_count,
-            share_pct: personalMerchantRanking.topMerchant.share_pct,
-            avg_ticket_cents: personalMerchantRanking.topMerchant.avg_ticket_cents,
-            search_term: personalMerchantRanking.topMerchant.search_term || ''
-          }
-        : null
+      trackedCategories: personalCategories.length
     },
-    establishments: personalMerchantRanking.ranking,
-    establishmentSuggestions: personalMerchantSuggestions.length ? personalMerchantSuggestions : (summaryCharts?.establishmentSuggestions || []),
     cardTrendByCard: cardMonthlyTrend.cards
   };
 
@@ -13926,7 +13135,6 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     cardMonthlyTrend,
     selfPerson,
     isClosed,
-    summaryCharts,
     personalFinancialSnapshot,
     previousSummaryRef: shiftMonth(year, month, -1),
     nextSummaryRef: shiftMonth(year, month, 1)
@@ -13940,11 +13148,6 @@ registerSummaryRoutes(app, {
   parseMonthYear,
   buildMonthlyReviewViewModel,
   isAdminUser,
-  buildMerchantPatternFromDescription,
-  humanizeMerchantLabel,
-  normalizeMerchantText,
-  upsertMerchantLearningFeedback,
-  getFriendlyErrorDetails,
   setFlash,
   isMonthClosed,
   getMonthLockMessage,
@@ -14469,6 +13672,7 @@ function startSchedulers() {
   startCardDueTodayPushScheduler();
   restartFinanceDateAlertScheduler();
   restartRecurringScheduler();
+  restartDatabaseMaintenanceScheduler();
   restartBackupScheduler();
   pluggyL5Scheduler.start();
 }
@@ -14477,6 +13681,7 @@ function stopSchedulers() {
   clearCardDueTodayPushScheduler();
   clearFinanceDateAlertScheduler();
   clearRecurringScheduler();
+  clearDatabaseMaintenanceScheduler();
   clearBackupScheduler();
   pluggyL5Scheduler.stop();
 }

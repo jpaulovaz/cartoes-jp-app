@@ -451,27 +451,27 @@ const SETTING_DEFINITIONS = [
     autoReload: true
   },
   {
-    key: 'AUTOMATION_LOG_RETENTION_DAYS',
+    key: 'AUTOMATION_LOG_RETENTION_HOURS',
     section: 'automation',
-    label: 'Retenção de logs gerais',
-    helper: 'Dias mantidos para logs técnicos pesquisáveis de automação.',
+    label: 'Retenção de logs gerais (horas)',
+    helper: 'Tempo mantido para logs técnicos pesquisáveis de automação. O padrão é 24 horas.',
     input: 'number',
-    defaultValue: '90',
+    defaultValue: '24',
     min: 1,
-    max: 3650,
+    max: 87600,
     step: 1,
     required: false,
     autoReload: true
   },
   {
-    key: 'AUTOMATION_ERROR_RETENTION_DAYS',
+    key: 'AUTOMATION_ERROR_RETENTION_HOURS',
     section: 'automation',
-    label: 'Retenção de erros',
-    helper: 'Dias mantidos para eventos de erro da automação.',
+    label: 'Retenção de erros (horas)',
+    helper: 'Tempo mantido para eventos de erro da automação. O padrão é 168 horas (7 dias).',
     input: 'number',
-    defaultValue: '180',
+    defaultValue: '168',
     min: 1,
-    max: 3650,
+    max: 87600,
     step: 1,
     required: false,
     autoReload: true
@@ -1052,6 +1052,19 @@ const SETTING_DEFINITIONS = [
     max: 5,
     step: 1,
     required: true,
+    autoReload: true
+  },
+  {
+    key: 'PERFORMANCE_SLOW_REQUEST_MS',
+    section: 'system',
+    label: 'Aviso de requisição lenta (ms)',
+    helper: 'Registra no log apenas páginas dinâmicas que ultrapassarem este tempo. Use 0 para desligar.',
+    input: 'number',
+    defaultValue: '300',
+    min: 0,
+    max: 10000,
+    step: 50,
+    required: false,
     autoReload: true
   },
   {

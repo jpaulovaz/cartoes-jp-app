@@ -2,11 +2,6 @@ function createSummaryRepository(deps = {}) {
   const {
     parseMonthYear,
     buildMonthlyReviewViewModel,
-    buildMerchantPatternFromDescription,
-    humanizeMerchantLabel,
-    normalizeMerchantText,
-    upsertMerchantLearningFeedback,
-    getFriendlyErrorDetails,
     isMonthClosed,
     getMonthLockMessage,
     upsertCardStatementsForMonth,
@@ -16,11 +11,6 @@ function createSummaryRepository(deps = {}) {
   return {
     parseMonthYear,
     buildMonthlyReviewViewModel,
-    buildMerchantPatternFromDescription,
-    humanizeMerchantLabel,
-    normalizeMerchantText,
-    upsertMerchantLearningFeedback,
-    getFriendlyErrorDetails,
     isMonthClosed,
     getMonthLockMessage,
     upsertCardStatementsForMonth,

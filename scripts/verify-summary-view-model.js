@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'server.runtime.js'), 'utf8');
-const first = source.indexOf('function buildMonthlyReviewViewModel(userId, month, year) {');
+const first = source.indexOf('function buildMonthlyReviewViewModel(userId, month, year, options = {}) {');
 const last = source.indexOf('\nregisterSummaryRoutes(app, {', first);
 assert.ok(first >= 0 && last > first, 'Summary view model was not found');
 
@@ -52,10 +52,6 @@ const sandbox = {
     trend: [{ year: 2026, month: 12, income_cents: 25000, expense_cents: 10000 }]
   }),
   buildAnalyticsBreakdown: (rows) => ({ count: rows.length }),
-  buildSummaryChartsPayload: () => ({
-    insights: { merchantLearning: { activeRules: [], pausedRules: [] } },
-    establishmentSuggestions: []
-  }),
   isSelfPersonRow: (person) => person.id === 1,
   getSelfPerson: () => people[0],
   getPersonShareCategoryDistribution: () => [
@@ -65,14 +61,6 @@ const sandbox = {
     { key: '2026-11', year: 2026, month: 11, label: 'Nov', total_cents: 5000, own_card_cents: 5000 },
     { key: '2026-12', year: 2026, month: 12, label: 'Dez', total_cents: 6000, own_card_cents: 6000 }
   ],
-  getPersonMerchantRanking: () => ({
-    merchantCount: 1,
-    recognizedCount: 1,
-    learnedCount: 0,
-    ranking: [],
-    topMerchant: null
-  }),
-  getPersonMerchantSuggestions: () => [],
   getCardMonthlyTrend: () => ({ cards: [] }),
   shiftMonth: (year, month, delta) => {
     const date = new Date(Date.UTC(year, month - 1 + delta, 1));
@@ -105,4 +93,9 @@ assert.equal(model.nextSummaryRef.month, 1);
 assert.equal(model.nextSummaryRef.year, 2027);
 assert.equal(Object.hasOwn(model.analyticsCharts, 'analyticsCharts'), false);
 assert.equal(Object.hasOwn(model.analyticsCharts, 'month'), false);
-console.log('OK: summary view model returns the expected cards, people, analytics, and monthly references.');
+const leanModel = buildModel(1, 12, 2026, { includeAnalytics: false });
+assert.equal(leanModel.cardsPanel.length, 1);
+assert.equal(leanModel.personPanel.length, 2);
+assert.equal(Object.hasOwn(leanModel, 'analyticsCharts'), false);
+assert.equal(Object.hasOwn(leanModel, 'financeAnalytics'), false);
+console.log('OK: summary view model returns lean Summary data and full Analytics data without merchant legacy.');

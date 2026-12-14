@@ -700,8 +700,13 @@ function createAutomationApiService(deps = {}) {
       conversation_state: responsePayload?.conversation?.state || null
     };
 
+    const isEmptyReminderPoll = context.operation === 'reminder.dispatch'
+      && resultCode === 'DUE_REMINDERS'
+      && Array.isArray(responsePayload?.reminders)
+      && responsePayload.reminders.length === 0;
+
     try {
-      operationsRepository.logIntentEvent({
+      if (!isEmptyReminderPoll) operationsRepository.logIntentEvent({
         userId: resolvedUser?.user_id || null,
         phoneE164,
         workflowKey: context.workflowKey,

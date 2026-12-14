@@ -1,5 +1,4 @@
 const crypto = require('crypto');
-const db = require('../db');
 
 function nowIso() {
   return new Date().toISOString();
@@ -203,7 +202,7 @@ const WORKFLOW_DEFINITIONS = [
 ];
 
 function createAutomationOperationsRepository(deps = {}) {
-  const database = deps.db || db;
+  const database = deps.db || require('../db');
 
   function tableExists(tableName) {
     try {
@@ -689,13 +688,15 @@ function createAutomationOperationsRepository(deps = {}) {
   }
 
   function pruneAutomationLogs(options = {}) {
-    const requestDays = Math.max(1, normalizeInteger(options.requestDays, 90));
-    const errorDays = Math.max(1, normalizeInteger(options.errorDays, 180));
-    const intentDays = Math.max(1, normalizeInteger(options.intentDays, requestDays));
-    const result = { requestLogs: 0, intentLogs: 0, errorEvents: 0 };
-    const requestCutoff = new Date(Date.now() - requestDays * 86400000).toISOString();
-    const intentCutoff = new Date(Date.now() - intentDays * 86400000).toISOString();
-    const errorCutoff = new Date(Date.now() - errorDays * 86400000).toISOString();
+    const legacyRequestHours = options.requestDays == null ? null : Math.max(1, normalizeInteger(options.requestDays, 1)) * 24;
+    const legacyErrorHours = options.errorDays == null ? null : Math.max(1, normalizeInteger(options.errorDays, 7)) * 24;
+    const requestHours = Math.max(1, normalizeInteger(options.requestHours, legacyRequestHours || 24));
+    const errorHours = Math.max(1, normalizeInteger(options.errorHours, legacyErrorHours || 168));
+    const intentHours = Math.max(1, normalizeInteger(options.intentHours, requestHours));
+    const result = { requestLogs: 0, intentLogs: 0, errorEvents: 0, requestHours, intentHours, errorHours };
+    const requestCutoff = new Date(Date.now() - requestHours * 3600000).toISOString();
+    const intentCutoff = new Date(Date.now() - intentHours * 3600000).toISOString();
+    const errorCutoff = new Date(Date.now() - errorHours * 3600000).toISOString();
 
     if (tableExists('automation_request_logs')) {
       result.requestLogs = database.prepare('DELETE FROM automation_request_logs WHERE datetime(created_at) < datetime(?)').run(requestCutoff).changes || 0;

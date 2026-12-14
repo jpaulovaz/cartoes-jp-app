@@ -30,6 +30,24 @@ function pickCurrentBill(bills = []) {
   return rows[0]?.bill || null;
 }
 function createRepository(db) {
+  const tableExistsCache = new Map();
+  const tableColumnsCache = new Map();
+  function tableExists(name) {
+    const key = String(name || '');
+    if (!tableExistsCache.has(key)) {
+      tableExistsCache.set(key, !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(key));
+    }
+    return tableExistsCache.get(key);
+  }
+  function tableColumns(name) {
+    const key = String(name || '');
+    if (!tableColumnsCache.has(key)) {
+      const safe = key.replaceAll('"', '""');
+      tableColumnsCache.set(key, tableExists(key) ? new Set(db.prepare(`PRAGMA table_info("${safe}")`).all().map(row => row.name)) : new Set());
+    }
+    return tableColumnsCache.get(key);
+  }
+
   function credentialsStatus(userId) {
     const r = db.prepare('SELECT user_id, client_id, enabled, updated_at FROM pluggy_credentials WHERE user_id=?').get(userId);
     return r ? { configured: true, enabled: !!r.enabled, clientSuffix: String(r.client_id).slice(-5), updatedAt: r.updated_at } : { configured: false, enabled: false };
@@ -117,7 +135,7 @@ function createRepository(db) {
         .run(now, userId, itemId, new Date(Date.now() - 25 * 60 * 1000).toISOString());
       const busy = db.prepare(`SELECT id FROM pluggy_sync_runs WHERE user_id=? AND item_id=? AND status='RUNNING' LIMIT 1`).get(userId, itemId);
       if (busy) return null;
-      const hasTrigger = db.prepare("SELECT 1 FROM pragma_table_info('pluggy_sync_runs') WHERE name='trigger_kind'").get();
+      const hasTrigger = tableColumns('pluggy_sync_runs').has('trigger_kind');
       const r = hasTrigger
         ? db.prepare('INSERT INTO pluggy_sync_runs(user_id,item_id,status,started_at,trigger_kind) VALUES (?,?,?,?,?)').run(userId,itemId,'RUNNING',now,String(triggerKind||'manual').slice(0,20))
         : db.prepare('INSERT INTO pluggy_sync_runs(user_id,item_id,status,started_at) VALUES (?,?,?,?)').run(userId,itemId,'RUNNING',now);
@@ -135,8 +153,8 @@ function createRepository(db) {
   }
   function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = []) {
     const now = ISO();
-    const hasAvailableCreditLimit = !!db.prepare("SELECT 1 FROM pragma_table_info('pluggy_accounts') WHERE name='available_credit_limit_cents'").get();
-    const transactionColumns = new Set(db.prepare("PRAGMA table_info('pluggy_transactions')").all().map(row => row.name));
+    const hasAvailableCreditLimit = tableColumns('pluggy_accounts').has('available_credit_limit_cents');
+    const transactionColumns = tableColumns('pluggy_transactions');
     const hasMerchantMetadata = ['merchant_cnpj','merchant_name','merchant_business_name'].every(name => transactionColumns.has(name));
     const statements = {
       accounts: hasAvailableCreditLimit
@@ -150,8 +168,7 @@ function createRepository(db) {
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     };
     const counts = { accounts: 0, bills: 0, transactions: 0 };
-    const canSyncCardDays = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cards'").get()
-      && !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_account_links'").get();
+    const canSyncCardDays = tableExists('cards') && tableExists('pluggy_account_links');
     db.transaction(() => {
       // Replacing a snapshot is an atomic operation. Partial API fetches never reach here.
       db.prepare('DELETE FROM pluggy_transactions WHERE user_id=? AND item_id=?').run(userId, itemId);
@@ -264,7 +281,6 @@ function createRepository(db) {
       return Number.isFinite(n) ? Math.round(n * 100) : null;
     };
     const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(clean(value));
-    const tableExists = name => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
     if (filters.status && ['PENDING', 'POSTED'].includes(filters.status)) { where += ' AND t.status=?'; args.push(filters.status); }
     if (filters.month && monthPattern.test(filters.month)) { where += ' AND t.forecast_month=?'; args.push(filters.month); }
     if (filters.card && /^\d{4}$/.test(filters.card)) { where += ' AND t.card_last4=?'; args.push(filters.card); }
@@ -322,8 +338,10 @@ function createRepository(db) {
     ].join(', ');
 
     const policy = hasPolicies ? db.prepare('SELECT * FROM pluggy_import_policies WHERE user_id=? AND item_id=?').get(userId, itemId) || null : null;
-    const policyFields = hasPolicies ? new Set(db.prepare("PRAGMA table_info('pluggy_import_policies')").all().map(row => row.name)) : new Set();
-    const closedStmt = hasClosedMonths ? db.prepare('SELECT 1 FROM closed_months WHERE user_id=? AND month=? AND year=?') : null;
+    const policyFields = hasPolicies ? tableColumns('pluggy_import_policies') : new Set();
+    const closedMonths = hasClosedMonths
+      ? new Set(db.prepare('SELECT month, year FROM closed_months WHERE user_id=?').all(userId).map((row) => `${Number(row.year || 0)}-${String(Number(row.month || 0)).padStart(2, '0')}`))
+      : null;
     const shortReason = reason => ({
       'Compet\u00eancia banc\u00e1ria ausente':'Compet\u00eancia ausente',
       'Data original da compra ausente; atualize a coleta antes de importar':'Data da compra ausente',
@@ -354,10 +372,7 @@ function createRepository(db) {
         }, policy);
       } catch (_) {}
       if (!characterized) return 'Aguardando an\u00e1lise';
-      if (characterized.month && closedStmt) {
-        const [year, month] = characterized.month.split('-').map(Number);
-        if (year && month && closedStmt.get(userId, month, year)) return 'Compet\u00eancia fechada';
-      }
+      if (characterized.month && closedMonths?.has(characterized.month)) return 'Competência fechada';
       if (characterized.kind === 'payment') return 'Pagamento de fatura';
       if (characterized.state === 'outside') return 'Fora do escopo de importa\u00e7\u00e3o';
       if (characterized.state === 'ignored') {
@@ -384,7 +399,7 @@ function createRepository(db) {
     return { rows, page, pages: Math.max(1, Math.ceil(count / 50)), count };
   }
   function runs(userId, itemId) {
-    const fields=new Set(db.prepare("PRAGMA table_info(pluggy_sync_runs)").all().map(x=>x.name));
+    const fields=tableColumns('pluggy_sync_runs');
     const extra=['trigger_kind','imported_count','updated_count','confirmed_count','removed_count','review_count'].filter(x=>fields.has(x));
     return db.prepare(`SELECT id,status,started_at,finished_at,accounts_count,bills_count,transactions_count,pages_count,error_code${extra.length?','+extra.join(','):''}
       FROM pluggy_sync_runs WHERE user_id=? AND item_id=? ORDER BY id DESC LIMIT 15`).all(userId, itemId);

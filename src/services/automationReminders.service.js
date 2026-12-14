@@ -549,14 +549,16 @@ function createAutomationRemindersService(deps = {}) {
           ].filter(Boolean).join('\n')
         }))
       });
-      repository.logRequest({
-        operation: 'reminder.due',
-        statusCode: response.statusCode,
-        resultCode: response.code,
-        channel: payload.channel || 'whatsapp',
-        ipAddress: meta?.ipAddress || null,
-        responseMeta: { count: reminders.length }
-      });
+      if (reminders.length > 0) {
+        repository.logRequest({
+          operation: 'reminder.due',
+          statusCode: response.statusCode,
+          resultCode: response.code,
+          channel: payload.channel || 'whatsapp',
+          ipAddress: meta?.ipAddress || null,
+          responseMeta: { count: reminders.length }
+        });
+      }
       return response;
     } catch (error) {
       return handleServiceError(error);

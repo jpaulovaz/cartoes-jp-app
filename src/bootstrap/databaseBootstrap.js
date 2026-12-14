@@ -25,6 +25,12 @@ function bootstrapDatabase(options = {}) {
   try {
     const runMigrations = require('../../scripts/migrate');
     runMigrations();
+    try {
+      const db = require('../db');
+      db.pragma('optimize');
+    } catch (optimizeError) {
+      console.warn('[db-maintenance] PRAGMA optimize não pôde ser executado no bootstrap:', optimizeError?.message || optimizeError);
+    }
     successfulBootstrap = {
       dbPath: runtimeConfig.dbPath,
       sessionDbPath: runtimeConfig.sessionDbPath

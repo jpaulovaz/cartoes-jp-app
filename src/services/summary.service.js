@@ -15,7 +15,7 @@ function createSummaryService(deps = {}) {
     const parsed = parseParams(params);
     if (parsed.badRequest) return parsed;
     return {
-      viewModel: repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year)
+      viewModel: repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: true })
     };
   }
 
@@ -23,152 +23,8 @@ function createSummaryService(deps = {}) {
     const parsed = parseParams(params);
     if (parsed.badRequest) return parsed;
     return {
-      viewModel: repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year)
+      viewModel: repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: false })
     };
-  }
-
-  function confirmMerchantSuggestion(userId, params = {}, body = {}) {
-    const parsed = parseParams(params);
-    if (parsed.badRequest) return parsed;
-    const { month, year } = parsed;
-    const normalizedPattern = repository.buildMerchantPatternFromDescription(body.pattern || body.sample_description || '');
-    const merchantLabel = repository.humanizeMerchantLabel(body.label || body.preview_label || '');
-    const searchTerm = repository.normalizeMerchantText(body.search_term || normalizedPattern).split(' ').slice(0, 3).join(' ');
-    const sourceSample = String(body.sample_description || '').trim();
-
-    if (!normalizedPattern || !merchantLabel) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: 'A sugestão veio meio sem molho. Tenta de novo que a gente organiza.' }
-      };
-    }
-
-    try {
-      repository.upsertMerchantLearningFeedback(userId, {
-        normalizedPattern,
-        merchantLabel,
-        searchTerm,
-        sourceSample,
-        status: 'confirmed'
-      });
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'success', message: `Fechou! Agora "${merchantLabel}" entra no radar desse jeitinho.` }
-      };
-    } catch (error) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: repository.getFriendlyErrorDetails(error, { defaultMessage: 'Não consegui salvar essa confirmação agora.' }).message }
-      };
-    }
-  }
-
-  function dismissMerchantSuggestion(userId, params = {}, body = {}) {
-    const parsed = parseParams(params);
-    if (parsed.badRequest) return parsed;
-    const { month, year } = parsed;
-    const normalizedPattern = repository.buildMerchantPatternFromDescription(body.pattern || body.sample_description || '');
-    const merchantLabel = repository.humanizeMerchantLabel(body.label || body.preview_label || 'Agrupamento adiado');
-    const searchTerm = repository.normalizeMerchantText(body.search_term || normalizedPattern).split(' ').slice(0, 3).join(' ');
-    const sourceSample = String(body.sample_description || '').trim();
-
-    if (!normalizedPattern) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: 'Essa sugestão escapou sem pista suficiente para ser adiada.' }
-      };
-    }
-
-    try {
-      repository.upsertMerchantLearningFeedback(userId, {
-        normalizedPattern,
-        merchantLabel,
-        searchTerm,
-        sourceSample,
-        status: 'dismissed'
-      });
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'success', message: 'Sugestão guardada na geladeira. A gente não insiste nela por enquanto.' }
-      };
-    } catch (error) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: repository.getFriendlyErrorDetails(error, { defaultMessage: 'Não consegui guardar essa decisão agora.' }).message }
-      };
-    }
-  }
-
-  function pauseMerchantLearning(userId, params = {}, body = {}) {
-    const parsed = parseParams(params);
-    if (parsed.badRequest) return parsed;
-    const { month, year } = parsed;
-    const normalizedPattern = repository.normalizeMerchantText(body.pattern || '');
-    const merchantLabel = repository.humanizeMerchantLabel(body.label || 'Agrupamento pausado');
-    const searchTerm = repository.normalizeMerchantText(body.search_term || normalizedPattern).split(' ').slice(0, 3).join(' ');
-    const sourceSample = String(body.source_sample || '').trim();
-
-    if (!normalizedPattern) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: 'Faltou a pista principal desse agrupamento para pausar com segurança.' }
-      };
-    }
-
-    try {
-      repository.upsertMerchantLearningFeedback(userId, {
-        normalizedPattern,
-        merchantLabel,
-        searchTerm,
-        sourceSample,
-        status: 'dismissed'
-      });
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'success', message: `Beleza! Dei uma pausa no agrupamento de "${merchantLabel}".` }
-      };
-    } catch (error) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: repository.getFriendlyErrorDetails(error, { defaultMessage: 'Não consegui pausar esse agrupamento agora.' }).message }
-      };
-    }
-  }
-
-  function resumeMerchantLearning(userId, params = {}, body = {}) {
-    const parsed = parseParams(params);
-    if (parsed.badRequest) return parsed;
-    const { month, year } = parsed;
-    const normalizedPattern = repository.normalizeMerchantText(body.pattern || '');
-    const merchantLabel = repository.humanizeMerchantLabel(body.label || body.preview_label || 'Agrupamento retomado');
-    const searchTerm = repository.normalizeMerchantText(body.search_term || normalizedPattern).split(' ').slice(0, 3).join(' ');
-    const sourceSample = String(body.source_sample || '').trim();
-
-    if (!normalizedPattern) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: 'Esse agrupamento veio sem rastro suficiente para voltar ao jogo.' }
-      };
-    }
-
-    try {
-      repository.upsertMerchantLearningFeedback(userId, {
-        normalizedPattern,
-        merchantLabel,
-        searchTerm,
-        sourceSample,
-        status: 'confirmed'
-      });
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'success', message: `Pronto! "${merchantLabel}" voltou para a memória ativa.` }
-      };
-    } catch (error) {
-      return {
-        redirectTo: `/analytics/${year}/${month}`,
-        flash: { type: 'error', message: repository.getFriendlyErrorDetails(error, { defaultMessage: 'Não consegui reativar esse agrupamento agora.' }).message }
-      };
-    }
   }
 
   function saveCardStatements(userId, params = {}, body = {}) {
@@ -248,10 +104,6 @@ function createSummaryService(deps = {}) {
   return {
     getAnalyticsPage,
     getSummaryPage,
-    confirmMerchantSuggestion,
-    dismissMerchantSuggestion,
-    pauseMerchantLearning,
-    resumeMerchantLearning,
     saveCardStatements,
     saveCardStatementsAsync,
     savePersonPayments,

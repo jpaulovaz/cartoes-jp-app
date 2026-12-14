@@ -35,34 +35,6 @@ function createSummaryController(deps = {}) {
       });
     },
 
-    confirmMerchantSuggestion(req, res) {
-      const result = service.confirmMerchantSuggestion(req.user.id, req.params, req.body);
-      if (result.badRequest) return sendBadRequest(res, result.badRequest);
-      applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
-    },
-
-    dismissMerchantSuggestion(req, res) {
-      const result = service.dismissMerchantSuggestion(req.user.id, req.params, req.body);
-      if (result.badRequest) return sendBadRequest(res, result.badRequest);
-      applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
-    },
-
-    pauseMerchantLearning(req, res) {
-      const result = service.pauseMerchantLearning(req.user.id, req.params, req.body);
-      if (result.badRequest) return sendBadRequest(res, result.badRequest);
-      applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
-    },
-
-    resumeMerchantLearning(req, res) {
-      const result = service.resumeMerchantLearning(req.user.id, req.params, req.body);
-      if (result.badRequest) return sendBadRequest(res, result.badRequest);
-      applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
-    },
-
     saveCardStatements(req, res) {
       const result = service.saveCardStatements(req.user.id, req.params, req.body);
       if (result.badRequest) return sendBadRequest(res, result.badRequest);

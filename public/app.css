@@ -12155,7 +12155,7 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293
 .op-credit-card-institution-logo img{width:100%;height:100%;object-fit:contain}
 .op-credit-card-institution{font-size:1.12rem;font-weight:850;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(0,0,0,.12)}
 .op-credit-card-subtitle{margin-top:.25rem;font-size:.78rem;color:rgba(255,255,255,.76);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.op-credit-card-chip{width:3.1rem;height:2.35rem;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:1px;padding:.25rem;border-radius:.6rem;background:linear-gradient(135deg,#f5e7b0,#bda86f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.13)}
+.op-credit-card-chip{position:absolute;left:1.45rem;top:47%;transform:translateY(-50%);width:3.1rem;height:2.35rem;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:1px;padding:.25rem;border-radius:.6rem;background:linear-gradient(135deg,#f5e7b0,#bda86f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.13)}
 .op-credit-card-chip span{border:1px solid rgba(71,85,105,.35);border-radius:.22rem}
 .op-credit-card-number{margin-top:auto;padding-top:2rem;font-size:clamp(1.14rem,3.2vw,1.42rem);font-weight:650;letter-spacing:.105em;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 2px 12px rgba(0,0,0,.18)}
 .op-credit-card-bottomline{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin-top:1.6rem;min-height:3.15rem}
@@ -12198,7 +12198,7 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293
   .op-credit-card-institution-logo{width:2.45rem;height:2.45rem;flex-basis:2.45rem;border-radius:.72rem;padding:.32rem}
   .op-credit-card-institution{font-size:.98rem}
   .op-credit-card-subtitle{margin-top:.16rem;font-size:.68rem}
-  .op-credit-card-chip{width:2.55rem;height:1.92rem;padding:.2rem;border-radius:.5rem}
+  .op-credit-card-chip{left:1rem;top:46%;width:2.55rem;height:1.92rem;padding:.2rem;border-radius:.5rem}
   .op-credit-card-number{padding-top:1.05rem;font-size:1rem;letter-spacing:.075em}
   .op-credit-card-bottomline{gap:.65rem;margin-top:.8rem;min-height:2.3rem}
   .op-credit-card-holder{font-size:.68rem;letter-spacing:.055em}
@@ -12208,13 +12208,14 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1e293
   .op-credit-card-back-head{gap:.6rem;margin-bottom:.38rem}
   .op-credit-card-back-head strong{font-size:.88rem}
   .op-credit-card-back-head button{font-size:.64rem}
-  .op-credit-card-edit-form{gap:.32rem}
+  .op-credit-card-edit-form{grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem .32rem}
+  .op-credit-card-edit-form>:first-child{grid-column:span 2}
   .op-credit-card-edit-form label,.op-credit-card-readonly{gap:.12rem;font-size:.56rem;letter-spacing:.045em}
   .op-credit-card-edit-form input,.op-credit-card-edit-form select{height:1.78rem;border-radius:.52rem;padding:.22rem .45rem;font-size:.69rem}
   .op-credit-card-readonly{min-height:2.5rem;border-radius:.52rem;padding:.25rem .45rem}
   .op-credit-card-readonly strong{font-size:.69rem}
   .op-credit-card-readonly small{font-size:.51rem}
-  .op-credit-card-back-actions{gap:.28rem;padding-top:.38rem}
+  .op-credit-card-back-actions{gap:.28rem;padding-top:.3rem}
   .op-credit-card-action{min-height:1.78rem;border-radius:.52rem;padding:.22rem .3rem;font-size:.6rem}
   .op-credit-card-meta{margin:.55rem .22rem 0;border-radius:.82rem}
   .op-credit-card-meta>div{padding:.52rem .48rem}
@@ -12226,3 +12227,605 @@ html.dark .op-credit-card-meta>div{border-color:rgba(51,65,85,.9)}
 html.dark .op-credit-card-meta span{color:#94a3b8}html.dark .op-credit-card-meta strong{color:#f8fafc}html.dark .op-credit-card-meta strong.is-active{color:#6ee7b7}
 @media(max-width:480px){.op-credit-card-scene{height:20rem}.op-credit-card-front{padding:1.15rem}.op-credit-card-number{font-size:1.03rem;letter-spacing:.075em}.op-credit-card-edit-form{gap:.45rem}.op-credit-card-back-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.op-credit-card-inner{transition:none}.op-credit-card-edit{transition:none}}
+
+/* ========================================================================== */
+/* AcerttaPay 6.0.0 — Desktop Experience                                     */
+/* Desktop-only shell; touch/mobile/PWA chrome remains unchanged.             */
+/* ========================================================================== */
+.op-desktop-v2-chrome {
+  display: none;
+}
+
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+  html[data-op-desktop-experience="v2"] {
+    --op-desktop-v2-topbar-h: 74px;
+    --op-desktop-v2-sidebar-w: 246px;
+    --op-desktop-v2-bg: #f6f7fb;
+    --op-desktop-v2-surface: rgba(255, 255, 255, 0.96);
+    --op-desktop-v2-border: #e5e9f2;
+    --op-desktop-v2-text: #0f172a;
+    --op-desktop-v2-muted: #64748b;
+    --op-desktop-v2-accent: #5b4cf5;
+    --op-desktop-v2-accent-soft: #f0edff;
+    --op-desktop-v2-shadow: 0 10px 36px rgba(15, 23, 42, 0.06);
+    --op-topbar-height: var(--op-desktop-v2-topbar-h);
+  }
+
+  html.dark[data-op-desktop-experience="v2"] {
+    --op-desktop-v2-bg: #0c111b;
+    --op-desktop-v2-surface: rgba(17, 24, 39, 0.96);
+    --op-desktop-v2-border: #273244;
+    --op-desktop-v2-text: #f8fafc;
+    --op-desktop-v2-muted: #94a3b8;
+    --op-desktop-v2-accent: #8b7cff;
+    --op-desktop-v2-accent-soft: rgba(91, 76, 245, 0.16);
+    --op-desktop-v2-shadow: 0 18px 48px rgba(0, 0, 0, 0.2);
+  }
+
+  body[data-op-desktop-ui="v2"] {
+    display: block;
+    min-height: 100vh;
+    padding-top: var(--op-desktop-v2-topbar-h);
+    padding-left: var(--op-desktop-v2-sidebar-w);
+    background:
+      radial-gradient(circle at 62% -8%, rgba(91, 76, 245, 0.055), transparent 32rem),
+      var(--op-desktop-v2-bg) !important;
+  }
+
+  html.dark body[data-op-desktop-ui="v2"] {
+    background:
+      radial-gradient(circle at 60% -10%, rgba(91, 76, 245, 0.10), transparent 34rem),
+      var(--op-desktop-v2-bg) !important;
+  }
+
+  body[data-op-desktop-ui="v2"] > .mobile-top-chrome-fix,
+  body[data-op-desktop-ui="v2"] > header[data-op-topbar] {
+    display: none !important;
+  }
+
+  .op-desktop-v2-chrome {
+    display: block;
+  }
+
+  .op-desktop-v2-topbar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 90;
+    height: var(--op-desktop-v2-topbar-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px 0 24px;
+    border-bottom: 1px solid var(--op-desktop-v2-border);
+    background: color-mix(in srgb, var(--op-desktop-v2-surface) 93%, transparent);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+  }
+
+  .op-desktop-v2-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    color: var(--op-desktop-v2-text);
+    text-decoration: none;
+  }
+
+  .op-desktop-v2-wordmark__logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    object-fit: cover;
+    box-shadow: 0 6px 18px rgba(91, 76, 245, 0.16);
+  }
+
+  .op-desktop-v2-wordmark__text {
+    font-size: 1.35rem;
+    line-height: 1;
+    font-weight: 850;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+
+  .op-desktop-v2-wordmark__text > span {
+    color: var(--op-desktop-v2-accent);
+  }
+
+  .op-desktop-v2-topbar__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .op-desktop-v2-icon-btn {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--op-desktop-v2-border);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--op-desktop-v2-surface) 88%, transparent);
+    color: var(--op-desktop-v2-muted);
+    transition: color .16s ease, border-color .16s ease, background-color .16s ease, transform .16s ease;
+  }
+
+  .op-desktop-v2-icon-btn:hover {
+    color: var(--op-desktop-v2-accent);
+    border-color: color-mix(in srgb, var(--op-desktop-v2-accent) 30%, var(--op-desktop-v2-border));
+    background: var(--op-desktop-v2-accent-soft);
+    transform: translateY(-1px);
+  }
+
+  .op-desktop-v2-icon-btn:focus-visible,
+  .op-desktop-v2-wordmark:focus-visible,
+  .op-desktop-v2-profile:focus-visible,
+  .op-desktop-v2-nav__link:focus-visible {
+    outline: 2px solid var(--op-desktop-v2-accent);
+    outline-offset: 2px;
+  }
+
+  .op-desktop-v2-icon-btn > svg,
+  .op-desktop-v2-icon-btn .op-utility-btn__icon > svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .op-desktop-v2-sidebar {
+    position: fixed;
+    z-index: 80;
+    top: var(--op-desktop-v2-topbar-h);
+    bottom: 0;
+    left: 0;
+    width: var(--op-desktop-v2-sidebar-w);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 20px 16px 16px;
+    border-right: 1px solid var(--op-desktop-v2-border);
+    background: color-mix(in srgb, var(--op-desktop-v2-surface) 95%, transparent);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .op-desktop-v2-profile {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px;
+    min-height: 62px;
+    border: 1px solid var(--op-desktop-v2-border);
+    border-radius: 15px;
+    background: color-mix(in srgb, var(--op-desktop-v2-surface) 94%, var(--op-desktop-v2-accent-soft));
+    text-decoration: none;
+    box-shadow: 0 5px 18px rgba(15, 23, 42, 0.035);
+  }
+
+  .op-desktop-v2-profile > img {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid color-mix(in srgb, var(--op-desktop-v2-accent) 24%, var(--op-desktop-v2-border));
+  }
+
+  .op-desktop-v2-profile__copy {
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+
+  .op-desktop-v2-profile__copy strong,
+  .op-desktop-v2-profile__copy small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .op-desktop-v2-profile__copy strong {
+    color: var(--op-desktop-v2-text);
+    font-size: .88rem;
+    line-height: 1.15;
+  }
+
+  .op-desktop-v2-profile__copy small {
+    color: var(--op-desktop-v2-muted);
+    font-size: .71rem;
+    line-height: 1.15;
+    font-weight: 650;
+  }
+
+  .op-desktop-v2-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .op-desktop-v2-nav__group-label {
+    display: block;
+    margin: 3px 10px 7px;
+    color: #94a3b8;
+    font-size: .64rem;
+    line-height: 1;
+    font-weight: 800;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+
+  .op-desktop-v2-nav__group-label--secondary {
+    margin-top: 16px;
+  }
+
+  .op-desktop-v2-nav__link {
+    position: relative;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    color: color-mix(in srgb, var(--op-desktop-v2-text) 68%, var(--op-desktop-v2-muted));
+    font-size: .86rem;
+    line-height: 1.15;
+    font-weight: 680;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease, transform .15s ease;
+  }
+
+  .op-desktop-v2-nav__link > svg {
+    width: 19px;
+    height: 19px;
+    flex: 0 0 19px;
+    stroke-width: 1.8;
+  }
+
+  .op-desktop-v2-nav__link:hover {
+    color: var(--op-desktop-v2-text);
+    background: color-mix(in srgb, var(--op-desktop-v2-accent-soft) 68%, transparent);
+  }
+
+  .op-desktop-v2-nav__link.is-active {
+    color: #4c3de0;
+    background: var(--op-desktop-v2-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--op-desktop-v2-accent) 10%, transparent);
+  }
+
+  html.dark .op-desktop-v2-nav__link.is-active {
+    color: #b8afff;
+  }
+
+  .op-desktop-v2-nav__link.is-active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 3px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--op-desktop-v2-accent);
+  }
+
+  .op-desktop-v2-sidebar__footer {
+    margin-top: auto;
+    padding: 12px 10px 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #94a3b8;
+    font-size: .67rem;
+    font-weight: 700;
+  }
+
+  .op-desktop-v2-sidebar__footer strong {
+    color: var(--op-desktop-v2-accent);
+    letter-spacing: .04em;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-app-main {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 30px clamp(28px, 3vw, 52px) 56px !important;
+    min-height: calc(100vh - var(--op-desktop-v2-topbar-h));
+    scroll-padding-top: 20px !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-app-main > .op-page-shell,
+  body[data-op-desktop-ui="v2"] .op-app-main > .op-screen,
+  body[data-op-desktop-ui="v2"] .op-app-main > section,
+  body[data-op-desktop-ui="v2"] .op-app-main > form {
+    width: min(100%, 1480px);
+    max-width: 1480px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-surface-card,
+  body[data-op-desktop-ui="v2"] .op-form-card,
+  body[data-op-desktop-ui="v2"] .op-doc-card {
+    border-color: var(--op-desktop-v2-border) !important;
+    box-shadow: var(--op-desktop-v2-shadow);
+  }
+
+  body[data-op-desktop-ui="v2"] .op-page-hero {
+    border-color: transparent !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  /* Settings keeps search but loses the nested navigation sidebar on desktop. */
+  body[data-op-desktop-ui="v2"] .op-settings-layout {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 18px !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-settings-index {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    display: flex !important;
+    justify-content: flex-end;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-settings-index__nav,
+  body[data-op-desktop-ui="v2"] .op-settings-index__hint {
+    display: none !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-settings-index__search {
+    width: min(100%, 420px);
+    margin: 0 !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-settings-content {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Keep internal page navigation horizontal; never create sidebar-on-sidebar. */
+  body[data-op-desktop-ui="v2"] .op-chip-nav {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-admin-layout,
+  body[data-op-desktop-ui="v2"] .op-admin-screen-v4,
+  body[data-op-desktop-ui="v2"] .op-admin-messages-screen-v4 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-admin-sidebar-card,
+  body[data-op-desktop-ui="v2"] .op-admin-v5-sidebar {
+    display: none !important;
+  }
+
+  /* Dense data benefits from width; descriptive copy stays comfortably narrow. */
+  body[data-op-desktop-ui="v2"] :is(.op-page-shell, .op-screen) p.max-w-3xl,
+  body[data-op-desktop-ui="v2"] :is(.op-page-shell, .op-screen) .max-w-3xl > p {
+    max-width: 72ch;
+  }
+
+  body[data-op-desktop-ui="v2"] :is(button, a, input, select, textarea):focus-visible {
+    outline-color: var(--op-desktop-v2-accent);
+  }
+}
+
+/* ==========================================================================
+   AcerttaPay 6.0.1 — Desktop refinement
+   Cards: denser wallet. Settings: compact profile. Admin: operational console.
+   ========================================================================== */
+.op-admin-v601-desktop-summary,
+.op-admin-v601-desktop-attention,
+.op-admin-v601-desktop-toolbar { display:none; }
+
+@media (min-width: 1280px) and (hover: hover) and (pointer: fine) {
+  /* Credit cards preserve a physical-card proportion in the wide desktop shell. */
+  body[data-op-desktop-ui="v2"] .op-credit-card-scene {
+    height:auto;
+    aspect-ratio:1.586 / 1;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-credit-card-front {
+    padding:1rem 1.05rem;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-credit-card-topline {
+    min-height:2.6rem;
+    gap:.6rem;
+    padding-right:2.65rem;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-credit-card-institution-logo {
+    width:2.45rem;
+    height:2.45rem;
+    flex-basis:2.45rem;
+    border-radius:.7rem;
+    padding:.3rem;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-credit-card-institution { font-size:.92rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-subtitle { margin-top:.12rem;font-size:.67rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-edit { top:.72rem;right:.72rem;width:2.2rem;height:2.2rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-edit svg { width:1.05rem;height:1.05rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-chip { left:1.05rem;width:2.55rem;height:1.9rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-number { padding-top:1.35rem;font-size:.94rem;letter-spacing:.085em; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-bottomline { margin-top:1rem;min-height:2.45rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-holder { font-size:.64rem;max-width:13rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-source { margin-top:.28rem;padding:.15rem .4rem;font-size:.57rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-brand { max-width:3.6rem;max-height:1.75rem; }
+
+  body[data-op-desktop-ui="v2"] .op-credit-card-back {
+    padding:.72rem .78rem;
+  }
+  body[data-op-desktop-ui="v2"] .op-credit-card-back-head { margin-bottom:.42rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-back-head strong { font-size:.82rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-edit-form { gap:.32rem .42rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-edit-form label,
+  body[data-op-desktop-ui="v2"] .op-credit-card-readonly { gap:.1rem;font-size:.52rem;letter-spacing:.035em; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-edit-form input,
+  body[data-op-desktop-ui="v2"] .op-credit-card-edit-form select { height:1.8rem;padding:.2rem .42rem;font-size:.67rem;border-radius:.5rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-readonly { min-height:2.4rem;padding:.24rem .42rem;border-radius:.5rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-readonly strong { font-size:.67rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-readonly small { font-size:.5rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-back-actions { gap:.28rem;padding-top:.45rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-action { min-height:1.8rem;padding:.22rem .3rem;font-size:.59rem;border-radius:.5rem; }
+
+  body[data-op-desktop-ui="v2"] .op-credit-card-meta {
+    margin:.46rem .1rem 0;
+    border-radius:.72rem;
+  }
+  body[data-op-desktop-ui="v2"] .op-credit-card-meta > div { padding:.43rem .42rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-meta span { font-size:.5rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-meta strong { font-size:.67rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-meta.has-limit {
+    grid-template-columns:.72fr .72fr 1.55fr .72fr;
+  }
+  body[data-op-desktop-ui="v2"] .op-credit-card-meta__limit strong {
+    font-size:clamp(.62rem,.58vw,.72rem);
+    letter-spacing:-.025em;
+    overflow:visible;
+    text-overflow:clip;
+  }
+
+  /* Settings: keep useful width, but stop stretching short profile/photo content. */
+  body[data-op-desktop-ui="v2"] .op-settings-content {
+    max-width:1180px;
+    margin-inline:auto;
+  }
+  body[data-op-desktop-ui="v2"] .op-settings-profile-layout {
+    grid-template-columns:minmax(0,1.28fr) minmax(300px,.72fr) !important;
+    gap:18px !important;
+    align-items:start !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-settings-profile-panel,
+  body[data-op-desktop-ui="v2"] .op-settings-photo-card {
+    align-self:start;
+    height:auto !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-settings-context-note:empty,
+  body[data-op-desktop-ui="v2"] .op-settings-photo-note:empty { display:none !important; }
+  body[data-op-desktop-ui="v2"] .op-settings-profile-actions { padding-top:12px !important; }
+  body[data-op-desktop-ui="v2"] .op-settings-profile-panel > div,
+  body[data-op-desktop-ui="v2"] .op-settings-photo-card { padding-top:20px !important;padding-bottom:20px !important; }
+
+  /* Admin becomes an operational console, not a dashboard made of nested cards. */
+  body[data-op-desktop-ui="v2"] .op-admin-v5-hero::after { display:none; }
+  body[data-op-desktop-ui="v2"] .op-admin-v5-hero > div {
+    padding:22px 26px !important;
+    display:block !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-v5-hero .max-w-4xl { max-width:none !important; }
+  body[data-op-desktop-ui="v2"] .op-admin-v5-stat-grid,
+  body[data-op-desktop-ui="v2"] .op-admin-v5-action-grid,
+  body[data-op-desktop-ui="v2"] .op-admin-overview-card { display:none !important; }
+
+  body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-summary {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px 18px;
+    margin-top:10px;
+    color:var(--op-desktop-v2-muted);
+    font-size:.76rem;
+    font-weight:650;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-summary span { white-space:nowrap; }
+  body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-summary strong { color:var(--op-desktop-v2-text); }
+  body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-summary .is-warning,
+  body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-summary .is-warning strong { color:#f59e0b; }
+
+  body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-attention {
+    display:block;
+    margin-top:12px;
+    padding:9px 12px;
+    border:1px solid color-mix(in srgb,#f59e0b 34%,var(--op-desktop-v2-border));
+    border-radius:10px;
+    background:color-mix(in srgb,#f59e0b 8%,transparent);
+    color:color-mix(in srgb,var(--op-desktop-v2-text) 82%,#f59e0b);
+    font-size:.73rem;
+    line-height:1.35;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-toolbar {
+    display:grid;
+    grid-template-columns:minmax(240px,1fr) auto auto auto;
+    gap:8px;
+    align-items:center;
+    margin-top:16px;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-v601-search {
+    min-width:0;
+    height:38px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:0 11px;
+    border:1px solid var(--op-desktop-v2-border);
+    border-radius:10px;
+    background:color-mix(in srgb,var(--op-desktop-v2-surface) 72%,transparent);
+    color:var(--op-desktop-v2-muted);
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-v601-search svg { width:16px;height:16px;flex:0 0 16px; }
+  body[data-op-desktop-ui="v2"] .op-admin-v601-search input {
+    min-width:0;
+    width:100%;
+    border:0;
+    outline:0;
+    background:transparent;
+    color:var(--op-desktop-v2-text);
+    font-size:.78rem;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-admin-section-card {
+    box-shadow:none !important;
+    border-color:var(--op-desktop-v2-border) !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-section-card > div:first-child {
+    padding:20px 22px !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-section-card > div:first-child h2 {
+    margin-top:6px !important;
+    font-size:1.18rem !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-section-card > div:first-child p {
+    margin-top:6px !important;
+    font-size:.76rem !important;
+    line-height:1.45 !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-section-card > div:nth-child(2) {
+    padding:20px 22px !important;
+    grid-template-columns:minmax(0,1fr) 280px !important;
+  }
+
+  body[data-op-desktop-ui="v2"] .op-admin-setting-field {
+    border:0 !important;
+    border-bottom:1px solid var(--op-desktop-v2-border) !important;
+    border-radius:0 !important;
+    background:transparent !important;
+    box-shadow:none !important;
+    padding:0 0 14px !important;
+    transform:none !important;
+  }
+  body[data-op-desktop-ui="v2"] .op-admin-setting-field--switch { align-items:center !important; }
+  body[data-op-desktop-ui="v2"] .op-admin-setting-field:hover { border-color:var(--op-desktop-v2-border) !important;box-shadow:none !important; }
+  body[data-op-desktop-ui="v2"] .op-admin-field-badge--apply:not(.is-restart) { display:none !important; }
+  body[data-op-desktop-ui="v2"] .op-admin-setting-field input,
+  body[data-op-desktop-ui="v2"] .op-admin-setting-field select,
+  body[data-op-desktop-ui="v2"] .op-admin-setting-field textarea { margin-top:10px !important; }
+}
+
+@media (min-width:1550px) and (hover:hover) and (pointer:fine) {
+  body[data-op-desktop-ui="v2"] .op-credit-card-grid {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:.82rem;
+  }
+}

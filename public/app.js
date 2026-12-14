@@ -3110,6 +3110,8 @@
     if (/^\/notifications(?:\/|$)/.test(pathname)) return 'notifications';
     if (/^\/people(?:\/|$)/.test(pathname)) return 'people';
     if (/^\/cards(?:\/|$)/.test(pathname)) return 'cards';
+    if (/^\/pluggy(?:\/|$)/.test(pathname)) return 'pluggy';
+    if (/^\/settings(?:\/|$)/.test(pathname)) return 'settings';
     if (/^\/import(?:\/|$)/.test(pathname)) return 'import';
     if (/^\/admin(?:\/|$)/.test(pathname)) return 'admin';
     if (/^\/detalhamento(?:\/|$)/.test(pathname) || /^\/txn(?:\/|$)/.test(pathname) || pathname === '/') return 'painel';

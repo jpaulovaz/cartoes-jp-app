@@ -39,6 +39,7 @@
   const welcomePendingCount = usersList.filter((item) => (item.welcomeEmailStatus?.tone || 'muted') !== 'success').length;
   const servicesReadyCount = serviceCards.filter((item) => item.tone === 'success').length;
   const servicesAttentionCount = serviceCards.length - servicesReadyCount;
+  const attentionServiceCards = serviceCards.filter((item) => item.tone !== 'success');
   const fieldsWithRestartCount = settingsList.reduce((sum, section) => sum + section.fields.filter((field) => field.restartRequired).length, 0);
   const sectionsWithRestartCount = settingsList.filter((section) => section.fields.some((field) => field.restartRequired)).length;
   const sectionStatusByKey = {};
@@ -173,6 +174,31 @@
       <div class="min-w-0 max-w-4xl">
         <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Painel administrativo</span>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Controle do aplicativo</h1>
+
+        <div class="op-admin-v601-desktop-summary" aria-label="Resumo administrativo">
+          <span><strong><%= usersList.length %></strong> acessos</span>
+          <span><strong><%= servicesReadyCount %>/<%= serviceCards.length || 0 %></strong> serviços prontos</span>
+          <% if (servicesAttentionCount > 0) { %><span class="is-warning"><strong><%= servicesAttentionCount %></strong> em atenção</span><% } %>
+          <% if (fieldsWithRestartCount > 0) { %><span><strong><%= fieldsWithRestartCount %></strong> exigem reinício</span><% } %>
+        </div>
+
+        <% if (attentionServiceCards.length > 0) { %>
+          <div class="op-admin-v601-desktop-attention" role="status">
+            <strong>Atenção:</strong> <%= attentionServiceCards.map((item) => `${item.title}: ${item.status}`).join(' · ') %>
+          </div>
+        <% } %>
+
+        <div class="op-admin-v601-desktop-toolbar">
+          <label class="op-admin-v601-search">
+            <span class="sr-only">Buscar no Admin</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg>
+            <input type="search" autocomplete="off" placeholder="Buscar configuração" data-admin-search-input>
+          </label>
+          <button type="button" onclick="openAddUserModal()" class="op-btn op-btn-primary op-btn--compact">Novo acesso</button>
+          <a href="/admin/messages" class="op-btn op-btn-ghost op-btn--compact">Mensagens</a>
+          <a href="/admin/automation" class="op-btn op-btn-ghost op-btn--compact">WhatsApp</a>
+        </div>
+
         <div class="mt-5 op-admin-v5-stat-grid">
           <article class="op-admin-v5-stat">
             <div class="op-admin-v5-stat__label">Acessos</div>

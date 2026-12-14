@@ -2,13 +2,13 @@
   const spanClass = field.fullWidth ? 'md:col-span-2' : '';
   const helperText = field.helper || '';
   const badgeBase = 'inline-flex items-center rounded-full border px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.13em]';
-  const appliesBadge = `${badgeBase} ${field.restartRequired ? 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200' : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300'}`;
-  const secretBadge = `${badgeBase} border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-200`;
-  const wrapperClass = 'block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/30 px-4 py-4';
+  const appliesBadge = `${badgeBase} op-admin-field-badge op-admin-field-badge--apply ${field.restartRequired ? 'is-restart border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200' : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-300'}`;
+  const secretBadge = `${badgeBase} op-admin-field-badge op-admin-field-badge--secret border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-200`;
+  const wrapperClass = 'op-admin-setting-field block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/30 px-4 py-4';
 %>
-<div class="<%= spanClass %>">
+<div class="op-admin-setting-cell <%= spanClass %>">
   <% if (field.input === 'switch') { %>
-    <label class="flex h-full flex-wrap items-start gap-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/30 px-4 py-4 cursor-pointer transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:hover:border-slate-600">
+    <label class="op-admin-setting-field op-admin-setting-field--switch flex h-full flex-wrap items-start gap-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/30 px-4 py-4 cursor-pointer transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-sm dark:hover:border-slate-600">
       <input type="checkbox" name="<%= field.key %>" value="1" <%= field.boolValue ? 'checked' : '' %>
         class="peer sr-only" aria-label="<%= field.label %>">
       <span class="min-w-0 flex-1 basis-full sm:basis-auto">

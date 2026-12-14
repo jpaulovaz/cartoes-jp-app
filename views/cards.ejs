@@ -72,10 +72,11 @@
                     <% if(c.pluggy_account_name){ %><div class="op-credit-card-subtitle"><%= c.pluggy_account_name %><% if(c.pluggy_level && !c.pluggy_account_name.toLowerCase().includes(c.pluggy_level.toLowerCase())){ %> · <%= c.pluggy_level %><% } %></div><% } %>
                   </div>
                 <% } else { %>
-                  <div class="op-credit-card-chip" aria-hidden="true"><span></span><span></span><span></span></div>
                   <div class="min-w-0"><div class="op-credit-card-institution"><%= c.name %></div><div class="op-credit-card-subtitle">Cartão manual</div></div>
                 <% } %>
               </div>
+
+              <div class="op-credit-card-chip" aria-hidden="true"><span></span><span></span><span></span></div>
 
               <div class="op-credit-card-number"><%= c.masked_number %></div>
 
@@ -129,11 +130,11 @@
           </div>
         </div>
 
-        <div class="op-credit-card-meta">
+        <div class="op-credit-card-meta <%= c.available_limit_label ? 'has-limit' : '' %>">
           <div><span>Fechamento</span><strong><%= c.display_close %></strong></div>
           <div><span>Vencimento</span><strong><%= c.display_due %></strong></div>
-          <% if(c.available_limit_label){ %><div><span>Limite disponível</span><strong><%= c.available_limit_label %></strong></div><% } %>
-          <div><span>Status</span><strong class="<%= c.active ? 'is-active' : 'is-paused' %>"><%= c.active ? 'Ativo' : 'Em pausa' %></strong></div>
+          <% if(c.available_limit_label){ %><div class="op-credit-card-meta__limit"><span>Limite disponível</span><strong><%= c.available_limit_label %></strong></div><% } %>
+          <div class="op-credit-card-meta__status"><span>Status</span><strong class="<%= c.active ? 'is-active' : 'is-paused' %>"><%= c.active ? 'Ativo' : 'Em pausa' %></strong></div>
         </div>
       </article>
     <% }); %>

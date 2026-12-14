@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../..');
 const read=(rel)=>fs.readFileSync(path.join(root,rel),'utf8');
 
 test('5.6.0 aligns version and PWA cache',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'6.1.0');
-  assert.match(read('public/sw.js'),/acerttapay-static-v6\.1\.0/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v6\.1\.0/);
+  assert.equal(JSON.parse(read('package.json')).version,'6.2.0');
+  assert.match(read('public/sw.js'),/acerttapay-static-v6\.2\.0/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v6\.2\.0/);
 });
 
 test('5.6.0 removes tutorial copy from Pluggy import while preserving controls',()=>{
@@ -32,8 +32,9 @@ test('5.6.0 removes explanatory-only cards without hiding real features',()=>{
   assert.match(txn,/Partes iguais/);
   assert.match(txn,/Valor definido/);
   assert.doesNotMatch(analytics,/Ajuda com nomes|Como os nomes são consolidados|Como isso ajuda|Memória que você ensinou pro app/);
-  assert.match(analytics,/Regras já aprendidas/);
-  assert.match(analytics,/Sugestões para validar/);
+  assert.doesNotMatch(analytics,/Regras já aprendidas|Sugestões para validar|Estabelecimentos|Maior pressão/);
+  assert.match(analytics,/Visão geral/);
+  assert.match(analytics,/Evolução das faturas/);
   assert.doesNotMatch(security,/>Como funciona<|>Recuperação de acesso</);
   assert.match(security,/PIN e bloqueio automático/);
   assert.doesNotMatch(admin,/Prioridades operacionais/);

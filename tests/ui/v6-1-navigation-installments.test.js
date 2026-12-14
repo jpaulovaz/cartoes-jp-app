@@ -6,9 +6,9 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
-test('6.1 desktop adds financial shortcuts while global route naming is coherent',()=>{
+test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'6.1.0');
+  assert.equal(pkg.version,'6.2.0');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs');
@@ -24,10 +24,10 @@ test('6.1 desktop adds financial shortcuts while global route naming is coherent
   assert.match(home,/AcerttaPay \| Meses/);assert.match(home,/>Meses<\/h1>/);
   assert.match(month,/AcerttaPay \| Compras/);assert.match(month,/>Compras do mês —/);
   assert.match(summary,/AcerttaPay \| Resumo/);assert.match(summary,/>Resumo —/);
-  assert.match(analytics,/AcerttaPay \| Insights/);assert.match(analytics,/>Insights —/);
-  assert.match(app,/return 'Meses'/);assert.match(app,/return 'Compras'/);assert.match(app,/return 'Resumo'/);assert.match(app,/return 'Insights'/);
+  assert.match(analytics,/AcerttaPay \| Análises/);assert.match(analytics,/data-op-tab-target="overview"/);
+  assert.match(app,/return 'Meses'/);assert.match(app,/return 'Compras'/);assert.match(app,/return 'Resumo'/);assert.match(app,/return 'Análises'/);
   assert.doesNotMatch([home,month,summary,analytics].join('\n'),/>\s*Ver m[eê]s\s*</i);
-  assert.doesNotMatch([home,month,summary,analytics].join('\n'),/>\s*An[aá]lises\s*</i);
+  assert.match(home,/>\s*Análises\s*</i);
   assert.doesNotMatch(footer,/href="\/month\//);
   assert.doesNotMatch(footer,/href="\/summary\//);
   assert.doesNotMatch(footer,/href="\/analytics\//);
@@ -41,10 +41,11 @@ test('6.1 desktop adds financial shortcuts while global route naming is coherent
   }
 });
 
-test('6.1 duplicate review exposes reported and probable installment labels',()=>{
+test('6.2 duplicate review shows installment suffix and marks inferred numbers',()=>{
   const view=read('views/partials/pluggy-duplicate-review.ejs');
   const service=read('src/pluggy/duplicates-fin07b1.js');
   assert.match(view,/Parcela provável/);
+  assert.match(view,/dupWithInstallment/);
   assert.match(view,/local_installment_number/);
   assert.match(view,/pluggy_installment_number/);
   assert.match(service,/reported_installment_number/);

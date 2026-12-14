@@ -1103,7 +1103,7 @@
     if (path === '/geral') return 'Meses';
     if (/^\/month\//.test(path) || path === '/month') return 'Compras';
     if (/^\/summary\//.test(path) || path === '/summary') return 'Resumo';
-    if (/^\/analytics\//.test(path) || path === '/analytics') return 'Insights';
+    if (/^\/analytics\//.test(path) || path === '/analytics') return 'Análises';
     if (/^\/detalhamento\//.test(path) || path === '/detalhamento') return 'Detalhamento';
     return document.title || 'app';
   }
@@ -4477,4 +4477,203 @@
   }
 
   onReady(bindPluggyCredentialRemoval);
+})();
+
+/* AcerttaPay 6.2.0 - Analytics rebrand */
+(function () {
+  function money(cents) {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((Number(cents) || 0) / 100);
+  }
+
+  function monthLabel(point) {
+    const names = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    const month = Number(point && point.month || 0);
+    const year = String(point && point.year || '').slice(-2);
+    return `${names[month - 1] || String(month).padStart(2, '0')}/${year}`;
+  }
+
+  function emptyChart(node, message) {
+    node.innerHTML = `<div class="op-analytics-v6__chart-empty">${message}</div>`;
+  }
+
+  function renderAnalyticsLine(node, points, options = {}) {
+    if (!node) return;
+    const rows = Array.isArray(points) ? points.filter(Boolean) : [];
+    if (!rows.length) return emptyChart(node, 'Ainda não há histórico suficiente para este gráfico.');
+
+    const valueKey = options.valueKey || 'total_cents';
+    const values = rows.map((point) => Math.max(0, Number(point[valueKey] || 0)));
+    const maxValue = Math.max(1, ...values);
+    const width = Math.max(540, rows.length * 72);
+    const height = 235;
+    const padding = { top: 24, right: 24, bottom: 38, left: 24 };
+    const usableW = width - padding.left - padding.right;
+    const usableH = height - padding.top - padding.bottom;
+    const step = rows.length > 1 ? usableW / (rows.length - 1) : 0;
+    const coords = rows.map((point, index) => ({
+      point,
+      x: padding.left + (step * index),
+      y: padding.top + ((maxValue - values[index]) / maxValue) * usableH
+    }));
+    const polyline = coords.map((row) => `${row.x.toFixed(2)},${row.y.toFixed(2)}`).join(' ');
+    const area = `${padding.left},${height - padding.bottom} ${polyline} ${coords[coords.length - 1].x.toFixed(2)},${height - padding.bottom}`;
+    node.innerHTML = `
+      <div class="op-analytics-v6__chart-scroll">
+        <div class="op-analytics-v6__chart-stage" style="width:${width}px">
+          <svg viewBox="0 0 ${width} ${height}" class="op-analytics-v6__chart-svg" role="img" aria-label="${options.ariaLabel || 'Evolução mensal'}">
+            ${[.25,.5,.75,1].map((fraction) => {
+              const y = padding.top + (usableH * fraction);
+              return `<line class="op-analytics-v6__chart-grid" x1="${padding.left}" y1="${y.toFixed(2)}" x2="${width-padding.right}" y2="${y.toFixed(2)}"></line>`;
+            }).join('')}
+            <polygon class="op-analytics-v6__chart-area" points="${area}"></polygon>
+            <polyline class="op-analytics-v6__chart-line" points="${polyline}"></polyline>
+            ${coords.map((row, index) => `<g data-analytics-point="${index}" tabindex="0" role="link" aria-label="${monthLabel(row.point)}: ${money(row.point[valueKey])}">
+              <circle class="op-analytics-v6__chart-dot" cx="${row.x.toFixed(2)}" cy="${row.y.toFixed(2)}" r="${row.point.is_current ? 6 : 4.7}"><title>${monthLabel(row.point)} · ${money(row.point[valueKey])}</title></circle>
+              <text class="op-analytics-v6__axis-label" x="${row.x.toFixed(2)}" y="${height-12}" text-anchor="middle">${monthLabel(row.point)}</text>
+            </g>`).join('')}
+          </svg>
+        </div>
+      </div>`;
+
+    const openPoint = (index) => {
+      const point = rows[Number(index)];
+      if (!point) return;
+      const base = options.detailBase || 'month';
+      let href = base === 'analytics' ? `/analytics/${point.year}/${point.month}` : `/month/${point.year}/${point.month}`;
+      if (options.cardLabel) href += `?f_card=${encodeURIComponent(options.cardLabel)}`;
+      window.location.href = href;
+    };
+    node.querySelectorAll('[data-analytics-point]').forEach((pointNode) => {
+      pointNode.addEventListener('click', () => openPoint(pointNode.getAttribute('data-analytics-point')));
+      pointNode.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openPoint(pointNode.getAttribute('data-analytics-point'));
+        }
+      });
+    });
+
+    const scroller = node.querySelector('.op-analytics-v6__chart-scroll');
+    if (scroller && window.matchMedia('(max-width: 640px)').matches) {
+      window.requestAnimationFrame(() => { scroller.scrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth); });
+    }
+  }
+
+  function renderFlow(node, points) {
+    if (!node) return;
+    const rows = Array.isArray(points) ? points.filter(Boolean) : [];
+    if (!rows.length) return emptyChart(node, 'Ainda não há entradas ou saídas suficientes para comparar.');
+    const maxValue = Math.max(1, ...rows.flatMap((point) => [Number(point.income_cents || 0), Number(point.total_outflow_cents || 0)]));
+    node.innerHTML = `
+      <div class="op-analytics-v6__flow-scroll">
+        <div class="op-analytics-v6__flow-bars">
+          ${rows.map((point) => {
+            const income = Math.max(0, Number(point.income_cents || 0));
+            const out = Math.max(0, Number(point.total_outflow_cents || 0));
+            const incomeHeight = Math.max(1, Math.round((income / maxValue) * 100));
+            const outHeight = Math.max(1, Math.round((out / maxValue) * 100));
+            return `<button type="button" class="op-analytics-v6__flow-group" data-flow-year="${point.year}" data-flow-month="${point.month}" aria-label="${monthLabel(point)}: entradas ${money(income)}, saídas ${money(out)}">
+              <span class="op-analytics-v6__flow-bar op-analytics-v6__flow-bar--income" style="height:${incomeHeight}%" title="Entradas: ${money(income)}"></span>
+              <span class="op-analytics-v6__flow-bar op-analytics-v6__flow-bar--out" style="height:${outHeight}%" title="Saídas: ${money(out)}"></span>
+              <span class="op-analytics-v6__flow-label">${monthLabel(point)}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      </div>
+      <div class="op-analytics-v6__flow-legend"><span><i style="background:#059669"></i>Entradas</span><span><i style="background:#0e7490"></i>Saídas</span></div>`;
+    node.querySelectorAll('[data-flow-year][data-flow-month]').forEach((button) => {
+      button.addEventListener('click', () => {
+        window.location.href = `/detalhamento/${button.getAttribute('data-flow-year')}/${button.getAttribute('data-flow-month')}`;
+      });
+    });
+  }
+
+  function aggregateCardSeries(cards) {
+    const map = new Map();
+    (Array.isArray(cards) ? cards : []).forEach((card) => {
+      (Array.isArray(card.series) ? card.series : []).forEach((point) => {
+        const key = `${point.year}-${String(point.month).padStart(2, '0')}`;
+        const current = map.get(key) || { month: point.month, year: point.year, label: point.label, total_cents: 0, is_current: !!point.is_current };
+        current.total_cents += Number(point.total_cents || 0);
+        current.is_current = current.is_current || !!point.is_current;
+        map.set(key, current);
+      });
+    });
+    return Array.from(map.values()).sort((a, b) => (a.year - b.year) || (a.month - b.month));
+  }
+
+  function initAnalytics() {
+    const root = document.querySelector('[data-analytics-v6]');
+    if (!root) return;
+    const payloadNode = root.querySelector('[data-analytics-payload]');
+    let payload = {};
+    try { payload = JSON.parse(payloadNode ? payloadNode.textContent || '{}' : '{}'); } catch (_) { payload = {}; }
+
+    const spendNode = root.querySelector('[data-analytics-spend-chart]');
+    let range = 6;
+    const drawSpend = () => renderAnalyticsLine(spendNode, (payload.monthlyTrend || []).slice(-range), { valueKey: 'total_cents', ariaLabel: 'Evolução dos gastos mês a mês' });
+    root.querySelectorAll('[data-analytics-range]').forEach((button) => {
+      button.addEventListener('click', () => {
+        range = Math.max(1, Number(button.getAttribute('data-analytics-range') || 6));
+        root.querySelectorAll('[data-analytics-range]').forEach((item) => item.classList.toggle('is-active', item === button));
+        drawSpend();
+      });
+    });
+    drawSpend();
+    renderFlow(root.querySelector('[data-analytics-flow-chart]'), payload.flowTrend || []);
+
+    const cards = Array.isArray(payload.cardTrendByCard) ? payload.cardTrendByCard : [];
+    const picker = root.querySelector('[data-analytics-card-picker]');
+    const toggle = picker && picker.querySelector('[data-analytics-card-toggle]');
+    const menu = picker && picker.querySelector('[data-analytics-card-menu]');
+    const display = picker && picker.querySelector('[data-analytics-card-display]');
+    const hidden = picker && picker.querySelector('[data-analytics-card-value]');
+    const chartNode = root.querySelector('[data-analytics-card-chart]');
+    const statsNode = root.querySelector('[data-analytics-card-stats]');
+
+    function renderCard(cardId, label) {
+      let series = [];
+      let cardLabel = '';
+      if (String(cardId) === 'all') {
+        series = aggregateCardSeries(cards);
+      } else {
+        const card = cards.find((item) => String(item.card_id) === String(cardId));
+        series = Array.isArray(card && card.series) ? card.series : [];
+        cardLabel = card ? String(card.label || '') : '';
+      }
+      const current = series.length ? Number(series[series.length - 1].total_cents || 0) : 0;
+      const lastSix = series.slice(-6);
+      const average = lastSix.length ? Math.round(lastSix.reduce((sum, point) => sum + Number(point.total_cents || 0), 0) / lastSix.length) : 0;
+      const peak = series.reduce((best, point) => Math.max(best, Number(point.total_cents || 0)), 0);
+      if (statsNode) statsNode.innerHTML = `
+        <div class="op-analytics-v6__stat"><span>Fatura atual</span><strong>${money(current)}</strong></div>
+        <div class="op-analytics-v6__stat"><span>Média 6 meses</span><strong>${money(average)}</strong></div>
+        <div class="op-analytics-v6__stat"><span>Maior fatura</span><strong>${money(peak)}</strong></div>`;
+      renderAnalyticsLine(chartNode, series, { valueKey: 'total_cents', ariaLabel: `Evolução de ${label || 'todos os cartões'}`, cardLabel });
+    }
+
+    if (toggle && menu) {
+      const close = () => { menu.classList.add('hidden'); toggle.setAttribute('aria-expanded', 'false'); };
+      toggle.addEventListener('click', () => {
+        const willOpen = menu.classList.contains('hidden');
+        menu.classList.toggle('hidden', !willOpen);
+        toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+      menu.querySelectorAll('[data-analytics-card-option]').forEach((option) => {
+        option.addEventListener('click', () => {
+          const value = option.getAttribute('data-value') || 'all';
+          const label = option.getAttribute('data-label') || 'Todos os cartões';
+          if (hidden) hidden.value = value;
+          if (display) display.textContent = label;
+          close();
+          renderCard(value, label);
+        });
+      });
+      document.addEventListener('click', (event) => { if (picker && !picker.contains(event.target)) close(); });
+    }
+    renderCard('all', 'Todos os cartões');
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAnalytics, { once: true });
+  else initAnalytics();
 })();

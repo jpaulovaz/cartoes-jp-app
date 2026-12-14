@@ -13771,7 +13771,7 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     };
   });
 
-  const financeAnalytics = getMonthlyFinanceAnalytics(userId, month, year, 6);
+  const financeAnalytics = getMonthlyFinanceAnalytics(userId, month, year, 12);
   const peopleBreakdown = buildAnalyticsBreakdown(personPanel, {
     idKey: 'person_id',
     labelKey: 'person_name',
@@ -13792,10 +13792,25 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     ? personPanel.find((item) => Number(item.person_id || 0) === selfPersonId) || null
     : null;
   const personalCategories = getPersonShareCategoryDistribution(userId, selfPersonId, month, year);
-  const personalMonthlyTrend = getPersonShareMonthlyTrend(userId, selfPersonId, month, year, 5);
+  const previousAnalyticsRef = shiftMonth(year, month, -1);
+  const previousPersonalCategories = getPersonShareCategoryDistribution(userId, selfPersonId, previousAnalyticsRef.month, previousAnalyticsRef.year);
+  const previousCategoryMap = new Map(previousPersonalCategories.map((item) => [item.id == null ? 'uncategorized' : String(item.id), Number(item.total_cents || 0)]));
+  const categoryComparisons = personalCategories.map((item) => {
+    const key = item.id == null ? 'uncategorized' : String(item.id);
+    const previousTotalCents = Number(previousCategoryMap.get(key) || 0);
+    const currentTotalCents = Number(item.total_cents || 0);
+    const deltaCents = currentTotalCents - previousTotalCents;
+    return {
+      ...item,
+      previous_total_cents: previousTotalCents,
+      delta_cents: deltaCents,
+      delta_pct: previousTotalCents > 0 ? Math.round((deltaCents / previousTotalCents) * 100) : null
+    };
+  });
+  const personalMonthlyTrend = getPersonShareMonthlyTrend(userId, selfPersonId, month, year, 11);
   const personalMerchantRanking = getPersonMerchantRanking(userId, selfPersonId, month, year, 6);
   const personalMerchantSuggestions = getPersonMerchantSuggestions(userId, selfPersonId, month, year, 4);
-  const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 6);
+  const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 12);
   const personalCardShareCents = Number(selfPersonPanel?.total_cents || 0);
   const personalTotalSpendCents = personalCardShareCents;
   const personalFinancialSnapshot = {
@@ -13815,6 +13830,10 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     : null;
   const personalAverageMonthlySpendCents = personalMonthlyTrend.length
     ? Math.round(personalMonthlyTrend.reduce((acc, point) => acc + Number(point?.total_cents || 0), 0) / personalMonthlyTrend.length)
+    : 0;
+  const personalLastSixTrend = personalMonthlyTrend.slice(-6);
+  const personalAverageSixMonthSpendCents = personalLastSixTrend.length
+    ? Math.round(personalLastSixTrend.reduce((acc, point) => acc + Number(point?.total_cents || 0), 0) / personalLastSixTrend.length)
     : 0;
   const personalPeakPoint = personalMonthlyTrend.reduce((best, point) => {
     if (!best) return point;
@@ -13838,6 +13857,7 @@ function buildMonthlyReviewViewModel(userId, month, year) {
   });
   const analyticsCharts = {
     categories: personalCategories,
+    categoryComparisons,
     monthlyTrend: personalMonthlyTrend,
     flowTrend,
     kpis: {
@@ -13858,6 +13878,7 @@ function buildMonthlyReviewViewModel(userId, month, year) {
     },
     insights: {
       averageMonthlySpendCents: personalAverageMonthlySpendCents,
+      averageSixMonthSpendCents: personalAverageSixMonthSpendCents,
       peakPoint: personalPeakPoint ? {
         month: personalPeakPoint.month,
         year: personalPeakPoint.year,

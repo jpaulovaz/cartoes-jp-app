@@ -143,6 +143,15 @@
           </div>
         </div>
 
+        <div class="op-credit-card-mobile-actions" aria-label="Ações do cartão <%= c.name %>">
+          <div class="op-credit-card-mobile-actions__row">
+            <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
+            <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
+          </div>
+          <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar alterações</button>
+          <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover cartão</button></form>
+        </div>
+
         <div class="op-credit-card-meta <%= c.available_limit_label ? 'has-limit' : '' %>">
           <div><span>Fechamento</span><strong><%= c.display_close %></strong></div>
           <div><span>Vencimento</span><strong><%= c.display_due %></strong></div>

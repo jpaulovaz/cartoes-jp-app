@@ -12912,3 +12912,133 @@ html.dark :is(button,a,input[type="submit"],input[type="button"]).bg-slate-900 {
 .op-credit-card-edit-form .op-card-brand-picker .op-rich-select-menu{z-index:120;min-width:10.5rem;max-height:13rem}
 .op-credit-card-edit-form .op-card-brand-picker .op-rich-select-option{min-height:2rem;padding:.3rem .45rem;font-size:.68rem}
 @media (max-width:640px){.op-credit-card-edit-form .op-card-brand-picker .op-rich-select-menu{max-height:10rem}}
+
+/* ========================================================================== */
+/* AcerttaPay 6.2.0 - Analytics rebrand                                      */
+/* ========================================================================== */
+.op-analytics-v6{--op-analytics-accent:#0e7490;--op-analytics-accent-soft:rgba(14,116,144,.12);--op-analytics-positive:#047857;--op-analytics-negative:#be123c;--op-analytics-neutral:#64748b}
+.op-analytics-v6__hero{margin-bottom:1rem}
+.op-analytics-v6__shell{border:1px solid #e2e8f0;border-radius:1.5rem;background:rgba(255,255,255,.94);padding:1rem;box-shadow:0 16px 42px rgba(15,23,42,.06)}
+html.dark .op-analytics-v6__shell{border-color:#334155;background:rgba(15,23,42,.88);box-shadow:0 18px 48px rgba(0,0,0,.18)}
+.op-analytics-v6__tabs{margin:0 0 1rem}
+.op-analytics-v6__panels{min-width:0}
+.op-analytics-v6__kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin-bottom:1rem}
+.op-analytics-v6__kpi{min-width:0;border:1px solid #e2e8f0;border-radius:1.15rem;background:#fff;padding:1rem}
+html.dark .op-analytics-v6__kpi{border-color:#334155;background:#111827}
+.op-analytics-v6__kpi>span{display:block;font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+html.dark .op-analytics-v6__kpi>span{color:#94a3b8}
+.op-analytics-v6__kpi>strong{display:block;margin-top:.35rem;font-size:clamp(1.25rem,2vw,1.85rem);line-height:1.15;color:#0f172a;font-variant-numeric:tabular-nums}
+html.dark .op-analytics-v6__kpi>strong{color:#f8fafc}
+.op-analytics-v6__kpi>small{display:block;margin-top:.3rem;font-size:.75rem;color:#64748b}
+html.dark .op-analytics-v6__kpi>small{color:#94a3b8}
+.op-analytics-v6__delta.is-up{color:var(--op-analytics-negative)!important}
+.op-analytics-v6__delta.is-down{color:var(--op-analytics-positive)!important}
+.op-analytics-v6__delta.is-flat{color:var(--op-analytics-neutral)!important}
+.op-analytics-v6__grid{display:grid;gap:1rem}
+.op-analytics-v6__grid--overview{grid-template-columns:minmax(0,1.2fr) minmax(20rem,.8fr)}
+.op-analytics-v6__card{min-width:0;border:1px solid #e2e8f0;border-radius:1.25rem;background:#fff;padding:1rem}
+html.dark .op-analytics-v6__card{border-color:#334155;background:#111827}
+.op-analytics-v6__card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.op-analytics-v6__card-head--wrap{align-items:center;flex-wrap:wrap}
+.op-analytics-v6__eyebrow{display:block;font-size:.68rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase;color:#0891b2}
+html.dark .op-analytics-v6__eyebrow{color:#67e8f9}
+.op-analytics-v6__card-head h2{margin-top:.15rem;font-size:1.05rem;font-weight:850;color:#0f172a}
+html.dark .op-analytics-v6__card-head h2{color:#f8fafc}
+.op-analytics-v6__muted{font-size:.75rem;color:#64748b}
+html.dark .op-analytics-v6__muted{color:#94a3b8}
+.op-analytics-v6__range{display:inline-flex;gap:.2rem;border:1px solid #e2e8f0;border-radius:.85rem;background:#f8fafc;padding:.2rem}
+html.dark .op-analytics-v6__range{border-color:#334155;background:#0f172a}
+.op-analytics-v6__range button{min-width:2.4rem;border-radius:.65rem;padding:.38rem .55rem;font-size:.72rem;font-weight:800;color:#64748b}
+.op-analytics-v6__range button.is-active{background:#0e7490;color:#fff}
+html.dark .op-analytics-v6__range button{color:#cbd5e1}
+html.dark .op-analytics-v6__range button.is-active{background:#0891b2;color:#fff}
+.op-analytics-v6__chart{min-width:0;min-height:15rem}
+.op-analytics-v6__chart-scroll{overflow-x:auto;overscroll-behavior-inline:contain;padding-bottom:.2rem}
+.op-analytics-v6__chart-stage{position:relative;min-width:34rem}
+.op-analytics-v6__chart-svg{display:block;width:100%;height:auto;overflow:visible;color:var(--op-analytics-accent)}
+.op-analytics-v6__chart-grid{stroke:#cbd5e1;stroke-opacity:.42;stroke-dasharray:4 6}
+html.dark .op-analytics-v6__chart-grid{stroke:#475569;stroke-opacity:.65}
+.op-analytics-v6__chart-line{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.op-analytics-v6__chart-area{fill:var(--op-analytics-accent-soft)}
+.op-analytics-v6__chart-dot{fill:#fff;stroke:currentColor;stroke-width:3;cursor:pointer}
+html.dark .op-analytics-v6__chart-dot{fill:#0f172a}
+.op-analytics-v6__axis-label{fill:#64748b;font-size:10px;font-weight:700}
+html.dark .op-analytics-v6__axis-label{fill:#94a3b8}
+.op-analytics-v6__chart-empty{display:grid;min-height:15rem;place-items:center;border:1px dashed #cbd5e1;border-radius:1rem;background:#f8fafc;padding:1.25rem;text-align:center;font-size:.82rem;font-weight:700;color:#64748b}
+html.dark .op-analytics-v6__chart-empty{border-color:#475569;background:#0f172a;color:#94a3b8}
+.op-analytics-v6__category-list{display:grid;gap:.62rem}
+.op-analytics-v6__category-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .8rem;border-radius:.9rem;padding:.55rem .65rem;transition:background .16s ease,transform .16s ease}
+.op-analytics-v6__category-row:hover,.op-analytics-v6__category-row:focus-visible{background:#f8fafc;transform:translateY(-1px);outline:none}
+html.dark .op-analytics-v6__category-row:hover,html.dark .op-analytics-v6__category-row:focus-visible{background:#0f172a}
+.op-analytics-v6__category-copy{min-width:0}
+.op-analytics-v6__category-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.84rem;color:#0f172a}
+html.dark .op-analytics-v6__category-copy strong{color:#f8fafc}
+.op-analytics-v6__category-copy small{display:block;margin-top:.1rem;font-size:.68rem;color:#64748b}
+html.dark .op-analytics-v6__category-copy small{color:#94a3b8}
+.op-analytics-v6__category-value{align-self:start;text-align:right;font-size:.8rem;font-weight:850;color:#0f172a;font-variant-numeric:tabular-nums}
+html.dark .op-analytics-v6__category-value{color:#f8fafc}
+.op-analytics-v6__category-value small{display:block;margin-top:.1rem;font-size:.65rem;font-weight:800}
+.op-analytics-v6__bar{grid-column:1/-1;height:.32rem;overflow:hidden;border-radius:999px;background:#e2e8f0}
+html.dark .op-analytics-v6__bar{background:#334155}
+.op-analytics-v6__bar>span{display:block;height:100%;border-radius:inherit;background:#0e7490}
+.op-analytics-v6__category-row--full{padding:.72rem .75rem}
+.op-analytics-v6__empty{display:grid;min-height:11rem;place-items:center;border:1px dashed #cbd5e1;border-radius:1rem;padding:1rem;text-align:center;font-size:.8rem;font-weight:700;color:#64748b}
+html.dark .op-analytics-v6__empty{border-color:#475569;color:#94a3b8}
+.op-analytics-v6__card-filter{position:relative;width:min(17rem,100%)}
+.op-analytics-v6__card-filter .op-rich-select-menu{z-index:80;right:0;left:auto;min-width:100%;width:max-content;max-width:min(22rem,calc(100vw - 2rem))}
+.op-analytics-v6__card-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin-bottom:.9rem}
+.op-analytics-v6__stat{border:1px solid #e2e8f0;border-radius:.9rem;background:#f8fafc;padding:.7rem .8rem}
+html.dark .op-analytics-v6__stat{border-color:#334155;background:#0f172a}
+.op-analytics-v6__stat span{display:block;font-size:.64rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+.op-analytics-v6__stat strong{display:block;margin-top:.2rem;font-size:.95rem;color:#0f172a;font-variant-numeric:tabular-nums}
+html.dark .op-analytics-v6__stat span{color:#94a3b8}html.dark .op-analytics-v6__stat strong{color:#f8fafc}
+.op-analytics-v6__flow-scroll{overflow-x:auto;padding-bottom:.25rem}
+.op-analytics-v6__flow-bars{display:flex;align-items:end;gap:.65rem;min-width:42rem;height:15rem;padding:.4rem .3rem 1.8rem;border-bottom:1px solid #cbd5e1}
+html.dark .op-analytics-v6__flow-bars{border-color:#475569}
+.op-analytics-v6__flow-group{position:relative;display:flex;flex:1 0 3rem;align-items:end;justify-content:center;gap:.18rem;height:100%}
+.op-analytics-v6__flow-bar{width:min(1.05rem,42%);min-height:2px;border-radius:.35rem .35rem 0 0}
+.op-analytics-v6__flow-bar--income{background:#059669}.op-analytics-v6__flow-bar--out{background:#0e7490}
+.op-analytics-v6__flow-label{position:absolute;left:50%;bottom:-1.45rem;transform:translateX(-50%);font-size:.62rem;font-weight:800;color:#64748b;white-space:nowrap}
+html.dark .op-analytics-v6__flow-label{color:#94a3b8}
+.op-analytics-v6__flow-legend{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:.7rem;font-size:.7rem;font-weight:750;color:#64748b}
+.op-analytics-v6__flow-legend span{display:inline-flex;align-items:center;gap:.35rem}.op-analytics-v6__flow-legend i{width:.55rem;height:.55rem;border-radius:.18rem}
+html.dark .op-analytics-v6__flow-legend{color:#94a3b8}
+
+/* Mobile/PWA: keep edit actions outside the credit-card face. */
+.op-credit-card-mobile-actions{display:none}
+@media(max-width:640px){
+  .op-credit-card-back-actions{display:none!important}
+  .op-credit-card-scene.is-flipped + .op-credit-card-mobile-actions{display:grid;gap:.5rem;margin:.65rem .18rem 0;padding:.65rem;border:1px solid #e2e8f0;border-radius:1rem;background:rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(15,23,42,.06)}
+  html.dark .op-credit-card-scene.is-flipped + .op-credit-card-mobile-actions{border-color:#334155;background:rgba(15,23,42,.9)}
+  .op-credit-card-mobile-actions__row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+  .op-credit-card-mobile-actions form{margin:0}
+  .op-credit-card-mobile-actions .op-credit-card-action{min-height:2.45rem;font-size:.76rem;border-radius:.72rem}
+  .op-credit-card-mobile-actions .is-save{min-height:2.65rem}
+  .op-credit-card-mobile-actions .is-delete{min-height:2.35rem}
+  .op-credit-card-back{padding:.72rem .8rem}
+  .op-credit-card-edit-form{grid-template-columns:minmax(0,1.35fr) minmax(0,.65fr);gap:.42rem}
+  .op-credit-card-edit-form .op-card-brand-picker,.op-credit-card-edit-form .op-credit-card-readonly:nth-of-type(n+1){min-width:0}
+}
+
+@media(max-width:860px){
+  .op-analytics-v6__grid--overview{grid-template-columns:1fr}
+  .op-analytics-v6__kpis{grid-template-columns:1fr 1fr}
+  .op-analytics-v6__kpi:first-child{grid-column:1/-1}
+}
+@media(max-width:640px){
+  .op-analytics-v6__shell{border-radius:1.15rem;padding:.72rem}
+  .op-analytics-v6__tabs{margin-bottom:.75rem}
+  .op-analytics-v6__kpis{grid-template-columns:1fr;gap:.55rem}
+  .op-analytics-v6__kpi:first-child{grid-column:auto}
+  .op-analytics-v6__kpi{padding:.78rem .85rem}
+  .op-analytics-v6__kpi>strong{font-size:1.25rem}
+  .op-analytics-v6__card{padding:.8rem;border-radius:1rem}
+  .op-analytics-v6__card-head{gap:.65rem;flex-wrap:wrap}
+  .op-analytics-v6__range{margin-left:auto}
+  .op-analytics-v6__category-row{padding:.55rem .25rem}
+  .op-analytics-v6__category-copy small{font-size:.64rem}
+  .op-analytics-v6__card-filter{width:100%}
+  .op-analytics-v6__card-stats{grid-template-columns:1fr 1fr}
+  .op-analytics-v6__stat:first-child{grid-column:1/-1}
+  .op-analytics-v6__chart-stage{min-width:31rem}
+}

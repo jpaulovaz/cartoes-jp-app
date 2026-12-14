@@ -211,17 +211,13 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
   ) : '';
 
   const categoryHtml = renderBarList(analytics.categories || [], { emptyText: 'Ainda nao tem categorias suficientes nesse mes.' });
-  const topMerchant = analytics.insights && analytics.insights.topMerchant ? analytics.insights.topMerchant : null;
-  const merchantHtml = topMerchant
-    ? `<div style="margin-top:14px;border:1px solid #e2e8f0;border-radius:16px;padding:14px;background:#f8fafc;color:#0f172a;font-size:13px;line-height:1.6;"><strong>Estabelecimento destaque:</strong> ${escapeHtml(topMerchant.label || 'Sem nome')} com ${escapeHtml(formatBRLFromCents(topMerchant.total_cents))} em ${escapeHtml(topMerchant.txn_count || 0)} compra(s).</div>`
-    : `<div style="margin-top:14px;border:1px dashed #cbd5e1;border-radius:16px;padding:14px;background:#f8fafc;color:#64748b;font-size:13px;line-height:1.6;">Sem estabelecimento campeao ainda. Talvez seja ate uma boa noticia.</div>`;
   const trendRows = (Array.isArray(analytics.monthlyTrend) ? analytics.monthlyTrend : [])
     .slice(-5)
     .map((point) => [point.label || shortMonthLabel(point.month, point.year), formatBRLFromCents(point.total_cents), point.is_current ? 'Mes atual' : 'Historico']);
   const analyticsHtml = enabledSections.analytics ? renderSection(
-    'Meu pedaco, categorias e graficos',
-    'Versao de email dos graficos: barras simples, ranking e tendencia em texto.',
-    `${categoryHtml}${merchantHtml}<div style="margin-top:14px;">${renderSimpleTable(['Mes', 'Meu pedaco', 'Status'], trendRows)}</div>`
+    'Gastos e categorias',
+    'Versao compacta das analises do periodo.',
+    `${categoryHtml}<div style="margin-top:14px;">${renderSimpleTable(['Mes', 'Gastos', 'Status'], trendRows)}</div>`
   ) : '';
 
   const flowRows = [

@@ -1,9 +1,7 @@
 const { createPeopleRepository } = require('../repositories/people.repository');
-const { createAutomationApiService } = require('./automationApi.service');
 
 function createPeopleService(deps = {}) {
   const repository = deps.repository || createPeopleRepository(deps);
-  const automationService = deps.automationService || createAutomationApiService(deps);
 
   function getPeoplePageViewModel(req) {
     return deps.buildPeoplePageViewModel(req);
@@ -137,50 +135,6 @@ function createPeopleService(deps = {}) {
     }
   }
 
-  function enableWhatsappAutomation({ userId, req }) {
-    const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#whatsapp-automation');
-    try {
-      const result = automationService.enableWhatsappForUser(userId);
-      return {
-        redirectTo,
-        flash: {
-          type: 'success',
-          message: `WhatsApp do AcerttaPay ligado para ${result.display_phone || result.phone_e164}. Pode mandar compra que a gente tenta acertar a fatura sem drama.`
-        }
-      };
-    } catch (error) {
-      return {
-        redirectTo,
-        flash: {
-          type: 'error',
-          message: error?.message || 'Não consegui ativar o WhatsApp automático agora.'
-        }
-      };
-    }
-  }
-
-  function disableWhatsappAutomation({ userId, req }) {
-    const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#whatsapp-automation');
-    try {
-      automationService.disableWhatsappForUser(userId);
-      return {
-        redirectTo,
-        flash: {
-          type: 'success',
-          message: 'WhatsApp automático desligado. O app segue na paz, só sem lançar compras por mensagem.'
-        }
-      };
-    } catch (error) {
-      return {
-        redirectTo,
-        flash: {
-          type: 'error',
-          message: error?.message || 'Não consegui desligar o WhatsApp automático agora.'
-        }
-      };
-    }
-  }
-
   function savePerson({ userId, body, req, currentUser }) {
     const id = Number(body.id || 0) || null;
     const person = id ? repository.getEditablePerson(userId, id) : null;
@@ -214,24 +168,11 @@ function createPeopleService(deps = {}) {
       return { redirectTo, flash: { type: 'error', message: 'Já existe uma pessoa com esse nome.' } };
     }
 
-    if (isSelf && section === 'identity') {
-      const availability = automationService.ensurePhoneAvailableForUser(userId, normalizedPhone.value);
-      if (!availability.ok) {
-        return { redirectTo, flash: { type: 'error', message: availability.message || 'Esse telefone já está em uso.' } };
-      }
-    }
-
     const payload = { name, phone: normalizedPhone.value, email };
     if (id) repository.updatePerson(userId, id, payload);
     else repository.createPerson(userId, payload);
 
-    const phoneSync = isSelf && section === 'identity'
-      ? automationService.syncAuthorizationAfterSelfPhoneChange(userId, normalizedPhone.value)
-      : { disabled: false };
-    const message = phoneSync.disabled
-      ? 'Perfil salvo. O WhatsApp foi pausado após a troca de telefone por segurança.'
-      : (isSelf ? 'Seu perfil foi salvo.' : 'Contato salvo.');
-    return { redirectTo, flash: { type: 'success', message } };
+    return { redirectTo, flash: { type: 'success', message: isSelf ? 'Seu perfil foi salvo.' : 'Contato salvo.' } };
   }
 
   function savePixProfile({ userId, body = {} }) {
@@ -514,8 +455,6 @@ function createPeopleService(deps = {}) {
     useDefaultProfilePhoto,
     removeProfilePhoto,
     saveNotificationPreferences,
-    enableWhatsappAutomation,
-    disableWhatsappAutomation,
     savePerson,
     savePixProfile,
     sendFriendRequest,

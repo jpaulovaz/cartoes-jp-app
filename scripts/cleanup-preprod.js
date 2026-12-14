@@ -7,11 +7,17 @@ const root = path.resolve(__dirname, '..');
 const pkgPath = path.join(root, 'package.json');
 if (!fs.existsSync(pkgPath)) throw new Error('package.json ausente; limpeza abortada.');
 const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-if (pkg.name !== 'acerttapay-app' || pkg.version !== '5.4.1') {
+if (pkg.name !== 'acerttapay-app' || pkg.version !== '7.0.0') {
   throw new Error(`Base inesperada (${pkg.name || '?'} ${pkg.version || '?'}); limpeza abortada.`);
 }
 
+const releaseDeleteManifest = path.join(root, 'DELETE_FILES_7.0.0.txt');
+const releaseDeleteFiles = fs.existsSync(releaseDeleteManifest)
+  ? fs.readFileSync(releaseDeleteManifest, 'utf8').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  : [];
+
 const legacyFiles = [
+  ...releaseDeleteFiles,
   'ARQUIVOS_ALTERADOS.txt',
   'ARQUIVOS_DO_HOTFIX.txt',
   'CHANGELOG_GITHUB.md',
@@ -38,17 +44,13 @@ const legacyFiles = [
   'scripts/reset-pluggy-lab-fin07b2.js',
   'scripts/reset-pluggy-lab-l4a.js',
   'docs/shared-purchase-projections-rollout.md',
-  'n8n/4.1 - ACERTTAPAY_CENTRAL_ACERTOS - DESATIVADO NO WHATSAPP.json',
   'public/docs/guia-pix-cartao-fase2.html',
   'scripts/verify-shared-purchase-projections.js',
-  'src/controllers/automationSharedDebts.controller.js',
   'src/controllers/sharedDebts.controller.js',
   'src/privateDebtReminders.js',
-  'src/repositories/automationSharedDebts.repository.js',
   'src/repositories/sharedDebts.repository.js',
   'src/repositories/sharedPurchaseProjection.repository.js',
   'src/routes/sharedDebts.routes.js',
-  'src/services/automationSharedDebts.service.js',
   'src/services/sharedDebts.service.js',
   'src/services/sharedPurchaseProjection.service.js',
   'views/people-compras-comigo.ejs',

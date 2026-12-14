@@ -262,7 +262,7 @@ function createSocialShareService(deps = {}) {
     };
   }
 
-  async function sendWhatsappAutomation({ userId, body = {} }) {
+  async function sendWhatsappSummary({ userId, body = {} }) {
     if (!repository.isAdminUser(userId)) {
       return { status: 403, body: { error: 'Esse atalho de envio no WhatsApp é só para administradores.' } };
     }
@@ -295,11 +295,11 @@ function createSocialShareService(deps = {}) {
 
       await sendEvolutionMediaWithFallback(apiUrl, apiKey, instance, cleanNumber, message, base64Data);
 
-      const automationSecondMessage = String(autoSecondMessage || '').trim();
+      const secondMessage = String(autoSecondMessage || '').trim();
       const pixCopyPaste = String(pixPayload || '').trim();
       const fallbackText = String(followUpMessage || '').trim();
-      if (automationSecondMessage) {
-        await sendEvolutionTextWithFallback(apiUrl, apiKey, instance, cleanNumber, automationSecondMessage);
+      if (secondMessage) {
+        await sendEvolutionTextWithFallback(apiUrl, apiKey, instance, cleanNumber, secondMessage);
       } else if (pixCopyPaste) {
         await sendEvolutionTextWithFallback(apiUrl, apiKey, instance, cleanNumber, pixCopyPaste);
       } else if (fallbackText) {
@@ -310,7 +310,7 @@ function createSocialShareService(deps = {}) {
     } catch (e) {
       const recipientIssueMessage = getEvolutionRecipientIssueMessage(e);
       const summarized = summarizeAxiosError(e);
-      console.error('[whatsapp/send-automation] Falha no envio', {
+      console.error('[whatsapp/send-summary] Falha no envio', {
         userId,
         phone: maskPhoneForLog(body && body.personPhone),
         messageLength: body && body.message ? String(body.message).length : 0,
@@ -332,7 +332,7 @@ function createSocialShareService(deps = {}) {
   return {
     getSharePage,
     getWhatsappPage,
-    sendWhatsappAutomation,
+    sendWhatsappSummary,
     sendEvolutionMediaWithFallback,
     sendEvolutionTextWithFallback
   };

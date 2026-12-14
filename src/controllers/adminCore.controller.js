@@ -17,7 +17,20 @@ function createAdminCoreController(deps = {}) {
 
   return {
     renderAdminPage(req, res) {
-      const result = service.renderAdminPage(req.user.id);
+      const result = service.renderAdminPage(req.user.id, req.query.section);
+      if (result.forbidden) return renderForbidden(res, result.forbidden);
+      return renderAdminState(res, result.state);
+    },
+
+
+    optimizeDatabase(req, res) {
+      const result = service.optimizeDatabase(req.user.id);
+      if (result.forbidden) return renderForbidden(res, result.forbidden);
+      return renderAdminState(res, result.state);
+    },
+
+    vacuumDatabase(req, res) {
+      const result = service.vacuumDatabase(req.user.id);
       if (result.forbidden) return renderForbidden(res, result.forbidden);
       return renderAdminState(res, result.state);
     },

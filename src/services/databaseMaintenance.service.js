@@ -1,42 +1,64 @@
-const { createAutomationOperationsRepository } = require('../repositories/automationOperations.repository');
+const fs = require('fs');
 
-function normalizePositiveInteger(value, fallback, { min = 1, max = 87600 } = {}) {
-  const parsed = Number.parseInt(String(value ?? '').trim(), 10);
-  const resolved = Number.isFinite(parsed) ? parsed : fallback;
-  return Math.max(min, Math.min(max, Number(resolved || fallback)));
-}
+const LAST_OPTIMIZE_KEY = 'DATABASE_LAST_OPTIMIZE_AT';
+const LAST_VACUUM_KEY = 'DATABASE_LAST_VACUUM_AT';
 
 function createDatabaseMaintenanceService(deps = {}) {
   const database = deps.db || require('../db');
-  const automationRepository = deps.automationRepository || createAutomationOperationsRepository({ db: database });
 
-  function getRetentionConfig() {
+  function settingValue(key) {
+    try {
+      return database.prepare('SELECT value FROM app_settings WHERE key = ? LIMIT 1').get(key)?.value || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setInternalSetting(key, value) {
+    try {
+      database.prepare(`
+        INSERT INTO app_settings (key, value, updated_at, updated_by_user_id)
+        VALUES (?, ?, ?, NULL)
+        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+      `).run(key, String(value || ''), new Date().toISOString());
+    } catch (_) {
+      // Banco em bootstrap/migração pode ainda não ter app_settings disponível.
+    }
+  }
+
+  function pragmaSimple(name, fallback = 0) {
+    try {
+      return Number(database.pragma(name, { simple: true }) || 0);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function getState() {
+    const pageSize = pragmaSimple('page_size');
+    const pageCount = pragmaSimple('page_count');
+    const freePages = pragmaSimple('freelist_count');
+    const dbPath = String(database.name || '').trim();
+    let fileSizeBytes = pageSize * pageCount;
+    if (dbPath) {
+      try {
+        fileSizeBytes = Number(fs.statSync(dbPath).size || fileSizeBytes);
+      } catch (_) {
+        // Mantém cálculo por páginas quando o caminho não estiver acessível.
+      }
+    }
     return {
-      logRetentionHours: normalizePositiveInteger(
-        automationRepository.getAppSetting('AUTOMATION_LOG_RETENTION_HOURS', '24'),
-        24
-      ),
-      errorRetentionHours: normalizePositiveInteger(
-        automationRepository.getAppSetting('AUTOMATION_ERROR_RETENTION_HOURS', '168'),
-        168
-      )
+      fileSizeBytes,
+      pageSize,
+      pageCount,
+      freePages,
+      reusableBytes: freePages * pageSize,
+      lastOptimizeAt: settingValue(LAST_OPTIMIZE_KEY) || null,
+      lastVacuumAt: settingValue(LAST_VACUUM_KEY) || null
     };
   }
 
-  function recordRun(result = {}) {
-    const removed = Number(result.requestLogs || 0) + Number(result.intentLogs || 0) + Number(result.errorEvents || 0);
-    automationRepository.setAppSetting('AUTOMATION_LOG_LAST_PRUNE_AT', new Date().toISOString(), null);
-    automationRepository.setAppSetting('AUTOMATION_LOG_LAST_PRUNE_REMOVED', String(removed), null);
-  }
-
   function run({ vacuum = false, record = true } = {}) {
-    const config = getRetentionConfig();
-    const pruned = automationRepository.pruneAutomationLogs({
-      requestHours: config.logRetentionHours,
-      intentHours: config.logRetentionHours,
-      errorHours: config.errorRetentionHours
-    });
-
     let optimizeResult = [];
     try {
       optimizeResult = database.pragma('optimize');
@@ -44,27 +66,33 @@ function createDatabaseMaintenanceService(deps = {}) {
       optimizeResult = [{ error: error?.message || String(error) }];
     }
 
+    const optimizedAt = new Date().toISOString();
+    if (record) setInternalSetting(LAST_OPTIMIZE_KEY, optimizedAt);
+
+    let vacuumedAt = null;
     if (vacuum) {
       database.exec('VACUUM');
+      vacuumedAt = new Date().toISOString();
+      if (record) setInternalSetting(LAST_VACUUM_KEY, vacuumedAt);
     }
 
-    const result = {
-      ...pruned,
-      ...config,
+    return {
       vacuumed: !!vacuum,
-      optimizeResult
+      optimizedAt,
+      vacuumedAt,
+      optimizeResult,
+      state: getState()
     };
-
-    if (record) recordRun(result);
-    return result;
   }
 
   return {
-    getRetentionConfig,
+    getState,
     run
   };
 }
 
 module.exports = {
-  createDatabaseMaintenanceService
+  createDatabaseMaintenanceService,
+  LAST_OPTIMIZE_KEY,
+  LAST_VACUUM_KEY
 };

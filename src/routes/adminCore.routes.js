@@ -7,6 +7,8 @@ function createAdminCoreRouter(deps = {}) {
 
   router.get('/', deps.ensureAuthenticated, controller.renderAdminPage);
   router.post('/settings/:section', deps.ensureAuthenticated, controller.saveSettingsSection);
+  router.post('/database/optimize', deps.ensureAuthenticated, controller.optimizeDatabase);
+  router.post('/database/vacuum', deps.ensureAuthenticated, controller.vacuumDatabase);
   router.post('/email/test-connection', deps.ensureAuthenticated, controller.testEmailConnection);
   router.post('/email/send-test', deps.ensureAuthenticated, controller.sendTestEmail);
   router.get('/backup/guide', deps.ensureAuthenticated, controller.downloadBackupGuide);

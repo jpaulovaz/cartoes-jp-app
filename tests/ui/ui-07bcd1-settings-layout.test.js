@@ -39,7 +39,7 @@ test('UI-07BCD1 keeps every settings section after profile inside the settings c
   assert.ok(contentStart>=0,'container principal de Configurações ausente');
   assert.ok(contentEnd>contentStart,'fim lógico do container principal ausente');
   const block=settings.slice(contentStart,contentEnd);
-  for(const partial of ['profile-section','alerts-section','pix-section','whatsapp-automation-section','security-section','pluggy-section']){
+  for(const partial of ['profile-section','alerts-section','pix-section','security-section','pluggy-section']){
     assert.match(block,new RegExp(`partials/settings/${partial}`),`${partial} deve permanecer no container principal`);
   }
 });

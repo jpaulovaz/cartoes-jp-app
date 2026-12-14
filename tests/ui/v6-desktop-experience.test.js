@@ -10,7 +10,7 @@ const app = read('public/app.js');
 const settings = read('views/settings.ejs');
 const pkg = JSON.parse(read('package.json'));
 
-assert.equal(pkg.version, '6.2.3');
+assert.equal(pkg.version, '7.0.0');
 assert(header.includes('data-op-desktop-experience="v2"'), 'desktop experience marker missing');
 assert(header.includes('class="op-desktop-v2-topbar"'), 'desktop topbar missing');
 assert(header.includes('class="op-desktop-v2-sidebar"'), 'desktop sidebar missing');

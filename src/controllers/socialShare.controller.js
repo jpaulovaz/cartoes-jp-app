@@ -33,8 +33,8 @@ function createSocialShareController(deps = {}) {
       return safeRenderView(res, 'whatsapp', { ...result.viewModel, formatBRLFromCents });
     },
 
-    async sendWhatsappAutomation(req, res) {
-      const result = await service.sendWhatsappAutomation({
+    async sendWhatsappSummary(req, res) {
+      const result = await service.sendWhatsappSummary({
         userId: req.user.id,
         body: req.body
       });

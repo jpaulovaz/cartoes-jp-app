@@ -623,7 +623,7 @@
       const blob = await getReceiptBlob(true);
       const imageBase64 = await blobToDataUrl(blob);
 
-      const response = await fetch('/whatsapp/send-automation', {
+      const response = await fetch('/whatsapp/send-summary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

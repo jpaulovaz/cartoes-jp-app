@@ -47,17 +47,6 @@ function migrateV5RemoveSharing(db) {
         ) OR key LIKE 'SHARED_DEBT_%' OR key LIKE 'PRIVATE_DEBT_%'
           OR key LIKE 'MONTHLY_PIX_%';`);
       }
-      if (tableExists('automation_user_preferences')) {
-        db.exec("DELETE FROM automation_user_preferences WHERE workflow_key='4.1' OR workflow_key LIKE '%ACERTOS%' OR workflow_key LIKE '%SHARED_DEBT%';");
-      }
-      if (tableExists('automation_workflow_registry')) {
-        db.exec("DELETE FROM automation_workflow_registry WHERE workflow_key='4.1' OR workflow_key LIKE '%ACERTOS%' OR workflow_key LIKE '%SHARED_DEBT%';");
-      }
-      if (tableExists('automation_conversation_states')) {
-        db.exec(`DELETE FROM automation_conversation_states
-          WHERE state LIKE '%shared_debt%' OR state LIKE '%private_debt%'
-             OR state LIKE '%acertos%';`);
-      }
       if (tableExists('message_templates')) {
         db.exec(`DELETE FROM message_templates
           WHERE lower(message_key) LIKE '%shared_debt%'

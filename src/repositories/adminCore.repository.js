@@ -42,7 +42,9 @@ function createAdminCoreRepository(deps = {}) {
     fs,
     fsp,
     path,
-    appRoot
+    appRoot,
+    getDatabaseMaintenanceState,
+    runDatabaseMaintenance
   } = deps;
 
   return {
@@ -88,7 +90,9 @@ function createAdminCoreRepository(deps = {}) {
     fs,
     fsp,
     path,
-    appRoot
+    appRoot,
+    getDatabaseMaintenanceState,
+    runDatabaseMaintenance
   };
 }
 

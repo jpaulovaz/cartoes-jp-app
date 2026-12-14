@@ -7,7 +7,7 @@ function createSocialShareRouter(deps = {}) {
 
   router.get('/share/:year/:month/:personId', deps.ensureAuthenticated, controller.renderSharePage);
   router.get('/whatsapp/:year/:month/:personId', deps.ensureAuthenticated, controller.renderWhatsappPage);
-  router.post('/whatsapp/send-automation', deps.ensureAuthenticated, express.json({ limit: '25mb' }), controller.sendWhatsappAutomation);
+  router.post('/whatsapp/send-summary', deps.ensureAuthenticated, express.json({ limit: '25mb' }), controller.sendWhatsappSummary);
 
   return router;
 }

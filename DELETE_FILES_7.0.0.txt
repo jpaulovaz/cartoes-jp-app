@@ -1,0 +1,52 @@
+docs/automation-workflows.md
+n8n/0.0 - ACERTTAPAY_FLUXO_INICIAL.json
+n8n/1.1 - ACERTTAPAY_COMPRA_ASSISTIDA_CONCIERGE.json
+n8n/1.2 - ACERTTAPAY_COMPRA_ASSISTIDA_CORRECOES.json
+n8n/1.3 - ACERTTAPAY_COMPRA_ASSISTIDA_PARTICIPANTES.json
+n8n/1.4 - ACERTTAPAY_COMPRA_ASSISTIDA_COMPROVANTE.json
+n8n/2.1 - ACERTTAPAY_CONSULTAS_FINANCEIRAS.json
+n8n/3.1 - ACERTTAPAY_LEMBRETES.json
+n8n/3.2 - ACERTTAPAY_LEMBRETES_DISPAROS.json
+n8n/5.1 - ACERTTAPAY_FINANCAS_MENSAIS.json
+n8n/6.1 - ACERTTAPAY_FECHAMENTO_MENSAL - DESATIVADO NO WHATSAPP.json
+n8n/7.1 - ACERTTAPAY_IMPORTACAO_PDF_WHATSAPP.json
+n8n/8.1 - ACERTTAPAY_INTELIGENCIA_CATEGORIAS - DESATIVADO NO WHATSAPP.json
+n8n/8.2 - ACERTTAPAY_INTELIGENCIA_RESUMOS - DESATIVADO NO WHATSAPP.json
+n8n/99.1 - ACERTTAPAY_ERROR_HANDLER.json
+postman/acerttapay-automation-api.postman_collection.json
+postman/acerttapay-production.postman_environment.json
+public/docs/guia-central-admin-acerttapay.pdf
+public/docs/guia-central-admin-organizapay.pdf
+src/controllers/automationApi.controller.js
+src/controllers/automationIntelligence.controller.js
+src/controllers/automationMonthClose.controller.js
+src/controllers/automationMonthlyFinances.controller.js
+src/controllers/automationOperations.controller.js
+src/controllers/automationPdfImports.controller.js
+src/controllers/automationQueries.controller.js
+src/controllers/automationReceiptPurchases.controller.js
+src/controllers/automationReminders.controller.js
+src/repositories/automationApi.repository.js
+src/repositories/automationIntelligence.repository.js
+src/repositories/automationMonthClose.repository.js
+src/repositories/automationMonthlyFinances.repository.js
+src/repositories/automationOperations.repository.js
+src/repositories/automationPdfImports.repository.js
+src/repositories/automationQueries.repository.js
+src/repositories/automationReceiptPurchases.repository.js
+src/repositories/automationReminders.repository.js
+src/routes/automationApi.routes.js
+src/routes/automationOperations.routes.js
+src/services/automationApi.service.js
+src/services/automationIntelligence.service.js
+src/services/automationMonthClose.service.js
+src/services/automationMonthlyFinances.service.js
+src/services/automationOperations.service.js
+src/services/automationPdfImports.service.js
+src/services/automationQueries.service.js
+src/services/automationReceiptPurchases.service.js
+src/services/automationReminders.service.js
+src/services/purchaseCreation.service.js
+tests/performance/v6-2-3-performance-maintenance.test.js
+views/admin-automation.ejs
+views/partials/settings/whatsapp-automation-section.ejs

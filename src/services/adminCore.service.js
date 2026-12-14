@@ -13,10 +13,10 @@ function createAdminCoreService(deps = {}) {
       : { status: 403, text: 'Acesso negado.' };
   }
 
-  function renderAdminPage(userId) {
+  function renderAdminPage(userId, section = 'overview') {
     const forbidden = ensureAdmin(userId, { page: true });
     if (forbidden) return { forbidden };
-    return { state: {} };
+    return { state: { activeSection: String(section || 'overview').trim() || 'overview' } };
   }
 
   function saveSettingsSection(userId, sectionKey, body = {}) {
@@ -48,7 +48,7 @@ function createAdminCoreService(deps = {}) {
         const primaryDir = repository.resolveConfiguredDirectory(repository.appRoot, nextValues.BACKUP_LOCAL_PRIMARY_DIR, repository.DEFAULT_PRIMARY_BACKUP_DIR);
         const secondaryDir = repository.resolveConfiguredDirectory(repository.appRoot, nextValues.BACKUP_LOCAL_SECONDARY_DIR, repository.DEFAULT_SECONDARY_BACKUP_DIR);
         if (repository.path.resolve(primaryDir) === repository.path.resolve(secondaryDir)) {
-          throw new Error('As duas pastas locais do backup precisam ser diferentes. Espelho no mesmo lugar vira só déjà vu.');
+          throw new Error('As duas pastas locais do backup precisam ser diferentes.');
         }
       }
 
@@ -71,7 +71,7 @@ function createAdminCoreService(deps = {}) {
       }
 
       if (safeSectionKey === 'google' && !repository.isGoogleAuthConfigured()) {
-        success += ' Enquanto Client ID e secret não estiverem completos, o login com Google segue de folga.';
+        success += ' Enquanto Client ID e secret não estiverem completos, o login com Google permanece indisponível.';
       }
 
       if (safeSectionKey === 'push') {
@@ -79,8 +79,8 @@ function createAdminCoreService(deps = {}) {
         success += ` Agenda automática em ${pushPanel.schedule.label}. ${pushPanel.activeCount} de ${pushPanel.totalCount} rotinas estão ligadas.`;
         if (!pushPanel.infrastructure.configured) {
           success += pushPanel.hasInAppFallback
-            ? ' O push web ainda depende do trio VAPID, mas os alertas que também viram aviso interno continuam no jogo.'
-            : ' Sem o trio VAPID completo, o sininho ainda não acorda.';
+            ? ' O push web ainda depende das chaves VAPID, mas os avisos internos continuam disponíveis.'
+            : ' Sem as chaves VAPID completas, o push web permanece indisponível.';
         }
       }
 
@@ -123,7 +123,7 @@ function createAdminCoreService(deps = {}) {
       await repository.verifyEmailTransport(emailConfig);
       return {
         state: {
-          success: `Conexão SMTP validada com sucesso em ${emailConfig.host}:${emailConfig.port}. O correio está com a chuteira amarrada.`,
+          success: `Conexão SMTP validada com sucesso em ${emailConfig.host}:${emailConfig.port}.`,
           activeSection: 'email'
         }
       };
@@ -157,7 +157,7 @@ function createAdminCoreService(deps = {}) {
       });
       return {
         state: {
-          success: `E-mail de teste enviado direitinho${result.messageId ? ` (messageId ${result.messageId})` : ''}. Agora o SMTP já mostrou que sabe o caminho.`,
+          success: `E-mail de teste enviado com sucesso${result.messageId ? ` (messageId ${result.messageId})` : ''}.`,
           activeSection: 'email'
         }
       };
@@ -306,7 +306,7 @@ function createAdminCoreService(deps = {}) {
 
     return {
       state: {
-        success: 'Conta do Google Drive desconectada. As cópias locais continuam valendo e a nuvem ficou de folga.',
+        success: 'Conta do Google Drive desconectada. As cópias locais continuam preservadas.',
         activeSection: 'backup'
       }
     };
@@ -411,8 +411,33 @@ function createAdminCoreService(deps = {}) {
     };
   }
 
+
+  function optimizeDatabase(userId) {
+    const forbidden = ensureAdmin(userId);
+    if (forbidden) return { forbidden };
+    try {
+      repository.runDatabaseMaintenance({ vacuum: false });
+      return { state: { success: 'Banco otimizado com sucesso.', activeSection: 'database' } };
+    } catch (error) {
+      return { state: { error: repository.getFriendlyErrorMessage(error, { defaultMessage: 'Não consegui otimizar o banco agora.' }), activeSection: 'database' } };
+    }
+  }
+
+  function vacuumDatabase(userId) {
+    const forbidden = ensureAdmin(userId);
+    if (forbidden) return { forbidden };
+    try {
+      repository.runDatabaseMaintenance({ vacuum: true });
+      return { state: { success: 'Banco compactado com sucesso.', activeSection: 'database' } };
+    } catch (error) {
+      return { state: { error: repository.getFriendlyErrorMessage(error, { defaultMessage: 'Não consegui compactar o banco agora.' }), activeSection: 'database' } };
+    }
+  }
+
   return {
     renderAdminPage,
+    optimizeDatabase,
+    vacuumDatabase,
     saveSettingsSection,
     testEmailConnection,
     sendTestEmail,

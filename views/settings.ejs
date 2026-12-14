@@ -43,7 +43,6 @@
   const appPasskeyMaxCount = Number(appPasskeyState.maxCount || 0) || 0;
   const signatureMaxLength = Number(profileSignatureMaxLength || 60) || 60;
   const notificationPreferenceState = notificationPreferences || {};
-  const automationWhatsappState = automationWhatsapp || {};
   const notificationPreferenceGroups = Array.isArray(notificationPreferenceState.groups) ? notificationPreferenceState.groups : [];
   const notificationPreferenceEnabledCount = Number(notificationPreferenceState.enabledCount || 0) || 0;
   const notificationPreferenceTotalCount = Number(notificationPreferenceState.totalCount || 0) || notificationPreferenceGroups.length;
@@ -157,7 +156,7 @@
     appPinEnabled, appPinIdleLabel, appPinIdleOptions, appPinMinLength, appPinMaxLength, appPasskeyState, appPasskeyItems, appPasskeyCount, appPasskeyMaxCount,
     selfPixEnabled, selfPixKeyType, selfPixKeyValueInput, selfPixState, selfPixCity, selfPixLabel,
     pixStateList, getPixStateCode, getPixStateLabel, signatureMaxLength, notificationPreferenceCopy,
-    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, automationWhatsappState, signatureVibeOptions, selfSignatureText, selfSignatureVibe, selfSignatureMeta,
+    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, signatureVibeOptions, selfSignatureText, selfSignatureVibe, selfSignatureMeta,
     getAvatarUrl, getAvatarInitials, renderPersonStatusChips, getNetworkState
   };
 %>
@@ -167,7 +166,6 @@
     { href: '#profile', label: 'Perfil' },
     { href: '#alerts', label: 'Alertas' },
     { href: '#pix', label: 'Pix' },
-    { href: '#whatsapp-automation', label: 'WhatsApp' },
     { href: '#security', label: 'Segurança' },
     { href: '#pluggy', label: 'Pluggy' },
     { href: '/people#my-profile', label: 'Minha Rede' }
@@ -175,7 +173,6 @@
 
   const settingsHeroMetaHtml = [
     `<span class="badge">${notificationPreferenceEnabledCount}/${notificationPreferenceTotalCount} alertas ativos</span>`,
-    `<span class="badge">${automationWhatsappState.enabled ? 'WhatsApp ativo' : 'WhatsApp desligado'}</span>`,
     `<span class="badge">${appPinEnabled ? 'PIN ativo' : 'PIN desligado'}</span>`,
     `<span class="badge">${appPasskeyCount}/${appPasskeyMaxCount || 6} aparelho(s)</span>`
   ].join('');
@@ -210,7 +207,6 @@
         <%- include('partials/settings/profile-section', settingsPartialLocals) %>
         <%- include('partials/settings/alerts-section', settingsPartialLocals) %>
         <%- include('partials/settings/pix-section', settingsPartialLocals) %>
-        <%- include('partials/settings/whatsapp-automation-section', settingsPartialLocals) %>
         <%- include('partials/settings/security-section', settingsPartialLocals) %>
         <%- include('partials/settings/pluggy-section') %>
       <% } %>

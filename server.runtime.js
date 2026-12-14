@@ -135,7 +135,7 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAutomationOperationsRoutes, registerAdminMessagesRoutes, registerAutomationApiRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
 
 // Migração oficial executada explicitamente pelo bootstrap do runtime.
 // Seed opcional permanece fora do bootstrap automático.
@@ -210,7 +210,6 @@ function getCardBrandMeta(value) {
 const { parseCsvByCardName } = require("./src/importers");
 const { formatBRLFromCents, parseMonthYear, toISOFromBRDate, centsFromPtBrMoney } = require("./src/utils");
 const { buildMonthTransactionsCsv } = require("./src/monthTransactionsCsv");
-const { createAutomationApiService } = require("./src/services/automationApi.service");
 const { createDatabaseMaintenanceService } = require("./src/services/databaseMaintenance.service");
 const {
   PIX_DEFAULT_STATE, PIX_DEFAULT_CITY, PIX_STATE_OPTIONS,
@@ -435,7 +434,6 @@ function replaceAllocationsForTransactions(userId, targetRows, allocationPlan) {
 
 
 const app = express();
-const automationApiService = createAutomationApiService({ db });
 
 const upload = multer({ storage: multer.memoryStorage() });
 const backupRestoreUpload = multer({
@@ -1791,6 +1789,8 @@ async function restoreServerBackupFromZip({ zipPath, uploadedFilename, restoredB
       }
     }
 
+    // Backups antigos podem conter o subsistema removido na 7.0.0; elimine-o também após restauração.
+    cleanupLegacyConversationalAutomation(db);
     refreshRuntimeSettings();
 
     const finishedAt = currentConfigTimestamp();
@@ -1941,7 +1941,7 @@ function buildBackupAdminState() {
     googleFolderId: config.googleFolderId || '',
     googleFolderName: config.googleFolderNameMeta || config.googleFolderName,
     nextRunAtIso: nextRunAt ? nextRunAt.toISOString() : '',
-    nextRunAtLabel: nextRunAt ? formatAdminDateTime(nextRunAt.toISOString(), config.timeZone) : 'Automação em folga',
+    nextRunAtLabel: nextRunAt ? formatAdminDateTime(nextRunAt.toISOString(), config.timeZone) : 'Sem agendamento ativo',
     frequencyLabel: getBackupFrequencyLabel(config.frequency),
     localPrimaryDisplay: toDisplayPath(__dirname, config.localPrimaryDir),
     localSecondaryDisplay: toDisplayPath(__dirname, config.localSecondaryDir),
@@ -1980,10 +1980,10 @@ function buildEmailAdminState(req, { timeZone = 'America/Sao_Paulo' } = {}) {
     recentEvents,
     latestEvent,
     helperStatus: !config.enabled
-      ? 'O SMTP pode até estar pronto, mas o envio automático de boas-vindas está em folga.'
+      ? 'O SMTP pode estar configurado, mas o envio automático de boas-vindas está desativado.'
       : configured
-        ? 'Tudo pronto para o admin mandar boas-vindas, testar a conexão e reenviar quando precisar.'
-        : 'Faltam os ingredientes do SMTP para o e-mail entrar em campo.'
+        ? 'SMTP configurado para boas-vindas, testes e reenvios.'
+        : 'A configuração SMTP está incompleta.'
   };
 }
 
@@ -2059,10 +2059,6 @@ async function runDatabaseMaintenanceSweep() {
   databaseMaintenanceRunning = true;
   try {
     const result = databaseMaintenanceService.run({ vacuum: false });
-    const removed = Number(result.requestLogs || 0) + Number(result.intentLogs || 0) + Number(result.errorEvents || 0);
-    if (removed > 0) {
-      console.log(`[db-maintenance] expurgo automático removeu ${removed} registro(s) técnico(s); logs=${result.logRetentionHours}h erros=${result.errorRetentionHours}h.`);
-    }
     return result;
   } catch (error) {
     console.error('[db-maintenance] Falha na manutenção automática:', error?.message || error);
@@ -2251,8 +2247,8 @@ function buildPushAdminState() {
       usesInternalNotification: true,
       channelLabel: 'Aviso interno + push web',
       helperText: pushReady
-        ? 'Usa a agenda automática e também tenta tocar o sininho quando o navegador estiver pronto.'
-        : 'Sem VAPID, continua deixando aviso dentro do app para não sumir no mapa.',
+        ? 'Usa a agenda automática e envia push web quando o navegador estiver disponível.'
+        : 'Sem VAPID, os avisos internos do aplicativo continuam disponíveis.',
       fieldKeys: ['MONTHLY_FINANCE_DATE_ALERT_ENABLED']
     })
 
@@ -2311,7 +2307,7 @@ function buildAdminStatusCards(pushPanelState = null) {
         ? (lastBackup.status === 'success' ? 'Protegido' : 'Com aviso')
         : 'Agendado';
   const backupText = !backupConfig.enabled
-    ? 'O cofre automático está pausado, mas o botão manual continua pronto para entrar em campo.'
+    ? 'O backup automático está pausado; o backup manual continua disponível.'
     : lastBackup
       ? `${lastBackup.triggerLabel} em ${lastBackup.startedAtLabel}. ${lastBackup.message}`
       : 'A rotina automática está armada e esperando a próxima janela para salvar a memória do app.';
@@ -2328,37 +2324,37 @@ function buildAdminStatusCards(pushPanelState = null) {
       : `Push web pronto, mas nenhuma das ${pushPanel.totalCount} rotinas automáticas está ligada agora.`)
     : (pushPanel.hasInAppFallback
       ? `O push web ainda está sem VAPID completo, mas a agenda ${pushPanel.schedule.label} continua valendo para ${pushPanel.inAppFallbackCount} rotina(s) que também viram aviso interno.`
-      : 'Faltam as chaves VAPID completas para o push acordar.');
+      : 'As chaves VAPID estão incompletas; o push web está indisponível.');
 
   return [
     {
       key: 'google',
       title: 'Login Google',
       tone: googleReady ? 'success' : 'muted',
-      status: googleReady ? 'Prontinho' : 'Falta tempero',
+      status: googleReady ? 'Configurado' : 'Pendente',
       text: googleReady
-        ? 'As chaves do Google estão no lugar e a porta de entrada está liberada.'
-        : 'Ainda faltam dados do OAuth para esse login trabalhar bonito.'
+        ? 'Credenciais OAuth configuradas.'
+        : 'Credenciais OAuth incompletas.'
     },
     {
       key: 'whatsapp',
-      title: 'WhatsApp automático',
+      title: 'Envio por WhatsApp',
       tone: whatsappReady ? 'success' : 'muted',
-      status: whatsappReady ? 'No jogo' : 'Descansando',
+      status: whatsappReady ? 'Configurado' : 'Pendente',
       text: whatsappReady
-        ? 'A ponte com a Evolution está montada e pronta para mandar resumos.'
-        : 'Sem URL, key ou instância completas o WhatsApp continua no banco de reservas.'
+        ? 'Evolution API configurada para envio de resumos.'
+        : 'Faltam URL, chave ou instância da Evolution API.'
     },
     {
       key: 'email',
       title: 'E-mail de boas-vindas',
       tone: emailConfigured ? (emailConfig.enabled ? 'success' : 'muted') : 'warning',
-      status: !emailConfigured ? 'Falta tempero' : (emailConfig.enabled ? 'Prontinho' : 'Configurado, mas pausado'),
+      status: !emailConfigured ? 'Pendente' : (emailConfig.enabled ? 'Ativo' : 'Pausado'),
       text: !emailConfigured
-        ? 'Ainda faltam host, porta, usuário, senha ou remetente para o convite sair por e-mail.'
+        ? 'Configuração SMTP incompleta.'
         : emailConfig.enabled
-          ? 'O SMTP está preparado para mandar boas-vindas e testes sem depender de gambiarras.'
-          : 'O SMTP está configurado, mas o disparo automático do boas-vindas está desligado nesta rodada.'
+          ? 'SMTP configurado e ativo.'
+          : 'SMTP configurado, com envio automático pausado.'
     },
     {
       key: 'push',
@@ -2380,22 +2376,68 @@ function buildAdminStatusCards(pushPanelState = null) {
       tone: timeoutMinutes > 0 ? 'success' : 'muted',
       status: timeoutMinutes > 0 ? `${timeoutMinutes} min` : 'Sem timeout',
       text: timeoutMinutes > 0
-        ? 'Quem cochila demais precisa entrar de novo depois do tempo configurado.'
-        : 'Sem tempo de inatividade: a sessão segue até o logout manual ou expiração padrão do cookie.'
+        ? 'Sessão expira após o período de inatividade configurado.'
+        : 'Sem expiração adicional por inatividade.'
     }
   ];
 }
 
-function buildAdminSettingsSections() {
-  return SETTING_SECTIONS.map((section) => ({
-    ...section,
-    fields: getSettingDefinitionsBySection(section.key).map((definition) => ({
-      ...definition,
-      value: getSettingValue(definition.key),
-      boolValue: getSettingBoolean(definition.key),
-      appliesLabel: definition.restartRequired ? 'Pede restart' : 'Entra na hora'
-    }))
-  }));
+function buildAdminSettingsSections(sectionKeys = null) {
+  const allowedKeys = Array.isArray(sectionKeys) ? new Set(sectionKeys.map(String)) : null;
+  return SETTING_SECTIONS
+    .filter((section) => !allowedKeys || allowedKeys.has(section.key))
+    .map((section) => ({
+      ...section,
+      fields: getSettingDefinitionsBySection(section.key).map((definition) => ({
+        ...definition,
+        value: getSettingValue(definition.key),
+        boolValue: getSettingBoolean(definition.key),
+        appliesLabel: definition.restartRequired ? 'Requer reinício' : 'Aplicação imediata'
+      }))
+    }));
+}
+
+function normalizeAdminSectionKey(value) {
+  const requested = String(value || 'overview').trim();
+  const allowed = new Set(['overview', 'access', 'database', ...SETTING_SECTIONS.map((section) => section.key)]);
+  return allowed.has(requested) ? requested : 'overview';
+}
+
+function buildAdminNavigation() {
+  return [
+    { key: 'overview', title: 'Visão geral', description: 'Estado dos principais serviços.', group: 'Operação' },
+    { key: 'access', title: 'Acessos', description: 'Usuários, permissões e convites.', group: 'Operação' },
+    ...SETTING_SECTIONS.map((section) => ({
+      key: section.key,
+      title: section.title,
+      description: section.shortDescription || section.description || 'Configuração',
+      group: section.group === 'identity' ? 'Acesso e segurança'
+        : section.group === 'messaging' ? 'Comunicação'
+          : section.group === 'operations' ? 'Operação'
+            : 'Sistema'
+    })),
+    { key: 'database', title: 'Banco e manutenção', description: 'Estado e manutenção do SQLite.', group: 'Sistema' }
+  ];
+}
+
+function buildAdminOverviewStats() {
+  const rows = getAllUsers();
+  return {
+    activeUsers: rows.length,
+    adminUsers: rows.filter((row) => String(row.role || '') === 'admin').length,
+    importEnabledUsers: rows.filter((row) => Number(row.can_import ?? 1) !== 0).length
+  };
+}
+
+function buildDatabaseAdminState() {
+  const state = databaseMaintenanceService.getState();
+  return {
+    ...state,
+    fileSizeLabel: formatBytes(state.fileSizeBytes || 0),
+    reusableLabel: formatBytes(state.reusableBytes || 0),
+    lastOptimizeLabel: state.lastOptimizeAt ? dayjs(state.lastOptimizeAt).format('DD/MM/YYYY HH:mm') : 'Ainda não registrado',
+    lastVacuumLabel: state.lastVacuumAt ? dayjs(state.lastVacuumAt).format('DD/MM/YYYY HH:mm') : 'Ainda não registrado'
+  };
 }
 
 seedAppSettingsFromBootstrap();
@@ -2824,26 +2866,29 @@ function ensureDefaultOwnerPerson(userId, preferredName, preferredEmail = null) 
   return ensureSelfPerson(userId, preferredName, preferredEmail);
 }
 
-function renderAdmin(res, { error = null, success = null, activeSection = 'access' } = {}) {
-  const pushPanel = buildPushAdminState();
+function renderAdmin(res, { error = null, success = null, activeSection = 'overview' } = {}) {
+  const sectionKey = normalizeAdminSectionKey(activeSection);
+  const isSettingsSection = SETTING_SECTIONS.some((section) => section.key === sectionKey);
+  const needsEmailPanel = sectionKey === 'email' || sectionKey === 'access';
+  const overviewPushPanel = sectionKey === 'overview' ? buildPushAdminState() : null;
 
   return safeRenderView(res, 'admin', {
     title: 'AcerttaPay | Administração',
-    users: buildAdminUsers(),
     error,
     success,
-    activeSection,
-    settingsSections: buildAdminSettingsSections(),
-    statusCards: buildAdminStatusCards(pushPanel),
-    backupPanel: buildBackupAdminState(),
-    emailPanel: buildEmailAdminState(res?.req, { timeZone: getBackupRuntimeConfig().timeZone }),
-    pushPanel,
+    activeSection: sectionKey,
+    adminNavigation: buildAdminNavigation(),
+    overviewStats: sectionKey === 'overview' ? buildAdminOverviewStats() : null,
+    users: sectionKey === 'access' ? buildAdminUsers() : [],
+    settingsSections: isSettingsSection ? buildAdminSettingsSections([sectionKey]) : [],
+    statusCards: sectionKey === 'overview' ? buildAdminStatusCards(overviewPushPanel) : [],
+    backupPanel: sectionKey === 'backup' ? buildBackupAdminState() : null,
+    emailState: needsEmailPanel ? buildEmailAdminState(res?.req, { timeZone: getBackupRuntimeConfig().timeZone }) : null,
+    pushPanel: sectionKey === 'push' ? buildPushAdminState() : null,
+    databasePanel: sectionKey === 'database' ? buildDatabaseAdminState() : null,
     totalConfigItems: SETTING_DEFINITIONS.length,
     autoReloadCount: SETTING_DEFINITIONS.filter((item) => !item.restartRequired).length,
-    restartRequiredCount: SETTING_DEFINITIONS.filter((item) => item.restartRequired).length,
-    googleConfigured: isGoogleAuthConfigured(),
-    pushConfigured: isPushConfigured(),
-    emailConfigured: isEmailConfigured(getEmailRuntimeConfig())
+    restartRequiredCount: SETTING_DEFINITIONS.filter((item) => item.restartRequired).length
   });
 }
 
@@ -2885,12 +2930,6 @@ function formatAdminMessageUpdatedAt(value) {
 }
 
 
-function renderAutomationAdmin(res, state = {}) {
-  return safeRenderView(res, 'admin-automation', {
-    title: 'AcerttaPay | Automação WhatsApp',
-    ...state
-  });
-}
 
 function renderAdminMessages(res, { error = null, success = null, filters = {}, openMessageKey = '', draftByMessageKey = {}, importPreview = null } = {}) {
   const pageData = listMessageTemplatesForAdmin(filters, { draftByMessageKey });
@@ -7627,36 +7666,6 @@ function clearReadNotifications(userId) {
 }
 
 
-function clearAutomationPurchaseReferences(userId, txnIds = []) {
-  const cleanIds = Array.from(new Set((txnIds || []).map(Number).filter(Boolean)));
-  if (!cleanIds.length) return { conversationCount: 0, receiptCount: 0 };
-  const placeholders = cleanIds.map(() => '?').join(', ');
-  let conversationCount = 0;
-  let receiptCount = 0;
-  try {
-    conversationCount = db.prepare(`
-      UPDATE automation_conversation_states
-      SET related_purchase_id = NULL,
-          updated_at = ?
-      WHERE user_id = ?
-        AND related_purchase_id IN (${placeholders})
-    `).run(nowIso(), userId, ...cleanIds).changes || 0;
-  } catch (error) {
-    // Bancos antigos podem ainda nao ter a tabela de automacao.
-  }
-  try {
-    receiptCount = db.prepare(`
-      UPDATE automation_receipt_image_staging
-      SET purchase_id = NULL,
-          updated_at = ?
-      WHERE user_id = ?
-        AND purchase_id IN (${placeholders})
-    `).run(nowIso(), userId, ...cleanIds).changes || 0;
-  } catch (error) {
-    // Bancos antigos podem ainda nao ter a tabela de comprovantes.
-  }
-  return { conversationCount, receiptCount };
-}
 
 function deleteTransactionsAndAllocations(userId, rows) {
   const uniqueRows = Array.from(new Map(
@@ -7689,7 +7698,6 @@ function deleteTransactionsAndAllocations(userId, rows) {
 
   db.transaction((items) => {
     const importIds = new Set();
-    clearAutomationPurchaseReferences(userId, items.map(item => item.id));
 
     items.forEach(item => {
       deleteImportOverwriteEventsForTransaction.run(item.id, userId);
@@ -8894,8 +8902,7 @@ function buildPeoplePageViewModel(req) {
     pixDefaultCity: PIX_DEFAULT_CITY,
     appPinSecurity: buildAppPinViewModel(getUserSecuritySettings(userId), { reauthFresh: hasFreshPinReauthSession(req, userId) }),
     appPasskeys: buildPasskeyManagementViewModel(req, userId),
-    notificationPreferences: buildUserNotificationPreferenceViewModel(userId),
-    automationWhatsapp: automationApiService.getWhatsappActivationViewModel(userId)
+    notificationPreferences: buildUserNotificationPreferenceViewModel(userId)
   };
 }
 
@@ -13352,7 +13359,6 @@ registerAdminCoreRoutes(app, {
   ensureAuthenticated,
   backupRestoreUpload,
   renderAdmin,
-  renderAutomationAdmin,
   isAdminUser,
   getSettingSection,
   getSettingDefinitionsBySection,
@@ -13396,21 +13402,14 @@ registerAdminCoreRoutes(app, {
   fsp,
   path,
   appRoot: __dirname,
-  automationService: automationApiService
+  getDatabaseMaintenanceState: () => databaseMaintenanceService.getState(),
+  runDatabaseMaintenance: (options = {}) => databaseMaintenanceService.run(options)
 });
 
 
-registerAutomationOperationsRoutes(app, {
-  ensureAuthenticated,
-  renderAutomationAdmin,
-  isAdminUser,
-  getFriendlyErrorMessage,
-  db
-});
 
-registerAutomationApiRoutes(app, {
-  service: automationApiService
-});
+
+
 
 registerAdminMessagesRoutes(app, {
   ensureAuthenticated,
@@ -13453,12 +13452,12 @@ app.post("/admin/add-user", ensureAuthenticated, async (req, res) => {
   }
 
   if (!safeEmail || !safeEmail.includes('@')) {
-    return renderAdmin(res, { error: 'Esse e-mail não parece válido.' });
+    return renderAdmin(res, { error: 'Esse e-mail não parece válido.', activeSection: 'access' });
   }
 
   const duplicatedUser = db.prepare('SELECT id FROM users WHERE email = ?').get(safeEmail);
   if (duplicatedUser) {
-    return renderAdmin(res, { error: 'Esse e-mail já está autorizado por aqui. Dá uma conferida antes de convidar de novo.' });
+    return renderAdmin(res, { error: 'Esse e-mail já está autorizado por aqui. Dá uma conferida antes de convidar de novo.', activeSection: 'access' });
   }
 
   try {
@@ -13484,7 +13483,7 @@ app.post("/admin/add-user", ensureAuthenticated, async (req, res) => {
             customMessage: safeAdminMessage,
             req
           });
-          success += ' O e-mail de boas-vindas já saiu no embalo.';
+          success += ' O e-mail de boas-vindas foi enviado.';
         } catch (emailError) {
           if (emailError?.code === 'EMAIL_RUNTIME_MISSING') {
             logEmailRuntimeIssue('admin-create-user-welcome');
@@ -13494,7 +13493,7 @@ app.post("/admin/add-user", ensureAuthenticated, async (req, res) => {
             targetUserId: newUser?.id || null,
             recipientEmail: newUser?.email || null
           });
-          success += ` O acesso foi criado, mas o e-mail tropeçou: ${getFriendlyErrorMessage(emailError, { defaultMessage: 'não consegui mandar agora' })}`;
+          success += ` O acesso foi criado, mas o e-mail não pôde ser enviado: ${getFriendlyErrorMessage(emailError, { defaultMessage: 'falha no envio' })}`;
         }
       }
     }
@@ -13563,21 +13562,21 @@ app.post("/admin/update-user/:id", ensureAuthenticated, (req, res) => {
   }
 
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return renderAdmin(res, { error: 'Não encontrei esse usuário por aqui.' });
+    return renderAdmin(res, { error: 'Não encontrei esse usuário por aqui.', activeSection: 'access' });
   }
 
   if (!safeEmail || !safeEmail.includes('@')) {
-    return renderAdmin(res, { error: 'Esse e-mail não parece válido.' });
+    return renderAdmin(res, { error: 'Esse e-mail não parece válido.', activeSection: 'access' });
   }
 
   const targetUser = getUserRecord(targetUserId);
   if (!targetUser) {
-    return renderAdmin(res, { error: 'Não achei esse usuário por aqui.' });
+    return renderAdmin(res, { error: 'Não achei esse usuário por aqui.', activeSection: 'access' });
   }
 
   const duplicatedEmail = db.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').get(safeEmail, targetUserId);
   if (duplicatedEmail) {
-    return renderAdmin(res, { error: 'Já existe outro usuário autorizado com esse email.' });
+    return renderAdmin(res, { error: 'Já existe outro usuário autorizado com esse email.', activeSection: 'access' });
   }
 
   try {
@@ -13603,9 +13602,9 @@ app.post("/admin/update-user/:id", ensureAuthenticated, (req, res) => {
       req.user.can_import = canImport;
     }
 
-    return renderAdmin(res, { success: 'Acesso atualizado com sucesso!' });
+    return renderAdmin(res, { success: 'Acesso atualizado com sucesso!', activeSection: 'access' });
   } catch (err) {
-    return renderAdmin(res, { error: getFriendlyErrorMessage(err, { defaultMessage: 'Não consegui atualizar esse usuário agora.' }) });
+    return renderAdmin(res, { error: getFriendlyErrorMessage(err, { defaultMessage: 'Não consegui atualizar esse usuário agora.' }), activeSection: 'access' });
   }
 });
 
@@ -13618,24 +13617,24 @@ app.post("/admin/remove-user/:id", ensureAuthenticated, (req, res) => {
   }
 
   if (String(userId) === String(targetUserId)) {
-    return renderAdmin(res, { error: 'Você não pode remover sua própria conta.' });
+    return renderAdmin(res, { error: 'Você não pode remover sua própria conta.', activeSection: 'access' });
   }
 
   const targetUser = getUserRecord(targetUserId, { includeDeleted: true });
   if (!targetUser) {
-    return renderAdmin(res, { error: 'Não achei esse usuário por aqui.' });
+    return renderAdmin(res, { error: 'Não achei esse usuário por aqui.', activeSection: 'access' });
   }
 
   if (isDeletedUserRow(targetUser)) {
-    return renderAdmin(res, { success: 'Esse acesso já tinha sido removido antes.' });
+    return renderAdmin(res, { success: 'Esse acesso já tinha sido removido antes.', activeSection: 'access' });
   }
 
 
   try {
     offboardUserAccess(userId, targetUserId);
-    return renderAdmin(res, { success: 'Acesso removido da área ativa com histórico preservado. Mais tarde, o mesmo e-mail pode ser autorizado de novo como um novo acesso.' });
+    return renderAdmin(res, { success: 'Acesso removido da área ativa com histórico preservado. Mais tarde, o mesmo e-mail pode ser autorizado de novo como um novo acesso.', activeSection: 'access' });
   } catch (err) {
-    return renderAdmin(res, { error: getFriendlyErrorMessage(err, { defaultMessage: 'Não consegui remover esse acesso agora.' }) });
+    return renderAdmin(res, { error: getFriendlyErrorMessage(err, { defaultMessage: 'Não consegui remover esse acesso agora.' }), activeSection: 'access' });
   }
 });
 

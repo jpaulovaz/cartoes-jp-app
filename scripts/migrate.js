@@ -4,7 +4,6 @@ function runMigrations() {
     ensureMessageTemplateTables,
     syncMessageCatalogWithDatabase
   } = require('../src/messageCatalog');
-  const { WORKFLOW_DEFINITIONS } = require('../src/repositories/automationOperations.repository');
 
   function columnExists(table, col) {
     const cols = db.prepare(`PRAGMA table_info(${table})`).all().map(r => r.name);
@@ -731,262 +730,6 @@ function runMigrations() {
   `);
 
   db.exec(`
-  CREATE TABLE IF NOT EXISTS automation_whatsapp_authorizations (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    phone_e164 TEXT NOT NULL UNIQUE,
-    whatsapp_number TEXT NOT NULL,
-    enabled INTEGER NOT NULL DEFAULT 0,
-    label TEXT,
-    allowed_actions_json TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    last_used_at TEXT,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_conversation_states (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    phone_e164 TEXT NOT NULL,
-    channel TEXT NOT NULL DEFAULT 'whatsapp',
-    state TEXT NOT NULL,
-    related_purchase_id INTEGER,
-    payload_json TEXT,
-    expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    resolved_at TEXT,
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (related_purchase_id) REFERENCES transactions(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_idempotency_keys (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    channel TEXT NOT NULL DEFAULT 'whatsapp',
-    idempotency_key TEXT NOT NULL,
-    operation TEXT NOT NULL,
-    request_hash TEXT,
-    response_json TEXT,
-    status TEXT NOT NULL DEFAULT 'started',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(channel, idempotency_key),
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_request_logs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    phone_e164 TEXT,
-    channel TEXT NOT NULL DEFAULT 'whatsapp',
-    operation TEXT NOT NULL,
-    status_code INTEGER,
-    result_code TEXT,
-    source_message_id TEXT,
-    request_meta_json TEXT,
-    response_meta_json TEXT,
-    ip_address TEXT,
-    created_at TEXT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_mutation_events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    phone_e164 TEXT,
-    operation TEXT NOT NULL,
-    entity_type TEXT NOT NULL,
-    entity_id INTEGER,
-    before_json TEXT,
-    after_json TEXT,
-    source_message_id TEXT,
-    created_at TEXT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_merchant_category_rules (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    normalized_pattern TEXT NOT NULL,
-    merchant_label TEXT NOT NULL,
-    category_id INTEGER NOT NULL,
-    enabled INTEGER NOT NULL DEFAULT 1,
-    source TEXT NOT NULL DEFAULT 'whatsapp',
-    apply_count INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    last_applied_at TEXT,
-    UNIQUE(user_id, normalized_pattern),
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (category_id) REFERENCES purchase_categories(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_smart_summary_preferences (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    phone_e164 TEXT,
-    whatsapp_number TEXT,
-    summary_kind TEXT NOT NULL DEFAULT 'weekly',
-    enabled INTEGER NOT NULL DEFAULT 0,
-    schedule_day INTEGER NOT NULL DEFAULT 1,
-    schedule_hour INTEGER NOT NULL DEFAULT 9,
-    timezone TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
-    last_sent_period TEXT,
-    last_sent_at TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    UNIQUE(user_id, summary_kind),
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-
-
-  CREATE TABLE IF NOT EXISTS automation_pdf_import_staging (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    phone_e164 TEXT,
-    whatsapp_number TEXT,
-    channel TEXT NOT NULL DEFAULT 'whatsapp',
-    original_filename TEXT,
-    mime_type TEXT,
-    byte_size INTEGER,
-    storage_path TEXT NOT NULL,
-    source_message_id TEXT,
-    source_meta_json TEXT,
-    card_hint TEXT,
-    month INTEGER,
-    year INTEGER,
-    status TEXT NOT NULL DEFAULT 'waiting_details',
-    job_id INTEGER,
-    expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    consumed_at TEXT,
-    cancelled_at TEXT,
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (job_id) REFERENCES statement_import_jobs(id) ON DELETE SET NULL
-  );
-
-
-
-  CREATE TABLE IF NOT EXISTS automation_receipt_image_staging (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    phone_e164 TEXT,
-    whatsapp_number TEXT,
-    channel TEXT NOT NULL DEFAULT 'whatsapp',
-    original_filename TEXT,
-    mime_type TEXT,
-    byte_size INTEGER,
-    sha256 TEXT,
-    storage_path TEXT NOT NULL,
-    source_message_id TEXT,
-    source_meta_json TEXT,
-    caption TEXT,
-    parsed_json TEXT,
-    provider_key TEXT,
-    provider_model TEXT,
-    confidence TEXT,
-    status TEXT NOT NULL DEFAULT 'waiting_confirmation',
-    purchase_id INTEGER,
-    expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    consumed_at TEXT,
-    cancelled_at TEXT,
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (purchase_id) REFERENCES transactions(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_reminders (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    phone_e164 TEXT,
-    whatsapp_number TEXT,
-    channel TEXT NOT NULL DEFAULT 'whatsapp',
-    title TEXT NOT NULL,
-    body TEXT,
-    remind_at TEXT NOT NULL,
-    timezone TEXT NOT NULL DEFAULT 'America/Sao_Paulo',
-    status TEXT NOT NULL DEFAULT 'open',
-    source_kind TEXT NOT NULL DEFAULT 'generic',
-    source_id INTEGER,
-    payload_json TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    completed_at TEXT,
-    cancelled_at TEXT,
-    snoozed_until TEXT,
-    last_sent_at TEXT,
-    sent_count INTEGER NOT NULL DEFAULT 0,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_workflow_registry (
-    workflow_key TEXT PRIMARY KEY,
-    family_key TEXT NOT NULL,
-    name TEXT NOT NULL,
-    title TEXT NOT NULL,
-    description TEXT,
-    enabled INTEGER NOT NULL DEFAULT 1,
-    maintenance_mode INTEGER NOT NULL DEFAULT 0,
-    risk_level TEXT NOT NULL DEFAULT 'operational',
-    rate_limit_per_minute INTEGER NOT NULL DEFAULT 60,
-    notes TEXT,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_user_preferences (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    workflow_key TEXT NOT NULL,
-    enabled INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    updated_by_user_id INTEGER,
-    UNIQUE(user_id, workflow_key),
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (updated_by_user_id) REFERENCES users(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_intent_logs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    phone_e164 TEXT,
-    workflow_key TEXT,
-    family_key TEXT,
-    intent TEXT,
-    operation TEXT,
-    status_code INTEGER,
-    result_code TEXT,
-    channel TEXT NOT NULL DEFAULT 'whatsapp',
-    source_message_id TEXT,
-    request_meta_json TEXT,
-    response_meta_json TEXT,
-    created_at TEXT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-
-  CREATE TABLE IF NOT EXISTS automation_error_events (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    phone_e164 TEXT,
-    workflow_key TEXT,
-    family_key TEXT,
-    operation TEXT,
-    status_code INTEGER,
-    result_code TEXT,
-    error_message TEXT,
-    error_stack TEXT,
-    request_meta_json TEXT,
-    created_at TEXT NOT NULL,
-    FOREIGN KEY (user_id) REFERENCES users(id)
-  );
-  `);
-
-  db.exec(`
   CREATE TABLE IF NOT EXISTS backup_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     backup_name TEXT NOT NULL,
@@ -1312,82 +1055,8 @@ function runMigrations() {
   CREATE INDEX IF NOT EXISTS idx_person_app_links_owner_linked ON person_app_links(owner_user_id, linked_user_id);
   CREATE INDEX IF NOT EXISTS idx_user_passkeys_user_created ON user_passkeys(user_id, created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_user_passkeys_user_last_used ON user_passkeys(user_id, last_used_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_whatsapp_user ON automation_whatsapp_authorizations(user_id, enabled);
-  CREATE INDEX IF NOT EXISTS idx_automation_whatsapp_phone_enabled ON automation_whatsapp_authorizations(phone_e164, enabled);
-  CREATE INDEX IF NOT EXISTS idx_automation_conversations_user_state ON automation_conversation_states(user_id, state, expires_at);
-  CREATE INDEX IF NOT EXISTS idx_automation_conversations_phone_state ON automation_conversation_states(phone_e164, channel, state, expires_at);
-  CREATE INDEX IF NOT EXISTS idx_automation_idempotency_user ON automation_idempotency_keys(user_id, operation, created_at);
-  CREATE INDEX IF NOT EXISTS idx_automation_request_logs_created ON automation_request_logs(created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_request_logs_user_channel ON automation_request_logs(user_id, channel, created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_mutation_events_user ON automation_mutation_events(user_id, entity_type, entity_id, created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_mutation_events_operation ON automation_mutation_events(operation, created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_reminders_user_status_due ON automation_reminders(user_id, status, remind_at);
-  CREATE INDEX IF NOT EXISTS idx_automation_reminders_due_dispatch ON automation_reminders(status, remind_at, last_sent_at);
-  CREATE INDEX IF NOT EXISTS idx_automation_reminders_phone ON automation_reminders(phone_e164, channel, status);
-  CREATE INDEX IF NOT EXISTS idx_automation_merchant_rules_user_enabled ON automation_merchant_category_rules(user_id, enabled, updated_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_merchant_rules_category ON automation_merchant_category_rules(user_id, category_id, enabled);
-  CREATE INDEX IF NOT EXISTS idx_automation_summary_prefs_due ON automation_smart_summary_preferences(enabled, summary_kind, schedule_day, schedule_hour, updated_at);
-  CREATE INDEX IF NOT EXISTS idx_automation_summary_prefs_user ON automation_smart_summary_preferences(user_id, enabled);
 
-  CREATE INDEX IF NOT EXISTS idx_automation_pdf_staging_user_status ON automation_pdf_import_staging(user_id, status, expires_at);
-  CREATE INDEX IF NOT EXISTS idx_automation_pdf_staging_message ON automation_pdf_import_staging(user_id, source_message_id);
-  CREATE INDEX IF NOT EXISTS idx_receipt_image_staging_user_status ON automation_receipt_image_staging(user_id, status, created_at);
-  CREATE INDEX IF NOT EXISTS idx_receipt_image_staging_sha ON automation_receipt_image_staging(user_id, sha256);
-  CREATE INDEX IF NOT EXISTS idx_receipt_image_staging_message ON automation_receipt_image_staging(user_id, source_message_id);
-  CREATE INDEX IF NOT EXISTS idx_automation_workflow_registry_family ON automation_workflow_registry(family_key, enabled, maintenance_mode);
-  CREATE INDEX IF NOT EXISTS idx_automation_user_preferences_user ON automation_user_preferences(user_id, enabled);
-  CREATE INDEX IF NOT EXISTS idx_automation_user_preferences_workflow ON automation_user_preferences(workflow_key, enabled);
-  CREATE INDEX IF NOT EXISTS idx_automation_intent_logs_created ON automation_intent_logs(created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_intent_logs_workflow ON automation_intent_logs(workflow_key, status_code, created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_intent_logs_user ON automation_intent_logs(user_id, workflow_key, created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_error_events_created ON automation_error_events(created_at DESC);
-  CREATE INDEX IF NOT EXISTS idx_automation_error_events_workflow ON automation_error_events(workflow_key, created_at DESC);
   `);
-
-  const seedAutomationWorkflowRegistry = db.prepare(`
-    INSERT OR IGNORE INTO automation_workflow_registry (
-      workflow_key, family_key, name, title, description, enabled, maintenance_mode,
-      risk_level, rate_limit_per_minute, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
-  `);
-  const refreshAutomationWorkflowRegistry = db.prepare(`
-    UPDATE automation_workflow_registry
-    SET family_key = ?,
-        name = ?,
-        title = ?,
-        description = ?,
-        risk_level = ?,
-        rate_limit_per_minute = CASE WHEN COALESCE(rate_limit_per_minute, 0) <= 0 THEN ? ELSE rate_limit_per_minute END,
-        updated_at = COALESCE(updated_at, ?)
-    WHERE workflow_key = ?
-  `);
-  const automationWorkflowSeededAt = new Date().toISOString();
-  db.transaction(() => {
-    (WORKFLOW_DEFINITIONS || []).forEach((workflow) => {
-      seedAutomationWorkflowRegistry.run(
-        workflow.workflow_key,
-        workflow.family_key,
-        workflow.name,
-        workflow.title,
-        workflow.description,
-        Number(workflow.default_enabled ? 1 : 0),
-        workflow.risk_level,
-        Number(workflow.default_rate_limit_per_minute || 60),
-        automationWorkflowSeededAt,
-        automationWorkflowSeededAt
-      );
-      refreshAutomationWorkflowRegistry.run(
-        workflow.family_key,
-        workflow.name,
-        workflow.title,
-        workflow.description,
-        workflow.risk_level,
-        Number(workflow.default_rate_limit_per_minute || 60),
-        automationWorkflowSeededAt,
-        workflow.workflow_key
-      );
-    });
-  })();
 
   ensureIndexWithAliases(
     "CREATE INDEX IF NOT EXISTS idx_recurring_exceptions_rule_month ON recurring_exceptions(user_id, rule_id, year, month);",
@@ -1508,6 +1177,21 @@ function runMigrations() {
       ensurePurchaseCategoriesForUser(user.id);
     });
   })();
+
+  // AcerttaPay 7.0.0: remove integralmente a antiga automação N8N/WhatsApp conversacional.
+  const { cleanupLegacyConversationalAutomation } = require('../src/db/legacyIntegrationCleanup');
+  cleanupLegacyConversationalAutomation(db);
+
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    [
+      path.join(__dirname, '..', 'storage', 'automation-pdf-staging'),
+      path.join(__dirname, '..', 'storage', 'automation-receipt-images')
+    ].forEach((target) => fs.rmSync(target, { recursive: true, force: true }));
+  } catch (cleanupError) {
+    console.warn('[migration] Não consegui limpar algum staging legado da automação:', cleanupError?.message || cleanupError);
+  }
 
   console.log("✅ Migração Multi-Usuário concluída!");
   console.log("✅ Tabela de usuários criada");

@@ -18,7 +18,7 @@ const BASE_MESSAGE_CATALOG = [
   {
     catalogId: 'WPP-006',
     messageKey: 'whatsapp.summary.auto.second.pix_only',
-    channel: 'WhatsApp automático (segunda mensagem)',
+    channel: 'WhatsApp (segunda mensagem)',
     previewRenderer: 'whatsapp',
     category: 'Resumo mensal por pessoa',
     flow: 'Resumo do mês com Pix',

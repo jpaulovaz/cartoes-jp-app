@@ -2,7 +2,7 @@
 /**
  * L4: audited bank-origin links/tombstones. The financial row remains in the
  * AcerttaPay transactions table. DB triggers reject financial mutation via
- * legacy edit/bulk/automation flows even if a route is accidentally missed.
+ * legacy edit/bulk flows even if a route is accidentally missed.
  * Allocation entries are intentionally not protected: people attribution is local.
  */
 function migratePluggyL4(db){

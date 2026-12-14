@@ -25,6 +25,7 @@ if [ ! -f .env ]; then
   echo 'AVISO: .env nao encontrado no alvo. O upgrade pode migrar o banco, mas o app precisara da configuracao antes de iniciar.' >&2
 fi
 
+node scripts/remove-v7-legacy-automation.js
 npm ci
 npm run migrate
 node scripts/cleanup-preprod.js

@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-6.2.3-0891b2">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.0.0-0891b2">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -29,14 +29,14 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **lançamentos à vista, parcelados e recorrentes**, com ações individuais e em lote;
 - **rateio por pessoa** com divisão igual ou valor definido;
 - **convites de amizade**, contatos locais e fotos personalizadas por contato;
-- **central administrativa** para Google, WhatsApp, push, segurança, backup e mais;
+- **central administrativa** por seção para Google, envio por WhatsApp, push, segurança, backup, banco e manutenção;
 - **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, movimentos auditáveis e compartilhamento controlado.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **6.2.3 consolidada em 14/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, movimentos rastreáveis por sincronização, diagnóstico técnico, fotos locais de contatos, Análises, Resumo Desktop mais compacto, compartilhamento/WhatsApp completo e upload de fotos preparado no navegador antes do envio e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.0.0 consolidada em 14/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, movimentos rastreáveis por sincronização, diagnóstico técnico, fotos locais de contatos, Análises, Resumo Desktop mais compacto, compartilhamento/WhatsApp completo e upload de fotos preparado no navegador antes do envio e manutenção automática de performance do SQLite.
 
 ---
 
@@ -101,20 +101,21 @@ O AcerttaPay nasceu para lidar com situações que aplicativos genéricos normal
 - foto personalizada por contato, com fallback para foto da rede ou iniciais; o recorte é preparado em JPEG 512×512 no navegador antes do upload;
 - nenhuma cobrança ou confirmação de pagamento é enviada entre usuários.
 
-### 📲 Comunicação e automações
+### 📲 Comunicação
 - notificações, e-mail e push;
-- rotinas opcionais via WhatsApp / Evolution API;
-- controle de compras e consultas financeiras sem cobranças entre usuários;
-- imagem de resumo com situação do pagamento, já pago, falta pagar, total, Pix e compras do período.
+- envio manual de resumos e imagens pelo WhatsApp via Evolution API;
+- imagem de resumo com situação do pagamento, já pago, falta pagar, total, Pix e compras do período;
+- a antiga automação conversacional via N8N/WhatsApp foi removida na 7.0.0.
 
 ### 🛠️ Central administrativa
 A rota `/admin` concentra as configurações do sistema em uma central organizada por assunto:
 
 - **Login com Google**;
-- **WhatsApp automático**;
+- **Envio por WhatsApp / Evolution API**;
 - **alertas e push**;
 - **sessão e segurança**;
 - **backup e restauração**;
+- **banco e manutenção**;
 - **ajustes estruturais do sistema**.
 
 ### ☁️ Backup e restauração
@@ -126,9 +127,8 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 
 ### ⚡ Performance e manutenção do banco
 - `PRAGMA optimize` executado no bootstrap e na manutenção periódica para manter o planner do SQLite eficiente;
-- expurgo automático de logs técnicos de automação, com **24 horas** por padrão para logs gerais e **168 horas (7 dias)** para erros;
-- pollings de lembrete sem resultado deixam de gerar logs repetitivos;
-- eventos de mutação financeira continuam preservados na trilha própria de auditoria;
+- a 7.0.0 remove as tabelas e configurações técnicas da antiga automação N8N/WhatsApp, eliminando a principal fonte de crescimento inútil do banco;
+- a seção **Banco e manutenção** do Admin mostra tamanho do arquivo, espaço reutilizável e datas das últimas operações;
 - `VACUUM` permanece manual para evitar bloqueio periódico do banco em runtime;
 - requisições dinâmicas acima do limite configurado (300 ms por padrão) são sinalizadas como `[slow-request]` no log do servidor.
 
@@ -284,7 +284,7 @@ npm run migrate            # executa a trilha oficial completa, inclusive Pluggy
 npm test                   # executa toda a suíte empacotada (Pluggy + UI + deploy)
 npm run verify:refactor    # confere wiring estrutural e partials críticos
 npm run verify:deployment  # confere pacote, lockfile e schema final
-npm run db:maintenance      # expurga logs técnicos conforme retenção e executa PRAGMA optimize
+npm run db:maintenance      # executa PRAGMA optimize e atualiza o estado de manutenção
 npm run db:vacuum           # manutenção manual para devolver espaço físico do SQLite ao sistema
 ```
 
@@ -342,7 +342,7 @@ PLUGGY_ENCRYPTION_KEY=...
 
 - `SESSION_SECRET` → protege a sessão do usuário;
 - `GOOGLE_*` → autenticação com Google;
-- `EVOLUTION_*` → integração de WhatsApp para automações administrativas;
+- `EVOLUTION_*` → envio manual de resumos/imagens pelo WhatsApp via Evolution API;
 - `VAPID_*` → infraestrutura do push web;
 - `INACTIVITY_TIMEOUT_MINUTES` → expiração da sessão por inatividade;
 - `CARD_DUE_PUSH_TIMEZONE`, `CARD_DUE_PUSH_HOUR`, `CARD_DUE_PUSH_MINUTE` e `CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES` → agenda compartilhada das rotinas automáticas;
@@ -377,19 +377,21 @@ Depois disso, faça login com esse mesmo e-mail via Google OAuth.
 <a id="central-admin"></a>
 ## 🛠️ Central Admin
 
-A área `/admin` virou a “casinha oficial das configurações” do app. É lá que o sistema concentra o que antes ficaria espalhado em `.env`, ajustes manuais e pequenos rituais de manutenção.
+A área `/admin` concentra as configurações e operações técnicas do aplicativo. A navegação é separada por seção e cada página carrega apenas os dados necessários para aquela área.
 
 ### O que dá para configurar por lá
 - acesso com Google;
-- WhatsApp automático;
+- envio por WhatsApp / Evolution API;
 - push web, agenda automática e rotinas de alerta;
 - sessão e segurança;
 - rotina de backup e restauração;
+- banco e manutenção do SQLite;
 - ajustes estruturais do sistema.
 
 ### Documentação já disponível no projeto
-- [Guia da Central Admin](public/docs/guia-central-admin-acerttapay.pdf)
 - [Guia de Backup](public/docs/guia-backup-acerttapay.pdf)
+
+O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura anterior da tela e o WhatsApp automático descontinuado.
 
 ---
 
@@ -488,7 +490,7 @@ npm run seed
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 6.2.3.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.0.0.
 
 ---
 

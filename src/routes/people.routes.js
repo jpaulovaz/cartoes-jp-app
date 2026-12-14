@@ -13,8 +13,6 @@ function createPeopleRouter(deps = {}) {
   router.get('/people', deps.ensureAuthenticated, controller.renderPeoplePage);
   router.get('/settings', deps.ensureAuthenticated, controller.renderSettingsPage);
   router.post('/people/notification-preferences', deps.ensureAuthenticated, controller.saveNotificationPreferences);
-  router.post('/settings/automation-whatsapp/enable', deps.ensureAuthenticated, controller.enableWhatsappAutomation);
-  router.post('/settings/automation-whatsapp/disable', deps.ensureAuthenticated, controller.disableWhatsappAutomation);
   router.post('/people', deps.ensureAuthenticated, controller.savePerson);
   router.post('/settings/pix', deps.ensureAuthenticated, controller.savePixProfile);
   router.post('/people/:id/send-friend-request', deps.ensureAuthenticated, controller.sendFriendRequest);

@@ -1,25 +1,25 @@
 <% const monthlySummaryRecipient = user && user.email ? user.email : 'seu e-mail de login'; %>
-<div data-monthly-email-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-slate-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
+<div data-monthly-email-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
   <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-    <div class="op-monthly-email-modal pointer-events-auto flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
-      <div class="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-6">
+    <div class="op-monthly-email-modal pointer-events-auto flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+      <div class="flex shrink-0 items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-6">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-500 dark:text-cyan-300">Resumo no e-mail</p>
-          <h2 class="mt-1 text-xl font-bold text-slate-900 dark:text-white">Resumo do m&ecirc;s por e-mail</h2>
-          <p class="mt-1 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Escolha o conteúdo do resumo que será enviado ao seu e-mail.</p>
+          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-500 dark:text-ap-accent-300">Resumo no e-mail</p>
+          <h2 class="mt-1 text-xl font-bold text-ap-neutral-900 dark:text-white">Resumo do m&ecirc;s por e-mail</h2>
+          <p class="mt-1 text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">Escolha o conteúdo do resumo que será enviado ao seu e-mail.</p>
         </div>
         <button type="button" data-monthly-email-close class="op-icon-btn" aria-label="Fechar">x</button>
       </div>
 
       <form data-monthly-email-form class="flex flex-1 flex-col overflow-hidden">
         <div class="op-monthly-email-modal__scroll flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
-          <div class="rounded-2xl border border-cyan-100 bg-cyan-50 px-4 py-3 text-sm font-semibold text-cyan-900 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-100">
+          <div class="rounded-2xl border border-ap-accent-100 bg-ap-accent-50 px-4 py-3 text-sm font-semibold text-ap-accent-900 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 dark:text-ap-accent-100">
             <div>Compet&ecirc;ncia: <span data-monthly-email-period-label>--/----</span></div>
-            <div class="mt-1 text-xs font-medium text-cyan-700 dark:text-cyan-200">Vai para: <span data-monthly-email-recipient><%= monthlySummaryRecipient %></span></div>
+            <div class="mt-1 text-xs font-medium text-ap-accent-700 dark:text-ap-accent-200">Vai para: <span data-monthly-email-recipient><%= monthlySummaryRecipient %></span></div>
           </div>
 
           <fieldset class="mt-4 space-y-3">
-            <legend class="text-xs font-bold uppercase tracking-[0.12em] text-slate-400 dark:text-slate-500">Conteúdo do resumo</legend>
+            <legend class="text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500">Conteúdo do resumo</legend>
 
             <label class="op-monthly-email-option">
               <input type="checkbox" data-monthly-email-section="overview" checked>
@@ -52,10 +52,10 @@
             </label>
           </fieldset>
 
-          <div data-monthly-email-status class="hidden mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300" role="status" aria-live="polite"></div>
+          <div data-monthly-email-status class="hidden mt-4 rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-3 text-sm font-semibold text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300" role="status" aria-live="polite"></div>
         </div>
 
-        <div class="flex shrink-0 flex-col gap-2 border-t border-slate-200 px-4 py-4 dark:border-slate-700 sm:flex-row sm:justify-end sm:px-6">
+        <div class="flex shrink-0 flex-col gap-2 border-t border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:flex-row sm:justify-end sm:px-6">
           <button type="button" data-monthly-email-close class="op-btn op-btn-ghost sm:min-w-[8rem]">Cancelar</button>
           <button type="submit" data-monthly-email-submit class="op-btn op-btn-info sm:min-w-[12rem]">
             <span data-monthly-email-submit-label>Enviar resumo</span>

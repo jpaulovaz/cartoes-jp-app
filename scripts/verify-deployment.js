@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.3.1', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.3.2', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -44,7 +44,7 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.3.1'"), 'cleanup-preprod nao corresponde a versao 7.3.1');
+fail(cleanupPreprod.includes("pkg.version !== '7.3.2'"), 'cleanup-preprod nao corresponde a versao 7.3.2');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
@@ -100,4 +100,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.3.1 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.3.2 e schema de deploy coerentes.');

@@ -11,13 +11,13 @@
       <div class="op-page-hero__meta mt-4"><span class="badge"><%= stats.total %> transações armazenadas</span><span class="badge"><%= accounts.length %> contas de crédito</span><span class="badge">Diagnóstico da fonte</span></div>
     </div>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-7 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-7 space-y-3">
     <div class="flex flex-wrap gap-3 items-center justify-between">
       <div>
-        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Atualização da fonte</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Última atualização conhecida na Pluggy: <%= readable(item.remote_updated_at) %></p>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Última coleta completa no AcerttaPay: <%= readable(item.last_success_at) %></p>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Consentimento: <%= readable(item.consent_expires_at) %></p>
+        <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Atualização da fonte</h2>
+        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Última atualização conhecida na Pluggy: <%= readable(item.remote_updated_at) %></p>
+        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Última coleta completa no AcerttaPay: <%= readable(item.last_success_at) %></p>
+        <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Consentimento: <%= readable(item.consent_expires_at) %></p>
       </div>
       <form method="post" action="/pluggy/items/<%= item.item_id %>/check">
         <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
@@ -25,28 +25,28 @@
       </form>
     </div>
     <% if (item.last_error) { %><p class="rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-800 dark:text-amber-200">A última consulta falhou (<%= item.last_error %>). O resultado da última coleta íntegra continua disponível.</p><% } %>
-    <p class="text-xs text-slate-500 dark:text-slate-400">Esta tela exibe dados técnicos da fonte. A consulta não força atualização no banco e falhas parciais não autorizam remoções financeiras.</p>
+    <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Esta tela exibe dados técnicos da fonte. A consulta não força atualização no banco e falhas parciais não autorizam remoções financeiras.</p>
   </section>
   <section class="grid gap-4 lg:grid-cols-2">
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Contas encontradas</h2>
-      <% if (!accounts.length) { %><p class="text-sm text-slate-500">Nenhuma conta de crédito no snapshot.</p><% } %>
+    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
+      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Contas encontradas</h2>
+      <% if (!accounts.length) { %><p class="text-sm text-ap-neutral-500">Nenhuma conta de crédito no snapshot.</p><% } %>
       <% accounts.forEach(function(a) { %>
-        <div class="border-t border-slate-200 dark:border-slate-700 pt-3 text-sm text-slate-700 dark:text-slate-300">
+        <div class="border-t border-ap-neutral-200 dark:border-ap-neutral-700 pt-3 text-sm text-ap-neutral-700 dark:text-ap-neutral-300">
           <p class="font-bold"><%= a.name %> • <%= a.brand %> • final <%= a.last4 || '—' %></p>
-          <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Adicionais identificados no cadastro da conta: <%= a.additionalCards.length ? a.additionalCards.join(', ') : 'não informados' %></p>
+          <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Adicionais identificados no cadastro da conta: <%= a.additionalCards.length ? a.additionalCards.join(', ') : 'não informados' %></p>
         </div>
       <% }); %>
     </div>
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Finais identificados nas transações</h2>
-      <p class="text-xs text-slate-500 dark:text-slate-400">Finais históricos e de pagamentos não são automaticamente novos cartões.</p>
+    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
+      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Finais identificados nas transações</h2>
+      <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Finais históricos e de pagamentos não são automaticamente novos cartões.</p>
       <div class="flex flex-wrap gap-2">
         <% stats.cards.forEach(function(c) { %>
           <span class="badge"><%= c.card_last4 || 'sem final' %> • <%= c.count %></span>
         <% }); %>
       </div>
-      <h3 class="pt-2 text-sm font-bold text-slate-800 dark:text-slate-200">Status das transações</h3>
+      <h3 class="pt-2 text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-200">Status das transações</h3>
       <div class="flex flex-wrap gap-2">
         <% stats.statuses.forEach(function(s) { %><span class="badge"><%= s.status || 'indefinido' %>: <%= s.count %></span><% }); %>
       </div>
@@ -54,18 +54,18 @@
   </section>
   <%- include('partials/pluggy/movements-panel', { item, movements, accounts, runs, filters, movementsTitle: 'Transações da Pluggy', movementsBasePath: '/pluggy/items/' + item.item_id + '/diagnostico' }) %>
   <section class="grid gap-4 lg:grid-cols-2">
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Faturas disponíveis (até 24)</h2>
-      <% if (!bills.length) { %><p class="text-sm text-slate-500">Nenhuma fatura no snapshot.</p><% } %>
+    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
+      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Faturas disponíveis (até 24)</h2>
+      <% if (!bills.length) { %><p class="text-sm text-ap-neutral-500">Nenhuma fatura no snapshot.</p><% } %>
       <% bills.forEach(function(b) { %>
-        <div class="flex justify-between gap-2 border-t border-slate-100 dark:border-slate-700 pt-2 text-sm"><span><%= b.account_name %> • vence <%= b.due_date ? b.due_date.slice(0,10).split('-').reverse().join('/') : '—' %></span><strong><%= brl(b.total_cents) %></strong></div>
+        <div class="flex justify-between gap-2 border-t border-ap-neutral-100 dark:border-ap-neutral-700 pt-2 text-sm"><span><%= b.account_name %> • vence <%= b.due_date ? b.due_date.slice(0,10).split('-').reverse().join('/') : '—' %></span><strong><%= brl(b.total_cents) %></strong></div>
       <% }); %>
     </div>
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Atividade das consultas</h2>
-      <% if (!runs.length) { %><p class="text-sm text-slate-500">Nenhuma verificação realizada.</p><% } %>
+    <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
+      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Atividade das consultas</h2>
+      <% if (!runs.length) { %><p class="text-sm text-ap-neutral-500">Nenhuma verificação realizada.</p><% } %>
       <% runs.forEach(function(run) { %>
-        <div class="border-t border-slate-100 dark:border-slate-700 pt-2 text-sm"><strong><%= run.status %></strong> • <%= readable(run.started_at) %><br><span class="text-xs text-slate-500"><%= run.transactions_count %> transações • <%= run.pages_count %> páginas<%= run.error_code ? ' • '+run.error_code : '' %></span></div>
+        <div class="border-t border-ap-neutral-100 dark:border-ap-neutral-700 pt-2 text-sm"><strong><%= run.status %></strong> • <%= readable(run.started_at) %><br><span class="text-xs text-ap-neutral-500"><%= run.transactions_count %> transações • <%= run.pages_count %> páginas<%= run.error_code ? ' • '+run.error_code : '' %></span></div>
       <% }); %>
     </div>
   </section>

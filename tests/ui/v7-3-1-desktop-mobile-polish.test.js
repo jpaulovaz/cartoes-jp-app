@@ -105,10 +105,10 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const pkg = JSON.parse(read('package.json'));
   const sw = read('public/sw.js');
   const header = read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.3.1');
-  assert.match(sw,/acerttapay-static-v7\.3\.1-polish1/);
+  assert.equal(pkg.version,'7.3.2');
+  assert.match(sw,/acerttapay-static-v7\.3\.2-theme1/);
   assert.match(sw,/brand-wallet\.png/);
-  assert.match(header,/data-op-rebrand="v7\.3\.1"/);
+  assert.match(header,/data-op-rebrand="v7\.3\.2"/);
   const svg = read('public/brand-mark.svg');
   assert.match(svg,/Carteira AcerttaPay/);
   assert.match(svg,/data:image\/png;base64,/);
@@ -116,8 +116,8 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
     assert.ok(fs.statSync(path.join(root,'public',asset)).size>500,asset);
   }
   assert.match(css,/--ap-action-bg: #078c78/);
-  assert.match(css,/\[class~="bg-cyan-600"\]/);
-  assert.match(css,/\[class~="bg-emerald-600"\]/);
-  assert.match(css,/\[class~="bg-slate-900"\]/);
+  assert.match(css,/\[class~="bg-ap-accent-600"\]/);
+  assert.match(css,/\[class~="bg-ap-positive-600"\]/);
+  assert.match(css,/\[class~="bg-ap-neutral-900"\]/);
   assert.match(css,/\.op-btn-danger/);
 });

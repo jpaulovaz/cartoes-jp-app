@@ -207,7 +207,7 @@
 (function () {
   function copyAlloc(btn) {
     // Encontra o widget cinza (o container da distribuição rápida)
-    const container = btn.closest('.bg-slate-50\\/50');
+    const container = btn.closest('.bg-ap-neutral-50\\/50');
 
     if (!container) {
       console.error("Não achei a caixinha dessa divisão por aqui.");
@@ -250,7 +250,7 @@
     }
 
     const ids = JSON.parse(data);
-    const container = btn.closest('.bg-slate-50\\/50');
+    const container = btn.closest('.bg-ap-neutral-50\\/50');
 
     if (!container) return;
 
@@ -279,16 +279,16 @@
   let appToastState = null;
 
   function toneClasses(tone) {
-    const base = 'w-full rounded-2xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-slate-900';
+    const base = 'w-full rounded-2xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-ap-neutral-900';
     if (tone === 'danger') return `${base} bg-red-600 text-white hover:bg-red-700 focus:ring-red-500`;
     if (tone === 'cancel') return `${base} border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 focus:ring-red-400 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200 dark:hover:bg-red-900/35 dark:focus:ring-red-500`;
-    if (tone === 'primary') return `${base} bg-slate-900 text-white hover:bg-slate-800 focus:ring-slate-500 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white dark:focus:ring-slate-300`;
-    return `${base} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 focus:ring-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:focus:ring-slate-500`;
+    if (tone === 'primary') return `${base} bg-ap-neutral-900 text-white hover:bg-ap-neutral-800 focus:ring-ap-neutral-500 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white dark:focus:ring-ap-neutral-300`;
+    return `${base} border border-ap-neutral-200 bg-white text-ap-neutral-700 hover:bg-ap-neutral-50 focus:ring-ap-neutral-400 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-700 dark:focus:ring-ap-neutral-500`;
   }
 
   function getToastToneClasses(tone) {
     if (tone === 'success') {
-      return 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-900/35 dark:text-emerald-100';
+      return 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-900 dark:border-ap-positive-800 dark:bg-ap-positive-900/35 dark:text-ap-positive-100';
     }
     if (tone === 'error') {
       return 'border-red-200 bg-red-50 text-red-900 dark:border-red-800 dark:bg-red-900/35 dark:text-red-100';
@@ -296,7 +296,7 @@
     if (tone === 'warning') {
       return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-900/35 dark:text-amber-100';
     }
-    return 'border-cyan-200 bg-cyan-50 text-cyan-900 dark:border-cyan-800 dark:bg-cyan-900/35 dark:text-cyan-100';
+    return 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-900 dark:border-ap-accent-800 dark:bg-ap-accent-900/35 dark:text-ap-accent-100';
   }
 
   function normalizeToastArgs(message, toneOrOptions, maybeOptions) {
@@ -339,18 +339,18 @@
     root.className = 'fixed inset-0 z-[10050] hidden';
     root.setAttribute('aria-hidden', 'true');
     root.innerHTML = `
-      <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" data-dialog-backdrop></div>
+      <div class="absolute inset-0 bg-ap-neutral-950/60 backdrop-blur-sm" data-dialog-backdrop></div>
       <div class="relative z-10 flex min-h-full items-end justify-center p-4 sm:items-center">
-        <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700" data-dialog-surface role="dialog" aria-modal="true" aria-labelledby="op-app-dialog-title" aria-describedby="op-app-dialog-message">
-          <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+        <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-ap-neutral-200 dark:bg-ap-neutral-900 dark:ring-ap-neutral-700" data-dialog-surface role="dialog" aria-modal="true" aria-labelledby="op-app-dialog-title" aria-describedby="op-app-dialog-message">
+          <div class="border-b border-ap-neutral-200 px-5 py-4 dark:border-ap-neutral-800">
             <div class="hidden pb-2" data-dialog-badge-wrap>
               <span class="inline-flex items-center rounded-full px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.12em]" data-dialog-badge></span>
             </div>
-            <h3 class="text-base font-bold text-slate-900 dark:text-slate-100" id="op-app-dialog-title" data-dialog-title></h3>
-            <p class="mt-1 hidden text-sm leading-6 text-slate-500 dark:text-slate-400" data-dialog-subtitle></p>
+            <h3 class="text-base font-bold text-ap-neutral-900 dark:text-ap-neutral-100" id="op-app-dialog-title" data-dialog-title></h3>
+            <p class="mt-1 hidden text-sm leading-6 text-ap-neutral-500 dark:text-ap-neutral-400" data-dialog-subtitle></p>
           </div>
           <div class="px-5 py-4 space-y-4">
-            <p class="text-sm leading-6 text-slate-600 whitespace-pre-line dark:text-slate-300" id="op-app-dialog-message" data-dialog-message></p>
+            <p class="text-sm leading-6 text-ap-neutral-600 whitespace-pre-line dark:text-ap-neutral-300" id="op-app-dialog-message" data-dialog-message></p>
             <div class="hidden" data-dialog-body></div>
           </div>
           <div class="flex flex-col gap-2 px-5 pb-5" data-dialog-buttons></div>
@@ -420,10 +420,10 @@
     const classes = tone === 'error'
       ? 'bg-red-100 text-red-700 dark:bg-red-900/35 dark:text-red-200'
       : tone === 'success'
-        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/35 dark:text-emerald-200'
+        ? 'bg-ap-positive-100 text-ap-positive-700 dark:bg-ap-positive-900/35 dark:text-ap-positive-200'
         : tone === 'warning'
           ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/35 dark:text-amber-200'
-          : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
+          : 'bg-ap-neutral-100 text-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-200';
     const label = tone === 'error'
       ? 'Atenção'
       : tone === 'success'
@@ -1799,30 +1799,30 @@
   function syncRemainingCell(cell, remainingCents) {
     if (!cell) return;
     cell.textContent = formatCents(remainingCents);
-    cell.classList.remove('text-red-500', 'text-emerald-500');
-    cell.classList.add(remainingCents > 0 ? 'text-red-500' : 'text-emerald-500');
+    cell.classList.remove('text-red-500', 'text-ap-positive-500');
+    cell.classList.add(remainingCents > 0 ? 'text-red-500' : 'text-ap-positive-500');
   }
 
   function syncCashBalanceValue(cell, balanceCents) {
     if (!cell) return;
     cell.textContent = formatCents(balanceCents);
     cell.classList.remove(
-      'text-emerald-600',
-      'dark:text-emerald-300',
+      'text-ap-positive-600',
+      'dark:text-ap-positive-300',
       'text-red-500',
       'dark:text-red-300',
-      'text-slate-700',
-      'dark:text-slate-200'
+      'text-ap-neutral-700',
+      'dark:text-ap-neutral-200'
     );
     if (balanceCents > 0) {
-      cell.classList.add('text-emerald-600', 'dark:text-emerald-300');
+      cell.classList.add('text-ap-positive-600', 'dark:text-ap-positive-300');
       return;
     }
     if (balanceCents < 0) {
       cell.classList.add('text-red-500', 'dark:text-red-300');
       return;
     }
-    cell.classList.add('text-slate-700', 'dark:text-slate-200');
+    cell.classList.add('text-ap-neutral-700', 'dark:text-ap-neutral-200');
   }
 
   function syncCardsSummary(root) {
@@ -2173,7 +2173,7 @@
     const total = filtered.reduce((acc, item) => acc + Number(item.total_cents || 0), 0);
 
     if (!filtered.length || total <= 0) {
-      chartNode.innerHTML = '<div class="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-sm font-semibold leading-6 text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">Ainda não há categorias suficientes para montar este gráfico.</div>';
+      chartNode.innerHTML = '<div class="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50 px-6 py-10 text-center text-sm font-semibold leading-6 text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 dark:text-ap-neutral-300">Ainda não há categorias suficientes para montar este gráfico.</div>';
       legendNode.innerHTML = '';
       summaryNode.innerHTML = '';
       return;
@@ -2239,7 +2239,7 @@
           const canOpen = !segment.is_aggregate && !segment.is_uncategorized && Number(segment.id || 0) > 0;
           const sharedCents = Number(segment.shared_total_cents || 0);
           const sharedMeta = sharedCents > 0
-            ? `<span class="op-analytics-category-item__meta text-cyan-700 dark:text-cyan-300">inclui ${formatMoney(sharedCents)} compartilhado</span>`
+            ? `<span class="op-analytics-category-item__meta text-ap-accent-700 dark:text-ap-accent-300">inclui ${formatMoney(sharedCents)} compartilhado</span>`
             : '';
           return `
             <button type="button" class="op-analytics-category-item group" data-summary-category-link data-category-id="${Number(segment.id || 0)}" data-category-label="${String(segment.label || 'Sem nome').replace(/"/g, '&quot;')}" data-segment-index="${index}" ${canOpen ? '' : 'data-category-disabled="true"'}>
@@ -2334,7 +2334,7 @@
 
     const filtered = Array.isArray(points) ? points : [];
     if (!filtered.length) {
-      chartNode.innerHTML = '<div class="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-sm font-semibold leading-6 text-slate-500 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300">Ainda não há dados suficientes para este gráfico.</div>';
+      chartNode.innerHTML = '<div class="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50 px-6 py-10 text-center text-sm font-semibold leading-6 text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 dark:text-ap-neutral-300">Ainda não há dados suficientes para este gráfico.</div>';
       return;
     }
 
@@ -2363,12 +2363,12 @@
     const pointCardsMarkup = coords.map((point, index) => {
       const sharedCents = Number(point.shared_cents || 0);
       const sharedLine = sharedCents > 0
-        ? `<div class="mt-1 text-[11px] font-bold text-cyan-700 dark:text-cyan-300">+ ${formatMoney(sharedCents)} compartilhado</div>`
+        ? `<div class="mt-1 text-[11px] font-bold text-ap-accent-700 dark:text-ap-accent-300">+ ${formatMoney(sharedCents)} compartilhado</div>`
         : '';
       return `
-          <button type="button" class="rounded-2xl border ${point.is_current ? 'border-cyan-300 bg-cyan-50/70 dark:border-cyan-800 dark:bg-cyan-900/20' : 'border-slate-200 bg-slate-50/70 dark:border-slate-700 dark:bg-slate-800/70'} px-3 py-2.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-cyan-300 hover:bg-cyan-50/80 focus:outline-none focus:ring-2 focus:ring-cyan-400 dark:hover:border-cyan-700 dark:hover:bg-cyan-900/20" data-summary-month-point data-point-index="${index}" data-point-year="${point.year}" data-point-month="${point.month}" data-point-label="${point.label}">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] ${point.is_current ? 'text-cyan-700 dark:text-cyan-300' : 'text-slate-500 dark:text-slate-400'}">${point.label}</div>
-            <div class="mt-1 text-sm font-bold ${point.is_current ? 'text-cyan-700 dark:text-cyan-200' : 'text-slate-900 dark:text-white'}">${formatMoney(point.total_cents)}</div>
+          <button type="button" class="rounded-2xl border ${point.is_current ? 'border-ap-accent-300 bg-ap-accent-50/70 dark:border-ap-accent-800 dark:bg-ap-accent-900/20' : 'border-ap-neutral-200 bg-ap-neutral-50/70 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/70'} px-3 py-2.5 text-left transition duration-200 hover:-translate-y-0.5 hover:border-ap-accent-300 hover:bg-ap-accent-50/80 focus:outline-none focus:ring-2 focus:ring-ap-accent-400 dark:hover:border-ap-accent-700 dark:hover:bg-ap-accent-900/20" data-summary-month-point data-point-index="${index}" data-point-year="${point.year}" data-point-month="${point.month}" data-point-label="${point.label}">
+            <div class="text-[11px] font-bold uppercase tracking-[0.12em] ${point.is_current ? 'text-ap-accent-700 dark:text-ap-accent-300' : 'text-ap-neutral-500 dark:text-ap-neutral-400'}">${point.label}</div>
+            <div class="mt-1 text-sm font-bold ${point.is_current ? 'text-ap-accent-700 dark:text-ap-accent-200' : 'text-ap-neutral-900 dark:text-white'}">${formatMoney(point.total_cents)}</div>
             ${sharedLine}
           </button>
         `;
@@ -2395,14 +2395,14 @@
                 ${coords.map((point) => `
                   <g>
                     <circle cx="${point.x}" cy="${point.y}" r="${point.is_current ? 6.5 : 5}" fill="#ffffff" stroke="#0891b2" stroke-width="${point.is_current ? 4 : 3}"></circle>
-                    <text x="${point.x}" y="${height - 12}" text-anchor="middle" class="fill-slate-500 text-[11px] font-bold">${point.label}</text>
+                    <text x="${point.x}" y="${height - 12}" text-anchor="middle" class="fill-ap-neutral-500 text-[11px] font-bold">${point.label}</text>
                   </g>
                 `).join('')}
               </svg>
               ${isNarrowScreen ? '' : coords.map((point, index) => `
                 <button
                   type="button"
-                  class="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-transparent bg-transparent outline-none transition focus:border-cyan-400"
+                  class="absolute h-11 w-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-transparent bg-transparent outline-none transition focus:border-ap-accent-400"
                   style="left:${((point.x / width) * 100).toFixed(3)}%;top:${((point.y / height) * 100).toFixed(3)}%"
                   aria-label="Abrir detalhes de ${point.label}"
                   data-summary-month-hotspot

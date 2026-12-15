@@ -13,22 +13,22 @@
     <button type="button" class="op-btn op-btn-primary op-btn--compact" data-card-modal-open>+ Adicionar cartão</button>
   </div>
 
-  <div id="card-form-modal" class="hidden fixed inset-0 z-[10030] bg-slate-950/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6" aria-hidden="true" data-card-modal>
+  <div id="card-form-modal" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-950/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6" aria-hidden="true" data-card-modal>
     <div class="flex min-h-full items-end justify-center sm:items-center">
-      <section class="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="card-form-title">
-        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
-          <div><p class="text-xs font-bold uppercase tracking-[0.08em] text-slate-400">Carteira</p><h2 id="card-form-title" class="mt-1 text-lg font-bold text-slate-900 dark:text-white">Adicionar cartão</h2></div>
+      <section class="w-full max-w-2xl overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="card-form-title">
+        <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-5">
+          <div><p class="text-xs font-bold uppercase tracking-[0.08em] text-ap-neutral-400">Carteira</p><h2 id="card-form-title" class="mt-1 text-lg font-bold text-ap-neutral-900 dark:text-white">Adicionar cartão</h2></div>
           <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-card-modal-close aria-label="Fechar">Fechar</button>
         </div>
         <form method="post" action="/cards" class="max-h-[calc(100dvh-9rem)] overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
           <div class="grid gap-4 sm:grid-cols-2">
-            <label class="sm:col-span-2 block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Nome
+            <label class="sm:col-span-2 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Nome
               <input name="name" class="op-input mt-1 block w-full" placeholder="Ex: Cartão principal" required maxlength="90">
             </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Final (opcional)
+            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Final (opcional)
               <input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="op-input mt-1 block w-full" placeholder="0111">
             </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Bandeira (opcional)
+            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Bandeira (opcional)
               <div class="op-card-brand-picker relative mt-1" data-card-brand-picker>
                 <input type="hidden" name="brand" value="" data-card-brand-input>
                 <button type="button" class="op-rich-select-toggle" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display>Não informar</span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
@@ -38,10 +38,10 @@
                 </div>
               </div>
             </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Fechamento
+            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Fechamento
               <input name="close_day" type="number" min="1" max="31" class="op-input mt-1 block w-full" placeholder="Dia">
             </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">Vencimento
+            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Vencimento
               <input name="due_day" type="number" min="1" max="31" class="op-input mt-1 block w-full" placeholder="Dia">
             </label>
           </div>
@@ -55,7 +55,7 @@
   </div>
 
   <% if (!cards || !cards.length) { %>
-    <div class="op-surface-card rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">Nenhum cartão cadastrado.</div>
+    <div class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-6 text-sm text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-400">Nenhum cartão cadastrado.</div>
   <% } %>
 
   <div class="op-credit-card-grid">

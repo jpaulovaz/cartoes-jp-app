@@ -43,8 +43,8 @@
       const cashBoxCardTotals = cardsPanelTotals;
       const cashReserveCents = personPanelTotals.paid_cents - cashBoxCardTotals.paid_cents;
       const cashReserveToneClass = cashReserveCents > 0
-        ? 'text-emerald-600 dark:text-emerald-300'
-        : (cashReserveCents < 0 ? 'text-red-500 dark:text-red-300' : 'text-slate-700 dark:text-slate-200');
+        ? 'text-ap-positive-600 dark:text-ap-positive-300'
+        : (cashReserveCents < 0 ? 'text-red-500 dark:text-red-300' : 'text-ap-neutral-700 dark:text-ap-neutral-200');
       const cashReserveHint = cashReserveCents > 0
         ? 'Livre para próximos vencimentos.'
         : (cashReserveCents < 0
@@ -114,7 +114,7 @@
           <div class="flex flex-wrap gap-3">
             <% unassigned.forEach(u=> { %>
               <div
-                class="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 shadow-sm">
+                class="bg-white dark:bg-ap-neutral-800 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 shadow-sm">
                 <span class="font-bold text-amber-800">
                   <%= u.card_name %>
                 </span>
@@ -131,14 +131,14 @@
         <div class="op-summary-primary-grid grid grid-cols-1 <%= visiblePersonPanel.length > 0 ? 'xl:grid-cols-2' : '' %> gap-6 lg:gap-8 mb-8">
 
           <div id="summary-cards" class="op-summary-panel-cards">
-            <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
-              <svg class="w-6 h-6 mr-2 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white mb-4 flex items-center">
+              <svg class="w-6 h-6 mr-2 text-ap-positive-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
               </svg>
               Cartões do período
             </h2>
-            <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden">
               <div data-summary-cards-panel>
                 <% if (visibleCardsPanel.length > 0) { %>
                 <div class="overflow-x-auto op-summary-scroll-shell">
@@ -151,7 +151,7 @@
                       <col class="op-summary-cards-col-remaining">
                     </colgroup>
                     <thead
-                      class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase font-bold text-xs tracking-wider">
+                      class="bg-ap-neutral-50 dark:bg-ap-neutral-900 border-b border-ap-neutral-200 dark:border-ap-neutral-700 text-ap-neutral-500 dark:text-ap-neutral-400 uppercase font-bold text-xs tracking-wider">
                       <tr>
                         <th class="px-3 py-4">Cartão</th>
                         <th class="px-2 py-4 text-center">Vencimento</th>
@@ -160,80 +160,80 @@
                         <th class="px-3 py-4 text-right">Ainda falta</th>
                       </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                    <tbody class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700">
                       <% visibleCardsPanel.forEach(cp=> {
                         const falta = (cp.total_cents || 0) - (cp.paid_cents || 0);
                         %>
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" data-summary-card-row data-card-id="<%= cp.card_id %>" data-total-cents="<%= cp.total_cents || 0 %>">
-                          <td class="px-3 py-3 align-middle font-bold text-slate-800 dark:text-white">
+                        <tr class="hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/40 transition-colors" data-summary-card-row data-card-id="<%= cp.card_id %>" data-total-cents="<%= cp.total_cents || 0 %>">
+                          <td class="px-3 py-3 align-middle font-bold text-ap-neutral-800 dark:text-white">
                             <span class="op-summary-card-name" title="<%= cp.card_name %>"><%= cp.card_name %></span>
                           </td>
                           <td class="px-2 py-3 align-middle text-center">
-                            <div class="op-summary-date-hint text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">Calculado: <%=
+                            <div class="op-summary-date-hint text-[10px] font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase mb-1">Calculado: <%=
                                 formatDateBR(cp.computed_due_date) %>
                             </div>
                             <input name="override_due" type="date" value="<%= (cp.due_date || '') %>" <%= isClosed ? 'disabled' : '' %>
                               data-summary-card-due data-card-id="<%= cp.card_id %>"
-                              class="op-summary-date-input border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 bg-slate-50 dark:bg-slate-900 text-sm font-medium text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none w-full min-w-[110px] text-center" />
+                              class="op-summary-date-input border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-lg px-2 py-1 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-sm font-medium text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none w-full min-w-[110px] text-center" />
                           </td>
-                          <td class="px-3 py-3 align-middle text-right font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap op-summary-amount-cell">
+                          <td class="px-3 py-3 align-middle text-right font-bold text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap op-summary-amount-cell">
                             <%= formatBRLFromCents(cp.total_cents) %>
                           </td>
                           <td class="px-3 py-3 align-middle text-right">
                             <input name="paid" inputmode="numeric" type="text"
                               value="<%= formatBRLFromCents(cp.paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
                               data-money-mask data-summary-card-paid data-card-id="<%= cp.card_id %>"
-                              class="op-summary-money-input text-right border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 bg-slate-50 dark:bg-slate-900 font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none" />
+                              class="op-summary-money-input text-right border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-lg px-2 py-1 bg-ap-neutral-50 dark:bg-ap-neutral-900 font-bold text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none" />
                           </td>
                           <td data-summary-card-remaining data-card-id="<%= cp.card_id %>"
-                            class="px-3 py-3 align-middle text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-emerald-500' %>">
+                            class="px-3 py-3 align-middle text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-ap-positive-500' %>">
                             <%= formatBRLFromCents(falta) %>
                           </td>
                         </tr>
                         <% }) %>
                     </tbody>
-                    <tfoot class="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
+                    <tfoot class="bg-ap-neutral-50 dark:bg-ap-neutral-900 border-t border-ap-neutral-200 dark:border-ap-neutral-700">
                       <tr>
-                        <td class="px-3 py-3 font-bold text-slate-800 dark:text-white">Total</td>
-                        <td class="px-2 py-3 text-center text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Ordenado por vencimento</td>
-                        <td class="px-3 py-3 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></td>
-                        <td data-summary-cards-total-paid class="px-3 py-3 text-right font-bold text-emerald-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></td>
-                        <td data-summary-cards-total-remaining class="px-3 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= cardsPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-emerald-500' %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></td>
+                        <td class="px-3 py-3 font-bold text-ap-neutral-800 dark:text-white">Total</td>
+                        <td class="px-2 py-3 text-center text-xs font-bold uppercase text-ap-neutral-500 dark:text-ap-neutral-400">Ordenado por vencimento</td>
+                        <td class="px-3 py-3 text-right font-bold text-ap-neutral-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></td>
+                        <td data-summary-cards-total-paid class="px-3 py-3 text-right font-bold text-ap-positive-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></td>
+                        <td data-summary-cards-total-remaining class="px-3 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= cardsPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-ap-positive-500' %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></td>
                       </tr>
                     </tfoot>
                   </table>
                 </div>
                 <% } else { %>
-                  <div class="px-5 py-8 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">
+                  <div class="px-5 py-8 text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">
                     Nenhum cartão entrou neste fechamento.
                   </div>
                 <% } %>
               </div>
             </div>
 
-            <div class="mt-4 op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden" data-summary-cash-section>
-              <div class="border-b border-slate-200 bg-slate-50/80 px-5 py-4 dark:border-slate-700 dark:bg-slate-900/70">
-                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-200">Caixa das faturas</div>
-                <h3 class="mt-1 text-lg font-bold text-slate-900 dark:text-white">Caixa disponível para faturas</h3>
+            <div class="mt-4 op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden" data-summary-cash-section>
+              <div class="border-b border-ap-neutral-200 bg-ap-neutral-50/80 px-5 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70">
+                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Caixa das faturas</div>
+                <h3 class="mt-1 text-lg font-bold text-ap-neutral-900 dark:text-white">Caixa disponível para faturas</h3>
               </div>
               <div class="p-5">
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 op-summary-cash-grid">
-                  <article class="rounded-2xl border border-slate-200 bg-white px-4 py-4 dark:border-slate-700 dark:bg-slate-900/70 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Faturas próprias</div>
-                    <div data-summary-cash-total-bills class="op-summary-kpi-value op-summary-cash-value mt-2 text-slate-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.total_cents) %></div>
+                  <article class="rounded-2xl border border-ap-neutral-200 bg-white px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Faturas próprias</div>
+                    <div data-summary-cash-total-bills class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-neutral-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.total_cents) %></div>
                   </article>
-                  <article class="rounded-2xl border border-cyan-200 bg-cyan-50/70 px-4 py-4 dark:border-cyan-800 dark:bg-cyan-950/20 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-700 dark:text-cyan-200">Já reunido</div>
-                    <div data-summary-cash-inflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-cyan-700 dark:text-cyan-200"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></div>
+                  <article class="rounded-2xl border border-ap-accent-200 bg-ap-accent-50/70 px-4 py-4 dark:border-ap-accent-800 dark:bg-ap-accent-950/20 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-200">Já reunido</div>
+                    <div data-summary-cash-inflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-accent-700 dark:text-ap-accent-200"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></div>
                   </article>
-                  <article class="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-700 dark:bg-slate-900/80 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Já saiu nos cartões</div>
-                    <div data-summary-cash-outflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-slate-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.paid_cents) %></div>
+                  <article class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/80 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Já saiu nos cartões</div>
+                    <div data-summary-cash-outflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-neutral-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.paid_cents) %></div>
                   </article>
-                  <article class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 dark:border-emerald-800 dark:bg-emerald-950/20 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-200">Saldo em caixa</div>
+                  <article class="rounded-2xl border border-ap-positive-200 bg-ap-positive-50 px-4 py-4 dark:border-ap-positive-800 dark:bg-ap-positive-950/20 op-summary-cash-card">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Saldo em caixa</div>
                     <div data-summary-cash-balance-value class="op-summary-kpi-value op-summary-cash-value mt-2 <%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></div>
-                    <p data-summary-cash-balance-caption class="op-summary-kpi-note mt-2 text-slate-600 dark:text-slate-300"><%= cashReserveHint %></p>
+                    <p data-summary-cash-balance-caption class="op-summary-kpi-note mt-2 text-ap-neutral-600 dark:text-ap-neutral-300"><%= cashReserveHint %></p>
                   </article>
                 </div>
               </div>
@@ -242,15 +242,15 @@
 
           <% if (visiblePersonPanel.length > 0) { %>
           <div id="summary-people" class="op-summary-panel-people">
-            <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
-              <svg class="w-6 h-6 mr-2 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white mb-4 flex items-center">
+              <svg class="w-6 h-6 mr-2 text-ap-accent-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
                 </path>
               </svg>
               Como está cada parceria
             </h2>
-            <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden">
               <div data-summary-people-panel>
                 <% if (visiblePersonPanel.length > 0) { %>
                 <div class="overflow-x-auto op-summary-scroll-shell">
@@ -263,7 +263,7 @@
                       <col class="op-summary-people-col-remaining">
                     </colgroup>
                     <thead
-                      class="bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 uppercase font-bold text-xs tracking-wider">
+                      class="bg-ap-neutral-50 dark:bg-ap-neutral-900 border-b border-ap-neutral-200 dark:border-ap-neutral-700 text-ap-neutral-500 dark:text-ap-neutral-400 uppercase font-bold text-xs tracking-wider">
                       <tr>
                         <th class="px-4 py-4">Pessoa</th>
                         <th class="px-4 py-4 text-right">Total (Deve)</th>
@@ -272,45 +272,45 @@
                         <th class="px-4 py-4 text-right">Ainda falta</th>
                       </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                    <tbody class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700">
                       <% visiblePersonPanel.forEach(pp=> {
                         const falta = Math.max(0, (pp.total_cents || 0) - (pp.paid_cents || 0));
                         %>
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" data-summary-person-row data-person-id="<%= pp.person_id %>" data-total-cents="<%= pp.total_cents || 0 %>">
-                          <td class="px-4 py-3 font-bold text-slate-800 dark:text-white op-summary-person-name" title="<%= pp.person_name %>">
+                        <tr class="hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/40 transition-colors" data-summary-person-row data-person-id="<%= pp.person_id %>" data-total-cents="<%= pp.total_cents || 0 %>">
+                          <td class="px-4 py-3 font-bold text-ap-neutral-800 dark:text-white op-summary-person-name" title="<%= pp.person_name %>">
                             <%= summaryPersonDisplayName(pp.person_name) %>
                           </td>
-                          <td class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap op-summary-amount-cell">
+                          <td class="px-4 py-3 text-right font-bold text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap op-summary-amount-cell">
                             <%= formatBRLFromCents(pp.total_cents) %>
                           </td>
                           <td class="px-4 py-3 text-right align-top">
-                            <div data-summary-person-combined data-person-id="<%= pp.person_id %>" class="font-bold text-cyan-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(pp.paid_cents || 0) %></div>
+                            <div data-summary-person-combined data-person-id="<%= pp.person_id %>" class="font-bold text-ap-accent-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(pp.paid_cents || 0) %></div>
                           </td>
                           <td class="px-4 py-3 text-right align-top">
                             <input name="paid" inputmode="numeric" type="text"
                               value="<%= formatBRLFromCents(pp.manual_paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
                               data-money-mask data-summary-person-paid data-person-id="<%= pp.person_id %>"
-                              class="op-summary-money-input text-right border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1 bg-slate-50 dark:bg-slate-900 font-bold text-slate-900 dark:text-white focus:ring-2 focus:ring-cyan-500 outline-none" />
+                              class="op-summary-money-input text-right border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-lg px-2 py-1 bg-ap-neutral-50 dark:bg-ap-neutral-900 font-bold text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-accent-500 outline-none" />
                           </td>
                           <td data-summary-person-remaining data-person-id="<%= pp.person_id %>"
-                            class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-emerald-500' %>">
+                            class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-ap-positive-500' %>">
                             <%= formatBRLFromCents(falta) %>
                           </td>
                         </tr>
                         <% }) %>
                     </tbody>
-                    <tfoot class="bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700">
+                    <tfoot class="bg-ap-neutral-50 dark:bg-ap-neutral-900 border-t border-ap-neutral-200 dark:border-ap-neutral-700">
                       <tr>
-                        <td class="px-4 py-3 font-bold text-slate-800 dark:text-white">Total</td>
-                        <td class="px-4 py-3 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.total_cents) %></td>
-                        <td data-summary-people-total-paid class="px-4 py-3 text-right font-bold text-cyan-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></td>
-                        <td data-summary-people-total-manual class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.manual_paid_cents) %></td>
-                        <td data-summary-people-total-remaining class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= personPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-emerald-500' %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></td>
+                        <td class="px-4 py-3 font-bold text-ap-neutral-800 dark:text-white">Total</td>
+                        <td class="px-4 py-3 text-right font-bold text-ap-neutral-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.total_cents) %></td>
+                        <td data-summary-people-total-paid class="px-4 py-3 text-right font-bold text-ap-accent-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></td>
+                        <td data-summary-people-total-manual class="px-4 py-3 text-right font-bold text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.manual_paid_cents) %></td>
+                        <td data-summary-people-total-remaining class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= personPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-ap-positive-500' %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></td>
                       </tr>
                       <tr>
-                        <td colspan="5" class="px-4 pb-4 text-right text-[11px] font-semibold leading-5 text-slate-500 dark:text-slate-400">
+                        <td colspan="5" class="px-4 pb-4 text-right text-[11px] font-semibold leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">
                           <span class="op-summary-people-footnote-line">
-                            <span>Pago a mais vai para o caixa<span data-summary-people-overpaid-note <%= personPanelTotals.overpaid_cents > 0 ? '' : 'hidden' %>>: <span data-summary-people-overpaid class="font-bold text-emerald-600 dark:text-emerald-300"><%= formatBRLFromCents(personPanelTotals.overpaid_cents) %></span></span>.</span>
+                            <span>Pago a mais vai para o caixa<span data-summary-people-overpaid-note <%= personPanelTotals.overpaid_cents > 0 ? '' : 'hidden' %>>: <span data-summary-people-overpaid class="font-bold text-ap-positive-600 dark:text-ap-positive-300"><%= formatBRLFromCents(personPanelTotals.overpaid_cents) %></span></span>.</span>
                           </span>
                         </td>
                       </tr>
@@ -345,19 +345,19 @@
         </section>
 
         <% if (visibleDetailPeople.length > 0 && visibleDetailCards.length > 0) { %>
-        <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
-          <svg class="w-6 h-6 mr-2 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white mb-4 flex items-center">
+          <svg class="w-6 h-6 mr-2 text-ap-accent-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z">
             </path>
           </svg>
           Distribuição por pessoa e cartão
         </h2>
-        <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-8">
+        <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden mb-8">
           <p class="ap-summary-distribution-hint">Deslize para os lados para consultar os demais cartões.</p>
           <div class="overflow-x-auto op-summary-scroll-shell ap-summary-distribution-scroll" tabindex="0" role="region" aria-label="Distribuição por pessoa e cartão: tabela com rolagem horizontal">
             <table class="w-full text-sm text-left ap-summary-distribution-table">
-              <thead class="bg-slate-900 text-white font-bold text-xs uppercase tracking-wider">
+              <thead class="bg-ap-neutral-900 text-white font-bold text-xs uppercase tracking-wider">
                 <tr>
                   <th class="px-5 py-4 rounded-tl-2xl">Pessoa</th>
                   <% visibleDetailCards.forEach(c=> { %>
@@ -365,33 +365,33 @@
                       <%= c.name %>
                     </th>
                     <% }) %>
-                      <th class="px-5 py-4 text-right border-l border-slate-700 dark:border-slate-600">Total Geral</th>
+                      <th class="px-5 py-4 text-right border-l border-ap-neutral-700 dark:border-ap-neutral-600">Total Geral</th>
                       <th class="px-5 py-4 text-center rounded-tr-2xl">Próximo passo</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+              <tbody class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700">
                 <% visibleDetailPeople.forEach(p=> {
                   const perRow = detailRowsWithValue.filter(r => r.person_id === p.id);
                   const byCard = {};
                   perRow.forEach(r => byCard[r.card_id] = r.total_cents);
                   const total = Object.values(byCard).reduce((a,b)=>a+b,0);
                   %>
-                  <tr class="hover:bg-cyan-50/50 dark:hover:bg-slate-700/40 transition-colors group">
-                    <td class="px-5 py-4 font-bold text-slate-800 dark:text-white text-base whitespace-nowrap">
+                  <tr class="hover:bg-ap-accent-50/50 dark:hover:bg-ap-neutral-700/40 transition-colors group">
+                    <td class="px-5 py-4 font-bold text-ap-neutral-800 dark:text-white text-base whitespace-nowrap">
                       <%= p.name %>
                     </td>
                     <% visibleDetailCards.forEach(c=> { %>
-                      <td class="px-5 py-4 text-right font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap op-summary-amount-cell">
+                      <td class="px-5 py-4 text-right font-medium text-ap-neutral-600 dark:text-ap-neutral-300 whitespace-nowrap op-summary-amount-cell">
                         <%= formatBRLFromCents(byCard[c.id] || 0) %>
                       </td>
                       <% }) %>
                         <td
-                          class="px-5 py-4 text-right font-bold text-slate-900 dark:text-white border-l border-slate-100 dark:border-slate-700 text-base whitespace-nowrap op-summary-amount-cell">
+                          class="px-5 py-4 text-right font-bold text-ap-neutral-900 dark:text-white border-l border-ap-neutral-100 dark:border-ap-neutral-700 text-base whitespace-nowrap op-summary-amount-cell">
                           <%= formatBRLFromCents(total) %>
                         </td>
                         <td class="px-5 py-4 text-center">
                           <% if (isAdmin) { %>
-                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-emerald-700 bg-emerald-100 hover:bg-emerald-200 transition-colors shadow-sm"
+                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-ap-positive-700 bg-ap-positive-100 hover:bg-ap-positive-200 transition-colors shadow-sm"
                               href="/whatsapp/<%= year %>/<%= month %>/<%= p.id %>">
                               <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 24 24">
                                 <path
@@ -400,7 +400,7 @@
                               Enviar no WhatsApp
                             </a>
                           <% } else { %>
-                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-cyan-700 bg-cyan-100 hover:bg-cyan-200 transition-colors shadow-sm"
+                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-ap-accent-700 bg-ap-accent-100 hover:bg-ap-accent-200 transition-colors shadow-sm"
                               href="/share/<%= year %>/<%= month %>/<%= p.id %>">
                               <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C9.886 12.64 11.278 12.25 12.75 12.25c1.472 0 2.864.39 4.066 1.092M8.684 13.342 5.5 15.25m3.184-1.908a3 3 0 10-1.368-2.53m9.5 2.53L19.5 15.25m-2.684-1.908a3 3 0 11 1.368-2.53M12 6v7" />

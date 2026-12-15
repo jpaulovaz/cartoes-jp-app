@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } } };
+    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: <%- include('partials/theme-palette') %> } } };
     if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
     } else {
@@ -31,22 +31,22 @@
 </head>
 <body class="op-rebrand-v73 op-auth-page op-gate-page flex min-h-screen items-center justify-center p-4 font-sans sm:p-6">
   <main class="op-gate-shell w-full max-w-md">
-    <section class="op-gate-card rounded-3xl border border-slate-200 bg-white/95 px-6 py-8 shadow-lg shadow-slate-900/5 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:px-8 sm:py-9">
+    <section class="op-gate-card rounded-3xl border border-ap-neutral-200 bg-white/95 px-6 py-8 shadow-lg shadow-ap-neutral-900/5 backdrop-blur dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 sm:px-8 sm:py-9">
       <div class="ap-auth-brand"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></div>
 
       <% if (typeof error !== 'undefined' && error) { %>
         <div class="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/25 dark:text-red-200"><%= error %></div>
       <% } %>
       <% if (typeof notice !== 'undefined' && notice) { %>
-        <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/25 dark:text-emerald-200"><%= notice %></div>
+        <div class="mt-6 rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-4 py-3 text-sm font-semibold text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/25 dark:text-ap-positive-200"><%= notice %></div>
       <% } %>
 
       <div class="mt-7 text-center">
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Bem-vindo de volta</h1>
-        <p class="mt-2 text-sm font-medium leading-6 text-slate-500 dark:text-slate-400">Use sua conta Google para entrar no AcerttaPay.</p>
+        <h1 class="text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Bem-vindo de volta</h1>
+        <p class="mt-2 text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">Use sua conta Google para entrar no AcerttaPay.</p>
       </div>
 
-      <a href="/auth/google" class="op-login-google-cta mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-800 shadow-sm transition hover:border-cyan-200 hover:bg-cyan-50 focus:outline-none focus:ring-2 focus:ring-cyan-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:hover:border-cyan-600 dark:hover:bg-slate-800">
+      <a href="/auth/google" class="op-login-google-cta mt-6 inline-flex w-full items-center justify-center gap-3 rounded-2xl border border-ap-neutral-200 bg-white px-5 py-3 text-sm font-bold text-ap-neutral-800 shadow-sm transition hover:border-ap-accent-200 hover:bg-ap-accent-50 focus:outline-none focus:ring-2 focus:ring-ap-accent-200 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:hover:border-ap-accent-600 dark:hover:bg-ap-neutral-800">
         <svg class="h-5 w-5 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true">
           <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
           <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
@@ -56,8 +56,8 @@
         Continuar com Google
       </a>
 
-      <div class="mt-6 text-center text-xs font-medium text-slate-400 dark:text-slate-500">
-        <a href="/privacy-policy" class="font-semibold text-cyan-700 hover:text-cyan-600 dark:text-cyan-300 dark:hover:text-cyan-200">Política de Privacidade</a>
+      <div class="mt-6 text-center text-xs font-medium text-ap-neutral-400 dark:text-ap-neutral-500">
+        <a href="/privacy-policy" class="font-semibold text-ap-accent-700 hover:text-ap-accent-600 dark:text-ap-accent-300 dark:hover:text-ap-accent-200">Política de Privacidade</a>
       </div>
     </section>
   </main>

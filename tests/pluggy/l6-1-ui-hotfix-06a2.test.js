@@ -16,7 +16,7 @@ test('06A2 renders Tipo with the same visual listbox language used by Pessoa',()
   assert.match(account,/data-pluggy-classification-option/);
   assert.match(account,/type="hidden" name="classification_/);
   assert.match(account,/data-pluggy-person-picker/);
-  const sharedVisual='rounded-2xl border border-slate-300 bg-white px-3 py-2.5 text-left shadow-sm transition';
+  const sharedVisual='rounded-2xl border border-ap-neutral-300 bg-white px-3 py-2.5 text-left shadow-sm transition';
   assert.ok(account.split(sharedVisual).length-1>=2,'Tipo e Pessoa devem compartilhar a mesma linguagem visual do campo fechado');
 });
 

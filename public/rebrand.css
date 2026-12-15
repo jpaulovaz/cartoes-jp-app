@@ -15,6 +15,8 @@
   --ap-warning: #a55a10;
   --ap-shadow: 0 1px 2px rgba(14, 43, 37, .03), 0 12px 34px rgba(14, 43, 37, .035);
   --ap-radius: 16px;
+  --ap-action-bg: #078c78;
+  --ap-action-hover: #066c5d;
   --op-primary: var(--ap-teal);
   --op-bg: var(--ap-bg);
   --op-surface: var(--ap-surface);
@@ -43,6 +45,8 @@ html.dark {
   --ap-danger: #fda4ae;
   --ap-warning: #fbbf79;
   --ap-shadow: 0 1px 2px rgba(0,0,0,.10), 0 14px 36px rgba(0,0,0,.12);
+  --ap-action-bg: #087e6c;
+  --ap-action-hover: #066957;
   --op-bg: var(--ap-bg);
   --op-surface: var(--ap-surface);
   --op-border: var(--ap-line);
@@ -152,6 +156,96 @@ body.op-rebrand-v73 .op-detalhamento-panel-head {
   padding: 16px 20px !important;
 }
 body.op-rebrand-v73 .op-detalhamento-panel-head :is(h2,h3,h4,h5,strong,span) { color: var(--ap-ink) !important; }
+
+/* One component language for attention, income, expenses, calculator and notes. */
+body.op-rebrand-v73 .ap-finance-panel,
+body.op-rebrand-v73 .ap-attention-card {
+  background: var(--ap-surface) !important;
+  border: 1px solid var(--ap-line) !important;
+  border-radius: var(--ap-radius) !important;
+  box-shadow: var(--ap-shadow) !important;
+  overflow: hidden;
+}
+body.op-rebrand-v73 :is(.ap-finance-head,.ap-attention-head) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  min-height: 64px;
+  padding: .9rem 1.15rem !important;
+  background: var(--ap-surface) !important;
+  color: var(--ap-ink) !important;
+  border-bottom: 1px solid var(--ap-line) !important;
+}
+body.op-rebrand-v73 :is(.ap-finance-head,.ap-attention-head) h5,
+body.op-rebrand-v73 .ap-attention-head h2 {
+  color: var(--ap-ink) !important;
+  font-size: 1rem !important;
+  font-weight: 740 !important;
+  letter-spacing: -.025em;
+}
+body.op-rebrand-v73 .ap-finance-head__label,
+body.op-rebrand-v73 .ap-attention-head__label { display: flex; align-items: center; gap: .65rem; }
+body.op-rebrand-v73 .ap-finance-head__icon,
+body.op-rebrand-v73 .ap-attention-head__icon {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--ap-soft);
+  color: var(--ap-teal-deep);
+}
+body.op-rebrand-v73 :is(.ap-finance-head__icon,.ap-attention-head__icon) svg { width: 18px; height: 18px; stroke-width: 1.8; }
+body.op-rebrand-v73 .ap-finance-head__action {
+  min-height: 40px;
+  padding: .52rem .9rem;
+  border: 1px solid var(--ap-line);
+  border-radius: 10px;
+  background: var(--ap-surface);
+  color: var(--ap-teal-deep);
+  font-size: .79rem;
+  font-weight: 720;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+body.op-rebrand-v73 .ap-finance-head__action:hover { background: var(--ap-soft); border-color: var(--ap-teal); }
+body.op-rebrand-v73 .ap-finance-head__action[hidden],
+body.op-rebrand-v73 .ap-finance-row__delete button[hidden] { display: none !important; }
+body.op-rebrand-v73 .ap-attention-item {
+  border: 1px solid var(--ap-line) !important;
+  border-left: 3px solid var(--ap-teal) !important;
+  border-radius: 10px;
+  background: var(--ap-soft) !important;
+  color: var(--ap-ink);
+}
+body.op-rebrand-v73 .ap-attention-item[data-tone="warning"] { border-left-color: var(--ap-warning) !important; }
+body.op-rebrand-v73 .ap-finance-panel :is(textarea,input[data-money-mask],button[onclick^="openVariableEditor"]) {
+  background: var(--ap-soft) !important;
+  border: 1px solid var(--ap-line) !important;
+  border-radius: 10px !important;
+  color: var(--ap-ink) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .ap-finance-panel :is(textarea,input[data-money-mask],button[onclick^="openVariableEditor"]):focus-visible {
+  border-color: var(--ap-teal) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ap-teal) 15%, transparent) !important;
+}
+body.op-rebrand-v73 .ap-finance-panel :is(textarea,input[data-money-mask]):disabled { opacity: .65; }
+body.op-rebrand-v73 .ap-finance-panel #calc-result { color: var(--ap-teal-deep) !important; }
+body.op-rebrand-v73 .ap-finance-panel .ap-finance-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(9rem,12rem) auto; align-items: start; gap: .75rem; }
+body.op-rebrand-v73 .ap-finance-panel .ap-finance-row__value { width: 100%; min-width: 0; max-width: 100%; }
+body.op-rebrand-v73 .ap-finance-panel .ap-finance-row__value > :is(button,input) { min-height: 44px; }
+@media (max-width: 639px) {
+  body.op-rebrand-v73 :is(.ap-finance-head,.ap-attention-head) { padding: .85rem 1rem !important; }
+  body.op-rebrand-v73 .ap-finance-panel .ap-finance-row { grid-template-columns: minmax(0,1fr) auto; gap: .45rem .65rem; }
+  body.op-rebrand-v73 .ap-finance-panel .ap-finance-row__value { grid-column: 1 / -1; grid-row: 2; }
+  body.op-rebrand-v73 .ap-finance-panel .ap-finance-row__delete { grid-column: 2; grid-row: 1; }
+  body.op-rebrand-v73 .ap-finance-panel .ap-finance-row__value > :is(button,input) { text-align: left; }
+}
+
 body.op-rebrand-v73 :is(.op-dashboard-kpi-card,.op-paid-progress-card) {
   background: var(--ap-surface) !important;
   border: 1px solid var(--ap-line) !important;
@@ -589,8 +683,8 @@ body.op-rebrand-v73 :is(.op-settings-screen-v4,.op-network-screen-v4,.op-pluggy-
   box-shadow: none !important;
 }
 body.op-rebrand-v73 :is(.op-settings-screen-v4,.op-network-screen-v4,.op-pluggy-screen-v6,.op-import-screen-v5) :is(input,select,textarea):focus { border-color: var(--ap-teal) !important; }
-body.op-rebrand-v73 .op-settings-screen-v4 :is(button,a,input[type="submit"]).bg-slate-900,
-body.op-rebrand-v73 .op-settings-screen-v4 :is(button,a,input[type="submit"]).bg-cyan-700 {
+body.op-rebrand-v73 .op-settings-screen-v4 :is(button,a,input[type="submit"]).bg-ap-neutral-900,
+body.op-rebrand-v73 .op-settings-screen-v4 :is(button,a,input[type="submit"]).bg-ap-accent-700 {
   background: #087e6c !important;
   color: #fff !important;
   border-color: #087e6c !important;
@@ -598,13 +692,13 @@ body.op-rebrand-v73 .op-settings-screen-v4 :is(button,a,input[type="submit"]).bg
   box-shadow: none !important;
 }
 body.op-rebrand-v73 .op-settings-screen-v4 :is(.op-settings-index__nav,.op-settings-index__search,.op-settings-section) { border-color: var(--ap-line) !important; }
-body.op-rebrand-v73 :is(.op-network-screen-v4,.op-settings-screen-v4,.op-pluggy-screen-v6) :is(.op-page-hero__eyebrow,.text-cyan-600,.text-cyan-700) { color: var(--ap-teal-deep) !important; }
+body.op-rebrand-v73 :is(.op-network-screen-v4,.op-settings-screen-v4,.op-pluggy-screen-v6) :is(.op-page-hero__eyebrow,.text-ap-accent-600,.text-ap-accent-700) { color: var(--ap-teal-deep) !important; }
 body.op-rebrand-v73 .op-admin-messages-hero-v4 { background: var(--ap-surface) !important; border-color: var(--ap-line) !important; box-shadow: var(--ap-shadow) !important; }
 body.op-rebrand-v73 .op-page-shell > header:first-child:not(.op-page-hero) { padding: 7px 0 12px; }
 body.op-rebrand-v73 .op-page-shell > header:first-child:not(.op-page-hero) h1 { color: var(--ap-ink) !important; font-size: clamp(1.6rem,2.4vw,2.1rem) !important; font-weight: 790; letter-spacing: -.045em; }
 body.op-rebrand-v73 .op-page-shell > header:first-child:not(.op-page-hero) p { color: var(--ap-muted) !important; }
 body.op-rebrand-v73 .op-page-shell [data-admin-nav-item] { border-radius: 9px !important; box-shadow: none !important; }
-body.op-rebrand-v73 .op-page-shell [data-admin-nav-item].bg-slate-900 { background: var(--ap-teal-soft) !important; border-color: var(--ap-line) !important; color: var(--ap-teal-deep) !important; }
+body.op-rebrand-v73 .op-page-shell [data-admin-nav-item].bg-ap-neutral-900 { background: var(--ap-teal-soft) !important; border-color: var(--ap-line) !important; color: var(--ap-teal-deep) !important; }
 body.op-rebrand-v73 .op-page-shell [data-admin-nav-item]:hover { background: var(--ap-soft) !important; }
 body.op-rebrand-v73 .op-page-shell [data-admin-nav-search] { background: var(--ap-surface) !important; color: var(--ap-ink) !important; border-color: var(--ap-line) !important; }
 body.op-rebrand-v73 .op-screen--cards-overview .op-mobile-pro-quiet-action { display: inline-flex; align-items: center; min-height: 40px; padding: .5rem .85rem; border: 1px solid var(--ap-line); border-radius: 9px; background: var(--ap-surface); color: var(--ap-teal-deep); font-size: .76rem; font-weight: 730; text-decoration: none; }
@@ -691,33 +785,24 @@ body.op-rebrand-v73 .op-doc-hero a { border-color: var(--ap-line) !important; ba
 body.op-rebrand-v73 .op-doc-note { border-color: var(--ap-line) !important; background: var(--ap-soft) !important; color: var(--ap-muted) !important; }
 
 /* Retire legacy cyan/purple decoration without changing semantic status colors. */
-body.op-rebrand-v73 :is(.op-page-hero,.op-surface-card,.op-form-card,.op-settings-screen-v4,.op-network-screen-v4,.op-import-screen-v5,.op-pluggy-screen-v6) :is(.text-cyan-500,.text-cyan-600,.text-cyan-700,.text-cyan-800,.dark\:text-cyan-300) { color: var(--ap-teal-deep) !important; }
-body.op-rebrand-v73 :is(.op-page-hero,.op-surface-card,.op-form-card,.op-settings-screen-v4,.op-network-screen-v4,.op-import-screen-v5,.op-pluggy-screen-v6) :is(.bg-cyan-50,.bg-cyan-100,.bg-cyan-50\/80) { background: var(--ap-teal-soft) !important; }
-body.op-rebrand-v73 :is(.op-page-hero,.op-surface-card,.op-form-card,.op-settings-screen-v4,.op-network-screen-v4,.op-import-screen-v5,.op-pluggy-screen-v6) :is(.border-cyan-100,.border-cyan-200,.border-cyan-300) { border-color: var(--ap-line) !important; }
+body.op-rebrand-v73 :is(.op-page-hero,.op-surface-card,.op-form-card,.op-settings-screen-v4,.op-network-screen-v4,.op-import-screen-v5,.op-pluggy-screen-v6) :is(.text-ap-accent-500,.text-ap-accent-600,.text-ap-accent-700,.text-ap-accent-800,.dark\:text-ap-accent-300) { color: var(--ap-teal-deep) !important; }
+body.op-rebrand-v73 :is(.op-page-hero,.op-surface-card,.op-form-card,.op-settings-screen-v4,.op-network-screen-v4,.op-import-screen-v5,.op-pluggy-screen-v6) :is(.bg-ap-accent-50,.bg-ap-accent-100,.bg-ap-accent-50\/80) { background: var(--ap-teal-soft) !important; }
+body.op-rebrand-v73 :is(.op-page-hero,.op-surface-card,.op-form-card,.op-settings-screen-v4,.op-network-screen-v4,.op-import-screen-v5,.op-pluggy-screen-v6) :is(.border-ap-accent-100,.border-ap-accent-200,.border-ap-accent-300) { border-color: var(--ap-line) !important; }
 body.op-rebrand-v73 .op-pin-key { border: 1px solid var(--ap-line) !important; border-radius: 11px !important; background: var(--ap-surface) !important; color: var(--ap-ink) !important; box-shadow: none !important; }
 body.op-rebrand-v73 .op-pin-key:hover { background: var(--ap-teal-soft) !important; color: var(--ap-teal-deep) !important; }
 body.op-rebrand-v73 .op-lock-profile { border-color: var(--ap-line) !important; border-radius: 12px !important; background: var(--ap-soft) !important; }
 body.op-rebrand-v73 .op-auth-card :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea) { border-color: var(--ap-line) !important; border-radius: 10px !important; background: var(--ap-surface) !important; color: var(--ap-ink) !important; }
 body.op-rebrand-v73 .op-auth-card :is(input,select,textarea):focus { border-color: var(--ap-teal) !important; }
-body.op-rebrand-v73 .op-auth-card :is(.text-cyan-500,.text-cyan-600,.text-cyan-700,.text-cyan-800) { color: var(--ap-teal-deep) !important; }
-body.op-rebrand-v73 .op-auth-card :is(.border-cyan-200,.border-cyan-300) { border-color: var(--ap-line) !important; }
-body.op-rebrand-v73 .op-auth-card :is(.bg-cyan-50,.bg-cyan-100) { background: var(--ap-teal-soft) !important; }
+body.op-rebrand-v73 .op-auth-card :is(.text-ap-accent-500,.text-ap-accent-600,.text-ap-accent-700,.text-ap-accent-800) { color: var(--ap-teal-deep) !important; }
+body.op-rebrand-v73 .op-auth-card :is(.border-ap-accent-200,.border-ap-accent-300) { border-color: var(--ap-line) !important; }
+body.op-rebrand-v73 .op-auth-card :is(.bg-ap-accent-50,.bg-ap-accent-100) { background: var(--ap-teal-soft) !important; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   body.op-rebrand-v73 .ap-desktop-logout { display: block; margin: 1px 7px 4px; padding: 6px 8px; border-radius: 7px; color: var(--ap-muted); font-size: .68rem; font-weight: 650; text-decoration: none; }
   body.op-rebrand-v73 .ap-desktop-logout:hover { background: var(--ap-soft); color: var(--ap-danger); }
 }
 
 
-/* AcerttaPay 7.3.1 — responsive financial tables and unified actions.
-   All changes are presentational; autosave inputs and backend totals are retained. */
-:root {
-  --ap-action-bg: #078c78;
-  --ap-action-hover: #066c5d;
-}
-html.dark {
-  --ap-action-bg: #087e6c;
-  --ap-action-hover: #066957;
-}
+/* Shared financial actions and responsive tables. */
 body.op-rebrand-v73 :is(.op-btn-primary,.op-btn-success,.op-btn-info) {
   background: var(--ap-action-bg) !important;
   border-color: var(--ap-action-bg) !important;
@@ -729,49 +814,49 @@ body.op-rebrand-v73 :is(.op-btn-primary,.op-btn-success,.op-btn-info):hover:not(
 }
 /* Raw legacy utility-colored controls: solid primary actions use one palette.
    Neutral, cancel, destructive and warning actions are deliberately excluded. */
-body.op-rebrand-v73 :is(button,a)[class~="bg-cyan-600"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-cyan-500"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-blue-600"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-blue-500"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-sky-600"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-indigo-600"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-emerald-600"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-green-600"] {
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-500"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-500"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-positive-600"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-positive-600"] {
   background: var(--ap-action-bg) !important;
   border-color: var(--ap-action-bg) !important;
   color: #fff !important;
   box-shadow: none !important;
   transform: none !important;
 }
-body.op-rebrand-v73 :is(button,a)[class~="bg-cyan-600"]:hover:not(:disabled),
-body.op-rebrand-v73 :is(button,a)[class~="bg-cyan-500"]:hover:not(:disabled),
-body.op-rebrand-v73 :is(button,a)[class~="bg-blue-600"]:hover:not(:disabled),
-body.op-rebrand-v73 :is(button,a)[class~="bg-blue-500"]:hover:not(:disabled),
-body.op-rebrand-v73 :is(button,a)[class~="bg-sky-600"]:hover:not(:disabled),
-body.op-rebrand-v73 :is(button,a)[class~="bg-indigo-600"]:hover:not(:disabled),
-body.op-rebrand-v73 :is(button,a)[class~="bg-emerald-600"]:hover:not(:disabled),
-body.op-rebrand-v73 :is(button,a)[class~="bg-green-600"]:hover:not(:disabled) {
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"]:hover:not(:disabled),
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-500"]:hover:not(:disabled),
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"]:hover:not(:disabled),
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-500"]:hover:not(:disabled),
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"]:hover:not(:disabled),
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"]:hover:not(:disabled),
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-positive-600"]:hover:not(:disabled),
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-positive-600"]:hover:not(:disabled) {
   background: var(--ap-action-hover) !important;
   border-color: var(--ap-action-hover) !important;
 }
-body.op-rebrand-v73 :is(button,a)[class~="bg-cyan-50"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-cyan-100"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-blue-50"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-blue-100"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-emerald-50"],
-body.op-rebrand-v73 :is(button,a)[class~="bg-emerald-100"] {
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-50"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-100"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-50"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-100"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-positive-50"],
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-positive-100"] {
   background: var(--ap-teal-soft) !important;
   border-color: color-mix(in srgb, var(--ap-teal) 24%, var(--ap-line)) !important;
   color: var(--ap-teal-deep) !important;
   box-shadow: none !important;
 }
-body.op-rebrand-v73 :is(button,a)[class~="text-cyan-700"],
-body.op-rebrand-v73 :is(button,a)[class~="text-blue-700"],
-body.op-rebrand-v73 :is(button,a)[class~="text-indigo-700"] { color: var(--ap-teal-deep) !important; }
+body.op-rebrand-v73 :is(button,a)[class~="text-ap-accent-700"],
+body.op-rebrand-v73 :is(button,a)[class~="text-ap-accent-700"],
+body.op-rebrand-v73 :is(button,a)[class~="text-ap-accent-700"] { color: var(--ap-teal-deep) !important; }
 body.op-rebrand-v73 :is(button,a)[class~="rounded-2xl"]:not([class~="rounded-full"]) { border-radius: 10px !important; }
 body.op-rebrand-v73 :is(button,a)[class~="rounded-xl"]:not([class~="rounded-full"]) { border-radius: 10px !important; }
-body.op-rebrand-v73 :is(button,a)[class~="bg-cyan-600"]:disabled,
-body.op-rebrand-v73 :is(button,a)[class~="bg-emerald-600"]:disabled { opacity: .5; cursor: not-allowed; }
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-accent-600"]:disabled,
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-positive-600"]:disabled { opacity: .5; cursor: not-allowed; }
 
 /* Dashboard: finance actions belong to the balance panel, not a second hero. */
 body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
@@ -910,23 +995,23 @@ body.op-rebrand-v73 .ap-summary-distribution-hint { display: none; }
 
 /* Remaining navy action buttons from older templates follow the same primary
    palette. Security/warning controls retain their amber state in dark mode. */
-body.op-rebrand-v73 :is(button,a)[class~="bg-slate-900"] {
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-neutral-900"] {
   background: var(--ap-action-bg) !important;
   border-color: var(--ap-action-bg) !important;
   color: #fff !important;
   box-shadow: none !important;
   transform: none !important;
 }
-body.op-rebrand-v73 :is(button,a)[class~="bg-slate-900"]:hover:not(:disabled) {
+body.op-rebrand-v73 :is(button,a)[class~="bg-ap-neutral-900"]:hover:not(:disabled) {
   background: var(--ap-action-hover) !important;
   border-color: var(--ap-action-hover) !important;
 }
-html.dark body.op-rebrand-v73 :is(button,a)[class~="bg-slate-900"][class~="dark:bg-amber-500"] {
+html.dark body.op-rebrand-v73 :is(button,a)[class~="bg-ap-neutral-900"][class~="dark:bg-amber-500"] {
   background: #d99b32 !important;
   border-color: #d99b32 !important;
   color: #152127 !important;
 }
-body.op-rebrand-v73 label:has(input:checked) [class~="peer-checked:bg-cyan-600"] {
+body.op-rebrand-v73 label:has(input:checked) [class~="peer-checked:bg-ap-accent-600"] {
   background: var(--ap-action-bg) !important;
   border-color: var(--ap-action-bg) !important;
   color: #fff !important;

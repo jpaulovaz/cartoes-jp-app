@@ -4,7 +4,7 @@
   <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div class="flex items-start gap-4">
-      <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ap-neutral-200 bg-white p-2 dark:border-ap-neutral-700 dark:bg-ap-neutral-900">
         <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
       </div>
       <div class="min-w-0 flex-1">
@@ -24,11 +24,11 @@
       </div>
     </div>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap justify-between gap-3 items-center">
       <div>
-        <h2 class="font-bold text-slate-900 dark:text-white">Atualização da conexão</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Última atualização: <%= readable(item.last_success_at) %> · Próxima: <%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'não agendada' %></p>
+        <h2 class="font-bold text-ap-neutral-900 dark:text-white">Atualização da conexão</h2>
+        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Última atualização: <%= readable(item.last_success_at) %> · Próxima: <%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'não agendada' %></p>
       </div>
       <div class="flex flex-wrap gap-2 items-center">
         <form action="/pluggy/items/<%= item.item_id %>/check" method="post">
@@ -51,22 +51,22 @@
     <% if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
   </section>
   <section class="space-y-3">
-    <h2 class="text-lg font-bold text-slate-900 dark:text-white">Contas e cartões financeiros</h2>
-    <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6 text-sm text-slate-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
+    <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Contas e cartões financeiros</h2>
+    <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-2xl p-6 text-sm text-ap-neutral-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
     <% accounts.forEach(function(a) { %>
-      <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 hover:border-cyan-400 transition-colors">
+      <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3 min-w-0">
             <% const accountBrandMeta=getCardBrandMeta(a.brand); %>
             <div class="op-card-brand-face shrink-0"><% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %></div>
             <div>
-            <h3 class="font-bold text-slate-900 dark:text-white"><%= a.display_name || 'Cartão de crédito' %></h3>
-            <% if(a.display_level){ %><p class="mt-0.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500"><%= a.display_level %></p><% } %>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= accountBrandMeta ? accountBrandMeta.label : (a.brand || 'Bandeira não identificada') %><% if(a.last4){ %> · final <%= a.last4 %><% } %></p>
-            <p class="mt-2 text-sm <%= a.linked_card_name && a.linked_card_active ? 'text-slate-600 dark:text-slate-300' : 'text-amber-700 dark:text-amber-300' %>">
+            <h3 class="font-bold text-ap-neutral-900 dark:text-white"><%= a.display_name || 'Cartão de crédito' %></h3>
+            <% if(a.display_level){ %><p class="mt-0.5 text-[11px] font-semibold text-ap-neutral-400 dark:text-ap-neutral-500"><%= a.display_level %></p><% } %>
+            <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= accountBrandMeta ? accountBrandMeta.label : (a.brand || 'Bandeira não identificada') %><% if(a.last4){ %> · final <%= a.last4 %><% } %></p>
+            <p class="mt-2 text-sm <%= a.linked_card_name && a.linked_card_active ? 'text-ap-neutral-600 dark:text-ap-neutral-300' : 'text-amber-700 dark:text-amber-300' %>">
               <% if (a.linked_card_name && a.linked_card_active) { %>Carteira: <strong><%= a.linked_card_name %></strong><% } else { %>Sem vínculo com um cartão ativo da carteira<% } %>
             </p>
-            <p class="mt-1 text-xs text-slate-500"><%= a.mapped_endings %> cartão(ões) identificado(s)</p>
+            <p class="mt-1 text-xs text-ap-neutral-500"><%= a.mapped_endings %> cartão(ões) identificado(s)</p>
             </div>
           </div>
           <span class="op-btn op-btn-info op-btn--compact shrink-0">Gerenciar vínculos</span>
@@ -74,36 +74,36 @@
       </a>
     <% }); %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-bold text-slate-900 dark:text-white">Importação e revisão</h2>
+        <h2 class="font-bold text-ap-neutral-900 dark:text-white">Importação e revisão</h2>
       </div>
       <div class="flex flex-wrap gap-2"><a href="/pluggy/items/<%= item.item_id %>/transacoes" class="op-btn op-btn-ghost op-btn--compact">Ver transações</a><a href="/pluggy/items/<%= item.item_id %>/importacao" class="op-btn op-btn-primary op-btn--compact">Configurar importação</a></div>
     </div>
     <% if(importPolicy){ %>
-      <p class="text-sm text-slate-700 dark:text-slate-300">Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico',next:'Próxima fatura e futuras',new:'Somente novas',custom:'A partir da fatura indicada'})[importPolicy.scope] %></strong> · Modo: <strong><%= ({auto:'Automático',review:'Com revisão',manual:'Manual'})[importPolicy.mode] %></strong></p>
-      <p class="text-xs text-slate-500 dark:text-slate-400"><%= importPolicy.activated_at ? 'Importação ativa desde '+readable(importPolicy.activated_at) : 'Importação ainda não ativada' %>.</p>
+      <p class="text-sm text-ap-neutral-700 dark:text-ap-neutral-300">Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico',next:'Próxima fatura e futuras',new:'Somente novas',custom:'A partir da fatura indicada'})[importPolicy.scope] %></strong> · Modo: <strong><%= ({auto:'Automático',review:'Com revisão',manual:'Manual'})[importPolicy.mode] %></strong></p>
+      <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= importPolicy.activated_at ? 'Importação ativa desde '+readable(importPolicy.activated_at) : 'Importação ainda não ativada' %>.</p>
     <% }else{ %>
       <p class="text-xs text-amber-700 dark:text-amber-300">A importação ainda não foi configurada.</p>
     <% } %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
     <details>
-      <summary class="cursor-pointer font-semibold text-slate-900 dark:text-white">Diagnóstico e histórico de consultas</summary>
-      <a href="/pluggy/items/<%= item.item_id %>/diagnostico" class="mt-3 inline-block text-sm font-bold text-cyan-700 dark:text-cyan-300">Abrir diagnóstico</a>
-      <% if (runs.length) { const run=runs[0]; %><p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Última tentativa: <%= readable(run.started_at) %> • <%= run.status %><%= run.trigger_kind ? ' • '+run.trigger_kind : '' %><%= Number(run.imported_count||0)+Number(run.updated_count||0)+Number(run.confirmed_count||0)+Number(run.removed_count||0) ? ' • '+(run.imported_count||0)+' novas / '+(run.updated_count||0)+' atualizadas / '+(run.confirmed_count||0)+' confirmadas / '+(run.removed_count||0)+' removidas' : '' %></p><% } %>
+      <summary class="cursor-pointer font-semibold text-ap-neutral-900 dark:text-white">Diagnóstico e histórico de consultas</summary>
+      <a href="/pluggy/items/<%= item.item_id %>/diagnostico" class="mt-3 inline-block text-sm font-bold text-ap-accent-700 dark:text-ap-accent-300">Abrir diagnóstico</a>
+      <% if (runs.length) { const run=runs[0]; %><p class="mt-3 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Última tentativa: <%= readable(run.started_at) %> • <%= run.status %><%= run.trigger_kind ? ' • '+run.trigger_kind : '' %><%= Number(run.imported_count||0)+Number(run.updated_count||0)+Number(run.confirmed_count||0)+Number(run.removed_count||0) ? ' • '+(run.imported_count||0)+' novas / '+(run.updated_count||0)+' atualizadas / '+(run.confirmed_count||0)+' confirmadas / '+(run.removed_count||0)+' removidas' : '' %></p><% } %>
     </details>
   </section>
-  <p class="px-1 text-xs text-slate-500 dark:text-slate-400"></p>
+  <p class="px-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"></p>
 
-  <div data-institution-name-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-slate-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
+  <div data-institution-name-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
     <div class="flex min-h-full items-end justify-center sm:items-center">
-      <section class="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="institution-name-title">
-        <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
+      <section class="w-full max-w-xl overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="institution-name-title">
+        <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-5">
           <div>
-            <h2 id="institution-name-title" class="text-lg font-bold text-slate-900 dark:text-white">Editar instituição</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= item.institution_identity_is_manual ? 'Identificação oficial escolhida manualmente' : 'Identificação oficial automática' %></p>
+            <h2 id="institution-name-title" class="text-lg font-bold text-ap-neutral-900 dark:text-white">Editar instituição</h2>
+            <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= item.institution_identity_is_manual ? 'Identificação oficial escolhida manualmente' : 'Identificação oficial automática' %></p>
           </div>
           <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Fechar</button>
         </div>
@@ -111,21 +111,21 @@
           <form method="post" action="/pluggy/items/<%= item.item_id %>/institution" class="space-y-3" data-directory-form>
             <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
             <input type="hidden" name="authorisation_server_id" value="" data-directory-server-id>
-            <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Instituição oficial
+            <label class="block text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">Instituição oficial
               <div class="relative mt-1" data-directory-picker>
                 <input type="search" autocomplete="off" placeholder="Buscar por instituição, marca ou CNPJ" class="op-input block w-full" data-directory-search aria-autocomplete="list" aria-controls="institution-directory-results">
                 <div id="institution-directory-results" class="op-directory-picker-menu hidden" data-directory-results role="listbox" aria-label="Instituições do Open Finance"></div>
               </div>
             </label>
-            <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 dark:border-slate-700 dark:bg-slate-800/70" data-directory-selected>
-              <p class="text-xs font-bold uppercase tracking-[0.08em] text-slate-400">Atual</p>
+            <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/70" data-directory-selected>
+              <p class="text-xs font-bold uppercase tracking-[0.08em] text-ap-neutral-400">Atual</p>
               <div class="mt-2 flex items-center gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-1.5 dark:border-slate-700 dark:bg-slate-900">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ap-neutral-200 bg-white p-1.5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900">
                   <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" alt="" class="h-full w-full object-contain" data-directory-current-logo>
                 </div>
                 <div class="min-w-0">
-                  <p class="truncate font-bold text-slate-900 dark:text-white" data-directory-current-name><%= item.institution_official_display_name %></p>
-                  <p class="truncate text-xs text-slate-500 dark:text-slate-400" data-directory-current-legal><%= item.institution_manual_legal_name || item.institution_legal_name || '' %></p>
+                  <p class="truncate font-bold text-ap-neutral-900 dark:text-white" data-directory-current-name><%= item.institution_official_display_name %></p>
+                  <p class="truncate text-xs text-ap-neutral-500 dark:text-ap-neutral-400" data-directory-current-legal><%= item.institution_manual_legal_name || item.institution_legal_name || '' %></p>
                 </div>
               </div>
             </div>
@@ -135,10 +135,10 @@
             </div>
           </form>
 
-          <div class="border-t border-slate-200 pt-5 dark:border-slate-700">
+          <div class="border-t border-ap-neutral-200 pt-5 dark:border-ap-neutral-700">
             <form method="post" action="/pluggy/items/<%= item.item_id %>/name" class="space-y-3">
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-              <label class="block text-sm font-semibold text-slate-600 dark:text-slate-300">Nome personalizado
+              <label class="block text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">Nome personalizado
                 <input name="custom_name" maxlength="120" autocomplete="off" value="<%= item.institution_name_is_custom ? item.institution_display_name : '' %>" placeholder="<%= item.institution_official_display_name %>" class="op-input mt-1 block w-full">
               </label>
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -179,13 +179,13 @@
   function render(rows){
     if(!results)return;
     results.innerHTML='';
-    if(!rows.length){results.innerHTML='<div class="px-3 py-3 text-sm text-slate-500">Nenhum resultado.</div>';results.classList.remove('hidden');return;}
+    if(!rows.length){results.innerHTML='<div class="px-3 py-3 text-sm text-ap-neutral-500">Nenhum resultado.</div>';results.classList.remove('hidden');return;}
     rows.forEach(function(row){
       const button=document.createElement('button');
       button.type='button';
       button.className='op-directory-picker-option';
       button.setAttribute('role','option');
-      button.innerHTML='<span class="op-directory-picker-logo">'+(row.logoAvailable?'<img src="'+escapeHtml(row.logoPath)+'" alt="" loading="lazy">':'<span aria-hidden="true">▣</span>')+'</span><span class="min-w-0 flex-1 text-left"><strong class="block truncate">'+escapeHtml(row.friendlyName)+'</strong><span class="block truncate text-xs text-slate-500 dark:text-slate-400">'+escapeHtml(row.legalName)+(row.registrationNumber?' · '+escapeHtml(row.registrationNumber):'')+'</span></span>';
+      button.innerHTML='<span class="op-directory-picker-logo">'+(row.logoAvailable?'<img src="'+escapeHtml(row.logoPath)+'" alt="" loading="lazy">':'<span aria-hidden="true">▣</span>')+'</span><span class="min-w-0 flex-1 text-left"><strong class="block truncate">'+escapeHtml(row.friendlyName)+'</strong><span class="block truncate text-xs text-ap-neutral-500 dark:text-ap-neutral-400">'+escapeHtml(row.legalName)+(row.registrationNumber?' · '+escapeHtml(row.registrationNumber):'')+'</span></span>';
       button.addEventListener('click',function(){
         serverInput.value=row.authorisationServerId||'';
         save.disabled=!serverInput.value;
@@ -203,7 +203,7 @@
     if(!search||!results)return;
     const seq=++requestSeq;
     const q=search.value.trim();
-    results.innerHTML='<div class="px-3 py-3 text-sm text-slate-500">Buscando...</div>';
+    results.innerHTML='<div class="px-3 py-3 text-sm text-ap-neutral-500">Buscando...</div>';
     results.classList.remove('hidden');
     try{
       const response=await fetch('/pluggy/directory/search?q='+encodeURIComponent(q),{headers:{accept:'application/json'}});

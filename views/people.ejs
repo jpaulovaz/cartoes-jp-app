@@ -62,14 +62,14 @@
 
     if (!person.is_self) {
       if (person.active) {
-        addChip('border-green-200 bg-green-50 text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200', 'Ativo');
+        addChip('border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200', 'Ativo');
       } else {
-        addChip('border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300', 'Pausado');
+        addChip('border-ap-neutral-200 bg-ap-neutral-100 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300', 'Pausado');
       }
     }
 
     if (!person.is_self && person.friendship_state === 'discoverable' && person.has_app_user) {
-      addChip('border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200', 'No app');
+      addChip('border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200', 'No app');
     }
 
     if (!person.email) {
@@ -77,11 +77,11 @@
     }
 
     if (!person.is_self && person.friendship_active) {
-      addChip('border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200', 'Minha Rede');
+      addChip('border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200', 'Minha Rede');
     } else if (!person.is_self && person.friendship_state === 'pending_sent') {
       addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pedido enviado');
     } else if (!person.is_self && person.friendship_state === 'pending_received') {
-      addChip('border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200', 'Te chamou');
+      addChip('border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200', 'Te chamou');
     }
 
     return chips.join('');
@@ -93,8 +93,8 @@
         key: 'friend',
         label: 'Minha Rede',
         summary: 'Amizade ativa no aplicativo.',
-        badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200',
-        barClasses: 'from-emerald-400 via-cyan-400 to-cyan-500'
+        badgeClasses: 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200',
+        barClasses: 'from-ap-positive-400 via-ap-accent-400 to-ap-accent-500'
       };
     }
 
@@ -103,8 +103,8 @@
         key: 'pending',
         label: 'Te chamou',
         summary: 'Aguardando sua resposta.',
-        badgeClasses: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200',
-        barClasses: 'from-emerald-400 via-amber-300 to-amber-400'
+        badgeClasses: 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200',
+        barClasses: 'from-ap-positive-400 via-amber-300 to-amber-400'
       };
     }
 
@@ -123,8 +123,8 @@
         key: 'discover',
         label: 'No app',
         summary: 'Contato disponível para convite.',
-        badgeClasses: 'border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200',
-        barClasses: 'from-cyan-400 via-cyan-400 to-cyan-400'
+        badgeClasses: 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200',
+        barClasses: 'from-ap-accent-400 via-ap-accent-400 to-ap-accent-400'
       };
     }
 
@@ -132,8 +132,8 @@
       key: 'local',
       label: 'Na sua lista',
       summary: 'Contato salvo apenas na sua lista.',
-      badgeClasses: 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300',
-      barClasses: 'from-slate-300 via-slate-200 to-slate-400 dark:from-slate-600 dark:via-slate-500 dark:to-slate-700'
+      badgeClasses: 'border-ap-neutral-200 bg-white text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 dark:text-ap-neutral-300',
+      barClasses: 'from-ap-neutral-300 via-ap-neutral-200 to-ap-neutral-400 dark:from-ap-neutral-600 dark:via-ap-neutral-500 dark:to-ap-neutral-700'
     };
   };
 
@@ -474,8 +474,8 @@ function editContactFromButton(button) {
 
   if (submit) {
     submit.innerHTML = `<svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2.5 2.5 0 113.536 3.536L11.828 15H9v-2.828l8.586-8.586z"></path></svg>Salvar mudanças`;
-    submit.classList.remove('bg-cyan-600', 'hover:bg-cyan-700');
-    submit.classList.add('bg-cyan-600', 'hover:bg-cyan-700');
+    submit.classList.remove('bg-ap-accent-600', 'hover:bg-ap-accent-700');
+    submit.classList.add('bg-ap-accent-600', 'hover:bg-ap-accent-700');
   }
 
   if (cancel) cancel.classList.remove('hidden');
@@ -514,8 +514,8 @@ function resetContactForm() {
 
   if (submit) {
     submit.innerHTML = `<svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>Salvar contato`;
-    submit.classList.remove('bg-cyan-600', 'hover:bg-cyan-700');
-    submit.classList.add('bg-cyan-600', 'hover:bg-cyan-700');
+    submit.classList.remove('bg-ap-accent-600', 'hover:bg-ap-accent-700');
+    submit.classList.add('bg-ap-accent-600', 'hover:bg-ap-accent-700');
   }
 
   if (cancel) cancel.classList.add('hidden');
@@ -554,20 +554,20 @@ function bindContactComposeModal() {
 function updateNetworkFilterButtonState(button, isActive) {
   if (!button) return;
   button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-  button.classList.toggle('border-slate-900', isActive);
-  button.classList.toggle('bg-slate-900', isActive);
+  button.classList.toggle('border-ap-neutral-900', isActive);
+  button.classList.toggle('bg-ap-neutral-900', isActive);
   button.classList.toggle('text-white', isActive);
   button.classList.toggle('shadow-lg', isActive);
-  button.classList.toggle('dark:border-slate-100', isActive);
-  button.classList.toggle('dark:bg-slate-100', isActive);
-  button.classList.toggle('dark:text-slate-950', isActive);
+  button.classList.toggle('dark:border-ap-neutral-100', isActive);
+  button.classList.toggle('dark:bg-ap-neutral-100', isActive);
+  button.classList.toggle('dark:text-ap-neutral-950', isActive);
 
-  button.classList.toggle('border-slate-200', !isActive);
+  button.classList.toggle('border-ap-neutral-200', !isActive);
   button.classList.toggle('bg-white', !isActive);
-  button.classList.toggle('text-slate-600', !isActive);
-  button.classList.toggle('dark:border-slate-700', !isActive);
-  button.classList.toggle('dark:bg-slate-900', !isActive);
-  button.classList.toggle('dark:text-slate-300', !isActive);
+  button.classList.toggle('text-ap-neutral-600', !isActive);
+  button.classList.toggle('dark:border-ap-neutral-700', !isActive);
+  button.classList.toggle('dark:bg-ap-neutral-900', !isActive);
+  button.classList.toggle('dark:text-ap-neutral-300', !isActive);
 }
 
 function bindNetworkDiscoveryControls() {
@@ -626,8 +626,8 @@ function bindProfileSignatureForm() {
   const vibeButtons = Array.from(document.querySelectorAll('[data-signature-vibe-option]'));
   if (!textInput || !vibeInput || !previewText || !previewVibe || !vibeButtons.length) return;
 
-  const selectedClasses = ['border-cyan-600', 'bg-cyan-600', 'text-white', 'shadow-lg', 'shadow-cyan-500/15', 'dark:border-cyan-400', 'dark:bg-cyan-400', 'dark:text-slate-950'];
-  const idleClasses = ['border-slate-200', 'bg-white', 'text-slate-600', 'dark:border-slate-700', 'dark:bg-slate-900', 'dark:text-slate-300'];
+  const selectedClasses = ['border-ap-accent-600', 'bg-ap-accent-600', 'text-white', 'shadow-lg', 'shadow-ap-accent-500/15', 'dark:border-ap-accent-400', 'dark:bg-ap-accent-400', 'dark:text-ap-neutral-950'];
+  const idleClasses = ['border-ap-neutral-200', 'bg-white', 'text-ap-neutral-600', 'dark:border-ap-neutral-700', 'dark:bg-ap-neutral-900', 'dark:text-ap-neutral-300'];
 
   const sanitizeTextLive = (value) => String(value || '')
     .replace(/[\r\n]+/g, ' ')
@@ -647,12 +647,12 @@ function bindProfileSignatureForm() {
     vibeButtons.forEach((button) => {
       const isActive = button === activeButton;
       button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      button.classList.toggle('hover:border-cyan-200', !isActive);
-      button.classList.toggle('hover:bg-cyan-50', !isActive);
-      button.classList.toggle('hover:text-cyan-700', !isActive);
-      button.classList.toggle('dark:hover:border-cyan-800', !isActive);
-      button.classList.toggle('dark:hover:bg-cyan-900/20', !isActive);
-      button.classList.toggle('dark:hover:text-cyan-200', !isActive);
+      button.classList.toggle('hover:border-ap-accent-200', !isActive);
+      button.classList.toggle('hover:bg-ap-accent-50', !isActive);
+      button.classList.toggle('hover:text-ap-accent-700', !isActive);
+      button.classList.toggle('dark:hover:border-ap-accent-800', !isActive);
+      button.classList.toggle('dark:hover:bg-ap-accent-900/20', !isActive);
+      button.classList.toggle('dark:hover:text-ap-accent-200', !isActive);
       selectedClasses.forEach((className) => button.classList.toggle(className, isActive));
       idleClasses.forEach((className) => button.classList.toggle(className, !isActive));
     });
@@ -1033,8 +1033,8 @@ function bindProfileSignatureForm() {
       const filled = index < active;
       return `
         <span class="inline-flex h-3 w-3 rounded-full border transition-all ${filled
-          ? 'border-slate-900 bg-slate-900 dark:border-amber-400 dark:bg-amber-400'
-          : 'border-slate-300 bg-transparent dark:border-slate-600'}"></span>
+          ? 'border-ap-neutral-900 bg-ap-neutral-900 dark:border-amber-400 dark:bg-amber-400'
+          : 'border-ap-neutral-300 bg-transparent dark:border-ap-neutral-600'}"></span>
       `;
     }).join('');
   }
@@ -1048,7 +1048,7 @@ function bindProfileSignatureForm() {
     }
     container.innerHTML = `
       <div class="mx-auto flex w-fit items-center justify-center gap-2">${createPinSlotMarkup(maxLength, digits.length)}</div>
-      <div class="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">${digits.length}/${maxLength} dígitos</div>
+      <div class="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-400 dark:text-ap-neutral-500">${digits.length}/${maxLength} dígitos</div>
     `;
   }
 
@@ -1330,17 +1330,17 @@ function bindProfileSignatureForm() {
     const setFeedback = (message, tone = 'slate') => {
       const safeMessage = String(message || '').trim();
       feedback.textContent = safeMessage;
-      feedback.classList.remove('text-slate-600', 'text-cyan-700', 'text-emerald-700', 'text-amber-700', 'text-rose-700', 'dark:text-slate-300', 'dark:text-cyan-200', 'dark:text-emerald-200', 'dark:text-amber-200', 'dark:text-rose-200');
+      feedback.classList.remove('text-ap-neutral-600', 'text-ap-accent-700', 'text-ap-positive-700', 'text-amber-700', 'text-rose-700', 'dark:text-ap-neutral-300', 'dark:text-ap-accent-200', 'dark:text-ap-positive-200', 'dark:text-amber-200', 'dark:text-rose-200');
       if (tone === 'violet') {
-        feedback.classList.add('text-cyan-700', 'dark:text-cyan-200');
+        feedback.classList.add('text-ap-accent-700', 'dark:text-ap-accent-200');
       } else if (tone === 'emerald') {
-        feedback.classList.add('text-emerald-700', 'dark:text-emerald-200');
+        feedback.classList.add('text-ap-positive-700', 'dark:text-ap-positive-200');
       } else if (tone === 'amber') {
         feedback.classList.add('text-amber-700', 'dark:text-amber-200');
       } else if (tone === 'rose') {
         feedback.classList.add('text-rose-700', 'dark:text-rose-200');
       } else {
-        feedback.classList.add('text-slate-600', 'dark:text-slate-300');
+        feedback.classList.add('text-ap-neutral-600', 'dark:text-ap-neutral-300');
       }
       feedback.classList.toggle('hidden', !safeMessage);
     };

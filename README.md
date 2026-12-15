@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.1-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.2-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.3.1 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.3.2 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -401,6 +401,14 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### Unificação visual 7.3.2 — superfícies e tema escuro
+
+A versão 7.3.2 é um PATCH visual sobre a 7.3.1. A linguagem Executivo Claro/Escuro passa a ser usada em todos os templates e nos componentes criados pelo JavaScript, por meio de três famílias de tokens (`ap-neutral`, `ap-accent`, `ap-positive`) definidas em `views/partials/theme-palette.ejs`. As páginas independentes de login, setup, PIN e privacidade compartilham a mesma paleta.
+
+O CSS original recebeu migração direta de superfícies e fundos azul-marinho para neutros verde-petróleo. A camada `public/rebrand.css` passou a definir os componentes semânticos de **Pontos de atenção, Entradas, Saídas, Conta rápida e Anotações do mês**, com cabeçalhos claros, ações consistentes, campos editáveis e layout responsivo. Permanecem as cores de alerta/erro e as cores identificadoras dos cartões/bancos quando necessárias.
+
+**Upgrade 7.3.1 → 7.3.2:** aplicar o ZIP incremental, reiniciar a aplicação e fechar/reabrir o PWA para atualizar o cache `v7.3.2-theme1`. Sem `npm install`, `npm ci`, migration, mudança de `.env` ou rebuild de dependências. Homologar tema claro/escuro, formulários e modais nas telas `/detalhamento`, `/geral`, `/summary`, `/month`, importação, configurações e Pluggy.
+
 ### Refinamentos 7.3.1 — Home, Resumo, marca e responsividade
 
 A versão 7.3.1 é um PATCH visual sobre a 7.3.0. Na Home (Desktop/Mobile/PWA), **Compras recentes** lista apenas transações com `allocations.share_cents > 0` para a pessoa titular logada e mostra **o valor da sua parte**, não o valor integral da compra. A seleção continua obedecendo à competência efetiva e à ordem cronológica já existentes.
@@ -535,7 +543,7 @@ O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; cat
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.3.1.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.3.2.
 
 ---
 

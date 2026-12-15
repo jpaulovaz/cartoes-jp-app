@@ -8,69 +8,69 @@
 <section id="admin-section-access"
          data-admin-search-target
          data-admin-search="acessos usuarios convite email boas-vindas admin importacao login tabela"
-         class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden scroll-mt-32">
-  <div class="px-6 py-6 sm:px-8 border-b border-slate-200/80 dark:border-slate-700/80 space-y-5">
+         class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden scroll-mt-32">
+  <div class="px-6 py-6 sm:px-8 border-b border-ap-neutral-200/80 dark:border-ap-neutral-700/80 space-y-5">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div class="max-w-3xl">
-        <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Acessos</span>
-        <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Gestão de acessos</h2>
-        <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Acessos</span>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Gestão de acessos</h2>
+        <p class="mt-2 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
           Tabela única para revisar permissões, status do convite e atividade recente sem fragmentar a leitura em vários blocos.
         </p>
       </div>
 
       <div class="flex flex-wrap gap-3">
         <button type="button" onclick="openAddUserModal()"
-          class="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">
+          class="inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ap-neutral-800 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">
           <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
           Novo acesso
         </button>
         <button type="button" data-copy-login-url data-login-url="<%= emailState && emailState.loginUrl ? emailState.loginUrl : '/login' %>"
-          class="inline-flex items-center justify-center rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-900/40">
+          class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-4 py-2.5 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/40">
           Copiar link de entrada
         </button>
       </div>
     </div>
 
     <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Total de acessos</div>
-        <div class="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white"><%= usersList.length %></div>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= adminUsersCount %> administrador(es) e <%= Math.max(usersList.length - adminUsersCount, 0) %> usuário(s).</p>
+      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
+        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Total de acessos</div>
+        <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= usersList.length %></div>
+        <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= adminUsersCount %> administrador(es) e <%= Math.max(usersList.length - adminUsersCount, 0) %> usuário(s).</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Importação liberada</div>
-        <div class="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white"><%= importReleasedCount %></div>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= Math.max(usersList.length - importReleasedCount, 0) %> acesso(s) sem permissão de importação.</p>
+      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
+        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Importação liberada</div>
+        <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= importReleasedCount %></div>
+        <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= Math.max(usersList.length - importReleasedCount, 0) %> acesso(s) sem permissão de importação.</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Convites pendentes</div>
-        <div class="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white"><%= welcomePendingCount %></div>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Usuários sem confirmação de boas-vindas.</p>
+      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
+        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Convites pendentes</div>
+        <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= welcomePendingCount %></div>
+        <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Usuários sem confirmação de boas-vindas.</p>
       </div>
-      <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Sem acesso registrado</div>
-        <div class="mt-2 text-3xl font-semibold tracking-tight text-slate-900 dark:text-white"><%= neverAccessedCount %></div>
-        <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Útil para acompanhar quem recebeu acesso, mas ainda não gerou atividade no app.</p>
+      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
+        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Sem acesso registrado</div>
+        <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= neverAccessedCount %></div>
+        <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Útil para acompanhar quem recebeu acesso, mas ainda não gerou atividade no app.</p>
       </div>
     </div>
 
     <div class="grid gap-3 xl:grid-cols-[minmax(0,1.5fr),220px,180px,180px] xl:items-end">
       <label class="block xl:col-span-1">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Buscar usuário</span>
+        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Buscar usuário</span>
         <div class="relative mt-2">
-          <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 dark:text-slate-500">
+          <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ap-neutral-400 dark:text-ap-neutral-500">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.6-5.15a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           </span>
           <input type="search" data-access-search-input placeholder="Nome, e-mail, papel ou status"
-            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 py-3 pl-10 pr-4 text-sm text-slate-800 dark:text-slate-100 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-300 dark:focus:border-slate-500 dark:focus:ring-slate-700">
+            class="w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 py-3 pl-10 pr-4 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
         </div>
       </label>
 
       <label class="block">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Filtro</span>
+        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Filtro</span>
         <select data-access-role-filter
-                class="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-800 dark:text-slate-100 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-300 dark:focus:border-slate-500 dark:focus:ring-slate-700">
+                class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
           <option value="all">Todos</option>
           <option value="admin">Administradores</option>
           <option value="user">Usuários</option>
@@ -80,9 +80,9 @@
       </label>
 
       <label class="block">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Ordenar por</span>
+        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Ordenar por</span>
         <select data-access-sort
-                class="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-800 dark:text-slate-100 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-300 dark:focus:border-slate-500 dark:focus:ring-slate-700">
+                class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
           <option value="name-asc">Nome (A-Z)</option>
           <option value="created-desc">Cadastro mais recente</option>
           <option value="created-asc">Cadastro mais antigo</option>
@@ -92,9 +92,9 @@
       </label>
 
       <label class="block">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Linhas por página</span>
+        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Linhas por página</span>
         <select data-access-page-size
-                class="mt-2 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 px-4 py-3 text-sm text-slate-800 dark:text-slate-100 outline-none transition focus:border-slate-400 focus:ring-2 focus:ring-slate-300 dark:focus:border-slate-500 dark:focus:ring-slate-700">
+                class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
           <option value="10">10</option>
           <option value="25" selected>25</option>
           <option value="50">50</option>
@@ -103,17 +103,17 @@
       </label>
     </div>
 
-    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between text-sm text-slate-600 dark:text-slate-300">
+    <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between text-sm text-ap-neutral-600 dark:text-ap-neutral-300">
       <p>Tabela operacional para volumes maiores, com filtros, ordenação e paginação local.</p>
-      <span data-access-results class="inline-flex items-center rounded-full border border-slate-200 dark:border-slate-700 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-300"><%= usersList.length %> resultado(s)</span>
+      <span data-access-results class="inline-flex items-center rounded-full border border-ap-neutral-200 dark:border-ap-neutral-700 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-300"><%= usersList.length %> resultado(s)</span>
     </div>
   </div>
 
   <div class="p-6 sm:p-8 space-y-4">
     <% if (usersList.length > 0) { %>
-      <div class="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
+      <div class="overflow-x-auto rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700">
         <table class="w-full min-w-[1180px] text-sm">
-          <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 uppercase text-[11px] tracking-[0.14em]">
+          <thead class="bg-ap-neutral-50 dark:bg-ap-neutral-900/50 text-ap-neutral-500 dark:text-ap-neutral-400 uppercase text-[11px] tracking-[0.14em]">
             <tr>
               <th class="px-4 py-3 text-left font-bold">Usuário</th>
               <th class="px-4 py-3 text-left font-bold">Papel</th>
@@ -124,7 +124,7 @@
               <th class="px-4 py-3 text-left font-bold">Ações</th>
             </tr>
           </thead>
-          <tbody data-access-table-body class="divide-y divide-slate-200 dark:divide-slate-700 bg-white dark:bg-slate-800">
+          <tbody data-access-table-body class="divide-y divide-ap-neutral-200 dark:divide-ap-neutral-700 bg-white dark:bg-ap-neutral-800">
             <% usersList.forEach((u) => {
                  const isSelf = user && u.id === user.id;
                  const welcomeTone = toneBadgeClasses[u.welcomeEmailStatus?.tone || 'muted'] || toneBadgeClasses.muted;
@@ -149,33 +149,33 @@
                   data-access-created-at="<%= createdAtDate ? createdAtDate.getTime() : 0 %>"
                   data-access-last-login="<%= lastSeenDate ? lastSeenDate.getTime() : 0 %>"
                   data-access-role-rank="<%= u.role === 'admin' ? 1 : 0 %>"
-                  class="align-top hover:bg-slate-50/80 dark:hover:bg-slate-900/30 transition-colors">
+                  class="align-top hover:bg-ap-neutral-50/80 dark:hover:bg-ap-neutral-900/30 transition-colors">
                 <td class="px-4 py-4">
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                      <div class="font-semibold text-slate-900 dark:text-white"><%= u.name || '-' %></div>
+                      <div class="font-semibold text-ap-neutral-900 dark:text-white"><%= u.name || '-' %></div>
                       <% if (isSelf) { %>
-                        <span class="inline-flex items-center rounded-full border border-slate-300 dark:border-slate-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-600 dark:text-slate-300">Você</span>
+                        <span class="inline-flex items-center rounded-full border border-ap-neutral-300 dark:border-ap-neutral-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ap-neutral-600 dark:text-ap-neutral-300">Você</span>
                       <% } %>
                     </div>
-                    <div class="mt-1 break-all text-sm text-slate-600 dark:text-slate-300"><%= u.email %></div>
-                    <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">ID <%= u.id %></div>
+                    <div class="mt-1 break-all text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= u.email %></div>
+                    <div class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">ID <%= u.id %></div>
                   </div>
                 </td>
                 <td class="px-4 py-4">
-                  <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= u.role === 'admin' ? 'border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-900/60 dark:text-slate-200' : 'border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-300' %>"><%= roleLabel %></span>
+                  <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= u.role === 'admin' ? 'border-ap-neutral-300 bg-ap-neutral-100 text-ap-neutral-700 dark:border-ap-neutral-600 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-200' : 'border-ap-neutral-200 bg-white text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/30 dark:text-ap-neutral-300' %>"><%= roleLabel %></span>
                 </td>
                 <td class="px-4 py-4">
-                  <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= Number(u.can_import ?? 1) !== 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200' %>"><%= importLabel %></span>
+                  <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= Number(u.can_import ?? 1) !== 0 ? 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-200' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200' %>"><%= importLabel %></span>
                 </td>
                 <td class="px-4 py-4">
                   <div class="space-y-2">
                     <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= welcomeTone %>"><%= welcomeLabel %></span>
-                    <div class="text-xs leading-relaxed text-slate-500 dark:text-slate-400 max-w-[220px]"><%= welcomeDetail %></div>
+                    <div class="text-xs leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400 max-w-[220px]"><%= welcomeDetail %></div>
                   </div>
                 </td>
-                <td class="px-4 py-4 text-slate-700 dark:text-slate-200 whitespace-nowrap"><%= lastSeenLabel %></td>
-                <td class="px-4 py-4 text-slate-700 dark:text-slate-200 whitespace-nowrap"><%= createdAtLabel %></td>
+                <td class="px-4 py-4 text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap"><%= lastSeenLabel %></td>
+                <td class="px-4 py-4 text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap"><%= createdAtLabel %></td>
                 <td class="px-4 py-4">
                   <div class="flex flex-wrap gap-2">
                     <button type="button"
@@ -185,19 +185,19 @@
                       data-user-name="<%= u.name || '' %>"
                       data-user-role="<%= u.role || 'user' %>"
                       data-user-can-import="<%= Number(u.can_import ?? 1) !== 0 ? '1' : '0' %>"
-                      class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-200 dark:hover:bg-slate-900/70">
+                      class="inline-flex items-center rounded-lg border border-ap-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-600 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/70">
                       Editar
                     </button>
 
                     <button type="button"
                       data-copy-login-url
                       data-login-url="<%= emailState && emailState.loginUrl ? emailState.loginUrl : '/login' %>"
-                      class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900/40 dark:text-slate-200 dark:hover:bg-slate-900/70">
+                      class="inline-flex items-center rounded-lg border border-ap-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-600 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/70">
                       Link
                     </button>
 
                     <form action="/admin/users/<%= u.id %>/resend-welcome" method="POST">
-                      <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:bg-slate-900/80">
+                      <button type="submit" class="inline-flex items-center justify-center rounded-lg border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-xs font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-100 dark:border-ap-neutral-600 dark:bg-ap-neutral-900/50 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/80">
                         Reenviar e-mail
                       </button>
                     </form>
@@ -214,7 +214,7 @@
               </tr>
             <% }) %>
             <tr data-access-empty hidden>
-              <td colspan="7" class="px-4 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+              <td colspan="7" class="px-4 py-10 text-center text-sm text-ap-neutral-500 dark:text-ap-neutral-400">
                 Nenhum usuário encontrado com os filtros atuais.
               </td>
             </tr>
@@ -223,11 +223,11 @@
       </div>
 
       <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <p data-access-page-summary class="text-sm text-slate-600 dark:text-slate-300">Exibindo todos os resultados.</p>
+        <p data-access-page-summary class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Exibindo todos os resultados.</p>
         <div class="flex items-center gap-2">
-          <button type="button" data-access-prev class="inline-flex items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-900/40">Anterior</button>
-          <span data-access-page-indicator class="inline-flex min-w-[110px] items-center justify-center rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold uppercase tracking-[0.12em] text-slate-500 dark:border-slate-700 dark:text-slate-300">Página 1 de 1</span>
-          <button type="button" data-access-next class="inline-flex items-center justify-center rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-900/40">Próxima</button>
+          <button type="button" data-access-prev class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-3 py-2 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/40">Anterior</button>
+          <span data-access-page-indicator class="inline-flex min-w-[110px] items-center justify-center rounded-xl border border-ap-neutral-200 px-3 py-2 text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:border-ap-neutral-700 dark:text-ap-neutral-300">Página 1 de 1</span>
+          <button type="button" data-access-next class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-3 py-2 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/40">Próxima</button>
         </div>
       </div>
     <% } else { %>
@@ -240,7 +240,7 @@
       </div>
     <% } %>
 
-    <div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 p-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+    <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 p-4 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
       O fluxo permanece o mesmo: acesso liberado, login com Google e ações por linha para editar permissões, reenviar o e-mail de boas-vindas ou remover o acesso.
     </div>
   </div>

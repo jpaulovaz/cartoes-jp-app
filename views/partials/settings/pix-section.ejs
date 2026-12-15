@@ -1,44 +1,44 @@
-      <form method="post" action="/settings/pix" id="pix" class="op-settings-pix-card op-settings-pix-panel mb-8 xl:col-span-2 rounded-2xl border border-cyan-200 bg-white p-5 shadow-sm dark:border-cyan-900/50 dark:bg-slate-800 sm:p-6 xl:mx-auto xl:max-w-[80rem]">
+      <form method="post" action="/settings/pix" id="pix" class="op-settings-pix-card op-settings-pix-panel mb-8 xl:col-span-2 rounded-2xl border border-ap-accent-200 bg-white p-5 shadow-sm dark:border-ap-accent-900/50 dark:bg-ap-neutral-800 sm:p-6 xl:mx-auto xl:max-w-[80rem]">
           <input type="hidden" name="id" value="<%= selfProfile.id %>">
           <input type="hidden" name="profile_section" value="pix">
           <input type="hidden" name="return_to" value="/settings#pix">
 
           <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Receber por Pix</div>
+              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Receber por Pix</div>
             </div>
             <% if (selfProfile.pix_enabled && selfProfile.pix_valid) { %>
-              <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-200">Pix pronto</span>
+              <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-4 py-2 text-sm font-bold text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200">Pix pronto</span>
             <% } else if (selfProfile.pix_enabled) { %>
               <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Em ajuste</span>
             <% } else { %>
-              <span class="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold text-slate-600 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">Pix desligado</span>
+              <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-2 text-sm font-bold text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 dark:text-ap-neutral-300">Pix desligado</span>
             <% } %>
           </div>
 
           <div class="mt-5 grid gap-4 xl:grid-cols-[minmax(280px,0.82fr)_minmax(0,1.18fr)] xl:items-start">
             <div class="grid gap-4">
-              <div class="op-settings-pix-switch-card rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-4 shadow-sm dark:border-slate-700 dark:bg-slate-900/70 sm:px-5">
+              <div class="op-settings-pix-switch-card rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-4 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 sm:px-5">
                 <label class="flex cursor-pointer items-start gap-3">
-                  <input type="checkbox" name="pix_enabled" id="selfPixEnabled" value="1" class="mt-1 h-4 w-4 rounded border-cyan-300 text-cyan-600 focus:ring-cyan-500" <%= selfPixEnabled ? 'checked' : '' %>>
+                  <input type="checkbox" name="pix_enabled" id="selfPixEnabled" value="1" class="mt-1 h-4 w-4 rounded border-ap-accent-300 text-ap-accent-600 focus:ring-ap-accent-500" <%= selfPixEnabled ? 'checked' : '' %>>
                   <span class="min-w-0 flex-1">
-                    <span class="block text-sm font-bold text-slate-900 dark:text-white">Disponibilizar Pix nesta conta</span>
+                    <span class="block text-sm font-bold text-ap-neutral-900 dark:text-white">Disponibilizar Pix nesta conta</span>
                   </span>
                 </label>
               </div>
 
-              <div class="op-settings-pix-summary-card rounded-2xl border border-cyan-200/70 bg-cyan-50/80 px-4 py-4 shadow-sm dark:border-cyan-900/50 dark:bg-cyan-950/20 sm:px-5">
+              <div class="op-settings-pix-summary-card rounded-2xl border border-ap-accent-200/70 bg-ap-accent-50/80 px-4 py-4 shadow-sm dark:border-ap-accent-900/50 dark:bg-ap-accent-950/20 sm:px-5">
                 <div class="flex items-start gap-3">
-                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/95 text-cyan-600 shadow-sm ring-1 ring-cyan-100 dark:bg-slate-800 dark:text-cyan-300 dark:ring-cyan-900/50" aria-hidden="true">
+                  <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/95 text-ap-accent-600 shadow-sm ring-1 ring-ap-accent-100 dark:bg-ap-neutral-800 dark:text-ap-accent-300 dark:ring-ap-accent-900/50" aria-hidden="true">
                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a5 5 0 00-10 0v2m-2 0h14a1 1 0 011 1v9a1 1 0 01-1 1H5a1 1 0 01-1-1v-9a1 1 0 011-1zm7 4h.01"></path></svg>
                   </span>
                   <div class="min-w-0 flex-1">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600/80 dark:text-cyan-300/80">Resumo atual</div>
-                    <p class="mt-1 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">
+                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-600/80 dark:text-ap-accent-300/80">Resumo atual</div>
+                    <p class="mt-1 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300">
                       <% if (selfProfile.pix_enabled) { %>
-                        <strong class="font-semibold text-slate-700 dark:text-slate-100"><%= (selfProfile.pix_key_type_label || 'Chave Pix') + ' · ' + (selfProfile.pix_masked_key || 'aguardando preenchimento') %></strong>.
+                        <strong class="font-semibold text-ap-neutral-700 dark:text-ap-neutral-100"><%= (selfProfile.pix_key_type_label || 'Chave Pix') + ' · ' + (selfProfile.pix_masked_key || 'aguardando preenchimento') %></strong>.
                         <% if (selfProfile.pix_city) { %>
-                          Cidade do Pix: <strong class="font-semibold text-slate-700 dark:text-slate-100"><%= selfProfile.pix_city %><%= selfProfile.pix_state ? ' / ' + selfProfile.pix_state : '' %></strong>.
+                          Cidade do Pix: <strong class="font-semibold text-ap-neutral-700 dark:text-ap-neutral-100"><%= selfProfile.pix_city %><%= selfProfile.pix_state ? ' / ' + selfProfile.pix_state : '' %></strong>.
                         <% } %>
                         Essa chave acompanha os resumos que você envia com Pix pelo WhatsApp.
                       <% } else { %>
@@ -53,8 +53,8 @@
             <div class="grid gap-4">
               <div class="grid gap-4 lg:grid-cols-2" data-self-pix-field>
                 <label class="block">
-                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Tipo da chave</span>
-                  <select name="pix_key_type" id="selfPixKeyType" class="w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition-colors focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20">
+                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Tipo da chave</span>
+                  <select name="pix_key_type" id="selfPixKeyType" class="w-full rounded-2xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-medium text-ap-neutral-700 shadow-sm transition-colors focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20">
                     <option value="">Escolha um tipo</option>
                     <option value="cpf" <%= selfPixKeyType === 'cpf' ? 'selected' : '' %>>CPF</option>
                     <option value="cnpj" <%= selfPixKeyType === 'cnpj' ? 'selected' : '' %>>CNPJ</option>
@@ -65,16 +65,16 @@
                 </label>
 
                 <label class="block">
-                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Chave Pix</span>
-                  <input name="pix_key_value" id="selfPixKeyValue" value="<%= selfPixKeyValueInput %>" class="w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition-colors focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20" placeholder="Ex.: 21999999999" inputmode="text" autocomplete="off">
-                  <p id="selfPixKeyHelp" data-pix-phone-help class="mt-2 text-xs font-medium leading-5 text-slate-500 dark:text-slate-400 <%= selfPixKeyType === 'phone' ? '' : 'hidden' %>">DDD + número; o +55 é aplicado automaticamente.</p>
+                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Chave Pix</span>
+                  <input name="pix_key_value" id="selfPixKeyValue" value="<%= selfPixKeyValueInput %>" class="w-full rounded-2xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-medium text-ap-neutral-700 shadow-sm transition-colors focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20" placeholder="Ex.: 21999999999" inputmode="text" autocomplete="off">
+                  <p id="selfPixKeyHelp" data-pix-phone-help class="mt-2 text-xs font-medium leading-5 text-ap-neutral-500 dark:text-ap-neutral-400 <%= selfPixKeyType === 'phone' ? '' : 'hidden' %>">DDD + número; o +55 é aplicado automaticamente.</p>
                 </label>
               </div>
 
               <div class="grid gap-4 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1fr)]" data-self-pix-field>
                 <label class="block">
-                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Estado</span>
-                  <select name="pix_state" id="selfPixState" class="w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition-colors focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20">
+                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Estado</span>
+                  <select name="pix_state" id="selfPixState" class="w-full rounded-2xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-medium text-ap-neutral-700 shadow-sm transition-colors focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20">
                     <% pixStateList.forEach((stateEntry) => { const stateCode = getPixStateCode(stateEntry); const stateLabel = getPixStateLabel(stateEntry); if (!stateCode) return; %>
                       <option value="<%= stateCode %>" <%= selfPixState === stateCode ? 'selected' : '' %>><%= stateLabel %></option>
                     <% }) %>
@@ -82,22 +82,22 @@
                 </label>
 
                 <label class="block">
-                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Cidade</span>
-                  <input name="pix_city" id="selfPixCity" value="<%= selfPixCity %>" list="selfPixCitySuggestions" class="w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition-colors focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20" placeholder="Cidade do recebedor">
+                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Cidade</span>
+                  <input name="pix_city" id="selfPixCity" value="<%= selfPixCity %>" list="selfPixCitySuggestions" class="w-full rounded-2xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-medium text-ap-neutral-700 shadow-sm transition-colors focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20" placeholder="Cidade do recebedor">
                   <datalist id="selfPixCitySuggestions"></datalist>
                 </label>
               </div>
 
               <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
                 <label class="block" data-self-pix-field>
-                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Nome que aparece no Pix</span>
-                  <input name="pix_label" id="selfPixLabel" value="<%= selfPixLabel %>" class="w-full rounded-2xl border border-cyan-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 shadow-sm transition-colors focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-100 dark:border-cyan-900 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-500 dark:focus:ring-cyan-500/20" placeholder="Ex.: João - AcerttaPay">
+                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Nome que aparece no Pix</span>
+                  <input name="pix_label" id="selfPixLabel" value="<%= selfPixLabel %>" class="w-full rounded-2xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-medium text-ap-neutral-700 shadow-sm transition-colors focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20" placeholder="Ex.: João - AcerttaPay">
                 </label>
 
                 <div class="flex flex-col gap-3 lg:items-end lg:self-end">
-                  <div id="selfPixDormantHint" class="op-settings-context-note rounded-xl border border-dashed border-cyan-200 bg-cyan-50/70 px-4 py-4 text-sm font-medium leading-6 text-slate-600 dark:border-cyan-900/50 dark:bg-cyan-950/20 dark:text-slate-300 lg:max-w-[24rem] <%= selfPixEnabled ? 'hidden' : '' %>">
+                  <div id="selfPixDormantHint" class="op-settings-context-note rounded-xl border border-dashed border-ap-accent-200 bg-ap-accent-50/70 px-4 py-4 text-sm font-medium leading-6 text-ap-neutral-600 dark:border-ap-accent-900/50 dark:bg-ap-accent-950/20 dark:text-ap-neutral-300 lg:max-w-[24rem] <%= selfPixEnabled ? 'hidden' : '' %>">
                   </div>
-                  <button type="submit" class="inline-flex w-full items-center justify-center self-start rounded-2xl bg-cyan-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-cyan-500/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-700 sm:w-auto lg:self-end">Salvar Pix</button>
+                  <button type="submit" class="inline-flex w-full items-center justify-center self-start rounded-2xl bg-ap-accent-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-accent-500/20 transition-all hover:-translate-y-0.5 hover:bg-ap-accent-700 sm:w-auto lg:self-end">Salvar Pix</button>
                 </div>
               </div>
             </div>

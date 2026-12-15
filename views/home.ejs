@@ -52,11 +52,11 @@
 
 
   <div id="modalManual" data-manual-modal aria-hidden="true"
-    class="hidden fixed inset-0 z-[10020] bg-slate-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
+    class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
     <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-      <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
-      <div class="flex shrink-0 justify-between items-center border-b border-slate-200 px-4 py-4 sm:px-6 dark:border-slate-700">
-        <h2 class="text-xl font-bold text-slate-800 dark:text-white">Nova compra</h2>
+      <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+      <div class="flex shrink-0 justify-between items-center border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
+        <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white">Nova compra</h2>
         <button type="button" data-manual-modal-close
           class="op-icon-btn" aria-label="Fechar">✕</button>
       </div>
@@ -64,14 +64,14 @@
       <div class="op-manual-modal__scroll flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6"><form action="/txn/manual" method="POST" class="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0" data-auto-first-due-form data-local-draft-flow="manual_purchase">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Data da compra</label>
+            <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Data da compra</label>
             <input type="date" name="date" required data-manual-date-input
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Cartão</label>
+            <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Cartão</label>
             <select name="card_id" data-manual-card-select
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
               <% cards.forEach(c=> { %>
                 <option value="<%= c.id %>" data-close-day="<%= c.close_day || '' %>" data-due-day="<%= c.due_day || '' %>">
                   <%= c.name %>
@@ -83,62 +83,62 @@
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Valor (R$)</label>
+            <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Valor (R$)</label>
             <input type="text" name="amount" placeholder="0,00" required data-money-mask data-manual-amount-input inputmode="decimal" enterkeyhint="next" autocapitalize="off" autocomplete="off"
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Parcelas</label>
+            <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Parcelas</label>
             <input type="number" name="installments" value="1" min="1" max="99" required data-installments-input
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Fatura de destino</label>
+          <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Fatura de destino</label>
           <input type="month" name="first_due" value="<%= featuredOpenGroup ? `${featuredOpenGroup.year}-${String(featuredOpenGroup.month).padStart(2, '0')}` : `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` %>" required data-manual-first-due
-            class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+            class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Descrição</label>
+          <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Descrição</label>
           <input type="text" name="description" placeholder="Ex: Monitor Dell" required
-            class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+            class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
         </div>
 
         <div data-purchase-category-control class="space-y-3 lg:col-span-2">
           <div>
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Categoria (opcional)</label>
+            <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Categoria (opcional)</label>
             <select name="purchase_category_id" data-purchase-category-select
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
               <option value="">Sem categoria</option>
               <% (purchaseCategories || []).forEach(category => { %>
                 <option value="<%= category.id %>"><%= category.name %></option>
               <% }) %>
               <option value="__new__">Nova categoria</option>
             </select>
-            <p class="mt-1 text-[11px] font-medium text-slate-400 dark:text-slate-500"></p>
+            <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500"></p>
           </div>
           <div data-purchase-category-custom-shell hidden>
-            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Nome da nova categoria</label>
+            <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Nome da nova categoria</label>
             <input type="text" name="purchase_category_custom" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input disabled
-              class="w-full border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 outline-none focus:bg-white dark:focus:bg-slate-950 transition-colors">
+              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
           </div>
         </div>
 
-        <label class="flex items-start gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3">
+        <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3">
           <input type="checkbox" name="assign_to_owner" value="1"
-            class="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 bg-white dark:bg-slate-800">
+            class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
-            <span class="block text-sm font-bold text-slate-800 dark:text-white">Compra 100% minha</span>
+            <span class="block text-sm font-bold text-ap-neutral-800 dark:text-white">Compra 100% minha</span>
           </span>
         </label>
 
-        <label class="flex items-start gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-4 py-3">
+        <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3">
           <input type="checkbox" name="is_recurring" value="1" data-recurring-toggle
-            class="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-emerald-600 focus:ring-emerald-500 bg-white dark:bg-slate-800">
+            class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
-            <span class="block text-sm font-bold text-slate-800 dark:text-white">Repetir todo mês</span>
+            <span class="block text-sm font-bold text-ap-neutral-800 dark:text-white">Repetir todo mês</span>
           </span>
         </label>
 
@@ -181,23 +181,23 @@
             <% if (group.__section) { %>
               <div class="op-radar-divider pt-1">
                 <div class="flex items-center gap-3 mb-2">
-                  <div class="op-radar-divider__line h-px flex-1 <%= group.kind === 'closed' ? 'bg-amber-200 dark:bg-amber-800' : 'bg-emerald-200 dark:bg-emerald-800' %>"></div>
-                  <div class="op-radar-divider__label px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.12em] <%= group.kind === 'closed' ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800' : 'bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-200 dark:border-emerald-800' %>"><%= group.label %></div>
-                  <div class="op-radar-divider__line h-px flex-1 <%= group.kind === 'closed' ? 'bg-amber-200 dark:bg-amber-800' : 'bg-emerald-200 dark:bg-emerald-800' %>"></div>
+                  <div class="op-radar-divider__line h-px flex-1 <%= group.kind === 'closed' ? 'bg-amber-200 dark:bg-amber-800' : 'bg-ap-positive-200 dark:bg-ap-positive-800' %>"></div>
+                  <div class="op-radar-divider__label px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.12em] <%= group.kind === 'closed' ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800' : 'bg-ap-positive-50 text-ap-positive-800 border border-ap-positive-200 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 dark:border-ap-positive-800' %>"><%= group.label %></div>
+                  <div class="op-radar-divider__line h-px flex-1 <%= group.kind === 'closed' ? 'bg-amber-200 dark:bg-amber-800' : 'bg-ap-positive-200 dark:bg-ap-positive-800' %>"></div>
                 </div>
-                <p class="op-radar-divider__description text-xs font-medium text-slate-500 dark:text-slate-400 px-1"><%= group.description %></p>
+                <p class="op-radar-divider__description text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400 px-1"><%= group.description %></p>
               </div>
             <% } else { %>
             <details
-              class="group op-surface-card op-radar-period bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden transition-all">
+              class="group op-surface-card op-radar-period bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden transition-all">
 
               <summary
-                class="op-radar-period__summary cursor-pointer select-none p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors border-b border-transparent group-open:border-slate-100 dark:group-open:border-slate-700 relative">
+                class="op-radar-period__summary cursor-pointer select-none p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/50 transition-colors border-b border-transparent group-open:border-ap-neutral-100 dark:group-open:border-ap-neutral-700 relative">
 
                 <div class="flex-1">
                   <div class="flex items-center gap-4 mb-3">
                     <div
-                      class="op-radar-period__icon w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center text-white font-bold shadow-inner">
+                      class="op-radar-period__icon w-12 h-12 rounded-xl bg-ap-neutral-900 flex items-center justify-center text-white font-bold shadow-inner">
                       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                           d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
@@ -205,20 +205,20 @@
                       </svg>
                     </div>
                     <div class="op-radar-period__heading">
-                      <h2 class="op-radar-period__title text-2xl font-bold text-slate-800 dark:text-white flex items-center gap-2 flex-wrap">
+                      <h2 class="op-radar-period__title text-2xl font-bold text-ap-neutral-800 dark:text-white flex items-center gap-2 flex-wrap">
                         <span><%= group.label %></span>
                         <% if (group.isClosed) { %>
                           <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Fechado bonitinho</span>
                         <% } %>
                       </h2>
-                      <p class="op-radar-period__caption text-sm font-medium text-slate-500 dark:text-slate-400">
+                      <p class="op-radar-period__caption text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">
                         <% if (group.cards.length > 0) { %>
                           <%= group.cards.length %> <%= pluralizeRadar(group.cards.length, 'cartão na área', 'cartões na área') %>
                         <% } else { %>
                           Sem cartão próprio neste mês
                         <% } %>
                         <% if (group.hasSharedProjections) { %>
-                          <span class="mx-1 text-slate-300 dark:text-slate-600">•</span>
+                          <span class="mx-1 text-ap-neutral-300 dark:text-ap-neutral-600">•</span>
                           <%= group.shared_count || getRadarSharedRows(group).length || 0 %> <%= pluralizeRadar(group.shared_count || getRadarSharedRows(group).length, 'recebida de amigo', 'recebidas de amigos') %>
                         <% } %>
                       </p>
@@ -226,17 +226,17 @@
                   </div>
 
                   <div
-                    class="op-radar-period__stats flex flex-wrap gap-6 lg:gap-10 mt-4 lg:mt-2 ml-0 lg:ml-16 bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 p-3 rounded-xl lg:border-none lg:bg-transparent lg:dark:bg-transparent lg:p-0">
+                    class="op-radar-period__stats flex flex-wrap gap-6 lg:gap-10 mt-4 lg:mt-2 ml-0 lg:ml-16 bg-white dark:bg-ap-neutral-800 border border-ap-neutral-100 dark:border-ap-neutral-700 p-3 rounded-xl lg:border-none lg:bg-transparent lg:dark:bg-transparent lg:p-0">
                     <div class="op-radar-stat flex flex-col">
-                      <span class="op-radar-stat__label text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-0.5">Total do
+                      <span class="op-radar-stat__label text-[10px] font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase tracking-wider mb-0.5">Total do
                         mês</span>
-                      <span class="op-radar-stat__value text-base font-bold text-slate-800 dark:text-white">
+                      <span class="op-radar-stat__value text-base font-bold text-ap-neutral-800 dark:text-white">
                         <%= formatBRLFromCents(group.total_cents) %>
                       </span>
                     </div>
                     <div class="op-radar-stat op-radar-stat--paid flex flex-col">
-                      <span class="op-radar-stat__label text-[10px] font-bold text-emerald-500 uppercase tracking-wider mb-0.5">Já saiu daqui</span>
-                      <span class="op-radar-stat__value text-base font-bold text-emerald-600">
+                      <span class="op-radar-stat__label text-[10px] font-bold text-ap-positive-500 uppercase tracking-wider mb-0.5">Já saiu daqui</span>
+                      <span class="op-radar-stat__value text-base font-bold text-ap-positive-600">
                         <%= formatBRLFromCents(group.paid_cents) %>
                       </span>
                     </div>
@@ -249,14 +249,14 @@
                   </div>
 
                   <% if (group.hasSharedProjections) { %>
-                    <div class="op-radar-shared-overview mt-3 ml-0 lg:ml-16 rounded-2xl border border-cyan-100 bg-cyan-50/80 px-3 py-2.5 text-xs font-bold text-cyan-800 dark:border-cyan-900/60 dark:bg-cyan-900/20 dark:text-cyan-100">
+                    <div class="op-radar-shared-overview mt-3 ml-0 lg:ml-16 rounded-2xl border border-ap-accent-100 bg-ap-accent-50/80 px-3 py-2.5 text-xs font-bold text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-900/20 dark:text-ap-accent-100">
                       Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos neste mês.
-                      <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-cyan-300 underline-offset-2 hover:text-cyan-900 dark:hover:text-white" onclick="event.stopPropagation()">Compras</a>
+                      <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-ap-accent-300 underline-offset-2 hover:text-ap-accent-900 dark:hover:text-white" onclick="event.stopPropagation()">Compras</a>
                     </div>
                   <% } %>
                 </div>
 
-                <div class="op-radar-period__actions flex items-center gap-3 mt-5 lg:mt-0 pt-5 lg:pt-0 border-t border-slate-100 dark:border-slate-700 lg:border-none">
+                <div class="op-radar-period__actions flex items-center gap-3 mt-5 lg:mt-0 pt-5 lg:pt-0 border-t border-ap-neutral-100 dark:border-ap-neutral-700 lg:border-none">
                   <div class="op-radar-period__action-grid">
                     <a href="/month/<%= group.year %>/<%= group.month %>"
                       class="op-btn op-btn--compact op-hero-link op-hero-link--month"
@@ -288,7 +288,7 @@
                   </div>
 
                   <div
-                    class="op-radar-period__chevron w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-300 group-open:rotate-180 transition-transform duration-300 ml-2">
+                    class="op-radar-period__chevron w-10 h-10 rounded-full bg-ap-neutral-100 dark:bg-ap-neutral-700 flex items-center justify-center text-ap-neutral-500 dark:text-ap-neutral-300 group-open:rotate-180 transition-transform duration-300 ml-2">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                     </svg>
@@ -297,11 +297,11 @@
 
               </summary>
 
-              <div class="op-radar-period__panel p-5 sm:p-6 bg-slate-50/50 dark:bg-slate-900/50">
+              <div class="op-radar-period__panel p-5 sm:p-6 bg-ap-neutral-50/50 dark:bg-ap-neutral-900/50">
                 <% const radarSharedRows = getRadarSharedRows(group); %>
 
                 <% if (group.cards.length) { %>
-                  <h3 class="text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4">Cartões que apareceram neste mês
+                  <h3 class="text-sm font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase tracking-wider mb-4">Cartões que apareceram neste mês
                   </h3>
 
                   <div class="op-credit-card-grid op-radar-credit-card-grid">
@@ -315,13 +315,13 @@
 
                         <div class="op-radar-credit-card-details">
                           <div class="op-radar-card__metrics grid grid-cols-2 gap-3">
-                            <div class="op-radar-card__metric rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2">
-                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total de lançamentos</div>
-                              <div class="text-lg font-bold text-slate-800 dark:text-white"><%= card.txn_count %></div>
+                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2">
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Total de lançamentos</div>
+                              <div class="text-lg font-bold text-ap-neutral-800 dark:text-white"><%= card.txn_count %></div>
                             </div>
-                            <div class="op-radar-card__metric rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2">
-                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Quanto esse cartão somou</div>
-                              <div class="text-sm font-bold text-slate-800 dark:text-white"><%= formatBRLFromCents(card.import_total) %></div>
+                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2">
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Quanto esse cartão somou</div>
+                              <div class="text-sm font-bold text-ap-neutral-800 dark:text-white"><%= formatBRLFromCents(card.import_total) %></div>
                             </div>
                           </div>
 
@@ -349,7 +349,7 @@
                     <% }) %>
                   </div>
                 <% } else { %>
-                  <div class="rounded-xl border border-dashed border-slate-300 bg-white/70 px-4 py-5 text-sm font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300">
+                  <div class="rounded-xl border border-dashed border-ap-neutral-300 bg-white/70 px-4 py-5 text-sm font-semibold text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/50 dark:text-ap-neutral-300">
                     Nenhum cartão próprio apareceu nesta competência. O valor do mês vem das compras recebidas de amigos.
                   </div>
                 <% } %>

@@ -4629,7 +4629,7 @@
     try { payload = JSON.parse(payloadNode ? payloadNode.textContent || '{}' : '{}'); } catch (_) { payload = {}; }
 
     const spendNode = root.querySelector('[data-analytics-spend-chart]');
-    let range = 6;
+    let range = 12;
     const drawSpend = () => renderAnalyticsLine(spendNode, (payload.monthlyTrend || []).slice(-range), { valueKey: 'total_cents', ariaLabel: 'Evolução dos gastos mês a mês' });
     root.querySelectorAll('[data-analytics-range]').forEach((button) => {
       button.addEventListener('click', () => {

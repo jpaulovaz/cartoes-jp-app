@@ -1,7 +1,15 @@
-# AcerttaPay 7.3.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.3.1 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.3.0 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.3.1 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
+
+## Upgrade incremental 7.3.0 -> 7.3.1
+
+1. Aplicar apenas os arquivos do ZIP 7.3.1 sobre o repositório 7.3.0, fazer commit/push e `git pull` no Pre-Prod.
+2. Conferir `package.json` = `7.3.1` e os assets da carteira (incluindo favicons e PWA).
+3. Reiniciar a aplicação. **Sem** `npm install`, `npm ci`, migration ou alteração de `.env` por esta atualização.
+4. Fechar/reabrir o PWA para renovar o cache `v7.3.1-polish1`.
+5. Homologar Desktop/Mobile/PWA: Home (parte do titular), controles no card financeiro, resumo/WhatsApp, vencimento/pagamentos, rolagem horizontal e gráfico inicial em 12 meses.
 
 ## Upgrade incremental 7.2.1 -> 7.3.0
 

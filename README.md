@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.0-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.1-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.3.0 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.3.1 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -401,6 +401,18 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### Refinamentos 7.3.1 — Home, Resumo, marca e responsividade
+
+A versão 7.3.1 é um PATCH visual sobre a 7.3.0. Na Home (Desktop/Mobile/PWA), **Compras recentes** lista apenas transações com `allocations.share_cents > 0` para a pessoa titular logada e mostra **o valor da sua parte**, não o valor integral da compra. A seleção continua obedecendo à competência efetiva e à ordem cronológica já existentes.
+
+No Desktop, o painel "Painel do mês / Painel financeiro" foi retirado da composição e os controles de Fechar/Abrir mês, Nova compra e navegação mensal foram integrados à **Visão financeira do mês**. O bloco duplicado "Enviar resumo por pessoa" fica oculto no Desktop quando a tabela **Distribuição por pessoa e cartão** já contém as mesmas ações de imagem/WhatsApp; no Mobile/PWA ele permanece acessível.
+
+No Resumo mobile, os campos de vencimento, pagamento e totais agora cabem na tela, e a distribuição detalhada por pessoa/cartão permite rolagem horizontal com indicação visual e primeira coluna fixa. Em Análises, **Evolução — Gastos mês a mês** inicia em **12 meses**, mantendo as opções 3/6/12 e sem alterar a média de 6 meses.
+
+A carteira original do AcerttaPay foi recuperada e adaptada ao verde-petróleo, preservando coroa e moeda douradas. `brand-mark.svg`, `logo.png`, favicons, ícones PWA e Apple foram atualizados. Botões principais legados azuis/ciano/verde foram harmonizados com a paleta do aplicativo, preservando ações destrutivas, alertas e secundárias.
+
+**Upgrade 7.3.0 → 7.3.1:** aplicar o ZIP incremental sobre 7.3.0, reiniciar a aplicação e fechar/reabrir o PWA para ativar o cache `v7.3.1-polish1`. Não há migration, alteração de `.env` ou dependências novas. Homologar as telas de Resumo, distribuição horizontal e ações financeiras em Desktop/Mobile.
+
 ### Rebrand Executivo Claro 7.3.0 - Desktop e Mobile/PWA
 
 A versao 7.3.0 amplia a identidade Executivo Claro para toda a interface, sem alterar regras financeiras, schema ou integracoes. O shell desktop passa a utilizar barra lateral clara com navegacao agrupada e barra superior contextual; as telas reutilizam um design system de superficies, botoes, campos, tabelas e alertas em `public/rebrand.css`. O painel desktop exibe a mesma visao financeira completa da Home mobile e mantem os controles existentes de receitas, despesas, notas, competencias e fechamento. A tela de faturas mensais (`/cards-overview/:year/:month`) tambem ganha apresentacao desktop.
@@ -523,7 +535,7 @@ O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; cat
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.3.0.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.3.1.
 
 ---
 

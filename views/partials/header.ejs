@@ -4,7 +4,7 @@
     ? title
     : ((typeof nomeTitular !== 'undefined' && nomeTitular) ? String(nomeTitular).toUpperCase() : 'AcerttaPay');
 %>
-<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.3.0">
+<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.3.1">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -285,7 +285,7 @@
           </a>
         <% }); %>
       </nav>
-      <a href="/summary/<%= yNav %>/<%= mNav %>#summary-share-actions" class="ap-desktop-share-link">
+      <a href="/summary/<%= yNav %>/<%= mNav %>#summary-distribution" class="ap-desktop-share-link">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
         <span><strong>Compartilhar resumo</strong><small>Imagem e WhatsApp</small></span>
       </a>
@@ -295,7 +295,7 @@
           <span class="op-desktop-v2-profile__copy"><strong><%= ownerShortName %></strong><small>Minha conta</small></span>
         </a>
         <a href="/logout" class="ap-desktop-logout">Sair da conta</a>
-        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.3.0' %></strong></div>
+        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.3.1' %></strong></div>
       </div>
     </aside>
   </div>

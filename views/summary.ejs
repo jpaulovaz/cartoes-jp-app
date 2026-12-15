@@ -324,7 +324,8 @@
           <% } %>
         </div>
 
-        <section id="summary-share-actions" class="ap-share-hub" aria-labelledby="ap-share-hub-title">
+        <span id="summary-distribution" class="ap-summary-distribution-anchor" aria-hidden="true"></span>
+        <section id="summary-share-actions" class="ap-share-hub <%= visibleDetailPeople.length > 0 && visibleDetailCards.length > 0 ? 'ap-share-hub--has-distribution' : '' %>" aria-labelledby="ap-share-hub-title">
           <div class="ap-share-hub__head">
             <div><span class="ap-section-eyebrow">Compartilhamento</span><h2 id="ap-share-hub-title">Enviar resumo por pessoa</h2><p>Gere uma imagem do per&#237;odo e compartilhe com quem participa.</p></div>
           </div>
@@ -353,8 +354,9 @@
           Distribuição por pessoa e cartão
         </h2>
         <div class="op-surface-card bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden mb-8">
-          <div class="overflow-x-auto op-summary-scroll-shell">
-            <table class="w-full text-sm text-left">
+          <p class="ap-summary-distribution-hint">Deslize para os lados para consultar os demais cartões.</p>
+          <div class="overflow-x-auto op-summary-scroll-shell ap-summary-distribution-scroll" tabindex="0" role="region" aria-label="Distribuição por pessoa e cartão: tabela com rolagem horizontal">
+            <table class="w-full text-sm text-left ap-summary-distribution-table">
               <thead class="bg-slate-900 text-white font-bold text-xs uppercase tracking-wider">
                 <tr>
                   <th class="px-5 py-4 rounded-tl-2xl">Pessoa</th>

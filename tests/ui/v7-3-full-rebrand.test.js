@@ -6,13 +6,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('7.3.0 unifies Desktop and Mobile/PWA with the Executive visual language', () => {
+test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', () => {
   const pkg = JSON.parse(read('package.json'));
   const manifest = JSON.parse(read('public/manifest.json'));
   const header = read('views/partials/header.ejs');
   const css = read('public/rebrand.css');
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '7.3.0');
+  assert.equal(pkg.version, '7.3.1');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.theme_color, '#f6f8f7');
   assert.match(header, /op-rebrand-v73/);
@@ -29,12 +29,12 @@ test('7.3.0 unifies Desktop and Mobile/PWA with the Executive visual language', 
   assert.match(css, /\.op-month-ledger-card/);
   assert.match(css, /\.op-pluggy-connection-card/);
   assert.match(css, /\.op-admin-v5-hero/);
-  assert.match(sw, /acerttapay-static-v7\.3\.0-rebrand1/);
+  assert.match(sw, /acerttapay-static-v7\.3\.1-polish1/);
   assert.match(sw, /'\/rebrand\.css'/);
   assert.match(sw, /'\/brand-mark\.svg'/);
 });
 
-test('7.3.0 keeps the full function map visible without adding fake controls', () => {
+test('7.3.1 keeps the full function map visible without adding fake controls', () => {
   const header = read('views/partials/header.ejs');
   const footer = read('views/partials/footer.ejs');
   const detail = read('views/detalhamento.ejs');
@@ -65,7 +65,7 @@ test('7.3.0 keeps the full function map visible without adding fake controls', (
   assert.match(whatsapp, /sendWhatsappSummary|send-summary/);
 });
 
-test('7.3.0 offline page is sober but keeps recovery and local context', () => {
+test('7.3.1 offline page is sober but keeps recovery and local context', () => {
   const html = read('public/offline.html');
   assert.match(html, /id="retryButton"/);
   assert.match(html, /id="lastPageButton"/);
@@ -75,7 +75,7 @@ test('7.3.0 offline page is sober but keeps recovery and local context', () => {
   assert.doesNotMatch(html, /piggyScene|coinButton|Cofrinho da paci\u00eancia/);
 });
 
-test('7.3.0 applies the brand to standalone login, setup, lock and privacy pages', () => {
+test('7.3.1 applies the brand to standalone login, setup, lock and privacy pages', () => {
   for (const rel of ['views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
     const page = read(rel);
     assert.match(page, /op-rebrand-v73/, rel);

@@ -52,6 +52,7 @@ function locals(overrides = {}) {
     expensePaymentProgress: {},
     alerts: [],
     categories: [],
+    cards: [{ id: 1, name: 'Cartão teste' }],
     isClosed: false,
     cardHealthDetailModuleSummary: {
       current: { cards: [
@@ -116,5 +117,5 @@ test('7.2.1 mobile Home stays responsive and sensitive-value masking includes th
   assert.match(css, /op-mobile-pro-home__finance-grid strong[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /op-mobile-pro-home__total\.is-negative/);
   assert.match(css, /op-mobile-pro-sensitive-toggle:focus-visible/);
-  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v7\.3\.0-rebrand1/);
+  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v7\.3\.1-polish1/);
 });

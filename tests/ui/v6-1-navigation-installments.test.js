@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'7.3.0');
+  assert.equal(pkg.version,'7.3.1');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs');
@@ -16,7 +16,7 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   const summary=read('views/summary.ejs');
   const analytics=read('views/analytics.ejs');
   const app=read('public/app.js');
-  // 7.3.0 renders the same destinations from a declarative desktop navigation map.
+  // 7.3.1 renders the same destinations from a declarative desktop navigation map.
   for (const [key,label] of [['geral','Visão Mensal'],['month','Compras'],['summary','Resumo'],['analytics','Análises']]) {
     assert.ok(header.includes(`key: '${key}'`), `desktop link missing: ${key}`);
     assert.ok(header.includes(`label: '${label}'`), `desktop label missing: ${label}`);

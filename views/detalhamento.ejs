@@ -235,6 +235,23 @@
                                 <span>Restante: <strong data-sensitive-text data-sensitive-visible-value="<%= mobileRemainingLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileRemainingLabel) %>"><%= mobileRemainingLabel %></strong></span>
                             </div>
                         </div>
+                        <div class="ap-dashboard-finance-actions" aria-label="Ações do período">
+                            <div class="ap-dashboard-finance-actions__primary">
+                                <% if (isClosed) { %>
+                                  <button type="button" onclick="toggleLock('open')" class="op-btn op-btn-danger-soft">Abrir mês</button>
+                                <% } else { %>
+                                  <button type="button" onclick="toggleLock('close')" class="op-btn op-btn-success">Fechar mês</button>
+                                <% } %>
+                                <button type="button" data-manual-modal-open
+                                  <%= (isClosed || !cards || !cards.length) ? 'disabled' : '' %>
+                                  class="op-btn op-btn-primary">+ Nova compra</button>
+                            </div>
+                            <nav class="ap-dashboard-finance-actions__period" aria-label="Navegar entre meses">
+                                <a href="/detalhamento/<%= prevY %>/<%= prevM %>" class="op-btn op-btn-ghost">&larr; Anterior</a>
+                                <a href="/month/<%= year %>/<%= month %>" class="op-btn op-btn-ghost ap-dashboard-finance-actions__current">Compras · <%= String(month).padStart(2, '0') %>/<%= year %></a>
+                                <a href="/detalhamento/<%= nextY %>/<%= nextM %>" class="op-btn op-btn-ghost">Próximo &rarr;</a>
+                            </nav>
+                        </div>
                     </div>
 
                     <% if (detailAlertCount > 0) { %>
@@ -279,7 +296,7 @@
                             <% mobileRecentRows.forEach((row) => { %>
                               <a href="/txn/<%= row.id %>" class="op-mobile-pro-purchase-row">
                                 <span class="op-mobile-pro-purchase-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3.5h12v17l-2-1.25L14 20.5l-2-1.25-2 1.25-2-1.25-2 1.25v-17Z" stroke-linejoin="round" stroke-width="1.6"></path><path d="M9 8h6M9 12h6M9 16h3.5" stroke-linecap="round" stroke-width="1.6"></path></svg></span>
-                                <span class="op-mobile-pro-purchase-row__copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || row.card_name || 'Sem categoria' %><%= row.participant_name ? ` · ${String(row.participant_name).trim().split(/\s+/).slice(0, 2).join(' ')}` : '' %></small></span>
+                                <span class="op-mobile-pro-purchase-row__copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || row.card_name || 'Sem categoria' %> · Sua parte</small></span>
                                 <span class="op-mobile-pro-purchase-row__value">
                                     <% const mobilePurchaseAmount = `- ${formatBRLFromCents(row.amount_cents || 0)}`; %>
                                     <strong data-sensitive-text data-sensitive-visible-value="<%= mobilePurchaseAmount %>" data-sensitive-masked-value="<%= `- ${buildMaskedMoneyLabel(formatBRLFromCents(row.amount_cents || 0))}` %>"><%= mobilePurchaseAmount %></strong>

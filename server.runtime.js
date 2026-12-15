@@ -11367,18 +11367,12 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       t.id,
       t.txn_date,
       t.description,
-      t.amount_cents,
+      a.share_cents AS amount_cents,
       c.name AS card_name,
-      pc.name AS category_name,
-      (
-        SELECT p.name
-        FROM allocations a
-        JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id
-        WHERE a.user_id = t.user_id AND a.transaction_id = t.id
-        ORDER BY COALESCE(p.is_owner, 0) DESC, a.id ASC
-        LIMIT 1
-      ) AS participant_name
+      pc.name AS category_name
     FROM transactions t
+    JOIN allocations a ON a.transaction_id = t.id AND a.user_id = t.user_id
+      AND a.person_id = ? AND a.share_cents > 0
     LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
     LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
@@ -11389,7 +11383,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       )
     ORDER BY t.txn_date IS NULL ASC, t.txn_date DESC, t.id DESC
     LIMIT 4
-  `).all(userId, currentMonth, currentYear, currentMonth, currentYear);
+  `).all(owner.id, userId, currentMonth, currentYear, currentMonth, currentYear);
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 
   if (isCurrentReferenceMonth) {

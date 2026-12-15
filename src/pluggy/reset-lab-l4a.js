@@ -1,6 +1,7 @@
 'use strict';
 /** Explicit, user-scoped laboratory reset. No app_settings, people or credentials changes. */
 const TABLES=[
+  'pluggy_installment_rules','pluggy_installment_members','pluggy_installment_groups',
   'pluggy_financial_write_guards','pluggy_audit_events','pluggy_reconciliation_queue','pluggy_seen_transactions','pluggy_remote_absences',
   'pluggy_financial_links','pluggy_review_decisions','pluggy_import_baseline',
   'pluggy_import_policies','pluggy_card_endings','pluggy_account_links',
@@ -211,6 +212,21 @@ function applyReset(db,userId,{deleteCardIds=[],deletePersonIds=[]}={}){
       if(db.prepare('DELETE FROM cards WHERE id=? AND user_id=?').run(cardId,userId).changes!==1)
         throw new Error('CARD_DELETE_FAILED: '+cardId);
     }
+    // Postcondicoes ainda dentro da transacao: qualquer registro Pluggy remanescente
+    // reverte TODA a limpeza, em vez de descobrir o erro depois do COMMIT.
+    for(const table of TABLES){
+      if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table) &&
+         db.prepare(`SELECT 1 FROM ${q(table)} WHERE user_id=? LIMIT 1`).get(userId))
+        throw new Error('RESET_REMAINING_PLUGGY_ROWS: '+table);
+    }
+    for(const table of ['pluggy_card_ending_shares','pluggy_card_shares','pluggy_shared_financial_links']){
+      if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table) &&
+         db.prepare(`SELECT 1 FROM ${q(table)} WHERE owner_user_id=? OR recipient_user_id=? LIMIT 1`).get(userId,userId))
+        throw new Error('RESET_REMAINING_SHARED_ROWS: '+table);
+    }
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_duplicate_cases'").get() &&
+       db.prepare('SELECT 1 FROM pluggy_duplicate_cases WHERE owner_user_id=? OR viewer_user_id=? LIMIT 1').get(userId,userId))
+      throw new Error('RESET_REMAINING_DUPLICATE_CASES');
     const after=db.prepare('SELECT * FROM pluggy_credentials WHERE user_id=?').get(userId)||null;
     if(JSON.stringify(originalCred)!==JSON.stringify(after))throw new Error('CREDENTIALS_CHANGED');
     const issue=db.prepare('PRAGMA foreign_key_check').all();

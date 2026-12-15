@@ -8,6 +8,7 @@ const {migratePluggyL3}=require('../../src/pluggy/schema-l3');
 const {migratePluggyL4}=require('../../src/pluggy/schema-l4');
 const {migratePluggyL4A}=require('../../src/pluggy/schema-l4a');
 const {migratePluggyL5}=require('../../src/pluggy/schema-l5');
+const {migratePluggyL51}=require('../../src/pluggy/schema-l5-1');
 const {migratePluggyL52}=require('../../src/pluggy/schema-l5-2');
 const {migratePluggyL61}=require('../../src/pluggy/schema-l6-1');
 const {migratePluggyFin07B1}=require('../../src/pluggy/schema-fin07b1');
@@ -47,7 +48,7 @@ function makeDb(remote=[]){
     CREATE TABLE notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,type TEXT,title TEXT,body TEXT,href TEXT,related_type TEXT,related_id INTEGER,created_at TEXT);
   `);
   db.transaction=fn=>(...args)=>{db.exec('BEGIN');try{const out=fn(...args);db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}};
-  migratePluggyL1(db);migratePluggyL2(db);migratePluggyL3(db);migratePluggyL4(db);migratePluggyL4A(db);migratePluggyL5(db);migratePluggyL52(db);migratePluggyL61(db);migratePluggyFin07B1(db);migratePluggyFin07C1(db);
+  migratePluggyL1(db);migratePluggyL2(db);migratePluggyL3(db);migratePluggyL4(db);migratePluggyL4A(db);migratePluggyL5(db);migratePluggyL51(db);migratePluggyL52(db);migratePluggyL61(db);migratePluggyFin07B1(db);migratePluggyFin07C1(db);
   const card1=Number(db.prepare("INSERT INTO cards(user_id,name,active,close_day,due_day,brand,created_at) VALUES(1,'Banco Inter',1,6,15,'MASTERCARD','x')").run().lastInsertRowid);
   const card2=Number(db.prepare("INSERT INTO cards(user_id,name,active,close_day,due_day,brand,created_at) VALUES(2,'Cartão da irmã',1,8,18,'MASTERCARD','x')").run().lastInsertRowid);
   const sisterPerson=Number(db.prepare("INSERT INTO people(user_id,name,active,is_owner,status,profile_kind) VALUES(1,'Irmã',1,0,'active','contact')").run().lastInsertRowid);
@@ -187,5 +188,167 @@ test('reset removes all Pluggy state including duplicate queue/shares but preser
     assert.equal(x.db.prepare('SELECT COUNT(*) n FROM pluggy_duplicate_cases WHERE viewer_user_id=1 OR owner_user_id=1').get().n,0);
     assert.equal(x.db.prepare('SELECT COUNT(*) n FROM pluggy_card_ending_shares WHERE owner_user_id=1 OR recipient_user_id=1').get().n,0);
     assert.equal(x.db.prepare("SELECT COUNT(*) n FROM notifications WHERE user_id=1 AND type LIKE 'pluggy_%'").get().n,0);
+  }finally{close(x);}
+});
+
+// 7.3.4: a mesma identidade bancaria pode reaparecer sob outro Item no Passaporte.
+const NEW_ITEM='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const THIRD_ITEM='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+function addSecondItem(x,itemId,remote){
+  x.repo.addItem(1,itemId,'Inter Passaporte',{...REMOTE,id:itemId});
+  const run=x.repo.beginRun(1,itemId);
+  x.repo.commitSnapshot(1,itemId,run,{...REMOTE,id:itemId},[{account:ACCOUNT,bills:[BILL],transactions:remote}],1);
+  x.links.accountCardLink(1,itemId,ACC,x.card1);
+  x.links.saveEnding(1,itemId,ACC,'7125','card',x.sisterPerson);
+  const p=x.policy.savePolicy(1,itemId,{scope:'all',mode:'auto'});
+  const v=x.preview.preview(1,itemId,p);
+  x.policy.approvePreview(1,itemId,v.digest,(u,i,q)=>x.preview.preview(u,i,q));
+  x.db.prepare("UPDATE pluggy_import_policies SET activated_at='2026-12-11T00:00:00Z' WHERE user_id=1 AND item_id=?").run(itemId);
+}
+function financeWithDup(x){
+  const duplicates=createDuplicateService(x.db);
+  return {duplicates,finance:createFinanceService(x.db,x.policy,x.preview,{duplicateService:duplicates})};
+}
+test('7.3.4: Item antigo removido + mesma conta/transacao migra sem duplicar compra, rateio ou categoria',()=>{
+  const x=makeDb([remoteTxn(555,{amount:80.97,description:'DROGARIAS UNIDAS',last4:'7125'})]);
+  try{
+    x.activateAuto();
+    const old=financeWithDup(x).finance.applyAutomatic(1,ITEM);assert.equal(old.created,1);
+    const local=x.db.prepare("SELECT id,raw_json FROM transactions WHERE user_id=1 AND raw_json LIKE '%\"pluggy\":true%'").get();
+    const alloc=x.db.prepare('SELECT * FROM allocations WHERE transaction_id=?').all(local.id);
+    assert.equal(alloc.length,1);assert.equal(alloc[0].share_cents,8097);
+    x.repo.removeItem(1,ITEM);
+    addSecondItem(x,NEW_ITEM,[remoteTxn(555,{amount:80.97,description:'DROGARIAS UNIDAS',last4:'7125'})]);
+    const outcome=financeWithDup(x).finance.applyAutomatic(1,NEW_ITEM);
+    assert.equal(outcome.created,0);assert.equal(outcome.migrated,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE user_id=1').get().n,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM allocations WHERE transaction_id=?').get(local.id).n,1);
+    assert.equal(x.db.prepare("SELECT item_id FROM pluggy_financial_links WHERE local_txn_id=? AND state='active'").get(local.id).item_id,NEW_ITEM);
+    assert.equal(JSON.parse(x.db.prepare('SELECT raw_json FROM transactions WHERE id=?').get(local.id).raw_json).itemId,NEW_ITEM);
+    assert.equal(x.db.prepare("SELECT COUNT(*) n FROM pluggy_audit_events WHERE event_type='item_migrated'").get().n,1);
+    assert.equal(financeWithDup(x).finance.applyAutomatic(1,NEW_ITEM).already,1);
+  }finally{close(x);}
+});
+
+test('7.3.4: Item antigo ainda cadastrado bloqueia importacao da mesma identidade e abre revisao',()=>{
+  const x=makeDb([remoteTxn(556)]);
+  try{
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);
+    addSecondItem(x,NEW_ITEM,[remoteTxn(556)]);
+    const {finance,duplicates}=financeWithDup(x);
+    const out=finance.applyAutomatic(1,NEW_ITEM);
+    assert.equal(out.created,0);assert.equal(out.duplicate_review,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE user_id=1').get().n,1);
+    const cases=duplicates.listOpen(1);assert.equal(cases.length,1);
+    assert.equal(cases[0].local_origin,'Pluggy (outra conexao)');
+    assert.equal(cases[0].details.bankIdentityMatch,true);
+  }finally{close(x);}
+});
+
+test('7.3.4: divergencia de valor entre Items exige revisao, nao cria segunda compra',()=>{
+  const x=makeDb([remoteTxn(557)]);
+  try{
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);
+    x.repo.removeItem(1,ITEM);
+    addSecondItem(x,NEW_ITEM,[remoteTxn(557,{amount:49.99})]);
+    const out=financeWithDup(x).finance.applyAutomatic(1,NEW_ITEM);
+    assert.equal(out.created,0);assert.equal(out.duplicate_review,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE user_id=1').get().n,1);
+  }finally{close(x);}
+});
+
+test('7.3.4: tombstone user_deleted antigo nao pode ressuscitar em novo Item',()=>{
+  const x=makeDb([remoteTxn(558)]);
+  try{
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);
+    const id=x.db.prepare("SELECT local_txn_id FROM pluggy_financial_links WHERE user_id=1 AND state='active'").get().local_txn_id;
+    financeWithDup(x).finance.deleteIndividual(1,id);
+    x.repo.removeItem(1,ITEM);
+    addSecondItem(x,NEW_ITEM,[remoteTxn(558)]);
+    const out=financeWithDup(x).finance.applyAutomatic(1,NEW_ITEM);
+    assert.equal(out.created,0);assert.equal(out.suppressed,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE user_id=1').get().n,0);
+  }finally{close(x);}
+});
+
+test('7.3.4: migracao consecutiva por tres Items ignora tombstone de migracao anterior',()=>{
+  const x=makeDb([remoteTxn(559)]);
+  try{
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);
+    x.repo.removeItem(1,ITEM);addSecondItem(x,NEW_ITEM,[remoteTxn(559)]);
+    assert.equal(financeWithDup(x).finance.applyAutomatic(1,NEW_ITEM).migrated,1);
+    x.repo.removeItem(1,NEW_ITEM);addSecondItem(x,THIRD_ITEM,[remoteTxn(559)]);
+    assert.equal(financeWithDup(x).finance.applyAutomatic(1,THIRD_ITEM).migrated,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE user_id=1').get().n,1);
+  }finally{close(x);}
+});
+
+test('7.3.4: reset remove dados de parcelamento Pluggy e preserva cards locais e credenciais',()=>{
+  const x=makeDb([remoteTxn(560)]);
+  try{
+    require('../../src/pluggy/schema-v61').migratePluggyV61(x.db);
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);
+    const groupId=Number(x.db.prepare(`INSERT INTO pluggy_installment_groups
+      (user_id,item_id,account_id,total_installments,created_at,updated_at) VALUES(1,?,?,2,'x','x')`).run(ITEM,ACC).lastInsertRowid);
+    x.db.prepare(`INSERT INTO pluggy_installment_members
+      (group_id,user_id,item_id,account_id,transaction_id,total_installments,first_seen_at,last_seen_at)
+      VALUES(?,1,?,?,?,2,'x','x')`).run(groupId,ITEM,ACC,id(560));
+    const before=x.db.prepare('SELECT * FROM pluggy_credentials WHERE user_id=1').get();
+    const plan=planReset(x.db,1);
+    assert.equal(plan.counts.pluggy_installment_groups,1);
+    applyReset(x.db,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM pluggy_installment_groups').get().n,0);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM pluggy_installment_members').get().n,0);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM cards WHERE user_id=1').get().n,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE user_id=1').get().n,0);
+    assert.deepEqual(x.db.prepare('SELECT * FROM pluggy_credentials WHERE user_id=1').get(),before);
+  }finally{close(x);}
+});
+
+test('7.3.4: fallback entre Items segura importacao quando Account ID mudou, sem migrar por similaridade',()=>{
+  const x=makeDb([remoteTxn(561,{amount:80.97})]);
+  try{
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);x.repo.removeItem(1,ITEM);
+    const changedAcc='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+    x.repo.addItem(1,NEW_ITEM,'Passaporte',{...REMOTE,id:NEW_ITEM});
+    const run=x.repo.beginRun(1,NEW_ITEM);
+    x.repo.commitSnapshot(1,NEW_ITEM,run,{...REMOTE,id:NEW_ITEM},
+      [{account:{...ACCOUNT,id:changedAcc},bills:[BILL],transactions:[{...remoteTxn(561,{amount:80.97}),accountId:changedAcc}]}],1);
+    x.links.accountCardLink(1,NEW_ITEM,changedAcc,x.card1);
+    x.links.saveEnding(1,NEW_ITEM,changedAcc,'7125','card',x.sisterPerson);
+    const p=x.policy.savePolicy(1,NEW_ITEM,{scope:'all',mode:'auto'});
+    const v=x.preview.preview(1,NEW_ITEM,p);x.policy.approvePreview(1,NEW_ITEM,v.digest,(u,i,q)=>x.preview.preview(u,i,q));
+    x.db.prepare("UPDATE pluggy_import_policies SET activated_at='2026-12-11T00:00:00Z' WHERE user_id=1 AND item_id=?").run(NEW_ITEM);
+    const {finance,duplicates}=financeWithDup(x);const out=finance.applyAutomatic(1,NEW_ITEM);
+    assert.equal(out.created,0);assert.equal(out.duplicate_review,1);
+    assert.equal(duplicates.listOpen(1)[0].details.crossItemFinancialMatch,true);
+  }finally{close(x);}
+});
+
+test('7.3.4: compartilhamento ativo impede transferencia automatica e bloqueia compra nova',()=>{
+  const x=makeDb([remoteTxn(562)]);
+  try{
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);
+    x.db.prepare(`INSERT INTO pluggy_card_ending_shares
+      (owner_user_id,recipient_user_id,owner_person_id,item_id,account_id,card_last4,local_card_id,card_label,status,scope,created_at,updated_at)
+      VALUES(1,2,?,?,?,?,?,'Inter','accepted','all','x','x')`).run(x.sisterPerson,ITEM,ACC,'7125',x.card1);
+    x.repo.removeItem(1,ITEM);addSecondItem(x,NEW_ITEM,[remoteTxn(562)]);
+    const {finance,duplicates}=financeWithDup(x);const out=finance.applyAutomatic(1,NEW_ITEM);
+    assert.equal(out.created,0);assert.equal(out.migrated,0);assert.equal(out.duplicate_review,1);
+    assert.equal(duplicates.listOpen(1).length,1);
+  }finally{close(x);}
+});
+
+test('7.3.4: decisao import_anyway antiga nao pode criar segundo vinculo para mesma identidade bancaria',()=>{
+  const x=makeDb([remoteTxn(563)]);
+  try{
+    x.activateAuto();financeWithDup(x).finance.applyAutomatic(1,ITEM);
+    addSecondItem(x,NEW_ITEM,[remoteTxn(563)]);
+    const {finance,duplicates}=financeWithDup(x);
+    finance.applyAutomatic(1,NEW_ITEM);
+    const c=duplicates.listOpen(1)[0];duplicates.resolve(1,c.id,'import_anyway');
+    const out=finance.applyAutomatic(1,NEW_ITEM);
+    assert.equal(out.created,0);assert.equal(out.duplicate_review,1);
+    assert.equal(duplicates.listOpen(1).length,1);
   }finally{close(x);}
 });

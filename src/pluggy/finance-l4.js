@@ -4,6 +4,7 @@ const {sourceDigest}=require('./policy-l3');
 const now=()=>new Date().toISOString();
 const error=code=>Object.assign(new Error(code),{code});
 const {formatBankDate,originalDate}=require('./dates-l4a');
+const {createIdentityMigrationService}=require('./identity-migration-l734');
 function createFinanceService(db,policies,previewer,{duplicateService=null,onDuplicateCases=null,installmentGroupService=null,resolvePurchaseCategoryId=null}={}){
   const transactionColumns=new Set(db.prepare("PRAGMA table_info(transactions)").all().map(row=>row.name));
   const statement=db.prepare(`SELECT t.*,l.card_id,c.name AS local_card_name,c.close_day,c.active AS card_active,
@@ -19,6 +20,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     LEFT JOIN pluggy_review_decisions d ON d.user_id=t.user_id AND d.item_id=t.item_id AND d.account_id=t.account_id AND d.transaction_id=t.transaction_id
     LEFT JOIN pluggy_import_baseline base ON base.user_id=t.user_id AND base.item_id=t.item_id AND base.account_id=t.account_id AND base.transaction_id=t.transaction_id
     WHERE t.user_id=? AND t.item_id=? ORDER BY t.account_id,t.transaction_id`);
+  const identityMigration=createIdentityMigrationService(db);
   const getLink=db.prepare(`SELECT * FROM pluggy_financial_links
     WHERE user_id=? AND item_id=? AND account_id=? AND transaction_id=?`);
   const getLocal=db.prepare('SELECT id FROM transactions WHERE id=? AND user_id=?');
@@ -59,9 +61,15 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
   function buildTxn(row,userId,restore=false){
     const problem=eligible(row,userId,{restore});
     if(problem)return {reason:problem};
+    const identity=restore?{status:'none'}:identityMigration.probe(userId,row);
+    if(!restore){
+      if(identity.status==='migratable')return identityMigration.migrate(userId,row,identity);
+      if(identity.status==='suppressed')return {reason:'suppressed'};
+      if(identity.status==='review'&&!duplicateService)return {reason:'duplicate_review'};
+    }
     if(!restore&&duplicateService){
       const dup=duplicateService.ownerCheck(userId,row,{notify:false});
-      if(dup.blocked)return {reason:dup.decision==='keep_existing'?'duplicate_kept':'duplicate_review',duplicateCreated:!!dup.created,duplicateCaseId:dup.case?.id||null};
+      if(dup.blocked||identity.status==='review')return {reason:dup.decision==='keep_existing'?'duplicate_kept':'duplicate_review',duplicateCreated:!!dup.created,duplicateCaseId:dup.case?.id||null};
     }
     const [year,month]=row.month.split('-').map(Number);
     const stamp=now();
@@ -111,14 +119,17 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     const policy=policies.getPolicy(userId,itemId);
     if(!policy)return null;
     const preview=previewer.preview(userId,itemId,policy);
-    const byStatus={eligible:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,amountCents:0};
+    const byStatus={eligible:0,migratable:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,amountCents:0};
     for(const row of candidates(userId,itemId,policy)){
       const reason=eligible(row,userId);
       if(reason){byStatus[reason]=(byStatus[reason]||0)+1;continue;}
+      const identity=identityMigration.probe(userId,row);
+      if(identity.status==='suppressed'){byStatus.suppressed++;continue;}
+      if(identity.status==='migratable'){byStatus.migratable++;byStatus.eligible++;continue;}
       if(duplicateService){
         const dup=duplicateService.ownerCheck(userId,row,{notify:false});
         if(dup.blocked){byStatus[dup.decision==='keep_existing'?'duplicate_kept':'duplicate_review']++;continue;}
-      }
+      }else if(identity.status==='review'){byStatus.duplicate_review++;continue;}
       byStatus.eligible++;byStatus.amountCents+=row.amount_cents;
     }
     return {...byStatus,approved:preview.approvedCurrent,digest:preview.digest};
@@ -132,11 +143,12 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     // makes the workflow unnecessarily repetitive.
     if(!submittedDigest||submittedDigest!==view.digest)throw error('L3_PREVIEW_STALE');
     const rows=candidates(userId,itemId,policy);
-    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0};
+    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0,migrated:0};
     db.transaction(()=>{
       for(const row of rows){
         const outcomeOne=buildTxn(row,userId);
-        if(outcomeOne.localId)outcome.created++;
+        if(outcomeOne.migrated)outcome.migrated++;
+        else if(outcomeOne.localId)outcome.created++;
         else { outcome[outcomeOne.reason]=(outcome[outcomeOne.reason]||0)+1; if(outcomeOne.duplicateCreated)outcome.duplicateNew++; }
       }
     })();
@@ -145,13 +157,14 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
   }
   function applyAutomatic(userId,itemId,{withinTransaction=false}={}){
     const policy=policies.getPolicy(userId,itemId);
-    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0};
+    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0,migrated:0};
     if(!policy||policy.mode!=='auto'||!policy.activated_at)return outcome;
     const rows=candidates(userId,itemId,policy);
     const work=()=>{
       for(const row of rows){
         const one=buildTxn(row,userId);
-        if(one.localId)outcome.created++;
+        if(one.migrated)outcome.migrated++;
+        else if(one.localId)outcome.created++;
         else { outcome[one.reason]=(outcome[one.reason]||0)+1; if(one.duplicateCreated)outcome.duplicateNew++; }
       }
       return outcome;

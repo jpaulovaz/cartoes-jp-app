@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.3-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.4-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.3.3 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.3.4 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -400,6 +400,26 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
+
+### Correção Pluggy 7.3.4 — migração entre Items e reset controlado de Pré-Produção
+
+PATCH sobre a 7.3.3, com migration aditiva de índices (`idx_pluggy_financial_bank_identity` e `idx_txn_duplicate_lookup`) e sem dependências novas. Quando uma conexão do Dashboard é substituída por outra do Passaporte, a identidade bancária é verificada por **usuário + Account ID + Transaction ID**, inclusive entre Items diferentes. Se o Item antigo já foi removido e os dados financeiros locais coincidem, o vínculo é transferido atomicamente para a nova conexão, preservando a compra original, os rateios, a categoria e o histórico; um evento `item_migrated` registra a operação. Quando o Item antigo ainda está cadastrado, os dados divergem ou há dependências de compartilhamento/parcelamento, a importação fica retida para revisão, sem criar outra compra. Exclusões manuais anteriores permanecem suprimidas.
+
+**Reset de Pré-Produção (independente da aplicação):** `scripts/reset-pluggy-preprod.js` executa apenas simulação por padrão e exige backup SQLite consistente e confirmação explícita para aplicar. Apaga os registros e compras **originados no Pluggy** do usuário, incluindo snapshots, vínculos, políticas, grupos de parcelamento, duplicidades e projeções derivadas. Preserva **Client ID/Secret criptografado, cartões locais/manuais, compras manuais/PDF/CSV, pessoas, categorias e configurações**. Não exclui automaticamente nenhum cartão da tabela `cards`, pois esses cartões são cadastrados localmente e podem ser compartilhados por compras manuais. Para compartilhamentos com outros usuários exige `--include-shared` após inspeção.
+
+```bash
+# Pare a aplicação/worker antes de executar. Dry-run (não altera nada):
+node scripts/reset-pluggy-preprod.js --db /opt/cartoes-jp-app/data/app.db --user-id 1
+
+# Depois de conferir as contagens e ter certeza de que é Pre-Prod:
+node scripts/reset-pluggy-preprod.js --db /opt/cartoes-jp-app/data/app.db --user-id 1 \
+  --apply --preprod --confirm RESET-PLUGGY-1 \
+  --backup /opt/cartoes-jp-app/data/app-backup-pre-reset-734.db
+```
+
+O backup indicado deve ter um nome novo, em diretório existente. A execução aborta se houver sincronização ativa, guardas financeiras, referências desconhecidas ou compartilhamentos com outros usuários sem confirmação específica. Após o reset, reinicie a aplicação, confirme as credenciais e refaça os vínculos dos Items e contas com os cartões locais antes de reimportar.
+
+**Upgrade 7.3.3 → 7.3.4:** aplicar ZIP incremental, executar **`npm run migrate`**, reiniciar o processo e validar importação/duplicidades Pluggy. Cache PWA `v7.3.4-pluggy1`. Sem `npm install`, `npm ci` ou alteração de `.env` por esta atualização.
 
 ### Refinamentos 7.3.3 — Resumo, Compras, Pluggy e Passkey no PWA
 

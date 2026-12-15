@@ -1,8 +1,18 @@
-# AcerttaPay 7.3.3 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.3.4 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.3.3 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.3.4 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.3.3 -> 7.3.4
+
+1. Aplicar ZIP incremental, fazer commit/push e `git pull` no Pre-Prod.
+2. Confirmar `package.json` 7.3.4 e executar a suíte e os verificadores obrigatórios.
+3. Executar `npm run migrate` para criar o índice aditivo de identidade bancária e reiniciar a aplicação. Nenhuma alteração de `.env` ou nova dependência. O PWA atualiza o cache `v7.3.4-pluggy1`.
+4. Homologar migração entre Items Pluggy: mesmo Account ID e Transaction ID deve reaproveitar a compra se a conexão antiga foi removida e os dados coincidem; divergências devem ficar retidas para revisão.
+5. Para reinicialização Pluggy, **pare o processo antes**, execute `node scripts/reset-pluggy-preprod.js --db /caminho/app.db --user-id N` em dry-run, confira os números e só então execute `--apply --preprod --confirm RESET-PLUGGY-N --backup /caminho/backup-novo.db`. Se houver projeções de outros usuários, revisar o impacto e autorizar `--include-shared` explicitamente.
+
+O reset remove apenas compras originadas no Pluggy e seus dados técnicos, **não** apaga compras manuais/PDF/CSV, cartões locais, pessoas, categorias ou Client ID/Secret. Depois, recrie os vínculos de conta/cartão e reimporte pelo Passaporte.
 
 ## Upgrade incremental 7.3.2 -> 7.3.3
 

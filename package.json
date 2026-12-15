@@ -1,6 +1,6 @@
 {
   "name": "acerttapay-app",
-  "version": "7.3.3",
+  "version": "7.3.4",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -19,7 +19,8 @@
     "db:vacuum": "node scripts/database-maintenance.js --vacuum",
     "release:cleanup:v7": "node scripts/remove-v7-legacy-automation.js",
     "pluggy:backfill-categories": "node scripts/backfill-pluggy-categories.js",
-    "verify:rebrand": "node scripts/verify-rebrand-v73.js"
+    "verify:rebrand": "node scripts/verify-rebrand-v73.js",
+    "pluggy:reset-preprod": "node scripts/reset-pluggy-preprod.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "^8.3.5",

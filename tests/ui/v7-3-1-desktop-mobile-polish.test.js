@@ -105,10 +105,10 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const pkg = JSON.parse(read('package.json'));
   const sw = read('public/sw.js');
   const header = read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.3.3');
-  assert.match(sw,/acerttapay-static-v7\.3\.3-polish1/);
+  assert.equal(pkg.version,'7.3.4');
+  assert.match(sw,/acerttapay-static-v7\.3\.4-pluggy1/);
   assert.match(sw,/brand-wallet\.png/);
-  assert.match(header,/data-op-rebrand="v7\.3\.3"/);
+  assert.match(header,/data-op-rebrand="v7\.3\.4"/);
   const svg = read('public/brand-mark.svg');
   assert.match(svg,/Carteira AcerttaPay/);
   assert.match(svg,/data:image\/png;base64,/);

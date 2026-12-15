@@ -35,7 +35,7 @@ function createDuplicateService(db,{onNewCases=null}={}){
   const listOpenStmt=db.prepare(`SELECT q.*,t.description AS local_description,t.txn_date AS local_date,t.amount_cents AS local_amount_cents,
       t.parent_txn_id AS local_parent_txn_id,t.raw_json AS local_raw_json,t.id AS local_txn_id,
       COALESCE(t.due_month,i.month) AS local_due_month,COALESCE(t.due_year,i.year) AS local_due_year,
-      CASE WHEN t.import_id IS NULL THEN 'Manual' ELSE 'PDF/CSV' END AS local_origin,
+      CASE WHEN EXISTS(SELECT 1 FROM pluggy_financial_links pfl2 WHERE pfl2.user_id=t.user_id AND pfl2.local_txn_id=t.id AND pfl2.state='active') THEN 'Pluggy (outra conexao)' WHEN t.import_id IS NULL THEN 'Manual' ELSE 'PDF/CSV' END AS local_origin,
       pt.description AS pluggy_description,pt.amount_cents AS pluggy_amount_cents,pt.card_last4 AS pluggy_card_last4,
       pt.purchase_date,pt.transaction_datetime,pt.forecast_month,pt.status AS pluggy_status,
       pt.installment_number AS reported_installment_number,pt.total_installments AS reported_total_installments,
@@ -68,6 +68,20 @@ function createDuplicateService(db,{onNewCases=null}={}){
       )
     ORDER BY CASE WHEN t.import_id IS NULL THEN 0 ELSE 1 END,t.id ASC`);
 
+  const bankIdentityMatchesStmt=db.prepare(`SELECT t.id,t.txn_date,t.description,t.amount_cents,t.card_id,t.import_id,
+      t.due_month,t.due_year,c.name AS card_name,l.item_id AS previous_item_id
+    FROM pluggy_financial_links l
+    JOIN transactions t ON t.id=l.local_txn_id AND t.user_id=l.user_id
+    LEFT JOIN cards c ON c.id=t.card_id AND c.user_id=t.user_id
+    WHERE l.user_id=? AND l.account_id=? AND l.transaction_id=? AND l.item_id<>? AND l.state='active'
+    ORDER BY t.id`);
+  const crossItemFinancialMatchesStmt=db.prepare(`SELECT t.id,t.txn_date,t.description,t.amount_cents,t.card_id,t.import_id,
+      t.due_month,t.due_year,c.name AS card_name,l.item_id AS previous_item_id
+    FROM transactions t
+    JOIN pluggy_financial_links l ON l.user_id=t.user_id AND l.local_txn_id=t.id AND l.state='active'
+    LEFT JOIN cards c ON c.id=t.card_id AND c.user_id=t.user_id
+    WHERE t.user_id=? AND t.card_id=? AND t.txn_date=? AND t.amount_cents=?
+      AND t.due_month=? AND t.due_year=? AND l.item_id<>? ORDER BY t.id`);
   const hasSharedFinancialLinks=tableExists(db,'pluggy_shared_financial_links');
   const sharedProjectionExclusion=hasSharedFinancialLinks?`AND NOT EXISTS(
         SELECT 1 FROM pluggy_shared_financial_links psfl
@@ -95,7 +109,7 @@ function createDuplicateService(db,{onNewCases=null}={}){
   function details(matches,extra={}){
     return safeJson({...extra,candidateIds:matches.map(x=>Number(x.id)),matches:matches.map(x=>({
       id:Number(x.id),date:x.txn_date,description:x.description,amountCents:Number(x.amount_cents||0),cardId:Number(x.card_id||0),cardName:x.card_name||null,
-      dueMonth:Number(x.due_month||0),dueYear:Number(x.due_year||0),origin:x.import_id?'PDF/CSV':'MANUAL'
+      dueMonth:Number(x.due_month||0),dueYear:Number(x.due_year||0),origin:x.previous_item_id?'PLUGGY':(x.import_id?'PDF/CSV':'MANUAL')
     }))});
   }
   function ensureCase({viewerUserId,ownerUserId,itemId,accountId,transactionId,context,shareId=0,cardLast4=null,matches=[],pluggyLocalTxnId=null,extra={}}){
@@ -123,11 +137,23 @@ function createDuplicateService(db,{onNewCases=null}={}){
     const date=originalDate(row);const {year,month}=monthParts(row);
     if(!date||!year||!month||!row?.card_id)return {blocked:false,created:false,decision:null,case:null};
     const existing=getCaseByKey.get(userId,userId,row.item_id,row.account_id,row.transaction_id,'owner',0);
+    const bankMatches=bankIdentityMatchesStmt.all(userId,row.account_id,row.transaction_id,row.item_id);
+    if(bankMatches.length){
+      // Same bank account and remote transaction under a different Item is never
+      // safe to import twice, even if an old manual-review decision said otherwise.
+      if(existing?.status==='resolved')reopenStmt.run(nowIso(),existing.id);
+      const result=ensureCase({viewerUserId:userId,ownerUserId:userId,itemId:row.item_id,accountId:row.account_id,transactionId:row.transaction_id,
+        context:'owner',shareId:0,cardLast4:row.card_last4,matches:bankMatches,pluggyLocalTxnId,
+        extra:{bankIdentityMatch:true,priorItemIds:bankMatches.map(x=>x.previous_item_id),date,month,year,cardId:Number(row.card_id||0)}});
+      if(result.created&&notify)emitNewCases(userId,1,[result.case]);
+      return {blocked:true,created:result.created,decision:null,case:result.case};
+    }
     if(existing?.status==='resolved'&&existing.decision==='import_anyway')return {blocked:false,created:false,decision:'import_anyway',case:existing};
     if(existing?.status==='resolved'&&existing.decision==='keep_existing')return {blocked:true,created:false,decision:'keep_existing',case:existing};
-    const matches=ownerMatchesStmt.all(userId,row.card_id,date,Number(row.amount_cents||0),month,year);
+    const otherItemMatches=crossItemFinancialMatchesStmt.all(userId,row.card_id,date,Number(row.amount_cents||0),month,year,row.item_id);
+    const matches=[...otherItemMatches,...ownerMatchesStmt.all(userId,row.card_id,date,Number(row.amount_cents||0),month,year)];
     const result=ensureCase({viewerUserId:userId,ownerUserId:userId,itemId:row.item_id,accountId:row.account_id,transactionId:row.transaction_id,
-      context:'owner',shareId:0,cardLast4:row.card_last4,matches,pluggyLocalTxnId,extra:{date,month,year,cardId:Number(row.card_id||0)}});
+      context:'owner',shareId:0,cardLast4:row.card_last4,matches,pluggyLocalTxnId,extra:{date,month,year,cardId:Number(row.card_id||0),crossItemFinancialMatch:otherItemMatches.length>0}});
     if(result.created&&notify)emitNewCases(userId,1,[result.case]);
     return {blocked:result.hasMatch&&!['import_anyway','no_longer_match'].includes(result.decision),created:result.created,decision:result.decision,case:result.case};
   }

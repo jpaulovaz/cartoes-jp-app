@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'7.1.0');
+  assert.equal(pkg.version,'7.2.0');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs');
@@ -23,7 +23,12 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   const mainNavOrder = ['<span>Painel</span>', '<span>Visão Mensal</span>', '<span>Resumo</span>', '<span>Compras</span>'].map((label) => header.indexOf(label));
   assert.ok(mainNavOrder.every((value) => value >= 0));
   assert.deepEqual([...mainNavOrder].sort((a,b)=>a-b), mainNavOrder, 'menu desktop deve manter Painel → Visão Mensal → Resumo → Compras');
-  assert.match(footer,/>Visão Mensal<\/span>/);
+  assert.match(footer,/data-nav-key="painel"[\s\S]*>Início<\/span>/);
+  assert.match(footer,/data-nav-key="month"[\s\S]*>Compras<\/span>/);
+  assert.match(footer,/data-nav-key="cards-overview"[\s\S]*>Cartões<\/span>/);
+  assert.match(footer,/data-nav-key="summary"[\s\S]*>Resumo<\/span>/);
+  assert.match(footer,/data-mobile-more-open[\s\S]*>Mais<\/span>/);
+  assert.match(footer,/href="\/geral"[\s\S]*<strong>Visão Mensal<\/strong>/);
   assert.match(home,/AcerttaPay \| Visão Mensal/);assert.match(home,/>Visão Mensal<\/h1>/);
   assert.match(month,/AcerttaPay \| Compras/);assert.match(month,/>Compras do mês —/);
   assert.match(summary,/AcerttaPay \| Resumo/);assert.match(summary,/>Resumo —/);
@@ -31,9 +36,9 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   assert.match(app,/return 'Visão Mensal'/);assert.match(app,/return 'Compras'/);assert.match(app,/return 'Resumo'/);assert.match(app,/return 'Análises'/);
   assert.doesNotMatch([home,month,summary,analytics].join('\n'),/>\s*Ver m[eê]s\s*</i);
   assert.match(home,/>\s*Análises\s*</i);
-  assert.doesNotMatch(footer,/href="\/month\//);
-  assert.doesNotMatch(footer,/href="\/summary\//);
-  assert.doesNotMatch(footer,/href="\/analytics\//);
+  assert.match(footer,/href="\/month\/<%= yFoot %>\/<%= mFoot %>"/);
+  assert.match(footer,/href="\/summary\/<%= yFoot %>\/<%= mFoot %>"/);
+  assert.match(footer,/href="\/analytics\/<%= yFoot %>\/<%= mFoot %>"/);
   const navigationCorpus = [
     header, footer, home, month, summary, analytics,
     read('views/detalhamento.ejs'), read('views/share.ejs'), read('views/whatsapp.ejs'), read('views/txn.ejs'),

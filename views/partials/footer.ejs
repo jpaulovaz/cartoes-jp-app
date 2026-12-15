@@ -1,8 +1,10 @@
   </main>
 
-  <% const dFoot = new Date();
-     const mFoot = dFoot.getMonth() + 1;
-     const yFoot = dFoot.getFullYear();
+  <%
+     const dFoot = new Date();
+     const navMonthFoot = (typeof navigationMonth !== 'undefined' && navigationMonth) ? navigationMonth : null;
+     const mFoot = Number(navMonthFoot?.month || dFoot.getMonth() + 1);
+     const yFoot = Number(navMonthFoot?.year || dFoot.getFullYear());
      const safeFooterUser = (typeof user !== 'undefined' && user) ? user : null;
      const safeFooterCanImport = typeof canImport !== 'undefined' ? canImport : 1;
      const bottomDashboardHref = (typeof dashboardHref !== 'undefined' && dashboardHref) ? dashboardHref : `/detalhamento/${yFoot}/${mFoot}`;
@@ -10,61 +12,102 @@
      const bottomIsAdmin = !!(safeFooterUser && safeFooterUser.role === 'admin');
   %>
 
-  <nav class="op-bottom-nav md:hidden" aria-label="Navegação principal" data-op-bottom-nav>
+  <nav class="op-bottom-nav op-bottom-nav--pro md:hidden" aria-label="Navegação principal" data-op-bottom-nav>
     <div class="op-bottom-nav__inner op-bottom-nav__surface" data-op-bottom-nav-surface>
-      <a href="<%= bottomDashboardHref %>" data-nav-key="painel" class="op-bottom-nav__link">
+      <a href="<%= bottomDashboardHref %>" data-nav-key="painel" class="op-bottom-nav__link" aria-label="Início">
         <span class="op-bottom-nav__icon">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h4a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h4a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10.75 12 3l9 7.75V20a1 1 0 0 1-1 1h-5.25v-6.25h-5.5V21H4a1 1 0 0 1-1-1v-9.25Z"></path></svg>
         </span>
-        <span class="op-bottom-nav__label">Painel</span>
+        <span class="op-bottom-nav__label">Início</span>
       </a>
-      <a href="/geral" data-nav-key="geral" class="op-bottom-nav__link">
+      <a href="/month/<%= yFoot %>/<%= mFoot %>" data-nav-key="month" class="op-bottom-nav__link" aria-label="Compras">
         <span class="op-bottom-nav__icon">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.5 5.5h2l1.3 9.1a2 2 0 0 0 2 1.7h7.9a2 2 0 0 0 1.95-1.55L20 8H7M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm8 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"></path></svg>
         </span>
-        <span class="op-bottom-nav__label">Visão Mensal</span>
+        <span class="op-bottom-nav__label">Compras</span>
       </a>
-      <a href="/people" data-nav-key="people" class="op-bottom-nav__link">
+      <a href="/cards-overview/<%= yFoot %>/<%= mFoot %>" data-nav-key="cards-overview" class="op-bottom-nav__link" aria-label="Cartões">
         <span class="op-bottom-nav__icon">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-1a4 4 0 00-5.356-3.772M17 20H7m10 0v-1c0-.653-.084-1.287-.24-1.892M7 20H2v-1a4 4 0 015.356-3.772M7 20v-1c0-.653.084-1.287.24-1.892m0 0a5.002 5.002 0 019.52 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-        </span>
-        <span class="op-bottom-nav__label">Minha Rede</span>
-      </a>
-      <a href="/cards" data-nav-key="cards" class="op-bottom-nav__link">
-        <span class="op-bottom-nav__icon">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h3m3 0h2m-9 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke-width="1.8"></rect><path stroke-width="1.8" d="M3 9h18"></path><path stroke-linecap="round" stroke-width="1.8" d="M7 15h4"></path></svg>
         </span>
         <span class="op-bottom-nav__label">Cartões</span>
       </a>
-      <a href="/pluggy" data-nav-key="pluggy" class="op-bottom-nav__link">
-        <span class="op-bottom-nav__icon"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h12M5 19h14M7 4v16m10-16v16"></path></svg></span>
-        <span class="op-bottom-nav__label">Pluggy</span>
+      <a href="/summary/<%= yFoot %>/<%= mFoot %>" data-nav-key="summary" class="op-bottom-nav__link" aria-label="Resumo">
+        <span class="op-bottom-nav__icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="M5 20V12m4 8V7m4 13v-5m4 5V4"></path></svg>
+        </span>
+        <span class="op-bottom-nav__label">Resumo</span>
       </a>
-      <% if (bottomCanImportData) { %>
-        <a href="/import" data-nav-key="import" class="op-bottom-nav__link">
-          <span class="op-bottom-nav__icon">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-          </span>
-          <span class="op-bottom-nav__label">Importar</span>
-        </a>
-      <% } %>
-      <% if (bottomIsAdmin) { %>
-        <a href="/admin" data-nav-key="admin" class="op-bottom-nav__link">
-          <span class="op-bottom-nav__icon">
-            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622C17.176 19.29 21 14.591 21 9c0-1.042-.133-2.052-.382-3.016z"></path></svg>
-          </span>
-          <span class="op-bottom-nav__label">Admin</span>
-        </a>
-      <% } %>
+      <button type="button" class="op-bottom-nav__link op-bottom-nav__more" data-mobile-more-open data-mobile-more-nav aria-haspopup="dialog" aria-controls="op-mobile-more-sheet" aria-expanded="false" aria-label="Mais opções">
+        <span class="op-bottom-nav__icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+        </span>
+        <span class="op-bottom-nav__label">Mais</span>
+      </button>
     </div>
   </nav>
-<script>
-  // Pluggy L1 uses the existing navigation without changing cached app.js assets.
-  if (/^\/pluggy(?:\/|$)/.test(window.location.pathname)) {
-    document.querySelectorAll('[data-nav-key="pluggy"]').forEach(link => link.classList.add('is-active'));
-    const current = document.querySelector('.op-bottom-nav__link[data-nav-key="pluggy"]');
-    if (current) window.requestAnimationFrame(() => current.scrollIntoView({block:'nearest',inline:'center',behavior:'auto'}));
-  }
-</script>
+
+  <div class="op-mobile-more" data-mobile-more-root hidden>
+    <button type="button" class="op-mobile-more__backdrop" data-mobile-more-close aria-label="Fechar menu"></button>
+    <section id="op-mobile-more-sheet" class="op-mobile-more__sheet" role="dialog" aria-modal="true" aria-labelledby="op-mobile-more-title">
+      <div class="op-mobile-more__grab" aria-hidden="true"></div>
+      <div class="op-mobile-more__head">
+        <div>
+          <div class="op-mobile-more__eyebrow">AcerttaPay</div>
+          <h2 id="op-mobile-more-title">Mais opções</h2>
+        </div>
+        <button type="button" class="op-mobile-more__close" data-mobile-more-close aria-label="Fechar menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="m6 6 12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+      <div class="op-mobile-more__grid">
+        <a href="/geral" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2" stroke-width="1.7"></rect><path d="M8 2.75v3M16 2.75v3M4 8.5h16M8 12h3M8 16h3M14 12h2M14 16h2" stroke-linecap="round" stroke-width="1.7"></path></svg></span><span><strong>Visão Mensal</strong><small>Competências e períodos</small></span></a>
+        <a href="/people" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3" stroke-width="1.7"></circle><path d="M3.75 19c.45-3.4 2.25-5.1 5.25-5.1s4.8 1.7 5.25 5.1M15 6.25a3 3 0 0 1 0 5.5M16.25 14c2.35.45 3.65 2.1 4 5" stroke-linecap="round" stroke-width="1.7"></path></svg></span><span><strong>Minha Rede</strong><small>Pessoas e compartilhamentos</small></span></a>
+        <a href="/analytics/<%= yFoot %>/<%= mFoot %>" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 18.5V14m5 4.5V9m5 9.5v-7m5 7V5.5" stroke-linecap="round" stroke-width="1.8"></path></svg></span><span><strong>Análises</strong><small>Tendências e categorias</small></span></a>
+        <a href="/cards" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" stroke-width="1.7"></rect><path d="M3.5 9h17M7 15h4" stroke-linecap="round" stroke-width="1.7"></path></svg></span><span><strong>Gerenciar cartões</strong><small>Cadastro, fechamento e vencimento</small></span></a>
+        <a href="/pluggy" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M19 8a7.5 7.5 0 1 0 .2 7.7M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg></span><span><strong>Pluggy</strong><small>Open Finance e sincronização</small></span></a>
+        <% if (bottomCanImportData) { %><a href="/import" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-4.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg></span><span><strong>Importar</strong><small>Arquivos e faturas</small></span></a><% } %>
+        <a href="/settings" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke-width="1.7"></circle><path d="M19.25 13.4a7.4 7.4 0 0 0 0-2.8l2-1.55-2-3.45-2.5 1a7.9 7.9 0 0 0-2.4-1.4L14 2.5h-4l-.35 2.7a7.9 7.9 0 0 0-2.4 1.4l-2.5-1-2 3.45 2 1.55a7.4 7.4 0 0 0 0 2.8l-2 1.55 2 3.45 2.5-1a7.9 7.9 0 0 0 2.4 1.4L10 21.5h4l.35-2.7a7.9 7.9 0 0 0 2.4-1.4l2.5 1 2-3.45-2-1.55Z" stroke-linejoin="round" stroke-width="1.4"></path></svg></span><span><strong>Configurações</strong><small>Conta, aparência e segurança</small></span></a>
+        <% if (bottomIsAdmin) { %><a href="/admin" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3.5 20.5 12 12 20.5 3.5 12 12 3.5Z" stroke-width="1.7"></path><path d="M9 12h6M12 9v6" stroke-linecap="round" stroke-width="1.7"></path></svg></span><span><strong>Admin</strong><small>Área administrativa</small></span></a><% } %>
+      </div>
+      <div class="op-mobile-more__footer">
+        <button type="button" class="op-mobile-more__utility" data-mobile-appearance-open><span>Aparência</span><span class="op-mobile-more__utility-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3.5a8.5 8.5 0 1 0 0 17V3.5Z" stroke-width="1.7"></path><path d="M12 3.5a8.5 8.5 0 0 1 0 17" stroke-width="1.7"></path></svg></span></button>
+        <% if (safeFooterUser) { %><a href="/logout" class="op-mobile-more__utility op-mobile-more__utility--danger"><span>Sair</span><span class="op-mobile-more__utility-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 5H6.5A1.5 1.5 0 0 0 5 6.5v11A1.5 1.5 0 0 0 6.5 19h3.5M14 8l4 4-4 4M8.5 12H18" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"></path></svg></span></a><% } %>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.querySelector('[data-mobile-more-root]');
+      const openButton = document.querySelector('[data-mobile-more-open]');
+      if (!(root instanceof HTMLElement) || !(openButton instanceof HTMLElement)) return;
+      const closeButtons = Array.from(root.querySelectorAll('[data-mobile-more-close]'));
+      const moreNav = document.querySelector('[data-mobile-more-nav]');
+      const path = window.location.pathname || '';
+      const secondaryPath = /^(\/geral|\/people|\/analytics|\/cards(?:\/|$)|\/pluggy|\/import|\/settings|\/admin)/.test(path);
+      if (moreNav instanceof HTMLElement) moreNav.classList.toggle('is-active', secondaryPath && !/^\/cards-overview(?:\/|$)/.test(path));
+      let lastFocus = null;
+      const setOpen = (open) => {
+        if (open) {
+          lastFocus = document.activeElement;
+          root.hidden = false;
+          document.body.classList.add('op-mobile-more-open');
+          openButton.setAttribute('aria-expanded', 'true');
+          const close = root.querySelector('.op-mobile-more__close');
+          if (close instanceof HTMLElement) window.requestAnimationFrame(() => close.focus());
+        } else {
+          root.hidden = true;
+          document.body.classList.remove('op-mobile-more-open');
+          openButton.setAttribute('aria-expanded', 'false');
+          if (lastFocus instanceof HTMLElement) lastFocus.focus();
+        }
+      };
+      openButton.addEventListener('click', () => setOpen(true));
+      closeButtons.forEach((button) => button.addEventListener('click', () => setOpen(false)));
+      root.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
+      document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !root.hidden) setOpen(false); });
+    })();
+  </script>
 </body>
 </html>

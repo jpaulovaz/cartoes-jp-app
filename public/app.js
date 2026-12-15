@@ -3113,6 +3113,7 @@
     if (desktopV2) {
       if (/^\/geral(?:\/|$)/.test(pathname)) return 'geral';
       if (/^\/month(?:\/|$)/.test(pathname)) return 'month';
+      if (/^\/cards-overview(?:\/|$)/.test(pathname)) return 'cards-overview';
       if (/^\/summary(?:\/|$)/.test(pathname)) return 'summary';
       if (/^\/analytics(?:\/|$)/.test(pathname)) return 'analytics';
     }
@@ -3156,6 +3157,23 @@
   function initMobileBottomNavAutoHide() {
     const nav = document.querySelector('.op-bottom-nav');
     if (!(nav instanceof HTMLElement)) return;
+    if (document.body?.classList.contains('op-mobile-pro-v72')) {
+      nav.classList.remove('is-idle-hidden');
+      const root = document.documentElement;
+      const mainShell = document.querySelector('.op-app-main');
+      const applyPersistentClearance = () => {
+        const navHeight = Math.ceil(nav.offsetHeight || nav.getBoundingClientRect().height || 0);
+        const clearance = Math.max(86, navHeight + 8);
+        root.style.setProperty('--op-mobile-bottom-clearance', `${clearance}px`);
+        if (mainShell instanceof HTMLElement) {
+          mainShell.style.setProperty('padding-bottom', `${clearance}px`, 'important');
+          mainShell.style.setProperty('scroll-padding-bottom', `${clearance}px`);
+        }
+      };
+      applyPersistentClearance();
+      window.addEventListener('resize', () => window.requestAnimationFrame(applyPersistentClearance), { passive: true });
+      return;
+    }
 
     const root = document.documentElement;
     const mainShell = document.querySelector('.op-app-main');
@@ -3357,6 +3375,7 @@
   function initBottomNavCarouselSnap() {
     const scroller = document.querySelector('.op-bottom-nav__inner');
     if (!(scroller instanceof HTMLElement)) return;
+    if (document.body?.classList.contains('op-mobile-pro-v72')) return;
 
     const getLinks = () => Array.from(scroller.querySelectorAll('.op-bottom-nav__link')).filter((link) => link instanceof HTMLElement);
     if (getLinks().length < 2) return;

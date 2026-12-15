@@ -6,11 +6,11 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const read=rel=>fs.readFileSync(path.join(root,rel),'utf8');
 
-test('7.1.0 keeps the selected competence in desktop financial shortcuts until dashboard reset',()=>{
+test('7.2.0 keeps the selected competence in desktop financial shortcuts until dashboard reset',()=>{
   const pkg=JSON.parse(read('package.json'));
   const runtime=read('server.runtime.js');
   const header=read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.1.0');
+  assert.equal(pkg.version,'7.2.0');
   assert.match(runtime,/monthNavigationContext/);
   assert.ok(runtime.includes('(?:detalhamento|month|summary|analytics)'));
   assert.match(runtime,/req\.path === '\/'[\s\S]{0,120}delete req\.session\.monthNavigationContext/);
@@ -22,7 +22,7 @@ test('7.1.0 keeps the selected competence in desktop financial shortcuts until d
   assert.match(header,/href="<%= defaultDashboardHref %>"[^>]*aria-label="Ir para o painel"/);
 });
 
-test('7.1.0 reuses the physical card face in Cards and Months while keeping month actions',()=>{
+test('7.2.0 reuses the physical card face in Cards and Months while keeping month actions',()=>{
   const cards=read('views/cards.ejs');
   const home=read('views/home.ejs');
   const partial=read('views/partials/credit-card-front.ejs');
@@ -35,7 +35,7 @@ test('7.1.0 reuses the physical card face in Cards and Months while keeping mont
   assert.match(partial,/cardFaceBrandMeta/);
 });
 
-test('7.1.0 card brand assets have transparent canvases',()=>{
+test('7.2.0 card brand assets have transparent canvases',()=>{
   const brands=['visa','mastercard','elo','amex','hipercard','diners','discover','aura'];
   for(const brand of brands){
     const svg=read(`public/card-brands/${brand}.svg`);
@@ -44,7 +44,7 @@ test('7.1.0 card brand assets have transparent canvases',()=>{
   }
 });
 
-test('7.1.0 uses transaction as the generic visible Pluggy term and keeps legacy movement URLs only as aliases',()=>{
+test('7.2.0 uses transaction as the generic visible Pluggy term and keeps legacy movement URLs only as aliases',()=>{
   const routes=read('src/pluggy/routes.js');
   const views=[
     'views/pluggy-item.ejs','views/pluggy-movements.ejs','views/pluggy-import.ejs','views/pluggy-account.ejs',
@@ -57,7 +57,7 @@ test('7.1.0 uses transaction as the generic visible Pluggy term and keeps legacy
   assert.match(views,/Transações/);
 });
 
-test('7.1.0 exposes all new Pluggy notification texts in the admin message catalog',()=>{
+test('7.2.0 exposes all new Pluggy notification texts in the admin message catalog',()=>{
   const catalog=read('src/messageCatalog.js');
   const keys=[
     'notification.pluggy.share.assigned.single','notification.pluggy.share.assigned.multi',

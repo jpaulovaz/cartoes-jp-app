@@ -6,6 +6,7 @@ function createSummaryRouter(deps = {}) {
   const controller = createSummaryController(deps);
 
   router.get('/analytics/:year/:month', deps.ensureAuthenticated, controller.renderAnalyticsPage);
+  router.get('/cards-overview/:year/:month', deps.ensureAuthenticated, controller.renderCardsOverviewPage);
   router.get('/summary/:year/:month', deps.ensureAuthenticated, controller.renderSummaryPage);
   router.post('/summary/:year/:month/cards', deps.ensureAuthenticated, controller.saveCardStatements);
   router.post('/summary/:year/:month/cards/async', deps.ensureAuthenticated, controller.saveCardStatementsAsync);

@@ -1,7 +1,17 @@
-# AcerttaPay 7.1.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.2.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.1.0 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.2.0 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
+
+## Upgrade incremental 7.1.0 → 7.2.0
+
+A 7.2.0 reorganiza somente a experiência Mobile/PWA e não altera o schema do banco nem adiciona dependências. Para um ambiente já em 7.1.0:
+
+1. aplique o pacote incremental;
+2. reinicie o processo da aplicação;
+3. feche e reabra o PWA instalado (ou faça atualização completa no navegador) para carregar o novo cache do Service Worker.
+
+Neste salto **não é necessário** executar `npm ci`, `npm install`, `npm run migrate` ou alterar `.env`. A trilha completa abaixo continua válida quando o ambiente está vindo de uma versão anterior e precisa ser consolidado integralmente.
 
 ## O que é preservado
 

@@ -10710,6 +10710,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       remainingCents: 0,
       progressPct: 0,
       cardCount: 0,
+      cards: [],
       countLabel: 'Sem cartão puxando esta referência.',
       nextDueLabel: null,
       nextDueCardName: null,
@@ -10840,6 +10841,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     remainingCents: currentTotals.remainingCents,
     progressPct: currentTotals.totalCents > 0 ? Math.max(0, Math.min(100, Math.round((currentTotals.paidCents / currentTotals.totalCents) * 100))) : 0,
     cardCount: currentCards.length,
+    cards: currentCards,
     countLabel: currentCards.length > 0
       ? formatCountLabel(currentCards.length, 'cartão entrou nesta fatura', 'cartões entraram nesta fatura')
       : 'Sem cartão puxando esta referência.',
@@ -11360,6 +11362,34 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     ownerPersonId: owner?.id || null,
     totalCents: cardTotal?.total ?? 0
   });
+  const dashboardRecentPurchases = db.prepare(`
+    SELECT
+      t.id,
+      t.txn_date,
+      t.description,
+      t.amount_cents,
+      c.name AS card_name,
+      pc.name AS category_name,
+      (
+        SELECT p.name
+        FROM allocations a
+        JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id
+        WHERE a.user_id = t.user_id AND a.transaction_id = t.id
+        ORDER BY COALESCE(p.is_owner, 0) DESC, a.id ASC
+        LIMIT 1
+      ) AS participant_name
+    FROM transactions t
+    LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
+    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
+    LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
+    WHERE t.user_id = ?
+      AND (
+        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
+        (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
+      )
+    ORDER BY t.txn_date IS NULL ASC, t.txn_date DESC, t.id DESC
+    LIMIT 4
+  `).all(userId, currentMonth, currentYear, currentMonth, currentYear);
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 
   if (isCurrentReferenceMonth) {
@@ -11518,7 +11548,8 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     purchaseCategories,
     expensePaymentProgress,
     cardPaymentProgress,
-    cardHealthDetailModuleSummary
+    cardHealthDetailModuleSummary,
+    dashboardRecentPurchases
   });
 });
 

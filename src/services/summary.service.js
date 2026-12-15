@@ -27,6 +27,14 @@ function createSummaryService(deps = {}) {
     };
   }
 
+  function getCardsOverviewPage(userId, params = {}) {
+    const parsed = parseParams(params);
+    if (parsed.badRequest) return parsed;
+    return {
+      viewModel: repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: false })
+    };
+  }
+
   function saveCardStatements(userId, params = {}, body = {}) {
     const parsed = parseParams(params);
     if (parsed.badRequest) return parsed;
@@ -103,6 +111,7 @@ function createSummaryService(deps = {}) {
 
   return {
     getAnalyticsPage,
+    getCardsOverviewPage,
     getSummaryPage,
     saveCardStatements,
     saveCardStatementsAsync,

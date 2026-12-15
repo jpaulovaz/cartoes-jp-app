@@ -46,6 +46,7 @@
   const selectedOrderLabel = listOrder === 'oldest' ? 'Mais antigos primeiro' : 'Mais recentes primeiro';
   const monthLedgerRowsForView = (Array.isArray(monthLedgerRows) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn })));
   const ledgerItemCount = monthLedgerRowsForView.length;
+  const activeMobileFilterCount = Object.entries(filters || {}).filter(([key, value]) => key !== 'f_desc' && String(value || '').trim()).length;
 
   function getParticipantChipLabel(person, totalParticipants) {
     const label = getParticipantDisplayName(person);
@@ -114,6 +115,34 @@
             Exportar</a>
         </div>
       </div>
+    </section>
+
+    <section class="op-mobile-pro-purchases md:hidden" data-mobile-pro-purchases>
+      <div class="op-mobile-pro-pagehead">
+        <div><div class="op-mobile-pro-eyebrow">Movimentações</div><h1>Compras</h1></div>
+        <% if (!isClosed) { %><button type="button" class="op-mobile-pro-add" data-manual-modal-open aria-label="Nova compra">+</button><% } %>
+      </div>
+      <form method="get" action="/month/<%= year %>/<%= month %>" class="op-mobile-pro-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="1.8"></circle><path stroke-linecap="round" stroke-width="1.8" d="m20 20-4-4"></path></svg>
+        <input type="search" name="f_desc" value="<%= filters.f_desc || '' %>" placeholder="Buscar compra ou estabelecimento" aria-label="Buscar compras">
+        <button type="button" data-mobile-month-filter-toggle aria-expanded="false" aria-controls="op-mobile-month-filters" class="op-mobile-pro-filter-btn" aria-label="Abrir filtros">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="M4 6h16M7 12h10m-7 6h4"></path></svg>
+          <% if (activeMobileFilterCount > 0) { %><span><%= activeMobileFilterCount %></span><% } %>
+        </button>
+      </form>
+      <div class="op-mobile-pro-chip-row" aria-label="Atalhos de filtro">
+        <a href="/month/<%= year %>/<%= month %>" class="<%= activeMobileFilterCount === 0 && !filters.f_desc ? 'is-active' : '' %>">Todas</a>
+        <button type="button" data-mobile-month-filter-toggle data-mobile-filter-focus="person">Participante</button>
+        <button type="button" data-mobile-month-filter-toggle data-mobile-filter-focus="category">Categoria</button>
+        <button type="button" data-mobile-month-filter-toggle data-mobile-filter-focus="date">Data</button>
+      </div>
+      <% if (!isClosed && (txns || []).some(t => Number(t.alloc_count || 0) === 0 || !t.purchase_category_id)) { %>
+        <button type="button" class="op-mobile-pro-review-banner op-mobile-pro-review-banner--button" data-mobile-month-filter-toggle>
+          <span class="op-mobile-pro-review-banner__icon">!</span>
+          <span><strong>Compras a revisar</strong><small>Filtre itens sem categoria ou distribuição</small></span>
+          <span class="op-mobile-pro-chevron">›</span>
+        </button>
+      <% } %>
     </section>
 
     <% if (isClosed) { %>
@@ -354,7 +383,7 @@
       </div>
     </details>
 
-    <div class="op-surface-card op-month-filter-card op-month-filter-card--v5 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 mb-6">
+    <div id="op-mobile-month-filters" data-mobile-month-filters class="op-surface-card op-month-filter-card op-month-filter-card--v5 bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-5 mb-6">
       <div class="op-month-filter-card__head">
         <div>
           <div class="op-month-filter-card__eyebrow">Busca e filtros</div>
@@ -561,26 +590,26 @@
               %>
               <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm shadow-slate-900/5 dark:border-slate-700 dark:bg-slate-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-slate-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-slate-700 hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors align-middle space-y-1 md:space-y-0 <%= isSharedRow ? 'cursor-default' : 'cursor-pointer' %>"
                 <% if (!isSharedRow) { %>data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="Abrir ações para <%= t.description %>"<% } %>>
-                <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                <td class="op-month-cell-date block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Data</span>
                     <span><%= formatDateBR(t.txn_date) %></span>
                   </div>
                 </td>
-                <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-bold text-slate-800 dark:text-white" title="<%= t.description %>">
+                <td class="op-month-cell-description block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-bold text-slate-800 dark:text-white" title="<%= t.description %>">
                   <div class="flex items-start justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 pt-0.5">Descrição</span>
                     <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= t.description %><% if(t.pluggy_status){ %><span class="mt-1 flex items-center justify-end gap-1.5 text-[10px] font-normal text-slate-500 dark:text-slate-400 md:justify-start"><img src="https://www.pluggy.ai/favicon.ico" data-pluggy-origin-logo alt="" aria-hidden="true" class="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"><span class="sr-only">Importada via Pluggy · </span><span><%= t.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %><% if ((t.shared_pluggy && t.shared_owner_name) || (isSharedRow && sharedItem.ownerName)) { %> · Compartilhada por <%= t.shared_owner_name || sharedItem.ownerName %><% } %></span></span><% } %></span>
                   </div>
                 </td>
-                <td class="hidden md:table-cell px-4 py-3 align-middle text-center min-w-[13rem]">
+                <td class="op-month-cell-category hidden md:table-cell px-4 py-3 align-middle text-center min-w-[13rem]">
                   <% if (t.purchase_category_name) { %>
                     <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-center text-[11px] font-bold leading-none text-cyan-700 dark:border-cyan-800 dark:bg-cyan-900/20 dark:text-cyan-200"><%= t.purchase_category_name %></span>
                   <% } else { %>
                     <span class="text-xs font-semibold text-slate-400 dark:text-slate-500">—</span>
                   <% } %>
                 </td>
-                <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 align-middle text-center min-w-[13rem]">
+                <td class="op-month-cell-card block md:table-cell px-0 md:px-4 py-1.5 md:py-3 align-middle text-center min-w-[13rem]">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Cartão</span>
                     <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-center text-[11px] font-bold leading-none text-slate-700 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200">
@@ -588,19 +617,19 @@
                     </span>
                   </div>
                 </td>
-                <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-mono text-xs text-slate-500 dark:text-slate-400 md:max-w-[9rem] xl:max-w-[8rem] whitespace-normal break-words">
+                <td class="op-month-cell-number block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-mono text-xs text-slate-500 dark:text-slate-400 md:max-w-[9rem] xl:max-w-[8rem] whitespace-normal break-words">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 not-italic font-sans">Nº</span>
                     <span><%= t.card_number || '-' %></span>
                   </div>
                 </td>
-                <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-right font-bold text-slate-900 dark:text-white">
+                <td class="op-month-cell-amount block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-right font-bold text-slate-900 dark:text-white">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Valor</span>
                     <span><%= formatBRLFromCents(t.amount_cents) %></span>
                   </div>
                 </td>
-                <td class="block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-center status-icon">
+                <td class="op-month-cell-status block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-center status-icon">
                   <% if (t.alloc_count > 0) { %>
                     <div class="flex items-center justify-between md:justify-center gap-3">
                       <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Status</span>
@@ -2717,4 +2746,24 @@ Tente novamente em instantes.`,
     });
   </script>
 
-  <%- include("partials/footer") %>
+<script>
+  (() => {
+    const panel = document.querySelector('[data-mobile-month-filters]');
+    const buttons = Array.from(document.querySelectorAll('[data-mobile-month-filter-toggle]'));
+    if (!(panel instanceof HTMLElement) || !buttons.length) return;
+    const setOpen = (open, focusKey = '') => {
+      panel.classList.toggle('is-mobile-open', open);
+      buttons.forEach((button) => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
+      if (!open) return;
+      window.requestAnimationFrame(() => {
+        panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        const selector = focusKey === 'person' ? '[name="f_person"]' : focusKey === 'category' ? '[name="f_category"]' : focusKey === 'date' ? '[name="f_date"]' : '';
+        const field = selector ? panel.querySelector(selector) : null;
+        if (field instanceof HTMLElement) field.focus({ preventScroll: true });
+      });
+    };
+    buttons.forEach((button) => button.addEventListener('click', () => setOpen(!panel.classList.contains('is-mobile-open'), button.dataset.mobileFilterFocus || '')));
+  })();
+</script>
+
+<%- include("partials/footer") %>

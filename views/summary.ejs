@@ -50,7 +50,36 @@
         : (cashReserveCents < 0
           ? 'Saiu mais do que entrou.'
           : 'Entrou e saiu no mesmo valor.');
+      const summaryPaidPct = cardsPanelTotals.total_cents > 0
+        ? Math.max(0, Math.min(100, Math.round((cardsPanelTotals.paid_cents / cardsPanelTotals.total_cents) * 100)))
+        : 0;
+      const summaryMonthNames = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
     %>
+
+    <section class="op-mobile-pro-summary md:hidden" data-mobile-pro-summary>
+      <div class="op-mobile-pro-pagehead">
+        <div><div class="op-mobile-pro-eyebrow">Visão consolidada</div><h1>Resumo</h1></div>
+      </div>
+      <div class="op-mobile-pro-periodbar">
+        <a href="/summary/<%= previousSummaryRef.year %>/<%= previousSummaryRef.month %>" aria-label="Mês anterior">‹</a>
+        <strong><%= summaryMonthNames[Number(month)] %> <%= year %></strong>
+        <a href="/summary/<%= nextSummaryRef.year %>/<%= nextSummaryRef.month %>" aria-label="Próximo mês">›</a>
+      </div>
+      <div class="op-mobile-pro-balance-card">
+        <span class="op-mobile-pro-balance-card__label">Total nas faturas</span>
+        <strong class="op-mobile-pro-balance-card__value"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></strong>
+        <div class="op-mobile-pro-balance-card__split">
+          <div><span>Pago</span><strong><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></strong></div>
+          <div><span>Restante</span><strong><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></strong></div>
+        </div>
+        <div class="op-mobile-pro-progress"><span style="width:<%= summaryPaidPct %>%"></span></div>
+        <div class="op-mobile-pro-progress-caption"><span><%= summaryPaidPct %>% pago</span><span><%= visiblePersonPanel.length %> <%= visiblePersonPanel.length === 1 ? 'participante' : 'participantes' %></span></div>
+      </div>
+      <div class="op-mobile-pro-summary-tabs">
+        <a href="#summary-cards" class="is-active">Faturas</a>
+        <% if (visiblePersonPanel.length > 0) { %><a href="#summary-people">Parcerias</a><% } %>
+      </div>
+    </section>
     <div hidden data-offline-snapshot
       data-snapshot-page="Resumo"
       data-snapshot-title="Resumo - <%= String(month).padStart(2,'0') %>/<%= year %>"
@@ -101,7 +130,7 @@
 
         <div class="op-summary-primary-grid grid grid-cols-1 <%= visiblePersonPanel.length > 0 ? 'xl:grid-cols-2' : '' %> gap-6 lg:gap-8 mb-8">
 
-          <div>
+          <div id="summary-cards" class="op-summary-panel-cards">
             <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
               <svg class="w-6 h-6 mr-2 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -212,7 +241,7 @@
           </div>
 
           <% if (visiblePersonPanel.length > 0) { %>
-          <div>
+          <div id="summary-people" class="op-summary-panel-people">
             <h2 class="text-xl font-bold text-slate-800 dark:text-white mb-4 flex items-center">
               <svg class="w-6 h-6 mr-2 text-cyan-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"

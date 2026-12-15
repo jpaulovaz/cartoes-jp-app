@@ -28,7 +28,9 @@ const model={
   personPanel:[{person_id:6,person_name:'Pessoa QA',total_cents:4500,manual_paid_cents:1250,paid_cents:1250,auto_paid_cents:0}],
   people:[{id:6,name:'Pessoa QA'}],
   cards:[{id:5,name:'Cartão QA'}],
-  rows:[{person_id:6,card_id:5,total_cents:4500}]
+  rows:[{person_id:6,card_id:5,total_cents:4500}],
+  previousSummaryRef:{month:11,year:2026},
+  nextSummaryRef:{month:1,year:2027}
 };
 for(const closed of [false,true]){
   const html=render({...model,isClosed:closed});

@@ -149,6 +149,16 @@
             const bullets = '•'.repeat(bulletCount);
             return includeCurrency ? `R$ ${bullets}` : bullets;
         }
+
+        const detailMonthNames = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+        const mobileCardRows = Array.isArray(cardHealthDetailModuleSummary?.current?.cards) ? cardHealthDetailModuleSummary.current.cards : [];
+        const mobileRecentRows = Array.isArray(dashboardRecentPurchases) ? dashboardRecentPurchases : [];
+        const mobileCardPaidPct = clampProgressPct(cardProgress.progressPct || 0);
+        const formatMobileDate = (value) => {
+            if (!value) return '';
+            const parsed = new Date(`${value}T12:00:00`);
+            return Number.isNaN(parsed.getTime()) ? '' : parsed.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+        };
     %>
 
             <div class="op-screen op-screen--detalhamento op-dashboard-screen-v4 max-w-6xl mx-auto"
@@ -158,6 +168,68 @@
                 data-month-swipe-prev="/detalhamento/<%= prevY %>/<%= prevM %>"
                 data-month-swipe-next="/detalhamento/<%= nextY %>/<%= nextM %>"
                 style="touch-action: pan-y pinch-zoom;">
+
+                <section class="op-mobile-pro-home md:hidden" data-mobile-pro-home>
+                    <div class="op-mobile-pro-home__period">
+                        <a href="/detalhamento/<%= prevY %>/<%= prevM %>" aria-label="Mês anterior">‹</a>
+                        <div><span>Período</span><strong><%= detailMonthNames[parseInt(month, 10)] %> <%= year %></strong></div>
+                        <a href="/detalhamento/<%= nextY %>/<%= nextM %>" aria-label="Próximo mês">›</a>
+                    </div>
+
+                    <div class="op-mobile-pro-home__balance">
+                        <span class="op-mobile-pro-eyebrow">Sua parte no período</span>
+                        <strong class="op-mobile-pro-home__total"><%= formatBRLFromCents(cardProgress.totalCents || cardTotalCents || 0) %></strong>
+                        <div class="op-mobile-pro-home__split">
+                            <div><span>Pago</span><strong><%= formatBRLFromCents(cardProgress.paidCents || 0) %></strong></div>
+                            <div><span>Restante</span><strong><%= formatBRLFromCents(cardProgress.remainingCents || 0) %></strong></div>
+                        </div>
+                        <div class="op-mobile-pro-progress"><span style="width:<%= mobileCardPaidPct %>%"></span></div>
+                        <div class="op-mobile-pro-progress-caption"><span><%= mobileCardPaidPct %>% pago</span><span><%= isClosed ? 'Período fechado' : 'Em acompanhamento' %></span></div>
+                    </div>
+
+                    <% if (detailAlertCount > 0) { %>
+                      <a href="#op-dashboard-alerts" class="op-mobile-pro-review-banner">
+                        <span class="op-mobile-pro-review-banner__icon">!</span>
+                        <span><strong><%= detailAlertCount %> <%= detailAlertCount === 1 ? 'ponto pede atenção' : 'pontos pedem atenção' %></strong><small>Veja alertas do período</small></span>
+                        <span class="op-mobile-pro-chevron">›</span>
+                      </a>
+                    <% } %>
+
+                    <div class="op-mobile-pro-section">
+                        <div class="op-mobile-pro-section__head">
+                            <div><span>Meus cartões</span><small>Faturas do período</small></div>
+                            <a href="/cards-overview/<%= year %>/<%= month %>">Ver todos</a>
+                        </div>
+                        <div class="op-mobile-pro-card-list">
+                            <% if (!mobileCardRows.length) { %><div class="op-mobile-pro-empty">Nenhuma fatura com valor neste período.</div><% } %>
+                            <% mobileCardRows.slice(0, 3).forEach((card) => { %>
+                              <a href="/cards-overview/<%= year %>/<%= month %>" class="op-mobile-pro-card-row">
+                                <span class="op-mobile-pro-cardmark"><%= String(card.card_name || 'C').trim().charAt(0).toUpperCase() %></span>
+                                <span class="op-mobile-pro-card-row__copy"><strong><%= card.card_name %></strong><small><%= card.due_date ? `Vence ${formatMobileDate(card.due_date)}` : 'Sem vencimento definido' %></small></span>
+                                <span class="op-mobile-pro-card-row__value"><strong><%= formatBRLFromCents(card.total_cents || 0) %></strong><small><%= card.remaining_cents > 0 ? `${formatBRLFromCents(card.remaining_cents)} restante` : 'Pago' %></small></span>
+                                <span class="op-mobile-pro-chevron">›</span>
+                              </a>
+                            <% }) %>
+                        </div>
+                    </div>
+
+                    <div class="op-mobile-pro-section">
+                        <div class="op-mobile-pro-section__head">
+                            <div><span>Compras recentes</span><small>Movimentações do período</small></div>
+                            <a href="/month/<%= year %>/<%= month %>">Ver todas</a>
+                        </div>
+                        <div class="op-mobile-pro-purchase-list">
+                            <% if (!mobileRecentRows.length) { %><div class="op-mobile-pro-empty">Nenhuma compra encontrada neste período.</div><% } %>
+                            <% mobileRecentRows.forEach((row) => { %>
+                              <a href="/txn/<%= row.id %>" class="op-mobile-pro-purchase-row">
+                                <span class="op-mobile-pro-purchase-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3.5h12v17l-2-1.25L14 20.5l-2-1.25-2 1.25-2-1.25-2 1.25v-17Z" stroke-linejoin="round" stroke-width="1.6"></path><path d="M9 8h6M9 12h6M9 16h3.5" stroke-linecap="round" stroke-width="1.6"></path></svg></span>
+                                <span class="op-mobile-pro-purchase-row__copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || row.card_name || 'Sem categoria' %><%= row.participant_name ? ` · ${String(row.participant_name).trim().split(/\s+/).slice(0, 2).join(' ')}` : '' %></small></span>
+                                <span class="op-mobile-pro-purchase-row__value"><strong>- <%= formatBRLFromCents(row.amount_cents || 0) %></strong><small><%= formatMobileDate(row.txn_date) %></small></span>
+                              </a>
+                            <% }) %>
+                        </div>
+                    </div>
+                </section>
 
                 <section class="op-page-hero op-dashboard-hero-v4 op-fade-up mb-6">
                     <div class="op-detalhamento-hero__content">
@@ -403,7 +475,7 @@
 
 
                 <% if (alerts && alerts.length) { %>
-                    <div class="mb-8 op-surface-card op-detalhamento-alerts bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <div id="op-dashboard-alerts" class="mb-8 op-surface-card op-detalhamento-alerts bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
                             <h2 class="text-lg font-bold text-slate-800 dark:text-white">Pontos de atenção</h2>
                         </div>

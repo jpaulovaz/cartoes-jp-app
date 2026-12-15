@@ -1,0 +1,82 @@
+<%- include("partials/header", { title: `AcerttaPay | Cartões ${String(month).padStart(2,'0')}/${year}` }) %>
+<%
+  const visibleCards = (cardsPanel || []).filter((card) => Number(card?.total_cents || 0) > 0 || Number(card?.paid_cents || 0) > 0);
+  const totals = visibleCards.reduce((acc, card) => {
+    const total = Math.max(0, Number(card?.total_cents || 0));
+    const paid = Math.max(0, Number(card?.paid_cents || 0));
+    acc.total += total;
+    acc.paid += paid;
+    acc.remaining += Math.max(0, total - paid);
+    return acc;
+  }, { total: 0, paid: 0, remaining: 0 });
+  const paidPct = totals.total > 0 ? Math.max(0, Math.min(100, Math.round((totals.paid / totals.total) * 100))) : 0;
+  const peopleWithValue = (personPanel || []).filter((person) => Number(person?.total_cents || 0) > 0).length;
+  const dueOpenCards = visibleCards.filter((card) => Math.max(0, Number(card?.total_cents || 0) - Number(card?.paid_cents || 0)) > 0).length;
+  const monthNames = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const formatOverviewDate = (value) => {
+    if (!value) return 'Sem vencimento';
+    const parsed = new Date(`${value}T12:00:00`);
+    return Number.isNaN(parsed.getTime()) ? 'Sem vencimento' : parsed.toLocaleDateString('pt-BR');
+  };
+%>
+
+<div class="op-screen op-screen--cards-overview op-mobile-pro-page w-full max-w-[104rem] mx-auto pb-24" data-op-mobile-safe-area="bottom-nav">
+  <section class="op-mobile-pro-pagehead">
+    <div><div class="op-mobile-pro-eyebrow">Faturas</div><h1>Cartões</h1></div>
+    <a href="/cards" class="op-mobile-pro-quiet-action">Gerenciar</a>
+  </section>
+
+  <div class="op-mobile-pro-periodbar">
+    <a href="/cards-overview/<%= previousSummaryRef.year %>/<%= previousSummaryRef.month %>" aria-label="Mês anterior">‹</a>
+    <strong><%= monthNames[Number(month)] %> <%= year %></strong>
+    <a href="/cards-overview/<%= nextSummaryRef.year %>/<%= nextSummaryRef.month %>" aria-label="Próximo mês">›</a>
+  </div>
+
+  <section class="op-mobile-pro-balance-card">
+    <div class="op-mobile-pro-balance-card__label">Total nas faturas</div>
+    <div class="op-mobile-pro-balance-card__value"><%= formatBRLFromCents(totals.total) %></div>
+    <div class="op-mobile-pro-balance-card__split">
+      <div><span>Pago</span><strong><%= formatBRLFromCents(totals.paid) %></strong></div>
+      <div><span>Restante</span><strong><%= formatBRLFromCents(totals.remaining) %></strong></div>
+    </div>
+    <div class="op-mobile-pro-progress" aria-label="<%= paidPct %>% pago"><span style="width:<%= paidPct %>%"></span></div>
+    <div class="op-mobile-pro-progress-caption"><span><%= paidPct %>% pago</span><span><%= 100 - paidPct %>% em aberto</span></div>
+  </section>
+
+  <section class="op-mobile-pro-section">
+    <div class="op-mobile-pro-section__head"><div><span>Faturas do período</span><small><%= visibleCards.length %> <%= visibleCards.length === 1 ? 'cartão' : 'cartões' %></small></div></div>
+    <div class="op-mobile-pro-card-list">
+      <% if (!visibleCards.length) { %><div class="op-mobile-pro-empty">Nenhuma fatura com valor neste período.</div><% } %>
+      <% visibleCards.forEach((card) => {
+        const total = Math.max(0, Number(card.total_cents || 0));
+        const paid = Math.max(0, Number(card.paid_cents || 0));
+        const remaining = Math.max(0, total - paid);
+        const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((paid / total) * 100))) : 0;
+        const dueLabel = formatOverviewDate(card.due_date);
+      %>
+        <a class="op-mobile-pro-invoice" href="/summary/<%= year %>/<%= month %>#summary-cards">
+          <div class="op-mobile-pro-invoice__top">
+            <span class="op-mobile-pro-cardmark"><%= String(card.card_name || 'C').trim().charAt(0).toUpperCase() %></span>
+            <span class="op-mobile-pro-invoice__name"><strong><%= card.card_name %></strong><small>Vence <%= dueLabel %></small></span>
+            <strong class="op-mobile-pro-invoice__amount"><%= formatBRLFromCents(total) %></strong>
+            <span class="op-mobile-pro-chevron">›</span>
+          </div>
+          <div class="op-mobile-pro-progress op-mobile-pro-progress--thin"><span style="width:<%= pct %>%"></span></div>
+          <div class="op-mobile-pro-invoice__footer"><span>Pago: <strong><%= formatBRLFromCents(paid) %></strong></span><span>Restante: <strong><%= formatBRLFromCents(remaining) %></strong></span></div>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="op-mobile-pro-analytics-card">
+    <h2>Resumo do período</h2>
+    <div class="op-mobile-pro-analytics-grid">
+      <div><strong><%= visibleCards.length %></strong><span>Cartões</span></div>
+      <div><strong><%= peopleWithValue %></strong><span>Participantes</span></div>
+      <div><strong><%= dueOpenCards %></strong><span>Em aberto</span></div>
+    </div>
+    <a href="/summary/<%= year %>/<%= month %>">Abrir resumo completo <span>→</span></a>
+  </section>
+</div>
+
+<%- include("partials/footer") %>

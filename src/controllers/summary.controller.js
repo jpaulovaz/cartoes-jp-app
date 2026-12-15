@@ -35,6 +35,15 @@ function createSummaryController(deps = {}) {
       });
     },
 
+    renderCardsOverviewPage(req, res) {
+      const result = service.getCardsOverviewPage(req.user.id, req.params);
+      if (result.badRequest) return sendBadRequest(res, result.badRequest);
+      return safeRenderView(res, 'cards-overview', {
+        ...result.viewModel,
+        formatBRLFromCents
+      });
+    },
+
     saveCardStatements(req, res) {
       const result = service.saveCardStatements(req.user.id, req.params, req.body);
       if (result.badRequest) return sendBadRequest(res, result.badRequest);

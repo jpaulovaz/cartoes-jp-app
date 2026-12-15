@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.1.0-0891b2">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.2.0-0891b2">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.1.0 consolidada em 15/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente na navegação, notificações completas de compartilhamento e alterações bancárias, cartões visuais compartilhados entre Cartões e Visão Mensal, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.2.0 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -401,6 +401,12 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### Experiência Mobile/PWA 7.2.0
+
+A camada móvel foi reorganizada para priorizar acompanhamento diário e reduzir a sensação de “desktop comprimido”. No PWA, a navegação principal passa a ser **Início · Compras · Cartões · Resumo · Mais**. O destino **Cartões** apresenta a visão mensal das faturas; o cadastro técnico dos cartões permanece em **Mais → Gerenciar cartões**. Visão Mensal, Minha Rede, Análises, Pluggy, Importar e Configurações ficam concentrados em **Mais**, sem remover funcionalidades.
+
+A Home móvel prioriza a parte do usuário no período, valores pagos/restantes, cartões e compras recentes. Compras e Resumo mantêm as mesmas regras e ações do backend, mas usam hierarquia e densidade próprias para telas pequenas. O desktop preserva sua navegação lateral e sua organização atual.
+
 O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já conta com:
 
 - `manifest.json`;
@@ -422,6 +428,7 @@ O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já cont
 | Visão Mensal | `/geral` | competências, cartões e navegação mensal principal |
 | Gestão mensal | `/month/:year/:month` | lançamentos da competência |
 | Resumo | `/summary/:year/:month` | fechamento consolidado por pessoa e cartão |
+| Cartões do período | `/cards-overview/:year/:month` | visão móvel mensal de faturas e progresso dos cartões |
 | Detalhamento | `/detalhamento/:year/:month` | visão ampliada do mês |
 | Análises | `/analytics/:year/:month` | evolução de gastos, categorias, cartões e fluxo |
 | Pessoas | `/people` | cadastro e vínculos |
@@ -504,7 +511,7 @@ O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; cat
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.1.0.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.2.0.
 
 ---
 

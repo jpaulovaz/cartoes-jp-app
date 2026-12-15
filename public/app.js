@@ -3773,7 +3773,7 @@
   }
 
   function getThemeColor(appearance) {
-    return appearance === 'dark' ? '#0B1220' : '#F6F8FB';
+    return appearance === 'dark' ? '#0b1519' : '#f6f8f7';
   }
 
   function syncThemeChrome() {

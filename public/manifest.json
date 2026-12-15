@@ -1,10 +1,10 @@
 {
   "name": "AcerttaPay",
   "short_name": "AcerttaPay",
-  "start_url": "/geral",
+  "start_url": "/",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#020617",
+  "background_color": "#f6f8f7",
+  "theme_color": "#f6f8f7",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -19,7 +19,7 @@
       "purpose": "any maskable"
     }
   ],
-  "description": "Controle financeiro de cartões, faturas e gastos em tempo real.",
+  "description": "Acompanhamento financeiro pessoal e familiar: compras, cartões, competências e compartilhamentos.",
   "id": "/",
   "scope": "/"
 }

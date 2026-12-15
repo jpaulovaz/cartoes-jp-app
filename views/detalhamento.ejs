@@ -295,7 +295,7 @@
                     <div class="op-detalhamento-hero__content">
                         <div class="op-detalhamento-hero__copy min-w-0">
                             <span class="op-page-hero__eyebrow">Painel do mês</span>
-                            <h1 class="op-page-hero__title mt-4">Meu Controle</h1>
+                            <h1 class="op-page-hero__title mt-4">Painel financeiro</h1>
                         </div>
                         <button type="button"
                             class="op-icon-btn op-sensitive-toggle op-sensitive-toggle--mobile"
@@ -715,7 +715,7 @@
                             </div>
                             <div class="p-6">
                                 <textarea id="calc-pad" <%= isClosed ? 'disabled' : '' %> class="w-full font-mono text-sm bg-slate-50 dark:bg-slate-900 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 focus:ring-2 focus:ring-cyan-500 outline-none disabled:opacity-60" rows="5" placeholder="Ex: 50 + 20" oninput="calculatePad()" onchange="saveNotes('math', this.value)"><%= notes.content_math %></textarea>
-                                <div class="mt-3 text-right text-lg font-bold text-cyan-700 dark:text-cyan-400" id="calc-result">Fechou em: R$ 0,00</div>
+                                <div class="mt-3 text-right text-lg font-bold text-cyan-700 dark:text-cyan-400" id="calc-result">Resultado: R$ 0,00</div>
                             </div>
                         </div>
 
@@ -790,7 +790,7 @@
                                         </div>
                                     </div>
                                     <div class="rounded-xl border border-slate-200 bg-slate-50/90 px-4 py-4 shadow-sm dark:border-slate-700 dark:bg-slate-950/70">
-                                        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Total que vai pra tela</div>
+                                        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">Total do registro</div>
                                         <div id="finance-total-preview" class="mt-2 text-2xl font-bold text-slate-900 dark:text-white">R$ 0,00</div>
                                         <p id="finance-total-caption" class="hidden" aria-hidden="true"></p>
                                     </div>
@@ -799,7 +799,7 @@
                                 <div id="finance-variable-panel" class="hidden space-y-4">
                                     <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-4 dark:border-slate-700 dark:bg-slate-950/60 sm:flex-row sm:items-center sm:justify-between">
                                         <div>
-                                            <div class="text-sm font-bold text-slate-800 dark:text-white">Listinha dos lançamentos</div>
+                                            <div class="text-sm font-bold text-slate-800 dark:text-white">Lançamentos</div>
                                         </div>
                                         <button type="button" id="finance-add-item-btn" class="op-btn op-btn-primary px-4 py-2 text-sm">+ Adicionar linha</button>
                                     </div>
@@ -1411,7 +1411,7 @@
                         }
                     } else if (isEditVariable) {
                         const baseName = (financeRefs.descriptionInput.value || 'item com vários lançamentos').trim();
-                        financeRefs.eyebrow.textContent = financeModalState.readOnly ? 'Listinha em modo leitura' : 'Editar lançamentos';
+                        financeRefs.eyebrow.textContent = financeModalState.readOnly ? 'Lançamentos em consulta' : 'Editar lançamentos';
                         financeRefs.title.textContent = financeModalState.readOnly ? `Conferir ${baseName}` : `Ajustar ${baseName}`;
                         financeRefs.subtitle.textContent = financeModalState.readOnly
                             ? 'Pode dar aquela conferida. Para mexer, é só reabrir o mês.'
@@ -1542,7 +1542,7 @@
                     if (financeModalState.readOnly) return;
                     const description = (financeRefs.descriptionInput?.value || '').trim();
                     if (!description) {
-                        detailToast('Dá um nome para esse item antes de salvar.', 'warning', { title: 'Item sem nome' });
+                        detailToast('Informe uma descrição para salvar o item.', 'warning', { title: 'Item sem nome' });
                         financeRefs.descriptionInput?.focus();
                         return;
                     }
@@ -1599,7 +1599,7 @@
                     });
                     const resultNode = document.getElementById('calc-result');
                     if (resultNode) {
-                        resultNode.innerText = `Fechou em: ${sum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+                        resultNode.innerText = `Resultado: ${sum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
                     }
                 }
 

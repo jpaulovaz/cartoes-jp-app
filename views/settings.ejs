@@ -1014,7 +1014,7 @@ function bindPixForm(prefix, options = {}) {
           URL.revokeObjectURL(previewObjectUrl);
           previewObjectUrl = '';
         }
-        showPreview(prepared.previewUrl, 'Boa! Agora ela já está pronta para salvar.');
+        showPreview(prepared.previewUrl, 'Imagem pronta para salvar.');
         closeModal();
       } catch (_error) {
         hint.textContent = 'Não foi possível recortar a foto. Tente novamente.';

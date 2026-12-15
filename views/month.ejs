@@ -1374,7 +1374,7 @@
         }
 
         if (moveAction) {
-          messageParts.push('A data da compra fica quietinha; o app ajusta só a fatura e o mês desse lançamento.');
+          messageParts.push('A data da compra permanece. Apenas a fatura e a competência serão ajustadas.');
         }
 
         if (window.showActionDialog) {
@@ -2068,7 +2068,7 @@ Tente novamente em instantes.`,
             helperText = `Ainda falta ${formatMoney(diff)} para bater com o total.`;
           } else if (diff < 0) {
             toneClass = 'text-red-700 dark:text-red-300';
-            helperText = `Passou ${formatMoney(Math.abs(diff))}. Dá uma aparada e segue o baile.`;
+            helperText = `Passou ${formatMoney(Math.abs(diff))}. Revise os valores e tente novamente.`;
           }
           exactTotals.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-3">

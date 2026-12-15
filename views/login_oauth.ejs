@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Entrar | AcerttaPay</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#020617">
+  <meta name="theme-color" content="#f6f8f7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -27,11 +27,12 @@
     }
   </script>
   <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="/rebrand.css" />
 </head>
-<body class="op-auth-page op-gate-page flex min-h-screen items-center justify-center p-4 font-sans sm:p-6">
+<body class="op-rebrand-v73 op-auth-page op-gate-page flex min-h-screen items-center justify-center p-4 font-sans sm:p-6">
   <main class="op-gate-shell w-full max-w-md">
     <section class="op-gate-card rounded-3xl border border-slate-200 bg-white/95 px-6 py-8 shadow-lg shadow-slate-900/5 backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:px-8 sm:py-9">
-      <img src="/logo.png" alt="AcerttaPay" class="op-gate-logo mx-auto h-auto w-full max-w-[168px]">
+      <div class="ap-auth-brand"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></div>
 
       <% if (typeof error !== 'undefined' && error) { %>
         <div class="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/25 dark:text-red-200"><%= error %></div>

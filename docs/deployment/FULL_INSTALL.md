@@ -1,6 +1,6 @@
-# AcerttaPay 7.2.1 — instalação completa consolidada
+# AcerttaPay 7.3.0 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.2.1 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.3.0 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -54,3 +54,7 @@ pm2 start ecosystem.config.js --update-env
 pm2 status
 pm2 logs acerttapay --lines 60
 ```
+
+## Interface 7.3.0
+
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.3.0-rebrand1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.

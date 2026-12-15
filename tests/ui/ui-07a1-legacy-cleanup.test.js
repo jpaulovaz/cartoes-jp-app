@@ -18,6 +18,6 @@ test('UI-07A1 removes the retired Compras comigo entry points',()=>{
 
 test('UI-07A1 bumps PWA cache after removing legacy UI',()=>{
   const sw=read('public/sw.js');
-  assert.match(sw,/acerttapay-static-v7\.2\.1-mobile1/);
-  assert.match(sw,/acerttapay-runtime-v7\.2\.1-mobile1/);
+  assert.match(sw,/acerttapay-static-v7\.3\.0-rebrand1/);
+  assert.match(sw,/acerttapay-runtime-v7\.3\.0-rebrand1/);
 });

@@ -32,10 +32,11 @@ test('7.1 user-facing /geral naming is Visão Mensal and desktop primary order i
   assert.doesNotMatch(home, />Meses<\/h1>/);
   assert.doesNotMatch(footer, />Meses<\/span>/);
 
-  const order = ['<span>Painel</span>', '<span>Visão Mensal</span>', '<span>Resumo</span>', '<span>Compras</span>']
+  const order = ["label: 'Painel'", "label: 'Visão Mensal'", "label: 'Resumo'", "label: 'Compras'"]
     .map((label) => header.indexOf(label));
   assert.ok(order.every((value) => value >= 0));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
+
 });
 
 test('7.1 category remains editable for Pluggy while full purchase edit stays protected', () => {

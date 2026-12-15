@@ -11,7 +11,7 @@ test('6.2 rebrands analytics around useful financial questions',()=>{
   const view=read('views/analytics.ejs');
   const app=read('public/app.js');
   const server=read('server.runtime.js');
-  assert.equal(pkg.version,'7.2.1');
+  assert.equal(pkg.version,'7.3.0');
   for(const label of ['Visão geral','Gastos','Cartões','Fluxo']) assert.ok(view.includes(label),label);
   assert.doesNotMatch(view,/Estabelecimentos|Regras já aprendidas|Sugestões para validar|Maior pressão/);
   assert.match(view,/data-analytics-spend-chart/);
@@ -47,8 +47,8 @@ test('6.2 updates navigation naming and PWA cache',()=>{
   const header=read('views/partials/header.ejs');
   const home=read('views/home.ejs');
   const sw=read('public/sw.js');
-  assert.match(header,/>Análises<\/span>/);
+  assert.match(header,/label: 'Análises'/);
   assert.match(home,/>\s*Análises\s*<\/a>/);
-  assert.match(sw,/acerttapay-static-v7\.2\.1-mobile1/);
-  assert.match(sw,/acerttapay-runtime-v7\.2\.1-mobile1/);
+  assert.match(sw,/acerttapay-static-v7\.3\.0-rebrand1/);
+  assert.match(sw,/acerttapay-runtime-v7\.3\.0-rebrand1/);
 });

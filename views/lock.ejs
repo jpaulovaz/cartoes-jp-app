@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title><%= title || 'AcerttaPay | Desbloquear' %></title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#020617">
+  <meta name="theme-color" content="#f6f8f7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -34,6 +34,7 @@
     }
   </script>
   <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="/rebrand.css" />
   <style>
     .op-pin-slot { width: 12px; height: 12px; border-radius: 999px; border: 2px solid rgba(148, 163, 184, 0.55); }
     .dark .op-pin-slot { border-color: rgba(100, 116, 139, 0.8); }
@@ -157,13 +158,13 @@
   const passkeyLock = (typeof appPasskeyLock !== 'undefined' && appPasskeyLock) ? appPasskeyLock : {};
   const passkeyUnlockEnabled = !!passkeyLock.enabled;
 %>
-<body class="op-auth-page op-lock-screen-v4 min-h-screen font-sans">
+<body class="op-rebrand-v73 op-auth-page op-lock-screen-v4 min-h-screen font-sans">
   <main class="op-lock-main op-lock-main-v4 mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center sm:p-6">
     <div class="op-lock-grid grid w-full max-w-md gap-4 sm:gap-5">
       <section class="op-auth-shell op-lock-shell-v4 w-full">
         <div class="op-auth-card overflow-hidden">
           <section class="op-lock-card-body op-gate-card-body relative z-10 px-6 py-7 sm:px-8 sm:py-8">
-            <img src="/logo.png" alt="AcerttaPay" class="op-lock-logo op-gate-logo mx-auto h-auto w-full max-w-[160px]">
+            <div class="op-lock-logo ap-auth-brand"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></div>
 
             <div class="op-lock-profile op-gate-profile mt-6 text-center">
               <% if (displayPhoto) { %>
@@ -227,7 +228,7 @@
         <section class="op-lock-recovery-card rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 shadow-lg shadow-slate-900/5 dark:border-emerald-900/70 dark:bg-emerald-900/20 sm:p-6">
           <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-300">Conta confirmada</div>
           <h3 class="mt-2 text-lg font-bold text-slate-900 dark:text-white">Agora você pode trocar ou desligar o PIN</h3>
-          <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">Sua conta Google já foi confirmada. Esse passe fica aberto por alguns minutinhos para você trocar ou desligar essa trava sem precisar do PIN atual.</p>
+          <p class="mt-2 text-sm font-medium leading-6 text-slate-600 dark:text-slate-300">Sua conta Google já foi confirmada. Esse passe fica aberto por alguns minutos para você trocar ou desligar essa trava sem precisar do PIN atual.</p>
 
           <form method="post" action="/lock/recovery/setup" class="op-lock-recovery-form mt-4 grid gap-4 rounded-xl border border-white/80 bg-white/90 p-4 dark:border-slate-800 dark:bg-slate-950/70" autocomplete="off" id="recoveryPinForm">
             <input type="hidden" name="mode" value="create">

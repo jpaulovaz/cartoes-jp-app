@@ -1,9 +1,11 @@
-const STATIC_CACHE = 'acerttapay-static-v7.2.1-mobile1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v7.2.1-mobile1';
+const STATIC_CACHE = 'acerttapay-static-v7.3.0-rebrand1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v7.3.0-rebrand1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
   '/app.css',
+  '/rebrand.css',
+  '/brand-mark.svg',
   '/app.js',
   '/manifest.json',
   '/icon-192.png',

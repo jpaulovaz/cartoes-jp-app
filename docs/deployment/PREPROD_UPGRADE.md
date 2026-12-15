@@ -1,7 +1,17 @@
-# AcerttaPay 7.2.1 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.3.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.2.1 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.3.0 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
+
+## Upgrade incremental 7.2.1 -> 7.3.0
+
+1. Aplicar o ZIP incremental sobre o codigo 7.2.1 ja validado em Pre-Prod.
+2. Confirmar `package.json` 7.3.0 e arquivos `public/rebrand.css` e `public/brand-mark.svg`.
+3. Reiniciar o processo Node/PM2 conforme o deploy habitual.
+4. Fechar/reabrir o PWA para ativar o cache `v7.3.0-rebrand1` e os novos icones.
+5. Validar Home, Compras, Cartoes, Resumo, WhatsApp/imagem, Minha Rede, Pluggy, importacao, Configuracoes e Admin nos temas claro/escuro e no desktop/mobile.
+
+Sem migration, instalacao de dependencias, alteracao de `.env` ou mudanca de regras financeiras nesta versao.
 
 ## Upgrade incremental 7.2.0 → 7.2.1
 

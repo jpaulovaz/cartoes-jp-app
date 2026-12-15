@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.2.1-0891b2">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.2.1 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.3.0 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -401,6 +401,14 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### Rebrand Executivo Claro 7.3.0 - Desktop e Mobile/PWA
+
+A versao 7.3.0 amplia a identidade Executivo Claro para toda a interface, sem alterar regras financeiras, schema ou integracoes. O shell desktop passa a utilizar barra lateral clara com navegacao agrupada e barra superior contextual; as telas reutilizam um design system de superficies, botoes, campos, tabelas e alertas em `public/rebrand.css`. O painel desktop exibe a mesma visao financeira completa da Home mobile e mantem os controles existentes de receitas, despesas, notas, competencias e fechamento. A tela de faturas mensais (`/cards-overview/:year/:month`) tambem ganha apresentacao desktop.
+
+O compartilhamento de imagem e WhatsApp permanece em `/whatsapp/:year/:month/:personId` e fica acessivel por **Resumo > Enviar resumo por pessoa**, pela barra lateral desktop e pelo menu **Mais** do Mobile/PWA. As permissoes originais de envio continuam valendo. O modo offline foi redesenhado, preservando a ultima pagina visitada e a indicacao de rascunhos locais. Login, configuracao inicial, bloqueio por PIN e politica de privacidade tambem recebem a nova identidade. Tablets/telas touch usam a navegacao compacta. Os icones PWA passam a usar a nova marca geometrica em verde-petroleo. O `manifest.json` inicia na Home (`/`).
+
+**Upgrade incremental 7.2.1 -> 7.3.0:** aplicar os arquivos do ZIP sobre a 7.2.1, reiniciar a aplicacao e fechar/reabrir o PWA para renovar o cache `v7.3.0-rebrand1`. Nao ha `npm install`, `npm ci`, migration, alteracao de `.env` ou rebuild de dependencias por causa desta versao. Validar Desktop e Mobile/PWA em Pre-Producao antes de promover para Producao.
+
 ### Refinamento da Home Mobile/PWA 7.2.1
 
 A Home móvel agora começa por **Visão financeira do mês**: o valor principal é o **saldo previsto** (`entradas - despesas fora dos cartões - sua parte nos cartões`), acompanhado por **Entradas**, **Despesas do mês**, **Cartões · sua parte** e **Total comprometido**. O progresso **Pago/Restante** continua disponível, mas explicitamente identificado como acompanhamento dos cartões, sem ser confundido com o saldo financeiro. Os cálculos existentes do desktop foram reutilizados, sem novas regras, migrations ou alteração no banco. O botão de privacidade do novo bloco permite ocultar os valores financeiros na Home.
@@ -515,7 +523,7 @@ O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; cat
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.2.1.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.3.0.
 
 ---
 

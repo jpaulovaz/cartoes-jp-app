@@ -2,835 +2,94 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AcerttaPay | Sem internet</title>
-  <meta name="theme-color" content="#020617">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f8f7">
+  <title>AcerttaPay | Sem conexão</title>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg-1: #020617;
-      --bg-2: #0f172a;
-      --card: rgba(15, 23, 42, 0.84);
-      --line: rgba(148, 163, 184, 0.16);
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #22c55e;
-      --warning: #f59e0b;
-      --shadow: 0 30px 80px rgba(2, 6, 23, 0.48);
-      --delight-warm: #fb7185;
-      --delight-gold: #fbbf24;
-      --delight-mint: #34d399;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(circle at top, rgba(56, 189, 248, 0.22), transparent 28%),
-        radial-gradient(circle at bottom right, rgba(34, 197, 94, 0.18), transparent 22%),
-        linear-gradient(160deg, var(--bg-1), var(--bg-2));
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
-
-    .shell {
-      width: min(100%, 980px);
-      display: grid;
-      gap: 20px;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 28px;
-      box-shadow: var(--shadow);
-      overflow: hidden;
-      backdrop-filter: blur(16px);
-    }
-
-    .hero {
-      display: grid;
-      gap: 24px;
-      padding: clamp(24px, 5vw, 42px);
-    }
-
-    @media (min-width: 860px) {
-      .hero {
-        grid-template-columns: minmax(0, 1.1fr) minmax(280px, 360px);
-        align-items: center;
-      }
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.56);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      color: #f8fafc;
-      font-size: 0.92rem;
-      font-weight: 700;
-    }
-
-    .eyebrow__dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--warning);
-      box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.14);
-    }
-
-    h1 {
-      margin: 16px 0 12px;
-      font-size: clamp(2rem, 4vw, 3.4rem);
-      line-height: 1.02;
-      letter-spacing: -0.04em;
-    }
-
-    p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 1rem;
-      line-height: 1.72;
-    }
-
-    .hero p + p {
-      margin-top: 14px;
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 26px;
-    }
-
-    .btn {
-      appearance: none;
-      border: 0;
-      border-radius: 999px;
-      padding: 14px 20px;
-      font: inherit;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 160ms ease, opacity 160ms ease, background 160ms ease, border-color 160ms ease;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-
-    .btn:hover { transform: translateY(-1px); }
-
-    .btn--primary {
-      background: linear-gradient(135deg, var(--accent), #2563eb);
-      color: white;
-      box-shadow: 0 18px 36px rgba(37, 99, 235, 0.28);
-    }
-
-    .btn--secondary {
-      background: rgba(15, 23, 42, 0.56);
-      color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-    }
-
-    .btn[disabled],
-    .btn[aria-disabled="true"] {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-      pointer-events: none;
-    }
-
-    .side-panel {
-      border-radius: 24px;
-      padding: 22px;
-      background: rgba(2, 6, 23, 0.54);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      display: grid;
-      gap: 18px;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .brand img {
-      width: 64px;
-      height: 64px;
-      border-radius: 20px;
-      box-shadow: 0 20px 32px rgba(37, 99, 235, 0.24);
-    }
-
-    .brand strong {
-      display: block;
-      font-size: 1.1rem;
-      letter-spacing: -0.02em;
-    }
-
-    .brand span {
-      display: block;
-      margin-top: 4px;
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-
-    .meta-list {
-      display: grid;
-      gap: 12px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .meta-item {
-      padding: 14px 16px;
-      border-radius: 18px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.12);
-    }
-
-    .meta-item small {
-      display: block;
-      color: var(--muted);
-      margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-size: 0.73rem;
-      font-weight: 800;
-    }
-
-    .meta-item strong {
-      display: block;
-      font-size: 0.98rem;
-      line-height: 1.45;
-    }
-
-    .tips,
-    .delight {
-      display: grid;
-      gap: 12px;
-      padding: clamp(22px, 4vw, 32px);
-    }
-
-    .tips__grid {
-      display: grid;
-      gap: 12px;
-    }
-
-    @media (min-width: 680px) {
-      .tips__grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-    }
-
-    .tip,
-    .delight__panel,
-    .delight__stage {
-      border-radius: 22px;
-      padding: 18px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.12);
-    }
-
-    .tip strong {
-      display: block;
-      margin-bottom: 10px;
-      font-size: 1rem;
-    }
-
-    .tip p {
-      font-size: 0.94rem;
-    }
-
-    .status-note {
-      font-weight: 700;
-      color: #f8fafc;
-    }
-
-    .delight {
-      gap: 18px;
-    }
-
-    @media (min-width: 860px) {
-      .delight {
-        grid-template-columns: minmax(0, 1.1fr) minmax(280px, 320px);
-        align-items: stretch;
-      }
-    }
-
-    .delight__eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 9px 12px;
-      border-radius: 999px;
-      background: rgba(244, 114, 182, 0.12);
-      color: #fbcfe8;
-      font-size: 0.85rem;
-      font-weight: 800;
-      letter-spacing: 0.01em;
-    }
-
-    .delight__eyebrow::before {
-      content: '✨';
-      font-size: 0.95rem;
-    }
-
-    .delight h2 {
-      margin: 14px 0 10px;
-      font-size: clamp(1.4rem, 2.8vw, 2rem);
-      letter-spacing: -0.03em;
-      line-height: 1.08;
-    }
-
-    .delight__message {
-      margin-top: 16px;
-      min-height: 3.6em;
-      color: #f8fafc;
-      font-size: 1.04rem;
-      line-height: 1.66;
-      letter-spacing: -0.01em;
-      transition: opacity 180ms ease;
-    }
-
-    .delight__hint {
-      margin-top: 14px;
-      font-size: 0.92rem;
-    }
-
-    .delight__stage {
-      display: grid;
-      gap: 16px;
-      align-content: start;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .delight__stage::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background:
-        radial-gradient(circle at top right, rgba(251, 191, 36, 0.12), transparent 24%),
-        radial-gradient(circle at bottom left, rgba(52, 211, 153, 0.12), transparent 26%);
-      pointer-events: none;
-    }
-
-    .delight__stage > * {
-      position: relative;
-      z-index: 1;
-    }
-
-    .delight__stage-copy h3 {
-      margin: 0 0 6px;
-      font-size: 1.02rem;
-      letter-spacing: -0.02em;
-    }
-
-    .delight__stage-copy p {
-      font-size: 0.93rem;
-    }
-
-    .piggy-scene {
-      position: relative;
-      min-height: 220px;
-      border-radius: 20px;
-      background: linear-gradient(180deg, rgba(15, 23, 42, 0.32), rgba(2, 6, 23, 0.44));
-      border: 1px solid rgba(148, 163, 184, 0.12);
-      overflow: hidden;
-    }
-
-    .piggy-scene svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    .coin-drop {
-      position: absolute;
-      top: 8px;
-      right: 24px;
-      width: 50px;
-      height: 50px;
-      opacity: 0;
-      transform: translate3d(0, -18px, 0) scale(0.88);
-      pointer-events: none;
-      filter: drop-shadow(0 12px 18px rgba(251, 191, 36, 0.24));
-    }
-
-    .sparkle {
-      position: absolute;
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: rgba(251, 191, 36, 0.95);
-      opacity: 0;
-      transform: scale(0.4);
-      pointer-events: none;
-    }
-
-    .sparkle--one { left: 34%; top: 38%; }
-    .sparkle--two { left: 44%; top: 28%; background: rgba(52, 211, 153, 0.95); }
-    .sparkle--three { left: 53%; top: 35%; background: rgba(251, 113, 133, 0.95); }
-
-    .piggy-scene.is-dropping .coin-drop {
-      animation: coinDrop 900ms cubic-bezier(0.2, 0.9, 0.2, 1);
-    }
-
-    .piggy-scene.is-dropping .sparkle {
-      animation: sparklePop 620ms ease-out 260ms;
-    }
-
-    .piggy-belly {
-      transition: transform 220ms ease, filter 220ms ease;
-      transform-origin: center;
-    }
-
-    .piggy-scene.is-dropping .piggy-belly {
-      transform: translateY(-3px) scale(1.01);
-      filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.18));
-    }
-
-    @keyframes coinDrop {
-      0% {
-        opacity: 0;
-        transform: translate3d(0, -18px, 0) scale(0.88);
-      }
-      12% {
-        opacity: 1;
-      }
-      68% {
-        opacity: 1;
-        transform: translate3d(-72px, 112px, 0) scale(1);
-      }
-      100% {
-        opacity: 0;
-        transform: translate3d(-76px, 132px, 0) scale(0.68);
-      }
-    }
-
-    @keyframes sparklePop {
-      0% {
-        opacity: 0;
-        transform: translateY(0) scale(0.4);
-      }
-      40% {
-        opacity: 1;
-        transform: translateY(-10px) scale(1.1);
-      }
-      100% {
-        opacity: 0;
-        transform: translateY(-18px) scale(0.5);
-      }
-    }
-
-    .coin-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .coin-counter {
-      font-size: 0.9rem;
-      color: var(--muted);
-      font-weight: 700;
-    }
-
-    .coin-reward {
-      min-height: 1.5em;
-      font-size: 0.94rem;
-      color: #f8fafc;
-      font-weight: 700;
-    }
-
-    .btn--coin {
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(251, 113, 133, 0.16));
-      border: 1px solid rgba(251, 191, 36, 0.24);
-      color: #fef3c7;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .btn,
-      .delight__message,
-      .piggy-belly,
-      .coin-drop,
-      .sparkle {
-        transition: none !important;
-        animation: none !important;
-      }
-    }
+    :root { color-scheme: light; --bg:#f6f8f7; --surface:#fff; --ink:#18262b; --muted:#667781; --line:#e1e9e6; --accent:#087e6c; --soft:#e3f5ee; }
+    @media (prefers-color-scheme: dark) { :root { color-scheme:dark; --bg:#0b1519; --surface:#142128; --ink:#edf6f4; --muted:#9bb0b5; --line:#2b3c42; --accent:#73dbc3; --soft:#173a35; } }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; padding:clamp(20px,4vw,56px); display:grid; place-items:center; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { width:min(100%,880px); }
+    .brand { display:flex; align-items:center; gap:9px; margin-bottom:25px; text-decoration:none; color:var(--ink); }
+    .brand img { width:40px; height:40px; }
+    .brand strong { font-size:1.45rem; font-weight:800; letter-spacing:-.06em; }
+    .brand strong span { color:var(--accent); }
+    .panel { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr); overflow:hidden; border:1px solid var(--line); border-radius:19px; background:var(--surface); box-shadow:0 12px 36px rgba(14,43,37,.04); }
+    .message { padding:clamp(24px,4vw,45px); }
+    .eyebrow { display:inline-flex; align-items:center; gap:8px; color:var(--accent); font-size:.72rem; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
+    .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); }
+    h1 { margin:13px 0 12px; font-size:clamp(1.8rem,3.8vw,2.7rem); font-weight:790; line-height:1.1; letter-spacing:-.055em; }
+    p { margin:0; color:var(--muted); font-size:.91rem; line-height:1.65; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:26px; }
+    .btn { min-height:45px; display:inline-flex; align-items:center; justify-content:center; padding:11px 17px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font:700 .82rem inherit; font-family:inherit; text-decoration:none; cursor:pointer; }
+    .btn--primary { background:#087e6c; border-color:#087e6c; color:#fff; }
+    .btn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .details { display:grid; align-content:center; gap:0; padding:25px; border-left:1px solid var(--line); background:color-mix(in srgb,var(--soft) 32%,var(--surface)); }
+    .detail { display:grid; gap:6px; padding:15px 0; border-bottom:1px solid var(--line); }
+    .detail:last-child { border:0; }
+    .detail small { color:var(--muted); font-size:.7rem; font-weight:650; }
+    .detail strong { overflow-wrap:anywhere; color:var(--ink); font-size:.83rem; font-weight:730; line-height:1.45; }
+    .note { margin:17px 3px 0; font-size:.76rem; }
+    @media (max-width:670px) { .panel { grid-template-columns:1fr; } .details { border-left:0; border-top:1px solid var(--line); padding:8px 23px; } .message { padding:27px 23px; } }
   </style>
 </head>
 <body>
-  <main class="shell">
-    <section class="card hero">
-      <div>
-        <span class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>Modo sobrevivência ativado</span>
-        <h1>Sem internet, mas o AcerttaPay não te abandona.</h1>
-        <p>
-          A conexão caiu e a gente segurou as pontas com uma tela offline própria. Assim você não toma aquele susto com a página quebrada nem acha que o app saiu correndo com suas contas.
-        </p>
-        <p>
-          Assim que a rede voltar, é só tentar novamente para retomar o fluxo normal. Enquanto isso, deixamos logo abaixo um lembrete da sua última visita bem-sucedida.
-        </p>
+  <main>
+    <a class="brand" href="/geral"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></a>
+    <section class="panel" aria-labelledby="offlineTitle">
+      <div class="message">
+        <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Conexão indisponível</span>
+        <h1 id="offlineTitle">Você está sem internet</h1>
+        <p>Os dados financeiros não podem ser atualizados agora. Suas alterações não serão enviadas até que a conexão seja restabelecida.</p>
         <div class="actions">
           <button type="button" class="btn btn--primary" id="retryButton">Tentar novamente</button>
-          <a class="btn btn--secondary" id="lastPageButton" href="/geral">Visão Mensal</a>
+          <a class="btn" id="lastPageButton" href="/geral">Visão Mensal</a>
         </div>
       </div>
-
-      <aside class="side-panel" aria-label="Resumo do modo offline">
-        <div class="brand">
-          <img src="/icon-192.png" alt="AcerttaPay">
-          <div>
-            <strong>AcerttaPay</strong>
-            <span>Seu cantinho financeiro, até quando a internet resolve tirar folga.</span>
-          </div>
-        </div>
-
-        <ul class="meta-list">
-          <li class="meta-item">
-            <small>Status agora</small>
-            <strong id="networkStatus" class="status-note">Sem conexão com a internet.</strong>
-          </li>
-          <li class="meta-item">
-            <small>Última página vista</small>
-            <strong id="lastPageLabel">Ainda não deu tempo de guardar esse mimo.</strong>
-          </li>
-          <li class="meta-item">
-            <small>Última visita registrada</small>
-            <strong id="lastVisitLabel">Sem registro salvo por enquanto.</strong>
-          </li>
-          <li class="meta-item" id="draftSummaryItem" hidden>
-            <small>Rascunho guardado</small>
-            <strong id="draftSummaryLabel">Tem um registro local esperando você retomar.</strong>
-          </li>
-        </ul>
+      <aside class="details" aria-label="Estado da conexão e dados locais">
+        <div class="detail"><small>Conexão</small><strong id="networkStatus" role="status">Sem internet</strong></div>
+        <div class="detail"><small>Última página</small><strong id="lastPageLabel">Não registrada</strong></div>
+        <div class="detail"><small>Último acesso</small><strong id="lastVisitLabel">Não registrado</strong></div>
+        <div class="detail" id="draftSummaryItem" hidden><small>Rascunho local</small><strong id="draftSummaryLabel">Rascunho guardado neste aparelho</strong></div>
       </aside>
     </section>
-
-    <section class="card tips">
-      <div>
-        <h2 style="margin:0 0 10px;font-size:1.35rem;letter-spacing:-0.02em;">O que dá para esperar deste modo offline?</h2>
-        <p>Honestidade em primeiro lugar: o app não vai fingir que consegue salvar alterações sem rede. A ideia aqui é proteger a experiência e te orientar bem até a conexão voltar.</p>
-      </div>
-      <div class="tips__grid">
-        <article class="tip">
-          <strong>Sem susto visual</strong>
-          <p>A tela offline entra no lugar do erro cru do navegador, mantendo o clima do app e explicando o que aconteceu.</p>
-        </article>
-        <article class="tip">
-          <strong>Botão de recuperação</strong>
-          <p>O botão tentar novamente fica pronto para recarregar a navegação assim que a internet der as caras.</p>
-        </article>
-        <article class="tip">
-          <strong>Lembrete da última visita</strong>
-          <p>Guardamos a última rota aberta com sucesso para te ajudar a se reencontrar rapidinho depois.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="card delight" aria-label="Um respiro rápido enquanto a internet volta">
-      <article class="delight__panel">
-        <span class="delight__eyebrow">Respiro opcional</span>
-        <h2>Um toque leve, sem tirar seu caminho de vista.</h2>
-        <p>
-          A prioridade continua sendo te devolver contexto e atalhos seguros. Mas, já que a internet resolveu sair para respirar, a gente deixou um cantinho mais leve para esse intervalo.
-        </p>
-        <p id="delightMessage" class="delight__message" aria-live="polite">
-          Seu último resumo continua por perto. A internet é que foi tomar um café.
-        </p>
-        <p class="delight__hint">
-          É só um extra simpático. O que importa mesmo continua logo acima: seus atalhos, sua última visita e o que ficou guardado com segurança.
-        </p>
-      </article>
-
-      <aside class="delight__stage" aria-label="Microinteração do cofrinho offline">
-        <div class="delight__stage-copy">
-          <h3>Cofrinho da paciência</h3>
-          <p>Se quiser, guarda uma moedinha simbólica enquanto espera. Sem jogo infinito, sem tirar o foco do que interessa.</p>
-        </div>
-
-        <div class="piggy-scene" id="piggyScene" aria-hidden="true">
-          <div class="coin-drop" id="coinDrop">
-            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="32" cy="32" r="24" fill="#FBBF24"/>
-              <circle cx="32" cy="32" r="16" fill="#FDE68A" opacity="0.65"/>
-              <path d="M32 20V44" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
-              <path d="M24 26C26.667 23.667 29.333 22.5 32 22.5C34.667 22.5 37.333 23.667 40 26" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <span class="sparkle sparkle--one"></span>
-          <span class="sparkle sparkle--two"></span>
-          <span class="sparkle sparkle--three"></span>
-          <svg viewBox="0 0 320 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ilustração de um cofrinho">
-            <defs>
-              <linearGradient id="piggyBody" x1="42" y1="58" x2="252" y2="176" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#38BDF8"/>
-                <stop offset="1" stop-color="#2563EB"/>
-              </linearGradient>
-            </defs>
-            <ellipse cx="160" cy="192" rx="98" ry="16" fill="#0F172A" opacity="0.38"/>
-            <ellipse cx="160" cy="188" rx="88" ry="11" fill="#38BDF8" opacity="0.12"/>
-            <path d="M104 100C92.2 100 82 90.2 82 78.2C82 66.2 91.8 56 104 56C116.2 56 126 65.8 126 78.2C126 90.6 116.2 100 104 100Z" fill="#60A5FA" opacity="0.45"/>
-            <g class="piggy-belly">
-              <path d="M84 117C84 81.5 116.3 58 163.5 58C190.8 58 212 65.3 225.6 80.4C235.4 78.7 244.3 79.1 252 82.1C244.7 91 240.5 102.1 240.5 115.2C240.5 119.1 240.9 122.8 241.8 126.4C251.8 132 258 142.1 258 154.1C258 171.3 245.2 184.1 227.8 184.1H219.5L214.6 193.5C211.9 198.7 206.5 202 200.6 202H191.3C183.6 202 177.4 195.8 177.4 188.1V184.1H139.6V193.2C139.6 198.1 135.6 202 130.8 202H119.2C112.8 202 107.1 198.2 104.5 192.4L100.8 184.1H95.4C68.3 184.1 47 164.5 47 138.4C47 116.6 61.2 99.7 84 96.2V117Z" fill="url(#piggyBody)"/>
-              <path d="M201 76C206.1 85.1 215.6 91.3 227.1 93.4" stroke="#DBEAFE" stroke-width="10" stroke-linecap="round" opacity="0.68"/>
-              <path d="M118 94L182 94" stroke="#DBEAFE" stroke-width="10" stroke-linecap="round" opacity="0.75"/>
-              <circle cx="192" cy="112" r="8" fill="#E0F2FE"/>
-              <circle cx="194.5" cy="109.5" r="2.5" fill="#0F172A" opacity="0.66"/>
-              <circle cx="223" cy="127" r="8" fill="#0EA5E9" opacity="0.86"/>
-              <path d="M219 149C206.5 161.6 187.2 169.4 164.8 169.4C126.8 169.4 95.1 147.9 86.6 119.2" stroke="#BAE6FD" stroke-width="10" stroke-linecap="round" opacity="0.55"/>
-            </g>
-          </svg>
-        </div>
-
-        <div class="coin-bar">
-          <button type="button" class="btn btn--coin" id="coinButton">Guardar moedinha</button>
-          <span class="coin-counter" id="coinCounter" aria-live="polite">0 moedinhas guardadas nesta pausa.</span>
-        </div>
-        <p class="coin-reward" id="coinReward" aria-live="polite">Valeu por segurar as pontas com a gente.</p>
-      </aside>
-    </section>
+    <p class="note">Para proteger seus dados, o AcerttaPay não confirma operações financeiras enquanto estiver offline.</p>
   </main>
-
   <script>
-    (function () {
-      const STORAGE_KEY = 'acerttapay:last-visit';
-      const DRAFT_SUMMARY_KEY = 'acerttapay:offline-draft-summary';
-      const DRAFT_PURGE_KEY = 'acerttapay:purge-local-drafts';
-      const DELIGHT_COUNT_KEY = 'acerttapay:offline-delight-count';
-      const retryButton = document.getElementById('retryButton');
-      const lastPageButton = document.getElementById('lastPageButton');
-      const networkStatus = document.getElementById('networkStatus');
-      const lastPageLabel = document.getElementById('lastPageLabel');
-      const lastVisitLabel = document.getElementById('lastVisitLabel');
-      const draftSummaryItem = document.getElementById('draftSummaryItem');
-      const draftSummaryLabel = document.getElementById('draftSummaryLabel');
-      const delightMessage = document.getElementById('delightMessage');
-      const piggyScene = document.getElementById('piggyScene');
-      const coinButton = document.getElementById('coinButton');
-      const coinCounter = document.getElementById('coinCounter');
-      const coinReward = document.getElementById('coinReward');
-
-      const rotatingMessages = [
-        'Seu último resumo continua por perto. A internet é que foi tomar um café.',
-        'Respira: quando a conexão voltar, você retoma daqui sem caça ao tesouro.',
-        'A rede sumiu um pouco, mas o contexto não foi junto. Ele está guardado logo acima.',
-        'Pausa rápida. Seus atalhos seguem por perto para o recomeço ser sem drama.',
-        'Enquanto a internet pega fôlego, o AcerttaPay continua aqui fazendo companhia.'
-      ];
-
-      const rewardMessages = [
-        'Valeu por segurar as pontas com a gente.',
-        'Mais uma moedinha e o cofrinho já ficou menos solitário.',
-        'Paciência de ouro, literalmente.',
-        'A conexão ainda não voltou, mas o humor já deu uma melhorada.',
-        'Quando a rede colaborar, você retoma com estilo.',
-        'Esse cofrinho offline está levando a pausa com elegância.'
-      ];
-
-      let rotatingIndex = 0;
-      let delightCount = 0;
-
-      function formatVisit(isoDate) {
-        if (!isoDate) return 'Sem registro salvo por enquanto.';
-        const date = new Date(isoDate);
-        if (Number.isNaN(date.getTime())) return 'Sem registro salvo por enquanto.';
-        return new Intl.DateTimeFormat('pt-BR', {
-          dateStyle: 'short',
-          timeStyle: 'short'
-        }).format(date);
-      }
-
-      function prettifyPath(path) {
-        if (!path) return 'Ainda não deu tempo de guardar esse mimo.';
-        if (path === '/') return 'Página inicial';
-        return path;
-      }
-
-      function safeStorageGet(storage, key) {
-        try {
-          return storage.getItem(key);
-        } catch (error) {
-          return null;
+    (() => {
+      const STORAGE_KEY='acerttapay:last-visit';
+      const DRAFT_SUMMARY_KEY='acerttapay:offline-draft-summary';
+      const DRAFT_PURGE_KEY='acerttapay:purge-local-drafts';
+      const byId=(id)=>document.getElementById(id);
+      const retry=byId('retryButton');
+      const lastPage=byId('lastPageButton');
+      const status=byId('networkStatus');
+      const formatDate=(value)=>{ const d=new Date(value); return Number.isNaN(d.getTime()) ? 'N\u00e3o registrado' : new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(d); };
+      const safeRead=(key)=>{ try { return localStorage.getItem(key); } catch (_) { return null; } };
+      const updateStatus=()=>{ status.textContent=navigator.onLine ? 'Rede detectada. Tente novamente.' : 'Sem internet'; };
+      updateStatus();
+      window.addEventListener('online',updateStatus);
+      window.addEventListener('offline',updateStatus);
+      try {
+        const last=JSON.parse(safeRead(STORAGE_KEY)||'null');
+        if(last && typeof last==='object') {
+          const path=typeof last.path==='string' && last.path.startsWith('/') && !last.path.startsWith('//') ? last.path : '/geral';
+          lastPage.href=path;
+          byId('lastPageLabel').textContent=path;
+          byId('lastVisitLabel').textContent=formatDate(last.timestamp||last.visitedAt||last.updatedAt);
         }
-      }
-
-      function safeStorageSet(storage, key, value) {
-        try {
-          storage.setItem(key, value);
-        } catch (error) {
-          // noop
-        }
-      }
-
-      function hydrateDraftSummary() {
-        if (!(draftSummaryItem instanceof HTMLElement) || !(draftSummaryLabel instanceof HTMLElement)) return;
-
-        try {
-          if (localStorage.getItem(DRAFT_PURGE_KEY) === '1') {
-            localStorage.removeItem(DRAFT_SUMMARY_KEY);
+      } catch (_) { /* Ignore malformed local snapshot. */ }
+      try {
+        if(safeRead(DRAFT_PURGE_KEY)!=='1') {
+          const draft=JSON.parse(safeRead(DRAFT_SUMMARY_KEY)||'null');
+          if(draft && typeof draft==='object') {
+            byId('draftSummaryItem').hidden=false;
+            byId('draftSummaryLabel').textContent='Registro local aguardando revis\u00e3o';
           }
-        } catch (error) {
-          // noop
         }
-
-        let raw = null;
-        try {
-          raw = localStorage.getItem(DRAFT_SUMMARY_KEY);
-        } catch (error) {
-          raw = null;
-        }
-
-        if (!raw) {
-          draftSummaryItem.hidden = true;
-          return;
-        }
-
-        try {
-          const data = JSON.parse(raw);
-          const when = formatVisit(data.updatedAt);
-          const parts = [];
-          if (data.description) parts.push(data.description);
-          if (data.amount) parts.push(data.amount);
-          const headline = parts.length ? parts.join(' · ') : 'Tem uma compra guardada só neste aparelho.';
-          draftSummaryLabel.textContent = when && when !== 'Sem registro salvo por enquanto.'
-            ? `${headline} Revisão pronta desde ${when}.`
-            : headline;
-          draftSummaryItem.hidden = false;
-        } catch (error) {
-          draftSummaryItem.hidden = true;
-        }
-      }
-
-      function updateConnectionStatus() {
-        const isOnline = navigator.onLine;
-        networkStatus.textContent = isOnline
-          ? 'Conexão restabelecida. Agora você já pode tentar novamente.'
-          : 'Sem conexão com a internet.';
-        lastPageButton.setAttribute('aria-disabled', isOnline ? 'false' : 'true');
-        lastPageButton.tabIndex = isOnline ? 0 : -1;
-      }
-
-      function hydrateLastVisit() {
-        let raw = null;
-        try {
-          raw = localStorage.getItem(STORAGE_KEY);
-        } catch (error) {
-          raw = null;
-        }
-
-        if (!raw) {
-          updateConnectionStatus();
-          return;
-        }
-
-        try {
-          const data = JSON.parse(raw);
-          const safePath = typeof data.path === 'string' && data.path.trim() ? data.path : '/geral';
-          lastPageButton.href = safePath;
-          lastPageLabel.textContent = prettifyPath(safePath);
-          lastVisitLabel.textContent = formatVisit(data.timestamp);
-        } catch (error) {
-          lastPageButton.href = '/geral';
-        }
-
-        updateConnectionStatus();
-      }
-
-      function renderRotatingMessage(index) {
-        if (!(delightMessage instanceof HTMLElement) || !rotatingMessages.length) return;
-        const safeIndex = ((index % rotatingMessages.length) + rotatingMessages.length) % rotatingMessages.length;
-        delightMessage.style.opacity = '0.28';
-        window.setTimeout(function () {
-          delightMessage.textContent = rotatingMessages[safeIndex];
-          delightMessage.style.opacity = '1';
-        }, 120);
-      }
-
-      function startRotatingMessages() {
-        if (!(delightMessage instanceof HTMLElement) || rotatingMessages.length < 2) return;
-        renderRotatingMessage(rotatingIndex);
-        window.setInterval(function () {
-          rotatingIndex = (rotatingIndex + 1) % rotatingMessages.length;
-          renderRotatingMessage(rotatingIndex);
-        }, 4800);
-      }
-
-      function readDelightCount() {
-        const raw = safeStorageGet(window.sessionStorage, DELIGHT_COUNT_KEY);
-        const value = Number.parseInt(raw || '0', 10);
-        delightCount = Number.isFinite(value) && value > 0 ? value : 0;
-      }
-
-      function writeDelightCount() {
-        safeStorageSet(window.sessionStorage, DELIGHT_COUNT_KEY, String(delightCount));
-      }
-
-      function updateDelightCounter() {
-        if (coinCounter instanceof HTMLElement) {
-          coinCounter.textContent = delightCount === 1
-            ? '1 moedinha guardada nesta pausa.'
-            : `${delightCount} moedinhas guardadas nesta pausa.`;
-        }
-        if (coinReward instanceof HTMLElement) {
-          const index = delightCount > 0 ? delightCount % rewardMessages.length : 0;
-          coinReward.textContent = rewardMessages[index];
-        }
-      }
-
-      function playCoinDrop() {
-        if (!(piggyScene instanceof HTMLElement)) return;
-        piggyScene.classList.remove('is-dropping');
-        window.requestAnimationFrame(function () {
-          piggyScene.classList.add('is-dropping');
-          window.setTimeout(function () {
-            piggyScene.classList.remove('is-dropping');
-          }, 940);
-        });
-      }
-
-      retryButton.addEventListener('click', function () {
-        window.location.reload();
-      });
-
-      lastPageButton.addEventListener('click', function (event) {
-        if (!navigator.onLine) {
-          event.preventDefault();
-        }
-      });
-
-      if (coinButton instanceof HTMLButtonElement) {
-        coinButton.addEventListener('click', function () {
-          delightCount += 1;
-          writeDelightCount();
-          updateDelightCounter();
-          playCoinDrop();
-        });
-      }
-
-      window.addEventListener('online', updateConnectionStatus);
-      window.addEventListener('offline', updateConnectionStatus);
-      hydrateLastVisit();
-      hydrateDraftSummary();
-      readDelightCount();
-      updateDelightCounter();
-      startRotatingMessages();
+      } catch (_) { /* Ignore malformed local draft. */ }
+      retry.addEventListener('click',()=>window.location.reload());
     })();
   </script>
 </body>

@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'7.2.1');
+  assert.equal(pkg.version,'7.3.0');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs');
@@ -16,13 +16,14 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   const summary=read('views/summary.ejs');
   const analytics=read('views/analytics.ejs');
   const app=read('public/app.js');
-  assert.match(header,/href="\/geral"[^>]*data-nav-key="geral"[^>]*>[\s\S]*?<span>Visão Mensal<\/span>/);
-  assert.match(header,/href="\/month\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="month"/);
-  assert.match(header,/href="\/summary\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="summary"/);
-  assert.match(header,/href="\/analytics\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="analytics"/);
-  const mainNavOrder = ['<span>Painel</span>', '<span>Visão Mensal</span>', '<span>Resumo</span>', '<span>Compras</span>'].map((label) => header.indexOf(label));
+  // 7.3.0 renders the same destinations from a declarative desktop navigation map.
+  for (const [key,label] of [['geral','Visão Mensal'],['month','Compras'],['summary','Resumo'],['analytics','Análises']]) {
+    assert.ok(header.includes(`key: '${key}'`), `desktop link missing: ${key}`);
+    assert.ok(header.includes(`label: '${label}'`), `desktop label missing: ${label}`);
+  }
+  const mainNavOrder = ["label: 'Painel'", "label: 'Visão Mensal'", "label: 'Resumo'", "label: 'Compras'"].map((label) => header.indexOf(label));
   assert.ok(mainNavOrder.every((value) => value >= 0));
-  assert.deepEqual([...mainNavOrder].sort((a,b)=>a-b), mainNavOrder, 'menu desktop deve manter Painel → Visão Mensal → Resumo → Compras');
+  assert.deepEqual([...mainNavOrder].sort((a,b)=>a-b), mainNavOrder, 'desktop primary order preserved');
   assert.match(footer,/data-nav-key="painel"[\s\S]*>Início<\/span>/);
   assert.match(footer,/data-nav-key="month"[\s\S]*>Compras<\/span>/);
   assert.match(footer,/data-nav-key="cards-overview"[\s\S]*>Cartões<\/span>/);

@@ -10,16 +10,16 @@ test('7.2.0 keeps the selected competence in desktop financial shortcuts until d
   const pkg=JSON.parse(read('package.json'));
   const runtime=read('server.runtime.js');
   const header=read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.2.1');
+  assert.equal(pkg.version,'7.3.0');
   assert.match(runtime,/monthNavigationContext/);
   assert.ok(runtime.includes('(?:detalhamento|month|summary|analytics)'));
   assert.match(runtime,/req\.path === '\/'[\s\S]{0,120}delete req\.session\.monthNavigationContext/);
   assert.match(runtime,/req\.session\.monthNavigationContext = requestedNavigationMonth/);
   assert.match(runtime,/app\.get\("\/geral"/);
-  assert.match(header,/href="\/month\/<%= yNav %>\/<%= mNav %>"/);
-  assert.match(header,/href="\/summary\/<%= yNav %>\/<%= mNav %>"/);
-  assert.match(header,/href="\/analytics\/<%= yNav %>\/<%= mNav %>"/);
-  assert.match(header,/href="<%= defaultDashboardHref %>"[^>]*aria-label="Ir para o painel"/);
+  assert.ok(header.includes("key: 'month'"));
+  assert.ok(header.includes("key: 'summary'"));
+  assert.ok(header.includes("key: 'analytics'"));
+  assert.match(header,/href="<%= defaultDashboardHref %>"[^>]*aria-label="AcerttaPay, ir para o Painel"/);
 });
 
 test('7.2.0 reuses the physical card face in Cards and Months while keeping month actions',()=>{

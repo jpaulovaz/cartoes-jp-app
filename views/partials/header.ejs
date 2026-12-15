@@ -4,14 +4,14 @@
     ? title
     : ((typeof nomeTitular !== 'undefined' && nomeTitular) ? String(nomeTitular).toUpperCase() : 'AcerttaPay');
 %>
-<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2">
+<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.3.0">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title><%= safePageTitle %></title>
 
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#020617">
+  <meta name="theme-color" content="#f6f8f7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -75,7 +75,7 @@
 
       const themeColorMeta = document.querySelector('meta[name="theme-color"]');
       if (themeColorMeta) {
-        themeColorMeta.setAttribute('content', nextTheme === 'dark' ? '#0B1220' : '#F6F8FB');
+        themeColorMeta.setAttribute('content', nextTheme === 'dark' ? '#0b1519' : '#f6f8f7');
       }
     })();
 
@@ -91,6 +91,7 @@
   </script>
 
   <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="/rebrand.css" />
   <script>
     window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested) %>;
   </script>
@@ -152,7 +153,7 @@
   const safeUserAvatar = (typeof userAvatar !== 'undefined' && userAvatar) ? userAvatar : null;
   const safeFlash = (typeof flash !== 'undefined' && flash) ? flash : null;
 %>
-<body class="op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release op-ui-preprod op-mobile-pro-v72 text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans" data-op-desktop-ui="v2"
+<body class="op-rebrand-v73 op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release op-ui-preprod op-mobile-pro-v72 text-slate-800 dark:text-slate-200 antialiased selection:bg-cyan-300 selection:text-cyan-900 flex min-h-screen flex-col font-sans" data-op-desktop-ui="v2"
       data-push-public-key="<%= typeof pushPublicKey !== 'undefined' ? pushPublicKey : '' %>"
       data-push-configured="<%= safePushNotificationsEnabled ? '1' : '0' %>"
       data-app-pin-enabled="<%= appPinContext.enabled ? '1' : '0' %>"
@@ -213,62 +214,92 @@
      const currentSectionLabel = resolveTopbarSectionLabel(currentPathName);
   %>
 
+  <% if (safeUser) { %>
   <div class="op-desktop-v2-chrome" data-op-desktop-v2-chrome aria-hidden="false">
+    <%
+      const apDesktopNav = [
+        { group: 'Principal', key: 'painel', href: defaultDashboardHref, label: 'Painel', icon: 'home' },
+        { key: 'geral', href: '/geral', label: 'Visão Mensal', icon: 'calendar' },
+        { key: 'summary', href: `/summary/${yNav}/${mNav}`, label: 'Resumo', icon: 'chart' },
+        { key: 'month', href: `/month/${yNav}/${mNav}`, label: 'Compras', icon: 'cart' },
+        { key: 'cards-overview', href: `/cards-overview/${yNav}/${mNav}`, label: 'Cartões', icon: 'card' },
+        { key: 'analytics', href: `/analytics/${yNav}/${mNav}`, label: 'Análises', icon: 'trend' },
+        { group: 'Organização', key: 'people', href: '/people', label: 'Minha Rede', icon: 'users' },
+        { key: 'cards', href: '/cards', label: 'Gerenciar cartões', icon: 'wallet' },
+        { key: 'pluggy', href: '/pluggy', label: 'Open Finance', icon: 'sync' },
+        ...(canImportData ? [{ key: 'import', href: '/import', label: 'Importar', icon: 'upload' }] : []),
+        { group: 'Conta', key: 'settings', href: '/settings', label: 'Configurações', icon: 'settings' },
+        ...(isUserAdmin ? [{ key: 'admin', href: '/admin', label: 'Administração', icon: 'shield' }] : [])
+      ];
+      const apDesktopIcons = {
+        home: '<path d="m3 10 9-7 9 7v10H3V10Z"/><path d="M9 20v-7h6v7"/>',
+        calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h3M14 14h3"/>',
+        chart: '<path d="M4 20V12m5 8V7m5 13v-5m5 5V4"/>',
+        cart: '<path d="M3 5h2l2 11h12l2-8H6M9 20h.01M18 20h.01"/>',
+        card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+        trend: '<path d="m3 17 6-6 4 3 8-9M16 5h5v5"/>',
+        users: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2-6 6-6s6 2 6 6M17 6a3 3 0 0 1 0 6M18 14c2.2.5 3 2.4 3 6"/>',
+        wallet: '<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18M16 14h4"/>',
+        sync: '<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-2M19 15a8 8 0 0 1-14 2"/>',
+        upload: '<path d="M12 16V3m0 0L7 8m5-5 5 5M4 16v4h16v-4"/>',
+        settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+        shield: '<path d="m12 2 8 4v6c0 5-3 8-8 10-5-2-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/>'
+      };
+    %>
     <header class="op-desktop-v2-topbar" aria-label="Barra superior do AcerttaPay">
-      <a href="<%= defaultDashboardHref %>" class="op-desktop-v2-wordmark" aria-label="Ir para o painel">
-        <img src="/icon-192.png" alt="" class="op-desktop-v2-wordmark__logo">
-        <span class="op-desktop-v2-wordmark__text">Acertta<span>Pay</span></span>
-      </a>
+      <div class="ap-desktop-context">
+        <span>Seu espaço <span aria-hidden="true">/</span> <%= currentSectionLabel %></span>
+        <strong><%= currentSectionLabel %></strong>
+      </div>
       <div class="op-desktop-v2-topbar__actions">
-        <button type="button" class="op-desktop-v2-icon-btn" data-push-center-open data-push-center-open-variant="icon" data-push-visual-state="loading" aria-haspopup="dialog" aria-controls="notification-center" aria-expanded="false" title="Abrir seus alertas" aria-label="Abrir seus alertas">
+        <a class="ap-desktop-period" href="/geral" title="Abrir Visão Mensal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+          <span><%= String(mNav).padStart(2, '0') %>/<%= yNav %></span>
+        </a>
+        <a href="/month/<%= yNav %>/<%= mNav %>" class="ap-desktop-shortcut">Ver compras</a>
+        <button type="button" class="op-desktop-v2-icon-btn" data-push-center-open data-push-center-open-variant="icon" data-push-visual-state="loading" aria-haspopup="dialog" aria-controls="notification-center" aria-expanded="false" title="Notificações" aria-label="Abrir notificações">
           <span class="op-utility-btn__icon" data-push-center-icon>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V4a2 2 0 10-4 0v1.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0a3 3 0 11-6 0m6 0H9"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0v5l-2 3h16l-2-3V8ZM10 20h4"/></svg>
             <% if (unreadNotifications > 0) { %><span class="op-utility-btn__badge"><%= unreadNotifications > 99 ? '99+' : unreadNotifications %></span><% } %>
           </span>
         </button>
-        <button type="button" onclick="toggleDarkMode()" class="op-desktop-v2-icon-btn" title="Alternar claro e escuro" aria-label="Alternar claro e escuro">
-          <svg class="hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-          <svg class="block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        <button type="button" onclick="toggleDarkMode()" class="op-desktop-v2-icon-btn" title="Alternar tema" aria-label="Alternar tema">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         </button>
-        <% if (safeUser) { %>
-          <a href="/logout" class="op-desktop-v2-icon-btn" title="Sair" aria-label="Sair do app">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-          </a>
-        <% } %>
+        <a href="/settings" class="ap-desktop-user" title="Perfil e configurações" aria-label="Perfil e configurações">
+          <% if (hasUserPhoto) { %><img src="<%= userPhotoUrl %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span><%= ownerInitials %></span><% } %>
+        </a>
       </div>
     </header>
-
     <aside class="op-desktop-v2-sidebar" aria-label="Navegação principal">
-      <a href="/settings" class="op-desktop-v2-profile">
-        <% if (hasUserPhoto) { %><img src="<%= userPhotoUrl %>" alt="<%= ownerShortName %>" loading="lazy" referrerpolicy="no-referrer"><% } else { %><img src="/icon-192.png" alt=""><% } %>
-        <span class="op-desktop-v2-profile__copy">
-          <strong><%= ownerShortName %></strong>
-          <small><%= currentSectionLabel %></small>
-        </span>
+      <a href="<%= defaultDashboardHref %>" class="ap-desktop-brand" aria-label="AcerttaPay, ir para o Painel">
+        <img src="/brand-mark.svg" alt="" width="40" height="40">
+        <strong>Acertta<span>Pay</span></strong>
       </a>
-
-      <nav class="op-desktop-v2-nav" aria-label="Seções do AcerttaPay">
-        <span class="op-desktop-v2-nav__group-label">Principal</span>
-        <a href="<%= defaultDashboardHref %>" data-nav-key="painel" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h4a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h4a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2"></path></svg><span>Painel</span></a>
-        <a href="/geral" data-nav-key="geral" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 002 2z"></path></svg><span>Visão Mensal</span></a>
-        <a href="/summary/<%= yNav %>/<%= mNav %>" data-nav-key="summary" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14M5 7h14M5 17h8"></path></svg><span>Resumo</span></a>
-        <a href="/month/<%= yNav %>/<%= mNav %>" data-nav-key="month" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3v3m12-3v3M4 9h16M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"></path></svg><span>Compras</span></a>
-        <a href="/analytics/<%= yNav %>/<%= mNav %>" data-nav-key="analytics" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19V9m6 10V5m6 14v-7m4 7H2"></path></svg><span>Análises</span></a>
-        <a href="/people" data-nav-key="people" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-1a4 4 0 00-5.356-3.772M17 20H7m10 0v-1c0-.653-.084-1.287-.24-1.892M7 20H2v-1a4 4 0 015.356-3.772M7 20v-1c0-.653.084-1.287.24-1.892m0 0a5.002 5.002 0 019.52 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg><span>Minha Rede</span></a>
-        <a href="/cards" data-nav-key="cards" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M5 11h14M6 15h3m3 0h2m-9 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg><span>Cartões</span></a>
-        <a href="/pluggy" data-nav-key="pluggy" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M5 11h14M6 15h12M5 19h14M7 4v16m10-16v16"></path></svg><span>Pluggy</span></a>
-        <% if (canImportData) { %><a href="/import" data-nav-key="import" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg><span>Importar</span></a><% } %>
-
-        <span class="op-desktop-v2-nav__group-label op-desktop-v2-nav__group-label--secondary">Conta</span>
-        <a href="/settings" data-nav-key="settings" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11.983 5.5c.345-1.414 2.362-1.414 2.707 0a1.392 1.392 0 001.98.937c1.277-.711 2.705.717 1.994 1.994a1.392 1.392 0 00.937 1.98c1.414.345 1.414 2.362 0 2.707a1.392 1.392 0 00-.937 1.98c.711 1.277-.717 2.705-1.994 1.994a1.392 1.392 0 00-1.98.937c-.345 1.414-2.362 1.414-2.707 0a1.392 1.392 0 00-1.98-.937c-1.277.711-2.705-.717-1.994-1.994a1.392 1.392 0 00-.937-1.98c-1.414-.345-1.414-2.362 0-2.707a1.392 1.392 0 00.937-1.98c-.711-1.277.717-2.705 1.994-1.994.861.479 1.92-.01 1.98-.937z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg><span>Configurações</span></a>
-        <% if (isUserAdmin) { %><a href="/admin" data-nav-key="admin" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622C17.176 19.29 21 14.591 21 9c0-1.042-.133-2.052-.382-3.016z"></path></svg><span>Admin</span></a><% } %>
+      <nav class="op-desktop-v2-nav" aria-label="Seções do aplicativo">
+        <% apDesktopNav.forEach((link) => { %>
+          <% if (link.group) { %><span class="op-desktop-v2-nav__group-label"><%- link.group %></span><% } %>
+          <a href="<%= link.href %>" data-nav-key="<%= link.key %>" class="op-desktop-v2-nav__link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- apDesktopIcons[link.icon] || apDesktopIcons.home %></svg>
+            <span><%- link.label %></span>
+          </a>
+        <% }); %>
       </nav>
-
-      <div class="op-desktop-v2-sidebar__footer">
-        <span>Desktop Experience</span><strong>6.2</strong>
+      <a href="/summary/<%= yNav %>/<%= mNav %>#summary-share-actions" class="ap-desktop-share-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        <span><strong>Compartilhar resumo</strong><small>Imagem e WhatsApp</small></span>
+      </a>
+      <div class="ap-desktop-sidebar-bottom">
+        <a href="/settings" class="op-desktop-v2-profile">
+          <% if (hasUserPhoto) { %><img src="<%= userPhotoUrl %>" alt="" loading="lazy" referrerpolicy="no-referrer"><% } else { %><span class="ap-desktop-profile-initials"><%= ownerInitials %></span><% } %>
+          <span class="op-desktop-v2-profile__copy"><strong><%= ownerShortName %></strong><small>Minha conta</small></span>
+        </a>
+        <a href="/logout" class="ap-desktop-logout">Sair da conta</a>
+        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.3.0' %></strong></div>
       </div>
     </aside>
   </div>
+  <% } %>
 
   <header class="sticky top-0 z-50 px-3 pt-[max(env(safe-area-inset-top,0px),0.25rem)] md:px-4 lg:px-6" data-op-topbar>
     <div class="op-topbar-shell mx-auto mt-2 max-w-[1640px] rounded-2xl border border-white/10 px-3 py-2 md:px-4 md:py-2.5">
@@ -341,7 +372,7 @@
       <div class="op-topbar-mobile op-mobile-pro-topbar md:hidden">
         <div class="op-mobile-topbar-row op-mobile-pro-topbar__row">
           <a href="<%= defaultDashboardHref %>" class="op-mobile-pro-wordmark" aria-label="Ir para o início">
-            <img src="/icon-192.png" alt="" class="op-mobile-pro-wordmark__logo">
+            <img src="/brand-mark.svg" alt="" class="op-mobile-pro-wordmark__logo">
             <span class="op-mobile-pro-wordmark__text">Acertta<span>Pay</span></span>
           </a>
           <div class="op-mobile-pro-topbar__actions">

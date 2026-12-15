@@ -1,6 +1,6 @@
-# AcerttaPay 7.0.0 — instalação completa consolidada
+# AcerttaPay 7.0.1 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.0.0 em 14/12/2026, incluindo Pluggy/Open Finance, UI responsiva, Admin seccionado e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.0.1 em 15/12/2026, incluindo Pluggy/Open Finance, UI responsiva, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos

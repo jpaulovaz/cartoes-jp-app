@@ -147,7 +147,7 @@ test('sharing UI asks for local card and removes legacy read-only wording',()=>{
   }
   const shares=fs.readFileSync(path.join(__dirname,'../../views/pluggy-shares.ejs'),'utf8');
   const month=fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8');
-  for(const label of ['Fatura atual e futuras','Todo o histórico disponível','Próxima fatura e futuras','Somente novas compras após ativação','Escolher a fatura inicial']) assert.match(shares,new RegExp(label));
+  for(const label of ['Fatura atual e futuras','Todo o histórico disponível','Próxima fatura e futuras','Somente novas transações após ativação','Escolher a fatura inicial']) assert.match(shares,new RegExp(label));
   assert.doesNotMatch(shares,/name=["']mode["']/);assert.match(shares,/recipient_card_id/);assert.match(shares,/Criar um cartão novo/);
   assert.match(month,/Importada via Pluggy/);assert.match(month,/Compartilhada por/);assert.match(month,/shared_pluggy/);
   assert.doesNotMatch(month,/Compartilhada via Pluggy/);assert.doesNotMatch(month,/Esta compra foi atribuída a você por/);

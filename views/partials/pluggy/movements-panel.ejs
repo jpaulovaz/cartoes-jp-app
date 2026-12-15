@@ -10,7 +10,7 @@
     imported: ['yes','no','excluded'].includes(pf.imported) ? pf.imported : '',
     run: /^\d+$/.test(clean(pf.run)) ? clean(pf.run) : '', seen_from: clean(pf.seen_from), seen_to: clean(pf.seen_to)
   };
-  const basePath = movementsBasePath || ('/pluggy/items/' + item.item_id + '/movimentos');
+  const basePath = movementsBasePath || ('/pluggy/items/' + item.item_id + '/transacoes');
   const pageUrl = (page) => {
     const qs = new URLSearchParams();
     Object.entries(currentFilters).forEach(([key,value]) => { if (value) qs.set(key,value); });
@@ -32,10 +32,10 @@
 <section class="op-surface-card rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800 sm:p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white"><%= movementsTitle || 'Movimentos' %></h2>
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white"><%= movementsTitle || 'Transações' %></h2>
       <% if (currentFilters.run) { %><p class="mt-1 text-xs font-medium text-cyan-700 dark:text-cyan-300">Encontrados na sincronização #<%= currentFilters.run %></p><% } %>
     </div>
-    <% if (currentFilters.run && basePath.indexOf('/movimentos') !== -1) { %><a href="<%= basePath %>" class="op-btn op-btn-ghost op-btn--compact">Ver todos</a><% } %>
+    <% if (currentFilters.run && basePath.indexOf('/transacoes') !== -1) { %><a href="<%= basePath %>" class="op-btn op-btn-ghost op-btn--compact">Ver todos</a><% } %>
   </div>
 
   <details class="mt-4 rounded-2xl border border-slate-200 bg-slate-50/60 dark:border-slate-700 dark:bg-slate-900/40" <%= Object.values(currentFilters).some(Boolean) ? 'open' : '' %>>
@@ -71,10 +71,10 @@
       <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Final
         <input name="card" inputmode="numeric" maxlength="4" value="<%= currentFilters.card %>" placeholder="0000" class="op-input mt-1 block w-full">
       </label>
-      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Compra de
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Data de
         <input name="date_from" type="date" value="<%= currentFilters.date_from %>" class="op-input mt-1 block w-full">
       </label>
-      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Compra até
+      <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Data até
         <input name="date_to" type="date" value="<%= currentFilters.date_to %>" class="op-input mt-1 block w-full">
       </label>
       <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Valor mínimo
@@ -120,7 +120,7 @@
             <td class="whitespace-nowrap py-3 pr-3"><%= dateTime(t.first_seen_at) %><% if(t.first_seen_run_id){ %><br><span class="text-[11px] text-slate-500">run #<%= t.first_seen_run_id %></span><% } %></td>
           </tr>
         <% }); %>
-        <% if(!movements.rows.length){ %><tr><td colspan="8" class="py-6 text-slate-500">Nenhum movimento encontrado.</td></tr><% } %>
+        <% if(!movements.rows.length){ %><tr><td colspan="8" class="py-6 text-slate-500">Nenhuma transação encontrada.</td></tr><% } %>
       </tbody>
     </table>
   </div>

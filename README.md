@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.0.0-0891b2">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.0.1-0891b2">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -30,13 +30,13 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **rateio por pessoa** com divisão igual ou valor definido;
 - **convites de amizade**, contatos locais e fotos personalizadas por contato;
 - **central administrativa** por seção para Google, envio por WhatsApp, push, segurança, backup, banco e manutenção;
-- **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, movimentos auditáveis e compartilhamento controlado.
+- **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, transações auditáveis e compartilhamento controlado.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.0.0 consolidada em 14/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, movimentos rastreáveis por sincronização, diagnóstico técnico, fotos locais de contatos, Análises, Resumo Desktop mais compacto, compartilhamento/WhatsApp completo e upload de fotos preparado no navegador antes do envio e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.0.1 consolidada em 15/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente na navegação, notificações completas de compartilhamento e alterações bancárias, cartões visuais compartilhados entre Cartões e Meses, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -136,8 +136,8 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 - conexões por instituição e vínculo de contas/cartões;
 - importação automática, em revisão ou manual conforme a política configurada;
 - detecção e decisão humana para possíveis duplicidades;
-- tela de **Movimentos Pluggy** com filtros, origem da sincronização e situação de importação;
-- notificações de novos movimentos apontam para o conjunto exato encontrado naquele `run`;
+- tela de **Transações Pluggy** com filtros, origem da sincronização e situação de importação;
+- notificações de novas transações apontam para o conjunto exato encontrado naquele `run`, incluindo alterações relevantes e projeções de cartões compartilhados;
 - diagnóstico técnico com filtros ampliados para conferência;
 - compartilhamento controlado de cartões por final e pessoa.
 
@@ -424,8 +424,8 @@ O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já cont
 | Pessoas | `/people` | cadastro e vínculos |
 | Cartões | `/cards` | cadastro e manutenção dos cartões |
 | Pluggy | `/pluggy` | instituições, cartões, importação bancária, revisão e compartilhamentos |
-| Movimentos Pluggy | `/pluggy/items/:itemId/movimentos` | movimentos da instituição, filtros e estado de importação |
-| Diagnóstico Pluggy | `/pluggy/items/:itemId/diagnostico` | conferência técnica de sincronizações e movimentos |
+| Transações Pluggy | `/pluggy/items/:itemId/transacoes` | transações da instituição, filtros e estado de importação |
+| Diagnóstico Pluggy | `/pluggy/items/:itemId/diagnostico` | conferência técnica de sincronizações e transações |
 | Importação | `/import` | upload e processamento de CSV/PDF |
 | Administração | `/admin` | central de configurações e manutenção |
 
@@ -490,7 +490,7 @@ npm run seed
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.0.0.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.0.1.
 
 ---
 

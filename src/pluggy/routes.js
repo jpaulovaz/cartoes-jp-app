@@ -53,18 +53,18 @@ const messages = {
   L3_MODE_INVALID: 'Modalidade de importacao invalida.',
   L3_ITEM_NOT_FOUND: 'Conexao Pluggy nao encontrada.',
   L3_SNAPSHOT_REQUIRED: 'Execute Verificar agora com sucesso antes de configurar a importacao.',
-  L3_POLICY_REQUIRED: 'Salve a politica de importacao antes de revisar movimentos.',
-  L3_TXN_NOT_FOUND: 'Movimento remoto inexistente ou nao pertence a esta instituicao.',
+  L3_POLICY_REQUIRED: 'Salve a politica de importacao antes de revisar transações.',
+  L3_TXN_NOT_FOUND: 'Transação remota inexistente ou não pertence a esta instituição.',
   L3_DECISION_INVALID: 'Escolha de revisao invalida.',
-  L3_CANNOT_INCLUDE: 'Associe o cartao, classifique o final e verifique a competencia antes de selecionar esta compra.',
+  L3_CANNOT_INCLUDE: 'Associe o cartão, classifique o final e verifique a competência antes de selecionar esta transação.',
   L3_PREVIEW_STALE: 'A transacao ou a previa mudou desde a abertura da pagina. Recarregue e tente novamente.',
   L4_NOT_APPROVED: 'Confirme novamente a previa atual antes de executar a importacao financeira.',
-  L4_CONFIRM_REQUIRED: 'Marque a confirmacao explicita antes de gravar compras.',
-  L4_RESTORE_FAILED: 'Nao foi possivel restaurar o movimento excluido.',
-  L4_SOURCE_NOT_FOUND: 'O movimento nao existe mais no ultimo snapshot da Pluggy.',
+  L4_CONFIRM_REQUIRED: 'Marque a confirmação explícita antes de gravar transações.',
+  L4_RESTORE_FAILED: 'Não foi possível restaurar a transação excluída.',
+  L4_SOURCE_NOT_FOUND: 'A transação não existe mais no último snapshot da Pluggy.',
   L4_SOURCE_BLOCKED: 'Revise o cartao, classificacao ou fatura antes de restaurar.',
   L4_CLOSED_MONTH: 'A fatura esta fechada e nao admite exclusao nesta etapa.',
-  L4_DELETE_FAILED: 'Falha ao excluir o movimento individual; nenhuma alteracao parcial foi salva.',
+  L4_DELETE_FAILED: 'Falha ao excluir a transação individual; nenhuma alteração parcial foi salva.',
   L5_ITEM_SYNC_TOGGLE_FAILED: 'Nao foi possivel alterar o agendamento desta conexao.',
   L5_POLICY_ACTIVATION_FAILED: 'A importacao ocorreu, mas a ativacao da rotina automatica nao foi concluida.',
   RECONCILE_FAILED: 'A coleta foi concluida, mas a conciliacao financeira falhou. O snapshot integro foi preservado para nova tentativa.',
@@ -89,11 +89,11 @@ const messages = {
   DUPLICATE_CASE_NOT_FOUND: 'Essa possível duplicidade não está mais disponível.',
   DUPLICATE_CASE_NOT_OPEN: 'Essa possível duplicidade já foi resolvida.',
   DUPLICATE_DECISION_INVALID: 'Escolha uma ação válida para essa possível duplicidade.',
-  DUPLICATE_IMPORT_BLOCKED: 'A compra continua bloqueada por outra regra financeira. Ela permaneceu na fila para revisão.'
+  DUPLICATE_IMPORT_BLOCKED: 'A transação continua bloqueada por outra regra financeira. Ela permaneceu na fila para revisão.'
 };
 function friendly(error) {
   const code = error?.code && messages[error.code] ? error.code : safeError(error);
-  return messages[code] || 'Nao foi possivel concluir a operacao. Nenhuma compra do AcerttaPay foi alterada.';
+  return messages[code] || 'Não foi possível concluir a operação. Nenhuma transação do AcerttaPay foi alterada.';
 }
 function createCsrfToken(req) {
   if (!req.session.pluggyCsrfToken) req.session.pluggyCsrfToken = crypto.randomBytes(32).toString('hex');
@@ -107,10 +107,10 @@ function csrfCheck(req,res,next) {
   }
   next();
 }
-function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,notifyShareEvent,shareService,duplicateService}={}) {
+function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,onTransactionChanges,notifyShareEvent,notifySharedTransactionEvent,shareService,duplicateService}={}) {
   const duplicates=duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases});
-  const shares=shareService||createShareService(db,{notifyShareEvent,duplicateService:duplicates});
-  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares});
+  const shares=shareService||createShareService(db,{notifyShareEvent,notifySharedTransactionEvent,duplicateService:duplicates});
+  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),...(onTransactionChanges?{onTransactionChanges}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares});
   const repo=l5.repo;
   const directory=createOpenFinanceDirectory(repo,{fetchImpl:directoryFetchImpl===undefined?global.fetch:directoryFetchImpl});
   const links=createLinkService(db);
@@ -249,7 +249,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     }
     const changed=repo.removeCredentials(req.user.id);
     setFlash(req,changed?'success':'error',changed
-      ? 'Credenciais Pluggy removidas. As consultas foram interrompidas; conexões, compras importadas e histórico foram preservados.'
+      ? 'Credenciais Pluggy removidas. As consultas foram interrompidas; conexões, transações importadas e histórico foram preservados.'
       : 'Nenhuma credencial Pluggy estava configurada.');
     return res.redirect('/settings#pluggy');
   });
@@ -260,7 +260,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       await registerItem(repo,req.user.id,itemId,clientOpts);
       try{
         const first=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'initial'});
-        setFlash(req,'success',`Instituicao adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} movimento(s). Configure os vinculos dos cartoes antes de definir como importar.`);
+        setFlash(req,'success',`Instituicao adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} transação(ões). Configure os vinculos dos cartoes antes de definir como importar.`);
       }catch(syncError){
         setFlash(req,'error',`Instituicao adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexao foi preservada; use Verificar agora quando quiser tentar novamente.`);
       }
@@ -275,7 +275,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       const financeText=(s.imported||s.updated||s.confirmed||s.removed||s.review)
         ? ` Financeiro: ${s.imported||0} nova(s), ${s.updated||0} atualizada(s), ${s.confirmed||0} confirmada(s), ${s.removed||0} removida(s) e ${s.review||0} pendencia(s) para revisao.`
         : ' Nenhuma alteracao financeira foi necessaria.';
-      setFlash(req,'success',`Consulta concluida: ${s.accounts} conta(s), ${s.bills} fatura(s), ${s.transactions} movimento(s).${financeText}`);
+      setFlash(req,'success',`Consulta concluida: ${s.accounts} conta(s), ${s.bills} fatura(s), ${s.transactions} transação(ões).${financeText}`);
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}`);
   });
@@ -362,7 +362,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       shares.revokeItem(req.user.id,itemId);
       if(duplicates.resolveByItem)duplicates.resolveByItem(req.user.id,itemId);
       repo.removeItem(req.user.id,itemId);
-      setFlash(req,'success','Instituição removida do Pluggy. Compras já importadas e suas credenciais foram preservadas.');
+      setFlash(req,'success','Instituição removida do Pluggy. Transações já importadas e suas credenciais foram preservadas.');
       return res.redirect('/pluggy');
     }catch(error){
       setFlash(req,'error',friendly(error));
@@ -385,15 +385,15 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.post('/items/:itemId/accounts/:accountId/link',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     if(String(req.body.card_id||'')==='__new__'){
       links.createCardFromAccountAndLink(req.user.id,itemId,accountId);
-      setFlash(req,'success','Cartao criado automaticamente com os dados da Pluggy e vinculado a esta conta. Nenhuma compra foi modificada.');
+      setFlash(req,'success','Cartao criado automaticamente com os dados da Pluggy e vinculado a esta conta. Nenhuma transação foi modificada.');
       return;
     }
     links.accountCardLink(req.user.id,itemId,accountId,req.body.card_id);
-    setFlash(req,'success','Vinculo da conta atualizado. Nenhuma compra foi modificada.');
+    setFlash(req,'success','Vinculo da conta atualizado. Nenhuma transação foi modificada.');
   }));
   router.post('/items/:itemId/accounts/:accountId/create-card',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     links.createCardAndLink(req.user.id,itemId,accountId,req.body);
-    setFlash(req,'success','Cartao criado na carteira e vinculado a esta conta. Nenhuma compra foi criada.');
+    setFlash(req,'success','Cartao criado na carteira e vinculado a esta conta. Nenhuma transação foi criada.');
   }));
   router.post('/items/:itemId/accounts/:accountId/create-person',csrfCheck,withAccountAction((req)=>{
     links.createLocalPerson(req.user.id,req.body.name);
@@ -430,7 +430,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.post('/items/:itemId/accounts/:accountId/endings/:last4',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     const result=links.saveEnding(req.user.id,itemId,accountId,req.params.last4,req.body.classification,req.body.person_id);
     shares.syncEndingShare(req.user.id,itemId,accountId,result.last4);
-    setFlash(req,'success','Cartão atualizado. Compras já importadas não foram alteradas.');
+    setFlash(req,'success','Cartão atualizado. Transações já importadas não foram alteradas.');
   }));
   router.get('/compartilhamentos',(req,res)=>{
     const incomingShares=shares.listIncoming(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
@@ -445,14 +445,14 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.post('/shares/:shareId/respond',csrfCheck,(req,res)=>{
     try{
       const result=shares.respond(req.user.id,req.params.shareId,req.body);
-      setFlash(req,'success',result.status==='accepted'?'Compartilhamento aceito. As compras elegíveis já entram no seu cartão e nos seus totais; você pode dividir entre suas pessoas sem alterar os dados bancários.':'Convite recusado.');
+      setFlash(req,'success',result.status==='accepted'?'Compartilhamento aceito. As transações elegíveis já entram no seu cartão e nos seus totais; você pode dividir entre suas pessoas sem alterar os dados bancários.':'Convite recusado.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect('/pluggy/compartilhamentos');
   });
   router.post('/shares/:shareId/card',csrfCheck,(req,res)=>{
     try{
       shares.configureRecipientCard(req.user.id,req.params.shareId,req.body);
-      setFlash(req,'success','Cartão local atualizado. As compras compartilhadas elegíveis foram sincronizadas.');
+      setFlash(req,'success','Cartão local atualizado. As transações compartilhadas elegíveis foram sincronizadas.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect('/pluggy/compartilhamentos');
   });
@@ -463,7 +463,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return res.redirect(req.get('referer')||'/pluggy');
   });
   router.post('/shares/:shareId/leave',csrfCheck,(req,res)=>{
-    try{shares.leave(req.user.id,req.params.shareId);setFlash(req,'success','Compartilhamento removido da sua conta. Nenhuma compra do titular foi alterada.');}
+    try{shares.leave(req.user.id,req.params.shareId);setFlash(req,'success','Compartilhamento removido da sua conta. Nenhuma transação do titular foi alterada.');}
     catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect('/pluggy/compartilhamentos');
   });
@@ -496,26 +496,26 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       const dup=applied.importResult?.duplicate_review||0;
       if(saved.mode==='auto'){
         const imported=applied.imported||0;
-        const parts=[`Automático ativo. ${imported} compra(s) elegível(is) foram importadas agora.`];
+        const parts=[`Automático ativo. ${imported} transação(ões) elegível(is) foram importadas agora.`];
         if(dup)parts.push(`${dup} possível(is) duplicidade(s) ficaram para sua decisão.`);
         parts.push('As próximas consultas serão feitas automaticamente a cada 6 horas.');
         setFlash(req,'success',parts.join(' '));
       }else if(saved.mode==='review'){
-        setFlash(req,'success','Com revisão ativo. A conexão será consultada automaticamente a cada 6 horas e as compras novas ficarão aguardando sua decisão.');
+        setFlash(req,'success','Com revisão ativo. A conexão será consultada automaticamente a cada 6 horas e as transações novas ficarão aguardando sua decisão.');
       }else{
-        setFlash(req,'success','Manual ativo. Nada será consultado automaticamente; use Verificar agora quando quiser buscar novas compras.');
+        setFlash(req,'success','Manual ativo. Nada será consultado automaticamente; use Verificar agora quando quiser buscar novas transações.');
       }
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
   });
-  router.post('/items/:itemId/importacao/movimentos/:accountId/:transactionId',csrfCheck,(req,res)=>{
+  const saveTransactionDecision=(req,res)=>{
     let itemId,item,accountId,transactionId;
     try{
       [itemId,item]=itemFor(req);
       accountId=validateUuid(req.params.accountId);
       transactionId=validateUuid(req.params.transactionId);
-    }catch(_){return res.status(404).send('Movimento nao encontrado.');}
-    if(!item)return res.status(404).send('Movimento nao encontrado.');
+    }catch(_){return res.status(404).send('Transação não encontrada.');}
+    if(!item)return res.status(404).send('Transação não encontrada.');
     try{
       const policy=policies.getPolicy(req.user.id,itemId);
       if(!policy)throw Object.assign(new Error('L3_POLICY_REQUIRED'),{code:'L3_POLICY_REQUIRED'});
@@ -526,14 +526,16 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       if(policy.mode==='auto'&&policy.activated_at&&req.body.decision==='include'){
         const applied=finance.applyAutomatic(req.user.id,itemId);
         const extra=applied.duplicate_review?` ${applied.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
-        setFlash(req,'success',`${applied.created||0} compra(s) importada(s) automaticamente após sua escolha.${extra}`);
+        setFlash(req,'success',`${applied.created||0} transação(ões) importada(s) automaticamente após sua escolha.${extra}`);
       }else{
-        setFlash(req,'success',policy.mode==='auto'?'Decisão salva. O Automático continuará cuidando das compras elegíveis.':'Decisão salva. Importe as selecionadas quando terminar sua revisão.');
+        setFlash(req,'success',policy.mode==='auto'?'Decisão salva. O Automático continuará cuidando das transações elegíveis.':'Decisão salva. Importe as selecionadas quando terminar sua revisão.');
       }
     }catch(error){setFlash(req,'error',friendly(error));}
     const state=['all','ready','review','ignored','outside','blocked','selected'].includes(req.body.return_state)?req.body.return_state:'all';
     return res.redirect(`/pluggy/items/${itemId}/importacao?state=${state}`);
-  });
+  };
+  router.post('/items/:itemId/importacao/transacoes/:accountId/:transactionId',csrfCheck,saveTransactionDecision);
+  router.post('/items/:itemId/importacao/movimentos/:accountId/:transactionId',csrfCheck,saveTransactionDecision);
   // Compatibilidade com formulários antigos: salvar a configuração já ativa
   // a política. Não existe mais uma segunda etapa de confirmação/ativação.
   router.post('/items/:itemId/importacao/confirmar-previa',csrfCheck,(req,res)=>{
@@ -559,20 +561,20 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{
       const result=finance.apply(req.user.id,itemId,String(req.body.digest||''));
       const duplicateText=result.duplicate_review?` ${result.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
-      setFlash(req,'success',`${result.created} movimento(s) importado(s). Ignorados: ${result.already} ja existentes, ${result.suppressed} excluidos anteriormente, ${result.closed} meses fechados, ${result.blocked} bloqueados e ${result.date} sem data.${duplicateText}`);
+      setFlash(req,'success',`${result.created} transação(ões) importada(s). Ignorados: ${result.already} ja existentes, ${result.suppressed} excluidos anteriormente, ${result.closed} meses fechados, ${result.blocked} bloqueados e ${result.date} sem data.${duplicateText}`);
       if(result.duplicate_review)return res.redirect(`/pluggy/items/${itemId}/importacao?duplicidades=1`);
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
   });
   router.post('/items/:itemId/importacao/restaurar/:accountId/:transactionId',csrfCheck,(req,res)=>{
     let itemId,item;
-    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Movimento nao encontrado.');}
-    if(!item)return res.status(404).send('Movimento nao encontrado.');
+    try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Transação não encontrada.');}
+    if(!item)return res.status(404).send('Transação não encontrada.');
     try{
       const accountId=validateUuid(req.params.accountId),transactionId=validateUuid(req.params.transactionId);
       finance.restore(req.user.id,itemId,accountId,transactionId);
       shares.syncRecipientProjectionsForOwner(req.user.id,itemId,{notifyDuplicates:true});
-      setFlash(req,'success','Movimento restaurado na fatura original informada pelo banco.');
+      setFlash(req,'success','Transação restaurada na fatura original informada pelo banco.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
   });
@@ -647,12 +649,16 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     };
   }
   router.get('/items/:itemId/movimentos',(req,res)=>{
+    const query=req.originalUrl.includes('?')?req.originalUrl.slice(req.originalUrl.indexOf('?')):'';
+    return res.redirect(302,`/pluggy/items/${encodeURIComponent(String(req.params.itemId||''))}/transacoes${query}`);
+  });
+  router.get('/items/:itemId/transacoes',(req,res)=>{
     let itemId,item;
     try {[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     const filters=movementFilters(req.query);
     return safeRenderView(res,'pluggy-movements',{
-      title:'AcerttaPay | Movimentos Pluggy',item,
+      title:'AcerttaPay | Transações Pluggy',item,
       accounts:repo.listAccounts(req.user.id,itemId),movements:repo.movements(req.user.id,itemId,filters),
       runs:repo.runs(req.user.id,itemId),filters
     });

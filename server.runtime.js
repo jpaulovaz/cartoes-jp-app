@@ -136,6 +136,7 @@ const {
   applyImportPreview
 } = require('./src/messageCsvService');
 const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
+const { createCardsService } = require('./src/services/cards.service');
 
 // Migração oficial executada explicitamente pelo bootstrap do runtime.
 // Seed opcional permanece fora do bootstrap automático.
@@ -4562,6 +4563,19 @@ app.use((req, res, next) => {
   return next();
 });
 
+// ===== CONTEXTO MENSAL DE NAVEGACAO =====
+function navigationMonthFromPath(pathname) {
+  const match = String(pathname || '').match(/^\/(?:detalhamento|month|summary|analytics)\/(\d{4})\/(\d{1,2})(?:\/|$)/);
+  if (!match) return null;
+  const parsed = parseMonthYear(match[2], match[1]);
+  return parsed ? { year: Number(parsed.year), month: Number(parsed.month) } : null;
+}
+
+function currentNavigationMonth() {
+  const current = dayjs().tz('America/Sao_Paulo');
+  return { year: current.year(), month: current.month() + 1 };
+}
+
 // ===== MIDDLEWARE GLOBAL =====
 app.use((req, res, next) => {
   res.locals.user = null;
@@ -4584,8 +4598,9 @@ app.use((req, res, next) => {
   res.locals.getCardBrandMeta = getCardBrandMeta;
   res.locals.currentPath = req.path || '/';
   res.locals.appPin = buildAppPinViewModel(getDefaultUserSecuritySettings(null));
-  const now = dayjs();
-  res.locals.dashboardHref = `/detalhamento/${now.year()}/${now.month() + 1}`;
+  const currentNavMonth = currentNavigationMonth();
+  res.locals.navigationMonth = currentNavMonth;
+  res.locals.dashboardHref = '/';
 
   if (req.session?.flash) {
     delete req.session.flash;
@@ -4601,6 +4616,22 @@ app.use((req, res, next) => {
   }
 
   if (req.isAuthenticated() && req.user?.id) {
+    if (req.method === 'GET' && req.path === '/') {
+      delete req.session.monthNavigationContext;
+    }
+    const requestedNavigationMonth = req.method === 'GET' ? navigationMonthFromPath(req.path) : null;
+    if (requestedNavigationMonth) {
+      req.session.monthNavigationContext = requestedNavigationMonth;
+    }
+    const sessionNavigationMonth = req.session.monthNavigationContext;
+    const navigationMonth = sessionNavigationMonth
+      && Number(sessionNavigationMonth.year) >= 2000
+      && Number(sessionNavigationMonth.month) >= 1
+      && Number(sessionNavigationMonth.month) <= 12
+      ? { year: Number(sessionNavigationMonth.year), month: Number(sessionNavigationMonth.month) }
+      : currentNavMonth;
+    res.locals.navigationMonth = navigationMonth;
+
     const notificationCounts = getNotificationCountsForUser(req.user.id);
     res.locals.unreadNotificationCount = Number(notificationCounts.unread || 0);
     res.locals.readNotificationCount = Number(notificationCounts.read || 0);
@@ -4637,8 +4668,7 @@ app.use((req, res, next) => {
       res.locals.nomeTitular = "Meu Detalhamento";
     }
 
-    const dashboardTarget = getPreferredDashboardMonth(req.user.id);
-    res.locals.dashboardHref = `/detalhamento/${dashboardTarget.year}/${dashboardTarget.month}`;
+    res.locals.dashboardHref = '/';
   }
 
   next();
@@ -8255,6 +8285,13 @@ function buildMoveTargets(userId, sourceRows, targetMonth, targetYear, scope = '
 
 function likeParam(s) { return `%${String(s).trim()}%`; }
 
+const sharedCardVisualService = createCardsService({
+  db,
+  normalizeDayNumber,
+  normalizeCardBrand,
+  findCardByNameForUser
+});
+
 app.get("/", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
 
@@ -8263,12 +8300,14 @@ app.get("/", ensureAuthenticated, (req, res) => {
     return res.redirect('/people');
   }
 
-  const target = getPreferredDashboardMonth(userId);
+  const target = currentNavigationMonth();
+  req.session.monthNavigationContext = target;
   res.redirect(`/detalhamento/${target.year}/${target.month}`);
 });
 
 app.get("/geral", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
+  const cardVisualsById = new Map(sharedCardVisualService.getCardsPage(userId).cards.map(card => [Number(card.id), card]));
   const now = dayjs();
   const nextReference = shiftMonth(now.year(), now.month() + 1, 1);
 
@@ -8356,15 +8395,21 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
 
   const groupedRecent = Array.from(groupedMap.values()).map(group => {
     const cards = Array.from(group.cardsMap.values())
-      .map(card => ({
-        card_id: card.card_id,
-        card_name: card.card_name,
-        card_brand: card.card_brand || '',
-        month: card.month,
-        year: card.year,
-        txn_count: card.txn_count,
-        import_total: card.import_total
-      }))
+      .map(card => {
+        const visual = cardVisualsById.get(Number(card.card_id)) || {};
+        return {
+          ...visual,
+          card_id: card.card_id,
+          card_name: card.card_name,
+          card_brand: card.card_brand || visual.brand || '',
+          month: card.month,
+          year: card.year,
+          txn_count: card.txn_count,
+          import_total: card.import_total,
+          name: visual.name || card.card_name,
+          display_brand: visual.display_brand || card.card_brand || ''
+        };
+      })
       .sort((a, b) => a.card_name.localeCompare(b.card_name, 'pt-BR', { sensitivity: 'base' }));
 
     const own_total_cents = Number(group.total_cents || 0);
@@ -8476,7 +8521,7 @@ app.post("/geral/:year/:month/card/:cardId/delete", ensureAuthenticated, (req, r
       )
   `).all(userId, cardId, month, year, month, year);
 
-  if (hasProtectedPluggyRows(userId,txns)) {setFlash(req,'error','Este cartão contém movimentos bancários protegidos ou compras compartilhadas. Revise-os individualmente.');return res.redirect('/geral');}
+  if (hasProtectedPluggyRows(userId,txns)) {setFlash(req,'error','Este cartão contém transações bancárias protegidas ou compras compartilhadas. Revise-as individualmente.');return res.redirect('/geral');}
   if (!txns.length) {
     setFlash(req, "info", `Nenhum lançamento foi encontrado para ${card.name} em ${String(month).padStart(2, "0")}/${year}.`);
     return res.redirect("/geral");
@@ -8915,6 +8960,45 @@ const { createPluggyScheduler } = require('./src/pluggy/scheduler-l5');
 const { createShareService } = require('./src/pluggy/sharing-l5-2');
 const { createDuplicateService } = require('./src/pluggy/duplicates-fin07b1');
 const { createInstallmentGroupService } = require('./src/pluggy/installments-v61');
+function pluggyUserFacingType(kind, { lower = false } = {}) {
+  const label = String(kind || '').trim() === 'purchase' ? 'Compra' : 'Transação';
+  return lower ? label.toLocaleLowerCase('pt-BR') : label;
+}
+function pluggyMonthHref(year, month) {
+  const y = Number(year || 0); const m = Number(month || 0);
+  return y > 0 && m >= 1 && m <= 12 ? `/month/${y}/${m}` : '/geral';
+}
+function formatPluggyShortDate(value) {
+  const raw = String(value || '').slice(0, 10);
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${match[3]}/${match[2]}` : raw;
+}
+function describePluggyChanges(event, { shared = false } = {}) {
+  const before = event?.before || {};
+  const after = event?.after || {};
+  const parts = [];
+  const oldAmount = Number(shared ? event?.beforeAmountCents : before.amount_cents ?? before.amountCents);
+  const newAmount = Number(shared ? event?.afterAmountCents : after.amountCents ?? after.amount_cents);
+  if (Number.isFinite(oldAmount) && Number.isFinite(newAmount) && oldAmount !== newAmount) {
+    parts.push(shared
+      ? `Seu valor passou de ${formatBRLFromCents(oldAmount)} para ${formatBRLFromCents(newAmount)}.`
+      : `Valor alterado de ${formatBRLFromCents(oldAmount)} para ${formatBRLFromCents(newAmount)}.`);
+  }
+  const oldDate = String(shared ? event?.beforeDate : before.txn_date || before.date || '').slice(0, 10);
+  const newDate = String(shared ? event?.afterDate : after.txnDate || after.date || '').slice(0, 10);
+  if (oldDate && newDate && oldDate !== newDate) parts.push(`Data alterada de ${formatPluggyShortDate(oldDate)} para ${formatPluggyShortDate(newDate)}.`);
+  const oldMonth = Number(shared ? event?.beforeMonth : before.due_month || 0);
+  const oldYear = Number(shared ? event?.beforeYear : before.due_year || 0);
+  const newMonth = Number(shared ? event?.dueMonth : after.month || 0);
+  const newYear = Number(shared ? event?.dueYear : after.year || 0);
+  if (oldMonth && oldYear && newMonth && newYear && (oldMonth !== newMonth || oldYear !== newYear)) {
+    parts.push(`A competência passou de ${String(oldMonth).padStart(2, '0')}/${oldYear} para ${String(newMonth).padStart(2, '0')}/${newYear}.`);
+  }
+  const oldDescription = String(shared ? event?.beforeDescription : before.description || '').trim();
+  const newDescription = String(shared ? event?.afterDescription : after.description || '').trim();
+  if (oldDescription && newDescription && oldDescription !== newDescription) parts.push(`Descrição atualizada para ${newDescription}.`);
+  return parts.join(' ') || 'Os dados financeiros foram atualizados.';
+}
 function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], runId = null }) {
   const safeRows = Array.isArray(rows) ? rows : [];
   if (!safeRows.length) return null;
@@ -8923,26 +9007,26 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], 
   const action = mode === 'review'
     ? 'Há itens novos para revisar.'
     : mode === 'auto'
-      ? 'As compras elegíveis foram processadas automaticamente.'
+      ? 'As transações elegíveis foram processadas automaticamente.'
       : mode === 'manual'
         ? 'A consulta manual encontrou itens novos.'
-        : 'Veja os movimentos encontrados.';
+        : 'Veja as transações encontradas.';
   const notificationRunId = Number.parseInt(runId, 10);
-  const href = `/pluggy/items/${encodeURIComponent(String(itemId || ''))}/movimentos${Number.isInteger(notificationRunId) && notificationRunId > 0 ? `?run=${notificationRunId}` : ''}`;
+  const href = `/pluggy/items/${encodeURIComponent(String(itemId || ''))}/transacoes${Number.isInteger(notificationRunId) && notificationRunId > 0 ? `?run=${notificationRunId}` : ''}`;
   if (safeRows.length === 1) {
     const row = safeRows[0];
     return createNotification({
       userId,
-      type: 'pluggy_new_movement',
+      type: 'pluggy_new_transaction',
       messageKey: 'notification.pluggy.new.single',
       messageVariables: {
-        descricao: String(row.description || 'Novo movimento').trim(),
+        descricao: String(row.description || 'Nova transação').trim(),
         valor: formatBRLFromCents(Number(row.amount_cents || 0)),
         instituicao: institution,
         acao: action
       },
-      title: 'Novo movimento via Pluggy',
-      body: `${String(row.description || 'Novo movimento').trim()} em ${institution}. ${action}`,
+      title: 'Nova transação via Pluggy',
+      body: `${String(row.description || 'Nova transação').trim()} em ${institution}. ${action}`,
       href,
       relatedType: 'pluggy_item'
     });
@@ -8950,35 +9034,49 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], 
   const totalCents = safeRows.reduce((sum, row) => sum + Number(row.amount_cents || 0), 0);
   return createNotification({
     userId,
-    type: 'pluggy_new_movements',
+    type: 'pluggy_new_transactions',
     messageKey: 'notification.pluggy.new.multi',
     messageVariables: {
+      n_transacoes: String(safeRows.length),
       n_movimentos: String(safeRows.length),
       valor_total: formatBRLFromCents(totalCents),
       instituicao: institution,
       acao: action
     },
-    title: `${safeRows.length} novos movimentos via Pluggy`,
-    body: `Foram encontrados ${safeRows.length} novos movimentos em ${institution}. ${action}`,
+    title: `${safeRows.length} novas transações via Pluggy`,
+    body: `Foram encontradas ${safeRows.length} novas transações em ${institution}. ${action}`,
     href,
     relatedType: 'pluggy_item'
   });
 }
-function notifyPluggyDuplicateCases({ userId, newCount = 0, totalOpen = 0 }) {
+function notifyPluggyDuplicateCases({ userId, newCount = 0, totalOpen = 0, cases = [] }) {
   const count = Math.max(0, Number(newCount || 0));
   if (!count) return null;
   const total = Math.max(count, Number(totalOpen || 0));
+  const firstCase = Array.isArray(cases) ? cases.find(Boolean) : null;
+  let description = 'Transação Pluggy';
+  let amount = 'valor não informado';
+  if (count === 1 && firstCase) {
+    const remote = db.prepare(`SELECT description,amount_cents FROM pluggy_transactions
+      WHERE user_id=? AND item_id=? AND account_id=? AND transaction_id=?`).get(
+        firstCase.owner_user_id, firstCase.item_id, firstCase.account_id, firstCase.transaction_id);
+    if (remote) {
+      description = String(remote.description || description).trim();
+      amount = formatBRLFromCents(Number(remote.amount_cents || 0));
+    }
+  }
   const messageKey = count === 1 ? 'notification.pluggy.duplicate.single' : 'notification.pluggy.duplicate.multi';
   return createNotification({
     userId,
     type: 'pluggy_duplicate_review',
     messageKey,
-    messageVariables: {
-      n_novas: String(count),
-      n_pendentes: String(total)
+    messageVariables: count === 1 ? { descricao: description, valor: amount } : {
+      n_novas: String(count), n_pendentes: String(total)
     },
-    title: count === 1 ? 'Uma compra precisa de revisão' : `${count} compras precisam de revisão`,
-    body: total === 1 ? 'Encontramos uma compra que pode já estar cadastrada.' : `Há ${total} possíveis compras repetidas para revisar.`,
+    title: count === 1 ? 'Possível compra duplicada' : `${count} compras precisam de revisão`,
+    body: count === 1
+      ? `Encontramos uma possível duplicidade em ${description}, no valor de ${amount}. Revise antes de incluí-la no seu controle.`
+      : `Há ${total} possíveis compras repetidas para revisar.`,
     href: '/pluggy?duplicidades=1',
     relatedType: 'pluggy_duplicate_case'
   });
@@ -8989,22 +9087,15 @@ function notifyPluggyShareEvent({ kind, share }) {
   const recipient = getUserRecord(share.recipient_user_id, { includeDeleted: false });
   const card = String(share.card_label || 'cartão compartilhado');
   if (kind === 'invite' && recipient) {
-    return createNotification({
-      userId: recipient.id,
-      type: 'pluggy_share_invite',
-      messageKey: 'notification.pluggy.share.invite',
-      messageVariables: { pessoa: owner?.name || 'Uma pessoa da sua rede', cartao: card },
-      title: 'Convite de cartão via Pluggy',
-      body: `${owner?.name || 'Uma pessoa da sua rede'} quer compartilhar ${card} com você.`,
-      href: '/pluggy/compartilhamentos',
-      relatedType: 'pluggy_share',
-      relatedId: Number(share.id || 0) || null
-    });
+    return createNotification({ userId: recipient.id, type: 'pluggy_share_invite', messageKey: 'notification.pluggy.share.invite',
+      messageVariables: { pessoa: owner?.name || 'Uma pessoa da sua rede', cartao: card }, title: 'Cartão compartilhado com você',
+      body: `${owner?.name || 'Uma pessoa da sua rede'} compartilhou o cartão ${card} com você.`, href: '/pluggy/compartilhamentos',
+      relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
   }
   if (kind === 'accepted' && owner) {
     return createNotification({ userId: owner.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.accepted',
       messageVariables: { pessoa: recipient?.name || 'Seu contato', cartao: card }, title: 'Compartilhamento aceito',
-      body: `${recipient?.name || 'Seu contato'} aceitou visualizar ${card}.`, href: '/pluggy', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
+      body: `${recipient?.name || 'Seu contato'} aceitou o compartilhamento do cartão ${card}.`, href: '/pluggy', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
   }
   if (kind === 'rejected' && owner) {
     return createNotification({ userId: owner.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.rejected',
@@ -9013,21 +9104,110 @@ function notifyPluggyShareEvent({ kind, share }) {
   }
   if (kind === 'revoked' && recipient) {
     return createNotification({ userId: recipient.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.revoked',
-      messageVariables: { cartao: card }, title: 'Compartilhamento encerrado', body: `O acesso de leitura a ${card} foi encerrado.`,
-      href: '/pluggy/compartilhamentos', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
+      messageVariables: { pessoa: owner?.name || 'O titular', cartao: card }, title: 'Compartilhamento encerrado',
+      body: `${owner?.name || 'O titular'} encerrou o compartilhamento do cartão ${card} com você.`, href: '/pluggy/compartilhamentos',
+      relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
   }
   if (kind === 'left' && owner) {
     return createNotification({ userId: owner.id, type: 'pluggy_share_update', messageKey: 'notification.pluggy.share.left',
-      messageVariables: { pessoa: recipient?.name || 'Seu contato', cartao: card }, title: 'Compartilhamento removido',
-      body: `${recipient?.name || 'Seu contato'} deixou de visualizar ${card}.`, href: '/pluggy', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
+      messageVariables: { pessoa: recipient?.name || 'Seu contato', cartao: card }, title: 'Compartilhamento encerrado',
+      body: `${recipient?.name || 'Seu contato'} deixou de acompanhar o cartão ${card}.`, href: '/pluggy', relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null });
   }
   return null;
 }
+function notifyPluggySharedTransactionEvents({ share, events = [], source = 'sync' }) {
+  const recipient = getUserRecord(share?.recipient_user_id, { includeDeleted: false });
+  if (!recipient || !Array.isArray(events) || !events.length) return [];
+  const card = String(share?.card_label || 'cartão compartilhado');
+  const notifications = [];
+  const groups = new Map();
+  for (const event of events) {
+    const key = String(event?.kind || '');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(event);
+  }
+  for (const [kind, rows] of groups) {
+    if (!rows.length) continue;
+    if (kind === 'updated' && source !== 'bank_sync') continue;
+    const first = rows[0];
+    const type = pluggyUserFacingType(first.kindCode);
+    const typeLower = pluggyUserFacingType(first.kindCode, { lower: true });
+    const monthHref = pluggyMonthHref(first.dueYear, first.dueMonth);
+    if (kind === 'assigned') {
+      const total = rows.reduce((sum, row) => sum + Number(row.amountCents || 0), 0);
+      notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_assigned',
+        messageKey: rows.length === 1 ? 'notification.pluggy.share.assigned.single' : 'notification.pluggy.share.assigned.multi',
+        messageVariables: rows.length === 1 ? { tipo_minusculo: typeLower, descricao: first.description, valor: formatBRLFromCents(first.amountCents), cartao: card }
+          : { quantidade: String(rows.length), cartao: card, valor_total: formatBRLFromCents(total) },
+        title: rows.length === 1 ? `Nova ${typeLower} atribuída a você` : 'Novas transações atribuídas a você',
+        body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, foi atribuída a você no cartão ${card}.`
+          : `${rows.length} transações do cartão ${card} foram atribuídas a você, totalizando ${formatBRLFromCents(total)}.`,
+        href: rows.length === 1 && first.localId ? `/txn/${first.localId}` : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
+    } else if (kind === 'removed') {
+      notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_removed',
+        messageKey: rows.length === 1 ? 'notification.pluggy.share.removed.single' : 'notification.pluggy.share.removed.multi',
+        messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, valor: formatBRLFromCents(first.amountCents), cartao: card }
+          : { quantidade: String(rows.length), cartao: card },
+        title: rows.length === 1 ? `${type} retirada do seu controle` : 'Transações retiradas do seu controle',
+        body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, não está mais atribuída a você no cartão ${card}.`
+          : `${rows.length} transações do cartão ${card} não estão mais atribuídas a você.`,
+        href: monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
+    } else if (kind === 'reassigned') {
+      const total = rows.reduce((sum, row) => sum + Number(row.amountCents || 0), 0);
+      notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_reassigned',
+        messageKey: rows.length === 1 ? 'notification.pluggy.share.reassigned.single' : 'notification.pluggy.share.reassigned.multi',
+        messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, valor: formatBRLFromCents(first.amountCents), cartao: card }
+          : { quantidade: String(rows.length), cartao: card, valor_total: formatBRLFromCents(total) },
+        title: rows.length === 1 ? `${type} atribuída novamente a você` : 'Transações atribuídas novamente a você',
+        body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, voltou a ser atribuída a você no cartão ${card}.`
+          : `${rows.length} transações do cartão ${card} voltaram a ser atribuídas a você, totalizando ${formatBRLFromCents(total)}.`,
+        href: rows.length === 1 && first.localId ? `/txn/${first.localId}` : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
+    } else if (kind === 'updated') {
+      notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_bank_update',
+        messageKey: rows.length === 1 ? 'notification.pluggy.update.shared.single' : 'notification.pluggy.update.shared.multi',
+        messageVariables: rows.length === 1 ? { tipo: type, tipo_minusculo: typeLower, cartao: card, alteracoes: describePluggyChanges(first, { shared: true }) }
+          : { quantidade: String(rows.length), cartao: card },
+        title: rows.length === 1 ? `${type} compartilhada atualizada` : 'Transações compartilhadas atualizadas',
+        body: rows.length === 1 ? `Uma ${typeLower} atribuída a você no cartão ${card} foi atualizada pelo banco. ${describePluggyChanges(first, { shared: true })}`
+          : `${rows.length} transações atribuídas a você no cartão ${card} foram atualizadas pelo banco.`,
+        href: rows.length === 1 && first.localId ? `/txn/${first.localId}` : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
+    }
+  }
+  return notifications.filter(Boolean);
+}
+function notifyPluggyTransactionChanges({ userId, itemId, changes = [], protectedChanges = [] }) {
+  const notifications = [];
+  const byCard = new Map();
+  for (const event of changes) {
+    const card = String(event?.cardName || 'Cartão');
+    if (!byCard.has(card)) byCard.set(card, []);
+    byCard.get(card).push(event);
+  }
+  for (const [card, rows] of byCard) {
+    const first = rows[0]; const type = pluggyUserFacingType(first.kind);
+    const href = rows.length === 1 && first.localTxnId ? `/txn/${first.localTxnId}` : pluggyMonthHref(first.after?.year, first.after?.month);
+    notifications.push(createNotification({ userId, type: 'pluggy_bank_update',
+      messageKey: rows.length === 1 ? 'notification.pluggy.update.owner.single' : 'notification.pluggy.update.owner.multi',
+      messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, cartao: card, alteracoes: describePluggyChanges(first) }
+        : { quantidade: String(rows.length), cartao: card },
+      title: rows.length === 1 ? `${type} atualizada pelo banco` : 'Transações atualizadas pelo banco',
+      body: rows.length === 1 ? `O banco atualizou ${first.description} no cartão ${card}. ${describePluggyChanges(first)}` : `${rows.length} transações do cartão ${card} foram atualizadas pelo banco.`,
+      href, relatedType: 'pluggy_item' }));
+  }
+  for (const event of protectedChanges) {
+    const type = pluggyUserFacingType(event.kind);
+    notifications.push(createNotification({ userId, type: 'pluggy_bank_update_review', messageKey: 'notification.pluggy.update.protected',
+      messageVariables: { tipo: type, descricao: event.description }, title: `${type} precisa de revisão`,
+      body: `O banco alterou ${event.description}, mas o AcerttaPay não aplicou a mudança automaticamente porque o período está protegido. Revise a alteração.`,
+      href: `/pluggy/items/${encodeURIComponent(String(itemId || ''))}/diagnostico`, relatedType: 'pluggy_item' }));
+  }
+  return notifications.filter(Boolean);
+}
 const pluggyDuplicateService = createDuplicateService(db, { onNewCases: notifyPluggyDuplicateCases });
-const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, duplicateService: pluggyDuplicateService });
+const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, duplicateService: pluggyDuplicateService });
 const pluggyInstallmentService = createInstallmentGroupService(db);
 const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService });
-const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, duplicateService: pluggyDuplicateService, shareService: pluggyShareService });
+const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
 const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId);
@@ -9096,7 +9276,7 @@ registerCardsRoutes(app, {
 });
 
 // Pluggy L1: isolated, read-only routes and settings integration.
-app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, notifyShareEvent: notifyPluggyShareEvent, shareService: pluggyShareService, duplicateService: pluggyDuplicateService }));
+app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService }));
 
 
 function normalizeImportDuplicateText(value) {
@@ -12193,8 +12373,8 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
     try {
       const removed=pluggyFinanceL4.deleteIndividual(userId,id);
       pluggyShareService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true});
-      setFlash(req,"success","Movimento Pluggy excluído individualmente. Ele não voltará na próxima importação; poderá ser restaurado na página Pluggy.");
-    } catch(error) { setFlash(req,"error","Não foi possível excluir este movimento bancário."); }
+      setFlash(req,"success","Transação Pluggy excluída individualmente. Ela não voltará na próxima importação; poderá ser restaurada na página Pluggy.");
+    } catch(error) { setFlash(req,"error","Não foi possível excluir esta transação bancária."); }
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
 

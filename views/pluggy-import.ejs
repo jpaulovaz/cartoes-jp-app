@@ -2,7 +2,7 @@
 <% const base='/pluggy/items/'+item.item_id+'/importacao'; %>
 <% const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((Number(cents)||0)/100); %>
 <% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—'; %>
-<% const scopeOptions=[['current','Fatura atual e futuras'],['all','Todo o histórico disponível'],['next','Próxima fatura e futuras'],['new','Somente novas compras após ativação'],['custom','Escolher a fatura inicial']]; %>
+<% const scopeOptions=[['current','Fatura atual e futuras'],['all','Todo o histórico disponível'],['next','Próxima fatura e futuras'],['new','Somente novas transações após ativação'],['custom','Escolher a fatura inicial']]; %>
 <% const modeOptions=[['auto','Automático'],['review','Com revisão'],['manual','Manual']]; %>
 <% const labels={ready:'Pronta para importar',review:'A revisar',selected:'Selecionada',ignored:'Ignorada',outside:'Fora do período',blocked:'Bloqueada'}; %>
 <% const monthLabel=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return ''; const [y,m]=String(value).split('-').map(Number); const text=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1,12))); return text.charAt(0).toUpperCase()+text.slice(1); }; %>
@@ -20,7 +20,7 @@
   <div><a href="/pluggy/items/<%= item.item_id %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div>
-      <span class="op-page-hero__eyebrow">Compras do cartão</span>
+      <span class="op-page-hero__eyebrow">Transações do cartão</span>
       <h1 class="op-page-hero__title mt-3">Importação</h1>
       <div class="op-page-hero__meta mt-4"><span class="badge"><%= item.connector_name || 'Instituição bancária' %></span><span class="badge">Última coleta: <%= readable(item.last_success_at) %></span></div>
     </div>
@@ -29,7 +29,7 @@
 
   <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-4">
     <div>
-      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Como trazer as compras</h2>
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white">Como trazer as transações</h2>
     </div>
     <form method="post" action="<%= base %>/politica" class="space-y-4">
       <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
@@ -88,14 +88,14 @@
     </form>
   </section>
   <% if(policy && !preview){ %>
-    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6"><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as compras disponíveis.</p></section>
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-6"><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as transações disponíveis.</p></section>
   <% }else if(preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
       <div>
         <h2 class="text-lg font-bold text-slate-900 dark:text-white">Resumo encontrado</h2>
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <% [['Compras encontradas',preview.count.total],['Prontas para importar',preview.count.ready+preview.count.selected],['A revisar / bloqueados',preview.count.review+preview.count.blocked],['Fora do período',preview.count.outside]].forEach(function(k){ %>
+        <% [['Transações encontradas',preview.count.total],['Prontas para importar',preview.count.ready+preview.count.selected],['A revisar / bloqueados',preview.count.review+preview.count.blocked],['Fora do período',preview.count.outside]].forEach(function(k){ %>
           <div class="rounded-xl border border-slate-200 dark:border-slate-700 p-3"><div class="text-xs text-slate-500 dark:text-slate-400"><%= k[0] %></div><div class="mt-1 text-xl font-bold"><%= k[1] %></div></div>
         <% }); %>
       </div>
@@ -104,7 +104,7 @@
         <span><strong><%= preview.count.payments %></strong> possíveis pagamentos de fatura (não são compras)</span>
         <span><strong><%= preview.count.refunds %></strong> créditos/estornos</span>
         <span><strong><%= preview.count.fees %></strong> tarifas/encargos</span>
-        <span><strong><%= preview.count.possibleDuplicates %></strong> coincidências com compras locais (apenas alertas)</span>
+        <span><strong><%= preview.count.possibleDuplicates %></strong> coincidências com transações locais (apenas alertas)</span>
         <span><strong><%= preview.count.possibleOffsets %></strong> possível(is) crédito(s) compensatório(s) de parcelas</span>
         <span><strong><%= preview.count.changed %></strong> decisões com fonte modificada</span>
       </div>
@@ -113,14 +113,14 @@
         <details class="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
           <summary class="cursor-pointer font-semibold text-sm">Ver resumo por conta e competência de referência</summary>
           <div class="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-            <% preview.accounts.forEach(function(a){ %><div class="rounded-lg bg-slate-50 dark:bg-slate-900 p-3"><strong><%= a.name %></strong> · Carteira: <%= a.localCard||'não vinculada' %> · Referência: <%= a.anchor||'não definida' %> · <%= a.total %> movimentos · <%= a.ready %> aptos · <%= a.review+a.blocked %> a revisar</div><% }); %>
+            <% preview.accounts.forEach(function(a){ %><div class="rounded-lg bg-slate-50 dark:bg-slate-900 p-3"><strong><%= a.name %></strong> · Carteira: <%= a.localCard||'não vinculada' %> · Referência: <%= a.anchor||'não definida' %> · <%= a.total %> transações · <%= a.ready %> aptos · <%= a.review+a.blocked %> a revisar</div><% }); %>
           </div>
         </details>
       <% } %>
     </section>
     <% if (financeSummary && policy.mode!=='auto') { %>
       <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-cyan-200 dark:border-cyan-800 bg-white dark:bg-slate-800 p-5 sm:p-6 space-y-4">
-        <div><h2 class="text-lg font-bold text-slate-900 dark:text-white">Importar selecionadas</h2><p class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= policy.mode==='review' ? 'Escolha as compras abaixo e importe quando terminar a revisão.' : 'Selecione as compras desejadas da última consulta.' %></p></div>
+        <div><h2 class="text-lg font-bold text-slate-900 dark:text-white">Importar selecionadas</h2><p class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= policy.mode==='review' ? 'Escolha as transações abaixo e importe quando terminar a revisão.' : 'Selecione as transações desejadas da última consulta.' %></p></div>
         <div class="flex flex-wrap gap-3 text-sm">
           <span><strong><%= financeSummary.eligible %></strong> selecionada(s)</span>
           <span><strong><%= financeSummary.already %></strong> já importadas</span>
@@ -134,22 +134,22 @@
             <button type="submit" class="op-btn op-btn-primary op-btn--compact">Importar <%= financeSummary.eligible %> selecionada(s)</button>
           </form>
         <% } else { %>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Nenhuma compra selecionada para importar.</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Nenhuma transação selecionada para importar.</p>
         <% } %>
       </section>
     <% } %>
     <% if (policy?.activated_at) { %>
       <section class="rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/20 p-4 text-sm text-emerald-800 dark:text-emerald-200">
         <strong><%= policy.mode==='auto'?'Automático ativo':(policy.mode==='review'?'Com revisão ativo':'Manual ativo') %>.</strong>
-        <%= policy.mode==='auto'?' Compras elegíveis entram sozinhas; possíveis duplicidades aguardam sua decisão.':(policy.mode==='review'?' A conexão é consultada automaticamente e novas compras aguardam sua revisão.':' Nenhuma consulta automática é executada.') %>
+        <%= policy.mode==='auto'?' Transações elegíveis entram sozinhas; possíveis duplicidades aguardam sua decisão.':(policy.mode==='review'?' A conexão é consultada automaticamente e novas transações aguardam sua revisão.':' Nenhuma consulta automática é executada.') %>
       </section>
     <% } %>
     <% if (financeDeleted && financeDeleted.length) { %>
       <details class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 sm:p-6">
-        <summary class="cursor-pointer font-semibold">Compras Pluggy excluídas por você (<%= financeDeleted.length %> recentes)</summary>
+        <summary class="cursor-pointer font-semibold">Transações Pluggy excluídas por você (<%= financeDeleted.length %> recentes)</summary>
         <div class="mt-3 space-y-2"><% financeDeleted.forEach(function(x){ %>
           <form method="post" action="<%= base %>/restaurar/<%= x.account_id %>/<%= x.transaction_id %>" class="flex flex-wrap gap-3 justify-between items-center rounded-lg border border-slate-200 dark:border-slate-700 p-3 text-xs">
-            <span>Compra excluída · <%= x.deleted_at ? readable(x.deleted_at) : 'data indisponível' %> · ID <%= String(x.transaction_id).slice(0,8) %>…</span>
+            <span>Transação excluída · <%= x.deleted_at ? readable(x.deleted_at) : 'data indisponível' %> · ID <%= String(x.transaction_id).slice(0,8) %>…</span>
             <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-ghost op-btn--compact">Restaurar individualmente</button>
           </form>
         <% }); %></div>
@@ -162,14 +162,14 @@
           <% reconciliationIssues.forEach(function(q){ let detail={}; try{detail=JSON.parse(q.details_json||'{}')}catch(_){detail={}}; %>
             <div class="rounded-lg border border-amber-100 dark:border-amber-900 p-3 text-xs text-slate-700 dark:text-slate-300">
               <div class="flex flex-wrap justify-between gap-2"><strong><%= q.issue_type %></strong><span><%= readable(q.updated_at) %></span></div>
-              <div class="mt-1 text-slate-500 dark:text-slate-400">Movimento <%= String(q.transaction_id).slice(0,8) %>…<% if(detail.protection){ %> · proteção: <%= detail.protection %><% } %><% if(detail.missingStreak){ %> · ausência confirmada em <%= detail.missingStreak %> coleta(s)<% } %></div>
+              <div class="mt-1 text-slate-500 dark:text-slate-400">Transação <%= String(q.transaction_id).slice(0,8) %>…<% if(detail.protection){ %> · proteção: <%= detail.protection %><% } %><% if(detail.missingStreak){ %> · ausência confirmada em <%= detail.missingStreak %> coleta(s)<% } %></div>
             </div>
           <% }); %>
         </div>
       </section>
     <% } %>
     <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
-      <div><h2 class="text-lg font-bold text-slate-900 dark:text-white">Revisar compras</h2><p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Escolha o que quer importar, ignorar ou deixar para depois.</p></div>
+      <div><h2 class="text-lg font-bold text-slate-900 dark:text-white">Revisar transações</h2><p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Escolha o que quer importar, ignorar ou deixar para depois.</p></div>
       <form method="get" action="<%= base %>" class="flex flex-wrap items-end gap-3">
         <label class="text-xs font-semibold text-slate-600 dark:text-slate-300">Situação
           <select name="state" class="mt-1 block rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-slate-900 dark:text-white">
@@ -185,14 +185,14 @@
         <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Filtrar</button>
       </form>
       <p class="text-xs text-slate-500 dark:text-slate-400">Exibindo <%= preview.rows.length %> de <%= preview.matching %> resultado(s), página <%= preview.page %> de <%= Math.max(1,preview.pages) %>.</p>
-      <% if(!preview.rows.length){ %><p class="rounded-lg bg-slate-50 dark:bg-slate-900 p-4 text-sm text-slate-500 dark:text-slate-400">Nenhuma compra encontrada com esses filtros.</p><% } %>
+      <% if(!preview.rows.length){ %><p class="rounded-lg bg-slate-50 dark:bg-slate-900 p-4 text-sm text-slate-500 dark:text-slate-400">Nenhuma transação encontrada com esses filtros.</p><% } %>
       <div class="space-y-3">
         <% preview.rows.forEach(function(t){ %>
           <article class="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2">
             <div class="flex flex-wrap gap-2 items-start justify-between">
               <div class="min-w-0 flex-1">
-                <div class="font-semibold break-words text-slate-900 dark:text-white"><%= t.description||'Movimento sem descrição' %></div>
-                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= t.bank_account_name||'Conta' %> · final <%= t.card_last4||'não informado' %> · Fatura <%= t.month||'não identificada' %> · Compra <%= t.original_date?t.original_date.split('-').reverse().join('/'):'não informada' %><% if(t.bank_date && t.bank_date!==t.original_date){ %> · Lançamento previsto <%= t.bank_date.split('-').reverse().join('/') %><% } %></p>
+                <div class="font-semibold break-words text-slate-900 dark:text-white"><%= t.description||'Transação sem descrição' %></div>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= t.bank_account_name||'Conta' %> · final <%= t.card_last4||'não informado' %> · Fatura <%= t.month||'não identificada' %> · <%= t.kind==='purchase' ? 'Compra' : 'Data' %> <%= t.original_date?t.original_date.split('-').reverse().join('/'):'não informada' %><% if(t.bank_date && t.bank_date!==t.original_date){ %> · Lançamento previsto <%= t.bank_date.split('-').reverse().join('/') %><% } %></p>
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= t.kindLabel %> · <%= t.installment_number&&t.total_installments?`Parcela ${t.installment_number}/${t.total_installments} · `:'' %><%= t.status==='PENDING' ? 'Fatura Aberta' : (t.status==='POSTED' ? 'Fatura Fechada' : t.status) %> · <%= labels[t.state]||t.state %></p>
               </div>
               <span class="font-bold whitespace-nowrap"><%= money(t.amount_cents) %></span>
@@ -201,21 +201,21 @@
             <% if(t.stale){ %><p class="text-xs text-amber-700 dark:text-amber-300">O banco alterou o lançamento depois da última decisão. Revise a escolha antes de importar.</p><% } %>
             <div class="flex flex-wrap gap-2 items-center">
               <% if(t.canInclude){ %>
-                <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+                <form method="post" action="<%= base %>/transacoes/<%= t.account_id %>/<%= t.transaction_id %>">
                   <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="include"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
                   <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Selecionar para importar</button>
                 </form>
               <% } %>
-              <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+              <form method="post" action="<%= base %>/transacoes/<%= t.account_id %>/<%= t.transaction_id %>">
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="ignore"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
                 <button type="submit" class="op-btn op-btn-warning-soft op-btn--compact">Ignorar</button>
               </form>
-              <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+              <form method="post" action="<%= base %>/transacoes/<%= t.account_id %>/<%= t.transaction_id %>">
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="later"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
                 <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Revisar depois</button>
               </form>
               <% if(t.decision){ %>
-                <form method="post" action="<%= base %>/movimentos/<%= t.account_id %>/<%= t.transaction_id %>">
+                <form method="post" action="<%= base %>/transacoes/<%= t.account_id %>/<%= t.transaction_id %>">
                   <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="fingerprint" value="<%= t.fingerprint %>"><input type="hidden" name="decision" value="reset"><input type="hidden" name="return_state" value="<%= preview.filters.state %>">
                   <button type="submit" class="op-btn op-btn-ghost op-btn--compact">Restaurar padrão</button>
                 </form>

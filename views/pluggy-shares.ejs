@@ -1,5 +1,5 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Central de compartilhamentos' }) %>
-<% const scopeOptions=[['current','Fatura atual e futuras'],['all','Todo o histórico disponível'],['next','Próxima fatura e futuras'],['new','Somente novas compras após ativação'],['custom','Escolher a fatura inicial']]; const localCards=cards||[]; const received=incomingShares||[]; const sent=outgoingShares||[]; %>
+<% const scopeOptions=[['current','Fatura atual e futuras'],['all','Todo o histórico disponível'],['next','Próxima fatura e futuras'],['new','Somente novas transações após ativação'],['custom','Escolher a fatura inicial']]; const localCards=cards||[]; const received=incomingShares||[]; const sent=outgoingShares||[]; %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-5xl space-y-5 pb-24">
   <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
@@ -26,13 +26,13 @@
             <form method="post" action="/pluggy/shares/<%= share.id %>/respond" class="space-y-5" data-share-card-form data-share-response-form>
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
               <section class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-900/35 space-y-3">
-                <div><div class="text-sm font-bold text-slate-900 dark:text-slate-100">Onde essas compras entram?</div><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">O cartão escolhido passa a ser o cartão local desta projeção e também é usado na comparação de possíveis duplicidades.</p></div>
+                <div><div class="text-sm font-bold text-slate-900 dark:text-slate-100">Onde essas transações entram?</div><p class="mt-1 text-xs text-slate-500 dark:text-slate-400">O cartão escolhido passa a ser o cartão local desta projeção e também é usado na comparação de possíveis duplicidades.</p></div>
                 <% if (localCards.length) { %>
                   <label class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-900"><input type="radio" name="recipient_card_mode" value="existing" checked data-share-card-mode><span class="flex-1"><span class="block text-sm font-bold text-slate-900 dark:text-slate-100">Usar um cartão existente</span><select name="recipient_card_id" class="op-input mt-2 block w-full"><option value="">Selecione...</option><% localCards.forEach(function(card){ %><option value="<%= card.id %>"><%= card.name %></option><% }) %></select></span></label>
                 <% } %>
                 <label class="flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3 dark:border-slate-700 dark:bg-slate-900"><input type="radio" name="recipient_card_mode" value="new" <%= localCards.length ? '' : 'checked' %> data-share-card-mode><span class="flex-1"><span class="block text-sm font-bold text-slate-900 dark:text-slate-100">Criar um cartão novo</span><span class="mt-1 block text-xs text-slate-500 dark:text-slate-400">Fechamento, vencimento e bandeira são copiados do cartão compartilhado quando disponíveis.</span><input name="new_card_name" value="<%= share.card_label %>" maxlength="80" class="op-input mt-2 block w-full"></span></label>
               </section>
-              <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200">Quais compras você quer considerar?
+              <label class="block text-sm font-semibold text-slate-700 dark:text-slate-200">Quais transações você quer considerar?
                 <select name="scope" class="op-input mt-2 block w-full"><% scopeOptions.forEach(function(o){ %><option value="<%= o[0] %>"><%= o[1] %></option><% }); %></select>
               </label>
               <div class="grid gap-4 sm:grid-cols-2"><label class="text-sm font-semibold text-slate-700 dark:text-slate-200">Fatura inicial (se escolher uma data)<input name="initial_month" type="month" class="op-input mt-2 block w-full"></label><label class="text-sm font-semibold text-slate-700 dark:text-slate-200">Fatura de referência (opcional)<input name="reference_month" type="month" class="op-input mt-2 block w-full"></label></div>
@@ -41,8 +41,8 @@
           <% } else if (share.status==='accepted') { %>
             <div class="space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="text-sm text-slate-600 dark:text-slate-300"><p>Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico disponível',next:'Próxima fatura e futuras',new:'Somente novas compras após ativação',custom:'Escolher a fatura inicial'})[share.scope] || share.scope %></strong><%= share.start_month ? ' · início '+share.start_month.split('-').reverse().join('/') : '' %>.</p><p class="mt-1">Cartão local: <strong><%= share.recipient_card_name || 'Ainda não definido' %></strong></p></div>
-                <form method="post" action="/pluggy/shares/<%= share.id %>/leave" data-share-stop-form data-share-stop-title="Remover compartilhamento?" data-share-stop-action="Remover compartilhamento" data-share-stop-message="<%= `As compras de ${share.card_label} compartilhadas por ${share.owner_name || share.owner_email} deixarão de aparecer nos seus totais. Nada será alterado na conta do titular.` %>"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Interromper</button></form>
+                <div class="text-sm text-slate-600 dark:text-slate-300"><p>Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico disponível',next:'Próxima fatura e futuras',new:'Somente novas transações após ativação',custom:'Escolher a fatura inicial'})[share.scope] || share.scope %></strong><%= share.start_month ? ' · início '+share.start_month.split('-').reverse().join('/') : '' %>.</p><p class="mt-1">Cartão local: <strong><%= share.recipient_card_name || 'Ainda não definido' %></strong></p></div>
+                <form method="post" action="/pluggy/shares/<%= share.id %>/leave" data-share-stop-form data-share-stop-title="Remover compartilhamento?" data-share-stop-action="Remover compartilhamento" data-share-stop-message="<%= `As transações de ${share.card_label} compartilhadas por ${share.owner_name || share.owner_email} deixarão de aparecer nos seus totais. Nada será alterado na conta do titular.` %>"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Interromper</button></form>
               </div>
               <form method="post" action="/pluggy/shares/<%= share.id %>/card" class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-700 dark:bg-slate-900/35 space-y-3" data-share-card-form>
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
@@ -70,7 +70,7 @@
               <div class="flex flex-wrap items-center gap-2"><h3 class="text-lg font-bold text-slate-900 dark:text-white"><%= share.card_label %></h3><span class="badge"><%= share.status==='pending' ? 'Convite pendente' : 'Ativo' %></span></div>
               <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">Para <strong><%= recipient %></strong><% if (share.person_name) { %> · pessoa <%= share.person_name %><% } %></p>
             </div>
-            <form method="post" action="/pluggy/shares/<%= share.id %>/revoke" data-share-stop-form data-share-stop-title="<%= share.status==='pending' ? 'Cancelar convite?' : 'Interromper compartilhamento?' %>" data-share-stop-action="<%= share.status==='pending' ? 'Cancelar convite' : 'Interromper compartilhamento' %>" data-share-stop-message="<%= share.status==='pending' ? `O convite de ${share.card_label} enviado para ${recipient} será cancelado. Nenhuma compra financeira será alterada.` : `As compras de ${share.card_label} deixarão de aparecer na conta de ${recipient}. Suas compras e seus rateios originais serão preservados.` %>"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact"><%= share.status==='pending' ? 'Cancelar convite' : 'Interromper' %></button></form>
+            <form method="post" action="/pluggy/shares/<%= share.id %>/revoke" data-share-stop-form data-share-stop-title="<%= share.status==='pending' ? 'Cancelar convite?' : 'Interromper compartilhamento?' %>" data-share-stop-action="<%= share.status==='pending' ? 'Cancelar convite' : 'Interromper compartilhamento' %>" data-share-stop-message="<%= share.status==='pending' ? `O convite de ${share.card_label} enviado para ${recipient} será cancelado. Nenhuma transação financeira será alterada.` : `As transações de ${share.card_label} deixarão de aparecer na conta de ${recipient}. Suas transações e seus rateios originais serão preservados.` %>"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact"><%= share.status==='pending' ? 'Cancelar convite' : 'Interromper' %></button></form>
           </div>
         </section>
       <% }); %>
@@ -98,7 +98,7 @@
       const submitter=event.submitter;
       if(!submitter||submitter.value!=='reject'||form.dataset.rejectConfirmed==='1')return;
       event.preventDefault();
-      const message='Recusar este convite? Ele deixará de aparecer como pendente e nenhuma compra será adicionada à sua conta.';
+      const message='Recusar este convite? Ele deixará de aparecer como pendente e nenhuma transação será adicionada à sua conta.';
       const fallback=function(){return Promise.resolve(window.confirm(message));};
       const dialog=window.showActionDialog?window.showActionDialog({title:'Recusar convite?',message,tone:'error',options:[{label:'Recusar convite',value:true,tone:'danger'},{label:'Cancelar',value:false,tone:'cancel'}]}):fallback();
       Promise.resolve(dialog).then(function(ok){if(!ok)return;form.dataset.rejectConfirmed='1';form.requestSubmit(submitter);});

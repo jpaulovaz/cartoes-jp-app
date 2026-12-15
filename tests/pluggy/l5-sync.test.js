@@ -116,7 +116,7 @@ test('safe amount and competence change updates open month and rebalances alloca
     resnapshot(x,[txn(1,{status:'POSTED',amount:15,month:'2027-02',purchaseDate:'2026-12-12T10:00:00Z',billId:BILL.id})],
       [{...BILL,dueDate:'2027-02-12'}]);
     const out=x.db.transaction(()=>x.l5.reconcileExisting(1,ITEM))();
-    assert.equal(out.updated,1);
+    assert.equal(out.updated,1);assert.equal(out.changes.length,1);assert.equal(out.changes[0].before.amount_cents,1000);assert.equal(out.changes[0].after.amountCents,1500);
     const row=local(x);assert.equal(row.id,id);assert.equal(row.amount_cents,1500);assert.equal(row.due_month,2);assert.equal(row.due_year,2027);assert.equal(row.txn_date,'2026-12-12');
     assert.equal(x.db.prepare('SELECT share_cents FROM allocations WHERE transaction_id=?').get(id).share_cents,1500);
   }finally{x.db.close();}
@@ -127,7 +127,7 @@ test('closed month blocks sensitive bank change and creates reconciliation issue
     x.db.prepare('INSERT INTO closed_months(user_id,month,year) VALUES(1,1,2027)').run();
     resnapshot(x,[txn(1,{status:'POSTED',amount:25,billId:BILL.id})]);
     const out=x.db.transaction(()=>x.l5.reconcileExisting(1,ITEM))();
-    assert.equal(out.review,1);assert.equal(local(x).amount_cents,1000);assert.equal(link(x).bank_status,'PENDING');
+    assert.equal(out.review,1);assert.equal(out.protectedChanges.length,1);assert.equal(local(x).amount_cents,1000);assert.equal(link(x).bank_status,'PENDING');
     const q=x.db.prepare("SELECT issue_type FROM pluggy_reconciliation_queue WHERE status='open'").get();assert.equal(q.issue_type,'protected_financial_change');
   }finally{x.db.close();}
 });
@@ -262,6 +262,40 @@ test('failed transaction pagination never advances absence confirmation or delet
     assert.equal(link(x).state,'active');
     const last=x.db.prepare('SELECT status,error_code,trigger_kind FROM pluggy_sync_runs ORDER BY id DESC LIMIT 1').get();
     assert.equal(last.status,'FAILED');assert.equal(last.error_code,'HTTP_503');assert.equal(last.trigger_kind,'scheduled');
+  }finally{x.db.close();}
+});
+
+test('successful sync propagates meaningful existing transaction changes to notification callback',async()=>{
+  const x=fixture();
+  const env={PLUGGY_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
+  const notifications=[];
+  try{
+    x.repo.saveCredentials(1,'client-test','secret-test',env);
+    const changed=txn(1,{status:'POSTED',amount:15,month:'2027-02',purchaseDate:'2026-12-12T10:00:00Z',billId:BILL.id});
+    const changedBill={...BILL,dueDate:'2027-02-12'};
+    const fetchImpl=async(url,opt={})=>{
+      const u=new URL(url);
+      let data;
+      if(u.pathname==='/auth')data={apiKey:'key'};
+      else if(u.pathname===`/items/${ITEM}`)data=REMOTE;
+      else if(u.pathname==='/accounts')data={results:[ACCOUNT],totalPages:1};
+      else if(u.pathname==='/bills')data={results:[changedBill],totalPages:1};
+      else if(u.pathname==='/v2/transactions')data={results:[changed],next:null};
+      else if(u.pathname==='/identity')data={};
+      else throw new Error('unexpected '+url);
+      return {ok:true,status:200,json:async()=>data};
+    };
+    const service=createL5Service(x.db,{fetchImpl,env,onTransactionChanges:payload=>notifications.push(payload)});
+    const outcome=await service.syncAndReconcile(1,ITEM,{triggerKind:'scheduled'});
+    assert.equal(outcome.changes.length,1);
+    assert.equal(outcome.protectedChanges.length,0);
+    assert.equal(outcome.changes[0].before.amount_cents,1000);
+    assert.equal(outcome.changes[0].after.amountCents,1500);
+    assert.equal(notifications.length,1);
+    assert.equal(notifications[0].triggerKind,'scheduled');
+    assert.equal(notifications[0].changes.length,1);
+    assert.equal(notifications[0].changes[0].before.amount_cents,1000);
+    assert.equal(notifications[0].changes[0].after.amountCents,1500);
   }finally{x.db.close();}
 });
 

@@ -11840,7 +11840,7 @@ html[data-op-ui-stage="preprod"] :where(table) td {
   html[data-op-ui-stage="preprod"] .op-page-hero__title { font-size: 1.25rem; }
 }
 
-/* Movimento reduzido sem remover feedback funcional. */
+/* Animação reduzida sem remover feedback funcional. */
 @media (prefers-reduced-motion: reduce) {
   html[data-op-ui-stage="preprod"] *,
   html[data-op-ui-stage="preprod"] *::before,
@@ -13170,3 +13170,9 @@ html.dark .op-analytics-v6__flow-legend{color:#94a3b8}
     letter-spacing: -.04em;
   }
 }
+
+/* 7.0.1 - cartões físicos reutilizados na visão Meses */
+.op-credit-card-topline--readonly{padding-right:0}
+.op-radar-credit-card-entry{display:flex;min-width:0;flex-direction:column;gap:.75rem}
+.op-radar-credit-card-details{display:flex;flex:1;min-width:0;flex-direction:column;padding:.1rem .08rem 0}
+@media(max-width:719px){.op-radar-credit-card-details{padding-inline:.05rem}}

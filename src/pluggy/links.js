@@ -126,7 +126,7 @@ function createLinkService(db) {
       GROUP BY card_last4`).all(userId,itemId,accountId);
     for (const t of stats) {
       if (!VALID_END.test(t.last4)) continue;
-      touch(t.last4,'Movimentos');
+      touch(t.last4,'Transações');
       Object.assign(found.get(t.last4),{count:t.count,credits:t.credits,debits:t.debits,lastSeen:t.lastSeen});
     }
     const links = listLinks(userId,itemId,accountId);

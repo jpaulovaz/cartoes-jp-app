@@ -21,7 +21,7 @@ function uniqueMonths(...items){return [...new Set(items.filter(Boolean))];}
 function buildDescription(row){
   const part=row.installment_number&&row.total_installments?
     ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
-  return String(row.description||'Movimento bancário').trim().slice(0,250)+part;
+  return String(row.description||'Transação bancária').trim().slice(0,250)+part;
 }
 function buildRawInfo(row,kind){
   return {pluggy:true,status:row.status,kind,
@@ -31,7 +31,7 @@ function buildRawInfo(row,kind){
     bankDate:row.transaction_date||null,bankPurchaseDate:row.purchase_date||null,
     bankTransactionDateTime:row.transaction_datetime||null,bankBillPostDate:row.bill_post_date||null};
 }
-function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,duplicateService=null,shareService=null}={}){
+function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,onTransactionChanges=null,duplicateService=null,shareService=null}={}){
   const repo=createRepository(db);
   const policies=createPolicyService(db);
   const previewer=createPreviewService(db);
@@ -40,16 +40,18 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   const finance=createFinanceService(db,policies,previewer,{duplicateService:duplicates,onDuplicateCases,installmentGroupService:installmentGroups});
   const discovery=tableExists(db,'pluggy_seen_transactions')?createDiscoveryService(db):null;
   const intervalMs=Math.max(1,Number(intervalHours)||6)*60*60*1000;
-  const syncShared=(userId,itemId)=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{notifyDuplicates:true})||null;
+  const syncShared=(userId,itemId,source='sync')=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{notifyDuplicates:true,source})||null;
   const hasPayments=tableExists(db,'person_payments');
   const remoteById=db.prepare(`SELECT t.*,b.due_date AS bill_due_date,b.closing_date AS bill_closing_date
     FROM pluggy_transactions t
     LEFT JOIN pluggy_bills b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.bill_id=t.bill_id
     WHERE t.user_id=? AND t.item_id=? AND t.account_id=? AND t.transaction_id=?`);
   const activeLinks=db.prepare(`SELECT l.*,t.id AS found_local,t.txn_date,t.description AS local_description,t.amount_cents AS local_amount_cents,
-      t.card_number AS local_card_number,t.due_month AS local_due_month,t.due_year AS local_due_year,t.raw_json AS local_raw_json
+      t.card_id AS local_card_id,t.card_number AS local_card_number,t.due_month AS local_due_month,t.due_year AS local_due_year,t.raw_json AS local_raw_json,
+      c.name AS local_card_name
     FROM pluggy_financial_links l
     LEFT JOIN transactions t ON t.id=l.local_txn_id AND t.user_id=l.user_id
+    LEFT JOIN cards c ON c.id=t.card_id AND c.user_id=t.user_id
     WHERE l.user_id=? AND l.item_id=? AND l.state='active' ORDER BY l.account_id,l.transaction_id`);
   const bankDeletedLinks=db.prepare(`SELECT l.* FROM pluggy_financial_links l
     JOIN pluggy_transactions t ON t.user_id=l.user_id AND t.item_id=l.item_id AND t.account_id=l.account_id AND t.transaction_id=l.transaction_id
@@ -139,13 +141,15 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
       if(updateLink.run(remote.status,kind,digest,stamp,link.user_id,link.item_id,link.account_id,link.transaction_id).changes!==1){
         throw new Error('L5_LINK_UPDATE_FAILED');
       }
-      audit(link,confirmed?'pending_confirmed':'bank_update',before,{...desired,bank_status:remote.status,kind});
+      const after={...desired,bank_status:remote.status,kind};
+      audit(link,confirmed?'pending_confirmed':'bank_update',before,after);
+      return {before,after};
     }finally{
       deleteGuard.run(link.user_id,link.local_txn_id,token);
     }
   }
   function reconcileExisting(userId,itemId){
-    const result={updated:0,confirmed:0,removed:0,review:0};
+    const result={updated:0,confirmed:0,removed:0,review:0,changes:[],protectedChanges:[]};
     for(const link of activeLinks.all(userId,itemId)){
       if(!link.found_local){queueIssue(link,'broken_local_link',link.source_digest,{localTxnId:link.local_txn_id});result.review++;continue;}
       const remote=remoteById.get(userId,itemId,link.account_id,link.transaction_id);
@@ -197,15 +201,20 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
         const protections=uniqueMonths(monthKey(link.local_due_year,link.local_due_month),monthKey(year,month))
           .map(key=>{const [y,m]=key.split('-').map(Number);return {key,reason:monthProtection(userId,y,m)};}).filter(x=>x.reason);
         if(protections.length){
-          queueIssue(link,'protected_financial_change',digest,{protections,before:{date:link.txn_date,description:link.local_description,amountCents:link.local_amount_cents,cardLast4:link.local_card_number,month:monthKey(link.local_due_year,link.local_due_month)},after:desired});
+          const before={date:link.txn_date,description:link.local_description,amountCents:link.local_amount_cents,cardLast4:link.local_card_number,month:monthKey(link.local_due_year,link.local_due_month)};
+          queueIssue(link,'protected_financial_change',digest,{protections,before,after:desired});
+          result.protectedChanges.push({transactionId:link.transaction_id,localTxnId:Number(link.local_txn_id||0)||null,kind,
+            cardName:link.local_card_name||'Cartão',description:link.local_description||desired.description||'Transação',before,after:desired,protections});
           result.review++;continue;
         }
       }
       const confirmed=link.bank_status==='PENDING'&&remote.status==='POSTED';
-      guardedUpdate(link,remote,kind,digest,desired,{confirmed});
+      const applied=guardedUpdate(link,remote,kind,digest,desired,{confirmed});
       resolveIssue(link,'protected_financial_change');resolveIssue(link,'source_incomplete');resolveIssue(link,'status_regression');resolveIssue(link,'classification_changed');
       if(confirmed)result.confirmed++;
       if(sensitive||!confirmed)result.updated++;
+      if(sensitive)result.changes.push({transactionId:link.transaction_id,localTxnId:Number(link.local_txn_id||0)||null,kind,
+        cardName:link.local_card_name||'Cartão',description:desired.description||link.local_description||'Transação',before:applied?.before||{},after:applied?.after||desired});
     }
     for(const link of bankDeletedLinks.all(userId,itemId)){
       queueIssue(link,'bank_deleted_reappeared',sourceDigest(remoteById.get(userId,itemId,link.account_id,link.transaction_id)),{message:'Mesmo ID remoto reapareceu depois de exclusão confirmada; restauração exige revisão humana.'});
@@ -299,7 +308,8 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           const stamp=nowIso();
           itemSchedule.run(next,stamp,imported.created?stamp:null,userId,itemId);
           runFinish.run('SUCCESS',imported.created||0,existing.updated||0,existing.confirmed||0,existing.removed||0,review,runId,userId,itemId);
-          return {...snapshot,imported:imported.created||0,updated:existing.updated||0,confirmed:existing.confirmed||0,removed:existing.removed||0,review,nextSyncAt:next,installmentGrouping};
+          return {...snapshot,imported:imported.created||0,updated:existing.updated||0,confirmed:existing.confirmed||0,removed:existing.removed||0,review,
+            duplicateNew:Number(imported.duplicateNew||0),changes:existing.changes||[],protectedChanges:existing.protectedChanges||[],nextSyncAt:next,installmentGrouping};
         })();
         if(duplicates){
           if(outcome.duplicateNew)duplicates.emitNewCases(userId,outcome.duplicateNew);
@@ -307,7 +317,11 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           if(existingNew)duplicates.emitNewCases(userId,existingNew);
           duplicates.scanRecipientSharesForOwner(userId,itemId,{notify:true});
         }
-        syncShared(userId,itemId);
+        syncShared(userId,itemId,'bank_sync');
+        if(typeof onTransactionChanges==='function'&&(outcome.changes?.length||outcome.protectedChanges?.length)){
+          try{onTransactionChanges({userId,itemId,item:repo.getItem(userId,itemId),changes:outcome.changes||[],protectedChanges:outcome.protectedChanges||[],runId,triggerKind});}
+          catch(notificationError){console.error('Falha ao registrar alerta de transacoes Pluggy atualizadas:',notificationError?.message||notificationError);}
+        }
         const newlySeen=discovery?discovery.capture(userId,itemId,runId):[];
         if(hadSuccessfulSnapshot&&newlySeen.length&&typeof onNewTransactions==='function'){
           try{
@@ -315,7 +329,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
             const item=repo.getItem(userId,itemId);
             onNewTransactions({userId,itemId,item,policy,rows:newlySeen,triggerKind,outcome,runId});
           }catch(notificationError){
-            console.error('Falha ao registrar alerta de novos movimentos Pluggy:',notificationError?.message||notificationError);
+            console.error('Falha ao registrar alerta de novas transações Pluggy:',notificationError?.message||notificationError);
           }
         }
         return {...outcome,newTransactions:newlySeen.length};

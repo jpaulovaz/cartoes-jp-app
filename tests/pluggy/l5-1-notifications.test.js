@@ -6,7 +6,7 @@ const path=require('node:path');
 const {DatabaseSync}=require('node:sqlite');
 const {migratePluggyL51}=require('../../src/pluggy/schema-l5-1');
 const {createDiscoveryService}=require('../../src/pluggy/discovery-l5-1');
-const {getMessageCatalogByKey}=require('../../src/messageCatalog');
+const {getMessageCatalogByKey,syncMessageCatalogWithDatabase}=require('../../src/messageCatalog');
 
 function dbFixture(){
   const db=new DatabaseSync(':memory:');
@@ -38,7 +38,23 @@ test('Pluggy discovery messages exist in the customizable message catalog',()=>{
   const one=getMessageCatalogByKey('notification.pluggy.new.single');
   const many=getMessageCatalogByKey('notification.pluggy.new.multi');
   assert.equal(one.category,'Pluggy');assert.equal(many.category,'Pluggy');
-  assert.match(many.defaultTitle,/novos movimentos via Pluggy/);
+  assert.match(many.defaultTitle,/novas transações via Pluggy/);
+});
+
+
+test('Pluggy message catalog migrates the legacy movement-count placeholder without losing customization',()=>{
+  const db=new DatabaseSync(':memory:');
+  db.transaction=fn=>(...args)=>{db.exec('BEGIN');try{const out=fn(...args);db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}};
+  try{
+    db.exec('CREATE TABLE users(id INTEGER PRIMARY KEY);');
+    syncMessageCatalogWithDatabase(db);
+    db.prepare("UPDATE message_templates SET custom_title=?,custom_body=? WHERE message_key='notification.pluggy.new.multi'")
+      .run('{n_movimentos} novidades','Recebi {n_movimentos} itens.');
+    syncMessageCatalogWithDatabase(db);
+    const row=db.prepare("SELECT custom_title,custom_body FROM message_templates WHERE message_key='notification.pluggy.new.multi'").get();
+    assert.equal(row.custom_title,'{n_transacoes} novidades');
+    assert.equal(row.custom_body,'Recebi {n_transacoes} itens.');
+  }finally{db.close();}
 });
 
 test('monthly UI identifies Pluggy origin accessibly and shows human invoice state',()=>{

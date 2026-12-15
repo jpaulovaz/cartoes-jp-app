@@ -25,8 +25,8 @@
   <section class="op-surface-card rounded-2xl border border-amber-200 bg-amber-50/75 p-4 dark:border-amber-900/60 dark:bg-amber-950/20">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-sm font-bold text-amber-900 dark:text-amber-100"><%= dupRows.length %> <%= dupRows.length===1?'compra precisa':'compras precisam' %> de revisão</h2>
-        <p class="mt-1 text-xs text-amber-800/80 dark:text-amber-200/80">Encontramos compras que podem já estar cadastradas.</p>
+        <h2 class="text-sm font-bold text-amber-900 dark:text-amber-100"><%= dupRows.length %> <%= dupRows.length===1?'transação precisa':'transações precisam' %> de revisão</h2>
+        <p class="mt-1 text-xs text-amber-800/80 dark:text-amber-200/80">Encontramos transações que podem já estar cadastradas.</p>
       </div>
       <a href="<%= dupOpenHref %>" class="op-btn op-btn-warning op-btn--compact">Revisar</a>
     </div>
@@ -38,7 +38,7 @@
     <section class="max-h-[92vh] w-full max-w-4xl overflow-hidden rounded-t-3xl bg-white shadow-2xl dark:bg-slate-900 sm:rounded-2xl">
       <header class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-4 dark:border-slate-700 sm:px-5">
         <div>
-          <h2 id="pluggy-dup-title" class="text-lg font-bold text-slate-900 dark:text-white">Possíveis compras repetidas</h2>
+          <h2 id="pluggy-dup-title" class="text-lg font-bold text-slate-900 dark:text-white">Possíveis transações repetidas</h2>
           <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Nada é descartado sozinho. Compare e escolha o que faz sentido.</p>
         </div>
         <a href="<%= dupClose %>" class="op-btn op-btn-ghost op-btn--compact" aria-label="Fechar revisão">Fechar</a>
@@ -62,14 +62,14 @@
             <div class="grid gap-3 md:grid-cols-2">
               <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-400">Já cadastrada</div>
-                <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= dupWithInstallment(row.local_description || 'Compra local', row.local_installment_number, row.local_total_installments) %></div>
+                <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= dupWithInstallment(row.local_description || 'Transação local', row.local_installment_number, row.local_total_installments) %></div>
                 <div class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= dupDate(row.local_date) %> · <%= dupMoney(row.local_amount_cents) %></div>
                 <div class="mt-1 text-xs text-slate-500 dark:text-slate-400"><%= row.local_origin || 'Local' %><%= row.local_due_month&&row.local_due_year ? ' · Fatura '+String(row.local_due_month).padStart(2,'0')+'/'+row.local_due_year : '' %></div>
-                <% if(candidates.length>1){ %><div class="mt-2 text-xs text-amber-700 dark:text-amber-300">Há <%= candidates.length %> compras locais coincidentes. A decisão vale para este movimento Pluggy.</div><% } %>
+                <% if(candidates.length>1){ %><div class="mt-2 text-xs text-amber-700 dark:text-amber-300">Há <%= candidates.length %> transações locais coincidentes. A decisão vale para esta transação Pluggy.</div><% } %>
               </div>
               <div class="rounded-xl border border-cyan-200 bg-cyan-50/60 p-3 dark:border-cyan-900/60 dark:bg-cyan-950/20">
                 <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-600 dark:text-cyan-300">Encontrada via Pluggy</div>
-                <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= dupWithInstallment(row.pluggy_description || 'Compra bancária', row.pluggy_installment_number, row.pluggy_total_installments) %></div>
+                <div class="mt-2 font-bold text-slate-900 dark:text-white"><%= dupWithInstallment(row.pluggy_description || 'Transação bancária', row.pluggy_installment_number, row.pluggy_total_installments) %></div>
                 <div class="mt-1 text-sm text-slate-600 dark:text-slate-300"><%= dupDate(pluggyDate) %> · <%= dupMoney(shared ? (row.details?.sharedAmountCents ?? row.pluggy_amount_cents) : row.pluggy_amount_cents) %></div>
                 <% if(row.pluggy_installment_number && row.pluggy_total_installments && row.pluggy_installment_probable){ %>
                   <div class="mt-2 inline-flex rounded-full border border-cyan-200 bg-white/70 px-2.5 py-1 text-[11px] font-bold text-cyan-700 dark:border-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-200">Parcela provável</div>
@@ -82,7 +82,7 @@
               <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve">
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
                 <input type="hidden" name="decision" value="keep_existing">
-                <button class="op-btn op-btn-secondary op-btn--compact" type="submit"><%= shared?'Manter minha compra':'Manter existente' %></button>
+                <button class="op-btn op-btn-secondary op-btn--compact" type="submit"><%= shared?'Manter minha transação':'Manter existente' %></button>
               </form>
               <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve">
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">

@@ -6,8 +6,10 @@ function validName(value){const name=String(value||'').replace(/\s+/g,' ').trim(
 function monthKey(year,month){return `${String(year).padStart(4,'0')}-${String(month).padStart(2,'0')}`;}
 function safeJson(value){try{return JSON.stringify(value??{});}catch(_){return '{}';}}
 
-function createSharedFinanceService(db,{duplicateService=null}={}){
+function createSharedFinanceService(db,{duplicateService=null,notifySharedTransactionEvent=null}={}){
   const cardColumns=new Set(db.prepare("PRAGMA table_info(cards)").all().map(row=>row.name));
+  const financialLinkColumns=new Set(db.prepare("PRAGMA table_info(pluggy_financial_links)").all().map(row=>row.name));
+  const financialKindExpr=financialLinkColumns.has('kind')?'pfl.kind':'NULL';
   const ownerBrandExpr=cardColumns.has('brand')?'oc.brand':'NULL';
   const recipientBrandExpr=cardColumns.has('brand')?'brand':'NULL';
   const shareById=db.prepare(`SELECT s.*,oc.close_day AS owner_close_day,oc.due_day AS owner_due_day,${ownerBrandExpr} AS owner_brand,
@@ -31,7 +33,7 @@ function createSharedFinanceService(db,{duplicateService=null}={}){
     AND COALESCE(status,'active')<>'deleted' ORDER BY id LIMIT 1`);
 
   const sourceRowsStmt=db.prepare(`SELECT t.id AS owner_local_txn_id,t.txn_date,t.description,t.amount_cents AS owner_amount_cents,
-      t.card_number,t.due_month,t.due_year,t.raw_json,a.share_cents,pfl.bank_status,
+      t.card_number,t.due_month,t.due_year,t.raw_json,a.share_cents,pfl.bank_status,${financialKindExpr} AS financial_kind,
       pfl.transaction_id AS remote_transaction_id,pt.card_last4,u.name AS owner_name
     FROM pluggy_financial_links pfl
     JOIN pluggy_transactions pt ON pt.user_id=pfl.user_id AND pt.item_id=pfl.item_id AND pt.account_id=pfl.account_id AND pt.transaction_id=pfl.transaction_id
@@ -44,12 +46,19 @@ function createSharedFinanceService(db,{duplicateService=null}={}){
   const baselineStmt=db.prepare('SELECT 1 FROM pluggy_ending_share_baseline WHERE share_id=? AND transaction_id=?');
   const linkByKey=db.prepare(`SELECT * FROM pluggy_shared_financial_links
     WHERE recipient_user_id=? AND share_id=? AND transaction_id=?`);
-  const activeLinksByShare=db.prepare(`SELECT * FROM pluggy_shared_financial_links WHERE share_id=? AND state='active' ORDER BY id`);
+  const activeLinksByShare=db.prepare(`SELECT l.*,${financialKindExpr} AS financial_kind
+    FROM pluggy_shared_financial_links l
+    LEFT JOIN pluggy_financial_links pfl ON pfl.user_id=l.owner_user_id AND pfl.item_id=l.item_id AND pfl.account_id=l.account_id
+      AND pfl.transaction_id=l.transaction_id
+    WHERE l.share_id=? AND l.state='active' ORDER BY l.id`);
   const linkByLocal=db.prepare(`SELECT l.*,s.card_label,u.name AS owner_name
     FROM pluggy_shared_financial_links l
     JOIN pluggy_card_ending_shares s ON s.id=l.share_id
     LEFT JOIN users u ON u.id=l.owner_user_id
     WHERE l.recipient_user_id=? AND l.recipient_local_txn_id=? AND l.state='active'`);
+  const recipientTxnStmt=db.prepare(`SELECT t.id,t.txn_date,t.description,t.amount_cents,t.card_number,t.due_month,t.due_year,c.name AS card_name
+    FROM transactions t LEFT JOIN cards c ON c.id=t.card_id AND c.user_id=t.user_id
+    WHERE t.user_id=? AND t.id=?`);
   const insertTxn=db.prepare(`INSERT INTO transactions
     (user_id,card_id,txn_date,description,amount_cents,card_number,raw_json,due_month,due_year,created_at)
     VALUES(?,?,?,?,?,?,?,?,?,?)`);
@@ -162,12 +171,15 @@ function createSharedFinanceService(db,{duplicateService=null}={}){
 
   function removeLink(link,stamp=nowIso()){
     if(!link||link.state!=='active')return false;
+    const txn=link.recipient_local_txn_id?recipientTxnStmt.get(link.recipient_user_id,link.recipient_local_txn_id):null;
     if(link.recipient_local_txn_id){
       deleteAlloc.run(link.recipient_user_id,link.recipient_local_txn_id);
       deleteTxn.run(link.recipient_user_id,link.recipient_local_txn_id);
     }
     markRemoved.run(stamp,stamp,link.id);
-    return true;
+    return {kind:'removed',transactionId:link.transaction_id,localId:Number(link.recipient_local_txn_id||0)||null,
+      description:txn?.description||'Transação',kindCode:link.financial_kind||null,amountCents:Number(txn?.amount_cents??link.source_amount_cents??0),
+      dueMonth:txn?.due_month||null,dueYear:txn?.due_year||null,cardName:txn?.card_name||null};
   }
 
   function removeShare(shareId){
@@ -181,29 +193,47 @@ function createSharedFinanceService(db,{duplicateService=null}={}){
     const stamp=nowIso();
     const amount=Number(row.share_cents||0);
     if(existing?.state==='active'&&existing.recipient_local_txn_id){
+      const before=recipientTxnStmt.get(share.recipient_user_id,existing.recipient_local_txn_id);
       const old=Number(existing.source_amount_cents||0);
       const info=buildRaw(share,row);
       updateTxn.run(share.recipient_card_id,row.txn_date,row.description,amount,row.card_last4||share.card_last4||null,info,row.due_month,row.due_year,
         share.recipient_user_id,existing.recipient_local_txn_id);
       if(old!==amount)rescaleAllocations(share.recipient_user_id,existing.recipient_local_txn_id,old,amount);
       updateLink.run(row.owner_local_txn_id,share.recipient_card_id,row.bank_status||null,amount,stamp,existing.id);
-      return {localId:Number(existing.recipient_local_txn_id),created:false};
+      const changed=!before||String(before.txn_date||'')!==String(row.txn_date||'')||String(before.description||'')!==String(row.description||'')||
+        Number(before.amount_cents||0)!==amount||String(before.card_number||'')!==String(row.card_last4||share.card_last4||'')||
+        Number(before.due_month||0)!==Number(row.due_month||0)||Number(before.due_year||0)!==Number(row.due_year||0);
+      return {localId:Number(existing.recipient_local_txn_id),created:false,changed,event:changed?{
+        kind:'updated',transactionId:row.remote_transaction_id,localId:Number(existing.recipient_local_txn_id),description:row.description||'Transação',kindCode:row.financial_kind||null,
+        amountCents:amount,beforeAmountCents:Number(before?.amount_cents??old),afterAmountCents:amount,
+        beforeDate:before?.txn_date||null,afterDate:row.txn_date||null,beforeDescription:before?.description||null,afterDescription:row.description||null,
+        beforeMonth:before?.due_month||null,beforeYear:before?.due_year||null,dueMonth:row.due_month||null,dueYear:row.due_year||null
+      }:null};
     }
     const txn=insertTxn.run(share.recipient_user_id,share.recipient_card_id,row.txn_date,row.description,amount,row.card_last4||share.card_last4||null,
       buildRaw(share,row),row.due_month,row.due_year,stamp);
     const localId=Number(txn.lastInsertRowid);
     const self=Number(selfPerson.get(share.recipient_user_id)?.id||0);
     if(self)addAlloc.run(share.recipient_user_id,localId,self,amount,stamp);
+    const reactivated=!!existing;
     if(existing){
       reviveLink.run(row.owner_local_txn_id,localId,share.recipient_card_id,row.bank_status||null,amount,stamp,existing.id);
     }else{
       insertLink.run(share.id,share.recipient_user_id,share.owner_user_id,share.item_id,share.account_id,row.remote_transaction_id,row.owner_local_txn_id,
         localId,share.recipient_card_id,row.bank_status||null,amount,stamp,stamp);
     }
-    return {localId,created:true};
+    return {localId,created:true,reactivated,event:{kind:reactivated?'reassigned':'assigned',transactionId:row.remote_transaction_id,localId,
+      description:row.description||'Transação',kindCode:row.financial_kind||null,amountCents:amount,dueMonth:row.due_month||null,dueYear:row.due_year||null}};
   }
 
-  function syncShare(shareId,{notifyDuplicates=false}={}){
+  function emitSharedEvents(share,events,source){
+    if(!events.length||typeof notifySharedTransactionEvent!=='function')return;
+    try{notifySharedTransactionEvent({share,events,source:source||'sync'});}catch(error){
+      console.error('Falha ao registrar notificacao de transacao compartilhada:',error?.message||error);
+    }
+  }
+
+  function syncShare(shareId,{notifyDuplicates=false,source='sync'}={}){
     const share=shareById.get(Number(shareId||0));
     if(!share||share.status!=='accepted'||!share.recipient_card_id){
       if(share)removeShare(share.id);
@@ -218,6 +248,7 @@ function createSharedFinanceService(db,{duplicateService=null}={}){
     }
     const rows=sourceRows(share);
     const keep=new Set();
+    const events=[];
     const out={created:0,updated:0,removed:0,duplicates:0,cardRequired:false};
     for(const row of rows){
       keep.add(String(row.remote_transaction_id));
@@ -230,19 +261,28 @@ function createSharedFinanceService(db,{duplicateService=null}={}){
           continue;
         }
       }
-      const made=materialize(share,row);if(made.created)out.created++;else out.updated++;
+      const made=materialize(share,row);
+      if(made.created)out.created++;else out.updated++;
+      if(made.event&&(made.event.kind!=='updated'||source==='bank_sync'))events.push(made.event);
     }
     for(const link of activeLinksByShare.all(share.id)){
-      if(!keep.has(String(link.transaction_id))){if(removeLink(link))out.removed++;}
+      if(!keep.has(String(link.transaction_id))){
+        const removed=removeLink(link);
+        if(removed){out.removed++;events.push(removed);}
+      }
     }
-    return out;
+    emitSharedEvents(share,events,source);
+    return {...out,events:events.length};
   }
 
-  function syncRecipientProjectionsForOwner(ownerUserId,itemId=null,{notifyDuplicates=true}={}){
+  function syncRecipientProjectionsForOwner(ownerUserId,itemId=null,{notifyDuplicates=true,source='sync'}={}){
     const sql=`SELECT id FROM pluggy_card_ending_shares WHERE owner_user_id=? AND status='accepted' ${itemId?'AND item_id=?':''} ORDER BY id`;
     const shares=itemId?db.prepare(sql).all(ownerUserId,itemId):db.prepare(sql).all(ownerUserId);
-    const total={shares:shares.length,created:0,updated:0,removed:0,duplicates:0};
-    for(const row of shares){const one=syncShare(row.id,{notifyDuplicates});for(const k of ['created','updated','removed','duplicates'])total[k]+=Number(one[k]||0);}
+    const total={shares:shares.length,created:0,updated:0,removed:0,duplicates:0,events:0};
+    for(const row of shares){
+      const one=syncShare(row.id,{notifyDuplicates,source});
+      for(const k of ['created','updated','removed','duplicates','events'])total[k]+=Number(one[k]||0);
+    }
     return total;
   }
 

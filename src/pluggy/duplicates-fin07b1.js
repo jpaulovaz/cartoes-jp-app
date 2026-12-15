@@ -88,9 +88,9 @@ function createDuplicateService(db,{onNewCases=null}={}){
       ${sharedProjectionExclusion}
     ORDER BY CASE WHEN t.import_id IS NULL THEN 0 ELSE 1 END,t.id ASC`);
 
-  function emitNewCases(userId,count){
+  function emitNewCases(userId,count,cases=[]){
     if(!count||typeof onNewCases!=='function')return;
-    try{onNewCases({userId,newCount:count,totalOpen:countOpen(userId)});}catch(error){console.error('Falha ao notificar possivel duplicidade Pluggy:',error?.message||error);}
+    try{onNewCases({userId,newCount:count,totalOpen:countOpen(userId),cases:Array.isArray(cases)?cases.filter(Boolean):[]});}catch(error){console.error('Falha ao notificar possivel duplicidade Pluggy:',error?.message||error);}
   }
   function details(matches,extra={}){
     return safeJson({...extra,candidateIds:matches.map(x=>Number(x.id)),matches:matches.map(x=>({
@@ -128,7 +128,7 @@ function createDuplicateService(db,{onNewCases=null}={}){
     const matches=ownerMatchesStmt.all(userId,row.card_id,date,Number(row.amount_cents||0),month,year);
     const result=ensureCase({viewerUserId:userId,ownerUserId:userId,itemId:row.item_id,accountId:row.account_id,transactionId:row.transaction_id,
       context:'owner',shareId:0,cardLast4:row.card_last4,matches,pluggyLocalTxnId,extra:{date,month,year,cardId:Number(row.card_id||0)}});
-    if(result.created&&notify)emitNewCases(userId,1);
+    if(result.created&&notify)emitNewCases(userId,1,[result.case]);
     return {blocked:result.hasMatch&&!['import_anyway','no_longer_match'].includes(result.decision),created:result.created,decision:result.decision,case:result.case};
   }
   function sharedCheck(recipientUserId,share,row,{notify=false}={}){
@@ -144,7 +144,7 @@ function createDuplicateService(db,{onNewCases=null}={}){
     const result=ensureCase({viewerUserId:recipientUserId,ownerUserId:share.owner_user_id,itemId:share.item_id,accountId:share.account_id,
       transactionId:row.remote_transaction_id,context:'shared',shareId:Number(share.id||0),cardLast4:row.card_last4||share.card_last4,
       matches,pluggyLocalTxnId:Number(row.local_txn_id||0)||null,extra:{date,month,year,recipientCardId,sharedCardLabel:share.card_label||null,sharedAmountCents:Number(row.share_cents||0)}});
-    if(result.created&&notify)emitNewCases(recipientUserId,1);
+    if(result.created&&notify)emitNewCases(recipientUserId,1,[result.case]);
     return {blocked:result.hasMatch&&result.decision!=='show_both',created:result.created,decision:result.decision,case:result.case};
   }
   function installmentFromRaw(raw){
@@ -215,8 +215,8 @@ function createDuplicateService(db,{onNewCases=null}={}){
       LEFT JOIN cards c ON c.user_id=l.user_id AND c.id=l.card_id
       WHERE pfl.user_id=? AND pfl.state='active' ${itemId?'AND pfl.item_id=?':''}`;
     const rows=itemId?db.prepare(sql).all(userId,itemId):db.prepare(sql).all(userId);
-    let created=0;for(const row of rows){const r=ownerCheck(userId,row,{pluggyLocalTxnId:row.local_txn_id,notify:false});if(r.created)created++;}
-    if(created&&notify)emitNewCases(userId,created);return created;
+    let created=0;const newCases=[];for(const row of rows){const r=ownerCheck(userId,row,{pluggyLocalTxnId:row.local_txn_id,notify:false});if(r.created){created++;if(r.case)newCases.push(r.case);}}
+    if(created&&notify)emitNewCases(userId,created,newCases);return created;
   }
   function scanShare(shareId,{notify=true}={}){
     const share=db.prepare(`SELECT * FROM pluggy_card_ending_shares WHERE id=? AND status='accepted'`).get(Number(shareId||0));
@@ -229,15 +229,15 @@ function createDuplicateService(db,{onNewCases=null}={}){
       JOIN allocations a ON a.user_id=t.user_id AND a.transaction_id=t.id AND a.person_id=?
       WHERE pfl.user_id=? AND pfl.item_id=? AND pfl.account_id=? AND pfl.state='active' AND pt.card_last4=?`).all(
         share.owner_person_id,share.owner_user_id,share.item_id,share.account_id,share.card_last4);
-    let created=0;for(const row of rows){const r=sharedCheck(share.recipient_user_id,share,row,{notify:false});if(r.created)created++;}
-    if(created&&notify)emitNewCases(share.recipient_user_id,created);return {created,userId:share.recipient_user_id};
+    let created=0;const newCases=[];for(const row of rows){const r=sharedCheck(share.recipient_user_id,share,row,{notify:false});if(r.created){created++;if(r.case)newCases.push(r.case);}}
+    if(created&&notify)emitNewCases(share.recipient_user_id,created,newCases);return {created,userId:share.recipient_user_id,cases:newCases};
   }
   function scanRecipientSharesForOwner(ownerUserId,itemId=null,{notify=true}={}){
     const sql=`SELECT id FROM pluggy_card_ending_shares WHERE owner_user_id=? AND status='accepted' ${itemId?'AND item_id=?':''}`;
     const shares=itemId?db.prepare(sql).all(ownerUserId,itemId):db.prepare(sql).all(ownerUserId);
-    const totals=new Map();
-    for(const s of shares){const out=scanShare(s.id,{notify:false});if(out.created)totals.set(out.userId,(totals.get(out.userId)||0)+out.created);}
-    if(notify)for(const [userId,count] of totals)emitNewCases(userId,count);
+    const totals=new Map();const casesByUser=new Map();
+    for(const s of shares){const out=scanShare(s.id,{notify:false});if(out.created){totals.set(out.userId,(totals.get(out.userId)||0)+out.created);casesByUser.set(out.userId,[...(casesByUser.get(out.userId)||[]),...(out.cases||[])]);}}
+    if(notify)for(const [userId,count] of totals)emitNewCases(userId,count,casesByUser.get(userId)||[]);
     return totals;
   }
   function openCountsByContext(userId){

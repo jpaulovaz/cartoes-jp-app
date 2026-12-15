@@ -9,7 +9,7 @@ const root=path.join(__dirname,'../..');
 const read=rel=>fs.readFileSync(path.join(root,rel),'utf8');
 
 test('06A1 keeps one graphical card brand and uses a visual person picker',()=>{
-  const cards=read('views/cards.ejs');
+  const cards=read('views/cards.ejs')+read('views/partials/credit-card-front.ejs');
   const account=read('views/pluggy-account.ejs');
   assert.doesNotMatch(cards,/op-card-brand-badge/);
   assert.match(cards,/op-card-brand-face__logo/);

@@ -304,66 +304,48 @@
                   <h3 class="text-sm font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4">Cartões que apareceram neste mês
                   </h3>
 
-                  <div class="op-radar-card-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div class="op-credit-card-grid op-radar-credit-card-grid">
                     <% group.cards.forEach(card=> { %>
-                      <div
-                        class="op-radar-card bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-5 hover:border-slate-300 dark:hover:border-slate-600 hover:shadow-md transition-all flex flex-col relative">
+                      <article class="op-credit-card-entry op-radar-credit-card-entry <%= card.active ? '' : 'is-paused' %>">
+                        <div class="op-credit-card-scene">
+                          <div class="op-credit-card-inner op-credit-card--tone-<%= card.visual_tone %>">
+                            <%- include("partials/credit-card-front", { c: card, editable: false }) %>
+                          </div>
+                        </div>
 
-                        <% const cardBrandMeta = getCardBrandMeta(card.card_brand); %>
-                        <div class="op-radar-card__head flex justify-between items-start gap-3 mb-3">
-                          <div>
-                            <div class="font-bold text-slate-800 dark:text-white text-lg break-words leading-tight">
-                              <%= card.card_name %>
+                        <div class="op-radar-credit-card-details">
+                          <div class="op-radar-card__metrics grid grid-cols-2 gap-3">
+                            <div class="op-radar-card__metric rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2">
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total de lançamentos</div>
+                              <div class="text-lg font-bold text-slate-800 dark:text-white"><%= card.txn_count %></div>
                             </div>
-                            <% if (cardBrandMeta) { %>
-                              <div class="mt-2">
-                                <span class="op-card-brand-badge">
-                                  <img src="<%= cardBrandMeta.asset %>" alt="<%= cardBrandMeta.label %>" class="op-card-brand-logo" loading="lazy">
-                                  <span><%= cardBrandMeta.label %></span>
-                                </span>
+                            <div class="op-radar-card__metric rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2">
+                              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Quanto esse cartão somou</div>
+                              <div class="text-sm font-bold text-slate-800 dark:text-white"><%= formatBRLFromCents(card.import_total) %></div>
+                            </div>
+                          </div>
+
+                          <div class="op-radar-card__actions mt-3 space-y-2">
+                            <a href="/month/<%= card.year %>/<%= card.month %>?f_card=<%= encodeURIComponent(card.card_name) %>"
+                              class="op-btn op-btn-ghost op-btn--block">
+                              Ver compras desse cartão
+                            </a>
+                            <% if (group.isClosed) { %>
+                              <div class="block w-full text-center px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm rounded-lg dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200">
+                                Mês fechado
                               </div>
+                            <% } else { %>
+                              <form method="post" action="/geral/<%= card.year %>/<%= card.month %>/card/<%= card.card_id %>/delete"
+                                data-confirm-prompt="Quer mesmo apagar todas as compras do cartão <%= card.card_name %> em <%= group.label %>? Isso também remove as divisões ligadas a esses lançamentos."
+                                data-confirm-phrase="Quero apagar">
+                                <button class="op-btn op-btn-danger-soft op-btn--block">
+                                  Apagar compras desse cartão
+                                </button>
+                              </form>
                             <% } %>
                           </div>
-                          <span class="op-radar-card__badge bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold px-2 py-1 rounded-md whitespace-nowrap">
-                            <%= card.txn_count %> lançamentos
-                          </span>
                         </div>
-
-                        <div class="op-radar-card__file text-xs font-medium text-slate-400 dark:text-slate-500 mb-4 break-all">
-                        </div>
-
-                        <div class="op-radar-card__metrics grid grid-cols-2 gap-3 mb-4">
-                          <div class="op-radar-card__metric rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Total de lançamentos</div>
-                            <div class="text-lg font-bold text-slate-800 dark:text-white"><%= card.txn_count %></div>
-                          </div>
-                          <div class="op-radar-card__metric rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-3 py-2">
-                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Quanto esse cartão somou</div>
-                            <div class="text-sm font-bold text-slate-800 dark:text-white"><%= formatBRLFromCents(card.import_total) %></div>
-                          </div>
-                        </div>
-
-                        <div class="op-radar-card__actions mt-auto space-y-2">
-                          <a href="/month/<%= card.year %>/<%= card.month %>?f_card=<%= card.card_name %>"
-                            class="op-btn op-btn-ghost op-btn--block">
-                            Ver compras desse cartão
-                          </a>
-                          <% if (group.isClosed) { %>
-                            <div class="block w-full text-center px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm rounded-lg dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200">
-                              Mês fechado
-                            </div>
-                          <% } else { %>
-                            <form method="post" action="/geral/<%= card.year %>/<%= card.month %>/card/<%= card.card_id %>/delete"
-                              data-confirm-prompt="Quer mesmo apagar todas as compras do cartão <%= card.card_name %> em <%= group.label %>? Isso também remove as divisões ligadas a esses lançamentos."
-                              data-confirm-phrase="Quero apagar">
-                              <button
-                                class="op-btn op-btn-danger-soft op-btn--block">
-                                Apagar compras desse cartão
-                              </button>
-                            </form>
-                          <% } %>
-                        </div>
-                      </div>
+                      </article>
                     <% }) %>
                   </div>
                 <% } else { %>

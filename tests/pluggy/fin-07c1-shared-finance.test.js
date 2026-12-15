@@ -32,7 +32,7 @@ const ACCOUNT={id:ACC,type:'CREDIT',subtype:'CREDIT_CARD',name:'BLACK',number:'1
 const BILL={id:BILL_ID,dueDate:'2027-01-12',billClosingDate:'2027-01-04',totalAmount:47.89};
 const TX={id:REMOTE_ID,accountId:ACC,date:'2026-12-05T12:00:00Z',amount:47.89,description:'RESTAURANTE GRANDE RIO',status:'POSTED',type:'DEBIT',operationType:'PAGAMENTO',creditCardMetadata:{cardNumber:'7125',billForecastDate:'2027-01',billId:BILL_ID,purchaseDate:'2026-12-05T12:00:00Z',transactionDateTime:'2026-12-05T12:00:00Z'}};
 
-function setup(){
+function setup({notifySharedTransactionEvent=null}={}){
   const db=new DatabaseSync(':memory:');
   db.transaction=fn=>(...args)=>{db.exec('BEGIN');try{const out=fn(...args);db.exec('COMMIT');return out;}catch(error){db.exec('ROLLBACK');throw error;}};
   db.exec(`
@@ -70,7 +70,7 @@ function setup(){
   // Owner allocates only part of the bank purchase to Glenda; the shared financial value must be this share, not the bank total.
   db.prepare('UPDATE allocations SET share_cents=3000 WHERE user_id=1 AND transaction_id=? AND person_id=?').run(ownerTxn,recipientPerson);
   db.prepare("INSERT INTO allocations(user_id,transaction_id,person_id,share_cents,created_at) VALUES(1,?,?,1789,'x')").run(ownerTxn,ownerSelf);
-  const shares=createShareService(db,{duplicateService:duplicates});
+  const shares=createShareService(db,{duplicateService:duplicates,notifySharedTransactionEvent});
   return {db,duplicates,finance,shares,ownerCard,recipientCard,otherCard,ownerSelf,recipientPerson,recipientSelf,recipientFriend,ownerTxn};
 }
 function activeShadow(db){return db.prepare(`SELECT l.*,t.txn_date,t.description,t.amount_cents,t.card_id,t.card_number,t.raw_json,t.due_month,t.due_year
@@ -215,10 +215,41 @@ test('owner Pluggy deletion removes recipient financial projection immediately w
   }finally{close(x);}
 });
 
+
+test('shared projection emits assigned, removed and reassigned events without duplicating durable duplicate decisions',()=>{
+  const delivered=[];
+  const x=setup({notifySharedTransactionEvent:(payload)=>delivered.push(payload)});try{
+    const invite=x.shares.invite(1,ITEM,ACC,'7125',x.recipientPerson);
+    x.shares.respond(2,invite.id,{action:'accept',scope:'all',recipient_card_mode:'existing',recipient_card_id:x.recipientCard});
+    assert.equal(delivered.length,1);assert.equal(delivered[0].events.length,1);assert.equal(delivered[0].events[0].kind,'assigned');
+    delivered.length=0;
+    x.db.prepare('DELETE FROM allocations WHERE user_id=1 AND transaction_id=? AND person_id=?').run(x.ownerTxn,x.recipientPerson);
+    x.shares.syncShare(invite.id);
+    assert.equal(delivered.length,1);assert.equal(delivered[0].events[0].kind,'removed');
+    delivered.length=0;
+    x.db.prepare("INSERT INTO allocations(user_id,transaction_id,person_id,share_cents,created_at) VALUES(1,?,?,3000,'x')").run(x.ownerTxn,x.recipientPerson);
+    x.shares.syncShare(invite.id);
+    assert.equal(delivered.length,1);assert.equal(delivered[0].events[0].kind,'reassigned');
+
+    // A durable keep_existing decision suppresses the projection and prevents a new assigned/reassigned event.
+    delivered.length=0;
+    x.shares.leave(2,invite.id);
+    const reinvite=x.shares.invite(1,ITEM,ACC,'7125',x.recipientPerson);
+    x.db.prepare("INSERT INTO transactions(user_id,card_id,txn_date,description,amount_cents,due_month,due_year,created_at) VALUES(2,?,'2026-12-05','Duplicata local',3000,1,2027,'x')").run(x.recipientCard);
+    x.shares.respond(2,reinvite.id,{action:'accept',scope:'all',recipient_card_mode:'existing',recipient_card_id:x.recipientCard});
+    const duplicate=x.duplicates.listOpen(2)[0];assert.ok(duplicate);
+    x.duplicates.resolve(2,duplicate.id,'keep_existing');
+    delivered.length=0;
+    x.shares.syncShare(reinvite.id);
+    assert.equal(delivered.length,0);
+    assert.equal(activeShadow(x.db),undefined);
+  }finally{close(x);}
+});
+
 test('FIN-07C1 UI removes legacy shared wording, allows allocation and blocks recipient financial edits/deletes',()=>{
   const root=path.join(__dirname,'../..');const month=fs.readFileSync(path.join(root,'views/month.ejs'),'utf8');const txn=fs.readFileSync(path.join(root,'views/txn.ejs'),'utf8');const runtime=fs.readFileSync(path.join(root,'server.runtime.js'),'utf8');const shares=fs.readFileSync(path.join(root,'views/pluggy-shares.ejs'),'utf8');
   for(const text of ['Esta compra foi atribuída a você por','Compartilhada via Pluggy']){assert.doesNotMatch(month,new RegExp(text));assert.doesNotMatch(txn,new RegExp(text));}
-  assert.match(month,/Compartilhada por/);assert.match(txn,/Compartilhada por/);assert.match(shares,/Onde essas compras entram/);assert.match(shares,/Criar um cartão novo/);
+  assert.match(month,/Compartilhada por/);assert.match(txn,/Compartilhada por/);assert.match(shares,/Onde essas transações entram/);assert.match(shares,/Criar um cartão novo/);
   assert.match(runtime,/isSharedPluggyFinancialTxn/);assert.match(runtime,/Compras compartilhadas não podem ser apagadas isoladamente/);assert.match(runtime,/replaceAllocationsForTransactions/);
   assert.match(runtime,/pluggyFinanceL4\.deleteIndividual\(userId,id\)/);assert.match(runtime,/pluggyFinanceL4\.deleteIndividual\(userId, row\.id\)/);
   const routes=fs.readFileSync(path.join(root,'src/pluggy/routes.js'),'utf8');

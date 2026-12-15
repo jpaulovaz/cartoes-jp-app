@@ -178,9 +178,10 @@
   </script>
 
   <% const dNav = new Date();
-     const mNav = dNav.getMonth() + 1;
-     const yNav = dNav.getFullYear();
-     const defaultDashboardHref = (typeof dashboardHref !== 'undefined' && dashboardHref) ? dashboardHref : `/detalhamento/${yNav}/${mNav}`;
+     const contextNav = (typeof navigationMonth !== 'undefined' && navigationMonth) ? navigationMonth : null;
+     const mNav = contextNav && Number(contextNav.month) ? Number(contextNav.month) : (dNav.getMonth() + 1);
+     const yNav = contextNav && Number(contextNav.year) ? Number(contextNav.year) : dNav.getFullYear();
+     const defaultDashboardHref = (typeof dashboardHref !== 'undefined' && dashboardHref) ? dashboardHref : '/';
      const isUserAdmin = !!(safeUser && safeUser.role === 'admin');
      const canImportData = Number((safeUser && safeUser.can_import) ?? safeCanImport) !== 0;
      const ownerDisplayNameRaw = (safeNomeTitular.replace(/^Detalhamento\s+/i, '').trim());

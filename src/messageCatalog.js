@@ -314,9 +314,9 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     channel: "Central de avisos do app + Push",
     previewRenderer: "notification",
     category: "Pluggy",
-    flow: "Novos movimentos encontrados",
-    purpose: "Um novo movimento descoberto em uma sincronização Pluggy",
-    defaultTitle: "Novo movimento via Pluggy",
+    flow: "Novas transações encontradas",
+    purpose: "Uma nova transação descoberta em uma sincronização Pluggy",
+    defaultTitle: "Nova transação via Pluggy",
     defaultBody: "{descricao} · {valor} em {instituicao}. {acao}",
     variables: [
       { name: "descricao", required: true, fields: ["body"] },
@@ -331,12 +331,12 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     channel: "Central de avisos do app + Push",
     previewRenderer: "notification",
     category: "Pluggy",
-    flow: "Novos movimentos encontrados",
-    purpose: "Vários movimentos novos descobertos na mesma sincronização Pluggy",
-    defaultTitle: "{n_movimentos} novos movimentos via Pluggy",
-    defaultBody: "Foram encontrados {n_movimentos} novos movimentos, somando {valor_total} em {instituicao}. {acao}",
+    flow: "Novas transações encontradas",
+    purpose: "Várias transações novas descobertas na mesma sincronização Pluggy",
+    defaultTitle: "{n_transacoes} novas transações via Pluggy",
+    defaultBody: "Foram encontradas {n_transacoes} novas transações, somando {valor_total} em {instituicao}. {acao}",
     variables: [
-      { name: "n_movimentos", required: true, fields: ["title", "body"] },
+      { name: "n_transacoes", required: true, fields: ["title", "body"] },
       { name: "valor_total", required: true, fields: ["body"] },
       { name: "instituicao", required: true, fields: ["body"] },
       { name: "acao", required: true, fields: ["body"] },
@@ -349,9 +349,9 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     previewRenderer: "notification",
     category: "Pluggy",
     flow: "Compartilhamento de cartão",
-    purpose: "Convite para visualizar compras atribuídas ao usuário",
-    defaultTitle: "Convite de cartão via Pluggy",
-    defaultBody: "{pessoa} quer compartilhar {cartao} com você. Escolha quais dados considerar para aceitar.",
+    purpose: "Convite para visualizar transações atribuídas ao usuário",
+    defaultTitle: "Cartão compartilhado com você",
+    defaultBody: "{pessoa} compartilhou o cartão {cartao} com você.",
     variables: [
       { name: "pessoa", required: true, fields: ["body"] },
       { name: "cartao", required: true, fields: ["body"] },
@@ -366,7 +366,7 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     flow: "Compartilhamento de cartão",
     purpose: "Aceite do compartilhamento Pluggy",
     defaultTitle: "Compartilhamento aceito",
-    defaultBody: "{pessoa} aceitou visualizar as compras atribuídas em {cartao}.",
+    defaultBody: "{pessoa} aceitou o compartilhamento do cartão {cartao}.",
     variables: [
       { name: "pessoa", required: true, fields: ["body"] },
       { name: "cartao", required: true, fields: ["body"] },
@@ -396,8 +396,9 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     flow: "Compartilhamento de cartão",
     purpose: "Revogação do compartilhamento Pluggy",
     defaultTitle: "Compartilhamento encerrado",
-    defaultBody: "O acesso de leitura a {cartao} foi encerrado pelo titular.",
+    defaultBody: "{pessoa} encerrou o compartilhamento do cartão {cartao} com você.",
     variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
       { name: "cartao", required: true, fields: ["body"] },
     ]
   },
@@ -409,8 +410,8 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     category: "Pluggy",
     flow: "Compartilhamento de cartão",
     purpose: "Destinatário removeu um compartilhamento Pluggy já aceito",
-    defaultTitle: "Compartilhamento removido",
-    defaultBody: "{pessoa} deixou de visualizar as compras atribuídas em {cartao}.",
+    defaultTitle: "Compartilhamento encerrado",
+    defaultBody: "{pessoa} deixou de acompanhar o cartão {cartao}.",
     variables: [
       { name: "pessoa", required: true, fields: ["body"] },
       { name: "cartao", required: true, fields: ["body"] },
@@ -423,11 +424,12 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     previewRenderer: "notification",
     category: "Pluggy",
     flow: "Possíveis duplicidades",
-    purpose: "Uma nova compra Pluggy parece já existir no AcerttaPay",
-    defaultTitle: "Uma compra precisa de revisão",
-    defaultBody: "Encontramos uma possível compra repetida. Você tem {n_pendentes} pendência(s) para revisar.",
+    purpose: "Uma nova transação Pluggy parece já existir no AcerttaPay",
+    defaultTitle: "Possível transação duplicada",
+    defaultBody: "Encontramos uma possível duplicidade em {descricao}, no valor de {valor}. Revise antes de incluí-la no seu controle.",
     variables: [
-      { name: "n_pendentes", required: true, fields: ["body"] },
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
     ]
   },
   {
@@ -437,12 +439,189 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     previewRenderer: "notification",
     category: "Pluggy",
     flow: "Possíveis duplicidades",
-    purpose: "Várias novas compras Pluggy parecem já existir no AcerttaPay",
-    defaultTitle: "{n_novas} compras precisam de revisão",
-    defaultBody: "Encontramos novas possíveis compras repetidas. Você tem {n_pendentes} pendência(s) para revisar.",
+    purpose: "Várias novas transações Pluggy parecem já existir no AcerttaPay",
+    defaultTitle: "{n_novas} transações precisam de revisão",
+    defaultBody: "Encontramos novas possíveis transações repetidas. Você tem {n_pendentes} pendência(s) para revisar.",
     variables: [
       { name: "n_novas", required: true, fields: ["title"] },
       { name: "n_pendentes", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-052",
+    messageKey: "notification.pluggy.share.assigned.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Uma transação elegível passou a ser atribuída ao destinatário",
+    defaultTitle: "Nova {tipo_minusculo} atribuída a você",
+    defaultBody: "{descricao}, no valor de {valor}, foi atribuída a você no cartão {cartao}.",
+    variables: [
+      { name: "tipo_minusculo", required: true, fields: ["title"] },
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-053",
+    messageKey: "notification.pluggy.share.assigned.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Várias transações elegíveis passaram a ser atribuídas ao destinatário",
+    defaultTitle: "Novas transações atribuídas a você",
+    defaultBody: "{quantidade} transações do cartão {cartao} foram atribuídas a você, totalizando {valor_total}.",
+    variables: [
+      { name: "quantidade", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+      { name: "valor_total", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-054",
+    messageKey: "notification.pluggy.share.removed.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Uma transação deixou de estar atribuída ao destinatário",
+    defaultTitle: "{tipo} retirada do seu controle",
+    defaultBody: "{descricao}, no valor de {valor}, não está mais atribuída a você no cartão {cartao}.",
+    variables: [
+      { name: "tipo", required: true, fields: ["title"] },
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-055",
+    messageKey: "notification.pluggy.share.removed.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Várias transações deixaram de estar atribuídas ao destinatário",
+    defaultTitle: "Transações retiradas do seu controle",
+    defaultBody: "{quantidade} transações do cartão {cartao} não estão mais atribuídas a você.",
+    variables: [
+      { name: "quantidade", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-056",
+    messageKey: "notification.pluggy.share.reassigned.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Uma transação anteriormente retirada voltou a ser atribuída ao destinatário",
+    defaultTitle: "{tipo} atribuída novamente a você",
+    defaultBody: "{descricao}, no valor de {valor}, voltou a ser atribuída a você no cartão {cartao}.",
+    variables: [
+      { name: "tipo", required: true, fields: ["title"] },
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-062",
+    messageKey: "notification.pluggy.share.reassigned.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Compartilhamento de cartão",
+    purpose: "Várias transações anteriormente retiradas voltaram a ser atribuídas ao destinatário",
+    defaultTitle: "Transações atribuídas novamente a você",
+    defaultBody: "{quantidade} transações do cartão {cartao} voltaram a ser atribuídas a você, totalizando {valor_total}.",
+    variables: [
+      { name: "quantidade", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+      { name: "valor_total", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-057",
+    messageKey: "notification.pluggy.update.owner.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Transação atualizada pelo banco",
+    purpose: "Uma transação já importada sofreu alteração financeira relevante no banco",
+    defaultTitle: "{tipo} atualizada pelo banco",
+    defaultBody: "O banco atualizou {descricao} no cartão {cartao}. {alteracoes}",
+    variables: [
+      { name: "tipo", required: true, fields: ["title"] },
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+      { name: "alteracoes", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-058",
+    messageKey: "notification.pluggy.update.owner.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Transações atualizadas pelo banco",
+    purpose: "Várias transações já importadas sofreram alterações financeiras relevantes no banco",
+    defaultTitle: "Transações atualizadas pelo banco",
+    defaultBody: "{quantidade} transações do cartão {cartao} foram atualizadas pelo banco.",
+    variables: [
+      { name: "quantidade", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-059",
+    messageKey: "notification.pluggy.update.shared.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Transação compartilhada atualizada",
+    purpose: "Uma transação atribuída ao destinatário sofreu alteração financeira relevante no banco",
+    defaultTitle: "{tipo} compartilhada atualizada",
+    defaultBody: "Uma {tipo_minusculo} atribuída a você no cartão {cartao} foi atualizada pelo banco. {alteracoes}",
+    variables: [
+      { name: "tipo", required: true, fields: ["title"] },
+      { name: "tipo_minusculo", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+      { name: "alteracoes", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-060",
+    messageKey: "notification.pluggy.update.shared.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Transações compartilhadas atualizadas",
+    purpose: "Várias transações atribuídas ao destinatário sofreram alterações financeiras relevantes no banco",
+    defaultTitle: "Transações compartilhadas atualizadas",
+    defaultBody: "{quantidade} transações atribuídas a você no cartão {cartao} foram atualizadas pelo banco.",
+    variables: [
+      { name: "quantidade", required: true, fields: ["body"] },
+      { name: "cartao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-061",
+    messageKey: "notification.pluggy.update.protected",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Alteração protegida",
+    purpose: "O banco alterou uma transação, mas o período protegido impediu a aplicação automática",
+    defaultTitle: "{tipo} precisa de revisão",
+    defaultBody: "O banco alterou {descricao}, mas o AcerttaPay não aplicou a mudança automaticamente porque o período está protegido. Revise a alteração.",
+    variables: [
+      { name: "tipo", required: true, fields: ["title"] },
+      { name: "descricao", required: true, fields: ["body"] },
     ]
   },
   {
@@ -452,9 +631,9 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     previewRenderer: "dashboard_alert",
     category: "Aba Geral / alertas",
     flow: "Possíveis duplicidades Pluggy",
-    purpose: "Atalho persistente enquanto houver possíveis compras repetidas",
-    defaultTitle: "{n_pendentes} compra(s) precisam de revisão",
-    defaultBody: "Encontramos possíveis compras repetidas. Revise antes de decidir o que entra.",
+    purpose: "Atalho persistente enquanto houver possíveis transações repetidas",
+    defaultTitle: "{n_pendentes} transação(ões) precisam de revisão",
+    defaultBody: "Encontramos possíveis transações repetidas. Revise antes de decidir o que entra.",
     variables: [
       { name: "n_pendentes", required: true, fields: ["title"] },
     ]
@@ -716,6 +895,13 @@ function syncMessageCatalogWithDatabase(db) {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
+  const migrateLegacyPluggyCountPlaceholder = db.prepare(`
+    UPDATE message_templates
+       SET custom_title = ?,
+           custom_body = ?
+     WHERE message_key = ?
+  `);
+
   const updateRow = db.prepare(`
     UPDATE message_templates
        SET catalog_id = ?,
@@ -758,6 +944,14 @@ function syncMessageCatalogWithDatabase(db) {
         );
         inserted += 1;
         return;
+      }
+
+      if (entry.messageKey === 'notification.pluggy.new.multi') {
+        const nextCustomTitle = String(existing.custom_title || '').replace(/\{n_movimentos\}/g, '{n_transacoes}') || null;
+        const nextCustomBody = String(existing.custom_body || '').replace(/\{n_movimentos\}/g, '{n_transacoes}') || null;
+        if (nextCustomTitle !== (existing.custom_title || null) || nextCustomBody !== (existing.custom_body || null)) {
+          migrateLegacyPluggyCountPlaceholder.run(nextCustomTitle, nextCustomBody, entry.messageKey);
+        }
       }
 
       updateRow.run(

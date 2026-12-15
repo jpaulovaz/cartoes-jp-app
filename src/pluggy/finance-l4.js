@@ -75,7 +75,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     // own bank-provided competence; no future installment rows are generated.
     const part=row.installment_number&&row.total_installments?
       ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
-    const desc=String(row.description||'Movimento bancário').trim().slice(0,250)+part;
+    const desc=String(row.description||'Transação bancária').trim().slice(0,250)+part;
     const result=insertTxn.run(userId,row.card_id,originalDate(row),desc,row.amount_cents,
       row.card_last4||null,JSON.stringify(info),month,year,stamp);
     const localId=Number(result.lastInsertRowid);

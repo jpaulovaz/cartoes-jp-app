@@ -41,7 +41,7 @@ function inspectDependencies(db,id,linked,cardIds,personIds=[]){
       if(!['transaction_id','txn_id','parent_txn_id'].includes(col))continue;
       const n=Number(db.prepare(`SELECT COUNT(*) AS n FROM ${q(name)} WHERE ${q(col)} IN
         (SELECT local_txn_id FROM pluggy_financial_links WHERE user_id=? AND state='active')`).get(id).n);
-      if(n)blockers.push(`${name}.${col}: ${n} referencia(s) a compras Pluggy`);
+      if(n)blockers.push(`${name}.${col}: ${n} referencia(s) a transacoes Pluggy`);
     }
   }
   // Cards may have been linked to pre-existing AcerttaPay cards. NEVER infer origin.

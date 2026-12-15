@@ -3,7 +3,7 @@ const crypto=require('node:crypto');
 const {originalDate,formatBankDate}=require('./dates-l4a');
 const {MONTH,currentCalendarMonth,plusMonths,sourceDigest,err}=require('./policy-l3');
 const STATES=new Set(['all','ready','review','ignored','outside','blocked','selected']);
-const FINANCIAL_LABELS={purchase:'Compra',refund:'Estorno/crédito',cashback:'Cashback',fee:'Tarifa',financing:'Encargo financeiro',payment:'Pagamento de fatura',credit_review:'Crédito a revisar',unusual:'Movimento a revisar'};
+const FINANCIAL_LABELS={purchase:'Compra',refund:'Estorno/crédito',cashback:'Cashback',fee:'Tarifa',financing:'Encargo financeiro',payment:'Pagamento de fatura',credit_review:'Crédito a revisar',unusual:'Transação a revisar'};
 function plain(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();}
 function classify(row){
   const op=plain(row.operation_type),desc=plain(row.description),credit=row.type==='CREDIT'||row.amount_cents<0;
@@ -39,14 +39,14 @@ function characterize(row,policy,now=new Date()){
     else scopeEligible=!!month&&month>=(policy.scope==='next'?plusMonths(anchor,1):anchor);
   }
   if(!month)reasons.push('Competência bancária ausente');
-  if(!originalDate(row))reasons.push('Data original da compra ausente; atualize a coleta antes de importar');
+  if(!originalDate(row))reasons.push('Data original da transação ausente; atualize a coleta antes de importar');
   if(info.conflict)reasons.push('Competência diverge da fatura do banco');
   if(!row.card_id||!row.local_card_name)reasons.push('Conta sem cartão ativo vinculado');
   if(row.status!=='PENDING'&&row.status!=='POSTED')reasons.push('Situação bancária não reconhecida');
   if(row.status==='POSTED'&&row.bill_id&&!row.bill_due_date)reasons.push('Fatura da origem não localizada');
   if(kind==='purchase'&&row.classification!=='card')reasons.push('Final não marcado como Cartão de compra');
   if(kind==='credit_review')reasons.push('Crédito sem classificação bancária inequívoca');
-  if(kind==='unusual')reasons.push('Tipo ou sinal do movimento incomum');
+  if(kind==='unusual')reasons.push('Tipo ou sinal da transação incomum');
   if(kind==='financing')reasons.push('Encargo financeiro: conferir no extrato');
   if(row.classification==='ignored'&&kind==='purchase')reasons.push('Final marcado como ignorado');
   if(row.classification==='administrative'&&kind==='purchase')reasons.push('Final administrativo (não é cartão de compra)');

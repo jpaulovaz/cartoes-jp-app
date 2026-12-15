@@ -1,0 +1,35 @@
+<%
+  const cardFace = c || card || {};
+  const cardFaceEditable = typeof editable !== 'undefined' ? !!editable : false;
+  const cardFaceBrandMeta = getCardBrandMeta(cardFace.display_brand);
+%>
+<section class="op-credit-card-face op-credit-card-front" aria-label="<%= cardFace.name %>">
+  <% if (cardFaceEditable) { %>
+    <button type="button" class="op-credit-card-edit" data-card-flip-open aria-label="Editar <%= cardFace.name %>" title="Editar cartão">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20Zm12.3-13.5 1.2-1.2a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2l-1.2 1.2-2.2-2.2Z" fill="currentColor"/></svg>
+    </button>
+  <% } %>
+
+  <div class="op-credit-card-topline <%= cardFaceEditable ? '' : 'op-credit-card-topline--readonly' %>">
+    <% if(cardFace.pluggy_linked){ %>
+      <span class="op-credit-card-institution-logo"><img src="<%= cardFace.pluggy_logo_path %>" alt="" loading="lazy"></span>
+      <div class="min-w-0">
+        <div class="op-credit-card-institution"><%= cardFace.pluggy_institution_name %></div>
+        <% if(cardFace.pluggy_account_name){ %><div class="op-credit-card-subtitle"><%= cardFace.pluggy_account_name %><% if(cardFace.pluggy_level && !cardFace.pluggy_account_name.toLowerCase().includes(cardFace.pluggy_level.toLowerCase())){ %> · <%= cardFace.pluggy_level %><% } %></div><% } %>
+      </div>
+    <% } else { %>
+      <div class="min-w-0"><div class="op-credit-card-institution"><%= cardFace.name %></div><div class="op-credit-card-subtitle">Cartão manual</div></div>
+    <% } %>
+  </div>
+
+  <div class="op-credit-card-chip" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="op-credit-card-number"><%= cardFace.masked_number %></div>
+
+  <div class="op-credit-card-bottomline">
+    <div class="min-w-0">
+      <% if(cardFace.holder_name){ %><div class="op-credit-card-holder"><%= cardFace.holder_name %></div><% } %>
+      <% if(cardFace.pluggy_linked){ %><span class="op-credit-card-source"><img src="https://www.pluggy.ai/favicon.ico" alt="" aria-hidden="true" class="op-credit-card-source__logo"> Pluggy</span><% } %>
+    </div>
+    <% if(cardFaceBrandMeta){ %><img src="<%= cardFaceBrandMeta.asset %>" alt="<%= cardFaceBrandMeta.label %>" class="op-credit-card-brand op-card-brand-face__logo" loading="lazy"><% } %>
+  </div>
+</section>

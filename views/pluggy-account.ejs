@@ -78,7 +78,7 @@
       <form method="post" action="<%= actionBase %>/endings" data-pluggy-endings-batch class="space-y-4">
         <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
         <div class="op-wallet-grid grid gap-4 sm:grid-cols-2">
-          <% endings.forEach(function(e){ const activeShare=(accountShares||[]).find(s=>s.card_last4===e.last4 && (s.status==='pending'||s.status==='accepted')); const selectedPerson=(people||[]).find(p=>match(p.id,e.person_id)); const typeOptions=[{value:'review',label:'A revisar',mark:'?'},{value:'card',label:'Cartão de compra',mark:'✓'},{value:'administrative',label:'Movimento administrativo',mark:'≡'},{value:'ignored',label:'Ignorar final',mark:'×'}]; const selectedType=typeOptions.find(o=>o.value===e.classification)||typeOptions[0]; %>
+          <% endings.forEach(function(e){ const activeShare=(accountShares||[]).find(s=>s.card_last4===e.last4 && (s.status==='pending'||s.status==='accepted')); const selectedPerson=(people||[]).find(p=>match(p.id,e.person_id)); const typeOptions=[{value:'review',label:'A revisar',mark:'?'},{value:'card',label:'Cartão de compra',mark:'✓'},{value:'administrative',label:'Transação administrativa',mark:'≡'},{value:'ignored',label:'Ignorar final',mark:'×'}]; const selectedType=typeOptions.find(o=>o.value===e.classification)||typeOptions[0]; %>
             <article class="op-wallet-card border border-slate-200 dark:border-slate-700 rounded-2xl p-5 bg-white dark:bg-slate-800 relative overflow-hidden" data-pluggy-ending-card>
               <div class="flex items-start justify-between gap-4 mb-5">
                 <div class="flex items-start gap-4 min-w-0">
@@ -167,10 +167,10 @@
                     <button type="submit" form="pluggy-revoke-share-<%= activeShare.id %>" class="op-btn op-btn-danger-soft op-btn--compact">Encerrar</button>
                   </div>
                 <% } %>
-                <% if(e.possibleAdministrative){ %><p class="text-xs text-amber-700 dark:text-amber-300">Este final tem mais créditos que compras. Confira antes de marcá-lo como cartão.</p><% } %>
+                <% if(e.possibleAdministrative){ %><p class="text-xs text-amber-700 dark:text-amber-300">Este final tem mais créditos que débitos. Confira antes de marcá-lo como cartão.</p><% } %>
                 <details class="text-xs text-slate-500 dark:text-slate-400">
                   <summary class="cursor-pointer font-semibold">Detalhes</summary>
-                  <p class="mt-2"><%= e.count %> movimento(s) · <%= e.debits %> compra(s) · <%= e.credits %> crédito(s)<%= e.lastSeen ? ' · último em '+e.lastSeen.slice(0,10).split('-').reverse().join('/') : '' %></p>
+                  <p class="mt-2"><%= e.count %> transação(ões) · <%= e.debits %> débito(s) · <%= e.credits %> crédito(s)<%= e.lastSeen ? ' · último em '+e.lastSeen.slice(0,10).split('-').reverse().join('/') : '' %></p>
                 </details>
               </div>
             </article>

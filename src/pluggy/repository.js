@@ -344,7 +344,7 @@ function createRepository(db) {
       : null;
     const shortReason = reason => ({
       'Compet\u00eancia banc\u00e1ria ausente':'Compet\u00eancia ausente',
-      'Data original da compra ausente; atualize a coleta antes de importar':'Data da compra ausente',
+      'Data original da transação ausente; atualize a coleta antes de importar':'Data da transação ausente',
       'Compet\u00eancia diverge da fatura do banco':'Compet\u00eancia divergente da fatura',
       'Conta sem cart\u00e3o ativo vinculado':'Cart\u00e3o n\u00e3o vinculado',
       'Situa\u00e7\u00e3o banc\u00e1ria n\u00e3o reconhecida':'Situa\u00e7\u00e3o banc\u00e1ria n\u00e3o reconhecida',
@@ -380,7 +380,7 @@ function createRepository(db) {
         if (characterized.classification === 'administrative') return 'Final classificado como administrativo';
         return 'Ignorada pela regra de importa\u00e7\u00e3o';
       }
-      if (characterized.state === 'blocked') return shortReason(characterized.reasons?.[0] || 'Movimento n\u00e3o eleg\u00edvel');
+      if (characterized.state === 'blocked') return shortReason(characterized.reasons?.[0] || 'Transa\u00e7\u00e3o n\u00e3o eleg\u00edvel');
       if (characterized.state === 'selected') return 'Selecionada \u00b7 aguardando importa\u00e7\u00e3o';
       if (characterized.state === 'ready') return 'Eleg\u00edvel \u00b7 aguardando importa\u00e7\u00e3o';
       if (characterized.state === 'review') return 'Aguardando an\u00e1lise';

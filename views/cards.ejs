@@ -63,35 +63,7 @@
       <article class="op-credit-card-entry <%= c.active ? '' : 'is-paused' %>" data-credit-card-entry>
         <div class="op-credit-card-scene" data-card-scene>
           <div class="op-credit-card-inner op-credit-card--tone-<%= c.visual_tone %>">
-            <section class="op-credit-card-face op-credit-card-front" aria-label="<%= c.name %>">
-              <button type="button" class="op-credit-card-edit" data-card-flip-open aria-label="Editar <%= c.name %>" title="Editar cartão">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20Zm12.3-13.5 1.2-1.2a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2l-1.2 1.2-2.2-2.2Z" fill="currentColor"/></svg>
-              </button>
-
-              <div class="op-credit-card-topline">
-                <% if(c.pluggy_linked){ %>
-                  <span class="op-credit-card-institution-logo"><img src="<%= c.pluggy_logo_path %>" alt="" loading="lazy"></span>
-                  <div class="min-w-0">
-                    <div class="op-credit-card-institution"><%= c.pluggy_institution_name %></div>
-                    <% if(c.pluggy_account_name){ %><div class="op-credit-card-subtitle"><%= c.pluggy_account_name %><% if(c.pluggy_level && !c.pluggy_account_name.toLowerCase().includes(c.pluggy_level.toLowerCase())){ %> · <%= c.pluggy_level %><% } %></div><% } %>
-                  </div>
-                <% } else { %>
-                  <div class="min-w-0"><div class="op-credit-card-institution"><%= c.name %></div><div class="op-credit-card-subtitle">Cartão manual</div></div>
-                <% } %>
-              </div>
-
-              <div class="op-credit-card-chip" aria-hidden="true"><span></span><span></span><span></span></div>
-
-              <div class="op-credit-card-number"><%= c.masked_number %></div>
-
-              <div class="op-credit-card-bottomline">
-                <div class="min-w-0">
-                  <% if(c.holder_name){ %><div class="op-credit-card-holder"><%= c.holder_name %></div><% } %>
-                  <% if(c.pluggy_linked){ %><span class="op-credit-card-source"><img src="https://www.pluggy.ai/favicon.ico" alt="" aria-hidden="true" class="op-credit-card-source__logo"> Pluggy</span><% } %>
-                </div>
-                <% if(brandMeta){ %><img src="<%= brandMeta.asset %>" alt="<%= brandMeta.label %>" class="op-credit-card-brand op-card-brand-face__logo" loading="lazy"><% } %>
-              </div>
-            </section>
+            <%- include("partials/credit-card-front", { c, editable: true }) %>
 
             <section class="op-credit-card-face op-credit-card-back" aria-label="Editar <%= c.name %>">
               <div class="op-credit-card-back-head"><strong>Editar cartão</strong><button type="button" data-card-flip-close aria-label="Voltar para a frente">Voltar</button></div>

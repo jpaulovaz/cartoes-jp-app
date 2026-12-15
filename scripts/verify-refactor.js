@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.3.2: independente do banco de produção.
+// Verificação estrutural da versão 7.3.3: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -71,7 +71,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.3.2', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.3.3', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -108,8 +108,8 @@ fail(read('src/routes/people.routes.js').includes("'/settings/pix'"), 'Salvar co
 fail(!/registerSharedDebtsRoutes/.test(runtime + registry), 'Rotas de Acertos ainda registradas');
 fail(!/\/shared-debts|\/acertos/.test(runtime + appJs), 'Caminho de Acertos ainda ativo');
 fail(people.includes('friend-requests-section') && people.includes('network-list-section'), 'Amizades devem permanecer disponíveis');
-fail(summary.includes('Distribuição por pessoa e cartão') && summary.includes('Cartões do período') && summary.includes('data-summary-cash-balance-value'), 'Layout de cartões, caixa e matriz de distribuição foi perdido');
-fail(summary.includes('data-summary-person-paid') && summary.includes('data-summary-people-total-paid') && summary.includes('Como está cada parceria'), 'Pagamento manual por pessoa deve permanecer no Resumo');
+fail(summary.includes('Distribuição por pessoa e cartão') && summary.includes('Faturas do período') && summary.includes('data-summary-cash-balance-value'), 'Layout de cartões, caixa e matriz de distribuição foi perdido');
+fail(summary.includes('data-summary-person-paid') && summary.includes('data-summary-people-total-paid') && summary.includes('Acertos por pessoa'), 'Pagamento manual por pessoa deve permanecer no Resumo');
 fail(!summary.includes('data-summary-person-auto') && !summary.includes('/shared-debts'), 'Resumo ainda contém confirmação automática ou Acertos');
 fail(appJs.includes('data-summary-person-paid') && appJs.includes('/people/async') && appJs.includes('savePerson'), 'Autosave manual de pagamentos não funciona');
 fail(read('src/routes/summary.routes.js').includes("'/summary/:year/:month/people/async'"), 'Rota para salvar pagamento manual ausente');
@@ -166,7 +166,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.3.2 (${errors.length}):`);
+  console.error(`Falhas na versão 7.3.3 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

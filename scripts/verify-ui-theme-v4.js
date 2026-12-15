@@ -1,5 +1,5 @@
 'use strict';
-// AcerttaPay 7.3.2: validate the effective Executive palette contract instead
+// AcerttaPay 7.3.3: validate the effective Executive palette contract instead
 // of merely checking the presence of legacy UI-v4 classes.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -24,7 +24,7 @@ const header = read('views/partials/header.ejs');
 const detail = read('views/detalhamento.ejs');
 const sw = read('public/sw.js');
 const pkg = JSON.parse(read('package.json'));
-check(pkg.version === '7.3.2', 'Versão inesperada');
+check(pkg.version === '7.3.3', 'Versão inesperada');
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
   check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
 }
@@ -54,7 +54,11 @@ for (const action of ["openFinanceCreator('income')", "openFinanceCreator('expen
 check(!/op-detalhamento-finance-card--(?:income|expense|calc|notes) \.op-detalhamento-panel-head\s*\{[^}]*gradient/s.test(appCss), 'Cabeçalho financeiro ainda usa gradiente');
 check(/body\.op-rebrand-v73 \.ap-finance-head__action/.test(themeCss), 'Botões financeiros não padronizados');
 check(themeCss.includes('focus-visible') && themeCss.includes(':disabled'), 'Estados de foco/disabled não preservados');
-check(sw.includes('v7.3.2-theme1'), 'Cache PWA não atualizado');
+check(appCss.includes('html.dark .op-rich-select-menu { border-color: var(--ap-line); background: var(--ap-surface);'), 'Picklist escura ainda usa fundo legado');
+check(appCss.includes('html.dark .op-rich-select-toggle { border-color: var(--ap-line); background: var(--ap-surface);'), 'Botão da picklist escura não usa superfície semântica');
+check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela de Compras sem estilo integrado');
+check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due due" "paid paid"'), 'Faturas mobile sem grade responsiva');
+check(sw.includes('v7.3.3-polish1'), 'Cache PWA não atualizado');
 // Parse the shared Tailwind configuration in all five render contexts. This
 // catches malformed EJS injection without requiring a browser or native deps.
 for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
@@ -70,4 +74,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK - tema Executivo 7.3.2: ${files.length} EJS, 5 contextos Tailwind, tokens e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 7.3.3: ${files.length} EJS, 5 contextos Tailwind, tokens e componentes unificados, sem fundos navy legados.`);

@@ -1,8 +1,16 @@
-# AcerttaPay 7.3.2 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.3.3 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.3.2 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.3.3 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.3.2 -> 7.3.3
+
+1. Aplicar o ZIP incremental sobre a 7.3.2, realizar commit/push e `git pull` em Pre-Prod.
+2. Confirmar `package.json` 7.3.3, executar `npm test`, `npm run verify:refactor`, `npm run verify:deployment`, `npm run verify:ui-theme`, `npm run verify:summary`, `npm run verify:summary-ui` e `npm run verify:rebrand`.
+3. Reiniciar a aplicação. Fechar e reabrir o PWA para atualizar o cache `v7.3.3-polish1`.
+4. Homologar Resumo (edição de vencimento/pagamento em 320/390 px e desktop), Compras (largura e filtros em claro/escuro), Pluggy (seta alinhada) e Passkey automática no PWA Android. Testar cancelamento e desbloqueio alternativo por PIN.
+5. Não há migration, novas dependências ou alterações de `.env`.
 
 ## Upgrade incremental 7.3.1 -> 7.3.2
 

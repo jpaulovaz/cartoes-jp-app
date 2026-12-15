@@ -34,7 +34,7 @@ const model={
 };
 for(const closed of [false,true]){
   const html=render({...model,isClosed:closed});
-  for(const text of ['Cartões do período','Como está cada parceria','Distribuição por pessoa e cartão','Pessoa QA','Cartão QA','data-summary-cash-balance-value','data-summary-person-paid','data-summary-person-remaining','data-summary-person-combined','data-summary-autosave-root','/whatsapp/2026/12/6']){
+  for(const text of ['Faturas do período','Acertos por pessoa','Distribuição por pessoa e cartão','Pessoa QA','Cartão QA','data-summary-cash-balance-value','data-summary-person-paid','data-summary-person-remaining','data-summary-person-combined','data-summary-autosave-root','/whatsapp/2026/12/6']){
     assert.ok(html.includes(text), `Missing original UI element: ${text}`);
   }
   for(const obsolete of ['data-summary-person-auto','/shared-debts','Recebidas de amigos','Acertos a receber']){

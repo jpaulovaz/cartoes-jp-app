@@ -931,6 +931,14 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
     font-size: 16px !important;
     text-align: left !important;
   }
+  body.op-rebrand-v73 :is(.op-summary-cards-table,.op-summary-people-table) tbody input {
+    background: var(--ap-soft) !important;
+    border-color: var(--ap-line) !important;
+    color: var(--ap-ink) !important;
+  }
+  body.op-rebrand-v73 :is(.op-summary-cards-table,.op-summary-people-table) tbody input:disabled {
+    opacity: .65;
+  }
   body.op-rebrand-v73 .op-summary-cards-table .op-summary-date-hint {
     margin-bottom: .2rem;
     font-size: .6rem;
@@ -943,10 +951,96 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
     padding: 0;
   }
   body.op-rebrand-v73 .op-summary-people-table .op-summary-person-name { font-size: .87rem; }
-  /* The due date gets a compact dedicated line on narrow phones. */
-  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) { grid-column: 1 / -1; }
-  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-input { max-width: 12rem !important; }
+  /* A single responsive card layout replaces the desktop table on phones.
+     Only display changes: input names/data attributes/autosave stay untouched. */
+  body.op-rebrand-v73 .op-summary-cards-table tbody tr {
+    grid-template-areas: "card card" "bill remaining" "due due" "paid paid" !important;
+    align-items: start;
+  }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(1) { grid-area: card; }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) { grid-area: due; }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(3) { grid-area: bill; }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4) { grid-area: paid; }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(5) { grid-area: remaining; }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-input {
+    width: min(100%, 11.75rem) !important;
+    max-width: 11.75rem !important;
+    min-width: 0 !important;
+    font-size: 14px !important;
+  }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4) .op-summary-money-input {
+    width: min(100%, 13rem) !important;
+    max-width: 13rem !important;
+  }
+  body.op-rebrand-v73 .op-summary-people-table tbody tr {
+    grid-template-areas: "person person" "total received" "payment remaining" !important;
+    align-items: start;
+  }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(1) { grid-area: person; }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(2) { grid-area: total; }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3) { grid-area: received; }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4) { grid-area: payment; }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(5) { grid-area: remaining; }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4) .op-summary-money-input {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  body.op-rebrand-v73 :is(.op-summary-cards-table,.op-summary-people-table) tbody td:nth-child(n+2)::before {
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    font-size: .7rem !important;
+    font-weight: 650 !important;
+  }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-hint {
+    font-size: .68rem;
+  }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(1),
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(1) {
+    padding-bottom: .35rem !important;
+    border-bottom: 1px solid var(--ap-line) !important;
+  }
 }
+
+/* The monthly ledger fills its parent surface. No inner navy frame or gutters. */
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-month-screen-v5 .op-month-table-shell {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 !important;
+  margin: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--ap-surface) !important;
+  box-shadow: none !important;
+}
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-month-screen-v5 .op-month-ledger-card {
+  background: var(--ap-surface) !important;
+}
+/* The whole institution card is a link; a fixed chevron replaces the
+   redundant Gerenciar button without moving when owner names wrap. */
+body.op-rebrand-v73 .ap-pluggy-connection-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.25rem;
+  gap: .75rem;
+  align-items: start;
+}
+body.op-rebrand-v73 .ap-pluggy-connection-identity { min-width: 0; }
+body.op-rebrand-v73 .ap-pluggy-connection-identity > div:last-child { min-width: 0; }
+body.op-rebrand-v73 .ap-pluggy-connection-identity h3 { overflow-wrap: anywhere; }
+body.op-rebrand-v73 .ap-pluggy-connection-arrow {
+  width: 2.25rem;
+  height: 2.25rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ap-line);
+  border-radius: 10px;
+  background: var(--ap-soft);
+  color: var(--ap-teal-deep);
+}
+body.op-rebrand-v73 .ap-pluggy-connection-arrow svg { width: 1.1rem; height: 1.1rem; }
+body.op-rebrand-v73 .op-pluggy-connection-card:hover .ap-pluggy-connection-arrow { border-color: var(--ap-teal); }
+
 /* Share action stays in the detailed distribution on desktop; on mobile the
    share hub remains a visible, accessible alternative to a wide table. */
 body.op-rebrand-v73 .ap-summary-distribution-anchor { display: block; position: relative; top: -5rem; visibility: hidden; }

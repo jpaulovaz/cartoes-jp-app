@@ -1,6 +1,6 @@
-# AcerttaPay 7.3.2 — instalação completa consolidada
+# AcerttaPay 7.3.3 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.3.2 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.3.3 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -57,7 +57,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.3.2-theme1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.3.3-polish1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -66,3 +66,7 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 ## Tema unificado 7.3.2
 
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
+
+## Ajustes 7.3.3
+
+Resumo: Faturas do período / Acertos por pessoa, cabeçalhos em caixa normal e cards mobile editáveis. Compras: tabela sem moldura interna e filtros em paleta semântica. Pluggy: seta fixa de navegação. PWA instalado: tentativa automática única de Passkey com fallback por botão e PIN, conforme suporte do navegador. Sem migration nem dependências novas; reiniciar e atualizar cache.

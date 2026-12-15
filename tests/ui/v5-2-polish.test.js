@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../..');
 const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 
 test('5.4.1 version and service worker cache are aligned',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'7.3.2');
-  assert.match(read('public/sw.js'),/acerttapay-static-v7\.3\.2-theme1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v7\.3\.2-theme1/);
+  assert.equal(JSON.parse(read('package.json')).version,'7.3.3');
+  assert.match(read('public/sw.js'),/acerttapay-static-v7\.3\.3-polish1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v7\.3\.3-polish1/);
 });
 
 test('5.2.0 keeps rich picklists only where rich information is needed',()=>{
@@ -68,7 +68,8 @@ test('5.2.0 Pluggy actions are compact and destructive removal is explicit',()=>
   const list=read('views/pluggy.ejs');
   const item=read('views/pluggy-item.ejs');
   assert.match(list,/op-pluggy-connection-card/);
-  assert.match(list,/items-center justify-between gap-4/);
+  assert.match(list,/ap-pluggy-connection-head/);
+  assert.match(list,/ap-pluggy-connection-arrow/);
   assert.match(item,/op-btn-danger-soft op-btn--compact">Remover instituição/);
   assert.match(item,/op-btn-info op-btn--compact shrink-0">Gerenciar vínculos/);
 });

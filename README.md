@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.2-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.3-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.3.2 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.3.3 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -400,6 +400,14 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
+
+### Refinamentos 7.3.3 — Resumo, Compras, Pluggy e Passkey no PWA
+
+PATCH sobre 7.3.2, sem migrations ou mudanças financeiras. No Resumo, os títulos das planilhas passam a ser **Faturas do período** e **Acertos por pessoa**, com cabeçalhos de tabelas em caixa normal. As larguras do desktop permanecem intactas; os cartões editáveis do Resumo mobile agora têm uma grade explícita para evitar cortes em vencimento, fatura, pagamento e restante. Em Compras (`/month`), os cabeçalhos da tabela seguem a mesma tipografia, e a tabela ocupa toda a superfície sem a moldura/gradiente antigo. Os filtros rich-select e `select` no tema escuro usam os tokens do rebrand. Na lista Pluggy, o card inteiro permanece clicável, com uma seta fixa à direita em vez do botão redundante "Gerenciar".
+
+No PWA instalado, quando há Passkey cadastrada e o bloqueio por PIN está disponível, o aplicativo tenta **uma única vez** iniciar a autenticação WebAuthn ao abrir a tela de bloqueio. Navegadores podem exigir gesto do usuário e recusar a abertura automática; nesse caso, o botão Passkey e o PIN permanecem disponíveis. A tentativa automática não roda em aba comum, em recuperação, com cooldown ou se o usuário já iniciou o PIN. Nenhum fluxo de validação no servidor foi alterado. Homologar em Android PWA com Passkey real e confirmar os fallbacks.
+
+**Upgrade 7.3.2 → 7.3.3:** aplicar ZIP incremental, reiniciar o processo e fechar/reabrir o PWA para renovar o cache `v7.3.3-polish1`. Sem `npm install`, `npm ci`, migration, alteração de `.env` ou rebuild de dependências.
 
 ### Unificação visual 7.3.2 — superfícies e tema escuro
 

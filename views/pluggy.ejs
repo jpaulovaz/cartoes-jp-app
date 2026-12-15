@@ -49,9 +49,9 @@
       <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-6 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Nenhuma conexão cadastrada. Configure as credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</div>
     <% } %>
     <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
-      <a href="/pluggy/items/<%= item.item_id %>" class="op-surface-card op-pluggy-panel-v6 op-pluggy-connection-card block rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex min-w-0 items-center gap-3">
+      <a href="/pluggy/items/<%= item.item_id %>" aria-label="Gerenciar instituição <%= item.institution_display_name %>" class="op-surface-card op-pluggy-panel-v6 op-pluggy-connection-card block rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
+        <div class="ap-pluggy-connection-head">
+          <div class="ap-pluggy-connection-identity flex min-w-0 items-center gap-3">
             <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ap-neutral-200 bg-white p-1.5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900">
               <img src="<%= institutionImage %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="<%= item.institution_display_name %>" class="h-full w-full object-contain" loading="lazy">
             </div>
@@ -61,7 +61,7 @@
               <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= item.connector_display_name || 'Pluggy' %> • <%= item.remote_status || 'sem consulta' %></p>
             </div>
           </div>
-          <span class="op-btn op-btn-info op-btn--compact">Gerenciar</span>
+          <span class="ap-pluggy-connection-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
         </div>
         <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ap-neutral-700 dark:text-ap-neutral-300">
           <span><strong><%= o.accounts || 0 %></strong> conta(s)</span>

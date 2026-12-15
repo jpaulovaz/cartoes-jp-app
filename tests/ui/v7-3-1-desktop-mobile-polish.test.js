@@ -92,7 +92,7 @@ test('7.3.1 analytics opens 12-month evolution but keeps all range controls', ()
 test('7.3.1 mobile tables do not leak intrinsic widths and distribution can scroll', () => {
   assert.match(css, /\.op-summary-cards-table,\.op-summary-people-table\) \{\s*width: 100% !important;\s*max-width: 100% !important;\s*min-width: 0 !important/);
   assert.match(css, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) !important/);
-  assert.match(css, /\.op-summary-cards-table tbody td:nth-child\(2\) \{ grid-column: 1 \/ -1; \}/);
+  assert.match(css, /\.op-summary-cards-table tbody td:nth-child\(2\) \{ grid-area: due; \}/);
   assert.match(css, /\.ap-summary-distribution-scroll\s*\{[\s\S]*?overflow-x: auto !important/);
   assert.match(css, /\.ap-summary-distribution-table\s*\{[\s\S]*?min-width: 760px !important/);
   assert.match(summary, /tabindex="0" role="region" aria-label="Distribuição por pessoa e cartão: tabela com rolagem horizontal"/);
@@ -105,10 +105,10 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const pkg = JSON.parse(read('package.json'));
   const sw = read('public/sw.js');
   const header = read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.3.2');
-  assert.match(sw,/acerttapay-static-v7\.3\.2-theme1/);
+  assert.equal(pkg.version,'7.3.3');
+  assert.match(sw,/acerttapay-static-v7\.3\.3-polish1/);
   assert.match(sw,/brand-wallet\.png/);
-  assert.match(header,/data-op-rebrand="v7\.3\.2"/);
+  assert.match(header,/data-op-rebrand="v7\.3\.3"/);
   const svg = read('public/brand-mark.svg');
   assert.match(svg,/Carteira AcerttaPay/);
   assert.match(svg,/data:image\/png;base64,/);

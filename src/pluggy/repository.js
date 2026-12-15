@@ -155,17 +155,21 @@ function createRepository(db) {
     const now = ISO();
     const hasAvailableCreditLimit = tableColumns('pluggy_accounts').has('available_credit_limit_cents');
     const transactionColumns = tableColumns('pluggy_transactions');
+    const hasCategoryMetadata = ['category_name','category_id'].every(name => transactionColumns.has(name));
     const hasMerchantMetadata = ['merchant_cnpj','merchant_name','merchant_business_name'].every(name => transactionColumns.has(name));
+    const transactionInsertColumns = [
+      'user_id','item_id','account_id','transaction_id','transaction_date','description','amount_cents','type','status','operation_type',
+      'card_last4','bill_id','forecast_month','installment_number','total_installments','purchase_date','transaction_datetime','bill_post_date'
+    ];
+    if (hasCategoryMetadata) transactionInsertColumns.push('category_name','category_id');
+    if (hasMerchantMetadata) transactionInsertColumns.push('merchant_cnpj','merchant_name','merchant_business_name');
     const statements = {
       accounts: hasAvailableCreditLimit
         ? db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json,available_credit_limit_cents) VALUES (?,?,?,?,?,?,?,?,?,?)`)
         : db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)`),
       bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?)`),
-      transactions: hasMerchantMetadata
-        ? db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date,merchant_cnpj,merchant_name,merchant_business_name)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        : db.prepare(`INSERT INTO pluggy_transactions(user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,type,status,operation_type,card_last4,bill_id,forecast_month,installment_number,total_installments,purchase_date,transaction_datetime,bill_post_date)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      transactions: db.prepare(`INSERT INTO pluggy_transactions(${transactionInsertColumns.join(',')})
+        VALUES (${transactionInsertColumns.map(() => '?').join(',')})`)
     };
     const counts = { accounts: 0, bills: 0, transactions: 0 };
     const canSyncCardDays = tableExists('cards') && tableExists('pluggy_account_links');
@@ -219,6 +223,11 @@ function createRepository(db) {
             Number.isInteger(m.installmentNumber) ? m.installmentNumber : null,
             Number.isInteger(m.totalInstallments) ? m.totalInstallments : null,
             isoOrNull(m.purchaseDate), isoOrNull(m.transactionDateTime), isoOrNull(m.billPostDate)];
+          if (hasCategoryMetadata) {
+            const categoryName = shortText(t.category, 120);
+            const categoryId = shortText(t.categoryId, 40);
+            transactionArgs.push(categoryName || null, categoryId || null);
+          }
           if (hasMerchantMetadata) {
             const merchant = t.merchant && typeof t.merchant === 'object' ? t.merchant : {};
             transactionArgs.push(

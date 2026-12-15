@@ -1,6 +1,6 @@
-# AcerttaPay 7.0.1 — instalação completa consolidada
+# AcerttaPay 7.1.0 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.0.1 em 15/12/2026, incluindo Pluggy/Open Finance, UI responsiva, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.1.0 em 15/12/2026, incluindo Pluggy/Open Finance com categorização automática de compras, UI responsiva, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -34,7 +34,7 @@ Grave o resultado em `PLUGGY_ENCRYPTION_KEY` e não o altere depois de salvar Cl
 
 ## Banco novo
 
-`scripts/migrate.js` agora é a trilha oficial única. Ela cria o schema principal e todas as etapas Pluggy de forma idempotente. Não execute scripts históricos de hotfix.
+`scripts/migrate.js` agora é a trilha oficial única. Ela cria o schema principal e todas as etapas Pluggy de forma idempotente. Em bancos novos, as compras Pluggy já nascem com a categoria remota quando disponível. Não execute scripts históricos de hotfix.
 
 ## Runtime fora do Git
 

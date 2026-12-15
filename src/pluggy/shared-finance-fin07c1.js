@@ -6,10 +6,14 @@ function validName(value){const name=String(value||'').replace(/\s+/g,' ').trim(
 function monthKey(year,month){return `${String(year).padStart(4,'0')}-${String(month).padStart(2,'0')}`;}
 function safeJson(value){try{return JSON.stringify(value??{});}catch(_){return '{}';}}
 
-function createSharedFinanceService(db,{duplicateService=null,notifySharedTransactionEvent=null}={}){
+function createSharedFinanceService(db,{duplicateService=null,notifySharedTransactionEvent=null,resolvePurchaseCategoryId=null}={}){
   const cardColumns=new Set(db.prepare("PRAGMA table_info(cards)").all().map(row=>row.name));
+  const transactionColumns=new Set(db.prepare("PRAGMA table_info(transactions)").all().map(row=>row.name));
   const financialLinkColumns=new Set(db.prepare("PRAGMA table_info(pluggy_financial_links)").all().map(row=>row.name));
+  const pluggyTransactionColumns=new Set(db.prepare("PRAGMA table_info(pluggy_transactions)").all().map(row=>row.name));
   const financialKindExpr=financialLinkColumns.has('kind')?'pfl.kind':'NULL';
+  const remoteCategoryNameExpr=pluggyTransactionColumns.has('category_name')?'pt.category_name':'NULL';
+  const remoteCategoryIdExpr=pluggyTransactionColumns.has('category_id')?'pt.category_id':'NULL';
   const ownerBrandExpr=cardColumns.has('brand')?'oc.brand':'NULL';
   const recipientBrandExpr=cardColumns.has('brand')?'brand':'NULL';
   const shareById=db.prepare(`SELECT s.*,oc.close_day AS owner_close_day,oc.due_day AS owner_due_day,${ownerBrandExpr} AS owner_brand,
@@ -34,7 +38,7 @@ function createSharedFinanceService(db,{duplicateService=null,notifySharedTransa
 
   const sourceRowsStmt=db.prepare(`SELECT t.id AS owner_local_txn_id,t.txn_date,t.description,t.amount_cents AS owner_amount_cents,
       t.card_number,t.due_month,t.due_year,t.raw_json,a.share_cents,pfl.bank_status,${financialKindExpr} AS financial_kind,
-      pfl.transaction_id AS remote_transaction_id,pt.card_last4,u.name AS owner_name
+      pfl.transaction_id AS remote_transaction_id,pt.card_last4,${remoteCategoryNameExpr} AS category_name,${remoteCategoryIdExpr} AS category_id,u.name AS owner_name
     FROM pluggy_financial_links pfl
     JOIN pluggy_transactions pt ON pt.user_id=pfl.user_id AND pt.item_id=pfl.item_id AND pt.account_id=pfl.account_id AND pt.transaction_id=pfl.transaction_id
     JOIN transactions t ON t.user_id=pfl.user_id AND t.id=pfl.local_txn_id
@@ -59,9 +63,11 @@ function createSharedFinanceService(db,{duplicateService=null,notifySharedTransa
   const recipientTxnStmt=db.prepare(`SELECT t.id,t.txn_date,t.description,t.amount_cents,t.card_number,t.due_month,t.due_year,c.name AS card_name
     FROM transactions t LEFT JOIN cards c ON c.id=t.card_id AND c.user_id=t.user_id
     WHERE t.user_id=? AND t.id=?`);
-  const insertTxn=db.prepare(`INSERT INTO transactions
-    (user_id,card_id,txn_date,description,amount_cents,card_number,raw_json,due_month,due_year,created_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?)`);
+  const hasPurchaseCategory=transactionColumns.has('purchase_category_id');
+  const insertTxnColumns=['user_id','card_id','txn_date','description','amount_cents','card_number','raw_json','due_month','due_year'];
+  if(hasPurchaseCategory)insertTxnColumns.push('purchase_category_id');
+  insertTxnColumns.push('created_at');
+  const insertTxn=db.prepare(`INSERT INTO transactions (${insertTxnColumns.join(',')}) VALUES(${insertTxnColumns.map(()=>'?').join(',')})`);
   const updateTxn=db.prepare(`UPDATE transactions SET card_id=?,txn_date=?,description=?,amount_cents=?,card_number=?,raw_json=?,due_month=?,due_year=?
     WHERE user_id=? AND id=?`);
   const insertLink=db.prepare(`INSERT INTO pluggy_shared_financial_links
@@ -144,6 +150,8 @@ function createSharedFinanceService(db,{duplicateService=null,notifySharedTransa
       transactionId:row.remote_transaction_id,
       sourceCardLast4:row.card_last4||share.card_last4||null,
       bankStatus:row.bank_status||null,
+      pluggyCategory:row.category_name||null,
+      pluggyCategoryId:row.category_id||null,
       sourceAmountCents:Number(row.share_cents||0)
     });
   }
@@ -210,8 +218,14 @@ function createSharedFinanceService(db,{duplicateService=null,notifySharedTransa
         beforeMonth:before?.due_month||null,beforeYear:before?.due_year||null,dueMonth:row.due_month||null,dueYear:row.due_year||null
       }:null};
     }
-    const txn=insertTxn.run(share.recipient_user_id,share.recipient_card_id,row.txn_date,row.description,amount,row.card_last4||share.card_last4||null,
-      buildRaw(share,row),row.due_month,row.due_year,stamp);
+    const purchaseCategoryId = row.category_name && typeof resolvePurchaseCategoryId === 'function'
+      ? (Number(resolvePurchaseCategoryId(share.recipient_user_id,row.category_name,row.category_id,row)||0)||null)
+      : null;
+    const insertValues=[share.recipient_user_id,share.recipient_card_id,row.txn_date,row.description,amount,row.card_last4||share.card_last4||null,
+      buildRaw(share,row),row.due_month,row.due_year];
+    if(hasPurchaseCategory)insertValues.push(purchaseCategoryId);
+    insertValues.push(stamp);
+    const txn=insertTxn.run(...insertValues);
     const localId=Number(txn.lastInsertRowid);
     const self=Number(selfPerson.get(share.recipient_user_id)?.id||0);
     if(self)addAlloc.run(share.recipient_user_id,localId,self,amount,stamp);

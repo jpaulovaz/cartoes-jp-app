@@ -13,6 +13,7 @@ const {migratePluggyL5}=require('../../src/pluggy/schema-l5');
 const {migratePluggyL52}=require('../../src/pluggy/schema-l5-2');
 const {migratePluggyL61}=require('../../src/pluggy/schema-l6-1');
 const {migratePluggyFin07B1}=require('../../src/pluggy/schema-fin07b1');
+const {migratePluggyV71}=require('../../src/pluggy/schema-v71');
 const {createRepository}=require('../../src/pluggy/repository');
 const {createLinkService}=require('../../src/pluggy/links');
 const {createPolicyService}=require('../../src/pluggy/policy-l3');
@@ -42,13 +43,13 @@ function dbFixture(){
     CREATE TABLE notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,type TEXT,title TEXT,body TEXT,href TEXT,related_type TEXT,related_id INTEGER,created_at TEXT);
   `);
   db.transaction=fn=>(...args)=>{db.exec('BEGIN');try{const out=fn(...args);db.exec('COMMIT');return out;}catch(e){db.exec('ROLLBACK');throw e;}};
-  migratePluggyL1(db);migratePluggyL2(db);migratePluggyL3(db);migratePluggyL4(db);migratePluggyL4A(db);migratePluggyL5(db);migratePluggyL52(db);migratePluggyL61(db);migratePluggyFin07B1(db);
+  migratePluggyL1(db);migratePluggyL2(db);migratePluggyL3(db);migratePluggyL4(db);migratePluggyL4A(db);migratePluggyL5(db);migratePluggyL52(db);migratePluggyL61(db);migratePluggyFin07B1(db);migratePluggyV71(db);
   const cardId=Number(db.prepare("INSERT INTO cards(user_id,name,active,close_day,due_day,brand,created_at) VALUES(1,'Banco Inter',1,6,15,'MASTERCARD','x')").run().lastInsertRowid);
   const personId=Number(db.prepare("INSERT INTO people(user_id,name,active,is_owner,status,profile_kind) VALUES(1,'Pessoa',1,0,'active','contact')").run().lastInsertRowid);
   const repo=createRepository(db);
   repo.addItem(1,ITEM,'Inter',{id:ITEM,status:'UPDATED',executionStatus:'SUCCESS',connector:{name:'Banco Inter'}});
   const run=repo.beginRun(1,ITEM);
-  repo.commitSnapshot(1,ITEM,run,{id:ITEM,status:'UPDATED',executionStatus:'SUCCESS',connector:{name:'Banco Inter'}},[{account:{id:ACC,type:'CREDIT',subtype:'CREDIT_CARD',name:'BLACK',number:'1702',creditData:{brand:'MASTERCARD',status:'ACTIVE'}},bills:[{id:BILL,dueDate:'2027-01-12',billClosingDate:'2027-01-04',totalAmount:0}],transactions:[{id:TX,accountId:ACC,date:'2026-12-05T12:00:00Z',amount:47.89,description:'RESTAURANTE',status:'POSTED',type:'DEBIT',operationType:'PAGAMENTO',creditCardMetadata:{cardNumber:'7125',billForecastDate:'2027-01',billId:BILL,purchaseDate:'2026-12-05T12:00:00Z',transactionDateTime:'2026-12-05T12:00:00Z'}}]}],1);
+  repo.commitSnapshot(1,ITEM,run,{id:ITEM,status:'UPDATED',executionStatus:'SUCCESS',connector:{name:'Banco Inter'}},[{account:{id:ACC,type:'CREDIT',subtype:'CREDIT_CARD',name:'BLACK',number:'1702',creditData:{brand:'MASTERCARD',status:'ACTIVE'}},bills:[{id:BILL,dueDate:'2027-01-12',billClosingDate:'2027-01-04',totalAmount:0}],transactions:[{id:TX,accountId:ACC,date:'2026-12-05T12:00:00Z',amount:47.89,description:'RESTAURANTE',category:'Eating out',categoryId:'11010000',status:'POSTED',type:'DEBIT',operationType:'PAGAMENTO',creditCardMetadata:{cardNumber:'7125',billForecastDate:'2027-01',billId:BILL,purchaseDate:'2026-12-05T12:00:00Z',transactionDateTime:'2026-12-05T12:00:00Z'}}]}],1);
   const links=createLinkService(db);links.accountCardLink(1,ITEM,ACC,cardId);links.saveEnding(1,ITEM,ACC,'7125','card',personId);
   const policies=createPolicyService(db);const preview=createPreviewService(db);
   const p=policies.savePolicy(1,ITEM,{scope:'current',mode:'auto'});
@@ -75,6 +76,36 @@ test('saving automatic policy may be activated once and imports current eligible
     assert.equal(out.imported,1);
     assert.ok(out.nextSyncAt);
     assert.equal(x.db.prepare("SELECT COUNT(*) n FROM pluggy_financial_links WHERE user_id=1 AND state='active'").get().n,1);
+  }finally{x.db.close();}
+});
+
+test('Pluggy stores remote category, applies it only on initial creation and keeps manual recategorization editable',()=>{
+  const x=dbFixture();try{
+    x.db.prepare("DELETE FROM transactions WHERE user_id=1 AND description='Almoço'").run();
+    const seen=[];
+    const l5=createL5Service(x.db,{duplicateService:x.duplicates,resolvePurchaseCategoryId:(userId,name,categoryId)=>{
+      seen.push({userId,name,categoryId});
+      return 77;
+    }});
+    const out=l5.activateConfiguredPolicy(1,ITEM);
+    assert.equal(out.imported,1);
+    assert.deepEqual(seen,[{userId:1,name:'Eating out',categoryId:'11010000'}]);
+
+    const remote=x.db.prepare('SELECT category_name,category_id FROM pluggy_transactions WHERE user_id=1 AND item_id=? AND transaction_id=?').get(ITEM,TX);
+    assert.equal(remote.category_name,'Eating out');
+    assert.equal(remote.category_id,'11010000');
+
+    const local=x.db.prepare(`SELECT t.id,t.purchase_category_id,t.raw_json
+      FROM transactions t JOIN pluggy_financial_links pfl ON pfl.local_txn_id=t.id
+      WHERE pfl.user_id=1 AND pfl.item_id=? AND pfl.transaction_id=? AND pfl.state='active'`).get(ITEM,TX);
+    assert.equal(local.purchase_category_id,77);
+    const raw=JSON.parse(local.raw_json);
+    assert.equal(raw.pluggyCategory,'Eating out');
+    assert.equal(raw.pluggyCategoryId,'11010000');
+
+    assert.doesNotThrow(()=>x.db.prepare('UPDATE transactions SET purchase_category_id=88 WHERE id=?').run(local.id));
+    assert.equal(x.db.prepare('SELECT purchase_category_id FROM transactions WHERE id=?').get(local.id).purchase_category_id,88);
+    assert.throws(()=>x.db.prepare('UPDATE transactions SET amount_cents=9999 WHERE id=?').run(local.id),/PLUGGY_FINANCIAL_IMMUTABLE/);
   }finally{x.db.close();}
 });
 

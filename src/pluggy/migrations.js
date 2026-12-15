@@ -23,7 +23,8 @@ function migratePluggyAll(db, { logger = null } = {}) {
     ['UI-07E', require('./schema-ui07e').migratePluggyUi07E],
     ['5.6', require('./schema-v56').migratePluggyV56],
     ['5.7', require('./schema-v57').migratePluggyV57],
-    ['6.1', require('./schema-v61').migratePluggyV61]
+    ['6.1', require('./schema-v61').migratePluggyV61],
+    ['7.1', require('./schema-v71').migratePluggyV71]
   ];
 
   for (const [name, migrate] of steps) {

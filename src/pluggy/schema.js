@@ -69,6 +69,8 @@ function migratePluggyL1(db) {
       forecast_month TEXT,
       installment_number INTEGER,
       total_installments INTEGER,
+      category_name TEXT,
+      category_id TEXT,
       PRIMARY KEY (user_id, item_id, account_id, transaction_id)
     );
     CREATE INDEX IF NOT EXISTS idx_pluggy_txn_filter

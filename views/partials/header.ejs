@@ -198,7 +198,7 @@
        if (/^\/analytics(?:\/|$)/.test(pathname)) return 'Análises';
        if (/^\/summary(?:\/|$)/.test(pathname)) return 'Resumo';
        if (/^\/month(?:\/|$)/.test(pathname)) return 'Compras';
-       if (/^\/geral(?:\/|$)/.test(pathname)) return 'Meses';
+       if (/^\/geral(?:\/|$)/.test(pathname)) return 'Visão Mensal';
        if (/^\/people(?:\/|$)/.test(pathname)) return 'Minha rede';
        if (/^\/cards(?:\/|$)/.test(pathname)) return 'Cartões';
        if (/^\/pluggy(?:\/|$)/.test(pathname)) return 'Pluggy';
@@ -248,9 +248,9 @@
       <nav class="op-desktop-v2-nav" aria-label="Seções do AcerttaPay">
         <span class="op-desktop-v2-nav__group-label">Principal</span>
         <a href="<%= defaultDashboardHref %>" data-nav-key="painel" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h4a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h4a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2"></path></svg><span>Painel</span></a>
-        <a href="/geral" data-nav-key="geral" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 002 2z"></path></svg><span>Meses</span></a>
-        <a href="/month/<%= yNav %>/<%= mNav %>" data-nav-key="month" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3v3m12-3v3M4 9h16M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"></path></svg><span>Compras</span></a>
+        <a href="/geral" data-nav-key="geral" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 002 2z"></path></svg><span>Visão Mensal</span></a>
         <a href="/summary/<%= yNav %>/<%= mNav %>" data-nav-key="summary" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14M5 7h14M5 17h8"></path></svg><span>Resumo</span></a>
+        <a href="/month/<%= yNav %>/<%= mNav %>" data-nav-key="month" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 3v3m12-3v3M4 9h16M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2z"></path></svg><span>Compras</span></a>
         <a href="/analytics/<%= yNav %>/<%= mNav %>" data-nav-key="analytics" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 19V9m6 10V5m6 14v-7m4 7H2"></path></svg><span>Análises</span></a>
         <a href="/people" data-nav-key="people" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-1a4 4 0 00-5.356-3.772M17 20H7m10 0v-1c0-.653-.084-1.287-.24-1.892M7 20H2v-1a4 4 0 015.356-3.772M7 20v-1c0-.653.084-1.287.24-1.892m0 0a5.002 5.002 0 019.52 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg><span>Minha Rede</span></a>
         <a href="/cards" data-nav-key="cards" class="op-desktop-v2-nav__link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M5 11h14M6 15h3m3 0h2m-9 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg><span>Cartões</span></a>
@@ -287,7 +287,7 @@
           </a>
           <a href="/geral" data-nav-key="geral" class="op-nav-link">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
-            Meses
+            Visão Mensal
           </a>
           <a href="/people" data-nav-key="people" class="op-nav-link">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-1a4 4 0 00-5.356-3.772M17 20H7m10 0v-1c0-.653-.084-1.287-.24-1.892M7 20H2v-1a4 4 0 015.356-3.772M7 20v-1c0-.653.084-1.287.24-1.892m0 0a5.002 5.002 0 019.52 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>

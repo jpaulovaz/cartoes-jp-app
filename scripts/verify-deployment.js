@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.0.1', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.1.0', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -21,10 +21,11 @@ const required = [
   'server.js', 'server.runtime.js', 'scripts/migrate.js', 'scripts/cleanup-preprod.js',
   'scripts/remove-v7-legacy-automation.js', 'DELETE_FILES_7.0.0.txt',
   'src/pluggy/migrations.js', 'src/pluggy/routes.js', 'src/pluggy/finance-l4.js',
-  'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/installments-v61.js',
+  'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/schema-v71.js', 'src/pluggy/installments-v61.js',
+  'scripts/backfill-pluggy-categories.js',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
-  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
+  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
 ];
 required.forEach((rel) => fail(exists(rel), `arquivo essencial ausente: ${rel}`));
 
@@ -43,7 +44,7 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.0.1'"), 'cleanup-preprod nao corresponde a versao 7.0.1');
+fail(cleanupPreprod.includes("pkg.version !== '7.1.0'"), 'cleanup-preprod nao corresponde a versao 7.1.0');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
@@ -99,4 +100,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.0.1 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.1.0 e schema de deploy coerentes.');

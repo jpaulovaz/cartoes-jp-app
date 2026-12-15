@@ -2693,6 +2693,12 @@ function createOrReusePurchaseCategory(userId, rawName) {
   return getPurchaseCategoryById(safeUserId, info.lastInsertRowid, { includeInactive: true });
 }
 
+function resolvePluggyPurchaseCategoryId(userId, rawCategoryName) {
+  const label = sanitizePurchaseCategoryLabel(rawCategoryName);
+  if (!label) return null;
+  return Number(createOrReusePurchaseCategory(userId, label)?.id || 0) || null;
+}
+
 function resolvePurchaseCategorySelection(userId, rawCategoryId, rawCustomName, { allowInactiveIds = [] } = {}) {
   const selectedValue = String(rawCategoryId || '').trim();
   const safeAllowInactiveIds = new Set((allowInactiveIds || []).map(Number).filter((value) => Number.isInteger(value) && value > 0));
@@ -9204,10 +9210,10 @@ function notifyPluggyTransactionChanges({ userId, itemId, changes = [], protecte
   return notifications.filter(Boolean);
 }
 const pluggyDuplicateService = createDuplicateService(db, { onNewCases: notifyPluggyDuplicateCases });
-const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, duplicateService: pluggyDuplicateService });
+const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, duplicateService: pluggyDuplicateService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const pluggyInstallmentService = createInstallmentGroupService(db);
-const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService });
-const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService });
+const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
+const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
 const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId);
@@ -10682,7 +10688,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     },
     secondaryCta: {
       href: '/geral',
-      label: 'Meses'
+      label: 'Visão Mensal'
     },
     chips: [],
     hasAnyData: false,
@@ -10718,9 +10724,9 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       monthCount: 0,
       countLabel: 'Nenhuma competência futura aberta por enquanto.',
       firstLabel: null,
-      leadLabel: 'Os próximos períodos aparecem em Meses.',
+      leadLabel: 'Os próximos períodos aparecem em Visão Mensal.',
       ctaHref: '/geral',
-      ctaLabel: 'Meses'
+      ctaLabel: 'Visão Mensal'
     },
     thirdParties: {
       totalCents: 0,
@@ -10988,9 +10994,9 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     firstLabel: firstFutureGroup?.label || null,
     leadLabel: leadFutureGroup
       ? `${leadFutureGroup.label} carrega a maior fatia à frente, com ${formatBRLFromCents(leadFutureGroup.total_cents)}.`
-      : 'Os próximos períodos aparecem em Meses.',
+      : 'Os próximos períodos aparecem em Visão Mensal.',
     ctaHref: '/geral',
-    ctaLabel: 'Meses'
+    ctaLabel: 'Visão Mensal'
   };
 
   const unassignedRow = !isClosed
@@ -12261,8 +12267,6 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
 app.post("/txn/:id/category", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const id = Number(req.params.id);
-  if (isSharedPluggyFinancialTxn(userId,id)) return res.status(403).send('Compra compartilhada protegida: apenas a divisão entre pessoas pode ser alterada.');
-  if (isPluggyFinancialTxn(userId,id)) return res.status(403).send("Categoria bancária bloqueada: apenas a pessoa pode ser alterada.");
   const txn = getTransactionScopeRow(userId, id);
 
   if (!txn) return res.status(404).send("Transação não encontrada.");
@@ -12463,7 +12467,6 @@ app.post("/month/:year/:month/bulk/category", ensureAuthenticated, (req, res) =>
   if (!parsed) return res.status(400).json({ ok: false, error: "Esse mês/ano veio estranho por aqui." });
 
   const sourceRows = getTransactionScopeRowsByIds(userId, req.body.txn_ids);
-  if (hasProtectedPluggyRows(userId,sourceRows)) return res.status(409).json({ok:false,error:'Compras bancárias e compartilhadas só permitem alterar a divisão entre pessoas.'});
   if (!sourceRows.length) {
     return res.status(400).json({ ok: false, error: 'Selecione pelo menos uma compra.' });
   }

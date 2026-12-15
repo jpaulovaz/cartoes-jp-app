@@ -13,6 +13,7 @@
 
       const visibleCardsPanel = (cardsPanel || []).filter((cp) => Number(cp?.total_cents || 0) > 0);
       const visiblePersonPanel = (personPanel || []).filter((pp) => Number(pp?.total_cents || 0) > 0);
+      const summaryPersonDisplayName = (value) => String(value || 'Pessoa').trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
       const detailRowsWithValue = (rows || []).filter((row) => Number(row?.total_cents || 0) > 0);
       const visibleDetailCardIds = new Set(detailRowsWithValue.map((row) => Number(row?.card_id || 0)).filter(Boolean));
       const visibleDetailCards = (cards || []).filter((card) => visibleDetailCardIds.has(Number(card?.id || 0)));
@@ -136,7 +137,7 @@
                         %>
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" data-summary-card-row data-card-id="<%= cp.card_id %>" data-total-cents="<%= cp.total_cents || 0 %>">
                           <td class="px-3 py-3 align-middle font-bold text-slate-800 dark:text-white">
-                            <span class="op-summary-card-name"><%= cp.card_name %></span>
+                            <span class="op-summary-card-name" title="<%= cp.card_name %>"><%= cp.card_name %></span>
                           </td>
                           <td class="px-2 py-3 align-middle text-center">
                             <div class="op-summary-date-hint text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase mb-1">Calculado: <%=
@@ -248,7 +249,7 @@
                         %>
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors" data-summary-person-row data-person-id="<%= pp.person_id %>" data-total-cents="<%= pp.total_cents || 0 %>">
                           <td class="px-4 py-3 font-bold text-slate-800 dark:text-white op-summary-person-name" title="<%= pp.person_name %>">
-                            <%= pp.person_name %>
+                            <%= summaryPersonDisplayName(pp.person_name) %>
                           </td>
                           <td class="px-4 py-3 text-right font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap op-summary-amount-cell">
                             <%= formatBRLFromCents(pp.total_cents) %>

@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'7.0.1');
+  assert.equal(pkg.version,'7.1.0');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs');
@@ -16,16 +16,19 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   const summary=read('views/summary.ejs');
   const analytics=read('views/analytics.ejs');
   const app=read('public/app.js');
-  assert.match(header,/href="\/geral"[^>]*data-nav-key="geral"[^>]*>[\s\S]*?<span>Meses<\/span>/);
+  assert.match(header,/href="\/geral"[^>]*data-nav-key="geral"[^>]*>[\s\S]*?<span>Visão Mensal<\/span>/);
   assert.match(header,/href="\/month\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="month"/);
   assert.match(header,/href="\/summary\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="summary"/);
   assert.match(header,/href="\/analytics\/<%= yNav %>\/<%= mNav %>"[^>]*data-nav-key="analytics"/);
-  assert.match(footer,/>Meses<\/span>/);
-  assert.match(home,/AcerttaPay \| Meses/);assert.match(home,/>Meses<\/h1>/);
+  const mainNavOrder = ['<span>Painel</span>', '<span>Visão Mensal</span>', '<span>Resumo</span>', '<span>Compras</span>'].map((label) => header.indexOf(label));
+  assert.ok(mainNavOrder.every((value) => value >= 0));
+  assert.deepEqual([...mainNavOrder].sort((a,b)=>a-b), mainNavOrder, 'menu desktop deve manter Painel → Visão Mensal → Resumo → Compras');
+  assert.match(footer,/>Visão Mensal<\/span>/);
+  assert.match(home,/AcerttaPay \| Visão Mensal/);assert.match(home,/>Visão Mensal<\/h1>/);
   assert.match(month,/AcerttaPay \| Compras/);assert.match(month,/>Compras do mês —/);
   assert.match(summary,/AcerttaPay \| Resumo/);assert.match(summary,/>Resumo —/);
   assert.match(analytics,/AcerttaPay \| Análises/);assert.match(analytics,/data-op-tab-target="overview"/);
-  assert.match(app,/return 'Meses'/);assert.match(app,/return 'Compras'/);assert.match(app,/return 'Resumo'/);assert.match(app,/return 'Análises'/);
+  assert.match(app,/return 'Visão Mensal'/);assert.match(app,/return 'Compras'/);assert.match(app,/return 'Resumo'/);assert.match(app,/return 'Análises'/);
   assert.doesNotMatch([home,month,summary,analytics].join('\n'),/>\s*Ver m[eê]s\s*</i);
   assert.match(home,/>\s*Análises\s*</i);
   assert.doesNotMatch(footer,/href="\/month\//);

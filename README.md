@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.0.1-0891b2">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.1.0-0891b2">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.0.1 consolidada em 15/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente na navegação, notificações completas de compartilhamento e alterações bancárias, cartões visuais compartilhados entre Cartões e Meses, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.1.0 consolidada em 15/12/2026**. Ele inclui a experiência responsiva atual, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente na navegação, notificações completas de compartilhamento e alterações bancárias, cartões visuais compartilhados entre Cartões e Visão Mensal, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -139,7 +139,8 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 - tela de **Transações Pluggy** com filtros, origem da sincronização e situação de importação;
 - notificações de novas transações apontam para o conjunto exato encontrado naquele `run`, incluindo alterações relevantes e projeções de cartões compartilhados;
 - diagnóstico técnico com filtros ampliados para conferência;
-- compartilhamento controlado de cartões por final e pessoa.
+- compartilhamento controlado de cartões por final e pessoa;
+- categoria da transação Pluggy aplicada automaticamente na criação da compra local, reutilizando a categoria do usuário ou criando-a quando necessário; a categoria continua editável localmente e não é sobrescrita por sincronizações futuras.
 
 ### 📊 Análises
 - visão geral enxuta de gastos do mês, comparação com o mês anterior e média recente;
@@ -284,6 +285,8 @@ npm run migrate            # executa a trilha oficial completa, inclusive Pluggy
 npm test                   # executa toda a suíte empacotada (Pluggy + UI + deploy)
 npm run verify:refactor    # confere wiring estrutural e partials críticos
 npm run verify:deployment  # confere pacote, lockfile e schema final
+npm run pluggy:backfill-categories           # simula categorização histórica Pluggy (dry-run)
+npm run pluggy:backfill-categories -- --apply # aplica o backfill após revisão
 npm run db:maintenance      # executa PRAGMA optimize e atualiza o estado de manutenção
 npm run db:vacuum           # manutenção manual para devolver espaço físico do SQLite ao sistema
 ```
@@ -416,7 +419,7 @@ O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já cont
 | Área | Rota | Função |
 |---|---|---|
 | Home | `/` | redireciona para a experiência autenticada |
-| Visão geral | `/geral` | meses, cartões e navegação principal |
+| Visão Mensal | `/geral` | competências, cartões e navegação mensal principal |
 | Gestão mensal | `/month/:year/:month` | lançamentos da competência |
 | Resumo | `/summary/:year/:month` | fechamento consolidado por pessoa e cartão |
 | Detalhamento | `/detalhamento/:year/:month` | visão ampliada do mês |
@@ -487,10 +490,21 @@ npm run verify:deployment
 npm run seed
 ```
 
+### Categorização histórica da Pluggy (7.1.0)
+
+Após aplicar `npm run migrate`, sincronize novamente as conexões Pluggy para preencher `category`/`categoryId` no snapshot local. Para compras Pluggy antigas que ainda estejam sem categoria, revise primeiro o backfill em modo seguro:
+
+```bash
+npm run pluggy:backfill-categories
+npm run pluggy:backfill-categories -- --apply
+```
+
+O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; categorias escolhidas manualmente não são substituídas. Transações sem categoria na própria Pluggy permanecem sem categoria.
+
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.0.1.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.1.0.
 
 ---
 

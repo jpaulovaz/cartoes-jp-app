@@ -7,8 +7,8 @@ function err(code){const e=new Error(code);e.code=code;return e;}
 function pair(a,b){a=Number(a||0);b=Number(b||0);return a<b?[a,b]:[b,a];}
 function validLast4(v){return /^\d{4}$/.test(String(v||''));}
 
-function createShareService(db,{notifyShareEvent=null,notifySharedTransactionEvent=null,duplicateService=null,sharedFinanceService=null}={}){
-  const sharedFinance=sharedFinanceService||createSharedFinanceService(db,{duplicateService,notifySharedTransactionEvent});
+function createShareService(db,{notifyShareEvent=null,notifySharedTransactionEvent=null,duplicateService=null,sharedFinanceService=null,resolvePurchaseCategoryId=null}={}){
+  const sharedFinance=sharedFinanceService||createSharedFinanceService(db,{duplicateService,notifySharedTransactionEvent,resolvePurchaseCategoryId});
   const accountStmt=db.prepare(`SELECT a.*,l.card_id,c.name AS card_name,c.close_day,c.due_day,c.active AS card_active
     FROM pluggy_accounts a
     LEFT JOIN pluggy_account_links l ON l.user_id=a.user_id AND l.item_id=a.item_id AND l.account_id=a.account_id

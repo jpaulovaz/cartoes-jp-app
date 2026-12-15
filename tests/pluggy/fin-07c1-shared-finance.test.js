@@ -14,6 +14,7 @@ const {migratePluggyL52}=require('../../src/pluggy/schema-l5-2');
 const {migratePluggyL61}=require('../../src/pluggy/schema-l6-1');
 const {migratePluggyFin07B1}=require('../../src/pluggy/schema-fin07b1');
 const {migratePluggyFin07C1}=require('../../src/pluggy/schema-fin07c1');
+const {migratePluggyV71}=require('../../src/pluggy/schema-v71');
 const {createRepository}=require('../../src/pluggy/repository');
 const {createLinkService}=require('../../src/pluggy/links');
 const {createPolicyService}=require('../../src/pluggy/policy-l3');
@@ -30,9 +31,9 @@ const BILL_ID='00000000-0000-4000-8000-000000000900';
 const REMOTE={id:ITEM,status:'UPDATED',executionStatus:'SUCCESS',connector:{name:'Banco Inter'}};
 const ACCOUNT={id:ACC,type:'CREDIT',subtype:'CREDIT_CARD',name:'BLACK',number:'1702',creditData:{brand:'MASTERCARD',status:'ACTIVE'}};
 const BILL={id:BILL_ID,dueDate:'2027-01-12',billClosingDate:'2027-01-04',totalAmount:47.89};
-const TX={id:REMOTE_ID,accountId:ACC,date:'2026-12-05T12:00:00Z',amount:47.89,description:'RESTAURANTE GRANDE RIO',status:'POSTED',type:'DEBIT',operationType:'PAGAMENTO',creditCardMetadata:{cardNumber:'7125',billForecastDate:'2027-01',billId:BILL_ID,purchaseDate:'2026-12-05T12:00:00Z',transactionDateTime:'2026-12-05T12:00:00Z'}};
+const TX={id:REMOTE_ID,accountId:ACC,date:'2026-12-05T12:00:00Z',amount:47.89,description:'RESTAURANTE GRANDE RIO',category:'Eating out',categoryId:'11010000',status:'POSTED',type:'DEBIT',operationType:'PAGAMENTO',creditCardMetadata:{cardNumber:'7125',billForecastDate:'2027-01',billId:BILL_ID,purchaseDate:'2026-12-05T12:00:00Z',transactionDateTime:'2026-12-05T12:00:00Z'}};
 
-function setup({notifySharedTransactionEvent=null}={}){
+function setup({notifySharedTransactionEvent=null,resolvePurchaseCategoryId=null}={}){
   const db=new DatabaseSync(':memory:');
   db.transaction=fn=>(...args)=>{db.exec('BEGIN');try{const out=fn(...args);db.exec('COMMIT');return out;}catch(error){db.exec('ROLLBACK');throw error;}};
   db.exec(`
@@ -48,7 +49,7 @@ function setup({notifySharedTransactionEvent=null}={}){
     CREATE TABLE person_app_links(owner_user_id INTEGER,person_id INTEGER,linked_user_id INTEGER,created_at TEXT,PRIMARY KEY(owner_user_id,person_id));
     CREATE TABLE notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,type TEXT,title TEXT,body TEXT,href TEXT,related_type TEXT,related_id INTEGER,created_at TEXT);
   `);
-  migratePluggyL1(db);migratePluggyL2(db);migratePluggyL3(db);migratePluggyL4(db);migratePluggyL4A(db);migratePluggyL5(db);migratePluggyL52(db);migratePluggyL61(db);migratePluggyFin07B1(db);migratePluggyFin07C1(db);
+  migratePluggyL1(db);migratePluggyL2(db);migratePluggyL3(db);migratePluggyL4(db);migratePluggyL4A(db);migratePluggyL5(db);migratePluggyL52(db);migratePluggyL61(db);migratePluggyFin07B1(db);migratePluggyFin07C1(db);migratePluggyV71(db);
   const ownerCard=Number(db.prepare("INSERT INTO cards(user_id,name,active,close_day,due_day,holiday_scope,brand,created_at) VALUES(1,'Banco Inter',1,6,15,'BR','MASTERCARD','x')").run().lastInsertRowid);
   const recipientCard=Number(db.prepare("INSERT INTO cards(user_id,name,active,close_day,due_day,holiday_scope,brand,created_at) VALUES(2,'Meu Inter',1,8,18,'BR','MASTERCARD','x')").run().lastInsertRowid);
   const otherCard=Number(db.prepare("INSERT INTO cards(user_id,name,active,close_day,due_day,holiday_scope,brand,created_at) VALUES(2,'Outro cartão',1,10,20,'BR','VISA','x')").run().lastInsertRowid);
@@ -70,7 +71,7 @@ function setup({notifySharedTransactionEvent=null}={}){
   // Owner allocates only part of the bank purchase to Glenda; the shared financial value must be this share, not the bank total.
   db.prepare('UPDATE allocations SET share_cents=3000 WHERE user_id=1 AND transaction_id=? AND person_id=?').run(ownerTxn,recipientPerson);
   db.prepare("INSERT INTO allocations(user_id,transaction_id,person_id,share_cents,created_at) VALUES(1,?,?,1789,'x')").run(ownerTxn,ownerSelf);
-  const shares=createShareService(db,{duplicateService:duplicates,notifySharedTransactionEvent});
+  const shares=createShareService(db,{duplicateService:duplicates,notifySharedTransactionEvent,resolvePurchaseCategoryId});
   return {db,duplicates,finance,shares,ownerCard,recipientCard,otherCard,ownerSelf,recipientPerson,recipientSelf,recipientFriend,ownerTxn};
 }
 function activeShadow(db){return db.prepare(`SELECT l.*,t.txn_date,t.description,t.amount_cents,t.card_id,t.card_number,t.raw_json,t.due_month,t.due_year
@@ -85,6 +86,18 @@ test('FIN-07C1 migration is idempotent and adds recipient-card projection ledger
     const cols=x.db.prepare("PRAGMA table_info('pluggy_card_ending_shares')").all().map(r=>r.name);
     assert.ok(cols.includes('recipient_card_id'));
     assert.equal(x.db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND name='pluggy_shared_financial_links'").get().n,1);
+  }finally{close(x);}
+});
+
+test('shared Pluggy projection uses the remote category in the recipient local category pool on creation',()=>{
+  const calls=[];
+  const x=setup({resolvePurchaseCategoryId:(userId,name,categoryId)=>{calls.push({userId,name,categoryId});return 42;}});try{
+    const invite=x.shares.invite(1,ITEM,ACC,'7125',x.recipientPerson);
+    x.shares.respond(2,invite.id,{action:'accept',scope:'all',recipient_card_mode:'existing',recipient_card_id:x.recipientCard});
+    const shadow=activeShadow(x.db);assert.ok(shadow);
+    assert.deepEqual(calls,[{userId:2,name:'Eating out',categoryId:'11010000'}]);
+    assert.equal(x.db.prepare('SELECT purchase_category_id FROM transactions WHERE id=? AND user_id=2').get(shadow.recipient_local_txn_id).purchase_category_id,42);
+    const raw=JSON.parse(shadow.raw_json);assert.equal(raw.pluggyCategory,'Eating out');assert.equal(raw.pluggyCategoryId,'11010000');
   }finally{close(x);}
 });
 

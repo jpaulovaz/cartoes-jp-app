@@ -13176,3 +13176,48 @@ html.dark .op-analytics-v6__flow-legend{color:#94a3b8}
 .op-radar-credit-card-entry{display:flex;min-width:0;flex-direction:column;gap:.75rem}
 .op-radar-credit-card-details{display:flex;flex:1;min-width:0;flex-direction:column;padding:.1rem .08rem 0}
 @media(max-width:719px){.op-radar-credit-card-details{padding-inline:.05rem}}
+
+/* AcerttaPay 7.1.0 - Summary desktop: prioridade visual para Cartões do período */
+@media (min-width: 1200px) {
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-primary-grid,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-primary-grid {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr) !important;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-card-name,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-card-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-card,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-card { width: 34%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-due,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-due { width: 19%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-total,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-total { width: 14%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-paid,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-paid { width: 18%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-remaining,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-remaining { width: 15%; }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-name { width: 20%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-total,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-total { width: 16%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-paid { width: 20%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-manual,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-manual { width: 25%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-remaining { width: 19%; }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 [data-summary-people-panel] .op-summary-money-input,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 [data-summary-people-panel] .op-summary-money-input {
+    max-width: 5.8rem;
+  }
+}
+

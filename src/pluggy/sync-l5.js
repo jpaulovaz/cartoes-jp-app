@@ -29,15 +29,16 @@ function buildRawInfo(row,kind){
     bankBillId:row.bill_id||null,installmentNumber:row.installment_number||null,
     totalInstallments:row.total_installments||null,originalPurchaseDate:originalDate(row),
     bankDate:row.transaction_date||null,bankPurchaseDate:row.purchase_date||null,
-    bankTransactionDateTime:row.transaction_datetime||null,bankBillPostDate:row.bill_post_date||null};
+    bankTransactionDateTime:row.transaction_datetime||null,bankBillPostDate:row.bill_post_date||null,
+    pluggyCategory:row.category_name||null,pluggyCategoryId:row.category_id||null};
 }
-function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,onTransactionChanges=null,duplicateService=null,shareService=null}={}){
+function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,onTransactionChanges=null,duplicateService=null,shareService=null,resolvePurchaseCategoryId=null}={}){
   const repo=createRepository(db);
   const policies=createPolicyService(db);
   const previewer=createPreviewService(db);
   const duplicates=tableExists(db,'pluggy_duplicate_cases')?(duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases})):null;
   const installmentGroups=tableExists(db,'pluggy_installment_groups')?createInstallmentGroupService(db):null;
-  const finance=createFinanceService(db,policies,previewer,{duplicateService:duplicates,onDuplicateCases,installmentGroupService:installmentGroups});
+  const finance=createFinanceService(db,policies,previewer,{duplicateService:duplicates,onDuplicateCases,installmentGroupService:installmentGroups,resolvePurchaseCategoryId});
   const discovery=tableExists(db,'pluggy_seen_transactions')?createDiscoveryService(db):null;
   const intervalMs=Math.max(1,Number(intervalHours)||6)*60*60*1000;
   const syncShared=(userId,itemId,source='sync')=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{notifyDuplicates:true,source})||null;

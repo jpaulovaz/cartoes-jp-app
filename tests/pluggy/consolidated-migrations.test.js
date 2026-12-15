@@ -28,18 +28,26 @@ test('migratePluggyAll aplica a cadeia final na ordem e e idempotente',()=>{
     const first=migratePluggyAll(db);
     const second=migratePluggyAll(db);
     assert.deepEqual(first.steps,second.steps);
-    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1']);
+    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1','7.1']);
     const tables=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r=>r.name));
     for(const name of ['pluggy_credentials','pluggy_items','pluggy_account_links','pluggy_card_endings','pluggy_import_policies','pluggy_financial_links','pluggy_seen_transactions','pluggy_card_ending_shares','pluggy_duplicate_cases','pluggy_shared_financial_links','pluggy_openfinance_directory_meta','pluggy_openfinance_organisations','pluggy_institution_logo_cache']) assert.ok(tables.has(name),name);
     const cols=db.prepare('PRAGMA table_info(pluggy_card_ending_shares)').all().map(r=>r.name);
     assert.ok(cols.includes('recipient_card_id'));
     const itemCols=db.prepare('PRAGMA table_info(pluggy_items)').all().map(r=>r.name);
     for(const name of ['institution_name','owner_name','connector_image_url','institution_cnpj','institution_legal_name','institution_friendly_name','institution_custom_name','institution_logo_url','institution_name_source','institution_logo_source','institution_match_source','institution_match_confidence','institution_identity_updated_at']) assert.ok(itemCols.includes(name),name);
+    const txCols=db.prepare('PRAGMA table_info(pluggy_transactions)').all().map(r=>r.name);
+    assert.ok(txCols.includes('category_name'));
+    assert.ok(txCols.includes('category_id'));
     const accountCols=db.prepare('PRAGMA table_info(pluggy_accounts)').all().map(r=>r.name);
     assert.ok(accountCols.includes('level'));
     assert.ok(accountCols.includes('available_credit_limit_cents'));
     const cardCols=db.prepare('PRAGMA table_info(cards)').all().map(r=>r.name);
     assert.ok(cardCols.includes('last4'));
     for(const name of ['institution_manual_organisation_id','institution_manual_authorisation_server_id','institution_manual_registration_number','institution_manual_legal_name','institution_manual_friendly_name','institution_manual_logo_url','institution_manual_updated_at']) assert.ok(itemCols.includes(name),name);
+    const localTxnId=Number(db.prepare("INSERT INTO transactions(user_id,txn_date,description,amount_cents,raw_json,created_at) VALUES(1,'2026-12-01','Teste Pluggy',1000,'{}','x')").run().lastInsertRowid);
+    db.prepare(`INSERT INTO pluggy_financial_links(user_id,item_id,account_id,transaction_id,local_txn_id,state,bank_status,kind,source_digest,imported_at,updated_at)
+      VALUES(1,'item','account','remote',?,'active','POSTED','purchase','digest','x','x')`).run(localTxnId);
+    assert.doesNotThrow(()=>db.prepare('UPDATE transactions SET purchase_category_id=77 WHERE id=?').run(localTxnId));
+    assert.throws(()=>db.prepare('UPDATE transactions SET amount_cents=1001 WHERE id=?').run(localTxnId),/PLUGGY_FINANCIAL_IMMUTABLE/);
   }finally{db.close();}
 });

@@ -1123,7 +1123,7 @@
         if (toolbar) toolbar.classList.toggle('is-visible', selectionMode);
         if (selectionCountEl) selectionCountEl.textContent = String(selectedCount);
 
-        const allAllowCategory = selectedCount > 0 && selectedItems.every(item => !item.pluggy_status);
+        const allAllowCategory = selectedCount > 0;
         const allAllowMove = selectedCount > 0 && selectedItems.every(item => !item.pluggy_status && !item.recurring_rule_id);
         const allAllowDelete = selectedCount > 0 && selectedItems.every(item => !item.shared_pluggy);
 
@@ -2583,7 +2583,7 @@ Tente novamente em instantes.`,
           options: [
             { label: 'Selecionar Participantes', value: 'people', tone: 'secondary' },
             ...(!item.pluggy_status ? [{ label: 'Editar Compra', value: 'edit', tone: 'secondary' }] : []),
-            ...(!item.pluggy_status ? [{ label: 'Trocar categoria', value: 'category', tone: 'secondary' }] : []),
+            { label: 'Trocar categoria', value: 'category', tone: 'secondary' },
             ...(!item.pluggy_status && !item.recurring_rule_id ? [{ label: 'Mover para Outra Fatura', value: 'move', tone: 'secondary' }] : []),
             { label: 'Selecionar Vários', value: 'multi', tone: 'secondary' },
             ...(!item.shared_pluggy ? [{ label: 'Excluir Compra', value: 'delete', tone: 'danger' }] : []),

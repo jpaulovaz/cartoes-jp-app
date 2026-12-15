@@ -1,4 +1,4 @@
-<%- include("partials/header", { title: "AcerttaPay | Meses" }) %>
+<%- include("partials/header", { title: "AcerttaPay | Visão Mensal" }) %>
 
 <%
   function safeRadarNumber(value) {
@@ -21,7 +21,7 @@
   <section class="op-page-hero op-radar-hero op-fade-up">
     <div>
       <span class="op-page-hero__eyebrow">Painel financeiro do mês</span>
-      <h1 class="op-page-hero__title mt-4">Meses</h1>
+      <h1 class="op-page-hero__title mt-4">Visão Mensal</h1>
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><span class="md:hidden"><%= groupedRecent ? groupedRecent.filter(group => !group.__section).length : 0 %> mês(es) no radar</span><span class="hidden md:inline"><%= groupedRecent ? groupedRecent.filter(group => !group.__section).length : 0 %> período(s) no radar</span></span>
       </div>

@@ -4,7 +4,8 @@ const {sourceDigest}=require('./policy-l3');
 const now=()=>new Date().toISOString();
 const error=code=>Object.assign(new Error(code),{code});
 const {formatBankDate,originalDate}=require('./dates-l4a');
-function createFinanceService(db,policies,previewer,{duplicateService=null,onDuplicateCases=null,installmentGroupService=null}={}){
+function createFinanceService(db,policies,previewer,{duplicateService=null,onDuplicateCases=null,installmentGroupService=null,resolvePurchaseCategoryId=null}={}){
+  const transactionColumns=new Set(db.prepare("PRAGMA table_info(transactions)").all().map(row=>row.name));
   const statement=db.prepare(`SELECT t.*,l.card_id,c.name AS local_card_name,c.close_day,c.active AS card_active,
     e.classification,e.person_id,p.name AS person_name,b.due_date AS bill_due_date,
     d.decision,d.source_digest AS decision_digest,
@@ -22,9 +23,11 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     WHERE user_id=? AND item_id=? AND account_id=? AND transaction_id=?`);
   const getLocal=db.prepare('SELECT id FROM transactions WHERE id=? AND user_id=?');
   const getMonthClosed=db.prepare('SELECT 1 FROM closed_months WHERE user_id=? AND month=? AND year=?');
-  const insertTxn=db.prepare(`INSERT INTO transactions
-     (user_id,card_id,txn_date,description,amount_cents,card_number,raw_json,due_month,due_year,created_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?)`);
+  const hasPurchaseCategory=transactionColumns.has('purchase_category_id');
+  const insertTxnColumns=['user_id','card_id','txn_date','description','amount_cents','card_number','raw_json','due_month','due_year'];
+  if(hasPurchaseCategory)insertTxnColumns.push('purchase_category_id');
+  insertTxnColumns.push('created_at');
+  const insertTxn=db.prepare(`INSERT INTO transactions (${insertTxnColumns.join(',')}) VALUES(${insertTxnColumns.map(()=>'?').join(',')})`);
   const insertLink=db.prepare(`INSERT INTO pluggy_financial_links
     (user_id,item_id,account_id,transaction_id,local_txn_id,state,bank_status,kind,source_digest,imported_at,updated_at)
     VALUES(?,?,?,?,?,'active',?,?,?,?,?)`);
@@ -70,14 +73,22 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
       bankDate:row.transaction_date||null,
       bankPurchaseDate:row.purchase_date||null,
       bankTransactionDateTime:row.transaction_datetime||null,
-      bankBillPostDate:row.bill_post_date||null};
+      bankBillPostDate:row.bill_post_date||null,
+      pluggyCategory:row.category_name||null,
+      pluggyCategoryId:row.category_id||null};
     // Each bank-side installment is a *single* AcerttaPay transaction in its
     // own bank-provided competence; no future installment rows are generated.
     const part=row.installment_number&&row.total_installments?
       ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
     const desc=String(row.description||'Transação bancária').trim().slice(0,250)+part;
-    const result=insertTxn.run(userId,row.card_id,originalDate(row),desc,row.amount_cents,
-      row.card_last4||null,JSON.stringify(info),month,year,stamp);
+    const purchaseCategoryId = row.category_name && typeof resolvePurchaseCategoryId === 'function'
+      ? (Number(resolvePurchaseCategoryId(userId,row.category_name,row.category_id,row)||0)||null)
+      : null;
+    const insertValues=[userId,row.card_id,originalDate(row),desc,row.amount_cents,
+      row.card_last4||null,JSON.stringify(info),month,year];
+    if(hasPurchaseCategory)insertValues.push(purchaseCategoryId);
+    insertValues.push(stamp);
+    const result=insertTxn.run(...insertValues);
     const localId=Number(result.lastInsertRowid);
     const originalDigest=sourceDigest(row);
     if(restore){

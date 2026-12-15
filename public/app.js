@@ -1100,7 +1100,7 @@
   function getCurrentRouteLabel() {
     const path = String(window.location.pathname || '/');
     if (path === '/') return 'Painel';
-    if (path === '/geral') return 'Meses';
+    if (path === '/geral') return 'Visão Mensal';
     if (/^\/month\//.test(path) || path === '/month') return 'Compras';
     if (/^\/summary\//.test(path) || path === '/summary') return 'Resumo';
     if (/^\/analytics\//.test(path) || path === '/analytics') return 'Análises';

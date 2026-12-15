@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.0.1: independente do banco de produção.
+// Verificação estrutural da versão 7.1.0: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -71,7 +71,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.0.1', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.1.0', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -118,6 +118,8 @@ fail(migration.includes('CREATE TABLE IF NOT EXISTS person_payments') && migrati
 fail(exists('scripts/restore-local-payments.py'), 'Utilitário de recuperação de pagamentos históricos ausente');
 fail(migration.includes("require('./migrate-v5-remove-sharing')(db)"), 'Migração v5 não é chamada');
 fail(read('src/pluggy/migrations.js').includes('schema-v61'), 'Migração Pluggy 6.1 não está na trilha consolidada');
+fail(read('src/pluggy/migrations.js').includes('schema-v71'), 'Migração Pluggy 7.1 não está na trilha consolidada');
+fail(exists('scripts/backfill-pluggy-categories.js'), 'Backfill de categorias Pluggy 7.1 ausente');
 fail(!migrationV5.includes("'person_payments'") && migrationV5.includes('DROP TABLE'), 'A migração v5 não pode apagar os pagamentos manuais');
 fail(!/DROP TABLE[^\n]*(friendships|friend_requests|person_app_links)/i.test(migrationV5), 'Migração não deve apagar vínculos de amizade');
 
@@ -164,7 +166,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.0.1 (${errors.length}):`);
+  console.error(`Falhas na versão 7.1.0 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

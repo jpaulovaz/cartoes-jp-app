@@ -1,6 +1,6 @@
-# AcerttaPay 7.0.1 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.1.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.0.1 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.1.0 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
 ## O que é preservado
@@ -40,3 +40,13 @@ A base recebida de Pre-Prod possuía `node_modules/nodemailer 9.0.3`, mas o `pac
 A limpeza é deliberadamente explícita. Na 7.0.0 ela remove também todos os arquivos versionados da antiga automação N8N/WhatsApp, além dos legados já conhecidos. A migration remove as tabelas `automation_*`, configurações `AUTOMATION_*` e staging técnico correspondentes. Dados de runtime, uploads, sessões, `.git`, banco e backups são preservados.
 
 As tabelas `pluggy_card_shares` e `pluggy_share_baseline` não são removidas: permanecem como compatibilidade/histórico da migração para compartilhamento por final.
+
+## Categorização Pluggy da 7.1.0
+
+A migration adiciona `category_name` e `category_id` ao snapshot `pluggy_transactions`. Depois de subir a 7.1.0:
+
+1. sincronize novamente as conexões Pluggy pela interface;
+2. execute `npm run pluggy:backfill-categories` para revisar o dry-run;
+3. se o resultado estiver correto, execute `npm run pluggy:backfill-categories -- --apply`.
+
+O backfill atua somente em compras Pluggy com `purchase_category_id IS NULL`, cobre projeções diretas e compartilhadas e preserva categorias já escolhidas manualmente. Transações cuja categoria remota seja nula são ignoradas.

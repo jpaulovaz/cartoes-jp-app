@@ -1,7 +1,17 @@
-# AcerttaPay 7.2.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.2.1 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.2.0 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.2.1 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
+
+## Upgrade incremental 7.2.0 → 7.2.1
+
+A 7.2.1 refina somente a Home Mobile/PWA: exibe o saldo previsto, entradas, despesas fora dos cartões, parte do titular nos cartões, total comprometido e acompanhamento de pagamentos dos cartões. Não altera a regra financeira, banco, dependências ou configuração.
+
+1. Aplique o ZIP incremental sobre a **7.2.0**.
+2. Reinicie o processo da aplicação.
+3. Feche e reabra o PWA para ativar o cache `v7.2.1-mobile1` (ou atualize a página no navegador).
+
+**Não é necessário** executar `npm install`, `npm ci`, `npm run migrate` ou alterar `.env` exclusivamente por esta atualização.
 
 ## Upgrade incremental 7.1.0 → 7.2.0
 

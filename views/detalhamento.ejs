@@ -176,15 +176,65 @@
                         <a href="/detalhamento/<%= nextY %>/<%= nextM %>" aria-label="Próximo mês">›</a>
                     </div>
 
-                    <div class="op-mobile-pro-home__balance">
-                        <span class="op-mobile-pro-eyebrow">Sua parte no período</span>
-                        <strong class="op-mobile-pro-home__total"><%= formatBRLFromCents(cardProgress.totalCents || cardTotalCents || 0) %></strong>
-                        <div class="op-mobile-pro-home__split">
-                            <div><span>Pago</span><strong><%= formatBRLFromCents(cardProgress.paidCents || 0) %></strong></div>
-                            <div><span>Restante</span><strong><%= formatBRLFromCents(cardProgress.remainingCents || 0) %></strong></div>
+                    <div class="op-mobile-pro-home__balance" aria-label="Visão financeira do mês">
+                        <div class="op-mobile-pro-home__balance-head">
+                            <span class="op-mobile-pro-eyebrow">Visão financeira do mês</span>
+                            <button type="button" class="op-icon-btn op-sensitive-toggle op-mobile-pro-sensitive-toggle"
+                                data-sensitive-toggle aria-pressed="false" aria-label="Ocultar valores sensíveis" title="Ocultar valores sensíveis">
+                                <svg data-sensitive-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.7"></circle>
+                                </svg>
+                                <svg data-sensitive-icon="hidden" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m3 3 18 18"></path><path d="M10.6 10.6a2.7 2.7 0 0 0 3.8 3.8"></path><path d="M9.5 5.8A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a16 16 0 0 1-3 3.8"></path><path d="M6.3 6.3C3.5 8.1 2 12 2 12s3.8 6.5 10 6.5c1.6 0 3.1-.4 4.3-1"></path>
+                                </svg>
+                            </button>
                         </div>
-                        <div class="op-mobile-pro-progress"><span style="width:<%= mobileCardPaidPct %>%"></span></div>
-                        <div class="op-mobile-pro-progress-caption"><span><%= mobileCardPaidPct %>% pago</span><span><%= isClosed ? 'Período fechado' : 'Em acompanhamento' %></span></div>
+                        <span class="op-mobile-pro-home__balance-label">Saldo previsto</span>
+                        <% const mobileBalanceLabel = formatBRLFromCents(saldoCents); %>
+                        <strong class="op-mobile-pro-home__total <%= saldoCents < 0 ? 'is-negative' : '' %>"
+                            data-sensitive-text data-sensitive-visible-value="<%= mobileBalanceLabel %>"
+                            data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileBalanceLabel) %>"><%= mobileBalanceLabel %></strong>
+                        <p class="op-mobile-pro-home__balance-note">Entradas menos despesas e sua parte nos cartões.</p>
+
+                        <div class="op-mobile-pro-home__finance-grid">
+                            <div>
+                                <span>Entradas</span>
+                                <% const mobileIncomeLabel = formatBRLFromCents(incCents); %>
+                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileIncomeLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileIncomeLabel) %>"><%= mobileIncomeLabel %></strong>
+                            </div>
+                            <div>
+                                <span>Despesas do mês</span>
+                                <% const mobileExpensesLabel = formatBRLFromCents(expCents); %>
+                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileExpensesLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileExpensesLabel) %>"><%= mobileExpensesLabel %></strong>
+                            </div>
+                            <div>
+                                <span>Cartões · sua parte</span>
+                                <% const mobileCardsLabel = formatBRLFromCents(cardTotalCents); %>
+                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileCardsLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCardsLabel) %>"><%= mobileCardsLabel %></strong>
+                            </div>
+                            <div>
+                                <span>Total comprometido</span>
+                                <% const mobileCommittedLabel = formatBRLFromCents(expCents + cardTotalCents); %>
+                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileCommittedLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCommittedLabel) %>"><%= mobileCommittedLabel %></strong>
+                            </div>
+                        </div>
+
+                        <div class="op-mobile-pro-home__card-progress">
+                            <div class="op-mobile-pro-home__card-progress-head">
+                                <strong>Cartões · acompanhamento</strong>
+                                <span><%= mobileCardPaidPct %>% pago</span>
+                            </div>
+                            <div class="op-mobile-pro-progress" role="progressbar" aria-label="Sua parte nos cartões já paga"
+                                aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= mobileCardPaidPct %>">
+                                <span style="width:<%= mobileCardPaidPct %>%"></span>
+                            </div>
+                            <div class="op-mobile-pro-home__card-progress-values">
+                                <% const mobilePaidLabel = formatBRLFromCents(cardProgress.paidCents || 0); %>
+                                <% const mobileRemainingLabel = formatBRLFromCents(cardProgress.remainingCents || 0); %>
+                                <span>Pago: <strong data-sensitive-text data-sensitive-visible-value="<%= mobilePaidLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobilePaidLabel) %>"><%= mobilePaidLabel %></strong></span>
+                                <span>Restante: <strong data-sensitive-text data-sensitive-visible-value="<%= mobileRemainingLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileRemainingLabel) %>"><%= mobileRemainingLabel %></strong></span>
+                            </div>
+                        </div>
                     </div>
 
                     <% if (detailAlertCount > 0) { %>
@@ -206,7 +256,13 @@
                               <a href="/cards-overview/<%= year %>/<%= month %>" class="op-mobile-pro-card-row">
                                 <span class="op-mobile-pro-cardmark"><%= String(card.card_name || 'C').trim().charAt(0).toUpperCase() %></span>
                                 <span class="op-mobile-pro-card-row__copy"><strong><%= card.card_name %></strong><small><%= card.due_date ? `Vence ${formatMobileDate(card.due_date)}` : 'Sem vencimento definido' %></small></span>
-                                <span class="op-mobile-pro-card-row__value"><strong><%= formatBRLFromCents(card.total_cents || 0) %></strong><small><%= card.remaining_cents > 0 ? `${formatBRLFromCents(card.remaining_cents)} restante` : 'Pago' %></small></span>
+                                <span class="op-mobile-pro-card-row__value">
+                                    <% const mobileCardRowTotal = formatBRLFromCents(card.total_cents || 0); %>
+                                    <strong data-sensitive-text data-sensitive-visible-value="<%= mobileCardRowTotal %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCardRowTotal) %>"><%= mobileCardRowTotal %></strong>
+                                    <% if (card.remaining_cents > 0) { const mobileCardRowRemaining = formatBRLFromCents(card.remaining_cents); %>
+                                      <small><span data-sensitive-text data-sensitive-visible-value="<%= mobileCardRowRemaining %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCardRowRemaining) %>"><%= mobileCardRowRemaining %></span> restante</small>
+                                    <% } else { %><small>Pago</small><% } %>
+                                </span>
                                 <span class="op-mobile-pro-chevron">›</span>
                               </a>
                             <% }) %>
@@ -224,7 +280,11 @@
                               <a href="/txn/<%= row.id %>" class="op-mobile-pro-purchase-row">
                                 <span class="op-mobile-pro-purchase-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3.5h12v17l-2-1.25L14 20.5l-2-1.25-2 1.25-2-1.25-2 1.25v-17Z" stroke-linejoin="round" stroke-width="1.6"></path><path d="M9 8h6M9 12h6M9 16h3.5" stroke-linecap="round" stroke-width="1.6"></path></svg></span>
                                 <span class="op-mobile-pro-purchase-row__copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || row.card_name || 'Sem categoria' %><%= row.participant_name ? ` · ${String(row.participant_name).trim().split(/\s+/).slice(0, 2).join(' ')}` : '' %></small></span>
-                                <span class="op-mobile-pro-purchase-row__value"><strong>- <%= formatBRLFromCents(row.amount_cents || 0) %></strong><small><%= formatMobileDate(row.txn_date) %></small></span>
+                                <span class="op-mobile-pro-purchase-row__value">
+                                    <% const mobilePurchaseAmount = `- ${formatBRLFromCents(row.amount_cents || 0)}`; %>
+                                    <strong data-sensitive-text data-sensitive-visible-value="<%= mobilePurchaseAmount %>" data-sensitive-masked-value="<%= `- ${buildMaskedMoneyLabel(formatBRLFromCents(row.amount_cents || 0))}` %>"><%= mobilePurchaseAmount %></strong>
+                                    <small><%= formatMobileDate(row.txn_date) %></small>
+                                </span>
                               </a>
                             <% }) %>
                         </div>

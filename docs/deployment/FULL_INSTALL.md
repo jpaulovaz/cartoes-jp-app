@@ -1,6 +1,6 @@
-# AcerttaPay 7.2.0 — instalação completa consolidada
+# AcerttaPay 7.2.1 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.2.0 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.2.1 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos

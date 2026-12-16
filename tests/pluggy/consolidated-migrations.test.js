@@ -28,7 +28,7 @@ test('migratePluggyAll aplica a cadeia final na ordem e e idempotente',()=>{
     const first=migratePluggyAll(db);
     const second=migratePluggyAll(db);
     assert.deepEqual(first.steps,second.steps);
-    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1','7.1','7.3.4','7.4.0']);
+    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1','7.1','7.3.4','7.4.0','7.8.0']);
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_financial_bank_identity'").get());
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_txn_duplicate_lookup'").get());
     const tables=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r=>r.name));

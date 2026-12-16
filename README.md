@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.7.0-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.8.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.7.0 consolidada em 16/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.8.0 consolidada em 16/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -401,6 +401,18 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### AcerttaPay 7.8.0 — Famílias de parcelas Pluggy e quitação visual
+
+- corrige a identidade persistida das famílias parceladas Pluggy usando conta, final do cartão, total de parcelas, timestamp original da compra e descrição/estabelecimento normalizados;
+- consolida, durante a reconciliação do Item, grupos fragmentados apenas quando a família é inequívoca; ocorrências ambíguas ou regras conflitantes permanecem separadas;
+- preserva rateios já existentes e reaplica uma regra compatível somente às parcelas da mesma família que ainda não tenham decisão local;
+- mantém a regra para parcelas futuras e não pergunta por profundidade quando a parcela atual já é a última (`N/N`);
+- adiciona `card_last4` e `purchase_datetime` às tabelas de grupos/membros por migration aditiva;
+- em Saídas fixas já marcadas como **Pago**, mantém o dia de vencimento editável, mas remove o tom visual de pendência/alerta do botão;
+- PWA: caches `v7.8.0-installments1`.
+
+**Upgrade 7.7.0 → 7.8.0:** aplicar o ZIP incremental, executar `npm run migrate`, reiniciar a aplicação e fechar/reabrir o PWA. Não há dependências novas nem alteração de `.env`. A consolidação das famílias existentes ocorre de forma conservadora na próxima reconciliação/sincronização de cada Item Pluggy.
+
 ### AcerttaPay 7.7.0 — Navegação mensal persistente
 
 - move o controle mensal do Desktop para a barra superior nas telas `/detalhamento`, `/month`, `/summary`, `/cards-overview` e `/analytics`;
@@ -655,7 +667,7 @@ O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; cat
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.7.0.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.8.0.
 
 ---
 

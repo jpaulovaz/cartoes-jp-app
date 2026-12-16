@@ -112,3 +112,137 @@ test('6.1 equal split rule recalculates each future installment from its actual 
     assert.equal(rows.reduce((sum,r)=>sum+r.share_cents,0),1001);
   }finally{db.close();}
 });
+
+test('7.8 migration preserves card final and full original purchase timestamp on installment families',()=>{
+  const db=makeDb();
+  try{
+    migratePluggyAll(db);
+    for(const table of ['pluggy_installment_groups','pluggy_installment_members']){
+      const cols=new Set(db.prepare(`PRAGMA table_info(${table})`).all().map(r=>r.name));
+      assert.ok(cols.has('card_last4'),`${table}.card_last4`);
+      assert.ok(cols.has('purchase_datetime'),`${table}.purchase_datetime`);
+    }
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='index' AND name='idx_pluggy_installment_groups_identity_v780'").get().n,1);
+  }finally{db.close();}
+});
+
+test('7.8 consolidates a fragmented Pluggy family, preserves explicit allocations and reapplies one compatible rule',()=>{
+  const db=makeDb();
+  try{
+    const purchase='2026-12-14T18:51:06.000Z';
+    const description='DROG - GV1             NOVA IGUACU   BRA';
+    insertRemote(db,{id:'drog-1',date:'2026-12-14T18:51:06.000Z',month:'2027-01',number:1,total:3,amount:6198,cnpj:'',purchaseDate:purchase,description});
+    insertRemote(db,{id:'drog-2',date:'2027-02-02T03:00:00.000Z',month:'2027-02',number:2,total:3,amount:6197,cnpj:'',purchaseDate:purchase,description});
+    insertRemote(db,{id:'drog-3',date:'2027-03-02T03:00:00.000Z',month:'2027-03',number:3,total:3,amount:6197,cnpj:'',purchaseDate:purchase,description});
+
+    const stamp='2026-12-16T16:30:56.981Z';
+    const insertGroup=db.prepare(`INSERT INTO pluggy_installment_groups
+      (user_id,item_id,account_id,card_last4,total_installments,purchase_date,purchase_datetime,merchant_cnpj,merchant_name,description_norm,anchor_amount_cents,anchor_competence_month,confidence,match_source,created_at,updated_at)
+      VALUES(1,'item','acc','',3,'2026-12-14',NULL,'','','drog gv1 nova iguacu bra',?,?,0.88,'metadata_anchor',?,?) RETURNING id`);
+    const insertMember=db.prepare(`INSERT INTO pluggy_installment_members
+      (group_id,user_id,item_id,account_id,card_last4,transaction_id,installment_number,total_installments,number_source,competence_month,purchase_date,purchase_datetime,bank_date,amount_cents,confidence,match_source,first_seen_at,last_seen_at)
+      VALUES(?,1,'item','acc','',?,?,3,'reported',?,'2026-12-14',NULL,?,?,0.88,'metadata_anchor',?,?)`);
+    const families=[['drog-1',1,'2027-01','2026-12-14',6198],['drog-2',2,'2027-02','2027-02-02',6197],['drog-3',3,'2027-03','2027-03-02',6197]];
+    const groupIds=[];
+    for(const [tx,number,month,bankDate,amount] of families){
+      const groupId=Number(insertGroup.get(amount,month,stamp,stamp).id);
+      groupIds.push(groupId);
+      insertMember.run(groupId,tx,number,month,bankDate,amount,stamp,stamp);
+    }
+
+    const local1=insertLocal(db,{amount:6198,month:1,year:2027});linkRemote(db,'drog-1',local1);
+    const local2=insertLocal(db,{amount:6197,month:2,year:2027});linkRemote(db,'drog-2',local2);
+    const local3=insertLocal(db,{amount:6197,month:3,year:2027});linkRemote(db,'drog-3',local3);
+    db.prepare('INSERT INTO allocations(user_id,transaction_id,person_id,share_cents,created_at) VALUES(1,?,?,?,?)').run(local1,25,6198,stamp);
+    db.prepare('INSERT INTO allocations(user_id,transaction_id,person_id,share_cents,created_at) VALUES(1,?,?,?,?)').run(local2,99,6197,stamp);
+    db.prepare(`INSERT INTO pluggy_installment_rules(group_id,user_id,from_installment,from_competence_month,split_mode,people_json,source_local_txn_id,created_at,updated_at)
+      VALUES(?,1,1,'2027-01','equal','[{"personId":25,"weight":1}]',?,?,?)`).run(groupIds[0],local1,stamp,stamp);
+
+    const service=createInstallmentGroupService(db);
+    const result=service.reconcileItem(1,'item');
+    assert.equal(result.groupsMerged,2);
+    assert.equal(result.ruleConflicts,0);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM pluggy_installment_groups').get().n,1);
+    const group=db.prepare('SELECT * FROM pluggy_installment_groups').get();
+    assert.equal(group.card_last4,'0111');
+    assert.equal(group.purchase_datetime,purchase);
+    const members=db.prepare('SELECT installment_number,amount_cents,group_id FROM pluggy_installment_members ORDER BY installment_number').all();
+    assert.deepEqual(members.map(r=>[r.installment_number,r.amount_cents]),[[1,6198],[2,6197],[3,6197]]);
+    assert.equal(new Set(members.map(r=>r.group_id)).size,1);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM pluggy_installment_rules').get().n,1);
+
+    const alloc1=db.prepare('SELECT person_id,share_cents FROM allocations WHERE transaction_id=?').all(local1);
+    const alloc2=db.prepare('SELECT person_id,share_cents FROM allocations WHERE transaction_id=?').all(local2);
+    const alloc3=db.prepare('SELECT person_id,share_cents FROM allocations WHERE transaction_id=?').all(local3);
+    assert.deepEqual(alloc1.map(r=>[r.person_id,r.share_cents]),[[25,6198]]);
+    assert.deepEqual(alloc2.map(r=>[r.person_id,r.share_cents]),[[99,6197]],'decisão explícita da parcela 02/03 deve ser preservada');
+    assert.deepEqual(alloc3.map(r=>[r.person_id,r.share_cents]),[[25,6197]],'parcela futura já existente e sem decisão deve receber a regra');
+
+    assert.equal(service.hasFutureForLocalTxn(1,local1),true);
+    assert.equal(service.hasFutureForLocalTxn(1,local2),true);
+    assert.equal(service.hasFutureForLocalTxn(1,local3),false,'03/03 não pode abrir pergunta de profundidade');
+    assert.deepEqual(service.localScopeRows(1,local2).map(r=>r.id),[local2,local3]);
+  }finally{db.close();}
+});
+
+test('7.8 keeps ambiguous duplicated installment identities separated instead of propagating silently',()=>{
+  const db=makeDb();
+  try{
+    const purchase='2026-12-06T10:30:00.000Z';
+    for(const row of [
+      {id:'a1-pending',number:1,month:'2027-01',date:'2026-12-06T10:30:00.000Z'},
+      {id:'a1-posted',number:1,month:'2027-01',date:'2026-12-07T10:30:00.000Z'},
+      {id:'a2',number:2,month:'2027-02',date:'2027-02-02T03:00:00.000Z'}
+    ]) insertRemote(db,{...row,total:2,amount:5600,cnpj:'',purchaseDate:purchase,description:'MERCADOLIVRE MERCADOL OSASCO BRA'});
+    const service=createInstallmentGroupService(db);
+    const result=service.reconcileItem(1,'item');
+    assert.ok(result.ambiguousFamilies>=1);
+    const grouped=db.prepare(`SELECT group_id,COUNT(*) n,COUNT(DISTINCT installment_number) distinct_n
+      FROM pluggy_installment_members GROUP BY group_id`).all();
+    assert.ok(grouped.every(r=>r.n<3),'família ambígua inteira não deve virar um único grupo');
+    assert.ok(grouped.every(r=>r.n===r.distinct_n),'nenhum grupo automático pode conter duas ocorrências da mesma parcela');
+    assert.ok(db.prepare('SELECT COUNT(*) n FROM pluggy_installment_members').get().n<3,'ao menos uma ocorrência ambígua deve permanecer sem vínculo automático');
+  }finally{db.close();}
+});
+
+test('7.8 known last installment never reports a future allocation scope',()=>{
+  const db=makeDb();
+  try{
+    insertRemote(db,{id:'last-1',date:'2027-01-02',month:'2027-01',number:1,total:2,amount:1000,purchaseDate:'2026-12-02T12:00:00Z'});
+    insertRemote(db,{id:'last-2',date:'2027-02-02',month:'2027-02',number:2,total:2,amount:1000,purchaseDate:'2026-12-02T12:00:00Z'});
+    const service=createInstallmentGroupService(db);service.reconcileItem(1,'item');
+    const first=insertLocal(db,{amount:1000,month:1});linkRemote(db,'last-1',first);
+    const last=insertLocal(db,{amount:1000,month:2});linkRemote(db,'last-2',last);
+    assert.equal(service.hasFutureForLocalTxn(1,first),true);
+    assert.equal(service.hasFutureForLocalTxn(1,last),false);
+  }finally{db.close();}
+});
+
+test('7.8 refuses to merge a strong family when pre-existing installment rules conflict',()=>{
+  const db=makeDb();
+  try{
+    const purchase='2026-12-20T14:15:16.000Z';
+    insertRemote(db,{id:'conflict-1',date:'2026-12-20T14:15:16.000Z',month:'2027-01',number:1,total:2,amount:5000,cnpj:'',purchaseDate:purchase,description:'LOJA CONFLITO'});
+    insertRemote(db,{id:'conflict-2',date:'2027-02-02T03:00:00.000Z',month:'2027-02',number:2,total:2,amount:5000,cnpj:'',purchaseDate:purchase,description:'LOJA CONFLITO'});
+    const stamp='2026-12-16T17:00:00.000Z';
+    const groupStmt=db.prepare(`INSERT INTO pluggy_installment_groups
+      (user_id,item_id,account_id,card_last4,total_installments,purchase_date,purchase_datetime,merchant_cnpj,merchant_name,description_norm,anchor_amount_cents,anchor_competence_month,confidence,match_source,created_at,updated_at)
+      VALUES(1,'item','acc','0111',2,'2026-12-20',?,'','','loja conflito',5000,?,0.88,'metadata_anchor',?,?) RETURNING id`);
+    const memberStmt=db.prepare(`INSERT INTO pluggy_installment_members
+      (group_id,user_id,item_id,account_id,card_last4,transaction_id,installment_number,total_installments,number_source,competence_month,purchase_date,purchase_datetime,bank_date,amount_cents,confidence,match_source,first_seen_at,last_seen_at)
+      VALUES(?,1,'item','acc','0111',?,?,2,'reported',?,'2026-12-20',?,?,5000,0.88,'metadata_anchor',?,?)`);
+    const g1=Number(groupStmt.get(purchase,'2027-01',stamp,stamp).id);
+    const g2=Number(groupStmt.get(purchase,'2027-02',stamp,stamp).id);
+    memberStmt.run(g1,'conflict-1',1,'2027-01',purchase,'2026-12-20',stamp,stamp);
+    memberStmt.run(g2,'conflict-2',2,'2027-02',purchase,'2027-02-02',stamp,stamp);
+    const rule=db.prepare(`INSERT INTO pluggy_installment_rules(group_id,user_id,from_installment,from_competence_month,split_mode,people_json,source_local_txn_id,created_at,updated_at)
+      VALUES(?,1,?,'2027-01','equal',?,NULL,?,?)`);
+    rule.run(g1,1,'[{"personId":25,"weight":1}]',stamp,stamp);
+    rule.run(g2,2,'[{"personId":26,"weight":1}]',stamp,stamp);
+
+    const result=createInstallmentGroupService(db).reconcileItem(1,'item');
+    assert.equal(result.ruleConflicts,1);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM pluggy_installment_groups').get().n,2);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM pluggy_installment_rules').get().n,2);
+  }finally{db.close();}
+});

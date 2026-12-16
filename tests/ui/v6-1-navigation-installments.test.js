@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'7.7.0');
+  assert.equal(pkg.version,'7.8.0');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs');
@@ -68,6 +68,7 @@ test('6.1 allocation scope is separate from destructive manual installment scope
   const txn=read('views/txn.ejs');
   assert.match(server,/function getAllocationScopeRows/);
   assert.match(server,/function savePluggyInstallmentRuleFromPlan/);
+  assert.match(server,/m\.installment_number < COALESCE\(g\.total_installments, m\.total_installments, 0\)/);
   assert.match(server,/allowProportionalExactAcrossDifferentAmounts/);
   assert.match(month,/has_future_allocation_scope/);
   assert.match(month,/allocationScope: true/);

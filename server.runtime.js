@@ -7904,6 +7904,10 @@ function getFutureScopeFlagsForTransactions(userId, rows, currentMonth, currentY
           AND pfl.state = 'active'
           AND pfl.local_txn_id IN (${marks})
           AND COALESCE(g.total_installments, m.total_installments, 0) > 1
+          AND (
+            m.installment_number IS NULL
+            OR m.installment_number < COALESCE(g.total_installments, m.total_installments, 0)
+          )
       `).all(safeUserId, ...txnIds);
       pluggyRows.forEach((row) => {
         const txnId = Number(row.local_txn_id || 0);

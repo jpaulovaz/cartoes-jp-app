@@ -1,8 +1,19 @@
-# AcerttaPay 7.7.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.8.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.7.0 consolidado em 16/12/2026.
+Referência atual: AcerttaPay 7.8.0 consolidado em 16/12/2026.
 
-## Upgrade incremental 7.6.3 -> 7.7.0
+## Upgrade incremental 7.7.0 -> 7.8.0
+
+1. Fazer backup consistente do SQLite e manter Produção intocada até homologação.
+2. Aplicar o ZIP incremental 7.8.0 sobre a 7.7.0.
+3. Executar `npm run migrate` para adicionar os campos de identidade das famílias parceladas.
+4. Reiniciar o processo Node/PM2 e fechar/reabrir o PWA para ativar `acerttapay-static-v7.8.0-installments1` e `acerttapay-runtime-v7.8.0-installments1`.
+5. Sincronizar/reconciliar os Items Pluggy em Pré-Produção e validar uma família `01/N … N/N`, uma família com diferença de centavos e um caso ambíguo.
+6. Confirmar que rateios já existentes permanecem intactos e que a última parcela não abre a pergunta de propagação.
+
+Sem `npm install`/`npm ci`, sem alteração de `.env` e sem rebuild de dependências.
+
+## Histórico — Upgrade incremental 7.6.3 -> 7.7.0
 
 1. Fazer o backup operacional habitual do código e do SQLite.
 2. Aplicar o ZIP incremental 7.7.0 na raiz da aplicação. Não há migration, dependência nova ou alteração de `.env`.

@@ -540,7 +540,7 @@
                                                                 <span class="text-[11px] font-semibold leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= getVariableHint(fin) %></span>
                                                             </div>
                                                         <% } else { %>
-                                                            <div class="flex flex-wrap items-center gap-2" data-fixed-finance-meta-group>
+                                                            <div class="flex flex-wrap items-center gap-2" data-fixed-finance-meta-group data-fixed-finance-paid-state="<%= paymentState.isPaid ? '1' : '0' %>">
                                                                 <label class="op-paid-toggle <%= paymentState.isPaid ? 'is-checked' : '' %> <%= isClosed ? 'is-readonly' : '' %>" data-fixed-finance-toggle-shell>
                                                                     <input type="checkbox"
                                                                         data-fixed-finance-paid-toggle
@@ -555,7 +555,7 @@
                                                                     </span>
                                                                     <span class="op-paid-toggle__text" data-fixed-finance-paid-label><%= paymentState.isPaid ? 'Pago' : 'Marcar pago' %></span>
                                                                 </label>
-                                                                <button type="button" onclick="openFixedEditor(<%= fin.id %>)" class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold transition-colors <%= financeScheduleButtonClasses(fin, scheduleMeta) %>">
+                                                                <button type="button" data-fixed-finance-schedule-button onclick="openFixedEditor(<%= fin.id %>)" class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold transition-colors <%= financeScheduleButtonClasses(fin, scheduleMeta) %>">
                                                                     <%= scheduleMeta.buttonLabel || 'Adicionar dia' %>
                                                                 </button>
                                                             </div>
@@ -828,6 +828,7 @@
                     if (label) {
                         label.textContent = isPaid ? 'Pago' : 'Marcar pago';
                     }
+                    metaGroup.dataset.fixedFinancePaidState = isPaid ? '1' : '0';
                 }
 
                 function evaluateFormula(str) {

@@ -16,7 +16,7 @@ const cardsOverview = read('views/cards-overview.ejs');
 const analytics = read('views/analytics.ejs');
 const rebrand = read('public/rebrand.css');
 
-test('7.7.0 persists the selected competence across app navigation and only brand reset uses root', () => {
+test('7.8.0 persists the selected competence across app navigation and only brand reset uses root', () => {
   assert.match(server, /NAVIGATION_MONTH_PAGE_RE = \/\^\\\/\(detalhamento\|month\|summary\|analytics\|cards-overview\)/);
   assert.match(server, /req\.method === 'GET' && req\.path === '\/'[\s\S]*?delete req\.session\.monthNavigationContext/);
   assert.match(server, /res\.locals\.dashboardHref = `\/detalhamento\/\$\{navigationMonth\.year\}\/\$\{navigationMonth\.month\}`/);
@@ -28,7 +28,7 @@ test('7.7.0 persists the selected competence across app navigation and only bran
   assert.doesNotMatch(header, /class="op-mobile-pro-wordmark"[^>]*href="<%= defaultDashboardHref %>"/);
 });
 
-test('7.7.0 moves monthly desktop controls to the topbar and removes the old global shortcuts', () => {
+test('7.8.0 moves monthly desktop controls to the topbar and removes the old global shortcuts', () => {
   assert.match(header, /if \(safeMonthNavigation\)[\s\S]*?class="ap-desktop-month-nav"/);
   assert.match(header, /safeMonthNavigation\.previousHref[\s\S]*?>Anterior<\/a>/);
   assert.match(header, /safeMonthNavigation\.purchasesHref[\s\S]*?Compras · <%= safeMonthNavigation\.compactLabel %>/);
@@ -39,7 +39,7 @@ test('7.7.0 moves monthly desktop controls to the topbar and removes the old glo
   assert.doesNotMatch(analytics, /Mês anterior|Próximo mês/);
 });
 
-test('7.7.0 shares one mobile month selector across monthly pages', () => {
+test('7.8.0 shares one mobile month selector across monthly pages', () => {
   assert.match(header, /class="ap-mobile-month-nav op-mobile-pro-periodbar"/);
   assert.match(header, /safeMonthNavigation\.previousHref/);
   assert.match(header, /safeMonthNavigation\.label/);
@@ -50,7 +50,7 @@ test('7.7.0 shares one mobile month selector across monthly pages', () => {
   assert.match(server, /buildMonthNavigationViewModel\(req\.path, navigationMonth\)/);
 });
 
-test('7.7.0 keeps close-month and new-purchase actions side by side on phones in both orientations', () => {
+test('7.8.0 keeps close-month and new-purchase actions side by side on phones in both orientations', () => {
   assert.match(detail, /ap-dashboard-finance-actions__primary[\s\S]*?toggleLock\('close'\)[\s\S]*?data-manual-modal-open/);
   assert.match(rebrand, /AcerttaPay 7\.7\.0 - persistent monthly navigation[\s\S]*?op-device-phone \.ap-dashboard-finance-actions \{[\s\S]*?display: flex/);
   assert.match(rebrand, /op-device-phone \.ap-dashboard-finance-actions__primary \{[\s\S]*?grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);

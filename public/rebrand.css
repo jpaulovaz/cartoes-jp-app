@@ -2012,3 +2012,17 @@ body.op-rebrand-v73.op-device-phone .ap-dashboard-finance-actions__period { disp
     grid-row: 3;
   }
 }
+
+
+/* AcerttaPay 7.8.0 - a paid fixed expense keeps its due-day editor without
+   retaining the warning color used for an open obligation. */
+body.op-rebrand-v73 [data-fixed-finance-meta-group][data-fixed-finance-paid-state="1"] [data-fixed-finance-schedule-button] {
+  border-color: var(--ap-line);
+  background: var(--ap-soft);
+  color: var(--ap-muted);
+}
+body.op-rebrand-v73 [data-fixed-finance-meta-group][data-fixed-finance-paid-state="1"] [data-fixed-finance-schedule-button]:hover {
+  border-color: var(--ap-line);
+  background: var(--ap-surface);
+  color: var(--ap-ink);
+}

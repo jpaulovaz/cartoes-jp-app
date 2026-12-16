@@ -1,9 +1,11 @@
-    <section id="profile" class="op-settings-profile-shell op-settings-profile-layout scroll-mt-28 mb-8 grid gap-6 xl:grid-cols-[minmax(0,1.02fr)_minmax(340px,0.98fr)] xl:items-start">
+    <section id="profile" class="op-settings-profile-shell op-settings-profile-layout op-settings-section-shell scroll-mt-28 mb-8 grid gap-6 xl:grid-cols-[minmax(0,1.02fr)_minmax(340px,0.98fr)] xl:items-start">
+      <div class="op-settings-section-heading xl:col-span-2">
+        <p class="op-settings-section-kicker">Sua conta</p>
+        <h2 class="op-settings-section-title">Perfil</h2>
+        <p class="op-settings-section-copy">Atualize os dados e a foto usados para identificar você no AcerttaPay.</p>
+      </div>
       <div class="op-settings-profile-panel rounded-2xl border border-amber-200 bg-white shadow-sm dark:border-amber-900/50 dark:bg-ap-neutral-800">
-        <div class="border-b border-amber-100 px-5 py-5 dark:border-amber-900/40 sm:px-6 sm:py-6">
-          <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Perfil</div>
-        </div>
-        <div id="selfIdentityShell" class="border-t border-amber-100 p-5 dark:border-amber-900/40 sm:p-6">
+        <div id="selfIdentityShell" class="p-5 sm:p-6">
           <form method="post" action="/people" id="selfIdentityForm" class="op-settings-identity-form space-y-4" autocomplete="on">
             <input type="hidden" name="id" id="selfPersonId" value="<%= selfProfile.id %>">
             <input type="hidden" name="profile_section" value="identity">

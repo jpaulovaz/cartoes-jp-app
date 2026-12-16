@@ -1,56 +1,80 @@
-<section id="categories" data-settings-section data-settings-label="Categorias compras classificação lançamentos" class="op-settings-categories-panel op-surface-card scroll-mt-28 mb-8 rounded-2xl border border-ap-neutral-200 bg-white p-5 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6 xl:mx-auto xl:max-w-[80rem]">
+<section id="categories" data-settings-section data-settings-label="Categorias compras classificação lançamentos" class="op-settings-section-shell op-settings-categories-panel scroll-mt-28 mb-8 xl:mx-auto xl:max-w-[80rem]">
   <% const categoryRows = Array.isArray(purchaseCategorySettings) ? purchaseCategorySettings : []; %>
-  <div class="op-settings-categories-head">
+  <div class="op-settings-section-heading">
+    <p class="op-settings-section-kicker">Organização das compras</p>
+    <h2 class="op-settings-section-title">Categorias</h2>
+    <p class="op-settings-section-copy">Use categorias para classificar compras novas. Remover uma categoria não altera compras antigas nem recorrências que já dependem dela.</p>
+  </div>
+
+  <div class="op-settings-section-surface op-settings-category-launcher">
     <div class="min-w-0">
-      <p class="op-settings-section-kicker">Organização das compras</p>
-      <h2 class="op-settings-section-title">Categorias</h2>
-      <p class="op-settings-section-copy">Use categorias para classificar compras novas. Remover uma categoria não altera compras antigas nem recorrências que já dependem dela.</p>
+      <strong>Gerenciamento de categorias</strong>
+      <span><%= categoryRows.length %> categoria<%= categoryRows.length === 1 ? '' : 's' %> ativa<%= categoryRows.length === 1 ? '' : 's' %>. Abra somente quando precisar criar, renomear ou remover.</span>
     </div>
-    <form method="post" action="/purchase-categories" class="op-settings-category-create" data-category-create-form>
-      <label for="newPurchaseCategory" class="sr-only">Nova categoria</label>
-      <input id="newPurchaseCategory" name="name" type="text" maxlength="60" required class="op-input" placeholder="Nova categoria" autocomplete="off">
-      <button type="submit" class="op-btn op-btn-primary op-btn--compact">Adicionar</button>
-    </form>
+    <button type="button" class="op-btn op-btn-primary op-btn--compact" data-category-manager-open>Gerenciar categorias</button>
   </div>
 
-  <div class="op-settings-category-list" role="list" aria-label="Categorias de compras">
-    <% if (categoryRows.length) { %>
-      <% categoryRows.forEach((category) => {
-           const txnCount = Number(category.transaction_count || 0);
-           const recurringCount = Number(category.recurring_count || 0);
-           const usageParts = [];
-           if (txnCount) usageParts.push(`${txnCount} compra${txnCount === 1 ? '' : 's'}`);
-           if (recurringCount) usageParts.push(`${recurringCount} recorrência${recurringCount === 1 ? '' : 's'}`);
-           const usageLabel = usageParts.length ? usageParts.join(' · ') : 'Ainda não utilizada';
-      %>
-        <div class="op-settings-category-row" role="listitem" data-category-row>
-          <div class="op-settings-category-row__main">
-            <div class="op-settings-category-row__name" data-category-name><%= category.name %></div>
-            <div class="op-settings-category-row__meta"><%= usageLabel %></div>
-          </div>
-          <div class="op-settings-category-row__actions">
-            <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-category-rename-open aria-expanded="false">Renomear</button>
-            <form method="post" action="/purchase-categories/<%= category.id %>/remove" data-category-remove-form data-category-name="<%= category.name %>" data-transaction-count="<%= txnCount %>" data-recurring-count="<%= recurringCount %>">
-              <button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Remover</button>
-            </form>
-          </div>
-          <form method="post" action="/purchase-categories/<%= category.id %>/rename" class="op-settings-category-rename hidden" data-category-rename-form>
-            <label for="purchaseCategoryName<%= category.id %>" class="sr-only">Novo nome de <%= category.name %></label>
-            <input id="purchaseCategoryName<%= category.id %>" name="name" type="text" maxlength="60" required class="op-input" value="<%= category.name %>" autocomplete="off">
-            <div class="op-settings-category-rename__actions">
-              <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar</button>
-              <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-category-rename-cancel>Cancelar</button>
-            </div>
-          </form>
+  <div id="purchaseCategoryManagerModal" class="op-category-manager-modal fixed inset-0 z-[10060] hidden items-center justify-center bg-ap-neutral-950/65 p-3 backdrop-blur-sm sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="purchaseCategoryManagerTitle">
+    <div class="op-category-manager-modal__panel">
+      <div class="op-category-manager-modal__header">
+        <div class="min-w-0">
+          <p class="op-settings-section-kicker">Organização das compras</p>
+          <h3 id="purchaseCategoryManagerTitle">Gerenciar categorias</h3>
+          <p>Crie, renomeie ou remova categorias sem alterar o histórico das compras já classificadas.</p>
         </div>
-      <% }) %>
-    <% } else { %>
-      <div class="op-settings-category-empty">Nenhuma categoria ativa. Crie uma para começar a organizar novos lançamentos.</div>
-    <% } %>
-  </div>
+        <button type="button" class="op-icon-btn" aria-label="Fechar gerenciador de categorias" data-category-manager-close>✕</button>
+      </div>
 
-  <div class="op-settings-category-note">
-    <strong>Histórico protegido.</strong>
-    <span>Ao remover uma categoria, ela some dos seletores e os mapeamentos automáticos da Pluggy são liberados para nova classificação. Compras antigas continuam mostrando a categoria original.</span>
+      <form method="post" action="/purchase-categories" class="op-category-manager-modal__create" data-category-create-form>
+        <label for="newPurchaseCategory" class="op-modal-field-label">Nova categoria</label>
+        <div class="op-category-manager-modal__create-row">
+          <input id="newPurchaseCategory" name="name" type="text" maxlength="60" required class="op-input" placeholder="Ex.: Academia" autocomplete="off">
+          <button type="submit" class="op-btn op-btn-primary op-btn--compact">Adicionar</button>
+        </div>
+      </form>
+
+      <div class="op-category-manager-modal__scroll">
+        <div class="op-settings-category-list" role="list" aria-label="Categorias de compras">
+          <% if (categoryRows.length) { %>
+            <% categoryRows.forEach((category) => {
+                 const txnCount = Number(category.transaction_count || 0);
+                 const recurringCount = Number(category.recurring_count || 0);
+                 const usageParts = [];
+                 if (txnCount) usageParts.push(`${txnCount} compra${txnCount === 1 ? '' : 's'}`);
+                 if (recurringCount) usageParts.push(`${recurringCount} recorrência${recurringCount === 1 ? '' : 's'}`);
+                 const usageLabel = usageParts.length ? usageParts.join(' · ') : 'Ainda não utilizada';
+            %>
+              <div class="op-settings-category-row" role="listitem" data-category-row>
+                <div class="op-settings-category-row__main">
+                  <div class="op-settings-category-row__name" data-category-name><%= category.name %></div>
+                  <div class="op-settings-category-row__meta"><%= usageLabel %></div>
+                </div>
+                <div class="op-settings-category-row__actions">
+                  <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-category-rename-open aria-expanded="false">Renomear</button>
+                  <form method="post" action="/purchase-categories/<%= category.id %>/remove" data-category-remove-form data-category-name="<%= category.name %>" data-transaction-count="<%= txnCount %>" data-recurring-count="<%= recurringCount %>">
+                    <button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Remover</button>
+                  </form>
+                </div>
+                <form method="post" action="/purchase-categories/<%= category.id %>/rename" class="op-settings-category-rename hidden" data-category-rename-form>
+                  <label for="purchaseCategoryName<%= category.id %>" class="op-modal-field-label sr-only">Novo nome de <%= category.name %></label>
+                  <input id="purchaseCategoryName<%= category.id %>" name="name" type="text" maxlength="60" required class="op-input" value="<%= category.name %>" autocomplete="off">
+                  <div class="op-settings-category-rename__actions">
+                    <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar</button>
+                    <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-category-rename-cancel>Cancelar</button>
+                  </div>
+                </form>
+              </div>
+            <% }) %>
+          <% } else { %>
+            <div class="op-settings-category-empty">Nenhuma categoria ativa. Crie uma para começar a organizar novos lançamentos.</div>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="op-category-manager-modal__footer">
+        <strong>Histórico protegido.</strong>
+        <span>Remover tira a categoria dos novos seletores e libera seus mapeamentos automáticos da Pluggy, sem apagar a categoria das compras antigas.</span>
+      </div>
+    </div>
   </div>
 </section>

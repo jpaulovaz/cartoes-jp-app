@@ -1656,6 +1656,32 @@ function bindPixForm(prefix, options = {}) {
   }
 
   function bindPurchaseCategorySettings(){
+    const modal=document.getElementById('purchaseCategoryManagerModal');
+    const openButtons=Array.from(document.querySelectorAll('[data-category-manager-open]'));
+    const closeButtons=modal?Array.from(modal.querySelectorAll('[data-category-manager-close]')):[];
+    if(modal instanceof HTMLElement){
+      if(modal.parentElement!==document.body)document.body.appendChild(modal);
+      const openManager=()=>{
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.setAttribute('aria-hidden','false');
+        document.body.classList.add('op-category-manager-open');
+        const input=modal.querySelector('#newPurchaseCategory');
+        if(input instanceof HTMLInputElement)window.setTimeout(()=>input.focus(),0);
+      };
+      const closeManager=()=>{
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.setAttribute('aria-hidden','true');
+        document.body.classList.remove('op-category-manager-open');
+        modal.querySelectorAll('[data-category-rename-form]:not(.hidden)').forEach((form)=>form.classList.add('hidden'));
+      };
+      openButtons.forEach((button)=>button.addEventListener('click',openManager));
+      closeButtons.forEach((button)=>button.addEventListener('click',closeManager));
+      modal.addEventListener('click',(event)=>{if(event.target===modal)closeManager();});
+      document.addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!modal.classList.contains('hidden'))closeManager();});
+    }
+
     document.querySelectorAll('[data-category-row]').forEach((row)=>{
       const open=row.querySelector('[data-category-rename-open]');
       const form=row.querySelector('[data-category-rename-form]');

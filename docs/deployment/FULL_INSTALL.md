@@ -1,6 +1,6 @@
-# AcerttaPay 7.12.0 — instalação completa consolidada
+# AcerttaPay 7.12.1 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.12.0 em 16/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.12.1 em 16/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -57,7 +57,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.12.0-categoriesux1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.12.1-settingsmodal1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -66,6 +66,14 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 ## Tema unificado 7.3.2
 
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
+
+## Polimento 7.12.1 — modais e hierarquia de Configurações
+
+No Desktop, o modal de nova compra prioriza a largura do cartão e reduz campos curtos sem alterar a composição Mobile/PWA. Rich-selects dentro de modais são posicionados como overlays vinculados ao seletor, limitados ao viewport, evitando scrollbars concorrentes e perda do rodapé. Rótulos de campos de modal usam caixa de sentença.
+
+`/settings` deixa de usar um grande invólucro visual para todas as seções e passa ao padrão título/descrição + superfície de opções. O gerenciamento completo de categorias abre em modal dedicado com rolagem interna, mantendo na página apenas o resumo e o botão de acesso.
+
+Upgrade sobre 7.12.0: reiniciar e reabrir o PWA para ativar `v7.12.1-settingsmodal1`. Não há migration, dependência nova ou alteração de `.env`.
 
 ## Categorias e picklists 7.12.0 — gestão em Configurações
 

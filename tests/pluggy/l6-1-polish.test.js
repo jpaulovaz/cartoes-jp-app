@@ -116,7 +116,7 @@ test('L6.1 UI is simpler, uses one save for endings, card brands and no arrow gl
   }
   const settings=read('views/partials/settings/pluggy-section.ejs');
   assert.doesNotMatch(settings,/Credenciais pessoais desta conta/);
-  assert.match(settings,/scroll-mt-28 mt-6 mb-8/);
+  assert.match(settings,/op-settings-pluggy-shell op-settings-section-shell scroll-mt-28 mb-8/);
 });
 
 test('L6.1 migration preserves unambiguous existing share and revokes ambiguous one',()=>{

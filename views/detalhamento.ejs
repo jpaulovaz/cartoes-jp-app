@@ -295,14 +295,14 @@
                         </div>
 
                         <div class="op-manual-modal__scroll flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6"><form action="/txn/manual" method="POST" class="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0" data-auto-first-due-form data-local-draft-flow="manual_purchase">
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Data da Compra</label>
+                            <div class="op-manual-purchase-core-fields lg:col-span-2">
+                                <div class="op-manual-purchase-field op-manual-purchase-field--date">
+                                    <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Data da compra</label>
                                     <input type="date" name="date" required data-manual-date-input <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Cartão</label>
+                                <div class="op-manual-purchase-field op-manual-purchase-field--card">
+                                    <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Cartão</label>
                                     <select name="card_id" data-manual-card-select data-op-rich-select <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                                         <% cards.forEach(c => { const brandMeta=(cardBrandOptions || []).find(option => option.value === c.brand); %>
@@ -312,36 +312,33 @@
                                         <% }) %>
                                     </select>
                                 </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Valor Total (R$)</label>
+                                <div class="op-manual-purchase-field op-manual-purchase-field--amount">
+                                    <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Valor total (R$)</label>
                                     <input type="text" name="amount" placeholder="0,00" required data-money-mask data-manual-amount-input inputmode="decimal" enterkeyhint="next" autocapitalize="off" autocomplete="off" <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Parcelas</label>
+                                <div class="op-manual-purchase-field op-manual-purchase-field--installments">
+                                    <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Parcelas</label>
                                     <input type="number" name="installments" value="1" min="1" max="99" required data-installments-input <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Vai cair em qual fatura?</label>
+                                <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Vai cair em qual fatura?</label>
                                 <input type="month" name="first_due" value="<%= year %>-<%= String(month).padStart(2, '0') %>" required data-manual-first-due <%= isClosed ? 'disabled' : '' %>
                                     class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                             </div>
 
                             <div>
-                                <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Descrição</label>
+                                <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Descrição</label>
                                 <input type="text" name="description" placeholder="Ex: Monitor Dell" required <%= isClosed ? 'disabled' : '' %>
                                     class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                             </div>
 
                             <div data-purchase-category-control class="space-y-3 lg:col-span-2">
                                 <div>
-                                    <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Categoria (opcional)</label>
+                                    <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Categoria (opcional)</label>
                                     <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                                         <option value="">Sem categoria por enquanto</option>
@@ -352,7 +349,7 @@
                                     </select>
                                 </div>
                                 <div data-purchase-category-custom-shell hidden>
-                                    <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Nome da nova categoria</label>
+                                    <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Nome da nova categoria</label>
                                     <input type="text" name="purchase_category_custom" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input disabled <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                                 </div>

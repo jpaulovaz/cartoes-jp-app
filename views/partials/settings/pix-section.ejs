@@ -1,12 +1,15 @@
-      <form method="post" action="/settings/pix" id="pix" class="op-settings-pix-card op-settings-pix-panel mb-8 xl:col-span-2 rounded-2xl border border-ap-accent-200 bg-white p-5 shadow-sm dark:border-ap-accent-900/50 dark:bg-ap-neutral-800 sm:p-6 xl:mx-auto xl:max-w-[80rem]">
+      <section id="pix" class="op-settings-section-shell scroll-mt-28 mb-8 xl:mx-auto xl:max-w-[80rem]">
+        <div class="op-settings-section-heading">
+          <p class="op-settings-section-kicker">Recebimentos</p>
+          <h2 class="op-settings-section-title">Receber por Pix</h2>
+          <p class="op-settings-section-copy">Defina a chave usada nos resumos e cobranças que você compartilha pelo AcerttaPay.</p>
+        </div>
+        <form method="post" action="/settings/pix" class="op-settings-section-surface op-settings-pix-card op-settings-pix-panel xl:col-span-2 p-5 sm:p-6">
           <input type="hidden" name="id" value="<%= selfProfile.id %>">
           <input type="hidden" name="profile_section" value="pix">
           <input type="hidden" name="return_to" value="/settings#pix">
 
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Receber por Pix</div>
-            </div>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-end">
             <% if (selfProfile.pix_enabled && selfProfile.pix_valid) { %>
               <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-4 py-2 text-sm font-bold text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200">Pix pronto</span>
             <% } else if (selfProfile.pix_enabled) { %>
@@ -103,4 +106,5 @@
             </div>
           </div>
         </form>
+      </section>
 

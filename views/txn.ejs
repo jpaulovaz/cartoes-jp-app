@@ -157,11 +157,11 @@
       <% if (!isClosed && canDeletePurchase) { %>
         <form id="delete-txn-form" method="post" action="/txn/<%= txn.id %>/delete" data-confirm-prompt="Quer mesmo apagar esta compra? Isso remove o item e a divisão ligada a ele." data-confirm-phrase="Quero apagar" data-installment-scope-form="delete" data-has-future-installments="<%= (hasFutureInstallments || txn.recurring_rule_id) ? '1' : '0' %>" data-future-scope-kind="<%= txn.recurring_rule_id ? 'recurring' : 'installment' %>" data-installment-label="<%= txn.description %>"></form>
 
-        <% if (canEditPurchase) { %><div id="txn-edit-modal" class="fixed inset-0 z-[90] hidden" aria-hidden="true">
+        <% if (canEditPurchase) { %><div id="txn-edit-modal" class="fixed inset-0 z-[90] hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txn-edit-title">
           <div data-edit-modal-backdrop class="absolute inset-0 bg-ap-neutral-950/55 backdrop-blur-sm"></div>
           <div class="absolute inset-x-0 bottom-0 top-auto flex max-h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-800 dark:bg-ap-neutral-950 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[88vh] sm:w-full sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
             <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-5 py-4 dark:border-ap-neutral-800">
-              <div class="text-lg font-bold text-ap-neutral-900 dark:text-ap-neutral-100">Editar compra</div>
+              <div id="txn-edit-title" class="text-lg font-bold text-ap-neutral-900 dark:text-ap-neutral-100">Editar compra</div>
               <button type="button" data-edit-txn-close class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:border-ap-neutral-300 hover:text-ap-neutral-700 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:hover:border-ap-neutral-500 dark:hover:text-ap-neutral-100">✕</button>
             </div>
             <div class="flex-1 overflow-y-auto px-5 py-5">

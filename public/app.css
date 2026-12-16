@@ -13684,3 +13684,184 @@ html.dark .op-settings-categories-panel,html.dark .op-settings-category-list{bor
   .op-settings-category-rename__actions{justify-content:flex-end}
   .op-rich-select-field>.op-rich-select-menu{max-height:min(52vh,22rem)}
 }
+
+/* AcerttaPay 7.12.1 - modal density, floating picklists and Settings polish */
+.op-manual-purchase-core-fields{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:1rem;
+}
+@media (min-width:640px) and (max-width:1023px){
+  .op-manual-purchase-core-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:1024px){
+  .op-manual-purchase-core-fields{
+    grid-template-columns:minmax(9rem,.9fr) minmax(17rem,1.75fr) minmax(9rem,.82fr) minmax(6.5rem,.58fr);
+    align-items:end;
+  }
+}
+.op-manual-purchase-field{min-width:0}
+.op-manual-purchase-field--card .op-rich-select-toggle{min-width:0}
+
+.op-rich-select-menu--floating{
+  position:fixed!important;
+  margin:0!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  box-shadow:0 22px 54px rgba(14,43,37,.18)!important;
+}
+html.dark .op-rich-select-menu--floating{box-shadow:0 22px 54px rgba(0,0,0,.38)!important}
+
+/* Modal field labels follow sentence case. Acronyms written in the source, like PIN, stay intact. */
+body.op-rebrand-v73 :is([data-manual-modal],[aria-modal="true"],[id$="Modal"],[data-monthly-email-modal]) :is(label,.op-modal-field-label),
+body.op-rebrand-v73 :is([data-manual-modal],[aria-modal="true"],[id$="Modal"],[data-monthly-email-modal]) label .uppercase{
+  text-transform:none!important;
+  letter-spacing:0!important;
+}
+body.op-rebrand-v73 .op-modal-field-label{
+  text-transform:none!important;
+  letter-spacing:0!important;
+}
+
+/* Settings uses the same hierarchy as the dashboard: heading in the page flow,
+   one quiet surface below. The content wrapper itself is not a giant card. */
+body.op-rebrand-v73 .op-settings-content{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  padding:0!important;
+}
+.op-settings-section-shell{min-width:0}
+.op-settings-section-shell>.op-settings-section-surface{margin-bottom:0!important}
+.op-settings-section-heading{
+  margin:0 0 .7rem;
+  padding:0 .05rem;
+}
+.op-settings-section-heading--action{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:1rem;
+}
+.op-settings-section-surface{
+  min-width:0;
+  overflow:visible;
+  border:1px solid var(--ap-line);
+  border-radius:var(--ap-radius);
+  background:var(--ap-surface);
+  box-shadow:none;
+}
+html.dark .op-settings-section-surface{
+  border-color:var(--ap-line);
+  background:var(--ap-surface);
+}
+body.op-rebrand-v73 .op-settings-content > .op-settings-section-shell{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+
+.op-settings-category-launcher{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  padding:1rem 1.1rem;
+}
+.op-settings-category-launcher strong{
+  display:block;
+  color:var(--ap-ink);
+  font-size:.88rem;
+  font-weight:780;
+}
+.op-settings-category-launcher span{
+  display:block;
+  margin-top:.2rem;
+  color:var(--ap-muted);
+  font-size:.76rem;
+  line-height:1.45;
+}
+body.op-category-manager-open{overflow:hidden}
+.op-category-manager-modal__panel{
+  display:flex;
+  width:min(100%,58rem);
+  max-height:calc(100dvh - 1.5rem);
+  min-height:0;
+  flex-direction:column;
+  overflow:hidden;
+  border:1px solid var(--ap-line);
+  border-radius:1.15rem;
+  background:var(--ap-surface);
+  color:var(--ap-ink);
+  box-shadow:0 28px 80px rgba(4,24,20,.28);
+}
+.op-category-manager-modal__header{
+  display:flex;
+  flex:0 0 auto;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:1rem;
+  padding:1rem 1.1rem;
+  border-bottom:1px solid var(--ap-line);
+}
+.op-category-manager-modal__header h3{
+  margin:.28rem 0 0;
+  font-size:1.05rem;
+  font-weight:800;
+  letter-spacing:-.025em;
+}
+.op-category-manager-modal__header p:last-child{
+  margin:.25rem 0 0;
+  color:var(--ap-muted);
+  font-size:.78rem;
+  line-height:1.45;
+}
+.op-category-manager-modal__create{
+  flex:0 0 auto;
+  padding:.9rem 1.1rem;
+  border-bottom:1px solid var(--ap-line);
+}
+.op-category-manager-modal__create>.op-modal-field-label{
+  display:block;
+  margin-bottom:.4rem;
+  color:var(--ap-muted);
+  font-size:.72rem;
+  font-weight:750;
+}
+.op-category-manager-modal__create-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:.6rem;
+  align-items:center;
+}
+.op-category-manager-modal__scroll{
+  min-height:0;
+  flex:1 1 auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:.9rem 1.1rem;
+}
+.op-category-manager-modal__footer{
+  display:flex;
+  flex:0 0 auto;
+  gap:.4rem;
+  flex-wrap:wrap;
+  padding:.8rem 1.1rem;
+  border-top:1px solid var(--ap-line);
+  color:var(--ap-muted);
+  font-size:.74rem;
+  line-height:1.45;
+}
+.op-category-manager-modal__footer strong{color:var(--ap-ink)}
+
+@media(max-width:640px){
+  .op-settings-section-heading--action{align-items:flex-start;flex-direction:column}
+  .op-settings-category-launcher{align-items:flex-start;flex-direction:column}
+  .op-settings-category-launcher .op-btn{width:100%}
+  .op-category-manager-modal{padding:.5rem!important}
+  .op-category-manager-modal__panel{max-height:calc(100dvh - 1rem);border-radius:1rem}
+  .op-category-manager-modal__create-row{grid-template-columns:minmax(0,1fr)}
+  .op-category-manager-modal__create-row .op-btn{width:100%}
+}

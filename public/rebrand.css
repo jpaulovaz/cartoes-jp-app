@@ -407,29 +407,6 @@ body.op-rebrand-v73 .op-auth-card { border-color: var(--ap-line) !important; }
 body.op-rebrand-v73 .op-auth-page { background: var(--ap-bg) !important; }
 body.op-rebrand-v73 .op-auth-feature__icon { background: var(--ap-teal-soft) !important; color: var(--ap-teal-deep) !important; }
 
-/* Share entry point is a real navigation path, not a decorative control. */
-body.op-rebrand-v73 .ap-share-hub {
-  margin: 1.2rem 0 1.65rem;
-  padding: 1.1rem;
-  border: 1px solid var(--ap-line);
-  border-radius: var(--ap-radius);
-  background: var(--ap-surface);
-  box-shadow: var(--ap-shadow);
-  scroll-margin-top: 7rem;
-}
-body.op-rebrand-v73 .ap-share-hub__head h2 { margin: .25rem 0 .2rem; font-size: 1.08rem; font-weight: 790; color: var(--ap-ink); letter-spacing: -.03em; }
-body.op-rebrand-v73 .ap-share-hub__head p { margin: 0; color: var(--ap-muted); font-size: .8rem; line-height: 1.5; }
-body.op-rebrand-v73 .ap-share-hub__list { display: grid; gap: .5rem; margin-top: .85rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
-body.op-rebrand-v73 .ap-share-hub__person { display: flex; align-items: center; gap: .7rem; padding: .68rem; min-height: 64px; border: 1px solid var(--ap-line); border-radius: 11px; color: var(--ap-ink); text-decoration: none; background: var(--ap-surface); }
-body.op-rebrand-v73 .ap-share-hub__person:hover { border-color: var(--ap-teal); background: var(--ap-soft); }
-body.op-rebrand-v73 .ap-share-hub__avatar { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--ap-teal-soft); color: var(--ap-teal-deep); font-weight: 790; }
-body.op-rebrand-v73 .ap-share-hub__person-copy { display: grid; gap: .15rem; flex: 1; min-width: 0; }
-body.op-rebrand-v73 .ap-share-hub__person-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .82rem; }
-body.op-rebrand-v73 .ap-share-hub__person-copy small { color: var(--ap-muted); font-size: .67rem; line-height: 1.3; }
-body.op-rebrand-v73 .ap-share-hub__person-arrow { color: var(--ap-teal-deep); font-size: 1.15rem; }
-body.op-rebrand-v73 .ap-share-hub__empty { padding: 1rem 0 0; color: var(--ap-muted); font-size: .8rem; }
-body.op-rebrand-v73 .ap-share-hub__empty a { color: var(--ap-teal-deep); font-weight: 700; }
-
 /* Desktop shell: separate sidebar and content header, no dark legacy navbar. */
 .op-desktop-v2-chrome { display: none; }
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
@@ -641,7 +618,6 @@ body.op-rebrand-v73 .ap-share-hub__empty a { color: var(--ap-teal-deep); font-we
   body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-primary-grid { gap: .8rem !important; }
   body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-primary-grid :is(.op-surface-card,.op-summary-scroll-shell) { border-radius: 12px !important; }
   body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-primary-grid tbody tr { background: var(--ap-surface); }
-  body.op-rebrand-v73 .ap-share-hub { padding: .85rem; }
   body.op-rebrand-v73 .op-detalhamento-panel-head { padding: 14px 15px !important; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -1041,12 +1017,7 @@ body.op-rebrand-v73 .ap-pluggy-connection-arrow {
 body.op-rebrand-v73 .ap-pluggy-connection-arrow svg { width: 1.1rem; height: 1.1rem; }
 body.op-rebrand-v73 .op-pluggy-connection-card:hover .ap-pluggy-connection-arrow { border-color: var(--ap-teal); }
 
-/* Share action stays in the detailed distribution on desktop; on mobile the
-   share hub remains a visible, accessible alternative to a wide table. */
 body.op-rebrand-v73 .ap-summary-distribution-anchor { display: block; position: relative; top: -5rem; visibility: hidden; }
-@media (min-width: 1024px) {
-  body.op-rebrand-v73 .ap-share-hub--has-distribution { display: none !important; }
-}
 /* Horizontal scrolling is intentionally restricted to the distribution table,
    so editable faturas/parcerias remain cards instead of oversized tables. */
 body.op-rebrand-v73 .ap-summary-distribution-hint { display: none; }

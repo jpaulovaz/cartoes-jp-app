@@ -1,6 +1,6 @@
-# AcerttaPay 7.3.4 — instalação completa consolidada
+# AcerttaPay 7.4.0 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.3.4 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.4.0 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -57,7 +57,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.3.4-pluggy1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.4.0-share1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -66,6 +66,10 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 ## Tema unificado 7.3.2
 
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
+
+## Ajustes 7.4.0 — compartilhamento por cartão local
+
+Incluídas tabelas `local_card_shares`, `local_card_share_entries` e `pluggy_overwrite_audit` por migration aditiva. A central Pluggy permite compartilhar cartão local (independente do final), revisar compras históricas/parceladas e tratar duplicidades por pessoa. A importação Pluggy da interface agora usa o resolvedor de categorias. Removido o bloco duplicado de envio de resumo no Mobile/PWA; as ações seguem na distribuição por pessoa. Para upgrades sobre 7.3.4, executar `npm run migrate`, reiniciar o app e atualizar o PWA. Não há alterações de `.env` nem dependências.
 
 ## Ajustes 7.3.4 — identidade Pluggy entre Items
 

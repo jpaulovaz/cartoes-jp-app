@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.3.4-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.4.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.3.4 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.4.0 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -401,6 +401,22 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### AcerttaPay 7.4.0 — Compartilhamento por cartão local e sobrescrita segura
+
+**MINOR sobre 7.3.4, com migration aditiva obrigatória.** A central `/pluggy/compartilhamentos` permite convidar um contato vinculado à Minha Rede para compartilhar um **cartão local** específico. A autorização independe do final bancário e da origem da compra: manual, PDF/CSV ou Pluggy. Apenas as compras com rateio positivo para a pessoa são projetadas; o destinatário vê o valor da própria participação, não o valor integral. A autorização de outros cartões da mesma instituição não é presumida.
+
+Ao aceitar o convite, o destinatário escolhe ou cria seu cartão local. Compras cuja **data original** é anterior ou igual ao dia do aceite ficam para revisão, com decisões individuais ou em lote; compras posteriores são projetadas automaticamente. Parcelas de uma mesma compra histórica são tratadas como um grupo: a decisão de importar/ignorar alcança as parcelas presentes e orienta as parcelas futuras. Decisões são independentes do titular. O destinatário pode ignorar, importar mantendo ambas ou importar e sobrescrever uma compra manual compatível. Na sobrescrita, preservam-se o ID local, categoria manual e rateios; em caso de revogação, uma compra manual independente não é apagada. Competências fechadas, vínculos bancários já ativos e casos ambíguos são protegidos.
+
+A revisão de duplicidades Pluggy do titular também oferece **Importar e sobrescrever**, vinculando a transação bancária à compra manual selecionada, sem excluir a compra nem seus rateios. A ação registra auditoria (`pluggy_overwrite_audit`). Não é oferecida para alvos importados de PDF, parcelamentos locais, compras já vinculadas ou períodos fechados.
+
+**Categorias Pluggy:** o fluxo `/pluggy` agora recebe o mesmo resolvedor de categorias da sincronização agendada; reutiliza categorias existentes ou cria novas no pool do usuário. Categorias manuais nunca são sobrescritas. A nova projeção compartilhada usa o pool do destinatário.
+
+**Resumo:** removido definitivamente o bloco redundante “Enviar resumo por pessoa” em Desktop e Mobile/PWA. A geração de imagem e o WhatsApp permanecem na tabela **Distribuição por pessoa e cartão** e nos atalhos de navegação.
+
+**Instalação:** aplicar o ZIP incremental sobre **7.3.4**, executar `npm run migrate`, reiniciar a aplicação e fechar/reabrir o PWA (cache `v7.4.0-share1`). Sem novas dependências, `npm ci`, alterações de `.env` ou rebuild de frontend. O script `reset-pluggy-preprod.js` continua separado; executar seu dry-run e confirmar backup antes de qualquer limpeza. O reset não remove cartões locais ou credenciais e recusa exclusão quando há compartilhamentos locais ativos dependentes das compras Pluggy.
+
+**Homologação prioritária:** convite/aceite em duas contas, compra manual/PDF/Pluggy, alteração e retirada de rateio, histórico parcelado, três decisões de duplicidade, categoria Pluggy e PWA claro/escuro. Não promover para Produção antes de validar com dados reais em Pré-Produção.
+
 ### Correção Pluggy 7.3.4 — migração entre Items e reset controlado de Pré-Produção
 
 PATCH sobre a 7.3.3, com migration aditiva de índices (`idx_pluggy_financial_bank_identity` e `idx_txn_duplicate_lookup`) e sem dependências novas. Quando uma conexão do Dashboard é substituída por outra do Passaporte, a identidade bancária é verificada por **usuário + Account ID + Transaction ID**, inclusive entre Items diferentes. Se o Item antigo já foi removido e os dados financeiros locais coincidem, o vínculo é transferido atomicamente para a nova conexão, preservando a compra original, os rateios, a categoria e o histórico; um evento `item_migrated` registra a operação. Quando o Item antigo ainda está cadastrado, os dados divergem ou há dependências de compartilhamento/parcelamento, a importação fica retida para revisão, sem criar outra compra. Exclusões manuais anteriores permanecem suprimidas.
@@ -441,7 +457,7 @@ O CSS original recebeu migração direta de superfícies e fundos azul-marinho p
 
 A versão 7.3.1 é um PATCH visual sobre a 7.3.0. Na Home (Desktop/Mobile/PWA), **Compras recentes** lista apenas transações com `allocations.share_cents > 0` para a pessoa titular logada e mostra **o valor da sua parte**, não o valor integral da compra. A seleção continua obedecendo à competência efetiva e à ordem cronológica já existentes.
 
-No Desktop, o painel "Painel do mês / Painel financeiro" foi retirado da composição e os controles de Fechar/Abrir mês, Nova compra e navegação mensal foram integrados à **Visão financeira do mês**. O bloco duplicado "Enviar resumo por pessoa" fica oculto no Desktop quando a tabela **Distribuição por pessoa e cartão** já contém as mesmas ações de imagem/WhatsApp; no Mobile/PWA ele permanece acessível.
+No Desktop, o painel "Painel do mês / Painel financeiro" foi retirado da composição e os controles de Fechar/Abrir mês, Nova compra e navegação mensal foram integrados à **Visão financeira do mês**. A partir da 7.4.0, o bloco redundante "Enviar resumo por pessoa" foi removido de Desktop e Mobile/PWA; as ações de imagem/WhatsApp permanecem na tabela **Distribuição por pessoa e cartão**.
 
 No Resumo mobile, os campos de vencimento, pagamento e totais agora cabem na tela, e a distribuição detalhada por pessoa/cartão permite rolagem horizontal com indicação visual e primeira coluna fixa. Em Análises, **Evolução — Gastos mês a mês** inicia em **12 meses**, mantendo as opções 3/6/12 e sem alterar a média de 6 meses.
 
@@ -453,7 +469,7 @@ A carteira original do AcerttaPay foi recuperada e adaptada ao verde-petróleo, 
 
 A versao 7.3.0 amplia a identidade Executivo Claro para toda a interface, sem alterar regras financeiras, schema ou integracoes. O shell desktop passa a utilizar barra lateral clara com navegacao agrupada e barra superior contextual; as telas reutilizam um design system de superficies, botoes, campos, tabelas e alertas em `public/rebrand.css`. O painel desktop exibe a mesma visao financeira completa da Home mobile e mantem os controles existentes de receitas, despesas, notas, competencias e fechamento. A tela de faturas mensais (`/cards-overview/:year/:month`) tambem ganha apresentacao desktop.
 
-O compartilhamento de imagem e WhatsApp permanece em `/whatsapp/:year/:month/:personId` e fica acessivel por **Resumo > Enviar resumo por pessoa**, pela barra lateral desktop e pelo menu **Mais** do Mobile/PWA. As permissoes originais de envio continuam valendo. O modo offline foi redesenhado, preservando a ultima pagina visitada e a indicacao de rascunhos locais. Login, configuracao inicial, bloqueio por PIN e politica de privacidade tambem recebem a nova identidade. Tablets/telas touch usam a navegacao compacta. Os icones PWA passam a usar a nova marca geometrica em verde-petroleo. O `manifest.json` inicia na Home (`/`).
+O compartilhamento de imagem e WhatsApp permanece em `/whatsapp/:year/:month/:personId` e fica acessível em **Resumo > Distribuição por pessoa e cartão**, pela barra lateral desktop e pelo menu **Mais** do Mobile/PWA. As permissoes originais de envio continuam valendo. O modo offline foi redesenhado, preservando a ultima pagina visitada e a indicacao de rascunhos locais. Login, configuracao inicial, bloqueio por PIN e politica de privacidade tambem recebem a nova identidade. Tablets/telas touch usam a navegacao compacta. Os icones PWA passam a usar a nova marca geometrica em verde-petroleo. O `manifest.json` inicia na Home (`/`).
 
 **Upgrade incremental 7.2.1 -> 7.3.0:** aplicar os arquivos do ZIP sobre a 7.2.1, reiniciar a aplicacao e fechar/reabrir o PWA para renovar o cache `v7.3.0-rebrand1`. Nao ha `npm install`, `npm ci`, migration, alteracao de `.env` ou rebuild de dependencias por causa desta versao. Validar Desktop e Mobile/PWA em Pre-Producao antes de promover para Producao.
 

@@ -22,8 +22,7 @@
   </section>
 
 
-  <% const shareIncomingRelevant=(incomingShares||[]); const shareOutgoingRelevant=(outgoingShares||[]); const hasRelevantShares=shareIncomingRelevant.length||shareOutgoingRelevant.length; %>
-  <% if (hasRelevantShares) { %>
+  <% const shareIncomingRelevant=(incomingShares||[]); const shareOutgoingRelevant=(outgoingShares||[]); const hasRelevantShares=shareIncomingRelevant.length||shareOutgoingRelevant.length||(localIncomingShares||[]).length||(localOutgoingShares||[]).length; %>
     <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -31,12 +30,12 @@
           <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">
             <% if (shareIncomingRelevant.length) { %><span>Recebidos: <strong><%= shareIncomingRelevant.filter(s=>s.status==='accepted').length %></strong> ativo(s) · <strong><%= shareIncomingRelevant.filter(s=>s.status==='pending').length %></strong> convite(s)</span><% } %>
             <% if (shareOutgoingRelevant.length) { %><span>Enviados: <strong><%= shareOutgoingRelevant.filter(s=>s.status==='accepted').length %></strong> ativo(s) · <strong><%= shareOutgoingRelevant.filter(s=>s.status==='pending').length %></strong> pendente(s)</span><% } %>
+            <% if ((localIncomingShares||[]).length || (localOutgoingShares||[]).length) { %><span>Cartões locais: <strong><%= (localIncomingShares||[]).length+(localOutgoingShares||[]).length %></strong></span><% } %>
           </div>
         </div>
         <a href="/pluggy/compartilhamentos" class="op-btn op-btn-info op-btn--compact">Gerenciar compartilhamentos</a>
       </div>
     </section>
-  <% } %>
 
   <section class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">

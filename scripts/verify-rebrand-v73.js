@@ -34,13 +34,13 @@ const checks=[
   [css.includes('body.op-rebrand-v73 .op-page-hero'), 'shared hero style missing'],
   [css.includes('body.op-rebrand-v73 .op-desktop-v2-sidebar'), 'desktop sidebar style missing'],
   [header.includes('href="/rebrand.css"'), 'rebrand stylesheet not linked'],
-  [header.includes('data-op-rebrand="v7.3.4"'), 'header release marker missing'],
+  [header.includes('data-op-rebrand="v7.4.0"'), 'header release marker missing'],
   [footer.includes('Compartilhar resumo'), 'mobile share entry missing'],
-  [summary.includes('id="summary-share-actions"'), 'per-person share hub missing'],
+  [!summary.includes('id="summary-share-actions"') && summary.includes('id="summary-distribution"'), 'share action must use the distribution table'],
   [sw.includes("'/rebrand.css'"), 'rebrand stylesheet not precached'],
   [manifest.start_url==='/', 'PWA must open the dashboard'],
   [fs.existsSync(path.join(root,'public/brand-mark.svg')), 'brand mark missing'],
 ];
 for(const [ok,msg] of checks){if(!ok)errors.push(msg);}
 if(errors.length){console.error(errors.join('\n'));process.exit(1);}
-console.log(`OK - rebrand 7.3.4: ${files.length} EJS syntax checks, Desktop/Mobile navigation, PWA cache and WhatsApp share entry.`);
+console.log(`OK - rebrand 7.4.0: ${files.length} EJS syntax checks, Desktop/Mobile navigation, PWA cache and WhatsApp share entry.`);

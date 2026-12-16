@@ -1,7 +1,7 @@
 'use strict';
 /** Explicit, user-scoped laboratory reset. No app_settings, people or credentials changes. */
 const TABLES=[
-  'pluggy_installment_rules','pluggy_installment_members','pluggy_installment_groups',
+  'pluggy_installment_rules','pluggy_installment_members','pluggy_installment_groups','pluggy_overwrite_audit',
   'pluggy_financial_write_guards','pluggy_audit_events','pluggy_reconciliation_queue','pluggy_seen_transactions','pluggy_remote_absences',
   'pluggy_financial_links','pluggy_review_decisions','pluggy_import_baseline',
   'pluggy_import_policies','pluggy_card_endings','pluggy_account_links',
@@ -32,6 +32,14 @@ function inspectDependencies(db,id,linked,cardIds,personIds=[]){
   for(const tx of userTx){
     let raw;try{raw=JSON.parse(tx.raw_json);}catch(_){continue;}
     if(raw?.pluggy===true&&!activeIds.has(Number(tx.id)))throw new Error('ORPHANED_BANK_PURCHASE: '+tx.id);
+  }
+  // O reset não pode deixar projeções do novo compartilhamento local órfãs.
+  if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_card_share_entries'").get()){
+    const count=Number(db.prepare(`SELECT COUNT(*) AS n FROM local_card_share_entries e
+      JOIN local_card_shares s ON s.id=e.share_id
+      WHERE s.owner_user_id=? AND e.state<>'removed' AND e.owner_txn_id IN
+        (SELECT local_txn_id FROM pluggy_financial_links WHERE user_id=? AND state='active')`).get(id,id).n);
+    if(count)throw new Error('LOCAL_CARD_SHARE_DEPENDENCY: encerre/revise '+count+' compartilhamento(s) antes do reset');
   }
   const blockers=[];
   const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map(x=>x.name);
@@ -156,6 +164,13 @@ function applyReset(db,userId,{deleteCardIds=[],deletePersonIds=[]}={}){
       deleted_at=?,updated_at=? WHERE user_id=? AND state='active'`).run(stamp,stamp,userId);
     const removeAlloc=db.prepare('DELETE FROM allocations WHERE user_id=? AND transaction_id=?');
     const removeTxn=db.prepare('DELETE FROM transactions WHERE user_id=? AND id=?');
+    if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='local_card_share_entries'").get()){
+      // Somente entradas inativas, pois dependências ativas foram bloqueadas no dry-run.
+      db.prepare(`DELETE FROM local_card_share_entries WHERE state<>'active' AND share_id IN
+        (SELECT id FROM local_card_shares WHERE owner_user_id=?) AND owner_txn_id IN
+        (SELECT local_txn_id FROM pluggy_financial_links WHERE user_id=? AND state='user_deleted' AND deleted_at=?)`)
+        .run(userId,userId,stamp);
+    }
     for(const localId of localIds){
       removeAlloc.run(userId,localId);
       if(removeTxn.run(userId,localId).changes!==1)throw new Error('LOCAL_PURCHASE_DELETE_FAILED: '+localId);

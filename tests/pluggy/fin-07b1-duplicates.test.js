@@ -352,3 +352,42 @@ test('7.3.4: decisao import_anyway antiga nao pode criar segundo vinculo para me
     assert.equal(duplicates.listOpen(1).length,1);
   }finally{close(x);}
 });
+
+test('7.4: importar e sobrescrever preserva ID, rateios e categoria manual e vincula a transação Pluggy',()=>{
+  const x=makeDb([remoteTxn(781,{amount:80.97,description:'DROGARIAS UNIDAS',last4:'7125'})]);
+  try{
+    require('../../src/pluggy/schema-v74').migratePluggyV74(x.db);
+    const local=addLocal(x.db,{cardId:x.card1,amountCents:8097,description:'Farmácia'});
+    x.db.prepare('UPDATE transactions SET purchase_category_id=9 WHERE id=?').run(local);
+    x.db.prepare('INSERT INTO allocations(user_id,transaction_id,person_id,share_cents) VALUES(1,?,?,8097)').run(local,x.sisterPerson);
+    x.activateAuto();
+    const duplicates=createDuplicateService(x.db);
+    const finance=createFinanceService(x.db,x.policy,x.preview,{duplicateService:duplicates});
+    const out=finance.applyAutomatic(1,ITEM);assert.equal(out.duplicate_review,1);
+    const review=duplicates.listOpen(1)[0];assert.equal(review.local_candidate_txn_id,local);
+    const applied=finance.overwriteRemote(1,ITEM,ACC,id(781),local,review.id);
+    assert.equal(applied.localId,local);
+    const txn=x.db.prepare('SELECT * FROM transactions WHERE id=?').get(local);
+    assert.match(txn.description,/DROGARIAS UNIDAS/);
+    assert.equal(txn.purchase_category_id,9);
+    assert.equal(x.db.prepare('SELECT share_cents FROM allocations WHERE transaction_id=?').get(local).share_cents,8097);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE user_id=1').get().n,1);
+    assert.equal(x.db.prepare("SELECT COUNT(*) n FROM pluggy_financial_links WHERE local_txn_id=? AND state='active'").get(local).n,1);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM pluggy_overwrite_audit WHERE local_txn_id=?').get(local).n,1);
+    assert.equal(finance.applyAutomatic(1,ITEM).already,1);
+  }finally{close(x);}
+});
+
+test('7.4: sobrescrita bloqueia compras PDF, períodos fechados e alvos não correspondentes',()=>{
+  const x=makeDb([remoteTxn(782)]);
+  try{
+    require('../../src/pluggy/schema-v74').migratePluggyV74(x.db);
+    const pdf=addLocal(x.db,{cardId:x.card1,viaImport:true});x.activateAuto();
+    const dup=createDuplicateService(x.db);const finance=createFinanceService(x.db,x.policy,x.preview,{duplicateService:dup});
+    finance.applyAutomatic(1,ITEM);const review=dup.listOpen(1)[0];
+    assert.throws(()=>finance.overwriteRemote(1,ITEM,ACC,id(782),pdf,review.id),/DUPLICATE_OVERWRITE_TARGET_INVALID/);
+    const manual=addLocal(x.db,{cardId:x.card1});
+    assert.throws(()=>finance.overwriteRemote(1,ITEM,ACC,id(782),manual,review.id),/DUPLICATE_OVERWRITE_TARGET_INVALID/);
+    assert.equal(x.db.prepare('SELECT COUNT(*) n FROM pluggy_financial_links').get().n,0);
+  }finally{close(x);}
+});

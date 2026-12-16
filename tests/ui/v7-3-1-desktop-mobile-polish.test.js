@@ -71,12 +71,12 @@ test('7.3.1 desktop controls are inside the finance overview, without a second h
   assert.match(css, /\.ap-dashboard-finance-actions\s*\{\s*display: flex;/);
 });
 
-test('7.3.1 share remains on mobile, desktop uses the existing distribution links', () => {
+test('7.4 share uses distribution links on both desktop and mobile', () => {
   const header = read('views/partials/header.ejs');
   assert.match(header, /#summary-distribution/);
-  assert.match(summary, /id="summary-share-actions"/);
-  assert.match(summary, /ap-share-hub--has-distribution/);
-  assert.match(css, /\.ap-share-hub--has-distribution \{ display: none !important; \}/);
+  assert.doesNotMatch(summary, /id="summary-share-actions"/);
+  assert.match(summary, /id="summary-distribution"/);
+  assert.doesNotMatch(css, /\.ap-share-hub--has-distribution/);
   assert.match(summary, /href="\/whatsapp\//);
   assert.match(summary, /href="\/share\//);
 });
@@ -105,10 +105,10 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const pkg = JSON.parse(read('package.json'));
   const sw = read('public/sw.js');
   const header = read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.3.4');
-  assert.match(sw,/acerttapay-static-v7\.3\.4-pluggy1/);
+  assert.equal(pkg.version,'7.4.0');
+  assert.match(sw,/acerttapay-static-v7\.4\.0-share1/);
   assert.match(sw,/brand-wallet\.png/);
-  assert.match(header,/data-op-rebrand="v7\.3\.4"/);
+  assert.match(header,/data-op-rebrand="v7\.4\.0"/);
   const svg = read('public/brand-mark.svg');
   assert.match(svg,/Carteira AcerttaPay/);
   assert.match(svg,/data:image\/png;base64,/);

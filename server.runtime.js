@@ -2101,6 +2101,8 @@ async function runRecurringTransactionSweep(referenceDate = dayjs()) {
       if (!targetUserId) return;
       try {
         syncRecurringTransactionsForUserOpenPeriod(targetUserId, currentDate);
+        // Novas competências recorrentes também participam do compartilhamento local.
+        if (typeof localCardSharingService !== 'undefined') localCardSharingService.syncForOwner(targetUserId);
       } catch (error) {
         console.error(`[recurring-scheduler] Falha ao sincronizar o usuario ${targetUserId}:`, error?.message || error);
       }
@@ -8964,6 +8966,7 @@ const { createPreviewService } = require('./src/pluggy/preview-l3');
 const { createL5Service } = require('./src/pluggy/sync-l5');
 const { createPluggyScheduler } = require('./src/pluggy/scheduler-l5');
 const { createShareService } = require('./src/pluggy/sharing-l5-2');
+const { createLocalCardSharingService } = require('./src/pluggy/local-card-sharing-v74');
 const { createDuplicateService } = require('./src/pluggy/duplicates-fin07b1');
 const { createInstallmentGroupService } = require('./src/pluggy/installments-v61');
 function pluggyUserFacingType(kind, { lower = false } = {}) {
@@ -9209,17 +9212,61 @@ function notifyPluggyTransactionChanges({ userId, itemId, changes = [], protecte
   }
   return notifications.filter(Boolean);
 }
+function notifyLocalCardShareEvent({kind,share,entry,localId,beforeAmountCents,amountCents}) {
+  if (!share) return;
+  const owner = getUserRecord(share.owner_user_id,{includeDeleted:false});
+  const recipient = getUserRecord(share.recipient_user_id,{includeDeleted:false});
+  const card = String(share.card_label||'cartão compartilhado');
+  const recipientId=Number(share.recipient_user_id);
+  const ownerId=Number(share.owner_user_id);
+  const targetUserId=['invite','assigned','updated','removed','review','revoked'].includes(kind)?recipientId:ownerId;
+  const titles={invite:'Convite para compartilhar cartão',accepted:'Compartilhamento aceito',rejected:'Convite recusado',
+    revoked:'Compartilhamento encerrado',leave:'Compartilhamento encerrado',assigned:'Compra atribuída a você',
+    updated:'Sua participação foi atualizada',removed:'Compra retirada do compartilhamento',review:'Compra disponível para revisão'};
+  const bodies={invite:`${owner?.name||'Uma pessoa da sua rede'} convidou você a acompanhar o cartão ${card}.`,
+    accepted:`${recipient?.name||'Seu contato'} aceitou o cartão ${card}.`,rejected:`${recipient?.name||'Seu contato'} recusou o cartão ${card}.`,
+    revoked:`O compartilhamento do cartão ${card} foi encerrado.`,leave:`${recipient?.name||'Seu contato'} deixou o cartão ${card}.`,
+    assigned:`Uma compra atribuída a você em ${card} foi adicionada ao seu controle.`,
+    updated:`Sua participação em ${card} mudou de ${formatBRLFromCents(beforeAmountCents||0)} para ${formatBRLFromCents(amountCents||0)}.`,
+    removed:`Uma compra deixou de estar atribuída a você em ${card}.`,
+    review:`Há uma compra de ${card} aguardando sua decisão.`};
+  return createNotification({userId:targetUserId,type:'local_card_share_'+kind,title:titles[kind]||'Compartilhamento atualizado',
+    body:bodies[kind]||'Confira o compartilhamento do cartão.',
+    href:kind==='assigned'&&localId?`/txn/${localId}`:'/pluggy/compartilhamentos',
+    relatedType:'local_card_share',relatedId:Number(share.id)});
+}
 const pluggyDuplicateService = createDuplicateService(db, { onNewCases: notifyPluggyDuplicateCases });
 const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, duplicateService: pluggyDuplicateService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
+const localCardSharingService = createLocalCardSharingService(db,{notify:notifyLocalCardShareEvent,resolvePurchaseCategoryId:resolvePluggyPurchaseCategoryId});
+const legacySyncRecipients = pluggyShareService.syncRecipientProjectionsForOwner;
+pluggyShareService.syncRecipientProjectionsForOwner = (userId,itemId,options) => {
+  const result=legacySyncRecipients(userId,itemId,options);
+  localCardSharingService.syncForOwner(userId);
+  return result;
+};
 const pluggyInstallmentService = createInstallmentGroupService(db);
 const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
-const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId);
+const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId)||!!localCardSharingService.getByLocalId(userId,txnId);
 const hasPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id));
 const hasSharedPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isSharedPluggyFinancialTxn(userId,r.id));
 const hasProtectedPluggyRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id)||isSharedPluggyFinancialTxn(userId,r.id));
+// A sincronização de rateios do cartão local ocorre após commits de compras,
+// inclusive imports manuais/PDF. Não há duplicação de regras financeiras.
+app.use((req,res,next)=>{
+  if(!req.user?.id||!['POST','PUT','PATCH','DELETE'].includes(req.method)||
+     !/^\/(?:month|txn|import|cards|pluggy)(?:\/|$)/.test(req.path))return next();
+  const ownerUserId=Number(req.user.id);
+  res.once('finish',()=>{
+    if(res.statusCode>=400)return;
+    try{localCardSharingService.syncForOwner(ownerUserId);}catch(error){
+      console.error('Falha na projeção de cartão local:',error?.message||error);
+    }
+  });
+  next();
+});
 app.use(createSettingsPluggyMiddleware(db));
 
 registerPeopleRoutes(app, {
@@ -9282,7 +9329,7 @@ registerCardsRoutes(app, {
 });
 
 // Pluggy L1: isolated, read-only routes and settings integration.
-app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService }));
+app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId }));
 
 
 function normalizeImportDuplicateText(value) {

@@ -76,5 +76,5 @@ test('5.3 sharing center UI has received/sent sections and explicit confirmation
   assert.match(center,/Cancelar convite/);
   assert.match(center,/Interromper compartilhamento/);
   assert.match(routes,/listOutgoing/);
-  assert.match(routes,/if\(!incomingShares\.length&&!outgoingShares\.length\)return res\.redirect\('\/pluggy'\)/);
+  assert.match(routes,/localCardSharingService\?\.listIncoming/);
 });

@@ -12,7 +12,7 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   const header = read('views/partials/header.ejs');
   const css = read('public/rebrand.css');
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '7.3.4');
+  assert.equal(pkg.version, '7.4.0');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.theme_color, '#f6f8f7');
   assert.match(header, /op-rebrand-v73/);
@@ -29,7 +29,7 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   assert.match(css, /\.op-month-ledger-card/);
   assert.match(css, /\.op-pluggy-connection-card/);
   assert.match(css, /\.op-admin-v5-hero/);
-  assert.match(sw, /acerttapay-static-v7\.3\.4-pluggy1/);
+  assert.match(sw, /acerttapay-static-v7\.4\.0-share1/);
   assert.match(sw, /'\/rebrand\.css'/);
   assert.match(sw, /'\/brand-mark\.svg'/);
 });
@@ -55,9 +55,11 @@ test('7.3.1 keeps the full function map visible without adding fake controls', (
   assert.match(detail, /toggleLock\('close'\)/);
   assert.match(detail, /id="grana-entra"/);
   assert.match(detail, /id="grana-sai"/);
-  assert.match(summary, /id="summary-share-actions"/);
+  assert.doesNotMatch(summary, /id="summary-share-actions"/);
+  assert.match(summary, /id="summary-distribution"/);
   assert.match(summary, /visibleDetailPeople\.forEach/);
-  assert.match(summary, /isAdmin \? 'whatsapp' : 'share'/);
+  assert.match(summary, /href="\/whatsapp\//);
+  assert.match(summary, /href="\/share\//);
   assert.match(socialRoutes, /router\.get\('\/whatsapp\/:year\/:month\/:personId'/);
   assert.match(socialRoutes, /router\.post\('\/whatsapp\/send-summary'/);
   assert.match(whatsapp, /html2canvas/);

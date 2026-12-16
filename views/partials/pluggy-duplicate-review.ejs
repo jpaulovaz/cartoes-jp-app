@@ -84,6 +84,18 @@
                 <input type="hidden" name="decision" value="keep_existing">
                 <button class="op-btn op-btn-secondary op-btn--compact" type="submit"><%= shared?'Manter minha transação':'Manter existente' %></button>
               </form>
+              <% if(!shared && candidates.some(c=>c.origin==='MANUAL') && !row.details?.bankIdentityMatch){ %>
+              <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+                <input type="hidden" name="decision" value="overwrite_existing">
+                <label class="text-xs font-semibold">Compra existente
+                  <select class="op-input ml-1" name="target_id" required><% candidates.filter(c=>c.origin==='MANUAL').forEach(c=>{ %>
+                    <option value="<%= c.id %>"><%= c.description %> (#<%= c.id %>)</option>
+                  <% }) %></select>
+                </label>
+                <button class="op-btn op-btn-secondary op-btn--compact" type="submit">Importar e sobrescrever</button>
+              </form>
+              <% } %>
               <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve">
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
                 <input type="hidden" name="decision" value="<%= shared?'show_both':'import_anyway' %>">

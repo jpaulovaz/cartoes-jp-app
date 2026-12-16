@@ -9,6 +9,84 @@
     </div>
   </section>
 
+  <section class="op-surface-card rounded-2xl p-5 sm:p-6 space-y-4" aria-labelledby="local-card-shares-title">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 id="local-card-shares-title" class="text-lg font-bold">Compartilhamento por cartão local</h2>
+        <p class="text-sm text-ap-neutral-500 dark:text-ap-neutral-400 mt-1">Compras manuais, PDF/CSV e Pluggy usam a mesma autorização. Somente o valor atribuído à pessoa é compartilhado.</p></div>
+    </div>
+    <% if((ownerLocalCards||[]).length && (localShareCandidates||[]).length){ %>
+      <form method="post" action="/pluggy/cartoes-locais/convites" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+        <label class="text-sm font-semibold">Cartão local
+          <select class="op-input mt-1 w-full" name="card_id" required><option value="">Selecione</option><% (ownerLocalCards||[]).forEach(c=>{ %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select>
+        </label>
+        <label class="text-sm font-semibold">Pessoa vinculada à Minha Rede
+          <select class="op-input mt-1 w-full" name="person_id" required><option value="">Selecione</option><% (localShareCandidates||[]).forEach(p=>{ %><option value="<%= p.person_id %>"><%= p.person_name %></option><% }) %></select>
+        </label>
+        <button type="submit" class="op-btn op-btn-primary">Convidar</button>
+      </form>
+    <% }else{ %><p class="text-sm text-ap-neutral-500">Para convidar, cadastre um cartão e vincule uma pessoa da Minha Rede.</p><% } %>
+  </section>
+  <% if((localIncomingShares||[]).length){ %>
+  <section class="space-y-3" aria-labelledby="local-received-title">
+    <h2 id="local-received-title" class="text-lg font-bold">Cartões locais recebidos</h2>
+    <% localIncomingShares.forEach(s=>{ %>
+      <article class="op-surface-card rounded-2xl p-5 space-y-3">
+        <div><strong><%= s.card_label %></strong> <span class="text-sm text-ap-neutral-500">· <%= s.owner_name %> · <%= s.status==='pending'?'Convite pendente':'Ativo' %></span></div>
+        <% if(s.status==='pending'){ %>
+          <form method="post" action="/pluggy/cartoes-locais/<%= s.id %>/responder" class="space-y-3">
+            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+            <p class="text-sm text-ap-neutral-500">Compras futuras entram automaticamente. Compras anteriores, incluindo parcelas, aguardam sua revisão.</p>
+            <label class="block text-sm font-semibold">Destino das compras
+              <select name="recipient_card_id" class="op-input mt-1 w-full"><option value="">Selecione um cartão</option><% localCards.forEach(c=>{ %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select>
+            </label>
+            <label class="flex items-center gap-2 text-sm"><input type="radio" name="recipient_card_mode" value="existing" <%= localCards.length?'checked':'' %>>Usar cartão existente</label>
+            <label class="flex items-center gap-2 text-sm"><input type="radio" name="recipient_card_mode" value="new" <%= !localCards.length?'checked':'' %>>Criar cartão novo</label>
+            <label class="block text-sm">Nome do novo cartão <input class="op-input mt-1 w-full" name="new_card_name" maxlength="80" value="<%= s.card_label %>"></label>
+            <div class="flex flex-wrap gap-2"><button class="op-btn op-btn-primary" name="action" value="accept">Aceitar</button><button class="op-btn op-btn-secondary" name="action" value="reject">Recusar</button></div>
+          </form>
+        <% }else{ %>
+          <div class="flex items-center justify-between gap-2"><span class="text-sm text-ap-neutral-500">Destino: <%= s.recipient_card_name %></span>
+            <form method="post" action="/pluggy/cartoes-locais/<%= s.id %>/encerrar"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="action" value="leave"><button class="op-btn op-btn-danger-soft op-btn--compact" type="submit">Interromper</button></form>
+          </div>
+        <% } %>
+      </article>
+    <% }); %>
+  </section>
+  <% } %>
+  <% if((localPendingEntries||[]).length){ %>
+  <section class="space-y-3" aria-labelledby="local-review-title">
+    <h2 id="local-review-title" class="text-lg font-bold">Compras compartilhadas para revisar (<%= localPendingEntries.length %>)</h2>
+    <form id="local-history-bulk" method="post" action="/pluggy/cartoes-locais/pendencias/decidir-lote" class="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+      <button type="submit" name="decision" value="show_both" class="op-btn op-btn-primary op-btn--compact">Importar selecionadas</button>
+      <button type="submit" name="decision" value="keep_existing" class="op-btn op-btn-secondary op-btn--compact">Ignorar selecionadas</button>
+    </form>
+    <% localPendingEntries.forEach(e=>{ const matches=e.candidates||[];const manual=matches.filter(m=>m.origin==='MANUAL'&&m.parent_txn_id==null&&m.recurring_rule_id==null); %>
+      <article class="op-surface-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-start gap-2"><label class="shrink-0 flex items-center gap-1 text-xs"><input type="checkbox" form="local-history-bulk" name="entry_ids" value="<%= e.id %>" aria-label="Selecionar <%= e.snapshot.description %>"></label><div><strong><%= e.snapshot.description %></strong><p class="text-sm text-ap-neutral-500"><%= e.share.card_label %> · <%= e.snapshot.date %> · <%= new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((e.snapshot.amountCents||0)/100) %></p>
+          <p class="text-xs text-ap-neutral-500"><%= e.state==='history_pending'?'Compra anterior à autorização: revisão necessária.':'Possível duplicidade no seu cartão local.' %></p></div></div>
+        <% if(matches.length){ %><p class="text-sm text-ap-neutral-500">Já existem <%= matches.length %> compra(s) com mesma data, valor, cartão e competência (<%= [...new Set(matches.map(m=>m.origin))].join(', ') %>).</p><% } %>
+        <form method="post" action="/pluggy/cartoes-locais/pendencias/<%= e.id %>/decidir" class="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+          <% if(manual.length){ %><label class="text-sm">Compra manual a sobrescrever
+            <select name="target_id" class="op-input mt-1"><% manual.forEach(m=>{ %><option value="<%= m.id %>"><%= m.description %> (#<%= m.id %>)</option><% }) %></select></label><% } %>
+          <button class="op-btn op-btn-secondary op-btn--compact" name="decision" value="keep_existing">Ignorar</button>
+          <button class="op-btn op-btn-primary op-btn--compact" name="decision" value="show_both">Importar<%= matches.length?' também':'' %></button>
+          <% if(manual.length){ %><button class="op-btn op-btn-secondary op-btn--compact" name="decision" value="overwrite_existing">Importar e sobrescrever</button><% } %>
+        </form>
+      </article>
+    <% }); %>
+  </section>
+  <% } %>
+  <% if((localOutgoingShares||[]).length){ %>
+  <section class="space-y-3" aria-labelledby="local-sent-title"><h2 id="local-sent-title" class="text-lg font-bold">Cartões locais enviados</h2>
+    <% localOutgoingShares.forEach(s=>{ %><article class="op-surface-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div><strong><%= s.card_label %></strong><p class="text-sm text-ap-neutral-500"><%= s.recipient_name %> · <%= s.status==='accepted'?'Aceito':'Aguardando aceite' %></p></div>
+      <form method="post" action="/pluggy/cartoes-locais/<%= s.id %>/encerrar"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="action" value="revoke"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Encerrar</button></form>
+    </article><% }); %>
+  </section>
+  <% } %>
   <% if (received.length) { %>
     <section class="space-y-3" aria-labelledby="shares-received-title">
       <div class="flex flex-wrap items-end justify-between gap-3 px-1">

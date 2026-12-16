@@ -325,25 +325,6 @@
         </div>
 
         <span id="summary-distribution" class="ap-summary-distribution-anchor" aria-hidden="true"></span>
-        <section id="summary-share-actions" class="ap-share-hub <%= visibleDetailPeople.length > 0 && visibleDetailCards.length > 0 ? 'ap-share-hub--has-distribution' : '' %>" aria-labelledby="ap-share-hub-title">
-          <div class="ap-share-hub__head">
-            <div><span class="ap-section-eyebrow">Compartilhamento</span><h2 id="ap-share-hub-title">Enviar resumo por pessoa</h2><p>Gere uma imagem do per&#237;odo e compartilhe com quem participa.</p></div>
-          </div>
-          <% if (visibleDetailPeople.length) { %>
-            <div class="ap-share-hub__list">
-              <% visibleDetailPeople.forEach((person) => { %>
-                <a class="ap-share-hub__person" href="/<%= isAdmin ? 'whatsapp' : 'share' %>/<%= year %>/<%= month %>/<%= person.id %>">
-                  <span class="ap-share-hub__avatar"><%= String(person.name || 'P').trim().slice(0,1).toUpperCase() %></span>
-                  <span class="ap-share-hub__person-copy"><strong><%= summaryPersonDisplayName(person.name) %></strong><small><%= isAdmin ? 'Imagem, download e envio pelo WhatsApp' : 'Gerar imagem do resumo' %></small></span>
-                  <span class="ap-share-hub__person-arrow" aria-hidden="true">&#8594;</span>
-                </a>
-              <% }); %>
-            </div>
-          <% } else { %>
-            <div class="ap-share-hub__empty">Nenhum participante com valores neste per&#237;odo. <a href="/people">Abrir Minha Rede</a></div>
-          <% } %>
-        </section>
-
         <% if (visibleDetailPeople.length > 0 && visibleDetailCards.length > 0) { %>
         <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white mb-4 flex items-center">
           <svg class="w-6 h-6 mr-2 text-ap-accent-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">

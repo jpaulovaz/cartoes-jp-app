@@ -1,8 +1,18 @@
-# AcerttaPay 7.3.4 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.4.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.3.4 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.4.0 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.3.4 -> 7.4.0
+
+1. Fazer backup consistente de Pré-Produção e confirmar versão **7.3.4** no `package.json` antes de aplicar o ZIP.
+2. Aplicar o pacote incremental via Git e confirmar `package.json` **7.4.0**.
+3. Executar **`npm run migrate`** (novas tabelas aditivas de compartilhamento local e auditoria de sobrescrita).
+4. Reiniciar o aplicativo. Não requer novas dependências nem alteração de `.env`.
+5. Fechar/reabrir o PWA para renovar o cache `v7.4.0-share1`.
+6. Homologar duas contas: convite por cartão local, aceite, rateio, histórico, parcelas, duplicidade com sobrescrita e categorias Pluggy.
+7. O reset Pluggy permanece **separado** e só deve ser executado após dry-run, backup e parada dos processos de sincronização. Não limpa cartões locais nem credenciais.
 
 ## Upgrade incremental 7.3.3 -> 7.3.4
 

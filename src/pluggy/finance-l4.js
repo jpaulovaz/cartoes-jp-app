@@ -186,6 +186,64 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
   }
   const getByLocalIdStmt=db.prepare(`SELECT * FROM pluggy_financial_links
      WHERE user_id=? AND local_txn_id=? AND state='active'`);
+  // Revisão humana: a compra manual continua com o mesmo ID, rateios,
+  // pagamentos e categoria local; apenas a identidade/descrição bancária muda.
+  function overwriteRemote(userId,itemId,accountId,remoteId,targetId,caseId){
+    if(!duplicateService)throw error('DUPLICATE_OVERWRITE_UNAVAILABLE');
+    const review=duplicateService.getCase(userId,caseId);
+    if(!review||review.status!=='open'||review.context!=='owner'||
+       review.item_id!==itemId||review.account_id!==accountId||review.transaction_id!==remoteId)
+      throw error('DUPLICATE_CASE_NOT_OPEN');
+    const allowed=(review.details?.matches||[]).some(x=>Number(x.id)===Number(targetId)&&x.origin==='MANUAL');
+    if(!allowed)throw error('DUPLICATE_OVERWRITE_TARGET_INVALID');
+    const policy=policies.getPolicy(userId,itemId);
+    if(!policy||!policy.activated_at)throw error('L5_POLICY_NOT_ACTIVE');
+    const candidate=[...statement.iterate(userId,itemId)].find(x=>x.account_id===accountId&&x.transaction_id===remoteId);
+    if(!candidate)throw error('L4_SOURCE_NOT_FOUND');
+    const row=characterize(candidate,policy);
+    if(!row.canInclude||row.kind==='payment'||eligible(row,userId))throw error('DUPLICATE_OVERWRITE_UNSAFE');
+    const month=String(row.month||'').split('-').map(Number);
+    const current=db.prepare(`SELECT * FROM transactions WHERE user_id=? AND id=?`).get(userId,targetId);
+    if(!current||Number(current.card_id)!==Number(row.card_id)||current.txn_date!==originalDate(row)||
+      Number(current.amount_cents)!==Number(row.amount_cents)||
+      Number(current.due_year)!==month[0]||Number(current.due_month)!==month[1]||
+      current.import_id!=null||current.parent_txn_id!=null||current.recurring_rule_id!=null)
+      throw error('DUPLICATE_OVERWRITE_UNSAFE');
+    if(db.prepare('SELECT 1 FROM transactions WHERE user_id=? AND parent_txn_id=? LIMIT 1').get(userId,targetId)||
+      db.prepare("SELECT 1 FROM pluggy_financial_links WHERE user_id=? AND local_txn_id=? AND state='active'").get(userId,targetId)||
+      db.prepare("SELECT 1 FROM pluggy_shared_financial_links WHERE recipient_user_id=? AND recipient_local_txn_id=? AND state='active'").get(userId,targetId)||
+      db.prepare("SELECT 1 FROM local_card_share_entries WHERE recipient_txn_id=? AND state='active'").get(targetId)||
+      getMonthClosed.get(userId,current.due_month,current.due_year))throw error('DUPLICATE_OVERWRITE_UNSAFE');
+    const stamp=now();
+    const raw={...(()=>{try{return JSON.parse(current.raw_json||'{}')||{};}catch(_){return {};}})(),
+      pluggy:true,status:row.status,kind:row.kind,itemId,accountId,transactionId:remoteId,
+      bankBillId:row.bill_id||null,installmentNumber:row.installment_number||null,totalInstallments:row.total_installments||null,
+      originalPurchaseDate:originalDate(row),bankDate:row.transaction_date||null,
+      bankPurchaseDate:row.purchase_date||null,bankTransactionDateTime:row.transaction_datetime||null,
+      bankBillPostDate:row.bill_post_date||null,pluggyCategory:row.category_name||null,pluggyCategoryId:row.category_id||null};
+    const part=row.installment_number&&row.total_installments?
+      ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
+    const desc=String(row.description||'Transação bancária').trim().slice(0,250)+part;
+    const beforeAlloc=db.prepare('SELECT person_id,share_cents FROM allocations WHERE user_id=? AND transaction_id=? ORDER BY id').all(userId,targetId);
+    return db.transaction(()=>{
+      // Nova verificação no interior da transação evita dupla vinculação.
+      if(getLink.get(userId,itemId,accountId,remoteId))throw error('DUPLICATE_OVERWRITE_UNSAFE');
+      const before={...current,allocations:beforeAlloc};
+      const cat=hasPurchaseCategory&&!current.purchase_category_id&&row.category_name&&typeof resolvePurchaseCategoryId==='function'
+        ? Number(resolvePurchaseCategoryId(userId,row.category_name,row.category_id,row)||0)||null:null;
+      const updated=db.prepare(`UPDATE transactions SET description=?,card_number=?,raw_json=?${hasPurchaseCategory?',purchase_category_id=COALESCE(purchase_category_id,?)':''}
+        WHERE user_id=? AND id=?`).run(...(hasPurchaseCategory?[desc,row.card_last4||current.card_number||null,JSON.stringify(raw),cat,userId,targetId]:
+          [desc,row.card_last4||current.card_number||null,JSON.stringify(raw),userId,targetId]));
+      if(updated.changes!==1)throw error('DUPLICATE_OVERWRITE_UNSAFE');
+      insertLink.run(userId,itemId,accountId,remoteId,targetId,row.status,row.kind,sourceDigest(row),stamp,stamp);
+      // Não reescalar rateios existentes por regras de parcelas na sobrescrita.
+      const after=db.prepare('SELECT * FROM transactions WHERE user_id=? AND id=?').get(userId,targetId);
+      db.prepare(`INSERT INTO pluggy_overwrite_audit(user_id,case_id,local_txn_id,item_id,account_id,transaction_id,before_json,after_json,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?)`).run(userId,caseId,targetId,itemId,accountId,remoteId,JSON.stringify(before),JSON.stringify(after),stamp);
+      duplicateService.resolve(userId,caseId,'import_anyway');
+      return {localId:Number(targetId),overwritten:true};
+    })();
+  }
   function getByLocalId(userId,localId){return getByLocalIdStmt.get(userId,localId);}
   const deleted=db.prepare(`UPDATE pluggy_financial_links SET state='user_deleted',local_txn_id=NULL,deleted_at=?,updated_at=?
     WHERE user_id=? AND local_txn_id=? AND state='active'`);
@@ -220,6 +278,6 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     if(!row.canInclude||row.kind==='payment')throw error('L4_SOURCE_BLOCKED');
     return db.transaction(()=>buildTxn(row,userId,true))();
   }
-  return {summary,apply,applyAutomatic,importRemote,getByLocalId,deleteIndividual,excluded,restore,candidates};
+  return {summary,apply,applyAutomatic,importRemote,overwriteRemote,getByLocalId,deleteIndividual,excluded,restore,candidates};
 }
 module.exports={createFinanceService,formatBankDate};

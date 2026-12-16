@@ -9,7 +9,7 @@
   <div class="op-settings-section-surface op-settings-category-launcher">
     <div class="min-w-0">
       <strong>Gerenciamento de categorias</strong>
-      <span><%= categoryRows.length %> categoria<%= categoryRows.length === 1 ? '' : 's' %> ativa<%= categoryRows.length === 1 ? '' : 's' %>. Abra somente quando precisar criar, renomear ou remover.</span>
+      <span data-category-manager-count><%= categoryRows.length %> categoria<%= categoryRows.length === 1 ? '' : 's' %> ativa<%= categoryRows.length === 1 ? '' : 's' %>. Abra somente quando precisar criar, renomear ou remover.</span>
     </div>
     <button type="button" class="op-btn op-btn-primary op-btn--compact" data-category-manager-open>Gerenciar categorias</button>
   </div>
@@ -34,7 +34,7 @@
       </form>
 
       <div class="op-category-manager-modal__scroll">
-        <div class="op-settings-category-list" role="list" aria-label="Categorias de compras">
+        <div class="op-settings-category-list" role="list" aria-label="Categorias de compras" data-category-list>
           <% if (categoryRows.length) { %>
             <% categoryRows.forEach((category) => {
                  const txnCount = Number(category.transaction_count || 0);
@@ -66,7 +66,7 @@
               </div>
             <% }) %>
           <% } else { %>
-            <div class="op-settings-category-empty">Nenhuma categoria ativa. Crie uma para começar a organizar novos lançamentos.</div>
+            <div class="op-settings-category-empty" data-category-empty>Nenhuma categoria ativa. Crie uma para começar a organizar novos lançamentos.</div>
           <% } %>
         </div>
       </div>

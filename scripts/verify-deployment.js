@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.12.2', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.12.3', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -24,7 +24,7 @@ const required = [
   'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/competence-l79.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/schema-v71.js', 'src/pluggy/schema-v780.js', 'src/pluggy/schema-v711.js', 'src/pluggy/categories-v711.js', 'src/pluggy/installments-v61.js',
   'scripts/backfill-pluggy-categories.js',
   'src/purchase-categories/schema-v712.js', 'src/routes/purchaseCategories.routes.js', 'src/controllers/purchaseCategories.controller.js', 'src/services/purchaseCategories.service.js',
-  'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.12.2.md',
+  'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.12.3.md',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
   'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
@@ -46,7 +46,7 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.12.2'"), 'cleanup-preprod nao corresponde a versao 7.12.2');
+fail(cleanupPreprod.includes("pkg.version !== '7.12.3'"), 'cleanup-preprod nao corresponde a versao 7.12.3');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
@@ -65,11 +65,14 @@ fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-c
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
 fail(!read('views/month.ejs').includes('op-month-categories-card'), 'cadastro administrativo de categorias ainda polui /month');
 fail(read('public/app.js').includes('bindAcerttaPayRichSelects') && read('views/month.ejs').includes('data-op-rich-select'), 'rich-select de compras 7.12.0 ausente');
-fail(read('public/app.js').includes('positionFloating') && read('public/app.js').includes('closeOpRichSelectMenus') && read('public/app.css').includes('op-rich-select-menu--floating'), 'picklists flutuantes em modal 7.12.2 ausentes');
-fail(read('views/partials/settings/categories-section.ejs').includes('purchaseCategoryManagerModal') && read('views/partials/settings/categories-section.ejs').includes('op-category-manager-modal__scroll'), 'modal dedicado de categorias 7.12.2 ausente');
-fail(read('public/app.css').includes('.op-manual-purchase-core-fields') && read('public/app.css').includes('.op-settings-section-heading'), 'polimento de modal/Settings 7.12.2 ausente');
+fail(read('public/app.js').includes('positionFloating') && read('public/app.js').includes('closeOpRichSelectMenus') && read('public/app.css').includes('op-rich-select-menu--floating'), 'picklists flutuantes em modal 7.12.3 ausentes');
+fail(read('views/partials/settings/categories-section.ejs').includes('purchaseCategoryManagerModal') && read('views/partials/settings/categories-section.ejs').includes('op-category-manager-modal__scroll'), 'modal dedicado de categorias 7.12.3 ausente');
+fail(read('public/app.css').includes('.op-manual-purchase-core-fields') && read('public/app.css').includes('.op-settings-section-heading'), 'polimento de modal/Settings 7.12.3 ausente');
 fail(!/body\.op-rebrand-v73 :is\([^)]*\.op-settings-content[^)]*\)\s*(?:>|\{|\[)/.test(read('public/rebrand.css')), 'wrapper de Settings voltou a herdar a superficie global');
-fail(read('public/app.js').includes("z-[10070]") && read('public/app.js').includes("appActionDialog = '1'") && read('views/settings.ejs').includes('[data-app-action-dialog][aria-hidden="false"]'), 'pilha de dialogs 7.12.2 ausente');
+fail(read('public/app.js').includes("z-[10070]") && read('public/app.js').includes("appActionDialog = '1'") && read('views/settings.ejs').includes('[data-app-action-dialog][aria-hidden="false"]'), 'pilha de dialogs 7.12.3 ausente');
+fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
+fail(read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-panel--compact') && read('public/app.css').includes('.op-settings-pix-toolbar') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'layout compacto de Pix 7.12.3 ausente');
+fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
 for (const viewName of ['views/month.ejs', 'views/detalhamento.ejs', 'views/home.ejs']) {
   const view = read(viewName);
   for (const copy of ['Valor total (R$)', 'Vai cair em qual fatura?', 'Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.', 'Opcional. Você pode classificar depois sem perder o lançamento.', 'Lançamento só meu', 'Use quando o lançamento não precisar ser dividido.', 'Indicado para despesas fixas. Disponível apenas com 1 parcela.']) {
@@ -141,4 +144,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.12.2 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.12.3 e schema de deploy coerentes.');

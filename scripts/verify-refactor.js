@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.12.2: independente do banco de produção.
+// Verificação estrutural da versão 7.12.3: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -74,7 +74,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.12.2', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.12.3', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -103,11 +103,14 @@ fail(read('src/purchase-categories/schema-v712.js').includes('seed_key') && migr
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'Gestao de categorias em Settings 7.12.0 ausente');
 fail(!read('views/month.ejs').includes('op-month-categories-card'), 'Cadastro de categorias nao deve permanecer em /month');
 fail(appJs.includes('bindAcerttaPayRichSelects') && read('views/month.ejs').includes('data-op-rich-select'), 'Rich-select de compras 7.12.0 ausente');
-fail(appJs.includes('positionFloating') && appJs.includes('closeOpRichSelectMenus') && read('public/app.css').includes('op-rich-select-menu--floating'), 'Picklists flutuantes em modal 7.12.2 ausentes');
-fail(read('views/partials/settings/categories-section.ejs').includes('purchaseCategoryManagerModal') && read('views/partials/settings/categories-section.ejs').includes('op-category-manager-modal__scroll'), 'Modal dedicado de categorias 7.12.2 ausente');
-fail(read('public/app.css').includes('.op-manual-purchase-core-fields') && read('public/app.css').includes('.op-settings-section-heading'), 'Polimento de modal/Settings 7.12.2 ausente');
+fail(appJs.includes('positionFloating') && appJs.includes('closeOpRichSelectMenus') && read('public/app.css').includes('op-rich-select-menu--floating'), 'Picklists flutuantes em modal 7.12.3 ausentes');
+fail(read('views/partials/settings/categories-section.ejs').includes('purchaseCategoryManagerModal') && read('views/partials/settings/categories-section.ejs').includes('op-category-manager-modal__scroll'), 'Modal dedicado de categorias 7.12.3 ausente');
+fail(read('public/app.css').includes('.op-manual-purchase-core-fields') && read('public/app.css').includes('.op-settings-section-heading'), 'Polimento de modal/Settings 7.12.3 ausente');
 fail(!/body\.op-rebrand-v73 :is\([^)]*\.op-settings-content[^)]*\)\s*(?:>|\{|\[)/.test(read('public/rebrand.css')), 'Wrapper de Settings voltou a herdar a superficie global');
-fail(appJs.includes("z-[10070]") && appJs.includes("appActionDialog = '1'") && read('views/settings.ejs').includes('[data-app-action-dialog][aria-hidden="false"]'), 'Pilha de dialogs 7.12.2 nao esta protegida');
+fail(appJs.includes("z-[10070]") && appJs.includes("appActionDialog = '1'") && read('views/settings.ejs').includes('[data-app-action-dialog][aria-hidden="false"]'), 'Pilha de dialogs 7.12.3 nao esta protegida');
+fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
+fail(read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-panel--compact') && read('public/app.css').includes('.op-settings-pix-toolbar') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'layout compacto de Pix 7.12.3 ausente');
+fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
 for (const viewName of ['views/month.ejs', 'views/detalhamento.ejs', 'views/home.ejs']) {
   const view = read(viewName);
   for (const copy of ['Valor total (R$)', 'Vai cair em qual fatura?', 'Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.', 'Opcional. Você pode classificar depois sem perder o lançamento.', 'Lançamento só meu', 'Use quando o lançamento não precisar ser dividido.', 'Indicado para despesas fixas. Disponível apenas com 1 parcela.']) {
@@ -195,7 +198,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.12.2 (${errors.length}):`);
+  console.error(`Falhas na versão 7.12.3 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

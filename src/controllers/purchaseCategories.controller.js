@@ -3,12 +3,27 @@ const { createPurchaseCategoriesService } = require('../services/purchaseCategor
 
 function createPurchaseCategoriesController(deps = {}) {
   const service = deps.service || createPurchaseCategoriesService(deps);
+  const wantsJson = (req) => {
+    const accept = String(req.get?.('accept') || '').toLowerCase();
+    const requestedWith = String(req.get?.('x-requested-with') || '').toLowerCase();
+    return accept.includes('application/json') || requestedWith === 'acerttapay';
+  };
+
   const apply = (req, res, action, fallbackMessage) => {
+    const asJson = wantsJson(req);
     try {
       const result = action();
-      if (result?.flash) deps.setFlash(req, result.flash.type, result.flash.message);
+      const flash = result?.flash || null;
+      if (asJson) {
+        return res.json({ ok: true, message: flash?.message || 'Alteração salva.' });
+      }
+      if (flash) deps.setFlash(req, flash.type, flash.message);
     } catch (error) {
-      deps.setFlash(req, 'error', error?.message || fallbackMessage);
+      const message = error?.message || fallbackMessage;
+      if (asJson) {
+        return res.status(400).json({ ok: false, message });
+      }
+      deps.setFlash(req, 'error', message);
     }
     return res.redirect('/settings#categories');
   };

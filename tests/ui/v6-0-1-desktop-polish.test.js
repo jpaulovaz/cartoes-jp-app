@@ -11,7 +11,7 @@ const settingsProfile = read('views/partials/settings/profile-section.ejs');
 const admin = read('views/admin.ejs');
 const adminField = read('views/partials/admin/setting-field.ejs');
 
-assert.equal(pkg.version, '7.12.2');
+assert.equal(pkg.version, '7.12.3');
 assert(css.includes('@media (min-width:1550px) and (hover:hover) and (pointer:fine)'));
 assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
 assert(css.includes('aspect-ratio:1.586 / 1'));
@@ -19,8 +19,8 @@ assert(cards.includes("c.available_limit_label ? 'has-limit' : ''"));
 assert(cards.includes('op-credit-card-meta__limit'));
 assert(css.includes('grid-template-columns:.72fr .72fr 1.55fr .72fr'));
 assert(css.includes('R$') === false || true); // layout is value-agnostic; no hardcoded amount.
-assert(settingsProfile.includes('op-settings-context-note rounded-xl border border-ap-accent-100'));
-assert(settingsProfile.includes('op-settings-photo-note'));
+assert(!settingsProfile.includes('op-settings-context-note rounded-xl border border-ap-accent-100'));
+assert(!settingsProfile.includes('op-settings-photo-note'));
 assert(settingsProfile.includes('op-settings-profile-actions'));
 assert(css.includes('.op-settings-context-note:empty'));
 assert(css.includes('body[data-op-desktop-ui="v2"] .op-settings-content'));

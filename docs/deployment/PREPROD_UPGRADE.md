@@ -1,22 +1,22 @@
-# AcerttaPay 7.12.2 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.12.3 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.12.2 consolidado em 16/12/2026.
+Referência atual: AcerttaPay 7.12.3 consolidado em 16/12/2026.
 
-## Upgrade incremental 7.12.1 -> 7.12.2
+## Upgrade incremental 7.12.2 -> 7.12.3
 
-1. Fazer backup consistente do SQLite antes da troca, conforme o procedimento operacional habitual.
-2. Aplicar o ZIP incremental 7.12.2 sobre a 7.12.1.
-3. Reiniciar o processo Node/PM2 e fechar/reabrir o PWA para ativar `acerttapay-static-v7.12.2-settingsstack1` e `acerttapay-runtime-v7.12.2-settingsstack1`.
-4. Não executar `npm run migrate`, `npm install` ou `npm ci`; não há schema, dependência ou `.env` novo nesta versão.
+1. Fazer o backup habitual do SQLite antes da implantação.
+2. Aplicar o ZIP incremental 7.12.3 sobre a 7.12.2.
+3. Reiniciar o processo Node/PM2 e fechar/reabrir o PWA para ativar `acerttapay-static-v7.12.3-settingsrefine1` e `acerttapay-runtime-v7.12.3-settingsrefine1`.
+4. Não executar `npm run migrate`.
+5. Não é necessário `npm install`, `npm ci` nem alteração de `.env`.
 
 ## Homologação prioritária
 
-- Em `/settings`, confirmar que Perfil, Alertas, Categorias, Receber por Pix, Segurança e Pluggy aparecem como seções independentes, sem um grande fundo/card envolvendo todo o conteúdo.
-- Abrir **Gerenciar categorias**, escolher **Remover** em uma categoria e confirmar que o diálogo de confirmação aparece acima do gerenciador com os botões acessíveis.
-- Com a confirmação aberta, pressionar `Esc`: somente a confirmação deve fechar; o gerenciador de categorias deve permanecer aberto.
-- Comparar **Nova compra** em `/month`, `/detalhamento` e `/home`: rótulos e textos auxiliares devem ser equivalentes, preservando apenas o mês/estado contextual de cada tela.
-- Validar os três cenários em claro/escuro e Desktop/Mobile/PWA.
+- Perfil em `/settings`: confirmar ausência da faixa verde vazia e de qualquer bloco vazio sob a foto.
+- Receber por Pix: validar o layout compacto em Desktop e Mobile/PWA, incluindo ativar/desativar, ajuda de telefone e salvamento.
+- Gerenciar categorias: renomear e remover itens em diferentes pontos da lista e confirmar que o modal permanece aberto na mesma posição de rolagem.
+- Validar temas claro/escuro.
 
-## Rollback 7.12.2
+## Rollback 7.12.3
 
-Reaplicar os arquivos da 7.12.1, reiniciar e reabrir o PWA. Como a 7.12.2 não possui migration, não há rollback de schema específico.
+Reaplicar os arquivos da 7.12.2, reiniciar e reabrir o PWA. Como a 7.12.3 não possui migration, não há rollback de schema específico.

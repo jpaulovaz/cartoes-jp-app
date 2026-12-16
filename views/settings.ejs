@@ -1659,6 +1659,53 @@ function bindPixForm(prefix, options = {}) {
     const modal=document.getElementById('purchaseCategoryManagerModal');
     const openButtons=Array.from(document.querySelectorAll('[data-category-manager-open]'));
     const closeButtons=modal?Array.from(modal.querySelectorAll('[data-category-manager-close]')):[];
+    const scrollBox=modal?.querySelector('.op-category-manager-modal__scroll');
+    const list=modal?.querySelector('[data-category-list]');
+    const countLabel=document.querySelector('[data-category-manager-count]');
+
+    const keepScroll=(value)=>{
+      if(!(scrollBox instanceof HTMLElement))return;
+      window.requestAnimationFrame(()=>{
+        const max=Math.max(0,scrollBox.scrollHeight-scrollBox.clientHeight);
+        scrollBox.scrollTop=Math.min(Math.max(0,value),max);
+      });
+    };
+
+    const refreshCount=()=>{
+      if(!(countLabel instanceof HTMLElement)||!(list instanceof HTMLElement))return;
+      const count=list.querySelectorAll('[data-category-row]').length;
+      countLabel.textContent=`${count} categoria${count===1?'':'s'} ativa${count===1?'':'s'}. Abra somente quando precisar criar, renomear ou remover.`;
+      if(count===0&&!list.querySelector('[data-category-empty]')){
+        const empty=document.createElement('div');
+        empty.className='op-settings-category-empty';
+        empty.dataset.categoryEmpty='1';
+        empty.textContent='Nenhuma categoria ativa. Crie uma para começar a organizar novos lançamentos.';
+        list.appendChild(empty);
+      }
+    };
+
+    const submitMutation=async(form)=>{
+      const body=new URLSearchParams();
+      new FormData(form).forEach((value,key)=>body.append(key,String(value)));
+      const response=await fetch(form.action,{
+        method:'POST',
+        headers:{'Accept':'application/json','X-Requested-With':'AcerttaPay'},
+        body,
+        credentials:'same-origin'
+      });
+      const payload=await response.json().catch(()=>({}));
+      if(!response.ok||payload.ok===false){
+        throw new Error(payload.message||'Não consegui salvar essa alteração agora.');
+      }
+      return payload;
+    };
+
+    const notify=(message,tone='success')=>{
+      if(typeof window.showAppToast==='function'){
+        window.showAppToast(message,{tone,title:tone==='success'?'Categorias':'Não foi possível salvar'});
+      }
+    };
+
     if(modal instanceof HTMLElement){
       if(modal.parentElement!==document.body)document.body.appendChild(modal);
       const openManager=()=>{
@@ -1702,12 +1749,36 @@ function bindPixForm(prefix, options = {}) {
         if(willOpen&&input instanceof HTMLInputElement){input.focus();input.select();}
       });
       cancel?.addEventListener('click',close);
+      form.addEventListener('submit',async(event)=>{
+        event.preventDefault();
+        if(!(input instanceof HTMLInputElement))return;
+        const nextName=input.value.trim();
+        if(!nextName){input.focus();return;}
+        const savedScroll=scrollBox instanceof HTMLElement?scrollBox.scrollTop:0;
+        const submit=form.querySelector('button[type="submit"]');
+        if(submit instanceof HTMLButtonElement)submit.disabled=true;
+        try{
+          const payload=await submitMutation(form);
+          const nameNode=row.querySelector('[data-category-name]');
+          if(nameNode instanceof HTMLElement)nameNode.textContent=nextName;
+          const removeForm=row.querySelector('[data-category-remove-form]');
+          if(removeForm instanceof HTMLFormElement)removeForm.dataset.categoryName=nextName;
+          close();
+          keepScroll(savedScroll);
+          notify(payload.message||`Categoria renomeada para ${nextName}.`);
+        }catch(error){
+          keepScroll(savedScroll);
+          notify(error?.message||'Não consegui renomear essa categoria agora.','error');
+          input.focus();
+        }finally{
+          if(submit instanceof HTMLButtonElement)submit.disabled=false;
+        }
+      });
     });
 
     document.querySelectorAll('[data-category-remove-form]').forEach((form)=>{
       if(!(form instanceof HTMLFormElement))return;
       form.addEventListener('submit',async(event)=>{
-        if(form.dataset.confirmed==='1')return;
         event.preventDefault();
         const name=String(form.dataset.categoryName||'esta categoria');
         const txnCount=Math.max(0,Number(form.dataset.transactionCount||0));
@@ -1732,8 +1803,22 @@ function bindPixForm(prefix, options = {}) {
           confirmed=window.confirm(lines.join('\n\n'));
         }
         if(!confirmed)return;
-        form.dataset.confirmed='1';
-        form.submit();
+
+        const savedScroll=scrollBox instanceof HTMLElement?scrollBox.scrollTop:0;
+        const submit=form.querySelector('button[type="submit"]');
+        if(submit instanceof HTMLButtonElement)submit.disabled=true;
+        try{
+          const payload=await submitMutation(form);
+          const row=form.closest('[data-category-row]');
+          row?.remove();
+          refreshCount();
+          keepScroll(savedScroll);
+          notify(payload.message||`${name} foi removida dos novos lançamentos.`);
+        }catch(error){
+          keepScroll(savedScroll);
+          notify(error?.message||'Não consegui remover essa categoria agora.','error');
+          if(submit instanceof HTMLButtonElement)submit.disabled=false;
+        }
       });
     });
   }

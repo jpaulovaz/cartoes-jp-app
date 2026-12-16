@@ -18,7 +18,7 @@ const sw = read('public/sw.js');
 
 test('7.6.0 exposes one restrained design-system scale instead of per-screen card styling', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '7.12.1');
+  assert.equal(pkg.version, '7.12.2');
   assert.match(css, /AcerttaPay 7\.6\.0 - unified visual system/);
   assert.match(css, /--ap-shadow:\s*none;/);
   assert.match(css, /--ap-radius:\s*12px;/);
@@ -56,7 +56,7 @@ test('7.6.0 applies the same section contract beyond the dashboard', () => {
 });
 
 test('7.6.0 preserves two shells and gives phones their own density instead of redefining functionality', () => {
-  assert.match(header, /data-op-rebrand="v7\.12\.1"/);
+  assert.match(header, /data-op-rebrand="v7\.12\.2"/);
   assert.match(css, /body\.op-rebrand-v73\.op-device-large/);
   assert.match(css, /body\.op-rebrand-v73\.op-device-phone/);
   assert.match(css, /@media \(orientation:\s*landscape\)/);
@@ -73,6 +73,6 @@ test('7.6.0 keeps semantic overlays distinct while removing decorative page elev
 });
 
 test('7.6.0 rotates the PWA caches for the visual migration', () => {
-  assert.match(sw, /acerttapay-static-v7\.12\.1-settingsmodal1/);
-  assert.match(sw, /acerttapay-runtime-v7\.12\.1-settingsmodal1/);
+  assert.match(sw, /acerttapay-static-v7\.12\.2-settingsstack1/);
+  assert.match(sw, /acerttapay-runtime-v7\.12\.2-settingsstack1/);
 });

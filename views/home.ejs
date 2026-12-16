@@ -80,7 +80,7 @@
             </select>
           </div>
           <div class="op-manual-purchase-field op-manual-purchase-field--amount">
-            <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Valor (R$)</label>
+            <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Valor total (R$)</label>
             <input type="text" name="amount" placeholder="0,00" required data-money-mask data-manual-amount-input inputmode="decimal" enterkeyhint="next" autocapitalize="off" autocomplete="off"
               class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
           </div>
@@ -92,9 +92,10 @@
         </div>
 
         <div>
-          <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Fatura de destino</label>
+          <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Vai cair em qual fatura?</label>
           <input type="month" name="first_due" value="<%= featuredOpenGroup ? `${featuredOpenGroup.year}-${String(featuredOpenGroup.month).padStart(2, '0')}` : `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` %>" required data-manual-first-due
             class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
+          <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
         </div>
 
         <div>
@@ -114,7 +115,7 @@
               <% }) %>
               <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
             </select>
-            <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500"></p>
+            <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
           </div>
           <div data-purchase-category-custom-shell hidden>
             <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Nome da nova categoria</label>
@@ -127,7 +128,8 @@
           <input type="checkbox" name="assign_to_owner" value="1"
             class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
-            <span class="block text-sm font-bold text-ap-neutral-800 dark:text-white">Compra 100% minha</span>
+            <span class="block text-sm font-bold text-ap-neutral-800 dark:text-white">Lançamento só meu</span>
+            <span class="mt-1 block text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Use quando o lançamento não precisar ser dividido.</span>
           </span>
         </label>
 
@@ -136,6 +138,7 @@
             class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
             <span class="block text-sm font-bold text-ap-neutral-800 dark:text-white">Repetir todo mês</span>
+            <span class="mt-1 block text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Indicado para despesas fixas. Disponível apenas com 1 parcela.</span>
           </span>
         </label>
 

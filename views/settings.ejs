@@ -1679,7 +1679,12 @@ function bindPixForm(prefix, options = {}) {
       openButtons.forEach((button)=>button.addEventListener('click',openManager));
       closeButtons.forEach((button)=>button.addEventListener('click',closeManager));
       modal.addEventListener('click',(event)=>{if(event.target===modal)closeManager();});
-      document.addEventListener('keydown',(event)=>{if(event.key==='Escape'&&!modal.classList.contains('hidden'))closeManager();});
+      document.addEventListener('keydown',(event)=>{
+        if(event.key!=='Escape'||modal.classList.contains('hidden'))return;
+        const actionDialog=document.querySelector('[data-app-action-dialog][aria-hidden="false"]');
+        if(actionDialog instanceof HTMLElement)return;
+        closeManager();
+      });
     }
 
     document.querySelectorAll('[data-category-row]').forEach((row)=>{

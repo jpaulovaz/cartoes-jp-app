@@ -134,7 +134,7 @@ body.op-rebrand-v73 .op-page-hero__meta { gap: .4rem; margin-top: .7rem !importa
 body.op-rebrand-v73 .op-page-hero__actions { gap: .55rem; }
 
 /* One quiet surface language across every functional area. */
-body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-content,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card) {
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card) {
   background: var(--ap-surface) !important;
   color: var(--ap-ink);
   border: 1px solid var(--ap-line) !important;
@@ -142,7 +142,7 @@ body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card
   box-shadow: var(--ap-shadow) !important;
   backdrop-filter: none !important;
 }
-body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-settings-content) > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card) > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
 body.op-rebrand-v73 :is(.op-kpi-card__label,.op-dashboard-kpi-card__label,.op-analytics-v6__kpi > span) {
   color: var(--ap-muted) !important;
   font-size: .74rem;
@@ -1304,13 +1304,13 @@ body.op-rebrand-v73 :is(.ap-section-subtitle,.op-section-subtitle,.op-form-card_
   font-size: var(--ap-type-meta) !important;
   line-height: 1.45 !important;
 }
-body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-content,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card) {
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card) {
   border: 1px solid var(--ap-line) !important;
   border-radius: var(--ap-radius) !important;
   background: var(--ap-surface) !important;
   box-shadow: none !important;
 }
-body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-content,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card)[class*="shadow-"] {
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card)[class*="shadow-"] {
   box-shadow: none !important;
 }
 body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card) :is(h2,h3) {

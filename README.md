@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.12.1-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.12.2-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.12.1 consolidada em 16/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.12.2 consolidada em 16/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -400,6 +400,15 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
+
+### AcerttaPay 7.12.2 — Settings, pilha de modais e paridade de Nova compra
+
+- remove na origem o estilo global que ainda transformava `.op-settings-content` em um grande card, deixando cada seção de Configurações visualmente independente como previsto pelo design system;
+- posiciona confirmações globais acima do modal de gerenciamento de categorias e impede que `Esc` feche o gerenciador ao mesmo tempo que a confirmação;
+- adota o conteúdo do modal **Nova compra** de `/month` como referência também em `/detalhamento` e `/home`, incluindo textos de ajuda, nomes de campos e descrições de categoria, lançamento individual e recorrência;
+- adiciona regressões específicas para a ordem efetiva das camadas, para o wrapper de Settings e para a paridade textual dos três fluxos de Nova compra.
+
+**Upgrade 7.12.1 → 7.12.2:** aplicar o ZIP incremental, reiniciar e fechar/reabrir o PWA. Não requer `npm run migrate`, `npm install`, `npm ci` nem alteração de `.env`. Cache `v7.12.2-settingsstack1`.
 
 ### AcerttaPay 7.12.1 — Polimento de modais e Configurações
 

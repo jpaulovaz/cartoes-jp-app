@@ -348,7 +348,8 @@
     }
 
     const root = document.createElement('div');
-    root.className = 'fixed inset-0 z-[10050] hidden';
+    root.className = 'fixed inset-0 z-[10070] hidden';
+    root.dataset.appActionDialog = '1';
     root.setAttribute('aria-hidden', 'true');
     root.innerHTML = `
       <div class="absolute inset-0 bg-ap-neutral-950/60 backdrop-blur-sm" data-dialog-backdrop></div>

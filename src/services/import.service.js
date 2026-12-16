@@ -168,6 +168,10 @@ function createImportService(deps = {}) {
         overwriteActions: preparedOverwriteActions
       });
 
+      if (typeof deps.onTransactionsPersisted === 'function') {
+        deps.onTransactionsPersisted({ userId, preview, persistResult });
+      }
+
       const overwrittenRows = persistResult.overwrittenIds.length
         ? repository.getTransactionScopeRowsByIds(userId, persistResult.overwrittenIds)
         : [];

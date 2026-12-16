@@ -155,6 +155,8 @@ function runMigrations() {
     friendship_activity INTEGER NOT NULL DEFAULT 1,
     card_due_today INTEGER NOT NULL DEFAULT 1,
     finance_date_alerts INTEGER NOT NULL DEFAULT 1,
+    pluggy_review_reminders INTEGER NOT NULL DEFAULT 1,
+    unassigned_purchase_reminders INTEGER NOT NULL DEFAULT 1,
     due_date_alerts INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT,
     FOREIGN KEY (user_id) REFERENCES users(id)
@@ -184,6 +186,10 @@ function runMigrations() {
   if (!columnExists("user_notification_preferences", "updated_at")) {
     db.exec("ALTER TABLE user_notification_preferences ADD COLUMN updated_at TEXT;");
   }
+
+  // ===== ALERTAS PERSISTENTES DE COMPRAS (7.10.0) =====
+  // Migration aditiva/idempotente: preferências + memória mínima de pendências.
+  require('../src/db/attentionNotificationMigration').migrateAttentionNotifications(db);
 
   // ===== PASSKEYS / DESBLOQUEIO PELO APARELHO =====
   db.exec(`

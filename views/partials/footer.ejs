@@ -107,6 +107,9 @@
       openButton.addEventListener('click', () => setOpen(true));
       closeButtons.forEach((button) => button.addEventListener('click', () => setOpen(false)));
       root.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setOpen(false)));
+      root.querySelectorAll('[data-mobile-appearance-open]').forEach((button) => {
+        button.addEventListener('click', () => setOpen(false));
+      });
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !root.hidden) setOpen(false); });
     })();
   </script>

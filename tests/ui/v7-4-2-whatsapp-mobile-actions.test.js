@@ -34,5 +34,5 @@ test('7.4.2: autorização do envio permanece obrigatória no backend', () => {
   assert.match(service, /async function getWhatsappPage\([\s\S]*?if \(!repository\.isAdminUser\(userId\)\) \{/);
   assert.match(service, /async function sendWhatsappSummary\([\s\S]*?if \(!repository\.isAdminUser\(userId\)\) \{\s*return \{ status: 403/);
   assert.match(routes, /router\.post\('\/whatsapp\/send-summary', deps\.ensureAuthenticated/);
-  assert.match(read('public/sw.js'), /v7\.9\.0-competence1/);
+  assert.match(read('public/sw.js'), /v7\.10\.0-attention1/);
 });

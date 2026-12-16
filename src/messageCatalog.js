@@ -448,6 +448,95 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     ]
   },
   {
+    catalogId: "NTF-063",
+    messageKey: "notification.pluggy.duplicate.reminder.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Possíveis duplicidades",
+    purpose: "Lembrete diário de uma possível duplicidade Pluggy ainda pendente",
+    defaultTitle: "Ainda temos uma compra para analisar",
+    defaultBody: "Oi! {descricao}, no valor de {valor}, ainda está esperando sua análise.",
+    variables: [
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-064",
+    messageKey: "notification.pluggy.duplicate.reminder.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Possíveis duplicidades",
+    purpose: "Lembrete diário de várias possíveis duplicidades Pluggy ainda pendentes",
+    defaultTitle: "Ainda temos {n_pendentes} compras para analisar",
+    defaultBody: "Oi! Ainda existem {n_pendentes} compras aguardando sua revisão.",
+    variables: [
+      { name: "n_pendentes", required: true, fields: ["title", "body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-065",
+    messageKey: "notification.purchase.unassigned.new.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compras",
+    flow: "Distribuição das compras",
+    purpose: "Uma nova compra ficou sem pessoa definida",
+    defaultTitle: "Compra sem pessoa definida",
+    defaultBody: "{descricao} · {valor} ({competencia}) ainda está sem pessoa definida.",
+    variables: [
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+      { name: "competencia", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-066",
+    messageKey: "notification.purchase.unassigned.new.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compras",
+    flow: "Distribuição das compras",
+    purpose: "Várias novas compras ficaram sem pessoas definidas",
+    defaultTitle: "{n_compras} compras sem pessoas definidas",
+    defaultBody: "Encontramos {n_compras} compras que ainda precisam ser distribuídas entre as pessoas.",
+    variables: [
+      { name: "n_compras", required: true, fields: ["title", "body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-067",
+    messageKey: "notification.purchase.unassigned.reminder.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compras",
+    flow: "Distribuição das compras",
+    purpose: "Lembrete diário de uma compra que continua sem pessoa definida",
+    defaultTitle: "Ainda temos uma compra sem pessoa",
+    defaultBody: "Oi! {descricao} · {valor} ({competencia}) continua sem pessoa definida.",
+    variables: [
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+      { name: "competencia", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-068",
+    messageKey: "notification.purchase.unassigned.reminder.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compras",
+    flow: "Distribuição das compras",
+    purpose: "Lembrete diário de várias compras que continuam sem pessoas definidas",
+    defaultTitle: "Ainda temos {n_pendentes} compras sem pessoas",
+    defaultBody: "Oi! Ainda existem {n_pendentes} compras sem pessoas definidas.",
+    variables: [
+      { name: "n_pendentes", required: true, fields: ["title", "body"] },
+    ]
+  },
+  {
     catalogId: "NTF-052",
     messageKey: "notification.pluggy.share.assigned.single",
     channel: "Central de avisos do app + Push",

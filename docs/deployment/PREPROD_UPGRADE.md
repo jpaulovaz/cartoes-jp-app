@@ -1,6 +1,30 @@
-# AcerttaPay 7.9.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.10.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.9.0 consolidado em 16/12/2026.
+Referência atual: AcerttaPay 7.10.0 consolidado em 16/12/2026.
+
+## Upgrade incremental 7.9.0 -> 7.10.0
+
+1. Fazer backup consistente do SQLite e manter Produção intocada até homologação.
+2. Aplicar o ZIP incremental 7.10.0 sobre a 7.9.0.
+3. Executar **`npm run migrate`** para adicionar as preferências e o estado mínimo dos lembretes persistentes.
+4. Reiniciar o processo Node/PM2 e fechar/reabrir o PWA para ativar `acerttapay-static-v7.10.0-attention1` e `acerttapay-runtime-v7.10.0-attention1`.
+5. Validar `/detalhamento`: metadados de Entradas/Saídas e âncora de Pontos de atenção.
+6. No Mobile/PWA, abrir **Mais → Aparência** e confirmar que o sheet Mais fecha antes do modal de tema.
+7. Criar/manter uma possível duplicidade Pluggy aberta e confirmar aviso inicial + no máximo um lembrete diário no horário base.
+8. Criar/importar uma compra sem pessoa e confirmar aviso inicial + no máximo um lembrete diário enquanto permanecer sem rateio.
+9. Confirmar na Central de Mensagens que os seis novos textos podem ser personalizados sem deploy.
+
+Sem `npm install`/`npm ci`, sem alteração de `.env` e sem rebuild de dependências.
+
+## Rollback 7.10.0
+
+A migration é aditiva e os novos campos/tabela podem permanecer sem uso. Para rollback do código, reaplicar os arquivos da **7.9.0**, reiniciar a aplicação e fechar/reabrir o PWA. Para rollback integral de banco, restaurar o backup feito antes da instalação.
+
+---
+
+# Histórico — AcerttaPay 7.9.0
+
+Referência histórica: AcerttaPay 7.9.0 consolidado em 16/12/2026.
 
 ## Upgrade incremental 7.8.0 -> 7.9.0
 

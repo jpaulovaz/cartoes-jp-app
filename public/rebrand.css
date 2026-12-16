@@ -2014,15 +2014,112 @@ body.op-rebrand-v73.op-device-phone .ap-dashboard-finance-actions__period { disp
 }
 
 
-/* AcerttaPay 7.8.0 - a paid fixed expense keeps its due-day editor without
-   retaining the warning color used for an open obligation. */
-body.op-rebrand-v73 [data-fixed-finance-meta-group][data-fixed-finance-paid-state="1"] [data-fixed-finance-schedule-button] {
-  border-color: var(--ap-line);
-  background: var(--ap-soft);
+/* AcerttaPay 7.10.0 - metadados financeiros compactos + ancora de atencao */
+body.op-rebrand-v73 .ap-finance-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .9rem;
+  min-height: 1.75rem;
+}
+body.op-rebrand-v73 .ap-finance-meta-item,
+body.op-rebrand-v73 .ap-finance-meta-action,
+body.op-rebrand-v73 .ap-finance-meta-paid {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ap-muted);
+  font-size: .72rem;
+  font-weight: 690;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+body.op-rebrand-v73 :is(.ap-finance-meta-item,.ap-finance-meta-action) > svg {
+  width: .95rem;
+  height: .95rem;
+  flex: none;
+  stroke-width: 1.8;
+}
+body.op-rebrand-v73 .ap-finance-meta-item.is-accent,
+body.op-rebrand-v73 .ap-finance-meta-action:not(.is-scheduled) {
+  color: var(--ap-teal-deep);
+}
+body.op-rebrand-v73 .ap-finance-meta-item.is-success,
+body.op-rebrand-v73 .ap-finance-meta-action.is-success {
+  color: var(--ap-positive-strong, #08765f);
+}
+body.op-rebrand-v73 .ap-finance-meta-item.is-warning,
+body.op-rebrand-v73 .ap-finance-meta-action.is-warning {
+  color: var(--ap-warning-strong, #9a6200);
+}
+body.op-rebrand-v73 .ap-finance-meta-action {
+  cursor: pointer;
+  text-decoration: none;
+  text-underline-offset: .2rem;
+  transition: color .15s ease, opacity .15s ease;
+}
+body.op-rebrand-v73 .ap-finance-meta-action:hover,
+body.op-rebrand-v73 .ap-finance-meta-action:focus-visible {
+  color: var(--ap-teal-deep);
+  text-decoration: underline;
+  outline: none;
+}
+body.op-rebrand-v73 .ap-finance-meta-action.is-paid-context:not(.is-warning) {
   color: var(--ap-muted);
 }
-body.op-rebrand-v73 [data-fixed-finance-meta-group][data-fixed-finance-paid-state="1"] [data-fixed-finance-schedule-button]:hover {
-  border-color: var(--ap-line);
-  background: var(--ap-surface);
-  color: var(--ap-ink);
+body.op-rebrand-v73 .ap-finance-meta-note {
+  color: var(--ap-muted);
+  font-size: .69rem;
+  font-weight: 590;
+  line-height: 1.35;
+}
+body.op-rebrand-v73 .ap-finance-meta-paid {
+  position: relative;
+  cursor: pointer;
+  color: var(--ap-muted);
+  transition: color .15s ease;
+}
+body.op-rebrand-v73 .ap-finance-meta-paid input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+body.op-rebrand-v73 .ap-finance-meta-paid__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  border: 1.5px solid color-mix(in srgb, var(--ap-muted) 55%, transparent);
+  border-radius: 999px;
+  color: transparent;
+  background: transparent;
+  transition: border-color .15s ease, background-color .15s ease, color .15s ease;
+}
+body.op-rebrand-v73 .ap-finance-meta-paid__icon svg { width: .7rem; height: .7rem; }
+body.op-rebrand-v73 .ap-finance-meta-paid.is-checked { color: var(--ap-positive-strong, #08765f); }
+body.op-rebrand-v73 .ap-finance-meta-paid.is-checked .ap-finance-meta-paid__icon {
+  border-color: var(--ap-positive, #0d9f7b);
+  background: var(--ap-positive, #0d9f7b);
+  color: #fff;
+}
+body.op-rebrand-v73 .ap-finance-meta-paid:not(.is-readonly):hover,
+body.op-rebrand-v73 .ap-finance-meta-paid:not(.is-readonly):focus-within { color: var(--ap-teal-deep); }
+body.op-rebrand-v73 .ap-finance-meta-paid:focus-within { outline: 2px solid color-mix(in srgb, var(--ap-teal) 25%, transparent); outline-offset: 3px; border-radius: 4px; }
+body.op-rebrand-v73 .ap-finance-meta-paid.is-readonly { cursor: default; }
+body.op-rebrand-v73 #op-dashboard-alerts {
+  scroll-margin-top: calc(var(--op-topbar-height, 76px) + 1.5rem);
+}
+@media (max-width: 639px) {
+  body.op-rebrand-v73 .ap-finance-meta-row { gap: .4rem .75rem; }
+  body.op-rebrand-v73 #op-dashboard-alerts { scroll-margin-top: calc(var(--op-topbar-height, 96px) + 1.25rem); }
 }

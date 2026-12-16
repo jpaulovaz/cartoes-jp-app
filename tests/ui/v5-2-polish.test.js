@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../..');
 const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 
 test('5.4.1 version and service worker cache are aligned',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'7.9.0');
-  assert.match(read('public/sw.js'),/acerttapay-static-v7\.9\.0-competence1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v7\.9\.0-competence1/);
+  assert.equal(JSON.parse(read('package.json')).version,'7.10.0');
+  assert.match(read('public/sw.js'),/acerttapay-static-v7\.10\.0-attention1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v7\.10\.0-attention1/);
 });
 
 test('5.2.0 keeps rich picklists only where rich information is needed',()=>{

@@ -137,6 +137,7 @@ const {
 } = require('./src/messageCsvService');
 const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
+const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 
 // Migração oficial executada explicitamente pelo bootstrap do runtime.
 // Seed opcional permanece fora do bootstrap automático.
@@ -540,6 +541,9 @@ let duePushSchedulerIntervalHandle = null;
 let scheduledMonthlyFinanceAlertSweepRunning = false;
 let financeDateAlertSchedulerInitialHandle = null;
 let financeDateAlertSchedulerIntervalHandle = null;
+let purchaseAttentionSweepRunning = false;
+let purchaseAttentionSchedulerInitialHandle = null;
+let purchaseAttentionSchedulerIntervalHandle = null;
 let recurringSweepRunning = false;
 let recurringSchedulerInitialHandle = null;
 let recurringSchedulerIntervalHandle = null;
@@ -2033,6 +2037,25 @@ function restartFinanceDateAlertScheduler() {
   }, intervalMs);
 }
 
+function clearPurchaseAttentionScheduler() {
+  if (purchaseAttentionSchedulerInitialHandle) clearTimeout(purchaseAttentionSchedulerInitialHandle);
+  if (purchaseAttentionSchedulerIntervalHandle) clearInterval(purchaseAttentionSchedulerIntervalHandle);
+  purchaseAttentionSchedulerInitialHandle = null;
+  purchaseAttentionSchedulerIntervalHandle = null;
+}
+
+function restartPurchaseAttentionScheduler() {
+  clearPurchaseAttentionScheduler();
+  const cadence = getAutomaticAlertScheduleRuntimeConfig();
+  const intervalMs = Math.max(1, cadence.checkIntervalMinutes) * 60 * 1000;
+  purchaseAttentionSchedulerInitialHandle = setTimeout(() => {
+    runPurchaseAttentionSweep().catch((error) => console.error('[purchase-attention]', error.message));
+  }, 15000);
+  purchaseAttentionSchedulerIntervalHandle = setInterval(() => {
+    runPurchaseAttentionSweep().catch((error) => console.error('[purchase-attention]', error.message));
+  }, intervalMs);
+}
+
 function clearRecurringScheduler() {
   if (recurringSchedulerInitialHandle) {
     clearTimeout(recurringSchedulerInitialHandle);
@@ -2152,6 +2175,7 @@ function refreshRuntimeSettings({ restartScheduler = true } = {}) {
   if (restartScheduler) {
     restartCardDueTodayPushScheduler();
     restartFinanceDateAlertScheduler();
+    restartPurchaseAttentionScheduler();
     restartRecurringScheduler();
     restartDatabaseMaintenanceScheduler();
     restartBackupScheduler();
@@ -2253,6 +2277,28 @@ function buildPushAdminState() {
         ? 'Usa a agenda automática e envia push web quando o navegador estiver disponível.'
         : 'Sem VAPID, os avisos internos do aplicativo continuam disponíveis.',
       fieldKeys: ['MONTHLY_FINANCE_DATE_ALERT_ENABLED']
+    }),
+    buildRoutineMeta({
+      key: 'pluggy_review_reminders',
+      title: 'Revisões Pluggy pendentes',
+      description: 'Relembra possíveis duplicidades enquanto ainda houver decisão pendente.',
+      scopeLabel: 'Compras Pluggy para revisar',
+      enabled: true,
+      usesInternalNotification: true,
+      channelLabel: 'Aviso interno + push web',
+      helperText: 'O primeiro aviso sai ao detectar a pendência; depois, no máximo 1 lembrete por dia no horário base.',
+      fieldKeys: []
+    }),
+    buildRoutineMeta({
+      key: 'unassigned_purchase_reminders',
+      title: 'Compras sem pessoas',
+      description: 'Avisa novas compras sem pessoa definida e relembra enquanto continuarem pendentes.',
+      scopeLabel: 'Compras sem distribuição',
+      enabled: true,
+      usesInternalNotification: true,
+      channelLabel: 'Aviso interno + push web',
+      helperText: 'O primeiro aviso sai ao detectar a compra; depois, no máximo 1 lembrete por dia no horário base.',
+      fieldKeys: []
     })
 
   ];
@@ -2276,7 +2322,7 @@ function buildPushAdminState() {
       minute: scheduleConfig.minute,
       checkIntervalMinutes: scheduleConfig.checkIntervalMinutes,
       label: `${formatAdminHourMinuteLabel(scheduleConfig.hour, scheduleConfig.minute)} em ${scheduleConfig.timezone}`,
-      helperText: 'Esse relógio move as rotinas automáticas de fatura, datas do mês e datas combinadas.'
+      helperText: 'Esse relógio move as rotinas automáticas de fatura, datas do mês e lembretes de pendências de compras.'
     },
     routines,
     activeCount,
@@ -3038,7 +3084,9 @@ function safeRenderView(res, view, locals = {}) {
 const USER_NOTIFICATION_PREFERENCE_GROUPS = Object.freeze([
   { key: 'friendship_activity', title: 'Amizades', description: 'Convites, aceitações e novidades de amizades.' },
   { key: 'card_due_today', title: 'Vencimento da fatura', description: 'Lembretes no dia do vencimento.' },
-  { key: 'finance_date_alerts', title: 'Datas do mês', description: 'Avisos sobre suas entradas e saídas.' }
+  { key: 'finance_date_alerts', title: 'Datas do mês', description: 'Avisos sobre suas entradas e saídas.' },
+  { key: 'pluggy_review_reminders', title: 'Compras Pluggy para revisar', description: 'Novas possíveis duplicidades e lembrete diário enquanto houver revisão pendente.' },
+  { key: 'unassigned_purchase_reminders', title: 'Compras sem pessoas', description: 'Avisa quando uma compra fica sem pessoa e relembra diariamente até você distribuir.' }
 ]);
 
 const USER_NOTIFICATION_PREFERENCE_KEYS = USER_NOTIFICATION_PREFERENCE_GROUPS.map((group) => group.key);
@@ -3066,7 +3114,8 @@ function getUserNotificationPreferences(userId) {
   if (!safeUserId) return getDefaultUserNotificationPreferences(null);
 
   const row = db.prepare(`
-    SELECT user_id, friendship_activity, card_due_today, finance_date_alerts, updated_at
+    SELECT user_id, friendship_activity, card_due_today, finance_date_alerts,
+           pluggy_review_reminders, unassigned_purchase_reminders, updated_at
     FROM user_notification_preferences
     WHERE user_id = ?
     LIMIT 1
@@ -3104,14 +3153,25 @@ function upsertUserNotificationPreferences(userId, overrides = {}) {
 
   db.prepare(`
     INSERT INTO user_notification_preferences (
-      user_id, friendship_activity, card_due_today, finance_date_alerts, updated_at
-    ) VALUES (?, ?, ?, ?, ?)
+      user_id, friendship_activity, card_due_today, finance_date_alerts,
+      pluggy_review_reminders, unassigned_purchase_reminders, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       friendship_activity = excluded.friendship_activity,
       card_due_today = excluded.card_due_today,
       finance_date_alerts = excluded.finance_date_alerts,
+      pluggy_review_reminders = excluded.pluggy_review_reminders,
+      unassigned_purchase_reminders = excluded.unassigned_purchase_reminders,
       updated_at = excluded.updated_at
-  `).run(next.user_id, next.friendship_activity, next.card_due_today, next.finance_date_alerts, next.updated_at);
+  `).run(
+    next.user_id,
+    next.friendship_activity,
+    next.card_due_today,
+    next.finance_date_alerts,
+    next.pluggy_review_reminders,
+    next.unassigned_purchase_reminders,
+    next.updated_at
+  );
 
   return next;
 }
@@ -3141,6 +3201,8 @@ function resolveNotificationPreferenceGroupKey({ groupKey = null, type = null, t
 
   if (safeType === 'friend_request' || safeType === 'friendship_update') return 'friendship_activity';
   if (safeType === 'monthly_finance_date' || safeRelatedType === 'monthly_finance') return 'finance_date_alerts';
+  if (safeType === 'pluggy_duplicate_review' || safeType === 'pluggy_duplicate_reminder') return 'pluggy_review_reminders';
+  if (safeType === 'purchase_unassigned_new' || safeType === 'purchase_unassigned_reminder') return 'unassigned_purchase_reminders';
 
   return null;
 }
@@ -7438,6 +7500,40 @@ function createNotification({ userId, type, title, body = null, href = null, rel
   return result;
 }
 
+const purchaseAttentionService = createPurchaseAttentionService({
+  db,
+  nowIso,
+  formatBRLFromCents,
+  createNotification,
+  isUserNotificationGroupEnabled,
+  getAutomaticAlertScheduleRuntimeConfig,
+  getZonedDateParts,
+  getScheduledPushLogs,
+  recordScheduledPushLog
+});
+
+function runUnassignedPurchaseDiscovery(options = {}) {
+  return purchaseAttentionService.runUnassignedPurchaseDiscovery(options);
+}
+
+function queueUnassignedPurchaseDiscovery(userId) {
+  const safeUserId = Number(userId || 0);
+  if (!safeUserId) return;
+  setImmediate(() => {
+    try { runUnassignedPurchaseDiscovery({ userIds: [safeUserId] }); }
+    catch (error) { console.error('[purchase-attention] Falha no aviso imediato:', error?.message || error); }
+  });
+}
+
+async function runPurchaseAttentionSweep(options = {}) {
+  if (purchaseAttentionSweepRunning) return null;
+  purchaseAttentionSweepRunning = true;
+  try {
+    return await purchaseAttentionService.runPurchaseAttentionSweep(options);
+  } finally {
+    purchaseAttentionSweepRunning = false;
+  }
+}
 
 function normalizeDateAlertUserIds(userIds = null) {
   const ids = Array.isArray(userIds) ? userIds : userIds == null ? [] : [userIds];
@@ -9067,7 +9163,7 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], 
   const href = `/pluggy/items/${encodeURIComponent(String(itemId || ''))}/transacoes${Number.isInteger(notificationRunId) && notificationRunId > 0 ? `?run=${notificationRunId}` : ''}`;
   if (safeRows.length === 1) {
     const row = safeRows[0];
-    return createNotification({
+    const result = createNotification({
       userId,
       type: 'pluggy_new_transaction',
       messageKey: 'notification.pluggy.new.single',
@@ -9082,9 +9178,11 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], 
       href,
       relatedType: 'pluggy_item'
     });
+    queueUnassignedPurchaseDiscovery(userId);
+    return result;
   }
   const totalCents = safeRows.reduce((sum, row) => sum + Number(row.amount_cents || 0), 0);
-  return createNotification({
+  const result = createNotification({
     userId,
     type: 'pluggy_new_transactions',
     messageKey: 'notification.pluggy.new.multi',
@@ -9100,6 +9198,8 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], 
     href,
     relatedType: 'pluggy_item'
   });
+  queueUnassignedPurchaseDiscovery(userId);
+  return result;
 }
 function notifyPluggyDuplicateCases({ userId, newCount = 0, totalOpen = 0, cases = [] }) {
   const count = Math.max(0, Number(newCount || 0));
@@ -9118,7 +9218,7 @@ function notifyPluggyDuplicateCases({ userId, newCount = 0, totalOpen = 0, cases
     }
   }
   const messageKey = count === 1 ? 'notification.pluggy.duplicate.single' : 'notification.pluggy.duplicate.multi';
-  return createNotification({
+  const result = createNotification({
     userId,
     type: 'pluggy_duplicate_review',
     messageKey,
@@ -9132,6 +9232,18 @@ function notifyPluggyDuplicateCases({ userId, newCount = 0, totalOpen = 0, cases
     href: '/pluggy?duplicidades=1',
     relatedType: 'pluggy_duplicate_case'
   });
+  if (result) {
+    const cadence = getAutomaticAlertScheduleRuntimeConfig();
+    const zonedNow = getZonedDateParts(cadence.timezone);
+    recordScheduledPushLog({
+      userId,
+      eventType: 'pluggy_duplicate_reminder',
+      dateKey: zonedNow.dateKey,
+      sequenceNo: 1,
+      payload: { reason: 'initial', count, total }
+    });
+  }
+  return result;
 }
 function notifyPluggyShareEvent({ kind, share }) {
   if (!share) return null;
@@ -10635,6 +10747,7 @@ registerImportRoutes(app, {
   buildImportConfirmationMessage,
   validateEditedImportedReimport,
   createNotification,
+  onTransactionsPersisted: ({ userId }) => queueUnassignedPurchaseDiscovery(userId),
   setFlash
 });
 
@@ -11928,6 +12041,8 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
         }
       }
     })();
+
+    queueUnassignedPurchaseDiscovery(userId);
 
 
     req.session.manualPurchaseDraftClearRequested = '1';
@@ -13968,6 +14083,7 @@ function createApp() {
 function startSchedulers() {
   startCardDueTodayPushScheduler();
   restartFinanceDateAlertScheduler();
+  restartPurchaseAttentionScheduler();
   restartRecurringScheduler();
   restartDatabaseMaintenanceScheduler();
   restartBackupScheduler();

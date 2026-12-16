@@ -112,34 +112,18 @@
             return (fin && fin.schedule_meta) ? fin.schedule_meta : {};
         }
 
-        function financeScheduleChipClasses(fin, scheduleMeta) {
+        function financeScheduleMetaClass(fin, scheduleMeta) {
             const tone = String((scheduleMeta && scheduleMeta.tone) || '').trim();
             const isToday = !!(scheduleMeta && scheduleMeta.isToday);
-            if (isToday) {
-                return fin.type === 'expense'
-                    ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100'
-                    : 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-800 dark:border-ap-accent-700 dark:bg-ap-accent-900/30 dark:text-ap-accent-100';
-            }
-            if (tone === 'success') return 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-800 dark:border-ap-positive-700 dark:bg-ap-positive-900/30 dark:text-ap-positive-100';
-            if (tone === 'warning') return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100';
-            if (tone === 'info') return 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-800 dark:border-ap-accent-700 dark:bg-ap-accent-900/30 dark:text-ap-accent-100';
-            return 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 dark:text-ap-neutral-200';
-        }
-
-        function financeScheduleButtonClasses(fin, scheduleMeta) {
-            const isToday = !!(scheduleMeta && scheduleMeta.isToday);
             const hasSchedule = !!(scheduleMeta && scheduleMeta.hasSchedule);
-            if (isToday) {
-                return fin.type === 'expense'
-                    ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-100 dark:hover:bg-amber-900/40'
-                    : 'border-ap-accent-300 bg-ap-accent-50 text-ap-accent-800 hover:bg-ap-accent-100 dark:border-ap-accent-700 dark:bg-ap-accent-900/30 dark:text-ap-accent-100 dark:hover:bg-ap-accent-900/40';
-            }
-            if (hasSchedule) {
-                return fin.type === 'expense'
-                    ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-900/20 dark:text-rose-200 dark:hover:bg-rose-900/30'
-                    : 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 hover:bg-ap-positive-100 dark:border-ap-positive-900/40 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 dark:hover:bg-ap-positive-900/30';
-            }
-            return 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 hover:bg-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-800';
+            const classes = ['ap-finance-meta-item'];
+            if (hasSchedule) classes.push('is-scheduled');
+            if (isToday || tone === 'warning') classes.push('is-warning');
+            else if (tone === 'success') classes.push('is-success');
+            else if (tone === 'info') classes.push('is-accent');
+            if (fin && fin.type === 'income') classes.push('is-income');
+            if (fin && fin.type === 'expense') classes.push('is-expense');
+            return classes.join(' ');
         }
 
         function buildMaskedMoneyLabel(value, includeCurrency = true) {
@@ -460,20 +444,24 @@
                                                     <div class="min-w-0 space-y-2">
                                                         <input type="text" <%= isClosed ? 'disabled' : '' %> class="w-full min-w-0 bg-transparent border-b border-transparent text-sm font-semibold text-ap-neutral-800 focus:border-ap-accent-500 outline-none dark:text-ap-neutral-200 disabled:opacity-60 sm:text-base sm:font-medium" value="<%= getDesc(fin) %>" onchange="updateRow(<%= fin.id %>, 'description', this.value)">
                                                         <% if (variable) { %>
-                                                            <div class="flex flex-wrap items-center gap-2">
-                                                                <span class="inline-flex items-center gap-1 rounded-full bg-ap-accent-100 px-2.5 py-1 text-[11px] font-bold text-ap-accent-700 dark:bg-ap-accent-900/30 dark:text-ap-accent-300">
-                                                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h10"></path></svg>
-                                                                    Vários lançamentos
+                                                            <div class="ap-finance-meta-row">
+                                                                <span class="ap-finance-meta-item is-accent">
+                                                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M4 12h16M4 17h10"></path></svg>
+                                                                    <span>Vários lançamentos</span>
                                                                 </span>
                                                                 <% if (scheduleMeta.label) { %>
-                                                                    <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold <%= financeScheduleChipClasses(fin, scheduleMeta) %>"><%= scheduleMeta.label %></span>
+                                                                    <span class="<%= financeScheduleMetaClass(fin, scheduleMeta) %>">
+                                                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="5" width="16" height="15" rx="2" stroke-width="1.7"></rect><path d="M8 3.5v3M16 3.5v3M4 9h16" stroke-linecap="round" stroke-width="1.7"></path></svg>
+                                                                        <span><%= scheduleMeta.label %></span>
+                                                                    </span>
                                                                 <% } %>
-                                                                <span class="text-[11px] font-semibold leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= getVariableHint(fin) %></span>
+                                                                <span class="ap-finance-meta-note"><%= getVariableHint(fin) %></span>
                                                             </div>
                                                         <% } else { %>
-                                                            <div class="flex flex-wrap items-center gap-2" data-fixed-finance-meta-group>
-                                                                <button type="button" onclick="openFixedEditor(<%= fin.id %>)" class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold transition-colors <%= financeScheduleButtonClasses(fin, scheduleMeta) %>">
-                                                                    <%= scheduleMeta.buttonLabel || 'Adicionar dia' %>
+                                                            <div class="ap-finance-meta-row" data-fixed-finance-meta-group>
+                                                                <button type="button" onclick="openFixedEditor(<%= fin.id %>)" class="<%= financeScheduleMetaClass(fin, scheduleMeta) %> ap-finance-meta-action">
+                                                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="5" width="16" height="15" rx="2" stroke-width="1.7"></rect><path d="M8 3.5v3M16 3.5v3M4 9h16" stroke-linecap="round" stroke-width="1.7"></path></svg>
+                                                                    <span><%= scheduleMeta.buttonLabel || 'Adicionar dia' %></span>
                                                                 </button>
                                                             </div>
                                                         <% } %>
@@ -524,39 +512,44 @@
                                                     <div class="min-w-0 space-y-2">
                                                         <input type="text" <%= isClosed ? 'disabled' : '' %> class="w-full min-w-0 bg-transparent border-b border-transparent text-sm font-semibold text-ap-neutral-800 focus:border-rose-500 outline-none dark:text-ap-neutral-200 disabled:opacity-60 sm:text-base sm:font-medium" value="<%= getDesc(fin) %>" onchange="updateRow(<%= fin.id %>, 'description', this.value)">
                                                         <% if (variable) { %>
-                                                            <div class="flex flex-wrap items-center gap-2">
-                                                                <span class="inline-flex items-center gap-1 rounded-full bg-ap-accent-100 px-2.5 py-1 text-[11px] font-bold text-ap-accent-700 dark:bg-ap-accent-900/30 dark:text-ap-accent-300">
-                                                                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h10"></path></svg>
-                                                                    Vários lançamentos
+                                                            <div class="ap-finance-meta-row">
+                                                                <span class="ap-finance-meta-item is-accent">
+                                                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M4 12h16M4 17h10"></path></svg>
+                                                                    <span>Vários lançamentos</span>
                                                                 </span>
                                                                 <% if (itemCount) { %>
-                                                                    <span class="op-paid-summary-chip <%= paymentState.isComplete ? 'is-complete' : '' %>">
-                                                                        <%= paymentState.paidItemCount %> de <%= paymentState.totalItemCount %> pagos
+                                                                    <span class="ap-finance-meta-item <%= paymentState.isComplete ? 'is-success' : '' %>">
+                                                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12.5l4.2 4.2L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+                                                                        <span><%= paymentState.paidItemCount %> de <%= paymentState.totalItemCount %> pagos</span>
                                                                     </span>
                                                                 <% } %>
                                                                 <% if (scheduleMeta.label) { %>
-                                                                    <span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold <%= financeScheduleChipClasses(fin, scheduleMeta) %>"><%= scheduleMeta.label %></span>
+                                                                    <span class="<%= financeScheduleMetaClass(fin, scheduleMeta) %>">
+                                                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="5" width="16" height="15" rx="2" stroke-width="1.7"></rect><path d="M8 3.5v3M16 3.5v3M4 9h16" stroke-linecap="round" stroke-width="1.7"></path></svg>
+                                                                        <span><%= scheduleMeta.label %></span>
+                                                                    </span>
                                                                 <% } %>
-                                                                <span class="text-[11px] font-semibold leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= getVariableHint(fin) %></span>
+                                                                <span class="ap-finance-meta-note"><%= getVariableHint(fin) %></span>
                                                             </div>
                                                         <% } else { %>
-                                                            <div class="flex flex-wrap items-center gap-2" data-fixed-finance-meta-group data-fixed-finance-paid-state="<%= paymentState.isPaid ? '1' : '0' %>">
-                                                                <label class="op-paid-toggle <%= paymentState.isPaid ? 'is-checked' : '' %> <%= isClosed ? 'is-readonly' : '' %>" data-fixed-finance-toggle-shell>
+                                                            <div class="ap-finance-meta-row" data-fixed-finance-meta-group data-fixed-finance-paid-state="<%= paymentState.isPaid ? '1' : '0' %>">
+                                                                <label class="ap-finance-meta-paid <%= paymentState.isPaid ? 'is-checked' : '' %> <%= isClosed ? 'is-readonly' : '' %>" data-fixed-finance-toggle-shell>
                                                                     <input type="checkbox"
                                                                         data-fixed-finance-paid-toggle
                                                                         data-finance-id="<%= fin.id %>"
                                                                         data-finance-total-cents="<%= Number(fin.amount_cents || 0) %>"
                                                                         <%= paymentState.isPaid ? 'checked' : '' %>
                                                                         <%= isClosed ? 'disabled' : '' %>>
-                                                                    <span class="op-paid-toggle__box" aria-hidden="true">
+                                                                    <span class="ap-finance-meta-paid__icon" aria-hidden="true">
                                                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                                                                             <path d="M5 12.5l4.2 4.2L19 7"></path>
                                                                         </svg>
                                                                     </span>
-                                                                    <span class="op-paid-toggle__text" data-fixed-finance-paid-label><%= paymentState.isPaid ? 'Pago' : 'Marcar pago' %></span>
+                                                                    <span data-fixed-finance-paid-label><%= paymentState.isPaid ? 'Pago' : 'Marcar pago' %></span>
                                                                 </label>
-                                                                <button type="button" data-fixed-finance-schedule-button onclick="openFixedEditor(<%= fin.id %>)" class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold transition-colors <%= financeScheduleButtonClasses(fin, scheduleMeta) %>">
-                                                                    <%= scheduleMeta.buttonLabel || 'Adicionar dia' %>
+                                                                <button type="button" data-fixed-finance-schedule-button onclick="openFixedEditor(<%= fin.id %>)" class="<%= financeScheduleMetaClass(fin, scheduleMeta) %> ap-finance-meta-action <%= paymentState.isPaid ? 'is-paid-context' : '' %>">
+                                                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="5" width="16" height="15" rx="2" stroke-width="1.7"></rect><path d="M8 3.5v3M16 3.5v3M4 9h16" stroke-linecap="round" stroke-width="1.7"></path></svg>
+                                                                    <span><%= scheduleMeta.buttonLabel || 'Adicionar dia' %></span>
                                                                 </button>
                                                             </div>
                                                         <% } %>
@@ -821,12 +814,16 @@
 
                     const shell = metaGroup.querySelector('[data-fixed-finance-toggle-shell]');
                     const label = metaGroup.querySelector('[data-fixed-finance-paid-label]');
+                    const scheduleButton = metaGroup.querySelector('[data-fixed-finance-schedule-button]');
 
                     if (shell) {
                         shell.classList.toggle('is-checked', !!isPaid);
                     }
                     if (label) {
                         label.textContent = isPaid ? 'Pago' : 'Marcar pago';
+                    }
+                    if (scheduleButton) {
+                        scheduleButton.classList.toggle('is-paid-context', !!isPaid);
                     }
                     metaGroup.dataset.fixedFinancePaidState = isPaid ? '1' : '0';
                 }

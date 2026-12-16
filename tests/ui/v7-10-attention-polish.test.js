@@ -1,0 +1,54 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.resolve(__dirname, '..', '..');
+const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
+
+test('detalhamento usa metadados financeiros compactos no lugar dos chips legados', () => {
+  const view = read('views/detalhamento.ejs');
+  const css = read('public/rebrand.css');
+  assert.match(view, /ap-finance-meta-row/);
+  assert.match(view, /ap-finance-meta-paid__icon/);
+  assert.match(view, /ap-finance-meta-action/);
+  assert.doesNotMatch(view, /financeScheduleChipClasses/);
+  assert.doesNotMatch(view, /financeScheduleButtonClasses/);
+  assert.match(css, /\.ap-finance-meta-item,[\s\S]*\.ap-finance-meta-action,[\s\S]*\.ap-finance-meta-paid/);
+  assert.match(css, /background:\s*transparent/);
+  assert.match(css, /border:\s*0/);
+});
+
+test('atalho Pontos de atencao reserva espaco da topbar sticky ao rolar', () => {
+  const view = read('views/detalhamento.ejs');
+  const css = read('public/rebrand.css');
+  assert.match(view, /href="#op-dashboard-alerts"/);
+  assert.match(view, /id="op-dashboard-alerts"/);
+  assert.match(css, /#op-dashboard-alerts\s*\{[\s\S]*scroll-margin-top:/);
+});
+
+test('Aparencia no menu Mais fecha o sheet antes de abrir o seletor de tema', () => {
+  const footer = read('views/partials/footer.ejs');
+  assert.match(footer, /querySelectorAll\('\[data-mobile-appearance-open\]'\)[\s\S]*setOpen\(false\)/);
+  const closeIndex = footer.indexOf("querySelectorAll('[data-mobile-appearance-open]')");
+  assert.ok(closeIndex >= 0);
+});
+
+test('migration adiciona preferencias e estado persistente dos lembretes sem remover dados', () => {
+  const migration = read('scripts/migrate.js');
+  const attentionMigration = read('src/db/attentionNotificationMigration.js');
+  assert.match(migration, /pluggy_review_reminders INTEGER NOT NULL DEFAULT 1/);
+  assert.match(migration, /unassigned_purchase_reminders INTEGER NOT NULL DEFAULT 1/);
+  assert.match(migration, /attentionNotificationMigration/);
+  assert.match(attentionMigration, /CREATE TABLE IF NOT EXISTS attention_notification_state/);
+  assert.match(attentionMigration, /CREATE INDEX IF NOT EXISTS idx_attention_notification_state_open/);
+});
+
+test('confirmacao de importacao dispara descoberta imediata de compras sem pessoa', () => {
+  const service = read('src/services/import.service.js');
+  const runtime = read('server.runtime.js');
+  assert.match(service, /deps\.onTransactionsPersisted/);
+  assert.match(runtime, /onTransactionsPersisted:\s*\(\{ userId \}\)\s*=>\s*queueUnassignedPurchaseDiscovery\(userId\)/);
+});

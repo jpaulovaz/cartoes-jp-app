@@ -3,7 +3,7 @@ const crypto=require('node:crypto');
 const {syncItem}=require('./collector');
 const {createRepository}=require('./repository');
 const {createPolicyService,sourceDigest}=require('./policy-l3');
-const {createPreviewService,classify,chooseCompetence}=require('./preview-l3');
+const {createPreviewService,classify}=require('./preview-l3');
 const {createFinanceService}=require('./finance-l4');
 const {originalDate}=require('./dates-l4a');
 const {createDiscoveryService}=require('./discovery-l5-1');
@@ -23,14 +23,16 @@ function buildDescription(row){
     ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
   return String(row.description||'Transação bancária').trim().slice(0,250)+part;
 }
-function buildRawInfo(row,kind){
+function buildRawInfo(row,kind,competence=null){
   return {pluggy:true,status:row.status,kind,
     itemId:row.item_id,accountId:row.account_id,transactionId:row.transaction_id,
     bankBillId:row.bill_id||null,installmentNumber:row.installment_number||null,
     totalInstallments:row.total_installments||null,originalPurchaseDate:originalDate(row),
     bankDate:row.transaction_date||null,bankPurchaseDate:row.purchase_date||null,
     bankTransactionDateTime:row.transaction_datetime||null,bankBillPostDate:row.bill_post_date||null,
-    pluggyCategory:row.category_name||null,pluggyCategoryId:row.category_id||null};
+    pluggyCategory:row.category_name||null,pluggyCategoryId:row.category_id||null,
+    pluggyForecastMonth:row.forecast_month||null,resolvedCompetence:competence?.month||null,
+    competenceSource:competence?.source||null,competenceConfidence:competence?.confidence||null};
 }
 function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,onTransactionChanges=null,duplicateService=null,shareService=null,resolvePurchaseCategoryId=null}={}){
   const repo=createRepository(db);
@@ -43,9 +45,12 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   const intervalMs=Math.max(1,Number(intervalHours)||6)*60*60*1000;
   const syncShared=(userId,itemId,source='sync')=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{notifyDuplicates:true,source})||null;
   const hasPayments=tableExists(db,'person_payments');
-  const remoteById=db.prepare(`SELECT t.*,b.due_date AS bill_due_date,b.closing_date AS bill_closing_date
+  const remoteById=db.prepare(`SELECT t.*,b.due_date AS bill_due_date,b.closing_date AS bill_closing_date,
+      l.card_id,c.close_day,c.due_day
     FROM pluggy_transactions t
     LEFT JOIN pluggy_bills b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.bill_id=t.bill_id
+    LEFT JOIN pluggy_account_links l ON l.user_id=t.user_id AND l.item_id=t.item_id AND l.account_id=t.account_id
+    LEFT JOIN cards c ON c.user_id=t.user_id AND c.id=l.card_id AND COALESCE(c.active,1)=1
     WHERE t.user_id=? AND t.item_id=? AND t.account_id=? AND t.transaction_id=?`);
   const activeLinks=db.prepare(`SELECT l.*,t.id AS found_local,t.txn_date,t.description AS local_description,t.amount_cents AS local_amount_cents,
       t.card_id AS local_card_id,t.card_number AS local_card_number,t.due_month AS local_due_month,t.due_year AS local_due_year,t.raw_json AS local_raw_json,
@@ -180,21 +185,27 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
         audit(link,'remote_reappeared',null,{status:remote.status});
       }
       const digest=sourceDigest(remote);
-      if(digest===link.source_digest&&remote.status===link.bank_status)continue;
       const kind=classify(remote);
+      const comp=previewer.resolveCompetence(remote);
+      const compParts=comp.month?comp.month.split('-').map(Number):[null,null];
+      const resolvedMatchesLocal=!!comp.month&&!comp.ambiguous&&Number(link.local_due_year)===compParts[0]&&Number(link.local_due_month)===compParts[1];
+      // A bank snapshot can keep the transaction bytes unchanged while a new
+      // bill/closing cycle changes the resolved competence. Only short-circuit
+      // when both the remote identity and the reconciled financial month match.
+      if(digest===link.source_digest&&remote.status===link.bank_status&&kind===link.kind&&resolvedMatchesLocal)continue;
       if(link.bank_status==='POSTED'&&remote.status==='PENDING'){
         queueIssue(link,'status_regression',digest,{from:link.bank_status,to:remote.status});result.review++;continue;
       }
       if(kind!==link.kind){
         queueIssue(link,'classification_changed',digest,{from:link.kind,to:kind,status:remote.status});result.review++;continue;
       }
-      const comp=chooseCompetence(remote),date=originalDate(remote);
+      const date=originalDate(remote);
       if(!comp.month||comp.conflict||!date||!['PENDING','POSTED'].includes(remote.status)){
         queueIssue(link,'source_incomplete',digest,{competence:comp.month,conflict:comp.conflict,originalDate:date,status:remote.status});result.review++;continue;
       }
       const [year,month]=comp.month.split('-').map(Number);
       const desired={txnDate:date,description:buildDescription(remote),amountCents:Number(remote.amount_cents),
-        cardLast4:remote.card_last4||null,month,year,raw:buildRawInfo(remote,kind)};
+        cardLast4:remote.card_last4||null,month,year,raw:buildRawInfo(remote,kind,comp)};
       const sensitive=String(link.txn_date||'')!==String(desired.txnDate||'')||
         String(link.local_description||'')!==String(desired.description||'')||Number(link.local_amount_cents)!==Number(desired.amountCents)||
         String(link.local_card_number||'')!==String(desired.cardLast4||'')||Number(link.local_due_month)!==month||Number(link.local_due_year)!==year;

@@ -7,8 +7,8 @@ const {formatBankDate,originalDate}=require('./dates-l4a');
 const {createIdentityMigrationService}=require('./identity-migration-l734');
 function createFinanceService(db,policies,previewer,{duplicateService=null,onDuplicateCases=null,installmentGroupService=null,resolvePurchaseCategoryId=null}={}){
   const transactionColumns=new Set(db.prepare("PRAGMA table_info(transactions)").all().map(row=>row.name));
-  const statement=db.prepare(`SELECT t.*,l.card_id,c.name AS local_card_name,c.close_day,c.active AS card_active,
-    e.classification,e.person_id,p.name AS person_name,b.due_date AS bill_due_date,
+  const statement=db.prepare(`SELECT t.*,l.card_id,c.name AS local_card_name,c.close_day,c.due_day,c.active AS card_active,
+    e.classification,e.person_id,p.name AS person_name,b.due_date AS bill_due_date,b.closing_date AS bill_closing_date,
     d.decision,d.source_digest AS decision_digest,
     CASE WHEN base.transaction_id IS NULL THEN 0 ELSE 1 END AS in_baseline
     FROM pluggy_transactions t
@@ -21,6 +21,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     LEFT JOIN pluggy_import_baseline base ON base.user_id=t.user_id AND base.item_id=t.item_id AND base.account_id=t.account_id AND base.transaction_id=t.transaction_id
     WHERE t.user_id=? AND t.item_id=? ORDER BY t.account_id,t.transaction_id`);
   const identityMigration=createIdentityMigrationService(db);
+  const characterizeRow=(row,policy)=>previewer?.characterize?previewer.characterize(row,policy):characterize(row,policy);
   const getLink=db.prepare(`SELECT * FROM pluggy_financial_links
     WHERE user_id=? AND item_id=? AND account_id=? AND transaction_id=?`);
   const getLocal=db.prepare('SELECT id FROM transactions WHERE id=? AND user_id=?');
@@ -39,7 +40,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
   function candidates(userId,itemId,policy){
     const selected=[];
     for(const raw of statement.iterate(userId,itemId)){
-      const row=characterize(raw,policy);
+      const row=characterizeRow(raw,policy);
       if(row.state==='selected'||(policy.mode==='auto'&&row.state==='ready'))selected.push(row);
     }
     return selected;
@@ -83,7 +84,11 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
       bankTransactionDateTime:row.transaction_datetime||null,
       bankBillPostDate:row.bill_post_date||null,
       pluggyCategory:row.category_name||null,
-      pluggyCategoryId:row.category_id||null};
+      pluggyCategoryId:row.category_id||null,
+      pluggyForecastMonth:row.forecast_month||null,
+      resolvedCompetence:row.month||null,
+      competenceSource:row.competenceSource||null,
+      competenceConfidence:row.competenceConfidence||null};
     // Each bank-side installment is a *single* AcerttaPay transaction in its
     // own bank-provided competence; no future installment rows are generated.
     const part=row.installment_number&&row.total_installments?
@@ -180,7 +185,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     if(!policy.activated_at)throw error('L5_POLICY_NOT_ACTIVE');
     const candidate=[...statement.iterate(userId,itemId)].find(x=>x.account_id===accountId&&x.transaction_id===remoteId);
     if(!candidate)throw error('L4_SOURCE_NOT_FOUND');
-    const row=characterize(candidate,policy);
+    const row=characterizeRow(candidate,policy);
     if(!row.canInclude||row.kind==='payment')throw error('L4_SOURCE_BLOCKED');
     return db.transaction(()=>buildTxn(row,userId,false))();
   }
@@ -200,7 +205,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     if(!policy||!policy.activated_at)throw error('L5_POLICY_NOT_ACTIVE');
     const candidate=[...statement.iterate(userId,itemId)].find(x=>x.account_id===accountId&&x.transaction_id===remoteId);
     if(!candidate)throw error('L4_SOURCE_NOT_FOUND');
-    const row=characterize(candidate,policy);
+    const row=characterizeRow(candidate,policy);
     if(!row.canInclude||row.kind==='payment'||eligible(row,userId))throw error('DUPLICATE_OVERWRITE_UNSAFE');
     const month=String(row.month||'').split('-').map(Number);
     const current=db.prepare(`SELECT * FROM transactions WHERE user_id=? AND id=?`).get(userId,targetId);
@@ -220,7 +225,9 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
       bankBillId:row.bill_id||null,installmentNumber:row.installment_number||null,totalInstallments:row.total_installments||null,
       originalPurchaseDate:originalDate(row),bankDate:row.transaction_date||null,
       bankPurchaseDate:row.purchase_date||null,bankTransactionDateTime:row.transaction_datetime||null,
-      bankBillPostDate:row.bill_post_date||null,pluggyCategory:row.category_name||null,pluggyCategoryId:row.category_id||null};
+      bankBillPostDate:row.bill_post_date||null,pluggyCategory:row.category_name||null,pluggyCategoryId:row.category_id||null,
+      pluggyForecastMonth:row.forecast_month||null,resolvedCompetence:row.month||null,
+      competenceSource:row.competenceSource||null,competenceConfidence:row.competenceConfidence||null};
     const part=row.installment_number&&row.total_installments?
       ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
     const desc=String(row.description||'Transação bancária').trim().slice(0,250)+part;
@@ -274,7 +281,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     if(!policy)throw error('L3_POLICY_REQUIRED');
     const candidate=[...statement.iterate(userId,itemId)].find(x=>x.account_id===accountId&&x.transaction_id===remoteId);
     if(!candidate)throw error('L4_SOURCE_NOT_FOUND');
-    const row=characterize(candidate,policy);
+    const row=characterizeRow(candidate,policy);
     if(!row.canInclude||row.kind==='payment')throw error('L4_SOURCE_BLOCKED');
     return db.transaction(()=>buildTxn(row,userId,true))();
   }

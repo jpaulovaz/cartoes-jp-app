@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.8.0-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.9.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.8.0 consolidada em 16/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.9.0 consolidada em 16/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -401,6 +401,19 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### AcerttaPay 7.9.0 — Competência Pluggy pelo ciclo financeiro real
+
+- trata `operation_type=PAGAMENTO_FATURA` como pagamento antes de avaliar `DEBIT/CREDIT`, impedindo pagamento de fatura de virar compra local;
+- para transações `POSTED`, usa a fatura concreta (`bill_id → due_date`) como fonte definitiva da competência;
+- para transações `PENDING` comuns, confronta `transaction_date` com os fechamentos reais conhecidos e projeta o próximo ciclo pelo contrato `close_day`/`due_day`;
+- para parcelas `PENDING`, usa a família parcelada e âncoras confiáveis para avançar uma competência por parcela, sem confiar no `forecast_month` quando ele contradiz o ciclo;
+- famílias com número de parcela duplicado, âncoras conflitantes ou snapshots históricos sem ciclo confiável permanecem para revisão em vez de serem deslocadas silenciosamente;
+- `forecast_month` continua armazenado para auditoria, junto com a competência resolvida, sua fonte e confiança;
+- a simulação multi-instituição com 3.363 transações reproduziu exatamente seis correções de alta confiança: cinco compras Sam’s Club após o fechamento e a parcela `NOGUEIRA AUTO PEC 08/10` do Carrefour;
+- PWA: caches `v7.9.0-competence1`.
+
+**Upgrade 7.8.0 → 7.9.0:** aplicar o ZIP incremental, reiniciar a aplicação e fechar/reabrir o PWA. Não há migration nova, dependência nova ou alteração de `.env`. Para uma reimportação limpa, o reset/limpeza dos dados Pluggy continua sendo uma operação separada e explicitamente autorizada.
+
 ### AcerttaPay 7.8.0 — Famílias de parcelas Pluggy e quitação visual
 
 - corrige a identidade persistida das famílias parceladas Pluggy usando conta, final do cartão, total de parcelas, timestamp original da compra e descrição/estabelecimento normalizados;
@@ -667,7 +680,7 @@ O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; cat
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.8.0.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.9.0.
 
 ---
 

@@ -233,7 +233,7 @@ function createDuplicateService(db,{onNewCases=null}={}){
   }
   function scanOwnerImported(userId,itemId=null,{notify=true}={}){
     const sql=`SELECT pt.*,l.card_id,c.active AS card_active,pfl.local_txn_id,
-      COALESCE(pt.forecast_month,printf('%04d-%02d',t.due_year,t.due_month)) AS month
+      COALESCE(printf('%04d-%02d',t.due_year,t.due_month),pt.forecast_month) AS month
       FROM pluggy_financial_links pfl
       JOIN pluggy_transactions pt ON pt.user_id=pfl.user_id AND pt.item_id=pfl.item_id AND pt.account_id=pfl.account_id AND pt.transaction_id=pfl.transaction_id
       JOIN transactions t ON t.user_id=pfl.user_id AND t.id=pfl.local_txn_id

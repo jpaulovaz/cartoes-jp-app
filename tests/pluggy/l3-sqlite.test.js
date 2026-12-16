@@ -73,7 +73,7 @@ test('initial policy needs complete snapshot and rejects invalid period or mode'
     assert.throws(()=>p.savePolicy(2,ITEM,{scope:'current',mode:'auto'}),hasCode('L3_ITEM_NOT_FOUND'));
   }finally{db.close();}
 });
-test('fatura atual/próxima follow calendar competence and do not shift with close_day',()=>{
+test('POSTED competence follows concrete bill due month even when forecast differs',()=>{
   assert.equal(currentStatementMonth(4,new Date('2026-12-11T15:00:00Z')),'2026-12');
   assert.equal(currentStatementMonth(20,new Date('2026-12-11T15:00:00Z')),'2026-12');
   assert.equal(currentStatementMonth(null,new Date('2026-12-11T15:00:00Z')),'2026-12');
@@ -83,12 +83,14 @@ test('fatura atual/próxima follow calendar competence and do not shift with clo
     const {p,v}=services(db);
     let policy=p.savePolicy(1,ITEM,{scope:'current',mode:'auto'});
     let result=v.preview(1,ITEM,policy,{},new Date('2026-12-11T15:00:00Z'));
-    assert.equal(result.count.outside,0);assert.equal(result.count.ready,1);assert.equal(result.count.blocked,2); // Dec/Feb bill IDs point to Jan: conflict
-    assert.equal(result.rows.find(x=>x.transaction_id===uid(1)).state,'blocked');
+    assert.equal(result.count.outside,0);assert.equal(result.count.ready,3);assert.equal(result.count.blocked,0);
+    assert.equal(result.rows.find(x=>x.transaction_id===uid(1)).month,'2027-01');
+    assert.equal(result.rows.find(x=>x.transaction_id===uid(1)).forecastMismatch,true);
     assert.equal(result.rows.find(x=>x.transaction_id===uid(2)).state,'ready');
     policy=p.savePolicy(1,ITEM,{scope:'next',mode:'auto'});
     result=v.preview(1,ITEM,policy,{},new Date('2026-12-11T15:00:00Z'));
-    assert.equal(result.count.outside,1);
+    assert.equal(result.count.outside,0);
+    assert.equal(result.count.ready,3);
     assert.equal(result.rows.find(x=>x.transaction_id===uid(2)).state,'ready');
   }finally{db.close();}
 });

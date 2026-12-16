@@ -1,12 +1,16 @@
 'use strict';
 const crypto=require('node:crypto');
 const {originalDate,formatBankDate}=require('./dates-l4a');
+const {createCompetenceResolver}=require('./competence-l79');
 const {MONTH,currentCalendarMonth,plusMonths,sourceDigest,err}=require('./policy-l3');
 const STATES=new Set(['all','ready','review','ignored','outside','blocked','selected']);
 const FINANCIAL_LABELS={purchase:'Compra',refund:'Estorno/crédito',cashback:'Cashback',fee:'Tarifa',financing:'Encargo financeiro',payment:'Pagamento de fatura',credit_review:'Crédito a revisar',unusual:'Transação a revisar'};
 function plain(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();}
 function classify(row){
   const op=plain(row.operation_type),desc=plain(row.description),credit=row.type==='CREDIT'||row.amount_cents<0;
+  // A operação bancária é a evidência mais forte. Alguns conectores enviam
+  // PAGAMENTO_FATURA como DEBIT positivo; isso nunca deve virar compra local.
+  if(/(?:PAG(?:AMENTO|TO)|QUITACAO).*FATURA|FATURA.*(?:PAGA|QUITADA)/.test(op))return 'payment';
   if(credit){
     if(/(?:PAG(?:AMENTO|TO)|QUITACAO)\s+(?:DE\s+|DA\s+)?FATURA|FATURA\s+(?:PAGA|QUITADA)|^PAGTO DEBITO AUTOMATICO(?:\s|$)/.test(desc)) return 'payment';
     if(/ESTORNO|DEVOLUCAO|REEMBOLSO|REFUND/.test(op+' '+desc))return 'refund';
@@ -19,16 +23,19 @@ function classify(row){
   return 'unusual';
 }
 function chooseCompetence(row){
-  const forecast=MONTH.test(row.forecast_month||'')?row.forecast_month:null;
-  const bill=MONTH.test(String(row.bill_due_date||'').slice(0,7))?row.bill_due_date.slice(0,7):null;
-  if(forecast&&bill&&forecast!==bill)return {month:forecast,conflict:true};
-  return {month:forecast||bill,conflict:false};
+  // Compatibilidade para chamadores puros: a resolução autoritativa é feita
+  // por createCompetenceResolver(db). Aqui só usamos competência já resolvida
+  // ou a fatura POSTED conhecida; forecast_month não é mais autoridade.
+  if(MONTH.test(row?.resolved_competence_month||''))return {month:row.resolved_competence_month,conflict:false,ambiguous:false,source:row.competence_source||'resolved'};
+  const bill=MONTH.test(String(row?.bill_due_date||'').slice(0,7))?String(row.bill_due_date).slice(0,7):null;
+  if(String(row?.status||'').toUpperCase()==='POSTED'&&row?.bill_id&&bill)return {month:bill,conflict:false,ambiguous:false,source:'posted_bill_due_date'};
+  return {month:null,conflict:true,ambiguous:true,source:'db_resolution_required'};
 }
 function monthAnchor(row,policy,now){
   return policy.reference_month||currentCalendarMonth(now);
 }
-function characterize(row,policy,now=new Date()){
-  const kind=classify(row),info=chooseCompetence(row), month=info.month;
+function characterize(row,policy,now=new Date(),competenceInfo=null){
+  const kind=classify(row),info=competenceInfo||chooseCompetence(row), month=info.month;
   const anchor=monthAnchor(row,policy,now);
   const reasons=[];
   let scopeEligible=true;
@@ -38,9 +45,10 @@ function characterize(row,policy,now=new Date()){
     if(!anchor){scopeEligible=false;reasons.push('Informe uma fatura de referência válida');}
     else scopeEligible=!!month&&month>=(policy.scope==='next'?plusMonths(anchor,1):anchor);
   }
-  if(!month)reasons.push('Competência bancária ausente');
+  if(!month)reasons.push(info.reason==='pending_before_latest_close'?'Transação pendente histórica sem ciclo confiável':'Competência bancária não conciliada com segurança');
+  if(info.forecastMismatch&&month)reasons.push(`Competência conciliada em ${month}; origem informou ${info.forecastMonth}`);
   if(!originalDate(row))reasons.push('Data original da transação ausente; atualize a coleta antes de importar');
-  if(info.conflict)reasons.push('Competência diverge da fatura do banco');
+  if(info.ambiguous||info.conflict)reasons.push('Competência exige revisão antes de importar');
   if(!row.card_id||!row.local_card_name)reasons.push('Conta sem cartão ativo vinculado');
   if(row.status!=='PENDING'&&row.status!=='POSTED')reasons.push('Situação bancária não reconhecida');
   if(row.status==='POSTED'&&row.bill_id&&!row.bill_due_date)reasons.push('Fatura da origem não localizada');
@@ -51,7 +59,7 @@ function characterize(row,policy,now=new Date()){
   if(row.classification==='ignored'&&kind==='purchase')reasons.push('Final marcado como ignorado');
   if(row.classification==='administrative'&&kind==='purchase')reasons.push('Final administrativo (não é cartão de compra)');
   if(row.match_existing)reasons.push('Existe lançamento local semelhante; não é duplicidade confirmada');
-  const autoReady=scopeEligible&&!!month&&!!originalDate(row)&&!info.conflict&&!!row.card_id&&!!row.local_card_name &&
+  const autoReady=scopeEligible&&!!month&&!!originalDate(row)&&!info.ambiguous&&!info.conflict&&!!row.card_id&&!!row.local_card_name &&
     ['POSTED','PENDING'].includes(row.status)&&
     ((kind==='purchase'&&row.classification==='card')||
       (['refund','cashback','fee'].includes(kind)&&row.classification!=='ignored'))&&
@@ -60,7 +68,7 @@ function characterize(row,policy,now=new Date()){
   const canInclude=!!month&&!!originalDate(row)&&!!row.card_id&&!!row.local_card_name&&kind!=='payment' &&
     ['POSTED','PENDING'].includes(row.status)&&
     !(kind==='purchase'&&row.classification!=='card') &&
-    row.classification!=='ignored'&&!info.conflict &&
+    row.classification!=='ignored'&&!info.ambiguous&&!info.conflict &&
     !(row.status==='POSTED'&&row.bill_id&&!row.bill_due_date);
   const fingerprint=sourceDigest(row);
   const stale=!!row.decision && row.decision_digest!==fingerprint;
@@ -75,15 +83,19 @@ function characterize(row,policy,now=new Date()){
   else if(autoReady&&policy.mode==='auto')state='ready';
   else state='review';
   return {...row,kind,kindLabel:FINANCIAL_LABELS[kind],month,anchor,scopeEligible,reasons,
+    competenceSource:info.source||null,competenceConfidence:info.confidence||null,competenceAmbiguous:!!info.ambiguous,
+    forecastMonth:info.forecastMonth||null,forecastMismatch:!!info.forecastMismatch,
     original_date:originalDate(row),bank_date:formatBankDate(row.transaction_date),
     fingerprint,stale,canInclude,autoReady,state,potential:state==='selected'||state==='ready',
     provisional:row.status==='PENDING'};
 }
 function createPreviewService(db){
+  const competenceResolver=createCompetenceResolver(db);
+  const characterizeResolved=(row,policy,now=new Date())=>characterize(row,policy,now,competenceResolver.resolve(row));
   const statement=db.prepare(`SELECT t.*,a.name AS bank_account_name,
-    l.card_id,c.name AS local_card_name,c.close_day,c.active AS card_active,
+    l.card_id,c.name AS local_card_name,c.close_day,c.due_day,c.active AS card_active,
     e.classification,e.person_id,p.name AS person_name,
-    b.due_date AS bill_due_date,
+    b.due_date AS bill_due_date,b.closing_date AS bill_closing_date,
     d.decision,d.source_digest AS decision_digest,
     CASE WHEN base.transaction_id IS NULL THEN 0 ELSE 1 END AS in_baseline
     FROM pluggy_transactions t
@@ -124,10 +136,10 @@ function createPreviewService(db){
     const byAccount=new Map(); const rows=[];let matching=0;
     for(const raw of statement.iterate(userId,itemId)){
       // A match is a warning only, never grounds for deduplication.
-      const competence=chooseCompetence(raw).month;
+      const competence=competenceResolver.resolve(raw).month;
       const [year,month]=competence?competence.split('-').map(Number):[null,null];
       const existing=raw.card_id&&year&&month ? similar.get(userId,raw.card_id,year,month,raw.amount_cents,raw.description) : null;
-      const row=characterize({...raw,match_existing:!!existing},policy,now);
+      const row=characterizeResolved({...raw,match_existing:!!existing},policy,now);
       const offset=raw.bill_id&&raw.amount_cents<0 ? offsets.get(JSON.stringify([raw.account_id,raw.bill_id,String(raw.description||'').trim()])) : null;
       row.possibleOffset=!!(offset&&offset.installment_rows>=2&&offset.total_cents===-raw.amount_cents);
       if(row.possibleOffset){
@@ -167,11 +179,11 @@ function createPreviewService(db){
     // Examine only this transaction using the same business rules as the preview.
     for(const candidate of statement.iterate(userId,itemId)){
       if(candidate.account_id===accountId&&candidate.transaction_id===transactionId){
-        return characterize(candidate,policy).canInclude;
+        return characterizeResolved(candidate,policy).canInclude;
       }
     }
     throw err('L3_TXN_NOT_FOUND');
   }
-  return {preview,canChooseInclude};
+  return {preview,canChooseInclude,characterize:characterizeResolved,resolveCompetence:competenceResolver.resolve};
 }
 module.exports={createPreviewService,classify,chooseCompetence,characterize};

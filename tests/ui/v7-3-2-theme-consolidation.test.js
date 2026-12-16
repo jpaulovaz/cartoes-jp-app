@@ -11,12 +11,12 @@ const theme = read('public/rebrand.css');
 const palette = read('views/partials/theme-palette.ejs');
 
 test('7.3.2 shares one semantic palette across the shell and independent pages', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '7.8.0');
+  assert.equal(JSON.parse(read('package.json')).version, '7.9.0');
   for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) assert.ok(palette.includes(`'${family}'`));
   for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
     assert.match(read(file), /include\(['"](?:partials\/)?theme-palette['"]\)/, file);
   }
-  assert.match(read('public/sw.js'), /acerttapay-static-v7\.8\.0-installments1/);
+  assert.match(read('public/sw.js'), /acerttapay-static-v7\.9\.0-competence1/);
 });
 
 test('7.3.2 financial cards use neutral surfaces without obsolete header gradients', () => {

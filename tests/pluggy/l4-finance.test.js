@@ -105,9 +105,10 @@ test('ten installments in one bank competence plus compensating credit do not cr
     assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE due_year=2027 AND due_month=1 AND card_id<>999').get().n,11);
   }finally{close(x);}
 });
-test('payment of invoice never enters financial purchases, credit review requires manual include',()=>{
-  const data=[txn(1,'PAGTO DEBITO AUTOMATICO',-250),txn(2,'AJUSTE',-3.56),txn(3,'IOF',4)];
+test('payment of invoice never enters financial purchases, including positive DEBIT PAGAMENTO_FATURA',()=>{
+  const data=[txn(1,'PAGTO DEBITO AUTOMATICO',-250),txn(2,'AJUSTE',-3.56),txn(3,'IOF',4),txn(4,'PAGAMENTO PIX',1805.19)];
   data[2].operationType='TARIFA';
+  data[3].operationType='PAGAMENTO_FATURA';
   const x=fixture(data);try{
     let d=x.approve();let v=x.finance.summary(1,ITEM);assert.equal(v.eligible,1);
     x.finance.apply(1,ITEM,d);assert.equal(list(x).length,1);

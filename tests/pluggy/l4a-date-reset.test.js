@@ -86,7 +86,7 @@ test('Original purchase survives payment POSTED re-snapshot by ID without duplic
   }finally{x.db.close();}
 });
 test('reset scoped to one user keeps encrypted credentials and manual transactions',()=>{
-  const x=dbFixture([txn(1),txn(2)]);try{
+  const x=dbFixture([txn(1),txn(2,{description:'OUTRA COMPRA PARCELADA'})]);try{
     x.importAll();const c=x.db.prepare('SELECT * FROM pluggy_credentials WHERE user_id=1').get();
     const initial=planReset(x.db,1);
     assert.equal(initial.activePurchases,2);assert.equal(initial.cards.length,1);assert.equal(initial.cards[0].id,11);

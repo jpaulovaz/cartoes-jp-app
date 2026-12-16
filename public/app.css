@@ -6831,6 +6831,34 @@ html[data-op-ui="v4"].op-ios-standalone .mobile-top-chrome-fix {
     scroll-snap-align: start;
   }
 
+  /* /whatsapp: actions must never be hidden in a horizontal hero scroller.
+     In portrait, show the back link, download and send as visible full-width rows. */
+  html[data-op-ui="v4"] .op-whatsapp-screen-v5 .op-social-share-hero__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    flex-wrap: initial;
+    overflow: visible;
+    margin-inline: 0;
+    padding: 0;
+    gap: 0.625rem;
+    scroll-snap-type: none;
+  }
+
+  html[data-op-ui="v4"] .op-whatsapp-screen-v5 .op-social-share-hero__actions > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    flex: initial;
+    white-space: normal;
+    scroll-snap-align: none;
+  }
+
   html[data-op-ui="v4"] .op-chip-nav {
     scroll-snap-type: x proximity;
   }

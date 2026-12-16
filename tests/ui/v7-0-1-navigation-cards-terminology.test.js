@@ -10,7 +10,7 @@ test('7.2.0 keeps the selected competence in desktop financial shortcuts until d
   const pkg=JSON.parse(read('package.json'));
   const runtime=read('server.runtime.js');
   const header=read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.4.1');
+  assert.equal(pkg.version,'7.4.2');
   assert.match(runtime,/monthNavigationContext/);
   assert.ok(runtime.includes('(?:detalhamento|month|summary|analytics)'));
   assert.match(runtime,/req\.path === '\/'[\s\S]{0,120}delete req\.session\.monthNavigationContext/);

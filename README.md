@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.4.1-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.4.2-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.4.1 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.4.2 consolidada em 16/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -400,6 +400,12 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
+
+### AcerttaPay 7.4.2 — Ações de compartilhamento visíveis no PWA
+
+PATCH de apresentação sobre **7.4.1**, sem migration, dependências ou alterações financeiras. Em `/whatsapp/:year/:month/:personId`, os botões **Resumo**, **Baixar imagem** e **Enviar no WhatsApp** (quando a pessoa possui telefone) aparecem em linhas completas no modo retrato, sem rolagem horizontal oculta. A experiência desktop é preservada. Os atalhos do menu desktop e do menu Mais mobile continuam apontando para a distribuição do Resumo, mas utilizam a descrição neutra **“Imagem e resumo por pessoa”**. O envio automático pelo WhatsApp permanece restrito aos administradores no backend; usuários comuns acessam o resumo e a geração de imagem.
+
+**Instalação:** aplicar ZIP incremental sobre **7.4.1**, reiniciar a aplicação e fechar/reabrir o PWA (cache `v7.4.2-whatsapp1`). Não requer `npm install`, `npm ci`, `npm run migrate`, alteração de `.env` ou rebuild de dependências. Validar em Pre-Prod o envio no PWA vertical, a ausência do botão para pessoa sem telefone e as permissões de usuários comuns.
 
 ### AcerttaPay 7.4.1 — Resumo mobile com campos alinhados
 

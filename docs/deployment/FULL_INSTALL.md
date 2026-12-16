@@ -1,6 +1,6 @@
-# AcerttaPay 7.4.1 — instalação completa consolidada
+# AcerttaPay 7.4.2 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.4.1 em 15/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.4.2 em 16/12/2026, incluindo a nova experiência profissional Mobile/PWA, Pluggy/Open Finance com categorização automática de compras, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -57,7 +57,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.4.1-summary1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.4.2-whatsapp1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -82,3 +82,7 @@ Importação bancária reconhece a mesma identidade `user_id + account_id + tran
 ## Ajustes 7.3.3
 
 Resumo: Faturas do período / Acertos por pessoa, cabeçalhos em caixa normal e cards mobile editáveis. Compras: tabela sem moldura interna e filtros em paleta semântica. Pluggy: seta fixa de navegação. PWA instalado: tentativa automática única de Passkey com fallback por botão e PIN, conforme suporte do navegador. Sem migration nem dependências novas; reiniciar e atualizar cache.
+
+## Ajustes 7.4.2 — WhatsApp mobile e atalhos
+
+A tela `/whatsapp` apresenta os botões Resumo, Baixar imagem e Enviar no WhatsApp em linhas visíveis no PWA retrato. Os atalhos Desktop e Mobile descrevem o destino de forma neutra: Imagem e resumo por pessoa. A permissão de envio automático continua restrita a administradores e é verificada no servidor. Sem migration ou dependências novas.

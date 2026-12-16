@@ -1,8 +1,16 @@
-# AcerttaPay 7.4.1 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.4.2 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.4.1 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.4.2 consolidado em 16/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.4.1 -> 7.4.2
+
+1. Aplicar o ZIP incremental 7.4.2 sobre a 7.4.1.
+2. Confirmar `package.json` **7.4.2**, reiniciar a aplicação e fechar/reabrir o PWA (cache `v7.4.2-whatsapp1`).
+3. No PWA em retrato (320/360/390 px), verificar os três botões em `/whatsapp` com pessoa que possua telefone; sem telefone, devem permanecer Resumo e Baixar imagem.
+4. Conferir atalhos neutros no menu Mais e na lateral desktop. Validar que usuários não administradores não enviam via WhatsApp e continuam podendo gerar imagem.
+5. Sem `npm install`, `npm ci`, `npm run migrate`, alterações de `.env` ou rebuild de dependências.
 
 ## Upgrade incremental 7.4.0 -> 7.4.1
 

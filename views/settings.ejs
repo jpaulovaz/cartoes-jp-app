@@ -156,7 +156,7 @@
     appPinEnabled, appPinIdleLabel, appPinIdleOptions, appPinMinLength, appPinMaxLength, appPasskeyState, appPasskeyItems, appPasskeyCount, appPasskeyMaxCount,
     selfPixEnabled, selfPixKeyType, selfPixKeyValueInput, selfPixState, selfPixCity, selfPixLabel,
     pixStateList, getPixStateCode, getPixStateLabel, signatureMaxLength, notificationPreferenceCopy,
-    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, signatureVibeOptions, selfSignatureText, selfSignatureVibe, selfSignatureMeta,
+    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, signatureVibeOptions, selfSignatureText, selfSignatureVibe, selfSignatureMeta, purchaseCategorySettings,
     getAvatarUrl, getAvatarInitials, renderPersonStatusChips, getNetworkState
   };
 %>
@@ -165,6 +165,7 @@
   const settingsNavItems = [
     { href: '#profile', label: 'Perfil' },
     { href: '#alerts', label: 'Alertas' },
+    { href: '#categories', label: 'Categorias' },
     { href: '#pix', label: 'Pix' },
     { href: '#security', label: 'Segurança' },
     { href: '#pluggy', label: 'Pluggy' },
@@ -206,6 +207,7 @@
       <% if (selfProfile) { %>
         <%- include('partials/settings/profile-section', settingsPartialLocals) %>
         <%- include('partials/settings/alerts-section', settingsPartialLocals) %>
+        <%- include('partials/settings/categories-section', settingsPartialLocals) %>
         <%- include('partials/settings/pix-section', settingsPartialLocals) %>
         <%- include('partials/settings/security-section', settingsPartialLocals) %>
         <%- include('partials/settings/pluggy-section') %>
@@ -1653,6 +1655,58 @@ function bindPixForm(prefix, options = {}) {
     });
   }
 
+  function bindPurchaseCategorySettings(){
+    document.querySelectorAll('[data-category-row]').forEach((row)=>{
+      const open=row.querySelector('[data-category-rename-open]');
+      const form=row.querySelector('[data-category-rename-form]');
+      const cancel=row.querySelector('[data-category-rename-cancel]');
+      if(!(open instanceof HTMLButtonElement)||!(form instanceof HTMLFormElement))return;
+      const input=form.querySelector('input[name="name"]');
+      const close=()=>{form.classList.add('hidden');open.setAttribute('aria-expanded','false');};
+      open.addEventListener('click',()=>{
+        const willOpen=form.classList.contains('hidden');
+        document.querySelectorAll('[data-category-rename-form]:not(.hidden)').forEach((other)=>{if(other!==form)other.classList.add('hidden');});
+        form.classList.toggle('hidden',!willOpen);
+        open.setAttribute('aria-expanded',willOpen?'true':'false');
+        if(willOpen&&input instanceof HTMLInputElement){input.focus();input.select();}
+      });
+      cancel?.addEventListener('click',close);
+    });
+
+    document.querySelectorAll('[data-category-remove-form]').forEach((form)=>{
+      if(!(form instanceof HTMLFormElement))return;
+      form.addEventListener('submit',async(event)=>{
+        if(form.dataset.confirmed==='1')return;
+        event.preventDefault();
+        const name=String(form.dataset.categoryName||'esta categoria');
+        const txnCount=Math.max(0,Number(form.dataset.transactionCount||0));
+        const recurringCount=Math.max(0,Number(form.dataset.recurringCount||0));
+        const lines=[`“${name}” deixará de aparecer em novos lançamentos.`];
+        if(txnCount)lines.push(txnCount===1 ? '1 compra já categorizada continuará com esse nome no histórico.' : `${txnCount} compras já categorizadas continuarão com esse nome no histórico.`);
+        if(recurringCount)lines.push(recurringCount===1 ? '1 recorrência continuará usando essa categoria enquanto existir.' : `${recurringCount} recorrências continuarão usando essa categoria enquanto existirem.`);
+        lines.push('Se a Pluggy usava essa categoria automaticamente, o vínculo será liberado para uma nova classificação.');
+        let confirmed=false;
+        if(typeof window.showActionDialog==='function'){
+          const result=await window.showActionDialog({
+            title:'Remover categoria?',
+            message:lines.join('\n\n'),
+            tone:'warning',
+            options:[
+              {label:'Cancelar',value:false,tone:'secondary',autofocus:true},
+              {label:'Remover',value:true,tone:'danger'}
+            ]
+          });
+          confirmed=result===true;
+        }else{
+          confirmed=window.confirm(lines.join('\n\n'));
+        }
+        if(!confirmed)return;
+        form.dataset.confirmed='1';
+        form.submit();
+      });
+    });
+  }
+
   window.addEventListener('load', () => {
     bindPhoneField('self');
     bindPixForm('self');
@@ -1666,6 +1720,7 @@ function bindPixForm(prefix, options = {}) {
     bindProfileSignatureForm();
     bindAppPinSecurityControls();
     bindAppPasskeySecurityControls();
+    bindPurchaseCategorySettings();
 
     const highlighted = document.querySelector('[id^="friend-request-"][class*="ring-2"]');
     if (highlighted) {

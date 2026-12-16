@@ -1117,6 +1117,9 @@ function runMigrations() {
   `);
   db.exec("CREATE INDEX IF NOT EXISTS idx_monthly_finance_carry_exceptions_user_period ON monthly_finance_carry_exceptions(user_id, year, month);");
 
+  const { migratePurchaseCategoriesV712 } = require('../src/purchase-categories/schema-v712');
+  migratePurchaseCategoriesV712(db);
+
   const DEFAULT_PURCHASE_CATEGORIES = [
     'Mercado',
     'Açougue',
@@ -1154,21 +1157,21 @@ function runMigrations() {
     if (!safeUserId) return;
 
     const existing = new Set(db.prepare(`
-      SELECT normalized_name
+      SELECT normalized_name, seed_key
       FROM purchase_categories
       WHERE user_id = ?
-    `).all(safeUserId).map((row) => normalizePurchaseCategoryName(row.normalized_name || '')));
+    `).all(safeUserId).map((row) => normalizePurchaseCategoryName(row.seed_key || row.normalized_name || '')));
 
     const insertCategory = db.prepare(`
-      INSERT OR IGNORE INTO purchase_categories (user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at)
-      VALUES (?, ?, ?, 'default', 1, ?, ?, ?)
+      INSERT OR IGNORE INTO purchase_categories (user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at, seed_key)
+      VALUES (?, ?, ?, 'default', 1, ?, ?, ?, ?)
     `);
 
     const now = new Date().toISOString();
     DEFAULT_PURCHASE_CATEGORIES.forEach((categoryName, index) => {
       const normalized = normalizePurchaseCategoryName(categoryName);
       if (!normalized || existing.has(normalized)) return;
-      insertCategory.run(safeUserId, categoryName, normalized, index + 1, now, now);
+      insertCategory.run(safeUserId, categoryName, normalized, index + 1, now, now, normalized);
     });
   }
 

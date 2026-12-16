@@ -135,7 +135,7 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
@@ -2622,26 +2622,26 @@ function ensurePurchaseCategoriesForUser(userId) {
   if (!safeUserId) return [];
 
   const existingRows = db.prepare(`
-    SELECT id, normalized_name, active, sort_order
+    SELECT id, normalized_name, seed_key, active, sort_order
     FROM purchase_categories
     WHERE user_id = ?
   `).all(safeUserId);
 
-  const existingByNormalized = new Map(existingRows.map((row) => [normalizePurchaseCategoryName(row.normalized_name || ''), row]));
+  const existingByNormalized = new Map(existingRows.map((row) => [normalizePurchaseCategoryName(row.seed_key || row.normalized_name || ''), row]));
   const insertCategory = db.prepare(`
-    INSERT OR IGNORE INTO purchase_categories (user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at)
-    VALUES (?, ?, ?, 'default', 1, ?, ?, ?)
+    INSERT OR IGNORE INTO purchase_categories (user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at, seed_key)
+    VALUES (?, ?, ?, 'default', 1, ?, ?, ?, ?)
   `);
 
   const now = nowIso();
   DEFAULT_PURCHASE_CATEGORIES.forEach((categoryName, index) => {
     const normalized = normalizePurchaseCategoryName(categoryName);
     if (!normalized || existingByNormalized.has(normalized)) return;
-    insertCategory.run(safeUserId, categoryName, normalized, index + 1, now, now);
+    insertCategory.run(safeUserId, categoryName, normalized, index + 1, now, now, normalized);
   });
 
   return db.prepare(`
-    SELECT id, user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at
+    SELECT id, user_id, name, normalized_name, seed_key, kind, active, sort_order, created_at, updated_at
     FROM purchase_categories
     WHERE user_id = ?
     ORDER BY CASE WHEN active = 1 THEN 0 ELSE 1 END,
@@ -2672,7 +2672,7 @@ function getPurchaseCategories(userId, { includeInactive = false, includeIds = [
   }
 
   return db.prepare(`
-    SELECT id, user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at
+    SELECT id, user_id, name, normalized_name, seed_key, kind, active, sort_order, created_at, updated_at
     FROM purchase_categories
     WHERE ${where}
     ORDER BY CASE WHEN active = 1 THEN 0 ELSE 1 END,
@@ -2687,14 +2687,14 @@ function getPurchaseCategoryById(userId, categoryId, { includeInactive = false }
   const safeCategoryId = Number(categoryId || 0);
   if (!safeCategoryId) return null;
   return db.prepare(`
-    SELECT id, user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at
+    SELECT id, user_id, name, normalized_name, seed_key, kind, active, sort_order, created_at, updated_at
     FROM purchase_categories
     WHERE id = ? AND user_id = ? ${includeInactive ? '' : 'AND active = 1'}
     LIMIT 1
   `).get(safeCategoryId, Number(userId || 0));
 }
 
-function createOrReusePurchaseCategory(userId, rawName) {
+function createOrReusePurchaseCategory(userId, rawName, { reactivateInactive = true } = {}) {
   const safeUserId = Number(userId || 0);
   if (!safeUserId) throw new Error('Não encontrei essa pessoa para criar a categoria.');
 
@@ -2710,15 +2710,25 @@ function createOrReusePurchaseCategory(userId, rawName) {
     throw new Error('Não consegui entender o nome dessa categoria.');
   }
 
-  const existing = db.prepare(`
-    SELECT id, name, active
+  let existing = db.prepare(`
+    SELECT id, name, active, seed_key
     FROM purchase_categories
     WHERE user_id = ? AND normalized_name = ?
     LIMIT 1
   `).get(safeUserId, normalized);
 
+  if (!existing && DEFAULT_PURCHASE_CATEGORIES.some((categoryName) => normalizePurchaseCategoryName(categoryName) === normalized)) {
+    existing = db.prepare(`
+      SELECT id, name, active, seed_key
+      FROM purchase_categories
+      WHERE user_id = ? AND seed_key = ?
+      LIMIT 1
+    `).get(safeUserId, normalized);
+  }
+
   if (existing) {
     if (Number(existing.active || 0) === 0) {
+      if (!reactivateInactive) return null;
       db.prepare(`
         UPDATE purchase_categories
         SET active = 1, updated_at = ?
@@ -2735,8 +2745,8 @@ function createOrReusePurchaseCategory(userId, rawName) {
   `).get(safeUserId)?.total || 0) + 1;
 
   const info = db.prepare(`
-    INSERT INTO purchase_categories (user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at)
-    VALUES (?, ?, ?, 'custom', 1, ?, ?, ?)
+    INSERT INTO purchase_categories (user_id, name, normalized_name, kind, active, sort_order, created_at, updated_at, seed_key)
+    VALUES (?, ?, ?, 'custom', 1, ?, ?, ?, NULL)
   `).run(safeUserId, label, normalized, nextSortOrder, nowIso(), nowIso());
 
   return getPurchaseCategoryById(safeUserId, info.lastInsertRowid, { includeInactive: true });
@@ -2773,7 +2783,7 @@ function resolvePurchaseCategorySelection(userId, rawCategoryId, rawCustomName, 
   }
 
   if (Number(category.active || 0) === 0 && !safeAllowInactiveIds.has(categoryId)) {
-    throw new Error('Essa categoria está arquivada. Reative ou escolha outra.');
+    throw new Error('Essa categoria foi removida dos novos lançamentos. Escolha outra ou crie-a novamente nas Configurações.');
   }
 
   return categoryId;
@@ -2790,6 +2800,87 @@ function setPurchaseCategoryActiveState(userId, categoryId, active) {
   `).run(active ? 1 : 0, nowIso(), category.id, Number(userId || 0));
 
   return getPurchaseCategoryById(userId, category.id, { includeInactive: true });
+}
+
+function renamePurchaseCategory(userId, categoryId, rawName) {
+  const safeUserId = Number(userId || 0);
+  const category = getPurchaseCategoryById(safeUserId, categoryId, { includeInactive: true });
+  if (!category) throw new Error('Não achei essa categoria por aqui.');
+
+  const label = sanitizePurchaseCategoryLabel(rawName);
+  if (!label) throw new Error('Informe o novo nome da categoria.');
+  const normalized = normalizePurchaseCategoryName(label);
+  if (!normalized) throw new Error('Não consegui entender o novo nome dessa categoria.');
+
+  const conflict = db.prepare(`
+    SELECT id
+    FROM purchase_categories
+    WHERE user_id = ? AND normalized_name = ? AND id <> ?
+    LIMIT 1
+  `).get(safeUserId, normalized, category.id);
+  if (conflict) throw new Error('Já existe uma categoria com esse nome.');
+
+  db.prepare(`
+    UPDATE purchase_categories
+    SET name = ?, normalized_name = ?, updated_at = ?
+    WHERE id = ? AND user_id = ?
+  `).run(label, normalized, nowIso(), category.id, safeUserId);
+
+  return getPurchaseCategoryById(safeUserId, category.id, { includeInactive: true });
+}
+
+function getPurchaseCategorySettingsViewModel(userId) {
+  const safeUserId = Number(userId || 0);
+  if (!safeUserId) return [];
+  const categories = getPurchaseCategories(safeUserId).filter((category) => Number(category.active || 0) !== 0);
+  const txnCounts = new Map(db.prepare(`
+    SELECT purchase_category_id AS category_id, COUNT(*) AS total
+    FROM transactions
+    WHERE user_id = ? AND purchase_category_id IS NOT NULL
+    GROUP BY purchase_category_id
+  `).all(safeUserId).map((row) => [Number(row.category_id || 0), Number(row.total || 0)]));
+  const recurringCounts = new Map(db.prepare(`
+    SELECT purchase_category_id AS category_id, COUNT(*) AS total
+    FROM recurring_rules
+    WHERE user_id = ? AND purchase_category_id IS NOT NULL AND status <> 'ended'
+    GROUP BY purchase_category_id
+  `).all(safeUserId).map((row) => [Number(row.category_id || 0), Number(row.total || 0)]));
+
+  let mappingCounts = new Map();
+  try {
+    mappingCounts = new Map(db.prepare(`
+      SELECT purchase_category_id AS category_id, COUNT(*) AS total
+      FROM pluggy_category_mappings
+      WHERE user_id = ?
+      GROUP BY purchase_category_id
+    `).all(safeUserId).map((row) => [Number(row.category_id || 0), Number(row.total || 0)]));
+  } catch (_) {}
+
+  return categories.map((category) => ({
+    ...category,
+    transaction_count: txnCounts.get(Number(category.id)) || 0,
+    recurring_count: recurringCounts.get(Number(category.id)) || 0,
+    pluggy_mapping_count: mappingCounts.get(Number(category.id)) || 0
+  }));
+}
+
+function removePurchaseCategory(userId, categoryId) {
+  const safeUserId = Number(userId || 0);
+  const category = getPurchaseCategoryById(safeUserId, categoryId, { includeInactive: true });
+  if (!category) throw new Error('Não achei essa categoria por aqui.');
+
+  const result = db.transaction(() => {
+    const txnCount = Number(db.prepare(`SELECT COUNT(*) AS total FROM transactions WHERE user_id = ? AND purchase_category_id = ?`).get(safeUserId, category.id)?.total || 0);
+    const recurringCount = Number(db.prepare(`SELECT COUNT(*) AS total FROM recurring_rules WHERE user_id = ? AND purchase_category_id = ? AND status <> 'ended'`).get(safeUserId, category.id)?.total || 0);
+    let mappingsRemoved = 0;
+    try {
+      mappingsRemoved = Number(db.prepare(`DELETE FROM pluggy_category_mappings WHERE user_id = ? AND purchase_category_id = ?`).run(safeUserId, category.id)?.changes || 0);
+    } catch (_) {}
+    db.prepare(`UPDATE purchase_categories SET active = 0, updated_at = ? WHERE id = ? AND user_id = ?`).run(nowIso(), category.id, safeUserId);
+    return { category: getPurchaseCategoryById(safeUserId, category.id, { includeInactive: true }), txnCount, recurringCount, mappingsRemoved };
+  })();
+
+  return result;
 }
 
 function normalizeProfileKind(value, isOwner = false) {
@@ -6490,7 +6581,7 @@ function removeFutureRecurringTransactions(userId, ruleId, fromYear, fromMonth, 
 
 function getCards(userId) {
   return db.prepare(`
-    SELECT id, name, due_day, close_day, holiday_scope, brand, COALESCE(active, 1) AS active
+    SELECT id, name, due_day, close_day, holiday_scope, brand, last4, COALESCE(active, 1) AS active
     FROM cards
     WHERE user_id = ?
     ORDER BY COALESCE(active, 1) DESC, name
@@ -6499,7 +6590,7 @@ function getCards(userId) {
 
 function getActiveCards(userId) {
   return db.prepare(`
-    SELECT id, name, due_day, close_day, holiday_scope, brand, COALESCE(active, 1) AS active
+    SELECT id, name, due_day, close_day, holiday_scope, brand, last4, COALESCE(active, 1) AS active
     FROM cards
     WHERE user_id = ? AND COALESCE(active, 1) = 1
     ORDER BY name
@@ -6512,7 +6603,7 @@ function getCardsByIds(userId, ids) {
 
   const placeholders = uniqueIds.map(() => "?").join(", ");
   return db.prepare(`
-    SELECT id, name, due_day, close_day, holiday_scope, brand, COALESCE(active, 1) AS active
+    SELECT id, name, due_day, close_day, holiday_scope, brand, last4, COALESCE(active, 1) AS active
     FROM cards
     WHERE user_id = ? AND id IN (${placeholders})
     ORDER BY COALESCE(active, 1) DESC, name
@@ -8626,7 +8717,7 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
     groupedRecentDisplay.push(...closedGroups);
   }
 
-  const cards = getActiveCards(userId).map(({ id, name, close_day, due_day, brand }) => ({ id, name, close_day, due_day, brand }));
+  const cards = getActiveCards(userId).map(({ id, name, close_day, due_day, brand, last4 }) => ({ id, name, close_day, due_day, brand, last4 }));
   const purchaseCategories = getPurchaseCategories(userId);
 
   return safeRenderView(res, "home", {
@@ -9019,27 +9110,6 @@ function offboardUserAccess(actorUserId, targetUserId) {
   })();
 }
 
-// People
-app.post('/purchase-categories/:id/archive', ensureAuthenticated, (req, res) => {
-  try {
-    const category = setPurchaseCategoryActiveState(req.user.id, req.params.id, false);
-    setFlash(req, 'success', `${category.name} saiu dos seletores, mas continua viva no histórico.`);
-  } catch (error) {
-    setFlash(req, 'error', error.message || 'Não consegui arquivar essa categoria agora.');
-  }
-  return res.redirect(redirectBackOr(req, '/month'));
-});
-
-app.post('/purchase-categories/:id/restore', ensureAuthenticated, (req, res) => {
-  try {
-    const category = setPurchaseCategoryActiveState(req.user.id, req.params.id, true);
-    setFlash(req, 'success', `${category.name} voltou para os seletores.`);
-  } catch (error) {
-    setFlash(req, 'error', error.message || 'Não consegui reativar essa categoria agora.');
-  }
-  return res.redirect(redirectBackOr(req, '/month'));
-});
-
 function resolvePeopleSettingsRedirectTarget(req, fallback = '/people') {
   return sanitizeInternalRedirectTarget(req.body?.return_to || req.query?.return_to || '', fallback);
 }
@@ -9099,7 +9169,8 @@ function buildPeoplePageViewModel(req) {
     pixDefaultCity: PIX_DEFAULT_CITY,
     appPinSecurity: buildAppPinViewModel(getUserSecuritySettings(userId), { reauthFresh: hasFreshPinReauthSession(req, userId) }),
     appPasskeys: buildPasskeyManagementViewModel(req, userId),
-    notificationPreferences: buildUserNotificationPreferenceViewModel(userId)
+    notificationPreferences: buildUserNotificationPreferenceViewModel(userId),
+    purchaseCategorySettings: getPurchaseCategorySettingsViewModel(userId)
   };
 }
 
@@ -9428,6 +9499,15 @@ app.use((req,res,next)=>{
   next();
 });
 app.use(createSettingsPluggyMiddleware(db));
+
+registerPurchaseCategoriesRoutes(app, {
+  ensureAuthenticated,
+  setFlash,
+  createOrReusePurchaseCategory,
+  renamePurchaseCategory,
+  removePurchaseCategory,
+  setPurchaseCategoryActiveState
+});
 
 registerPeopleRoutes(app, {
   ensureAuthenticated,
@@ -11421,7 +11501,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
 
   const isClosed = isMonthClosed(userId, currentMonth, currentYear);
   const visibleCards = getVisibleCardsForMonth(userId, currentMonth, currentYear);
-  const cards = getActiveCards(userId).map(({ id, name, close_day, due_day, brand }) => ({ id, name, close_day, due_day, brand }));
+  const cards = getActiveCards(userId).map(({ id, name, close_day, due_day, brand, last4 }) => ({ id, name, close_day, due_day, brand, last4 }));
   const purchaseCategories = getPurchaseCategories(userId);
   const expensePaymentProgress = buildExpensePaymentProgress(userId, currentMonth, currentYear, finances);
 

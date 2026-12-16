@@ -50,12 +50,15 @@ function makeDb() {
 }
 
 function localHelpers(db) {
-  const createOrReusePurchaseCategory = (userId, rawName) => {
+  const createOrReusePurchaseCategory = (userId, rawName, { reactivateInactive = true } = {}) => {
     const name = String(rawName || '').trim();
     const normalized = normalize(name);
     let row = db.prepare('SELECT * FROM purchase_categories WHERE user_id=? AND normalized_name=?').get(userId, normalized);
     if (row) {
-      if (!row.active) db.prepare('UPDATE purchase_categories SET active=1 WHERE id=?').run(row.id);
+      if (!row.active) {
+        if (!reactivateInactive) return null;
+        db.prepare('UPDATE purchase_categories SET active=1 WHERE id=?').run(row.id);
+      }
       return db.prepare('SELECT * FROM purchase_categories WHERE id=?').get(row.id);
     }
     const info = db.prepare(`INSERT INTO purchase_categories(user_id,name,normalized_name,kind,active,sort_order,created_at,updated_at)
@@ -161,4 +164,21 @@ test('7.11 cliente Pluggy percorre páginas de GET /categories', async () => {
   assert.deepEqual(result.results.map(x => x.id), ['10000000', '18020000']);
   assert.equal(result.pages, 2);
   assert.ok(calls.some(url => url.endsWith('/categories?page=2')));
+});
+
+
+test('7.12 Pluggy respeita categoria removida e nao a reativa automaticamente', () => {
+  const db = makeDb();
+  try {
+    saveCatalog(db, [{ id: '18020000', description: 'Pharmacy', descriptionTranslated: 'Farmácia' }]);
+    const first = resolve(db, 'Pharmacy', '18020000', 1);
+    assert.ok(first);
+    db.prepare('UPDATE purchase_categories SET active=0 WHERE id=?').run(first);
+    db.prepare('DELETE FROM pluggy_category_mappings WHERE user_id=? AND purchase_category_id=?').run(1, first);
+
+    const automatic = resolve(db, 'Pharmacy', '18020000', 1);
+    assert.equal(automatic, null);
+    assert.equal(db.prepare('SELECT active FROM purchase_categories WHERE id=?').get(first).active, 0);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pluggy_category_mappings WHERE user_id=? AND category_id=?').get(1, '18020000').n, 0);
+  } finally { db.close(); }
 });

@@ -13637,3 +13637,50 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
     height: 1.15rem;
   }
 }
+
+/* AcerttaPay 7.12.0 - categorias em Configuracoes e picklists de compras */
+.op-settings-categories-panel{border-color:var(--ap-line);background:var(--ap-surface)}
+.op-settings-categories-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.op-settings-category-create{display:flex;align-items:center;gap:.55rem;min-width:min(100%,22rem)}
+.op-settings-category-create .op-input{min-width:0;flex:1}
+.op-settings-category-list{overflow:hidden;border:1px solid var(--ap-line);border-radius:1rem;background:var(--ap-surface)}
+.op-settings-category-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.8rem;padding:.85rem 1rem;border-bottom:1px solid var(--ap-line)}
+.op-settings-category-row:last-child{border-bottom:0}
+.op-settings-category-row__main{min-width:0}
+.op-settings-category-row__name{font-size:.9rem;font-weight:800;color:var(--ap-ink);line-height:1.35}
+.op-settings-category-row__meta{margin-top:.18rem;font-size:.75rem;font-weight:600;color:var(--ap-muted)}
+.op-settings-category-row__actions{display:flex;align-items:center;gap:.45rem}
+.op-settings-category-rename{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65rem;align-items:center;padding-top:.15rem}
+.op-settings-category-rename.hidden{display:none}
+.op-settings-category-rename__actions{display:flex;gap:.45rem;align-items:center}
+.op-settings-category-empty{padding:1rem;font-size:.85rem;font-weight:650;color:var(--ap-muted)}
+.op-settings-category-note{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.9rem;font-size:.78rem;line-height:1.55;color:var(--ap-muted)}
+.op-settings-category-note strong{color:var(--ap-ink)}
+html.dark .op-settings-categories-panel,html.dark .op-settings-category-list{border-color:var(--ap-line);background:var(--ap-surface)}
+
+.op-rich-select-field{position:relative;width:100%}
+.op-rich-select-field > .op-rich-select-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.op-rich-select-field>.op-rich-select-toggle{width:100%;min-height:2.65rem;text-align:left}
+.op-rich-select-field>.op-rich-select-menu{z-index:130;top:calc(100% + .4rem);left:0;right:0;width:100%;min-width:0}
+.op-rich-select-display{display:flex;min-width:0;flex:1;align-items:center;gap:.65rem}
+.op-rich-select-display__text{display:flex;min-width:0;flex:1;flex-direction:column;line-height:1.2}
+.op-rich-select-display__label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
+.op-rich-select-display__meta{margin-top:.12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:650;color:var(--ap-muted)}
+.op-rich-select-option__copy{display:flex;min-width:0;flex:1;flex-direction:column;text-align:left;line-height:1.2}
+.op-rich-select-option__label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
+.op-rich-select-option__meta{margin-top:.12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:650;color:var(--ap-muted)}
+.op-rich-select-search{position:sticky;top:0;z-index:1;padding:.55rem;background:inherit;border-bottom:1px solid var(--ap-line)}
+.op-rich-select-search input{width:100%;min-height:2.25rem;border:1px solid var(--ap-line);border-radius:.7rem;background:var(--ap-surface);padding:.45rem .7rem;font-size:.78rem;font-weight:650;color:var(--ap-ink);outline:none}
+.op-rich-select-search input:focus{border-color:var(--ap-teal);box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+.op-rich-select-option[hidden]{display:none!important}
+.op-rich-select-icon img{width:100%;height:100%;object-fit:contain}
+
+@media(max-width:640px){
+  .op-settings-categories-head{flex-direction:column}
+  .op-settings-category-create{width:100%;min-width:0}
+  .op-settings-category-row{grid-template-columns:minmax(0,1fr);align-items:start}
+  .op-settings-category-row__actions{justify-content:flex-start;flex-wrap:wrap}
+  .op-settings-category-rename{grid-template-columns:minmax(0,1fr)}
+  .op-settings-category-rename__actions{justify-content:flex-end}
+  .op-rich-select-field>.op-rich-select-menu{max-height:min(52vh,22rem)}
+}

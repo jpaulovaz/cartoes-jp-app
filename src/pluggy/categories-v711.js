@@ -158,12 +158,10 @@ function resolvePluggyCategoryForUser(db, {
 
   const mapped = mappingRow(db, safeUserId, categoryId);
   if (mapped?.purchase_category_id) {
-    if (Number(mapped.active || 0) === 0 && mapped.name) {
-      // Preserve the pre-7.11 behavior: an automatically needed archived
-      // category is reactivated by the canonical local category helper.
-      const reactivated = createOrReusePurchaseCategory(safeUserId, mapped.name);
-      return Number(reactivated?.id || mapped.purchase_category_id) || null;
-    }
+    // A categoria removida pelo usuário não pode ser reativada por uma
+    // sincronização automática. O usuário pode recriar o mesmo nome depois,
+    // caso queira reativar explicitamente aquela identidade histórica.
+    if (Number(mapped.active || 0) === 0) return null;
     if (typeof getPurchaseCategoryById !== 'function' || getPurchaseCategoryById(safeUserId, mapped.purchase_category_id, { includeInactive: true })) {
       return Number(mapped.purchase_category_id) || null;
     }
@@ -178,7 +176,7 @@ function resolvePluggyCategoryForUser(db, {
   // available. A later successful sync can fill uncategorized local purchases.
   if (!label) return null;
 
-  const local = createOrReusePurchaseCategory(safeUserId, label);
+  const local = createOrReusePurchaseCategory(safeUserId, label, { reactivateInactive: false });
   const localId = Number(local?.id || 0) || null;
   if (!localId) return null;
   saveMapping(db, safeUserId, categoryId, localId, preferred ? 'default_equivalence' : 'pluggy_translation');

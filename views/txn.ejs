@@ -174,9 +174,9 @@
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Cartão</span>
-                    <select name="card_id" required class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
-                      <% (cards || []).forEach(card => { %>
-                        <option value="<%= card.id %>" data-close-day="<%= card.close_day || '' %>" data-due-day="<%= card.due_day || '' %>" <%= Number(card.id) === Number(txn.card_id || 0) ? 'selected' : '' %>><%= card.name %></option>
+                    <select name="card_id" required data-op-rich-select class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                      <% (cards || []).forEach(card => { const brandMeta=(cardBrandOptions || []).find(option => option.value === card.brand); %>
+                        <option value="<%= card.id %>" data-close-day="<%= card.close_day || '' %>" data-due-day="<%= card.due_day || '' %>" data-rich-icon="<%= brandMeta ? brandMeta.asset : '' %>" data-rich-meta="<%= card.last4 ? `•••• ${card.last4}` : (brandMeta ? brandMeta.label : '') %>" <%= Number(card.id) === Number(txn.card_id || 0) ? 'selected' : '' %>><%= card.name %></option>
                       <% }) %>
                     </select>
                   </label>
@@ -198,12 +198,12 @@
                 <div data-purchase-category-control class="space-y-3">
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Categoria</span>
-                    <select name="purchase_category_id" data-purchase-category-select class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                    <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                       <option value="" <%= !txn.purchase_category_id ? 'selected' : '' %>>Sem categoria</option>
                       <% (purchaseCategories || []).forEach(category => { %>
-                        <option value="<%= category.id %>" <%= Number(category.id) === Number(txn.purchase_category_id || 0) ? 'selected' : '' %>><%= category.name %><%= category.active ? '' : ' (arquivada)' %></option>
+                        <option value="<%= category.id %>" <%= Number(category.id) === Number(txn.purchase_category_id || 0) ? 'selected' : '' %>><%= category.name %><%= category.active ? '' : ' (removida)' %></option>
                       <% }) %>
-                      <option value="__new__">Nova categoria</option>
+                      <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
                     </select>
                   </label>
                   <div data-purchase-category-custom-shell hidden>
@@ -257,7 +257,7 @@
           <div class="rounded-2xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55">
             <div class="op-field-label">Categoria atual</div>
             <% if (txn.purchase_category_name) { %>
-              <span class="mt-2 inline-flex items-center rounded-full border border-ap-accent-200 bg-ap-accent-50 px-3 py-1 text-xs font-bold text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200"><%= txn.purchase_category_name %><% if (!txn.purchase_category_active) { %> · arquivada<% } %></span>
+              <span class="mt-2 inline-flex items-center rounded-full border border-ap-accent-200 bg-ap-accent-50 px-3 py-1 text-xs font-bold text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200"><%= txn.purchase_category_name %><% if (!txn.purchase_category_active) { %> · removida<% } %></span>
             <% } else { %>
               <div class="mt-2 text-sm font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Sem categoria</div>
             <% } %>
@@ -268,13 +268,13 @@
               <div data-purchase-category-control class="space-y-3">
                 <div>
                   <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Escolha a categoria</label>
-                  <select name="purchase_category_id" data-purchase-category-select
+                  <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1"
                     class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950">
                     <option value="" <%= !txn.purchase_category_id ? 'selected' : '' %>>Sem categoria</option>
                     <% (purchaseCategories || []).forEach(category => { %>
-                      <option value="<%= category.id %>" <%= Number(txn.purchase_category_id || 0) === Number(category.id) ? 'selected' : '' %>><%= category.name %><%= category.active ? '' : ' (arquivada)' %></option>
+                      <option value="<%= category.id %>" <%= Number(txn.purchase_category_id || 0) === Number(category.id) ? 'selected' : '' %>><%= category.name %><%= category.active ? '' : ' (removida)' %></option>
                     <% }) %>
-                    <option value="__new__">Nova categoria</option>
+                    <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
                   </select>
                 </div>
                 <div data-purchase-category-custom-shell hidden>

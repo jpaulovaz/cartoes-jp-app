@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.11.0: independente do banco de produção.
+// Verificação estrutural da versão 7.12.0: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -41,7 +41,9 @@ const required = [
   'scripts/migrate.js', 'scripts/migrate-v5-remove-sharing.js',
   'public/app.js', 'public/app.css', 'public/sw.js', 'README.md',
   'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/installments-v61.js',
-  'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'views/cards.ejs'
+  'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'views/cards.ejs',
+  'src/purchase-categories/schema-v712.js', 'src/routes/purchaseCategories.routes.js', 'src/controllers/purchaseCategories.controller.js', 'src/services/purchaseCategories.service.js',
+  'views/partials/settings/categories-section.ejs'
 ];
 const deleted = [
   'views/shared-debts.ejs', 'views/people-compras-comigo.ejs',
@@ -72,7 +74,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.11.0', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.12.0', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -96,6 +98,12 @@ fail(attentionMigration.includes('attention_notification_state'), 'Migration de 
 fail(catalog.includes('notification.pluggy.duplicate.reminder.single') && catalog.includes('notification.purchase.unassigned.reminder.multi'), 'Catalogo de mensagens persistentes 7.10.0 ausente');
 fail(pluggyCategories.includes('description_translated') && pluggyCategories.includes('DEFAULT_CATEGORY_EQUIVALENTS'), 'Catalogo/mapeamento de categorias Pluggy 7.11.0 ausente');
 fail(pluggyClient.includes('async categories()') && runtime.includes('resolvePluggyCategoryForUser'), 'Integracao de categorias oficiais Pluggy 7.11.0 ausente');
+
+fail(read('src/purchase-categories/schema-v712.js').includes('seed_key') && migration.includes('migratePurchaseCategoriesV712'), 'Identidade estavel de categorias 7.12.0 ausente');
+fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'Gestao de categorias em Settings 7.12.0 ausente');
+fail(!read('views/month.ejs').includes('op-month-categories-card'), 'Cadastro de categorias nao deve permanecer em /month');
+fail(appJs.includes('bindAcerttaPayRichSelects') && read('views/month.ejs').includes('data-op-rich-select'), 'Rich-select de compras 7.12.0 ausente');
+
 fail(runtime.includes('registerPeopleRoutes'), 'Rotas de Pessoas devem permanecer');
 fail(runtime.includes('isMonthClosed'), 'Bloqueio de competência fechada deve permanecer');
 fail(runtime.includes('getVisiblePeopleForMonth'), 'Distribuição local por pessoa deve permanecer');
@@ -176,7 +184,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.11.0 (${errors.length}):`);
+  console.error(`Falhas na versão 7.12.0 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

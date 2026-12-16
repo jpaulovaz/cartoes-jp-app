@@ -10,6 +10,7 @@ const { createSummaryRouter } = require('./summary.routes');
 const { createPeopleRouter } = require('./people.routes');
 const { createSocialShareRouter } = require('./socialShare.routes');
 const { createMonthlyEmailSummaryRouter } = require('./monthlyEmailSummary.routes');
+const { createPurchaseCategoriesRouter } = require('./purchaseCategories.routes');
 
 function registerAuthRoutes(app, deps = {}) {
   app.use(createAuthRouter(deps));
@@ -62,6 +63,10 @@ function registerMonthlyEmailSummaryRoutes(app, deps = {}) {
   app.use(createMonthlyEmailSummaryRouter(deps));
 }
 
+function registerPurchaseCategoriesRoutes(app, deps = {}) {
+  app.use(createPurchaseCategoriesRouter(deps));
+}
+
 
 module.exports = {
   registerAuthRoutes,
@@ -76,6 +81,7 @@ module.exports = {
   registerPeopleRoutes,
   registerSocialShareRoutes,
   registerMonthlyEmailSummaryRoutes,
+  registerPurchaseCategoriesRoutes,
   createAuthRouter,
   createSecurityRouter,
   createNotificationsRouter,
@@ -87,5 +93,6 @@ module.exports = {
   createSummaryRouter,
   createPeopleRouter,
   createSocialShareRouter,
-  createMonthlyEmailSummaryRouter
+  createMonthlyEmailSummaryRouter,
+  createPurchaseCategoriesRouter
 };

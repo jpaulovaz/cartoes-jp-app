@@ -303,10 +303,10 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Cartão</label>
-                                    <select name="card_id" data-manual-card-select <%= isClosed ? 'disabled' : '' %>
+                                    <select name="card_id" data-manual-card-select data-op-rich-select <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-                                        <% cards.forEach(c => { %>
-                                            <option value="<%= c.id %>" data-close-day="<%= c.close_day || '' %>" data-due-day="<%= c.due_day || '' %>">
+                                        <% cards.forEach(c => { const brandMeta=(cardBrandOptions || []).find(option => option.value === c.brand); %>
+                                            <option value="<%= c.id %>" data-close-day="<%= c.close_day || '' %>" data-due-day="<%= c.due_day || '' %>" data-rich-icon="<%= brandMeta ? brandMeta.asset : '' %>" data-rich-meta="<%= c.last4 ? `•••• ${c.last4}` : (brandMeta ? brandMeta.label : '') %>">
                                                 <%= c.name %>
                                             </option>
                                         <% }) %>
@@ -342,13 +342,13 @@
                             <div data-purchase-category-control class="space-y-3 lg:col-span-2">
                                 <div>
                                     <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Categoria (opcional)</label>
-                                    <select name="purchase_category_id" data-purchase-category-select <%= isClosed ? 'disabled' : '' %>
+                                    <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" <%= isClosed ? 'disabled' : '' %>
                                         class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
                                         <option value="">Sem categoria por enquanto</option>
                                         <% (purchaseCategories || []).forEach(category => { %>
                                             <option value="<%= category.id %>"><%= category.name %></option>
                                         <% }) %>
-                                        <option value="__new__">Nova categoria</option>
+                                        <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
                                     </select>
                                 </div>
                                 <div data-purchase-category-custom-shell hidden>

@@ -39,10 +39,6 @@
       <h1 class="op-page-hero__title mt-3"><%= String(month).padStart(2,'0') %>/<%= year %></h1>
       <p class="op-page-hero__subtitle mt-2">Gastos, cartões e fluxo financeiro sem excesso de indicadores.</p>
     </div>
-    <div class="op-page-hero__actions op-page-hero__actions--compact">
-      <a href="/analytics/<%= previousSummaryRef.year %>/<%= previousSummaryRef.month %>" class="op-btn op-btn-secondary op-btn--compact">← Mês anterior</a>
-      <a href="/analytics/<%= nextSummaryRef.year %>/<%= nextSummaryRef.month %>" class="op-btn op-btn-secondary op-btn--compact">Próximo mês →</a>
-    </div>
   </section>
 
   <section class="op-analytics-v6__shell" data-op-tabs>

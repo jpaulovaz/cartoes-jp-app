@@ -1,5 +1,5 @@
 'use strict';
-// AcerttaPay 7.6.3: validate the effective Executive palette contract instead
+// AcerttaPay 7.7.0: validate the effective Executive palette contract instead
 // of merely checking the presence of legacy UI-v4 classes.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -24,7 +24,7 @@ const header = read('views/partials/header.ejs');
 const detail = read('views/detalhamento.ejs');
 const sw = read('public/sw.js');
 const pkg = JSON.parse(read('package.json'));
-check(pkg.version === '7.6.3', 'Versão inesperada');
+check(pkg.version === '7.7.0', 'Versão inesperada');
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
   check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
 }
@@ -60,7 +60,7 @@ check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela 
 check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due paid"'), 'Faturas mobile sem grade de dois campos alinhados');
 check(themeCss.includes('height: 44px !important;') && themeCss.includes('min-height: 44px !important;'), 'Inputs de vencimento e pagamento sem altura igual');
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
-check(sw.includes('v7.6.3-summaryname1'), 'Cache PWA não atualizado');
+check(sw.includes('v7.7.0-monthnav1'), 'Cache PWA não atualizado');
 // Parse the shared Tailwind configuration in all five render contexts. This
 // catches malformed EJS injection without requiring a browser or native deps.
 for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
@@ -76,4 +76,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK - tema Executivo 7.6.3: ${files.length} EJS, 5 contextos Tailwind, tokens e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 7.7.0: ${files.length} EJS, 5 contextos Tailwind, tokens e componentes unificados, sem fundos navy legados.`);

@@ -10,16 +10,17 @@ test('7.2.0 keeps the selected competence in desktop financial shortcuts until d
   const pkg=JSON.parse(read('package.json'));
   const runtime=read('server.runtime.js');
   const header=read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.6.3');
+  assert.equal(pkg.version,'7.7.0');
   assert.match(runtime,/monthNavigationContext/);
-  assert.ok(runtime.includes('(?:detalhamento|month|summary|analytics)'));
+  assert.match(runtime,/NAVIGATION_MONTH_PAGE_RE[\s\S]*?detalhamento\|month\|summary\|analytics\|cards-overview/);
   assert.match(runtime,/req\.path === '\/'[\s\S]{0,120}delete req\.session\.monthNavigationContext/);
   assert.match(runtime,/req\.session\.monthNavigationContext = requestedNavigationMonth/);
   assert.match(runtime,/app\.get\("\/geral"/);
   assert.ok(header.includes("key: 'month'"));
   assert.ok(header.includes("key: 'summary'"));
   assert.ok(header.includes("key: 'analytics'"));
-  assert.match(header,/href="<%= defaultDashboardHref %>"[^>]*aria-label="AcerttaPay, ir para o Painel"/);
+  assert.match(header,/key: 'painel', href: defaultDashboardHref/);
+  assert.match(header,/href="\/" class="ap-desktop-brand"/);
 });
 
 test('7.2.0 reuses the physical card face in Cards and Months while keeping month actions',()=>{

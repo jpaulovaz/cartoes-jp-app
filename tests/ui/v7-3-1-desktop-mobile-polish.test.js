@@ -64,9 +64,11 @@ test('7.3.1 desktop controls are inside the finance overview, without a second h
   const actionsStart = detail.indexOf('class="ap-dashboard-finance-actions"');
   const balanceEnd = detail.indexOf('<% if (detailAlertCount > 0)', balanceStart);
   assert.ok(balanceStart > 0 && actionsStart > balanceStart && actionsStart < balanceEnd);
-  for (const label of ['Fechar mês','Abrir mês','Nova compra','Anterior','Próximo']) {
+  for (const label of ['Fechar mês','Abrir mês','Nova compra']) {
     assert.ok(detail.slice(actionsStart,balanceEnd).includes(label), label);
   }
+  assert.doesNotMatch(detail.slice(actionsStart,balanceEnd), /Anterior|Próximo/);
+  assert.match(read('views/partials/header.ejs'), /ap-desktop-month-nav[\s\S]*?Anterior[\s\S]*?Pr&oacute;ximo/);
   assert.doesNotMatch(detail, /op-dashboard-hero-v4/);
   assert.match(css, /\.ap-dashboard-finance-actions\s*\{\s*display: flex;/);
 });
@@ -105,10 +107,10 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const pkg = JSON.parse(read('package.json'));
   const sw = read('public/sw.js');
   const header = read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.6.3');
-  assert.match(sw,/acerttapay-static-v7\.6\.3-summaryname1/);
+  assert.equal(pkg.version,'7.7.0');
+  assert.match(sw,/acerttapay-static-v7\.7\.0-monthnav1/);
   assert.match(sw,/brand-wallet\.png/);
-  assert.match(header,/data-op-rebrand="v7\.6\.3"/);
+  assert.match(header,/data-op-rebrand="v7\.7\.0"/);
   const svg = read('public/brand-mark.svg');
   assert.match(svg,/Carteira AcerttaPay/);
   assert.match(svg,/data:image\/png;base64,/);

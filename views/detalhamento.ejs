@@ -150,7 +150,6 @@
             return includeCurrency ? `R$ ${bullets}` : bullets;
         }
 
-        const detailMonthNames = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
         const mobileCardRows = Array.isArray(cardHealthDetailModuleSummary?.current?.cards) ? cardHealthDetailModuleSummary.current.cards : [];
         const mobileRecentRows = Array.isArray(dashboardRecentPurchases) ? dashboardRecentPurchases : [];
         const mobileCardPaidPct = clampProgressPct(cardProgress.progressPct || 0);
@@ -170,12 +169,6 @@
                 style="touch-action: pan-y pinch-zoom;">
 
                 <section class="op-mobile-pro-home" data-mobile-pro-home>
-                    <div class="op-mobile-pro-home__period">
-                        <a href="/detalhamento/<%= prevY %>/<%= prevM %>" aria-label="Mês anterior">‹</a>
-                        <div><span>Período</span><strong><%= detailMonthNames[parseInt(month, 10)] %> <%= year %></strong></div>
-                        <a href="/detalhamento/<%= nextY %>/<%= nextM %>" aria-label="Próximo mês">›</a>
-                    </div>
-
                     <div class="op-mobile-pro-home__balance" aria-label="Visão financeira do mês">
                         <div class="op-mobile-pro-home__balance-head">
                             <span class="op-mobile-pro-eyebrow">Visão financeira do mês</span>
@@ -246,11 +239,6 @@
                                   <%= (isClosed || !cards || !cards.length) ? 'disabled' : '' %>
                                   class="op-btn op-btn-primary">+ Nova compra</button>
                             </div>
-                            <nav class="ap-dashboard-finance-actions__period" aria-label="Navegar entre meses">
-                                <a href="/detalhamento/<%= prevY %>/<%= prevM %>" class="op-btn op-btn-ghost">&larr; Anterior</a>
-                                <a href="/month/<%= year %>/<%= month %>" class="op-btn op-btn-ghost ap-dashboard-finance-actions__current">Compras · <%= String(month).padStart(2, '0') %>/<%= year %></a>
-                                <a href="/detalhamento/<%= nextY %>/<%= nextM %>" class="op-btn op-btn-ghost">Próximo &rarr;</a>
-                            </nav>
                         </div>
                     </div>
 

@@ -4,7 +4,7 @@
     ? title
     : ((typeof nomeTitular !== 'undefined' && nomeTitular) ? String(nomeTitular).toUpperCase() : 'AcerttaPay');
 %>
-<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.6.3">
+<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.7.0">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -183,7 +183,7 @@
      const contextNav = (typeof navigationMonth !== 'undefined' && navigationMonth) ? navigationMonth : null;
      const mNav = contextNav && Number(contextNav.month) ? Number(contextNav.month) : (dNav.getMonth() + 1);
      const yNav = contextNav && Number(contextNav.year) ? Number(contextNav.year) : dNav.getFullYear();
-     const defaultDashboardHref = (typeof dashboardHref !== 'undefined' && dashboardHref) ? dashboardHref : '/';
+     const defaultDashboardHref = (typeof dashboardHref !== 'undefined' && dashboardHref) ? dashboardHref : `/detalhamento/${yNav}/${mNav}`;
      const isUserAdmin = !!(safeUser && safeUser.role === 'admin');
      const canImportData = Number((safeUser && safeUser.can_import) ?? safeCanImport) !== 0;
      const ownerDisplayNameRaw = (safeNomeTitular.replace(/^Detalhamento\s+/i, '').trim());
@@ -213,6 +213,7 @@
        return 'Painel financeiro';
      }
      const currentSectionLabel = resolveTopbarSectionLabel(currentPathName);
+     const safeMonthNavigation = (typeof monthNavigation !== 'undefined' && monthNavigation && monthNavigation.active) ? monthNavigation : null;
   %>
 
   <% if (safeUser) { %>
@@ -253,11 +254,13 @@
         <strong><%= currentSectionLabel %></strong>
       </div>
       <div class="op-desktop-v2-topbar__actions">
-        <a class="ap-desktop-period" href="/geral" title="Abrir Visão Mensal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
-          <span><%= String(mNav).padStart(2, '0') %>/<%= yNav %></span>
-        </a>
-        <a href="/month/<%= yNav %>/<%= mNav %>" class="ap-desktop-shortcut">Ver compras</a>
+        <% if (safeMonthNavigation) { %>
+          <nav class="ap-desktop-month-nav" aria-label="Navegar entre compet&ecirc;ncias">
+            <a href="<%= safeMonthNavigation.previousHref %>" class="ap-desktop-month-nav__button">Anterior</a>
+            <a href="<%= safeMonthNavigation.purchasesHref %>" class="ap-desktop-month-nav__button ap-desktop-month-nav__button--current">Compras · <%= safeMonthNavigation.compactLabel %></a>
+            <a href="<%= safeMonthNavigation.nextHref %>" class="ap-desktop-month-nav__button">Pr&oacute;ximo</a>
+          </nav>
+        <% } %>
         <button type="button" class="op-desktop-v2-icon-btn" data-push-center-open data-push-center-open-variant="icon" data-push-visual-state="loading" aria-haspopup="dialog" aria-controls="notification-center" aria-expanded="false" title="Notificações" aria-label="Abrir notificações">
           <span class="op-utility-btn__icon" data-push-center-icon>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0v5l-2 3h16l-2-3V8ZM10 20h4"/></svg>
@@ -273,7 +276,7 @@
       </div>
     </header>
     <aside class="op-desktop-v2-sidebar" aria-label="Navegação principal">
-      <a href="<%= defaultDashboardHref %>" class="ap-desktop-brand" aria-label="AcerttaPay, ir para o Painel">
+      <a href="/" class="ap-desktop-brand" aria-label="AcerttaPay, voltar ao m&ecirc;s atual">
         <img src="/brand-mark.svg" alt="" width="40" height="40">
         <strong>Acertta<span>Pay</span></strong>
       </a>
@@ -296,7 +299,7 @@
           <span class="op-desktop-v2-profile__copy"><strong><%= ownerShortName %></strong><small>Minha conta</small></span>
         </a>
         <a href="/logout" class="ap-desktop-logout">Sair da conta</a>
-        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.6.3' %></strong></div>
+        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.7.0' %></strong></div>
       </div>
     </aside>
   </div>
@@ -306,7 +309,7 @@
     <div class="op-topbar-shell mx-auto mt-2 max-w-[1640px] rounded-2xl border border-white/10 px-3 py-2 md:px-4 md:py-2.5">
 <div class="op-topbar-mobile op-mobile-pro-topbar">
         <div class="op-mobile-topbar-row op-mobile-pro-topbar__row">
-          <a href="<%= defaultDashboardHref %>" class="op-mobile-pro-wordmark" aria-label="Ir para o início">
+          <a href="/" class="op-mobile-pro-wordmark" aria-label="AcerttaPay, voltar ao m&ecirc;s atual">
             <img src="/brand-mark.svg" alt="" class="op-mobile-pro-wordmark__logo">
             <span class="op-mobile-pro-wordmark__text">Acertta<span>Pay</span></span>
           </a>
@@ -450,4 +453,12 @@
           <%= safeFlash.message %>
         </div>
       </div>
+    <% } %>
+
+    <% if (safeMonthNavigation) { %>
+      <nav class="ap-mobile-month-nav op-mobile-pro-periodbar" aria-label="Navegar entre meses">
+        <a href="<%= safeMonthNavigation.previousHref %>" aria-label="M&ecirc;s anterior">‹</a>
+        <strong><%= safeMonthNavigation.label %></strong>
+        <a href="<%= safeMonthNavigation.nextHref %>" aria-label="Pr&oacute;ximo m&ecirc;s">›</a>
+      </nav>
     <% } %>

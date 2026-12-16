@@ -4572,11 +4572,48 @@ app.use((req, res, next) => {
 });
 
 // ===== CONTEXTO MENSAL DE NAVEGACAO =====
-function navigationMonthFromPath(pathname) {
-  const match = String(pathname || '').match(/^\/(?:detalhamento|month|summary|analytics)\/(\d{4})\/(\d{1,2})(?:\/|$)/);
+const NAVIGATION_MONTH_PAGE_RE = /^\/(detalhamento|month|summary|analytics|cards-overview)\/(\d{4})\/(\d{1,2})(?:\/|$)/;
+const NAVIGATION_MONTH_NAMES_PT_BR = [
+  '', 'Janeiro', 'Fevereiro', 'Mar\u00e7o', 'Abril', 'Maio', 'Junho',
+  'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+];
+
+function navigationMonthPageFromPath(pathname) {
+  const match = String(pathname || '').match(NAVIGATION_MONTH_PAGE_RE);
   if (!match) return null;
-  const parsed = parseMonthYear(match[2], match[1]);
-  return parsed ? { year: Number(parsed.year), month: Number(parsed.month) } : null;
+  const parsed = parseMonthYear(match[3], match[2]);
+  if (!parsed) return null;
+  return {
+    routeKey: String(match[1]),
+    year: Number(parsed.year),
+    month: Number(parsed.month)
+  };
+}
+
+function navigationMonthFromPath(pathname) {
+  const page = navigationMonthPageFromPath(pathname);
+  return page ? { year: page.year, month: page.month } : null;
+}
+
+function buildMonthNavigationViewModel(pathname, selectedMonth) {
+  const page = navigationMonthPageFromPath(pathname);
+  if (!page) return null;
+  const selected = selectedMonth && Number(selectedMonth.year) && Number(selectedMonth.month)
+    ? { year: Number(selectedMonth.year), month: Number(selectedMonth.month) }
+    : { year: page.year, month: page.month };
+  const previous = shiftMonth(selected.year, selected.month, -1);
+  const next = shiftMonth(selected.year, selected.month, 1);
+  return {
+    active: true,
+    routeKey: page.routeKey,
+    year: selected.year,
+    month: selected.month,
+    label: `${NAVIGATION_MONTH_NAMES_PT_BR[selected.month] || String(selected.month).padStart(2, '0')} ${selected.year}`,
+    compactLabel: `${String(selected.month).padStart(2, '0')}/${selected.year}`,
+    previousHref: `/${page.routeKey}/${previous.year}/${previous.month}`,
+    nextHref: `/${page.routeKey}/${next.year}/${next.month}`,
+    purchasesHref: `/month/${selected.year}/${selected.month}`
+  };
 }
 
 function currentNavigationMonth() {
@@ -4608,7 +4645,8 @@ app.use((req, res, next) => {
   res.locals.appPin = buildAppPinViewModel(getDefaultUserSecuritySettings(null));
   const currentNavMonth = currentNavigationMonth();
   res.locals.navigationMonth = currentNavMonth;
-  res.locals.dashboardHref = '/';
+  res.locals.dashboardHref = `/detalhamento/${currentNavMonth.year}/${currentNavMonth.month}`;
+  res.locals.monthNavigation = null;
 
   if (req.session?.flash) {
     delete req.session.flash;
@@ -4639,6 +4677,8 @@ app.use((req, res, next) => {
       ? { year: Number(sessionNavigationMonth.year), month: Number(sessionNavigationMonth.month) }
       : currentNavMonth;
     res.locals.navigationMonth = navigationMonth;
+    res.locals.dashboardHref = `/detalhamento/${navigationMonth.year}/${navigationMonth.month}`;
+    res.locals.monthNavigation = buildMonthNavigationViewModel(req.path, navigationMonth);
 
     const notificationCounts = getNotificationCountsForUser(req.user.id);
     res.locals.unreadNotificationCount = Number(notificationCounts.unread || 0);
@@ -4676,7 +4716,6 @@ app.use((req, res, next) => {
       res.locals.nomeTitular = "Meu Detalhamento";
     }
 
-    res.locals.dashboardHref = '/';
   }
 
   next();

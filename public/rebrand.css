@@ -1905,3 +1905,110 @@ body.op-rebrand-v73 .op-pluggy-ending-grid .op-credit-card-scene {
 body.op-rebrand-v73 [data-pluggy-duplicate-review-actions] {
   margin-left: auto;
 }
+
+/* ================================================================
+   AcerttaPay 7.7.0 - persistent monthly navigation
+   Monthly pages share one navigation contract. The brand resets to the
+   current month; sidebar/bottom navigation preserves the selected month.
+   ================================================================ */
+.ap-mobile-month-nav { display: none; }
+
+body.op-rebrand-v73.op-device-large .ap-desktop-month-nav {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  min-width: 0;
+}
+body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button {
+  min-height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .5rem .8rem;
+  border: 1px solid var(--ap-line);
+  border-radius: 9px;
+  background: var(--ap-surface);
+  color: var(--ap-ink);
+  font-size: .74rem;
+  font-weight: 720;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button:hover {
+  background: var(--ap-soft);
+  color: var(--ap-teal-deep);
+}
+body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button--current {
+  border-color: #087e6c;
+  background: #087e6c;
+  color: #fff;
+}
+body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button--current:hover {
+  background: #066957;
+  color: #fff;
+}
+
+body.op-rebrand-v73.op-device-phone .ap-mobile-month-nav {
+  display: grid !important;
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto .8rem;
+}
+body.op-rebrand-v73.op-device-phone .ap-dashboard-finance-actions {
+  display: flex;
+  margin-top: .75rem;
+  padding-top: .65rem;
+}
+body.op-rebrand-v73.op-device-phone .ap-dashboard-finance-actions__primary {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: .5rem;
+}
+body.op-rebrand-v73.op-device-phone .ap-dashboard-finance-actions__primary .op-btn {
+  min-width: 0;
+  min-height: 37px;
+  padding: .45rem .55rem;
+}
+body.op-rebrand-v73.op-device-phone .ap-dashboard-finance-actions__period { display: none !important; }
+
+@media (max-width: 1023px) {
+  body.op-rebrand-v73.op-device-large .op-desktop-v2-topbar { gap: .75rem; }
+  body.op-rebrand-v73.op-device-large .op-desktop-v2-topbar__actions { gap: .35rem; }
+  body.op-rebrand-v73.op-device-large .ap-desktop-month-nav { gap: .25rem; }
+  body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button {
+    min-height: 36px;
+    padding: .45rem .55rem;
+    font-size: .66rem;
+  }
+  body.op-rebrand-v73.op-device-large .op-desktop-v2-icon-btn,
+  body.op-rebrand-v73.op-device-large .ap-desktop-user { width: 36px; height: 36px; }
+}
+
+@media (orientation: landscape) {
+  body.op-rebrand-v73.op-device-phone .ap-mobile-month-nav {
+    max-width: none;
+    min-height: 2.55rem;
+    margin-bottom: .65rem;
+  }
+  body.op-rebrand-v73.op-device-phone .op-mobile-pro-home__balance {
+    grid-row: 1 / span 3;
+  }
+  body.op-rebrand-v73.op-device-phone .op-screen--cards-overview .op-mobile-pro-pagehead {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  body.op-rebrand-v73.op-device-phone .op-screen--cards-overview .op-mobile-pro-balance-card {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  body.op-rebrand-v73.op-device-phone .op-screen--cards-overview .op-mobile-pro-section {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+  }
+  body.op-rebrand-v73.op-device-phone .op-screen--cards-overview .op-mobile-pro-analytics-card {
+    grid-column: 1;
+    grid-row: 3;
+  }
+}

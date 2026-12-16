@@ -105,7 +105,6 @@ test('7.2.1 mobile Home handles negative balances and empty months without chang
   assert.match(empty, /R\$\s*0,00/);
   assert.match(empty, /Nenhuma fatura com valor neste período/);
   assert.match(empty, /Nenhuma compra encontrada neste período/);
-  assert.match(empty, /\/detalhamento\/2026\/12/);
   assert.doesNotMatch(empty, /NaN|undefined/);
 });
 
@@ -118,5 +117,5 @@ test('7.2.1 mobile Home stays responsive and sensitive-value masking includes th
   assert.match(css, /op-mobile-pro-home__finance-grid strong[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /op-mobile-pro-home__total\.is-negative/);
   assert.match(css, /op-mobile-pro-sensitive-toggle:focus-visible/);
-  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v7\.6\.3-summaryname1/);
+  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v7\.7\.0-monthnav1/);
 });

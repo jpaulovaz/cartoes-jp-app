@@ -13,8 +13,16 @@
   --ap-teal-soft: #e3f5ee;
   --ap-danger: #b42339;
   --ap-warning: #a55a10;
-  --ap-shadow: 0 1px 2px rgba(14, 43, 37, .03), 0 12px 34px rgba(14, 43, 37, .035);
-  --ap-radius: 16px;
+  --ap-shadow: none;
+  --ap-radius: 12px;
+  --ap-radius-control: 10px;
+  --ap-radius-compact: 8px;
+  --ap-type-caption: .70rem;
+  --ap-type-meta: .76rem;
+  --ap-type-body: .84rem;
+  --ap-type-section: .98rem;
+  --ap-type-page: clamp(1.55rem, 2vw, 2rem);
+  --ap-section-gap: 1.5rem;
   --ap-action-bg: #078c78;
   --ap-action-hover: #066c5d;
   --op-primary: var(--ap-teal);
@@ -44,7 +52,7 @@ html.dark {
   --ap-teal-soft: #173a35;
   --ap-danger: #fda4ae;
   --ap-warning: #fbbf79;
-  --ap-shadow: 0 1px 2px rgba(0,0,0,.10), 0 14px 36px rgba(0,0,0,.12);
+  --ap-shadow: none;
   --ap-action-bg: #087e6c;
   --ap-action-hover: #066957;
   --op-bg: var(--ap-bg);
@@ -1244,3 +1252,510 @@ body.op-device-phone .op-dashboard-kpi-strip { display: none !important; }
   body.op-rebrand-v73.op-device-phone :is(.op-mobile-pro-card-row__copy,.op-mobile-pro-purchase-row__copy) strong,
   body.op-rebrand-v73.op-device-phone .op-mobile-pro-invoice__name strong { white-space: normal; overflow-wrap: anywhere; }
 }
+
+
+/* ================================================================
+   AcerttaPay 7.6.0 - unified visual system
+   The approved mobile and desktop shells remain distinct, while page
+   hierarchy, typography, surfaces and controls share one component language.
+   ================================================================ */
+
+/* Shared typography: a small, intentional scale replaces per-screen sizing. */
+body.op-rebrand-v73 {
+  font-size: 14px;
+  line-height: 1.45;
+}
+body.op-rebrand-v73 :is(.op-page-hero__eyebrow,.ap-section-eyebrow) {
+  font-size: var(--ap-type-caption) !important;
+  font-weight: 740 !important;
+  letter-spacing: .055em !important;
+}
+body.op-rebrand-v73 .op-page-hero {
+  padding: 2px 0 10px !important;
+  margin-bottom: 18px !important;
+}
+body.op-rebrand-v73 .op-page-hero__frame { gap: .8rem !important; }
+body.op-rebrand-v73 .op-page-hero__title {
+  margin-top: .28rem !important;
+  font-size: var(--ap-type-page) !important;
+  line-height: 1.14 !important;
+  font-weight: 775 !important;
+  letter-spacing: -.042em !important;
+}
+body.op-rebrand-v73 .op-page-hero__subtitle {
+  max-width: 62rem;
+  margin-top: .36rem !important;
+  font-size: var(--ap-type-body) !important;
+  line-height: 1.5 !important;
+}
+body.op-rebrand-v73 .op-page-hero__meta { margin-top: .52rem !important; }
+
+/* Canonical section hierarchy. Titles live quietly above their content and
+   surfaces group data instead of looking like decorative cards. */
+body.op-rebrand-v73 :is(.ap-section-title,.op-section-heading__title,.op-form-card__title,.op-analytics-v6__card-head h2) {
+  color: var(--ap-ink) !important;
+  font-size: var(--ap-type-section) !important;
+  font-weight: 750 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.025em !important;
+}
+body.op-rebrand-v73 :is(.ap-section-subtitle,.op-section-subtitle,.op-form-card__subtitle,.op-field-help,.op-analytics-v6__muted) {
+  color: var(--ap-muted) !important;
+  font-size: var(--ap-type-meta) !important;
+  line-height: 1.45 !important;
+}
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-content,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card) {
+  border: 1px solid var(--ap-line) !important;
+  border-radius: var(--ap-radius) !important;
+  background: var(--ap-surface) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card,.op-analytics-v6__card,.op-analytics-v6__kpi,.op-settings-content,.op-settings-index,.op-preview-shell,.op-auth-card,.op-network-person-card,.op-admin-sidebar-card)[class*="shadow-"] {
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card) :is(h2,h3) {
+  letter-spacing: -.022em;
+}
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card) h2 {
+  font-size: var(--ap-type-section) !important;
+  line-height: 1.32;
+}
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card) h3 {
+  font-size: .88rem !important;
+  line-height: 1.35;
+}
+body.op-rebrand-v73 :is(.op-surface-card,.op-form-card,.op-doc-card) :is(p,li,td,dd) {
+  line-height: 1.5;
+}
+
+/* Old colored/card headers become neutral structural headers. This excludes
+   dialogs and credit-card artwork, which keep their purpose-specific form. */
+body.op-rebrand-v73 :is(.op-detalhamento-panel-head,.op-month-ledger-head,.op-settings-section__head,.op-admin-section-head) {
+  color: var(--ap-ink) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-month-ledger-head {
+  border-bottom-color: var(--ap-line) !important;
+}
+
+/* Dashboard operational blocks now match the approved Meus cartoes / Compras
+   recentes language: title/action outside, one quiet data surface below. */
+body.op-rebrand-v73 .ap-section-block {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+body.op-rebrand-v73 .ap-section-block__head {
+  display: block;
+  min-height: 0 !important;
+  margin: 0;
+  padding: 0 0 .65rem !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .ap-section-block__head--actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+body.op-rebrand-v73 .ap-section-block__head :is(h2,h3,h4,h5) {
+  margin: 0;
+  color: var(--ap-ink) !important;
+  font-size: var(--ap-type-section) !important;
+  font-weight: 750 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.025em !important;
+}
+body.op-rebrand-v73 .ap-section-block__surface {
+  border: 1px solid var(--ap-line) !important;
+  border-radius: var(--ap-radius) !important;
+  background: var(--ap-surface) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .ap-section-block__head .ap-finance-head__icon,
+body.op-rebrand-v73 .ap-section-block__head .ap-attention-head__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--ap-soft) !important;
+  color: var(--ap-teal-deep) !important;
+}
+body.op-rebrand-v73 .ap-section-block__head :is(.ap-finance-head__icon,.ap-attention-head__icon) svg {
+  width: 16px;
+  height: 16px;
+}
+body.op-rebrand-v73 .ap-section-block__head .ap-finance-head__action {
+  min-height: 36px;
+  padding: .43rem .75rem;
+  border-radius: 9px;
+  font-size: var(--ap-type-meta);
+}
+body.op-rebrand-v73 .op-detalhamento-operational-grid { gap: var(--ap-section-gap) !important; }
+body.op-rebrand-v73 .op-detalhamento-stack { gap: var(--ap-section-gap) !important; }
+body.op-rebrand-v73 .ap-section-block .ap-finance-row { min-height: 60px; }
+body.op-rebrand-v73 .ap-section-block .ap-attention-item {
+  border: 0 !important;
+  border-left: 3px solid var(--ap-teal) !important;
+  border-radius: 8px !important;
+  background: var(--ap-soft) !important;
+}
+body.op-rebrand-v73 .ap-section-block .ap-attention-item[data-tone="warning"] { border-left-color: var(--ap-warning) !important; }
+
+/* Top-level areas that still carry historical card utilities use the same
+   flatter surface contract without changing their forms or JS hooks. */
+body.op-rebrand-v73 :is(
+  .op-settings-profile-panel,
+  .op-settings-photo-card,
+  .op-settings-alerts-card,
+  .op-settings-pix-card,
+  .op-settings-security-card,
+  .op-settings-pluggy-panel,
+  .op-network-list-section,
+  .op-network-profile-section,
+  .op-network-requests-section,
+  .op-pluggy-panel-v6,
+  .op-import-panel-v5,
+  .op-share-toolbar-card,
+  .op-share-copy-card,
+  .op-whatsapp-toolbar-card,
+  .op-whatsapp-copy-card,
+  .op-month-recurring-card,
+  .op-month-categories-card,
+  .op-month-filter-card,
+  .op-month-ledger-card,
+  .op-admin-messages-section-card,
+  .op-admin-sidebar-card
+) {
+  border-color: var(--ap-line) !important;
+  border-radius: var(--ap-radius) !important;
+  background: var(--ap-surface) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 :is(
+  .op-settings-profile-panel,
+  .op-settings-photo-card,
+  .op-settings-alerts-card,
+  .op-settings-pix-card,
+  .op-settings-security-card,
+  .op-settings-pluggy-panel,
+  .op-network-list-section,
+  .op-network-profile-section,
+  .op-network-requests-section,
+  .op-admin-messages-section-card
+) > :first-child[class*="border-b"] {
+  background: transparent !important;
+  border-bottom-color: var(--ap-line) !important;
+}
+
+/* Admin's bespoke hero follows the same page-header hierarchy. */
+body.op-rebrand-v73 .op-admin-messages-hero-v4 {
+  padding: 2px 0 12px !important;
+  margin-bottom: 18px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-admin-messages-hero-v4::before,
+body.op-rebrand-v73 .op-admin-messages-hero-v4::after { display: none !important; }
+
+/* Controls share the same geometry. Semantic colors remain untouched. */
+body.op-rebrand-v73 :is(.op-input,.op-select,.op-textarea,.op-form-card input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),.op-form-card select,.op-form-card textarea) {
+  border-radius: var(--ap-radius-control) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-btn,
+body.op-rebrand-v73 .op-icon-btn,
+body.op-rebrand-v73 .op-chip-nav__item,
+body.op-rebrand-v73 .op-tab-btn { border-radius: 9px !important; }
+body.op-rebrand-v73 .badge { border-radius: 7px !important; }
+
+/* Density differs by shell; visual language does not. */
+body.op-rebrand-v73.op-device-large :is(.op-page-shell,.op-screen) {
+  --ap-local-section-space: 1.5rem;
+}
+body.op-rebrand-v73.op-device-phone :is(.op-page-shell,.op-screen) {
+  --ap-local-section-space: 1rem;
+}
+body.op-rebrand-v73.op-device-phone .op-page-hero {
+  padding: 0 0 8px !important;
+  margin-bottom: 12px !important;
+}
+body.op-rebrand-v73.op-device-phone .op-page-hero__title {
+  font-size: 1.34rem !important;
+  letter-spacing: -.035em !important;
+}
+body.op-rebrand-v73.op-device-phone .op-page-hero__subtitle {
+  font-size: .78rem !important;
+}
+body.op-rebrand-v73.op-device-phone :is(.op-surface-card,.op-form-card,.op-doc-card,.op-kpi-card) {
+  border-radius: 11px !important;
+}
+body.op-rebrand-v73.op-device-phone .ap-section-block__head { padding-bottom: .5rem !important; }
+body.op-rebrand-v73.op-device-phone .ap-section-block__surface { border-radius: 11px !important; }
+body.op-rebrand-v73.op-device-phone .op-detalhamento-operational-grid,
+body.op-rebrand-v73.op-device-phone .op-detalhamento-stack { gap: 1rem !important; }
+
+/* Landscape phones keep the mobile shell and compact vertical rhythm. */
+@media (orientation: landscape) {
+  body.op-rebrand-v73.op-device-phone .op-page-hero { margin-bottom: 8px !important; }
+  body.op-rebrand-v73.op-device-phone .op-page-hero__title { font-size: 1.22rem !important; }
+  body.op-rebrand-v73.op-device-phone .ap-section-block__head { padding-bottom: .4rem !important; }
+  body.op-rebrand-v73.op-device-phone .ap-section-block__surface { border-radius: 10px !important; }
+}
+
+/* 7.6.0 coverage for historical screen-specific card names. */
+body.op-rebrand-v73 :is(
+  .op-network-card,
+  .op-network-profile-card,
+  .op-network-request-card,
+  .op-people-profile-card,
+  .op-people-settings-card,
+  .op-people-request-card,
+  .op-people-requests-section,
+  .op-import-upload-card,
+  .op-wallet-card,
+  .op-summary-cash-card,
+  .op-radar-card__metric,
+  .op-admin-v5-stat,
+  .op-lock-recovery-card
+) {
+  border-color: var(--ap-line) !important;
+  border-radius: var(--ap-radius) !important;
+  background: var(--ap-surface) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 :is(.op-network-card,.op-network-profile-card,.op-network-request-card,.op-people-profile-card,.op-people-settings-card,.op-people-request-card)::before,
+body.op-rebrand-v73 :is(.op-network-card,.op-network-profile-card,.op-network-request-card,.op-people-profile-card,.op-people-settings-card,.op-people-request-card)::after {
+  display: none !important;
+}
+body.op-rebrand-v73 :is(
+  .op-settings-profile-panel,
+  .op-settings-photo-card,
+  .op-settings-alerts-card,
+  .op-settings-pix-card,
+  .op-settings-security-card,
+  .op-settings-pluggy-panel,
+  .op-network-list-section,
+  .op-people-self-section,
+  .op-people-requests-section,
+  .op-admin-messages-section-card,
+  .op-pluggy-panel-v6,
+  .op-import-upload-card,
+  .op-share-toolbar-card,
+  .op-share-copy-card,
+  .op-whatsapp-toolbar-card,
+  .op-whatsapp-copy-card
+) :is(h2,h3) {
+  color: var(--ap-ink) !important;
+  font-size: var(--ap-type-section) !important;
+  font-weight: 750 !important;
+  line-height: 1.32 !important;
+  letter-spacing: -.025em !important;
+}
+body.op-rebrand-v73 :is(
+  .op-settings-profile-panel,
+  .op-settings-photo-card,
+  .op-settings-alerts-card,
+  .op-settings-pix-card,
+  .op-settings-security-card,
+  .op-settings-pluggy-panel,
+  .op-network-list-section,
+  .op-people-self-section,
+  .op-people-requests-section,
+  .op-admin-messages-section-card,
+  .op-pluggy-panel-v6
+) :is(.text-\[11px\],.text-xs) {
+  letter-spacing: .055em !important;
+}
+
+/* Compact nested summary surfaces instead of card-inside-card decoration. */
+body.op-rebrand-v73 :is(.op-settings-pix-summary-card,.op-settings-pix-switch-card,.op-settings-alerts-summary,.op-radar-card__metric) {
+  border: 1px solid var(--ap-line) !important;
+  border-radius: 9px !important;
+  background: var(--ap-soft) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-admin-v5-stat-grid { gap: .6rem; }
+body.op-rebrand-v73 .op-admin-v5-stat {
+  padding: .72rem .8rem !important;
+}
+body.op-rebrand-v73 .op-admin-v5-stat__label {
+  color: var(--ap-muted) !important;
+  font-size: var(--ap-type-caption) !important;
+  letter-spacing: .055em !important;
+}
+body.op-rebrand-v73 .op-admin-v5-stat__value {
+  margin-top: .25rem !important;
+  color: var(--ap-ink) !important;
+  font-size: 1.16rem !important;
+  font-weight: 770 !important;
+  letter-spacing: -.035em !important;
+}
+body.op-rebrand-v73 .op-admin-v5-stat__meta {
+  margin-top: .2rem !important;
+  color: var(--ap-muted) !important;
+  font-size: var(--ap-type-caption) !important;
+  line-height: 1.35 !important;
+}
+
+/* Standalone legal/auth surfaces use the same restrained hierarchy. */
+body.op-rebrand-v73 .op-doc-card { border-radius: var(--ap-radius) !important; box-shadow: none !important; }
+body.op-rebrand-v73 .op-doc-hero {
+  padding: 1.15rem 1.25rem !important;
+  border-bottom: 1px solid var(--ap-line) !important;
+  background: var(--ap-surface) !important;
+}
+body.op-rebrand-v73 .op-doc-hero :is(h1,p,div,a) { color: var(--ap-ink) !important; }
+body.op-rebrand-v73 .op-auth-card,
+body.op-rebrand-v73 .op-gate-card {
+  border-radius: var(--ap-radius) !important;
+  box-shadow: none !important;
+}
+
+/* Remove leftover decorative elevation on app content while retaining dialog,
+   menu and notification elevation where depth communicates interaction. */
+body.op-rebrand-v73 .op-app-main :is(
+  .op-settings-profile-panel,
+  .op-settings-photo-card,
+  .op-settings-alerts-card,
+  .op-settings-pix-card,
+  .op-settings-security-card,
+  .op-settings-pluggy-panel,
+  .op-network-list-section,
+  .op-network-card,
+  .op-people-profile-card,
+  .op-people-settings-card,
+  .op-people-request-card,
+  .op-pluggy-panel-v6,
+  .op-import-upload-card,
+  .op-month-recurring-card,
+  .op-month-categories-card,
+  .op-month-filter-card,
+  .op-month-ledger-card,
+  .op-share-toolbar-card,
+  .op-share-copy-card,
+  .op-whatsapp-toolbar-card,
+  .op-whatsapp-copy-card,
+  .op-admin-messages-section-card
+) {
+  box-shadow: none !important;
+}
+
+body.op-rebrand-v73 .op-page-shell > header:first-child:not(.op-page-hero) h1,
+body.op-rebrand-v73 .op-admin-messages-hero-v4 h1 {
+  color: var(--ap-ink) !important;
+  font-size: var(--ap-type-page) !important;
+  font-weight: 775 !important;
+  line-height: 1.14 !important;
+  letter-spacing: -.042em !important;
+}
+body.op-rebrand-v73 :is(.op-summary-panel-cards,.op-summary-panel-people) > h2,
+body.op-rebrand-v73 .op-summary-screen-v5 > h2,
+body.op-rebrand-v73 .op-month-screen-v5 .op-month-filter-card__title {
+  margin-bottom: .65rem !important;
+  color: var(--ap-ink) !important;
+  font-size: var(--ap-type-section) !important;
+  font-weight: 750 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.025em !important;
+}
+body.op-rebrand-v73 :is(.op-summary-panel-cards,.op-summary-panel-people) > h2 svg,
+body.op-rebrand-v73 .op-summary-screen-v5 > h2 svg {
+  width: 18px !important;
+  height: 18px !important;
+  margin-right: .45rem !important;
+}
+body.op-rebrand-v73 .op-month-ledger-card.ap-section-block > .op-month-table-shell.ap-section-block__surface {
+  overflow: hidden;
+  padding: 0 !important;
+}
+
+/* Utility cleanup: historical Tailwind elevation and oversized input radii no
+   longer create a second visual language inside otherwise migrated screens. */
+body.op-rebrand-v73 .op-app-main [class~="shadow-sm"] { box-shadow: none !important; }
+body.op-rebrand-v73 :is(button,a)[class*="shadow-"] {
+  box-shadow: none !important;
+  transform: none !important;
+}
+body.op-rebrand-v73 :is(input,select,textarea)[class*="rounded-2xl"] {
+  border-radius: var(--ap-radius-control) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 :is(input,select,textarea)[class*="rounded-xl"] {
+  border-radius: var(--ap-radius-control) !important;
+  box-shadow: none !important;
+}
+
+/* Radar period summaries: compact, content-first list surfaces. */
+body.op-rebrand-v73 .op-radar-period {
+  border-color: var(--ap-line) !important;
+  border-radius: var(--ap-radius) !important;
+  background: var(--ap-surface) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-radar-period__summary {
+  min-height: 0 !important;
+  padding: .82rem .95rem !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-radar-period__icon {
+  width: 34px !important;
+  height: 34px !important;
+  border: 1px solid var(--ap-line) !important;
+  border-radius: 8px !important;
+  background: var(--ap-soft) !important;
+  color: var(--ap-primary) !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-radar-period__title {
+  color: var(--ap-ink) !important;
+  font-size: var(--ap-type-section) !important;
+  font-weight: 750 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -.025em !important;
+}
+body.op-rebrand-v73 .op-radar-period__stats {
+  gap: .75rem !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-radar-period__stats :is(.op-radar-stat,.op-radar-period__stat) {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73 .op-radar-period__stats :is(.op-radar-stat__label,.op-radar-period__stat-label) {
+  color: var(--ap-muted) !important;
+  font-size: var(--ap-type-caption) !important;
+  line-height: 1.3 !important;
+}
+body.op-rebrand-v73 .op-radar-period__stats :is(.op-radar-stat__value,.op-radar-period__stat-value) {
+  color: var(--ap-ink) !important;
+  font-size: var(--ap-type-body) !important;
+  font-weight: 720 !important;
+}
+body.op-rebrand-v73 .op-radar-period__panel {
+  padding: .85rem .95rem 1rem !important;
+  border-top: 1px solid var(--ap-line) !important;
+  background: var(--ap-surface) !important;
+}
+body.op-rebrand-v73.op-device-phone .op-radar-period__summary {
+  padding: .72rem .78rem !important;
+}
+body.op-rebrand-v73.op-device-phone .op-radar-period__icon {
+  width: 30px !important;
+  height: 30px !important;
+}
+body.op-rebrand-v73.op-device-phone .op-radar-period__stats { gap: .5rem !important; }

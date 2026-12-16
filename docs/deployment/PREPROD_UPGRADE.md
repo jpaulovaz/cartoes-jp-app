@@ -1,8 +1,22 @@
-# AcerttaPay 7.5.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.6.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.5.0 consolidado em 16/12/2026.
+Referência atual: AcerttaPay 7.6.0 consolidado em 16/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.5.0 -> 7.6.0
+
+1. Confirmar que a instalação atual está em **7.5.0** e fazer backup consistente do código e do SQLite.
+2. Aplicar o ZIP incremental 7.6.0 sobre a pasta da aplicação. O pacote não contém `.env`, banco, sessões, uploads, backups ou `node_modules`.
+3. Confirmar `package.json` e `package-lock.json` em **7.6.0**. Esta versão não altera schema; não executar `npm run migrate` por causa deste incremento.
+4. Reiniciar o processo Node/PM2. Não há dependências novas, portanto não é necessário `npm install` ou `npm ci`.
+5. Fechar completamente e reabrir o PWA para ativar `acerttapay-static-v7.6.0-design1` e `acerttapay-runtime-v7.6.0-design1`.
+6. Homologar o design system global em `/detalhamento`, `/summary`, `/month`, `/cards`, `/analytics`, `/people`, `/settings`, `/pluggy`, importação, compartilhamento/WhatsApp e Administração. Títulos, subtítulos, superfícies, controles e tipografia devem seguir a mesma linguagem; nenhum painel antigo deve reaparecer.
+7. Em celulares, validar 320/360/390 px e paisagem, preservando barra inferior, densidade mobile e ausência de overflow. Em tablet/2 em 1 e Desktop, validar o shell Desktop e o maior respiro sem voltar ao layout mobile.
+8. Conferir temas claro/escuro, foco, hover, disabled, modais, alertas semânticos e cartão bancário visual. Estes componentes mantêm tratamento próprio sem recuperar sombras/cards decorativos de página.
+9. Antes de Produção, validar aparelhos reais e os fluxos funcionais existentes; esta versão é visual e não altera cálculos, autosave, permissões, Pluggy, rateios ou compartilhamentos.
+
+**Rollback:** reaplicar os arquivos da baseline 7.5.0, reiniciar o processo e fechar/reabrir o PWA. Não há rollback de banco.
 
 ## Upgrade incremental 7.4.2 -> 7.5.0
 

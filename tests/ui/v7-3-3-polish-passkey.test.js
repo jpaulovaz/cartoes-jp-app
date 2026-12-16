@@ -33,7 +33,7 @@ test('7.3.3 removes the inner monthly ledger frame and navy filter surfaces', ()
   assert.match(css, /html\.dark \.op-rich-select-menu \{ border-color: var\(--ap-line\); background: var\(--ap-surface\);/);
   assert.match(css, /html\.dark\[data-op-ui-stage="preprod"\] select:not\(\[multiple\]\) \{[\s\S]*?background-color: var\(--ap-surface\)/);
   assert.match(month, /op-month-ledger-card/);
-  assert.match(month, /op-month-table-shell overflow-x-auto/);
+  assert.match(month, /op-month-table-shell[^\"]*overflow-x-auto/);
 });
 
 test('7.3.3 uses stable mobile card grid areas and a fixed Pluggy chevron', () => {

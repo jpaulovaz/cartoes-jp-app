@@ -80,13 +80,13 @@
       <% } %>
 
       <% settingsList.forEach((section) => { %>
-        <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden">
-          <div class="border-b border-ap-neutral-100 p-6 dark:border-ap-neutral-700">
+        <section class="op-surface-card ap-section-block rounded-2xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden">
+          <div class="ap-section-block__head border-b border-ap-neutral-100 p-6 dark:border-ap-neutral-700">
             <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300"><%= section.eyebrow %></div>
             <h2 class="mt-2 text-2xl font-semibold text-ap-neutral-900 dark:text-white"><%= section.title %></h2>
             <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= section.description %></p>
           </div>
-          <form action="/admin/settings/<%= section.key %>" method="POST" class="p-6">
+          <form action="/admin/settings/<%= section.key %>" method="POST" class="ap-section-block__surface p-6">
             <div class="grid gap-4 md:grid-cols-2">
               <% section.fields.forEach((field) => { %><%- include('partials/admin/setting-field', { field }) %><% }) %>
             </div>

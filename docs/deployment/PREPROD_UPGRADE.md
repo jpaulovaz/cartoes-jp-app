@@ -1,8 +1,22 @@
-# AcerttaPay 7.4.2 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.5.0 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.4.2 consolidado em 16/12/2026.
+Referência atual: AcerttaPay 7.5.0 consolidado em 16/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.4.2 -> 7.5.0
+
+1. Confirmar que a instalação atual está em **7.4.2** e fazer backup consistente do código e do SQLite antes da troca.
+2. Aplicar o ZIP incremental 7.5.0 sobre a pasta da aplicação. O pacote não contém `.env`, banco, sessões, uploads, backups ou `node_modules`.
+3. Confirmar `package.json` e `package-lock.json` na versão **7.5.0**. Não executar migration: esta versão não altera o schema.
+4. Reiniciar o processo Node/PM2. Não há dependências novas, portanto não é necessário `npm install`, `npm ci` ou rebuild de módulos para este incremento.
+5. Fechar e reabrir o PWA para ativar `acerttapay-static-v7.5.0-layout1` e `acerttapay-runtime-v7.5.0-layout1`.
+6. Validar a interface Mobile/PWA em 320/360/390 px e em paisagem 667×375, 740×360, 844×390 e 932×430. Confirmar barra inferior, `/detalhamento`, `/cards-overview`, `/month` e `/summary`, sem hero/KPIs antigos, textos soltos ou overflow.
+7. Validar a interface Desktop em tablet/iPad/Windows touch nas dimensões 800×1280 e 1280×800 e em desktop ≥1366 px. A presença de toque não deve ativar o shell mobile.
+8. Em `/pluggy?duplicidades=1`, verificar alvo único sem picklist, caso ambíguo com picklist, botões não destrutivos padronizados, confirmações vermelhas individual/em lote e permanência na fila dos casos não elegíveis.
+9. Homologar temas claro/escuro e navegador/PWA em aparelhos reais antes de promover para Produção.
+
+**Rollback:** reaplicar os arquivos da baseline 7.4.2, reiniciar o processo e reabrir o PWA. Não há rollback de banco porque a 7.5.0 não executa migration nem altera schema.
 
 ## Upgrade incremental 7.4.1 -> 7.4.2
 

@@ -14,9 +14,9 @@ test('7.2.0 establishes the professional five-destination Mobile/PWA shell', () 
   const css = read('public/app.css');
   const app = read('public/app.js');
 
-  assert.equal(pkg.version, '7.4.2');
-  assert.match(sw, /acerttapay-static-v7\.4\.2-whatsapp1/);
-  assert.match(sw, /acerttapay-runtime-v7\.4\.2-whatsapp1/);
+  assert.equal(pkg.version, '7.5.0');
+  assert.match(sw, /acerttapay-static-v7\.5\.0-layout1/);
+  assert.match(sw, /acerttapay-runtime-v7\.5\.0-layout1/);
   assert.match(header, /op-mobile-pro-v72/);
   assert.match(header, /op-mobile-pro-wordmark/);
   assert.match(header, /op-mobile-pro-avatar/);

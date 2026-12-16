@@ -67,7 +67,7 @@ test('7.3.1 desktop controls are inside the finance overview, without a second h
   for (const label of ['Fechar mês','Abrir mês','Nova compra','Anterior','Próximo']) {
     assert.ok(detail.slice(actionsStart,balanceEnd).includes(label), label);
   }
-  assert.match(css, /\.op-dashboard-hero-v4 \{ display: none !important; \}/);
+  assert.doesNotMatch(detail, /op-dashboard-hero-v4/);
   assert.match(css, /\.ap-dashboard-finance-actions\s*\{\s*display: flex;/);
 });
 
@@ -105,10 +105,10 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const pkg = JSON.parse(read('package.json'));
   const sw = read('public/sw.js');
   const header = read('views/partials/header.ejs');
-  assert.equal(pkg.version,'7.4.2');
-  assert.match(sw,/acerttapay-static-v7\.4\.2-whatsapp1/);
+  assert.equal(pkg.version,'7.5.0');
+  assert.match(sw,/acerttapay-static-v7\.5\.0-layout1/);
   assert.match(sw,/brand-wallet\.png/);
-  assert.match(header,/data-op-rebrand="v7\.4\.2"/);
+  assert.match(header,/data-op-rebrand="v7\.5\.0"/);
   const svg = read('public/brand-mark.svg');
   assert.match(svg,/Carteira AcerttaPay/);
   assert.match(svg,/data:image\/png;base64,/);

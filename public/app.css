@@ -13199,7 +13199,7 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
 .op-mobile-pro-purchases,
 .op-mobile-pro-summary { display: none; }
 
-@media (max-width: 767px) {
+@media all {
   :root {
     --op-mobile-pro-accent: #0f9f86;
     --op-mobile-pro-accent-strong: #087c6c;

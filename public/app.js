@@ -55,23 +55,28 @@
     const body = document.body;
     const isIOS = detectIOS();
     const isStandalone = detectStandalone();
-    const hasCoarsePointer = window.matchMedia('(pointer: coarse)').matches || Number(navigator.maxTouchPoints || 0) > 0;
+    const deviceMode = typeof window.OPDetectDeviceMode === 'function'
+      ? window.OPDetectDeviceMode()
+      : (root.dataset.opDevice || 'large');
+    const isPhone = deviceMode === 'phone';
     const visualViewport = window.visualViewport;
     const viewportHeight = Math.round((visualViewport && visualViewport.height) || window.innerHeight || document.documentElement.clientHeight || 0);
     const viewportWidth = Math.round((visualViewport && visualViewport.width) || window.innerWidth || document.documentElement.clientWidth || 0);
     const offsetTop = Math.round((visualViewport && visualViewport.offsetTop) || 0);
     const keyboardInset = Math.max(0, Math.round((window.innerHeight || viewportHeight) - viewportHeight - offsetTop));
     const keyboardOpen = keyboardInset > 120;
-    const landscapePhoneChrome = hasCoarsePointer && viewportWidth >= 768 && viewportHeight <= 560;
-    const cozyViewport = viewportWidth <= 430;
-    const compactViewport = viewportWidth <= 390;
-    const tightViewport = viewportWidth <= 360;
+    const landscapePhoneChrome = isPhone && viewportWidth > viewportHeight;
+    const cozyViewport = isPhone && viewportWidth <= 430;
+    const compactViewport = isPhone && viewportWidth <= 390;
+    const tightViewport = isPhone && viewportWidth <= 360;
     const shortViewport = viewportHeight <= 760;
     const viewportTier = tightViewport ? 'tight' : (compactViewport ? 'compact' : (cozyViewport ? 'cozy' : 'regular'));
 
     root.classList.toggle('op-ios', isIOS);
     root.classList.toggle('op-standalone', isStandalone);
     root.classList.toggle('op-ios-standalone', isIOS && isStandalone);
+    root.classList.toggle('op-device-phone', isPhone);
+    root.classList.toggle('op-device-large', !isPhone);
     root.classList.toggle('op-vp-cozy', cozyViewport);
     root.classList.toggle('op-vp-compact', compactViewport);
     root.classList.toggle('op-vp-tight', tightViewport);
@@ -79,6 +84,8 @@
     root.classList.toggle('op-force-mobile-chrome', landscapePhoneChrome);
     root.dataset.opPlatform = isIOS ? 'ios' : 'default';
     root.dataset.opDisplayMode = isStandalone ? 'standalone' : 'browser';
+    root.dataset.opDevice = deviceMode;
+    root.dataset.opOrientation = viewportWidth > viewportHeight ? 'landscape' : 'portrait';
     root.dataset.opViewportTier = viewportTier;
     root.dataset.opViewportWidth = String(Math.max(viewportWidth, 0));
     root.dataset.opViewportHeight = String(Math.max(viewportHeight, 0));
@@ -91,12 +98,16 @@
       body.classList.toggle('op-ios', isIOS);
       body.classList.toggle('op-standalone', isStandalone);
       body.classList.toggle('op-ios-standalone', isIOS && isStandalone);
+      body.classList.toggle('op-device-phone', isPhone);
+      body.classList.toggle('op-device-large', !isPhone);
+      body.classList.toggle('op-mobile-pro-v72', isPhone);
       body.classList.toggle('op-vp-cozy', cozyViewport);
       body.classList.toggle('op-vp-compact', compactViewport);
       body.classList.toggle('op-vp-tight', tightViewport);
       body.classList.toggle('op-vp-short', shortViewport);
       body.classList.toggle('op-force-mobile-chrome', landscapePhoneChrome);
       body.classList.toggle('op-virtual-keyboard-open', isIOS && keyboardOpen);
+      body.dataset.opDesktopUi = 'v2';
       body.dataset.opViewportTier = viewportTier;
     }
   }
@@ -146,10 +157,11 @@
     const offsetTop = Math.round((visualViewport && visualViewport.offsetTop) || 0);
     const keyboardInset = Math.max(0, Math.round((window.innerHeight || viewportHeight) - viewportHeight - offsetTop));
     const coarseTouch = hasCoarseTouch();
+    const isPhone = root.dataset.opDevice === 'phone';
     const keyboardOpen = coarseTouch && keyboardInset > 120;
     const topbarHeight = topbar ? Math.round(topbar.getBoundingClientRect().height) : 0;
     const bottomNavHeight = bottomNav ? Math.round(bottomNav.getBoundingClientRect().height) : 0;
-    const fallbackBottomNav = coarseTouch ? 82 : 0;
+    const fallbackBottomNav = isPhone ? 82 : 0;
     const effectiveBottomNav = Math.max(bottomNavHeight, fallbackBottomNav);
 
     root.style.setProperty('--op-topbar-height', `${Math.max(topbarHeight, 0)}px`);
@@ -751,12 +763,31 @@
     return result === true;
   }
 
+  async function confirmDangerAction({
+    title = 'Confirma esta ação?',
+    message = '',
+    confirmLabel = 'Confirmar'
+  } = {}) {
+    const result = await showActionDialog({
+      title,
+      message,
+      tone: 'error',
+      options: [
+        { label: confirmLabel, value: true, tone: 'danger' },
+        { label: 'Cancelar', value: false, tone: 'cancel' }
+      ]
+    });
+
+    return result === true;
+  }
+
   window.showActionDialog = showActionDialog;
   window.showAppAlert = showAppAlert;
   window.showAppToast = showAppToast;
   window.copyTextToClipboard = copyTextToClipboard;
   window.showCopyValueDialog = showCopyValueDialog;
   window.confirmTypedAction = confirmTypedAction;
+  window.confirmDangerAction = confirmDangerAction;
 })();
 
 (function () {
@@ -3091,7 +3122,15 @@
       }
 
       if (needsConfirm) {
-        const confirmed = await window.confirmTypedAction(form.dataset.confirmPrompt);
+        const confirmTitle = String(form.dataset.confirmTitle || '').trim();
+        const confirmLabel = String(form.dataset.confirmActionLabel || '').trim();
+        const confirmed = (confirmTitle || confirmLabel) && typeof window.confirmDangerAction === 'function'
+          ? await window.confirmDangerAction({
+              title: confirmTitle || 'Confirma esta ação?',
+              message: form.dataset.confirmPrompt,
+              confirmLabel: confirmLabel || 'Confirmar'
+            })
+          : await window.confirmTypedAction(form.dataset.confirmPrompt);
         if (!confirmed) return;
       }
 

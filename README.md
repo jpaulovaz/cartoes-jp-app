@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.4.2-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.5.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.4.2 consolidada em 16/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.5.0 consolidada em 16/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -401,6 +401,14 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+### AcerttaPay 7.5.0 — Duas interfaces e sobrescrita Pluggy em lote
+
+**MINOR compatível sobre 7.4.2, sem migration ou dependências novas.** A seleção de interface deixa de usar `hover` ou ponteiro touch como sinônimo de tipo de aparelho. Celulares permanecem na interface Mobile/PWA ao girar para paisagem, com barra inferior e os componentes atuais; `/detalhamento` e `/cards-overview` recebem composições horizontais próprias. Tablets, iPads e Windows 2 em 1 usam a interface Desktop completa mesmo quando possuem tela touch, com variante compacta para larguras menores. A topbar desktop antiga, o seletor `?desktop=legacy` e os blocos legados de hero/KPIs de `/detalhamento` foram removidos do HTML.
+
+Na revisão de possíveis duplicidades Pluggy, o seletor **Compra existente** deixa de aparecer quando existe apenas um alvo manual compatível. Casos realmente ambíguos continuam exigindo escolha explícita. As ações não destrutivas usam o padrão secundário; **Importar e sobrescrever** e **Importar e sobrescrever todas** usam o padrão destrutivo vermelho e exigem confirmação pelo modal do design system. A ação em lote atua somente em casos do titular com um único alvo manual inequívoco e continua passando por todas as proteções financeiras, auditoria e transação SQLite existentes. Casos compartilhados, ambíguos ou bloqueados permanecem na fila.
+
+**Instalação:** aplicar o ZIP incremental sobre **7.4.2**, confirmar `package.json` **7.5.0**, reiniciar a aplicação e fechar/reabrir o PWA para renovar os caches `v7.5.0-layout1`. Não requer `npm install`, `npm ci`, `npm run migrate`, alteração de `.env` ou rebuild de dependências. Homologar celulares em retrato e paisagem, tablet touch em ambas as orientações, desktop, temas claro/escuro e o fluxo real de duplicidades Pluggy antes de promover para Produção.
+
 ### AcerttaPay 7.4.2 — Ações de compartilhamento visíveis no PWA
 
 PATCH de apresentação sobre **7.4.1**, sem migration, dependências ou alterações financeiras. Em `/whatsapp/:year/:month/:personId`, os botões **Resumo**, **Baixar imagem** e **Enviar no WhatsApp** (quando a pessoa possui telefone) aparecem em linhas completas no modo retrato, sem rolagem horizontal oculta. A experiência desktop é preservada. Os atalhos do menu desktop e do menu Mais mobile continuam apontando para a distribuição do Resumo, mas utilizam a descrição neutra **“Imagem e resumo por pessoa”**. O envio automático pelo WhatsApp permanece restrito aos administradores no backend; usuários comuns acessam o resumo e a geração de imagem.
@@ -599,7 +607,7 @@ O script só preenche compras cujo `purchase_category_id` ainda seja `NULL`; cat
 Guias de implantação consolidados:
 
 - `docs/deployment/FULL_INSTALL.md` — instalação do zero / nova referência GitHub;
-- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.3.2.
+- `docs/deployment/PREPROD_UPGRADE.md` — atualização do Pre-Prod para a referência consolidada 7.5.0.
 
 ---
 

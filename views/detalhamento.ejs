@@ -169,7 +169,7 @@
                 data-month-swipe-next="/detalhamento/<%= nextY %>/<%= nextM %>"
                 style="touch-action: pan-y pinch-zoom;">
 
-                <section class="op-mobile-pro-home md:hidden" data-mobile-pro-home>
+                <section class="op-mobile-pro-home" data-mobile-pro-home>
                     <div class="op-mobile-pro-home__period">
                         <a href="/detalhamento/<%= prevY %>/<%= prevM %>" aria-label="Mês anterior">‹</a>
                         <div><span>Período</span><strong><%= detailMonthNames[parseInt(month, 10)] %> <%= year %></strong></div>
@@ -262,7 +262,7 @@
                       </a>
                     <% } %>
 
-                    <div class="op-mobile-pro-section">
+                    <div class="op-mobile-pro-section op-mobile-pro-section--cards">
                         <div class="op-mobile-pro-section__head">
                             <div><span>Meus cartões</span><small>Faturas do período</small></div>
                             <a href="/cards-overview/<%= year %>/<%= month %>">Ver todos</a>
@@ -286,7 +286,7 @@
                         </div>
                     </div>
 
-                    <div class="op-mobile-pro-section">
+                    <div class="op-mobile-pro-section op-mobile-pro-section--recent">
                         <div class="op-mobile-pro-section__head">
                             <div><span>Compras recentes</span><small>Movimentações do período</small></div>
                             <a href="/month/<%= year %>/<%= month %>">Ver todas</a>
@@ -308,89 +308,6 @@
                     </div>
                 </section>
 
-                <section class="op-page-hero op-dashboard-hero-v4 op-fade-up mb-6">
-                    <div class="op-detalhamento-hero__content">
-                        <div class="op-detalhamento-hero__copy min-w-0">
-                            <span class="op-page-hero__eyebrow">Painel do mês</span>
-                            <h1 class="op-page-hero__title mt-4">Painel financeiro</h1>
-                        </div>
-                        <button type="button"
-                            class="op-icon-btn op-sensitive-toggle op-sensitive-toggle--mobile"
-                            data-sensitive-toggle
-                            aria-pressed="false"
-                            aria-label="Ocultar valores sensíveis"
-                            title="Ocultar valores sensíveis">
-                            <svg data-sensitive-icon="visible" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                            </svg>
-                            <svg data-sensitive-icon="hidden" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="m3 3 18 18"></path>
-                                <path d="M10.58 10.58a2 2 0 0 0 2.83 2.83"></path>
-                                <path d="M9.36 5.37A9.77 9.77 0 0 1 12 5c7 0 11 7 11 7a18.56 18.56 0 0 1-2.31 3.19"></path>
-                                <path d="M6.23 6.23A18.7 18.7 0 0 0 1 12s4 7 11 7a10.8 10.8 0 0 0 5-.95"></path>
-                            </svg>
-                        </button>
-                    </div>
-
-                    <div class="op-detalhamento-hero__actions-shell w-full lg:max-w-[29rem]">
-                        <div class="op-detalhamento-hero__actions-head">
-                            <button type="button"
-                                class="op-icon-btn op-sensitive-toggle op-sensitive-toggle--desktop"
-                                data-sensitive-toggle
-                                aria-pressed="false"
-                                aria-label="Ocultar valores sensíveis"
-                                title="Ocultar valores sensíveis">
-                                <svg data-sensitive-icon="visible" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"></path>
-                                    <circle cx="12" cy="12" r="3"></circle>
-                                </svg>
-                                <svg data-sensitive-icon="hidden" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="m3 3 18 18"></path>
-                                    <path d="M10.58 10.58a2 2 0 0 0 2.83 2.83"></path>
-                                    <path d="M9.36 5.37A9.77 9.77 0 0 1 12 5c7 0 11 7 11 7a18.56 18.56 0 0 1-2.31 3.19"></path>
-                                    <path d="M6.23 6.23A18.7 18.7 0 0 0 1 12s4 7 11 7a10.8 10.8 0 0 0 5-.95"></path>
-                                </svg>
-                            </button>
-                        </div>
-
-                        <div class="op-page-hero__actions op-detalhamento-hero__actions">
-                            <div class="op-detalhamento-hero__action-row op-detalhamento-hero__action-row--primary">
-                                <% if (isClosed) { %>
-                                    <button onclick="toggleLock('open')"
-                                        class="op-btn op-btn-danger-soft op-btn--block">
-                                        Abrir mês
-                                    </button>
-                                <% } else { %>
-                                    <button onclick="toggleLock('close')"
-                                        class="op-btn op-btn-success op-btn--block">
-                                        Fechar mês
-                                    </button>
-                                <% } %>
-
-                                <button type="button" data-manual-modal-open
-                                    <%= (isClosed || !cards || !cards.length) ? 'disabled' : '' %>
-                                    class="op-btn op-btn-primary op-btn--block <%= (isClosed || !cards || !cards.length) ? 'opacity-60 cursor-not-allowed' : '' %>">
-                                    <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                                    </svg>
-                                    Nova compra
-                                </button>
-                            </div>
-
-                            <div class="op-detalhamento-hero__action-row op-detalhamento-hero__action-row--month col-span-2 w-full flex items-center gap-2 rounded-2xl border border-ap-neutral-200 bg-white/80 p-1 shadow-sm backdrop-blur-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70">
-                                <a href="/detalhamento/<%= prevY %>/<%= prevM %>"
-                                    class="op-btn op-btn-ghost flex-1">&larr; Anterior</a>
-                                <a href="/month/<%= year %>/<%= month %>"
-                                    class="op-btn op-hero-link op-hero-link--month whitespace-nowrap px-4">
-                                    Compras · <%= String(month).padStart(2, '0' ) %>/<%= year %>
-                                </a>
-                                <a href="/detalhamento/<%= nextY %>/<%= nextM %>"
-                                    class="op-btn op-btn-ghost flex-1">Próximo &rarr;</a>
-                            </div>
-                        </div>
-                    </div>
-                </section>
 
 
 
@@ -501,53 +418,6 @@
                     </div>
                 </div>
 
-                <div class="op-dashboard-kpi-grid op-dashboard-kpi-strip grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-                    <% const incomeTopLabel = formatBRLFromCents(incCents); %>
-                    <article class="op-dashboard-kpi-card op-dashboard-kpi-card--tone-income">
-                        <p class="op-dashboard-kpi-card__label">Entradas</p>
-                        <h3 class="op-dashboard-kpi-card__value mt-2" data-sensitive-text data-sensitive-visible-value="<%= incomeTopLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(incomeTopLabel, true) %>"><%= incomeTopLabel %></h3>
-                    </article>
-
-                    <article class="op-dashboard-kpi-card op-paid-progress-card op-paid-progress-card--expense op-dashboard-kpi-card--tone-expense" data-progress-card="expense" style="<%= getProgressCardStyle(expenseProgress) %>">
-                        <span class="op-paid-progress-card__fill" aria-hidden="true"></span>
-                        <span class="op-paid-progress-card__check <%= expenseProgress.isComplete ? '' : 'hidden' %>" data-progress-check aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M5 12.5l4.2 4.2L19 7"></path>
-                            </svg>
-                        </span>
-                        <div class="op-paid-progress-card__content">
-                            <p class="op-dashboard-kpi-card__label">Saídas</p>
-                            <h3 class="op-dashboard-kpi-card__value mt-2" data-progress-total><%= formatBRLFromCents(expCents) %></h3>
-                            <p class="op-dashboard-kpi-card__note mt-3" data-progress-label><%= expenseProgress.label || 'Pago e falta do mês.' %></p>
-                        </div>
-                    </article>
-
-                    <article class="op-dashboard-kpi-card op-paid-progress-card op-paid-progress-card--cards op-dashboard-kpi-card--tone-card" data-progress-card="cards" style="<%= getProgressCardStyle(cardProgress) %>">
-                        <span class="op-paid-progress-card__fill" aria-hidden="true"></span>
-                        <span class="op-paid-progress-card__check <%= cardProgress.isComplete ? '' : 'hidden' %>" data-progress-check aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M5 12.5l4.2 4.2L19 7"></path>
-                            </svg>
-                        </span>
-                        <div class="op-paid-progress-card__content">
-                            <p class="op-dashboard-kpi-card__label">Cartão do mês</p>
-                            <h3 class="op-dashboard-kpi-card__value mt-2" data-progress-total><%= formatBRLFromCents(cardTotalCents) %></h3>
-                            <p class="op-dashboard-kpi-card__note mt-3" data-progress-label><%= cardProgress.label || 'Sua fatura do mês.' %></p>
-                        </div>
-                    </article>
-
-                    <article class="op-dashboard-kpi-card op-dashboard-kpi-card--tone-committed">
-                        <p class="op-dashboard-kpi-card__label">Comprometido</p>
-                        <h3 class="op-dashboard-kpi-card__value mt-2"><%= formatBRLFromCents(expCents + cardTotalCents) %></h3>
-                    </article>
-
-                    <% const balanceTopLabel = formatBRLFromCents(saldoCents); const balanceTopDisplayLabel = String(balanceTopLabel || '').replace(/\s+/g, '\u00a0'); %>
-                    <article class="op-dashboard-kpi-card op-dashboard-kpi-card--balance <%= saldoCents < 0 ? 'op-dashboard-kpi-card--tone-critical' : 'op-dashboard-kpi-card--tone-balance' %>">
-                        <p class="op-dashboard-kpi-card__label">Saldo previsto</p>
-                        <h3 class="op-dashboard-kpi-card__value mt-2" data-sensitive-text data-sensitive-visible-value="<%= balanceTopDisplayLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(balanceTopLabel, true) %>"><%= balanceTopDisplayLabel %></h3>
-                        <p class="op-dashboard-kpi-card__note mt-3"><%= detailBalanceCaption %></p>
-                    </article>
-                </div>
 
 
 

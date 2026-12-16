@@ -14,8 +14,8 @@ const css = fs.readFileSync(path.join(root, 'public/app.css'), 'utf8');
 // third-party packages. The financial values are the same inputs as desktop.
 const setupStart = template.indexOf('    <% \n        let incCents');
 const setupEnd = template.indexOf('    %>', setupStart) + '    %>'.length;
-const mobileStart = template.indexOf('<section class="op-mobile-pro-home md:hidden"');
-const mobileEnd = template.indexOf('<section class="op-page-hero op-dashboard-hero-v4', mobileStart);
+const mobileStart = template.indexOf('<section class="op-mobile-pro-home"');
+const mobileEnd = template.indexOf('<div id="modalManualDetalhamento"', mobileStart);
 assert.ok(setupStart >= 0 && setupEnd > setupStart && mobileStart > setupEnd && mobileEnd > mobileStart);
 const fragment = template.slice(setupStart, setupEnd) + '\n' + template.slice(mobileStart, mobileEnd);
 const token = /<%([=#-]?)([\s\S]*?)%>/g;
@@ -83,7 +83,8 @@ test('7.2.1 mobile Home uses the existing monthly financial equation and keeps c
   assert.ok(html.indexOf('Saldo previsto') < html.indexOf('Meus cartões'));
   assert.ok(html.indexOf('Meus cartões') < html.indexOf('Compras recentes'));
   assert.doesNotMatch(html, /Sua parte no período/);
-  assert.match(template, /<p class="op-dashboard-kpi-card__label">Saldo previsto<\/p>/);
+  assert.doesNotMatch(template, /op-dashboard-hero-v4|op-dashboard-kpi-strip/);
+  assert.match(template, /class="op-mobile-pro-home__balance"/);
   assert.match(template, /const saldoCents = incCents - expCents - cardTotalCents/);
 });
 
@@ -117,5 +118,5 @@ test('7.2.1 mobile Home stays responsive and sensitive-value masking includes th
   assert.match(css, /op-mobile-pro-home__finance-grid strong[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /op-mobile-pro-home__total\.is-negative/);
   assert.match(css, /op-mobile-pro-sensitive-toggle:focus-visible/);
-  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v7\.4\.2-whatsapp1/);
+  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v7\.5\.0-layout1/);
 });

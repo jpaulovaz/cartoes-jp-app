@@ -12,7 +12,7 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   const header = read('views/partials/header.ejs');
   const css = read('public/rebrand.css');
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '7.4.2');
+  assert.equal(pkg.version, '7.5.0');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.theme_color, '#f6f8f7');
   assert.match(header, /op-rebrand-v73/);
@@ -20,16 +20,16 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   assert.match(header, /src="\/brand-mark\.svg"/);
   assert.match(css, /--ap-surface: #ffffff/);
   assert.match(css, /--ap-teal: #078c78/);
-  assert.match(css, /@media \(min-width: 1024px\) and \(hover: hover\) and \(pointer: fine\)/);
+  assert.match(css, /html\[data-op-device="large"\]\[data-op-desktop-experience="v2"\]/);
   assert.match(css, /\.op-mobile-pro-home \{ display: grid !important/);
-  assert.match(css, /\.op-dashboard-kpi-strip \{ display: none !important/);
+  assert.doesNotMatch(read('views/detalhamento.ejs'), /op-dashboard-kpi-strip/);
   assert.match(css, /\.op-screen--cards-overview/);
   assert.match(css, /\.op-page-hero/);
   assert.match(css, /\.op-settings-pix-card/);
   assert.match(css, /\.op-month-ledger-card/);
   assert.match(css, /\.op-pluggy-connection-card/);
   assert.match(css, /\.op-admin-v5-hero/);
-  assert.match(sw, /acerttapay-static-v7\.4\.2-whatsapp1/);
+  assert.match(sw, /acerttapay-static-v7\.5\.0-layout1/);
   assert.match(sw, /'\/rebrand\.css'/);
   assert.match(sw, /'\/brand-mark\.svg'/);
 });

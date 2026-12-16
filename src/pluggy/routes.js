@@ -690,16 +690,34 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   });
   router.post('/duplicidades/resolve-bulk',csrfCheck,(req,res)=>{
     const action=String(req.body.action||'');
-    if(!['keep_all','include_all'].includes(action)){
+    if(!['keep_all','include_all','overwrite_all'].includes(action)){
       setFlash(req,'error','Escolha uma ação válida.');return res.redirect('/pluggy?duplicidades=1');
     }
-    const cases=duplicates.listOpen(req.user.id);let ok=0,failed=0;
+    const cases=duplicates.listOpen(req.user.id);let ok=0,failed=0,skipped=0;
     for(const row of cases){
+      if(action==='overwrite_all'){
+        const matches=Array.isArray(row.details?.matches)?row.details.matches:[];
+        const manualCandidates=matches.filter(candidate=>candidate?.origin==='MANUAL');
+        const eligible=row.context==='owner'&&!row.details?.bankIdentityMatch&&matches.length===1&&manualCandidates.length===1;
+        if(!eligible){skipped++;continue;}
+        try{resolveDuplicateCase(req.user.id,row.id,'overwrite_existing',Number(manualCandidates[0].id||0));ok++;}catch(_){failed++;}
+        continue;
+      }
       const decision=action==='keep_all'?'keep_existing':(row.context==='owner'?'import_anyway':'show_both');
       try{resolveDuplicateCase(req.user.id,row.id,decision);ok++;}catch(_){failed++;}
     }
-    if(ok)setFlash(req,'success',`${ok} possível(is) duplicidade(s) resolvida(s).`);
-    if(failed)setFlash(req,'error',`${failed} item(ns) permaneceram na fila porque exigem outra verificação.`);
+    if(action==='overwrite_all'){
+      const remaining=failed+skipped;
+      if(ok){
+        const pendingText=remaining?` ${remaining} item(ns) permaneceram na fila por ambiguidade, compartilhamento ou proteção financeira.`:'';
+        setFlash(req,'success',`${ok} compra(s) importada(s) e sobrescrita(s). IDs locais, categorias manuais e rateios foram preservados.${pendingText}`);
+      }else if(remaining){
+        setFlash(req,'error',`${remaining} item(ns) permaneceram na fila por ambiguidade, compartilhamento ou proteção financeira.`);
+      }
+    }else{
+      if(ok)setFlash(req,'success',`${ok} possível(is) duplicidade(s) resolvida(s).`);
+      if(failed)setFlash(req,'error',`${failed} item(ns) permaneceram na fila porque exigem outra verificação.`);
+    }
     const left=duplicates.countOpen(req.user.id);
     return res.redirect(left?'/pluggy?duplicidades=1':'/pluggy');
   });

@@ -9,6 +9,15 @@
     if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return 'Data não informada';
     const [y,m,d]=raw.split('-');return `${d}/${m}/${y}`;
   };
+  const dupManualCandidates = row => {
+    const matches = row && row.details && Array.isArray(row.details.matches) ? row.details.matches : [];
+    return matches.filter(candidate => candidate && candidate.origin === 'MANUAL');
+  };
+  const dupBulkOverwriteRows = dupRows.filter(row => {
+    const matches = row && row.details && Array.isArray(row.details.matches) ? row.details.matches : [];
+    const manual = dupManualCandidates(row);
+    return row && row.context === 'owner' && !row.details?.bankIdentityMatch && matches.length === 1 && manual.length === 1;
+  });
 %>
 <%
   function dupWithInstallment(label, number, total) {
@@ -84,23 +93,33 @@
                 <input type="hidden" name="decision" value="keep_existing">
                 <button class="op-btn op-btn-secondary op-btn--compact" type="submit"><%= shared?'Manter minha transação':'Manter existente' %></button>
               </form>
-              <% if(!shared && candidates.some(c=>c.origin==='MANUAL') && !row.details?.bankIdentityMatch){ %>
-              <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve" class="flex flex-wrap items-center gap-2">
-                <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-                <input type="hidden" name="decision" value="overwrite_existing">
-                <label class="text-xs font-semibold">Compra existente
-                  <select class="op-input ml-1" name="target_id" required><% candidates.filter(c=>c.origin==='MANUAL').forEach(c=>{ %>
-                    <option value="<%= c.id %>"><%= c.description %> (#<%= c.id %>)</option>
-                  <% }) %></select>
-                </label>
-                <button class="op-btn op-btn-secondary op-btn--compact" type="submit">Importar e sobrescrever</button>
-              </form>
-              <% } %>
               <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve">
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
                 <input type="hidden" name="decision" value="<%= shared?'show_both':'import_anyway' %>">
-                <button class="op-btn op-btn-primary op-btn--compact" type="submit"><%= shared?'Mostrar também':'Importar também' %></button>
+                <button class="op-btn op-btn-secondary op-btn--compact" type="submit"><%= shared?'Mostrar também':'Importar também' %></button>
               </form>
+              <% const manualCandidates=dupManualCandidates(row); %>
+              <% if(!shared && manualCandidates.length && !row.details?.bankIdentityMatch){
+                   const overwritePrompt=`A compra local “${row.local_description || manualCandidates[0].description || 'Transação local'}” será atualizada com os dados bancários de “${row.pluggy_description || 'Transação Pluggy'}”. O ID local, a categoria manual e os rateios serão preservados, e a compra ficará vinculada à Pluggy.`;
+              %>
+              <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve" class="flex flex-wrap items-center gap-2"
+                data-confirm-title="Importar e sobrescrever esta compra?"
+                data-confirm-action-label="Importar e sobrescrever"
+                data-confirm-prompt="<%= overwritePrompt %>">
+                <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+                <input type="hidden" name="decision" value="overwrite_existing">
+                <% if(manualCandidates.length===1){ %>
+                  <input type="hidden" name="target_id" value="<%= manualCandidates[0].id %>">
+                <% } else { %>
+                  <label class="text-xs font-semibold">Compra existente
+                    <select class="op-input ml-1" name="target_id" required><% manualCandidates.forEach(c=>{ %>
+                      <option value="<%= c.id %>"><%= c.description %> (#<%= c.id %>)</option>
+                    <% }) %></select>
+                  </label>
+                <% } %>
+                <button class="op-btn op-btn-danger op-btn--compact" type="submit">Importar e sobrescrever</button>
+              </form>
+              <% } %>
             </div>
           </article>
         <% }); %>
@@ -117,7 +136,16 @@
           <form method="post" action="/pluggy/duplicidades/resolve-bulk">
             <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
             <input type="hidden" name="action" value="include_all">
-            <button class="op-btn op-btn-primary op-btn--compact" type="submit">Importar / mostrar todas</button>
+            <button class="op-btn op-btn-secondary op-btn--compact" type="submit">Importar / mostrar todas</button>
+          </form>
+          <form method="post" action="/pluggy/duplicidades/resolve-bulk"
+            data-confirm-title="Importar e sobrescrever todas as compras elegíveis?"
+            data-confirm-action-label="Importar e sobrescrever todas"
+            data-confirm-prompt="<%= dupBulkOverwriteRows.length %> <%= dupBulkOverwriteRows.length===1?'compra local elegível será atualizada':'compras locais elegíveis serão atualizadas' %> com os dados bancários da Pluggy. IDs locais, categorias manuais e rateios serão preservados. Casos ambíguos, compartilhados ou protegidos continuarão na fila.">
+            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+            <input type="hidden" name="action" value="overwrite_all">
+            <button class="op-btn op-btn-danger op-btn--compact" type="submit" <%= dupBulkOverwriteRows.length ? '' : 'disabled' %>
+              title="<%= dupBulkOverwriteRows.length ? `${dupBulkOverwriteRows.length} ${dupBulkOverwriteRows.length===1 ? 'caso elegível' : 'casos elegíveis'}` : 'Nenhum caso possui um único alvo manual elegível' %>">Importar e sobrescrever todas</button>
           </form>
         </div>
       </footer>

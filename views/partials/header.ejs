@@ -4,7 +4,7 @@
     ? title
     : ((typeof nomeTitular !== 'undefined' && nomeTitular) ? String(nomeTitular).toUpperCase() : 'AcerttaPay');
 %>
-<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.4.2">
+<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.5.0">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -46,17 +46,51 @@
   <script>
     (function () {
       const root = document.documentElement;
+
+      function detectDeviceMode() {
+        const ua = navigator.userAgent || '';
+        const platform = navigator.platform || '';
+        const maxTouchPoints = Number(navigator.maxTouchPoints || 0);
+        const uaDataMobile = navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean'
+          ? navigator.userAgentData.mobile
+          : null;
+        const isIPhone = /iPhone|iPod/i.test(ua);
+        const isIPad = /iPad/i.test(ua) || (platform === 'MacIntel' && maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+        const isAndroidPhone = isAndroid && /Mobile/i.test(ua);
+        const isTabletUA = /Tablet|Kindle|Silk|PlayBook/i.test(ua) || (isAndroid && !/Mobile/i.test(ua));
+        const isWindowsPhone = /Windows Phone|IEMobile/i.test(ua);
+        const isDesktopPlatform = /Win32|Win64|Windows|MacIntel|MacPPC|Linux x86_64|CrOS/i.test(`${platform} ${ua}`) && !isAndroid;
+        const screenWidth = Number(window.screen && window.screen.width) || 0;
+        const screenHeight = Number(window.screen && window.screen.height) || 0;
+        const shortestScreenEdge = screenWidth && screenHeight ? Math.min(screenWidth, screenHeight) : 0;
+
+        if (uaDataMobile === true || isIPhone || isAndroidPhone || isWindowsPhone) return 'phone';
+        if (isIPad || isDesktopPlatform) return 'large';
+        // Mantém telefones em modo "site para computador" no shell mobile sem
+        // transformar tablets Android de 7/10 polegadas em celulares ampliados.
+        if (maxTouchPoints > 0 && shortestScreenEdge > 0 && shortestScreenEdge <= 540) return 'phone';
+        if (isTabletUA || uaDataMobile === false) return 'large';
+        return (shortestScreenEdge > 0 && shortestScreenEdge <= 540 && window.innerWidth < 900) ? 'phone' : 'large';
+      }
+
       const ua = navigator.userAgent || '';
       const platform = navigator.platform || '';
       const maxTouchPoints = navigator.maxTouchPoints || 0;
       const isIOS = /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && maxTouchPoints > 1);
       const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+      const deviceMode = detectDeviceMode();
 
+      window.OPDetectDeviceMode = detectDeviceMode;
       root.classList.toggle('op-ios', !!isIOS);
       root.classList.toggle('op-standalone', !!isStandalone);
       root.classList.toggle('op-ios-standalone', !!(isIOS && isStandalone));
+      root.classList.toggle('op-device-phone', deviceMode === 'phone');
+      root.classList.toggle('op-device-large', deviceMode === 'large');
       root.dataset.opPlatform = isIOS ? 'ios' : 'default';
       root.dataset.opDisplayMode = isStandalone ? 'standalone' : 'browser';
+      root.dataset.opDevice = deviceMode;
+      root.dataset.opOrientation = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
     })();
   </script>
 
@@ -122,7 +156,7 @@
   const safeUserAvatar = (typeof userAvatar !== 'undefined' && userAvatar) ? userAvatar : null;
   const safeFlash = (typeof flash !== 'undefined' && flash) ? flash : null;
 %>
-<body class="op-rebrand-v73 op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release op-ui-preprod op-mobile-pro-v72 text-ap-neutral-800 dark:text-ap-neutral-200 antialiased selection:bg-ap-accent-300 selection:text-ap-accent-900 flex min-h-screen flex-col font-sans" data-op-desktop-ui="v2"
+<body class="op-rebrand-v73 op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release op-ui-preprod text-ap-neutral-800 dark:text-ap-neutral-200 antialiased selection:bg-ap-accent-300 selection:text-ap-accent-900 flex min-h-screen flex-col font-sans" data-op-desktop-ui="v2"
       data-push-public-key="<%= typeof pushPublicKey !== 'undefined' ? pushPublicKey : '' %>"
       data-push-configured="<%= safePushNotificationsEnabled ? '1' : '0' %>"
       data-app-pin-enabled="<%= appPinContext.enabled ? '1' : '0' %>"
@@ -135,15 +169,13 @@
   <div class="mobile-top-chrome-fix" aria-hidden="true"></div>
   <script>
     (function () {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const requested = params.get('desktop');
-        if (requested === 'legacy' || requested === 'v2') localStorage.setItem('op-desktop-experience', requested);
-        const stored = localStorage.getItem('op-desktop-experience');
-        document.body.dataset.opDesktopUi = stored === 'legacy' ? 'legacy' : 'v2';
-      } catch (error) {
-        document.body.dataset.opDesktopUi = 'v2';
-      }
+      const mode = document.documentElement.dataset.opDevice
+        || (typeof window.OPDetectDeviceMode === 'function' ? window.OPDetectDeviceMode() : 'large');
+      document.body.dataset.opDesktopUi = 'v2';
+      document.body.classList.toggle('op-device-phone', mode === 'phone');
+      document.body.classList.toggle('op-device-large', mode === 'large');
+      document.body.classList.toggle('op-mobile-pro-v72', mode === 'phone');
+      try { localStorage.removeItem('op-desktop-experience'); } catch (error) { /* sem impacto */ }
     })();
   </script>
 
@@ -264,7 +296,7 @@
           <span class="op-desktop-v2-profile__copy"><strong><%= ownerShortName %></strong><small>Minha conta</small></span>
         </a>
         <a href="/logout" class="ap-desktop-logout">Sair da conta</a>
-        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.4.2' %></strong></div>
+        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.5.0' %></strong></div>
       </div>
     </aside>
   </div>
@@ -272,73 +304,7 @@
 
   <header class="sticky top-0 z-50 px-3 pt-[max(env(safe-area-inset-top,0px),0.25rem)] md:px-4 lg:px-6" data-op-topbar>
     <div class="op-topbar-shell mx-auto mt-2 max-w-[1640px] rounded-2xl border border-white/10 px-3 py-2 md:px-4 md:py-2.5">
-      <div class="op-topbar-desktop hidden md:flex items-center gap-4">
-        <a href="<%= defaultDashboardHref %>" class="op-brand-card flex min-w-0 items-center gap-3 rounded-xl border border-white/8 bg-white/5 px-3 py-2 transition hover:bg-white/10">
-          <% if (hasUserPhoto) { %><img src="<%= userPhotoUrl %>" alt="<%= ownerShortName %>" loading="lazy" referrerpolicy="no-referrer" class="h-10 w-10 rounded-full object-cover ring-1 ring-white/25"><% } else { %><img src="/icon-192.png" alt="AcerttaPay" class="h-10 w-10 rounded-lg object-cover"><% } %>
-          <span class="op-brand-copy min-w-0">
-            <span class="op-brand-kicker block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-200/80">AcerttaPay</span>
-            <span class="op-brand-title mt-1 block truncate text-lg font-bold tracking-tight text-white"><%= ownerShortName %></span>
-            <span class="op-brand-subtitle mt-0.5 block truncate text-sm font-medium text-ap-neutral-300"><%= currentSectionLabel %></span>
-          </span>
-        </a>
-
-        <nav class="op-desktop-nav flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-1">
-          <a href="<%= defaultDashboardHref %>" data-nav-key="painel" class="op-nav-link">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h4a2 2 0 012 2v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v4a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h4a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2"></path></svg>
-            Painel
-          </a>
-          <a href="/geral" data-nav-key="geral" class="op-nav-link">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
-            Visão Mensal
-          </a>
-          <a href="/people" data-nav-key="people" class="op-nav-link">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-1a4 4 0 00-5.356-3.772M17 20H7m10 0v-1c0-.653-.084-1.287-.24-1.892M7 20H2v-1a4 4 0 015.356-3.772M7 20v-1c0-.653.084-1.287.24-1.892m0 0a5.002 5.002 0 019.52 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-            Minha Rede
-          </a>
-          <a href="/cards" data-nav-key="cards" class="op-nav-link">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h3m3 0h2m-9 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-            Cartões
-          </a>
-          <a href="/pluggy" data-nav-key="pluggy" class="op-nav-link">
-            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h16M5 11h14M6 15h12M5 19h14M7 4v16m10-16v16"></path></svg>
-            Pluggy
-          </a>
-          <% if (canImportData) { %>
-            <a href="/import" data-nav-key="import" class="op-nav-link">
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-              Importar
-            </a>
-          <% } %>
-          <% if (isUserAdmin) { %>
-            <a href="/admin" data-nav-key="admin" class="op-nav-link">
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622C17.176 19.29 21 14.591 21 9c0-1.042-.133-2.052-.382-3.016z"></path></svg>
-              Admin
-            </a>
-          <% } %>
-        </nav>
-
-        <div class="op-topbar-actions flex items-center gap-2">
-          <button type="button" class="op-utility-btn op-utility-btn--notify" data-push-center-open data-push-center-open-variant="icon" data-push-visual-state="loading" aria-haspopup="dialog" aria-controls="notification-center" aria-expanded="false" title="Abrir seus alertas" aria-label="Abrir seus alertas">
-            <span class="op-utility-btn__icon" data-push-center-icon>
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V4a2 2 0 10-4 0v1.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0a3 3 0 11-6 0m6 0H9"></path></svg>
-              <% if (unreadNotifications > 0) { %>
-                <span class="op-utility-btn__badge"><%= unreadNotifications > 99 ? '99+' : unreadNotifications %></span>
-              <% } %>
-            </span>
-          </button>
-          <button onclick="toggleDarkMode()" class="op-utility-btn" title="Alternar claro e escuro" aria-label="Alternar claro e escuro">
-            <svg class="h-5 w-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-            <svg class="h-5 w-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
-          </button>
-          <% if (safeUser) { %>
-            <a href="/logout" class="op-utility-btn" title="Sair" aria-label="Sair do app">
-              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-            </a>
-          <% } %>
-        </div>
-      </div>
-
-      <div class="op-topbar-mobile op-mobile-pro-topbar md:hidden">
+<div class="op-topbar-mobile op-mobile-pro-topbar">
         <div class="op-mobile-topbar-row op-mobile-pro-topbar__row">
           <a href="<%= defaultDashboardHref %>" class="op-mobile-pro-wordmark" aria-label="Ir para o início">
             <img src="/brand-mark.svg" alt="" class="op-mobile-pro-wordmark__logo">
@@ -362,7 +328,7 @@
     </div>
   </header>
 
-  <div id="mobile-appearance-menu" data-mobile-appearance-menu class="fixed inset-0 z-[10036] hidden md:hidden" aria-hidden="true">
+  <div id="mobile-appearance-menu" data-mobile-appearance-menu class="fixed inset-0 z-[10036] hidden" aria-hidden="true">
     <div class="absolute inset-0 bg-transparent" data-mobile-appearance-backdrop></div>
     <div class="op-mobile-appearance-menu__wrap pointer-events-none absolute inset-x-0 top-0 flex justify-end px-3 pt-[calc(env(safe-area-inset-top,0px)+5.2rem)]">
       <div class="op-mobile-appearance-menu__panel pointer-events-auto w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-ap-neutral-200 bg-white/96 p-3 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/96 dark:ring-ap-neutral-700">

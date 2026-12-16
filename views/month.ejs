@@ -519,7 +519,7 @@
       </form>
     </div>
 
-    <div class="op-month-ledger-card ap-section-block">
+    <div class="op-month-ledger-section ap-section-block">
       <div class="op-month-ledger-head ap-section-block__head">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -546,7 +546,8 @@
         </div>
       </div>
 
-      <div class="op-table-shell op-month-table-shell ap-section-block__surface overflow-x-auto xl:overflow-x-visible">
+      <div class="op-month-ledger-card ap-section-block__surface">
+        <div class="op-table-shell op-month-table-shell overflow-x-auto xl:overflow-x-visible">
         <table class="op-month-ledger-table block md:table min-w-full md:min-w-[94rem] xl:min-w-0 xl:w-full text-sm text-left">
           <thead
             class="hidden md:table-header-group bg-ap-neutral-50 dark:bg-ap-neutral-900 border-b border-ap-neutral-200 dark:border-ap-neutral-700 text-ap-neutral-500 dark:text-ap-neutral-400 font-semibold text-[11px] tracking-normal">
@@ -701,6 +702,7 @@
             <% }) %>
           </tbody>
         </table>
+        </div>
       </div>
     </div>
     <% if (monthLedgerRowsForView.length === 0) { %>

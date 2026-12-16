@@ -1843,3 +1843,65 @@ body.op-rebrand-v73.op-device-phone .op-pluggy-ending-controls {
   padding: .75rem;
   border-radius: var(--ap-radius-mobile);
 }
+
+/* ========================================================================== */
+/* AcerttaPay 7.6.2 - homologation polish II                                  */
+/* Month heading is structurally outside the ledger surface; Pluggy endings    */
+/* use the same wallet density as /cards; duplicate bulk actions stay aligned. */
+/* ========================================================================== */
+
+/* /month: the transparent section owns the heading; only the ledger is a card. */
+body.op-rebrand-v73 .op-month-ledger-section {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+body.op-rebrand-v73 .op-month-ledger-section > .op-month-ledger-head {
+  margin: 0 !important;
+  padding: 0 0 .65rem !important;
+  border: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73.op-device-large .op-month-ledger-section > .op-month-ledger-card {
+  border: 1px solid var(--ap-line) !important;
+  border-radius: var(--ap-radius) !important;
+  background: var(--ap-surface) !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+body.op-rebrand-v73.op-device-large .op-month-ledger-section > .op-month-ledger-card > .op-month-table-shell {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.op-rebrand-v73.op-device-phone .op-month-ledger-section {
+  order: 4;
+  margin: 0 !important;
+}
+body.op-rebrand-v73.op-device-phone .op-month-ledger-section > .op-month-ledger-card {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+/* Pluggy ending review reuses /cards grid breakpoints and physical proportion. */
+body.op-rebrand-v73 .op-pluggy-ending-grid > .op-pluggy-ending-card {
+  min-width: 0;
+}
+body.op-rebrand-v73 .op-pluggy-ending-grid .op-credit-card-scene {
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  height: auto;
+}
+
+/* Bulk duplicate decisions: no helper copy competing for footer width. */
+body.op-rebrand-v73 [data-pluggy-duplicate-review-actions] {
+  margin-left: auto;
+}

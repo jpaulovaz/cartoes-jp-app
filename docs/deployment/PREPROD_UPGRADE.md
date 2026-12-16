@@ -1,8 +1,20 @@
-# AcerttaPay 7.6.1 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.6.2 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.6.1 consolidado em 16/12/2026.
+Referência atual: AcerttaPay 7.6.2 consolidado em 16/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.6.1 -> 7.6.2
+
+1. Confirmar a instalação atual em **7.6.1** e fazer o backup habitual do código e do SQLite.
+2. Aplicar o ZIP incremental 7.6.2 na raiz da aplicação. Não há migration, dependência nova ou alteração de `.env`.
+3. Confirmar `package.json` e `package-lock.json` em **7.6.2** e reiniciar o processo Node/PM2.
+4. Fechar completamente e reabrir o PWA para ativar `acerttapay-static-v7.6.2-polish2` e `acerttapay-runtime-v7.6.2-polish2`.
+5. Homologar `/month`: o título **Lançamentos do período** e **Selecionar em lote** devem estar fora do card da tabela.
+6. Homologar `/pluggy/items/:itemId/accounts/:accountId`: em Desktop largo os cartões devem ter a mesma densidade/grade de `/cards`; Tipo, Pessoa e Detalhes permanecem abaixo.
+7. Homologar o modal **Possíveis transações repetidas**: sem o texto auxiliar no rodapé e, no Desktop, três botões lado a lado na ordem Manter todas as existentes, Importar / mostrar todas e Importar e sobrescrever todas.
+
+**Rollback:** reaplicar os arquivos da baseline 7.6.1, reiniciar o processo e fechar/reabrir o PWA. Não há rollback de banco.
 
 ## Upgrade incremental 7.6.0 -> 7.6.1
 

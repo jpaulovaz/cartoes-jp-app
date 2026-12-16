@@ -25,9 +25,11 @@ test('7.6.1 removes the remaining legacy fills from detail section headings', ()
 });
 
 test('7.6.1 keeps the month heading outside the table surface without gradient residue', () => {
-  assert.match(month, /class="op-month-ledger-card ap-section-block"/);
+  assert.match(month, /class="op-month-ledger-section ap-section-block"/);
   assert.match(month, /class="op-month-ledger-head ap-section-block__head"/);
-  assert.doesNotMatch(month, /op-month-ledger-card[^\n]*(?:bg-white|shadow-sm|border-ap-neutral)/);
+  assert.match(month, /class="op-month-ledger-card ap-section-block__surface"/);
+  assert.ok(month.indexOf('op-month-ledger-head ap-section-block__head') < month.indexOf('op-month-ledger-card ap-section-block__surface'));
+  assert.doesNotMatch(month, /op-month-ledger-section[^\n]*(?:bg-white|shadow-sm|border-ap-neutral)/);
   assert.doesNotMatch(appCss, /op-month-screen-v5 \.op-month-ledger-head\s*\{[^}]*linear-gradient/);
   assert.match(css, /op-month-screen-v5 \.op-month-ledger-head[\s\S]*?background-image:\s*none\s*!important;/);
 });
@@ -61,7 +63,7 @@ test('7.6.1 renders Pluggy endings with the same physical credit-card front and 
   assert.doesNotMatch(pluggyAccount, /<article class="op-wallet-card[^\n]*data-pluggy-ending-card/);
 });
 
-test('7.6.1 rotates PWA cache for the homologation patch', () => {
-  assert.match(sw, /acerttapay-static-v7\.6\.1-polish1/);
-  assert.match(sw, /acerttapay-runtime-v7\.6\.1-polish1/);
+test('current release rotates PWA cache after homologation polish', () => {
+  assert.match(sw, /acerttapay-static-v7\.6\.2-polish2/);
+  assert.match(sw, /acerttapay-runtime-v7\.6\.2-polish2/);
 });

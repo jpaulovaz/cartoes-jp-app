@@ -7,12 +7,12 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('7.1 summary gives more desktop space to cards and keeps compact one-line labels', () => {
+test('current summary keeps card priority while using the 7.6.3 column balance', () => {
   const css = read('public/app.css');
   const summary = read('views/summary.ejs');
-  assert.match(css, /AcerttaPay 7\.1\.0 - Summary desktop:[\s\S]*grid-template-columns:\s*minmax\(0, 1\.16fr\)\s+minmax\(0, \.84fr\)/);
+  assert.match(css, /AcerttaPay 7\.6\.3 - Summary desktop:[\s\S]*grid-template-columns:\s*minmax\(0, 1\.16fr\)\s+minmax\(0, \.84fr\)/);
   assert.match(css, /\.op-summary-card-name[\s\S]*white-space:\s*nowrap/);
-  assert.match(css, /\.op-summary-cards-col-card[^\n]*width:\s*34%/);
+  assert.match(css, /\.op-summary-cards-col-card[^\n]*width:\s*31%/);
   assert.match(summary, /summaryPersonDisplayName[\s\S]*slice\(0, 2\)\.join\(' '\)/);
   assert.match(summary, /op-summary-person-name" title="<%= pp\.person_name %>">[\s\S]*summaryPersonDisplayName\(pp\.person_name\)/);
   assert.match(summary, /op-summary-card-name" title="<%= cp\.card_name %>"/);

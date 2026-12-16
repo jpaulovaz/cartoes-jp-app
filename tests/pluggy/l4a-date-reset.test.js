@@ -105,7 +105,10 @@ test('reset scoped to one user keeps encrypted credentials and manual transactio
 });
 test('never delete linked existing card carrying purchases outside Pluggy',()=>{
   const x=dbFixture([txn(1)]);try{
-    x.importAll();x.links.accountCardLink(1,ITEM,ACC,10);
+    x.importAll();
+    // 7.6.3 persists the Pluggy name on the linked card; free that unique name before deliberately moving the same account to another local card.
+    x.db.prepare("UPDATE cards SET name='Cartao de teste Pluggy' WHERE id=11").run();
+    x.links.accountCardLink(1,ITEM,ACC,10);
     assert.match(String(planReset(x.db,1).cards[0].blockers),/transactions/);
     assert.throws(()=>planReset(x.db,1,{deleteCardIds:[10]}),/CARD_HAS_OTHER_REFERENCES/);
     assert.equal(x.db.prepare('SELECT COUNT(*) n FROM transactions WHERE card_id=10').get().n,1);

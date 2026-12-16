@@ -405,7 +405,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       return;
     }
     links.accountCardLink(req.user.id,itemId,accountId,req.body.card_id);
-    setFlash(req,'success','Vinculo da conta atualizado. Nenhuma transação foi modificada.');
+    setFlash(req,'success','Vinculo atualizado. O cartão local passou a usar o nome identificado pela Pluggy. Nenhuma transação foi modificada.');
   }));
   router.post('/items/:itemId/accounts/:accountId/create-card',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     links.createCardAndLink(req.user.id,itemId,accountId,req.body);

@@ -13043,17 +13043,17 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   }
 }
 
-/* AcerttaPay 6.2.2 - Summary desktop density without changing the two-panel composition */
+/* AcerttaPay 7.6.3 - Summary desktop typography consolidated without changing the two-panel composition */
 @media (min-width: 1200px) {
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-primary-grid,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-primary-grid {
-    grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr) !important;
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr) !important;
     gap: .85rem !important;
   }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 :is(.op-summary-cards-table, .op-summary-people-table),
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 :is(.op-summary-cards-table, .op-summary-people-table) {
-    font-size: .76rem;
+    font-size: .82rem;
   }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 :is(.op-summary-cards-table, .op-summary-people-table) :is(th, td),
@@ -13070,8 +13070,8 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
 
   html[data-op-ui="v4"] .op-summary-screen-v4 :is(.op-summary-cards-table, .op-summary-people-table) thead,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 :is(.op-summary-cards-table, .op-summary-people-table) thead {
-    font-size: .56rem;
-    letter-spacing: .045em;
+    font-size: .67rem;
+    letter-spacing: .035em;
   }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-person-name,
@@ -13079,38 +13079,38 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: .75rem;
+    font-size: .82rem;
   }
 
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-card { width: 26%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-due { width: 22%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-card { width: 31%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-due { width: 18%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-total { width: 16%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-paid { width: 20%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-remaining { width: 16%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-paid { width: 16%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-remaining { width: 19%; }
 
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name { width: 22%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name { width: 20%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-total { width: 16%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid { width: 22%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-manual { width: 22%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining { width: 18%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid { width: 20%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-manual { width: 25%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining { width: 19%; }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-date-input,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-date-input {
-    max-width: 8.35rem;
-    font-size: .78rem;
+    max-width: 8.15rem;
+    font-size: .82rem;
   }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-money-input,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-money-input {
-    max-width: 6.35rem;
-    font-size: .76rem;
-    padding-left: .32rem;
-    padding-right: .32rem;
+    max-width: 6.2rem;
+    font-size: .82rem;
+    padding-left: .3rem;
+    padding-right: .3rem;
   }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-amount-cell,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-amount-cell {
-    font-size: .76rem;
+    font-size: .82rem;
   }
 }
 
@@ -13146,7 +13146,7 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
 .op-radar-credit-card-details{display:flex;flex:1;min-width:0;flex-direction:column;padding:.1rem .08rem 0}
 @media(max-width:719px){.op-radar-credit-card-details{padding-inline:.05rem}}
 
-/* AcerttaPay 7.1.0 - Summary desktop: prioridade visual para Cartões do período */
+/* AcerttaPay 7.6.3 - Summary desktop: final column balance and distribution typography */
 @media (min-width: 1200px) {
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-primary-grid,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-primary-grid {
@@ -13163,15 +13163,15 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-card,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-card { width: 34%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-card { width: 31%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-due,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-due { width: 19%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-due { width: 18%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-total,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-total { width: 14%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-total { width: 16%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-paid,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-paid { width: 18%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-paid { width: 16%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-remaining,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-remaining { width: 15%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-remaining { width: 19%; }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-name { width: 20%; }
@@ -13183,6 +13183,24 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-manual { width: 25%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-remaining { width: 19%; }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .ap-summary-distribution-table,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .ap-summary-distribution-table {
+    font-size: .82rem;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .ap-summary-distribution-table thead,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .ap-summary-distribution-table thead {
+    font-size: .67rem;
+    letter-spacing: .035em;
+  }
+
+  html[data-op-ui="v4"] .op-summary-screen-v4 .ap-summary-distribution-table tbody td:first-child,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .ap-summary-distribution-table tbody td:first-child,
+  html[data-op-ui="v4"] .op-summary-screen-v4 .ap-summary-distribution-table .op-summary-amount-cell,
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .ap-summary-distribution-table .op-summary-amount-cell {
+    font-size: .82rem;
+  }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 [data-summary-people-panel] .op-summary-money-input,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 [data-summary-people-panel] .op-summary-money-input {

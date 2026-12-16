@@ -76,9 +76,20 @@ test('account can link only to an active card belonging to current user',()=>{
     assert.throws(()=>svc.accountCardLink(1,ITEM_A,ACCOUNT_A,2),errorCode('CARD_NOT_FOUND'));
     assert.throws(()=>svc.accountCardLink(2,ITEM_A,ACCOUNT_A,3),errorCode('ACCOUNT_NOT_FOUND'));
     assert.equal(svc.accountCardLink(1,ITEM_A,ACCOUNT_A,1),1);
-    assert.equal(svc.getAccount(1,ITEM_A,ACCOUNT_A).linked_card_name,'Ativo');
+    assert.equal(svc.getAccount(1,ITEM_A,ACCOUNT_A).linked_card_name,'Black');
+    assert.equal(db.prepare('SELECT name FROM cards WHERE id=1').get().name,'Black');
     svc.accountCardLink(1,ITEM_A,ACCOUNT_A,'');
     assert.equal(svc.getAccount(1,ITEM_A,ACCOUNT_A).card_id,null);
+    assert.equal(db.prepare('SELECT name FROM cards WHERE id=1').get().name,'Black');
+  }finally{db.close();}
+});
+test('link rename is atomic when the Pluggy name already belongs to another local card',()=>{
+  const db=makeDb();try{
+    snapshot(db);const svc=createLinkService(db);
+    db.exec("INSERT INTO cards(user_id,name,active) VALUES(1,'Destino local',1),(1,'Black',1)");
+    assert.throws(()=>svc.accountCardLink(1,ITEM_A,ACCOUNT_A,1),errorCode('CARD_ALREADY_EXISTS'));
+    assert.equal(db.prepare('SELECT name FROM cards WHERE id=1').get().name,'Destino local');
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM pluggy_account_links WHERE user_id=1 AND item_id=? AND account_id=?').get(ITEM_A,ACCOUNT_A).n,0);
   }finally{db.close();}
 });
 test('create new local card with native schema, link account; duplicate/invalid rollback',()=>{

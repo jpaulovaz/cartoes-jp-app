@@ -18,13 +18,13 @@ test('6.2.2 keeps month participant area limited to avatars and names', () => {
   assert.match(slice, /participantLabel/);
 });
 
-test('6.2.2 compacts desktop summary while preserving two primary columns', () => {
+test('current desktop summary preserves the two primary columns with the 7.6.3 typography contract', () => {
   const summary = read('views/summary.ejs');
   const css = read('public/app.css');
   assert.match(summary, /op-summary-primary-grid/);
   assert.match(summary, /op-summary-person-name/);
-  assert.match(css, /AcerttaPay 6\.2\.2 - Summary desktop density/);
-  assert.match(css, /grid-template-columns:\s*minmax\(0, \.88fr\) minmax\(0, 1\.12fr\)/);
+  assert.match(css, /AcerttaPay 7\.6\.3 - Summary desktop typography consolidated/);
+  assert.match(css, /grid-template-columns:\s*minmax\(0, 1\.16fr\) minmax\(0, \.84fr\)/);
   assert.match(css, /op-summary-person-name[\s\S]*white-space:\s*nowrap/);
   assert.match(css, /op-summary-cash-grid[\s\S]*repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(css, /op-summary-cash-grid[\s\S]*repeat\(4, minmax\(0, 1fr\)\)/);

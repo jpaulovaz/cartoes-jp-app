@@ -148,25 +148,44 @@ function createLinkService(db) {
       return pa-pb || b.count-a.count || a.last4.localeCompare(b.last4);
     });
   }
-  function accountCardLink(userId,itemId,accountId,rawCardId) {
-    assertAccount(userId,itemId,accountId);
-    const cardId=numericId(rawCardId);
-    if (cardId && !db.prepare('SELECT id FROM cards WHERE id=? AND user_id=? AND COALESCE(active,1)=1').get(cardId,userId)) {
-      throw namedError('CARD_NOT_FOUND');
-    }
+  function pluggyCardName(account) {
+    const normalized=normalizePluggyDisplayText(account?.display_name || account?.name || '');
+    return normalized ? nameValue(normalized) : '';
+  }
+  function persistAccountCardLink(userId,itemId,accountId,cardId,account) {
     db.prepare(`INSERT INTO pluggy_account_links(user_id,item_id,account_id,card_id,updated_at)
       VALUES(?,?,?,?,?) ON CONFLICT(user_id,item_id,account_id)
       DO UPDATE SET card_id=excluded.card_id,updated_at=excluded.updated_at`)
       .run(userId,itemId,accountId,cardId,ISO());
-    if (cardId) {
-      const bill=tableExists('pluggy_bills') ? db.prepare(`SELECT due_date,closing_date FROM pluggy_bills
-        WHERE user_id=? AND item_id=? AND account_id=?
-        ORDER BY CASE WHEN due_date>=date('now') THEN 0 ELSE 1 END, CASE WHEN due_date>=date('now') THEN due_date END ASC, due_date DESC
-        LIMIT 1`).get(userId,itemId,accountId) : null;
-      const dueDay=dayFromIso(bill?.due_date), closeDay=dayFromIso(bill?.closing_date);
-      if (dueDay || closeDay) db.prepare('UPDATE cards SET due_day=COALESCE(due_day,?), close_day=COALESCE(close_day,?) WHERE id=? AND user_id=?').run(dueDay,closeDay,cardId,userId);
+    if (!cardId) return cardId;
+
+    const remoteName=pluggyCardName(account);
+    if (remoteName) {
+      const conflict=db.prepare(`SELECT id FROM cards
+        WHERE user_id=? AND id<>? AND lower(name)=lower(?) LIMIT 1`).get(userId,cardId,remoteName);
+      if (conflict) throw namedError('CARD_ALREADY_EXISTS');
     }
+    const bill=tableExists('pluggy_bills') ? db.prepare(`SELECT due_date,closing_date FROM pluggy_bills
+      WHERE user_id=? AND item_id=? AND account_id=?
+      ORDER BY CASE WHEN due_date>=date('now') THEN 0 ELSE 1 END, CASE WHEN due_date>=date('now') THEN due_date END ASC, due_date DESC
+      LIMIT 1`).get(userId,itemId,accountId) : null;
+    const dueDay=dayFromIso(bill?.due_date), closeDay=dayFromIso(bill?.closing_date);
+    db.prepare(`UPDATE cards
+      SET name=CASE WHEN ?<>'' THEN ? ELSE name END,
+          due_day=COALESCE(due_day,?),
+          close_day=COALESCE(close_day,?)
+      WHERE id=? AND user_id=?`)
+      .run(remoteName,remoteName,dueDay,closeDay,cardId,userId);
     return cardId;
+  }
+  function accountCardLink(userId,itemId,accountId,rawCardId) {
+    const account=assertAccount(userId,itemId,accountId);
+    const cardId=numericId(rawCardId);
+    if (cardId && !db.prepare('SELECT id FROM cards WHERE id=? AND user_id=? AND COALESCE(active,1)=1').get(cardId,userId)) {
+      throw namedError('CARD_NOT_FOUND');
+    }
+    const apply=()=>persistAccountCardLink(userId,itemId,accountId,cardId,account);
+    return typeof db.transaction==='function' ? db.transaction(apply)() : apply();
   }
   function createCardAndLink(userId,itemId,accountId,fields={}) {
     assertAccount(userId,itemId,accountId);
@@ -177,7 +196,7 @@ function createLinkService(db) {
       if (db.prepare('SELECT id FROM cards WHERE user_id=? AND lower(name)=lower(?)').get(userId,name)) throw namedError('CARD_ALREADY_EXISTS');
       const created=db.prepare(`INSERT INTO cards(user_id,name,due_day,close_day,holiday_scope,brand,active,created_at)
         VALUES(?,?,?,?,?,?,1,?)`).run(userId,name,dueDay,closeDay,'BR',brand,ISO());
-      accountCardLink(userId,itemId,accountId,created.lastInsertRowid);
+      persistAccountCardLink(userId,itemId,accountId,Number(created.lastInsertRowid),assertAccount(userId,itemId,accountId));
       return Number(created.lastInsertRowid);
     })();
   }

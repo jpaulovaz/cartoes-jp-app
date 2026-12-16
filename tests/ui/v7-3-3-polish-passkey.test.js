@@ -13,7 +13,7 @@ const lock = read('views/lock.ejs');
 const css = read('public/app.css');
 const theme = read('public/rebrand.css');
 
-test('7.3.3 normalizes financial table headings without changing desktop column definitions or autosave', () => {
+test('financial table headings keep autosave while using the current desktop column definitions', () => {
   assert.match(summary, /Faturas do período/);
   assert.match(summary, /Acertos por pessoa/);
   assert.match(summary, /Distribuição por pessoa e cartão/);
@@ -23,7 +23,7 @@ test('7.3.3 normalizes financial table headings without changing desktop column 
   for (const field of ['data-summary-card-due', 'data-summary-card-paid', 'data-summary-person-paid', 'data-summary-autosave-root']) {
     assert.match(summary, new RegExp(field));
   }
-  assert.match(css, /\.op-summary-cards-table \.op-summary-cards-col-card \{ width: 34%; \}/);
+  assert.match(css, /\.op-summary-cards-table \.op-summary-cards-col-card \{ width: 31%; \}/);
   assert.match(css, /\.op-summary-people-table \.op-summary-people-col-name \{ width: 20%; \}/);
 });
 

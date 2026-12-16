@@ -27,8 +27,8 @@ test('5.4.1 displays the first considered invoice month without changing the sto
 });
 
 test('5.4.1 version and PWA cache are aligned',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'7.6.2');
+  assert.equal(JSON.parse(read('package.json')).version,'7.6.3');
   const sw=read('public/sw.js');
-  assert.match(sw,/acerttapay-static-v7\.6\.2-polish2/);
-  assert.match(sw,/acerttapay-runtime-v7\.6\.2-polish2/);
+  assert.match(sw,/acerttapay-static-v7\.6\.3-summaryname1/);
+  assert.match(sw,/acerttapay-runtime-v7\.6\.3-summaryname1/);
 });

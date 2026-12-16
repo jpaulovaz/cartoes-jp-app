@@ -358,7 +358,7 @@
                   const total = Object.values(byCard).reduce((a,b)=>a+b,0);
                   %>
                   <tr class="hover:bg-ap-accent-50/50 dark:hover:bg-ap-neutral-700/40 transition-colors group">
-                    <td class="px-5 py-4 font-bold text-ap-neutral-800 dark:text-white text-base whitespace-nowrap">
+                    <td class="px-5 py-4 font-bold text-ap-neutral-800 dark:text-white whitespace-nowrap">
                       <%= p.name %>
                     </td>
                     <% visibleDetailCards.forEach(c=> { %>
@@ -367,7 +367,7 @@
                       </td>
                       <% }) %>
                         <td
-                          class="px-5 py-4 text-right font-bold text-ap-neutral-900 dark:text-white border-l border-ap-neutral-100 dark:border-ap-neutral-700 text-base whitespace-nowrap op-summary-amount-cell">
+                          class="px-5 py-4 text-right font-bold text-ap-neutral-900 dark:text-white border-l border-ap-neutral-100 dark:border-ap-neutral-700 whitespace-nowrap op-summary-amount-cell">
                           <%= formatBRLFromCents(total) %>
                         </td>
                         <td class="px-5 py-4 text-center">

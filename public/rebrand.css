@@ -1759,3 +1759,87 @@ body.op-rebrand-v73.op-device-phone .op-radar-period__icon {
   height: 30px !important;
 }
 body.op-rebrand-v73.op-device-phone .op-radar-period__stats { gap: .5rem !important; }
+
+/* ========================================================================== */
+/* AcerttaPay 7.6.1 - homologation polish                                    */
+/* Removes the last legacy section-header fills, aligns wide settings,        */
+/* compacts people shortcuts and reuses the physical credit-card face in      */
+/* Pluggy ending classification without changing the underlying controls.      */
+/* ========================================================================== */
+
+/* Detail/month: heading belongs to the page flow, never to a colored card. */
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-detalhamento-finance-card .op-detalhamento-panel-head,
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-detalhamento-alerts .ap-section-block__head,
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-month-screen-v5 .op-month-ledger-head {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-detalhamento-finance-card,
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-detalhamento-alerts,
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-month-ledger-card {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* People: wide devices size the shortcut shell to its actual actions. Phones
+   keep the full-width/touch-friendly behavior defined by the mobile shell. */
+body.op-rebrand-v73.op-device-large .op-chip-nav-shell--people-grid {
+  width: fit-content;
+  max-width: 100%;
+}
+body.op-rebrand-v73.op-device-large .op-chip-nav-shell--people-grid .op-chip-nav {
+  width: max-content;
+  max-width: 100%;
+}
+
+/* Settings: content follows the same usable width as search/page shell. */
+body.op-rebrand-v73.op-device-large .op-settings-content {
+  width: 100%;
+  max-width: none !important;
+  margin-inline: 0 !important;
+}
+body.op-rebrand-v73.op-device-large .op-settings-content > :is(section,form)[id] {
+  width: 100%;
+  max-width: none !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+@media (min-width: 1180px) {
+  body.op-rebrand-v73.op-device-large .op-settings-profile-layout {
+    grid-template-columns: minmax(0,1.6fr) minmax(340px,.7fr) !important;
+    gap: 20px !important;
+  }
+  body.op-rebrand-v73.op-device-large .op-settings-identity-field--name {
+    max-width: 48rem;
+  }
+  body.op-rebrand-v73.op-device-large .op-settings-identity-fields {
+    grid-template-columns: minmax(0,1.12fr) minmax(0,.88fr);
+    align-items: end;
+    gap: 18px;
+  }
+}
+
+/* Pluggy account endings: a real card face plus the existing classification
+   controls below it. There is no flip/edit action on this review surface. */
+body.op-rebrand-v73 .op-pluggy-ending-card {
+  min-width: 0;
+}
+body.op-rebrand-v73 .op-pluggy-credit-card-entry {
+  min-width: 0;
+}
+body.op-rebrand-v73 .op-pluggy-ending-controls {
+  margin-top: .7rem;
+  padding: .9rem;
+  border: 1px solid var(--ap-line);
+  border-radius: var(--ap-radius);
+  background: var(--ap-surface);
+  box-shadow: none;
+}
+body.op-rebrand-v73.op-device-phone .op-pluggy-ending-controls {
+  margin-top: .55rem;
+  padding: .75rem;
+  border-radius: var(--ap-radius-mobile);
+}

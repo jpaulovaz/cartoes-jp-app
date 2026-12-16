@@ -9141,8 +9141,8 @@ html[data-op-ui="v4"] .op-detalhamento-finance-card {
 
 /* Financial card headers share the same surface, in both themes. */
 html[data-op-ui="v4"] .op-detalhamento-finance-card .op-detalhamento-panel-head {
-  background: var(--ap-surface) !important;
-  border-bottom: 1px solid var(--ap-line) !important;
+  background: transparent !important;
+  border-bottom: 0 !important;
 }
 html[data-op-ui="v4"] .op-detalhamento-finance-card .op-detalhamento-panel-head h5 {
   font-size: 1rem;
@@ -9445,11 +9445,11 @@ html[data-op-ui="v4"] .op-month-filter-grid select {
 html[data-op-ui="v4"] .op-month-screen-v5 .op-month-ledger-head {
   padding-top: 1rem;
   padding-bottom: 1rem;
-  background: linear-gradient(180deg, rgba(246, 248, 247,0.84), rgba(255,255,255,0));
+  background: transparent;
 }
 
 html.dark[data-op-ui="v4"] .op-month-screen-v5 .op-month-ledger-head {
-  background: linear-gradient(180deg, rgba(20, 33, 40,0.46), rgba(20, 33, 40,0));
+  background: transparent;
 }
 
 html[data-op-ui="v4"] .op-month-screen-v5 .op-month-row {
@@ -12691,14 +12691,14 @@ html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta
     text-overflow:clip;
   }
 
-  /* Settings: keep useful width, but stop stretching short profile/photo content. */
+  /* Settings: align cards with the page width; inner groups control readable field widths. */
   body[data-op-desktop-ui="v2"] .op-settings-content {
-    max-width:1180px;
-    margin-inline:auto;
+    max-width:none;
+    margin-inline:0;
   }
   body[data-op-desktop-ui="v2"] .op-settings-profile-layout {
-    grid-template-columns:minmax(0,1.28fr) minmax(300px,.72fr) !important;
-    gap:18px !important;
+    grid-template-columns:minmax(0,1.6fr) minmax(340px,.7fr) !important;
+    gap:20px !important;
     align-items:start !important;
   }
   body[data-op-desktop-ui="v2"] .op-settings-profile-panel,

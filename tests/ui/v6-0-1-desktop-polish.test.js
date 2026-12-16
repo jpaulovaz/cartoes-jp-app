@@ -11,7 +11,7 @@ const settingsProfile = read('views/partials/settings/profile-section.ejs');
 const admin = read('views/admin.ejs');
 const adminField = read('views/partials/admin/setting-field.ejs');
 
-assert.equal(pkg.version, '7.6.0');
+assert.equal(pkg.version, '7.6.1');
 assert(css.includes('@media (min-width:1550px) and (hover:hover) and (pointer:fine)'));
 assert(css.includes('grid-template-columns:repeat(4,minmax(0,1fr))'));
 assert(css.includes('aspect-ratio:1.586 / 1'));
@@ -23,7 +23,8 @@ assert(settingsProfile.includes('op-settings-context-note rounded-xl border bord
 assert(settingsProfile.includes('op-settings-photo-note'));
 assert(settingsProfile.includes('op-settings-profile-actions'));
 assert(css.includes('.op-settings-context-note:empty'));
-assert(css.includes('max-width:1180px'));
+assert(css.includes('body[data-op-desktop-ui="v2"] .op-settings-content'));
+assert(css.includes('max-width:none')); // 7.6.1 homologation expands settings cards to the page width.
 assert(admin.includes('data-admin-nav-search'));
 assert(admin.includes('Banco e manutenção'));
 assert(admin.includes('/admin/database/optimize'));

@@ -4,18 +4,18 @@
           <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Perfil</div>
         </div>
         <div id="selfIdentityShell" class="border-t border-amber-100 p-5 dark:border-amber-900/40 sm:p-6">
-          <form method="post" action="/people" id="selfIdentityForm" class="space-y-4" autocomplete="on">
+          <form method="post" action="/people" id="selfIdentityForm" class="op-settings-identity-form space-y-4" autocomplete="on">
             <input type="hidden" name="id" id="selfPersonId" value="<%= selfProfile.id %>">
             <input type="hidden" name="profile_section" value="identity">
             <input type="hidden" name="return_to" value="/settings#profile">
 
-            <label class="block">
+            <label class="op-settings-identity-field op-settings-identity-field--name block">
               <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Nome exibido</span>
               <input name="name" id="selfName" value="<%- selfName %>" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-4 py-3.5 font-medium text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-amber-500 dark:focus:ring-amber-500/20" placeholder="Seu nome no app" required>
             </label>
 
-            <div class="grid gap-4">
-              <div class="min-w-0">
+            <div class="op-settings-identity-fields grid gap-4">
+              <div class="op-settings-identity-field op-settings-identity-field--phone min-w-0">
                 <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">País e telefone</span>
                 <div class="grid gap-3 sm:grid-cols-3">
                   <div class="sm:col-span-1">
@@ -47,7 +47,7 @@
                 </div>
               </div>
 
-              <label class="block">
+              <label class="op-settings-identity-field op-settings-identity-field--email block">
                 <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">E-mail visível</span>
                 <div class="relative min-w-0">
                   <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">

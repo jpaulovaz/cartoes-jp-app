@@ -78,24 +78,17 @@
       <form method="post" action="<%= actionBase %>/endings" data-pluggy-endings-batch class="space-y-4">
         <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
         <div class="op-wallet-grid grid gap-4 sm:grid-cols-2">
-          <% endings.forEach(function(e){ const activeShare=(accountShares||[]).find(s=>s.card_last4===e.last4 && (s.status==='pending'||s.status==='accepted')); const selectedPerson=(people||[]).find(p=>match(p.id,e.person_id)); const typeOptions=[{value:'review',label:'A revisar',mark:'?'},{value:'card',label:'Cartão de compra',mark:'✓'},{value:'administrative',label:'Transação administrativa',mark:'≡'},{value:'ignored',label:'Ignorar final',mark:'×'}]; const selectedType=typeOptions.find(o=>o.value===e.classification)||typeOptions[0]; %>
-            <article class="op-wallet-card border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-2xl p-5 bg-white dark:bg-ap-neutral-800 relative overflow-hidden" data-pluggy-ending-card>
-              <div class="flex items-start justify-between gap-4 mb-5">
-                <div class="flex items-start gap-4 min-w-0">
-                  <div class="op-card-brand-face shrink-0">
-                    <% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="font-bold text-ap-neutral-800 dark:text-white text-lg">Final <%= e.last4 %></div>
-                    <div class="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-                      <% if(accountBrandMeta){ %><span class="inline-flex items-center text-[11px] font-semibold uppercase tracking-[0.08em] text-ap-neutral-400 dark:text-ap-neutral-500"><%= accountBrandMeta.label %></span><% } %>
-                      <% if(activeShare){ %><span class="inline-flex items-center px-2.5 py-1 rounded-lg border border-ap-accent-200 dark:border-ap-accent-800 text-ap-accent-700 dark:text-ap-accent-300"><%= shareStatusLabel[activeShare.status] %></span><% } %>
-                    </div>
+          <% endings.forEach(function(e){ const activeShare=(accountShares||[]).find(s=>s.card_last4===e.last4 && (s.status==='pending'||s.status==='accepted')); const selectedPerson=(people||[]).find(p=>match(p.id,e.person_id)); const typeOptions=[{value:'review',label:'A revisar',mark:'?'},{value:'card',label:'Cartão de compra',mark:'✓'},{value:'administrative',label:'Transação administrativa',mark:'≡'},{value:'ignored',label:'Ignorar final',mark:'×'}]; const selectedType=typeOptions.find(o=>o.value===e.classification)||typeOptions[0]; const pluggyToneSeed=Number(String(e.last4||'').replace(/\D/g,''))||0; const pluggyVisualTone=((Math.abs(pluggyToneSeed)*7+3)%8)+1; const pluggyVisualCard={ name: account.display_name || ('Final '+e.last4), display_brand: account.brand || '', pluggy_linked:true, pluggy_logo_path:itemBase+'/logo', pluggy_institution_name:item.institution_display_name || item.label || 'Instituição', pluggy_account_name:account.display_name || 'Cartão de crédito', pluggy_level:account.display_level || '', masked_number:'XXXX XXXX XXXX '+e.last4, holder_name:item.owner_display_name || '' }; %>
+            <article class="op-pluggy-ending-card" data-pluggy-ending-card>
+              <div class="op-credit-card-entry op-pluggy-credit-card-entry">
+                <div class="op-credit-card-scene">
+                  <div class="op-credit-card-inner op-credit-card--tone-<%= pluggyVisualTone %>">
+                    <%- include("partials/credit-card-front", { c: pluggyVisualCard, editable: false }) %>
                   </div>
                 </div>
               </div>
 
-              <div class="space-y-3">
+              <div class="op-pluggy-ending-controls space-y-3">
                 <div class="text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">
                   <span>Tipo</span>
                   <div class="mt-1" data-pluggy-classification-picker>

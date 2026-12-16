@@ -1,8 +1,22 @@
-# AcerttaPay 7.6.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.6.1 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.6.0 consolidado em 16/12/2026.
+Referência atual: AcerttaPay 7.6.1 consolidado em 16/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.6.0 -> 7.6.1
+
+1. Confirmar a instalação atual em **7.6.0** e fazer o backup habitual do código e do SQLite.
+2. Aplicar o ZIP incremental 7.6.1 na raiz da aplicação. Não há migration, dependência nova ou alteração de `.env`.
+3. Confirmar `package.json` e `package-lock.json` em **7.6.1** e reiniciar o processo Node/PM2.
+4. Fechar completamente e reabrir o PWA para ativar `acerttapay-static-v7.6.1-polish1` e `acerttapay-runtime-v7.6.1-polish1`.
+5. Homologar `/detalhamento`: títulos de Pontos de atenção, Entradas, Saídas, Conta rápida e Anotações devem ficar fora da superfície de dados, sem faixa de fundo legada.
+6. Homologar `/month`: `Lançamentos do período` e `Selecionar em lote` devem ficar fora da superfície da tabela, sem gradiente/faixa de cabeçalho.
+7. Homologar `/people`: em Desktop/tablet a barra de atalhos deve terminar junto aos botões; em celulares continua ocupando a largura adequada ao toque.
+8. Homologar `/settings`: os cards acompanham a largura útil da página; no Desktop o conteúdo interno é reorganizado para evitar campos excessivamente alongados; no Mobile permanece vertical.
+9. Homologar `/pluggy/items/:itemId/accounts/:accountId`: cada final identificado usa a mesma frente física de cartão da carteira, mantendo logo, bandeira, número mascarado e, abaixo, os controles atuais de Tipo, Pessoa, compartilhamento e Detalhes.
+
+**Rollback:** reaplicar os arquivos da baseline 7.6.0, reiniciar o processo e fechar/reabrir o PWA. Não há rollback de banco.
 
 ## Upgrade incremental 7.5.0 -> 7.6.0
 

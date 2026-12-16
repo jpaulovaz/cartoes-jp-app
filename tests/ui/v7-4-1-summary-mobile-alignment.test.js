@@ -1,0 +1,47 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '../..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const theme = read('public/rebrand.css');
+const base = read('public/app.css');
+const summary = read('views/summary.ejs');
+
+test('7.4.1: faturas mobile apresentam valores acima e vencimento/pago na mesma linha', () => {
+  assert.match(theme, /@media \(max-width: 767px\) \{[\s\S]*?grid-template-areas: "card card" "bill remaining" "due paid" !important/);
+  for (const [position, area] of [[1, 'card'], [2, 'due'], [3, 'bill'], [4, 'paid'], [5, 'remaining']]) {
+    assert.ok(theme.includes(`.op-summary-cards-table tbody td:nth-child(${position}) { grid-area: ${area}; }`));
+  }
+  assert.match(theme, /@media \(max-width: 359px\) \{[\s\S]*?grid-template-areas: "card card" "bill remaining" "due due" "paid paid" !important/);
+});
+
+test('7.4.1: data e pagamento têm altura idêntica e dica de vencimento fica abaixo', () => {
+  assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \.op-summary-date-input,\s*body\.op-rebrand-v73 \.op-summary-cards-table tbody td:nth-child\(4\) \.op-summary-money-input \{[\s\S]*?height: 44px !important;[\s\S]*?min-height: 44px !important;[\s\S]*?font-size: 16px !important;[\s\S]*?order: 1;/);
+  assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \.op-summary-date-hint \{[\s\S]*?order: 2;/);
+  assert.match(summary, /name="override_due" type="date"/);
+  assert.match(summary, /data-summary-card-due/);
+  assert.match(summary, /name="paid" inputmode="numeric" type="text"/);
+  assert.match(summary, /data-summary-card-paid/);
+});
+
+test('7.4.1: Já entrou e Restante ficam à direita, sem alterar a grade de pessoas', () => {
+  assert.match(theme, /grid-template-areas: "person person" "total received" "payment remaining" !important/);
+  assert.match(theme, /\.op-summary-people-table tbody td:nth-child\(3\),\s*body\.op-rebrand-v73 \.op-summary-people-table tbody td:nth-child\(5\),\s*body\.op-rebrand-v73 \.op-summary-people-table tbody td:nth-child\(3\) \[data-summary-person-combined\] \{\s*text-align: right !important;/);
+  assert.match(summary, /data-summary-person-paid/);
+  assert.match(summary, /data-summary-person-combined/);
+  assert.match(summary, /data-summary-person-remaining/);
+});
+
+test('7.4.1: larguras desktop e autosave preservados; PWA recebe cache novo', () => {
+  assert.match(base, /\.op-summary-cards-table \.op-summary-cards-col-card \{ width: 34%; \}/);
+  assert.match(base, /\.op-summary-people-table \.op-summary-people-col-name \{ width: 20%; \}/);
+  assert.match(summary, /data-summary-autosave-root/);
+  assert.match(summary, /data-summary-card-row/);
+  assert.match(summary, /data-summary-person-row/);
+  assert.equal(JSON.parse(read('package.json')).version, '7.4.1');
+  assert.match(read('public/sw.js'), /acerttapay-static-v7\.4\.1-summary1/);
+  assert.match(read('public/sw.js'), /acerttapay-runtime-v7\.4\.1-summary1/);
+});

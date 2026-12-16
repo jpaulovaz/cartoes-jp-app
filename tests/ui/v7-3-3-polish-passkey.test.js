@@ -37,11 +37,11 @@ test('7.3.3 removes the inner monthly ledger frame and navy filter surfaces', ()
 });
 
 test('7.3.3 uses stable mobile card grid areas and a fixed Pluggy chevron', () => {
-  assert.match(theme, /grid-template-areas: "card card" "bill remaining" "due due" "paid paid" !important/);
+  assert.match(theme, /grid-template-areas: "card card" "bill remaining" "due paid" !important/);
   assert.match(theme, /grid-template-areas: "person person" "total received" "payment remaining" !important/);
   assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \{ grid-area: due; \}/);
   assert.match(theme, /\.op-summary-people-table tbody td:nth-child\(4\) \{ grid-area: payment; \}/);
-  assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \.op-summary-date-input \{[\s\S]*?max-width: 11\.75rem !important/);
+  assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \.op-summary-date-input,[\s\S]*?height: 44px !important/);
   assert.match(pluggy, /ap-pluggy-connection-head/);
   assert.match(pluggy, /ap-pluggy-connection-arrow/);
   assert.doesNotMatch(pluggy, /<span class="op-btn op-btn-info op-btn--compact">Gerenciar<\/span>/);

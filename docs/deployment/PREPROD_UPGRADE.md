@@ -1,8 +1,17 @@
-# AcerttaPay 7.4.0 — upgrade consolidado de Pre-Prod
+# AcerttaPay 7.4.1 — upgrade consolidado de Pre-Prod
 
-Referência atual: AcerttaPay 7.4.0 consolidado em 15/12/2026.
+Referência atual: AcerttaPay 7.4.1 consolidado em 15/12/2026.
 Destino: Pre-Prod atualizado a partir de pacote incremental validado contra essa referência.
 
+
+## Upgrade incremental 7.4.0 -> 7.4.1
+
+1. Confirmar `package.json` na versão **7.4.0** e aplicar o ZIP incremental.
+2. Conferir `package.json` **7.4.1**, reiniciar a aplicação e fechar/reabrir o PWA (cache `v7.4.1-summary1`).
+3. Validar `/summary` em 320/360/390 px: Fatura/Restante acima, Vencimento/Pago com inputs de mesma altura (44 px), e Já entrou/Restante alinhados à direita em Acertos por pessoa. Confirmar autosave e tema claro/escuro.
+4. Conferir o Resumo desktop sem mudanças de largura ou comportamento.
+
+**Não requer** `npm ci`, `npm install`, migration, `.env` ou rebuild.
 
 ## Upgrade incremental 7.3.4 -> 7.4.0
 

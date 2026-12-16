@@ -930,7 +930,7 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
   /* A single responsive card layout replaces the desktop table on phones.
      Only display changes: input names/data attributes/autosave stay untouched. */
   body.op-rebrand-v73 .op-summary-cards-table tbody tr {
-    grid-template-areas: "card card" "bill remaining" "due due" "paid paid" !important;
+    grid-template-areas: "card card" "bill remaining" "due paid" !important;
     align-items: start;
   }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(1) { grid-area: card; }
@@ -938,15 +938,41 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(3) { grid-area: bill; }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4) { grid-area: paid; }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(5) { grid-area: remaining; }
-  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-input {
-    width: min(100%, 11.75rem) !important;
-    max-width: 11.75rem !important;
-    min-width: 0 !important;
-    font-size: 14px !important;
+  /* Fatura / Restante acima; Vencimento / Pago lado a lado, com
+     campos de altura identica. A dica de vencimento nao desloca o input. */
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2),
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4) {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    min-width: 0;
   }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2)::before,
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4)::before { order: 0; }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-input,
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4) .op-summary-money-input {
-    width: min(100%, 13rem) !important;
-    max-width: 13rem !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: .5rem .4rem !important;
+    border: 1px solid var(--ap-line) !important;
+    border-radius: 9px !important;
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    order: 1;
+  }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-input {
+    letter-spacing: -.025em;
+  }
+  body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-hint {
+    order: 2;
+    margin: .32rem 0 0 !important;
+  }
+  html.dark body.op-rebrand-v73 .op-summary-cards-table .op-summary-date-input {
+    color-scheme: dark;
   }
   body.op-rebrand-v73 .op-summary-people-table tbody tr {
     grid-template-areas: "person person" "total received" "payment remaining" !important;
@@ -957,6 +983,12 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3) { grid-area: received; }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4) { grid-area: payment; }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(5) { grid-area: remaining; }
+  /* Coluna direita encosta na borda interna do card, sem alterar o desktop. */
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3),
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(5),
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3) [data-summary-person-combined] {
+    text-align: right !important;
+  }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4) .op-summary-money-input {
     width: 100% !important;
     min-width: 0 !important;
@@ -975,6 +1007,11 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(1) {
     padding-bottom: .35rem !important;
     border-bottom: 1px solid var(--ap-line) !important;
+  }
+}
+@media (max-width: 359px) {
+  body.op-rebrand-v73 .op-summary-cards-table tbody tr {
+    grid-template-areas: "card card" "bill remaining" "due due" "paid paid" !important;
   }
 }
 

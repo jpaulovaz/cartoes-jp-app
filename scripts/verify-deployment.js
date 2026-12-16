@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.4.0', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.4.1', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -44,11 +44,11 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.4.0'"), 'cleanup-preprod nao corresponde a versao 7.4.0');
+fail(cleanupPreprod.includes("pkg.version !== '7.4.1'"), 'cleanup-preprod nao corresponde a versao 7.4.1');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
-fail(read('src/pluggy/migrations.js').includes('schema-v734') && read('src/pluggy/migrations.js').includes('schema-v74'), 'migrations Pluggy 7.4.0 ausentes da trilha');
+fail(read('src/pluggy/migrations.js').includes('schema-v734') && read('src/pluggy/migrations.js').includes('schema-v74'), 'migrations Pluggy 7.4.1 ausentes da trilha');
 
 const dbPath = process.env.ORGANIZAPAY_DB_PATH || path.join(root, 'data', 'app.db');
 if (fs.existsSync(dbPath)) {
@@ -78,7 +78,7 @@ if (fs.existsSync(dbPath)) {
       const row = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
       fail(!!row, `tabela esperada ausente: ${table}`);
     }
-    fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_financial_bank_identity'").get(), 'indice de identidade Pluggy 7.4.0 ausente: execute npm run migrate');
+    fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_financial_bank_identity'").get(), 'indice de identidade Pluggy 7.4.1 ausente: execute npm run migrate');
     const shareCols = db.prepare('PRAGMA table_info(pluggy_card_ending_shares)').all().map((r) => r.name);
     fail(shareCols.includes('recipient_card_id'), 'pluggy_card_ending_shares.recipient_card_id ausente');
     const itemCols = db.prepare('PRAGMA table_info(pluggy_items)').all().map((r) => r.name);
@@ -103,4 +103,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.4.0 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.4.1 e schema de deploy coerentes.');

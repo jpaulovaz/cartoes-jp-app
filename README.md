@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.4.0-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.4.1-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.4.0 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
+Este repositório corresponde à baseline **7.4.1 consolidada em 15/12/2026**. Ele inclui a experiência profissional Mobile/PWA, navegação móvel reduzida a cinco destinos principais, visão mensal dedicada de faturas de cartões, integração Pluggy/Open Finance, transações rastreáveis por sincronização, contexto mensal persistente, notificações completas de compartilhamento e alterações bancárias, categorização automática das compras Pluggy, diagnóstico técnico, fotos locais de contatos, Análises, compartilhamento/WhatsApp e manutenção automática de performance do SQLite.
 
 ---
 
@@ -400,6 +400,12 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
+
+### AcerttaPay 7.4.1 — Resumo mobile com campos alinhados
+
+PATCH visual sobre a 7.4.0. No Resumo Mobile/PWA, **Faturas do período** apresenta Fatura e Restante lado a lado, seguidos de Vencimento e Pago em duas colunas, com **inputs de mesma altura (44 px)**. A data calculada aparece abaixo do input sem deslocar seu alinhamento; em larguras inferiores a 360 px, os campos editáveis ocupam linhas inteiras para evitar cortes do seletor de data. Em **Acertos por pessoa**, Já entrou e Restante ficam alinhados à direita do card. A composição desktop, os cálculos, o autosave e os dados financeiros permanecem inalterados.
+
+**Instalação:** aplicar ZIP incremental sobre **7.4.0**, reiniciar o processo e fechar/reabrir o PWA (cache `v7.4.1-summary1`). **Não requer** `npm install`, `npm ci`, `npm run migrate`, alterações de `.env` ou rebuild de dependências. Validar em Pre-Prod os inputs e autosave em telas 320/360/390 px e nos temas claro/escuro.
 
 ### AcerttaPay 7.4.0 — Compartilhamento por cartão local e sobrescrita segura
 

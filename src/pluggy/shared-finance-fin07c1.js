@@ -218,7 +218,7 @@ function createSharedFinanceService(db,{duplicateService=null,notifySharedTransa
         beforeMonth:before?.due_month||null,beforeYear:before?.due_year||null,dueMonth:row.due_month||null,dueYear:row.due_year||null
       }:null};
     }
-    const purchaseCategoryId = row.category_name && typeof resolvePurchaseCategoryId === 'function'
+    const purchaseCategoryId = (row.category_name||row.category_id) && typeof resolvePurchaseCategoryId === 'function'
       ? (Number(resolvePurchaseCategoryId(share.recipient_user_id,row.category_name,row.category_id,row)||0)||null)
       : null;
     const insertValues=[share.recipient_user_id,share.recipient_card_id,row.txn_date,row.description,amount,row.card_last4||share.card_last4||null,

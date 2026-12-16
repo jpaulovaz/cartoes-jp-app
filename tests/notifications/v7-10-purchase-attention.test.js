@@ -151,7 +151,7 @@ test('novas mensagens de insistencia ficam cadastradas na Central de Mensagens',
   }
 });
 
-test('migration 7.10.0 de alertas e aditiva e idempotente', () => {
+test('migration 7.11.0 de alertas e aditiva e idempotente', () => {
   const { migrateAttentionNotifications } = require('../../src/db/attentionNotificationMigration');
   const db = new DatabaseSync(':memory:');
   try {

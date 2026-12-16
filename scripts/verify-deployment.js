@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.10.0', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.11.0', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -21,11 +21,11 @@ const required = [
   'server.js', 'server.runtime.js', 'scripts/migrate.js', 'scripts/cleanup-preprod.js',
   'scripts/remove-v7-legacy-automation.js', 'DELETE_FILES_7.0.0.txt',
   'src/pluggy/migrations.js', 'src/pluggy/schema-v74.js', 'src/pluggy/local-card-sharing-v74.js', 'src/pluggy/routes.js', 'src/pluggy/finance-l4.js', 'src/pluggy/identity-migration-l734.js', 'src/pluggy/schema-v734.js', 'scripts/reset-pluggy-preprod.js',
-  'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/competence-l79.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/schema-v71.js', 'src/pluggy/schema-v780.js', 'src/pluggy/installments-v61.js',
+  'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/competence-l79.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/schema-v71.js', 'src/pluggy/schema-v780.js', 'src/pluggy/schema-v711.js', 'src/pluggy/categories-v711.js', 'src/pluggy/installments-v61.js',
   'scripts/backfill-pluggy-categories.js',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
-  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
+  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
 ];
 required.forEach((rel) => fail(exists(rel), `arquivo essencial ausente: ${rel}`));
 
@@ -44,17 +44,20 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.10.0'"), 'cleanup-preprod nao corresponde a versao 7.10.0');
+fail(cleanupPreprod.includes("pkg.version !== '7.11.0'"), 'cleanup-preprod nao corresponde a versao 7.11.0');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
-fail(read('src/pluggy/migrations.js').includes('schema-v734') && read('src/pluggy/migrations.js').includes('schema-v74') && read('src/pluggy/migrations.js').includes('schema-v780'), 'migrations Pluggy consolidadas ausentes da trilha');
+fail(read('src/pluggy/migrations.js').includes('schema-v734') && read('src/pluggy/migrations.js').includes('schema-v74') && read('src/pluggy/migrations.js').includes('schema-v780') && read('src/pluggy/migrations.js').includes('schema-v711'), 'migrations Pluggy consolidadas ausentes da trilha');
 fail(read('src/pluggy/preview-l3.js').includes('PAGAMENTO_FATURA') && read('src/pluggy/preview-l3.js').includes('createCompetenceResolver'), 'resolucao de competencia/pagamento Pluggy 7.10.0 ausente');
 fail(read('src/pluggy/finance-l4.js').includes('resolvedCompetence') && read('src/pluggy/sync-l5.js').includes('resolveCompetence'), 'auditoria/reconciliacao de competencia Pluggy 7.10.0 ausente');
 fail(migration.includes('attentionNotificationMigration') && read('src/db/attentionNotificationMigration.js').includes('attention_notification_state'), 'migration de lembretes persistentes 7.10.0 ausente');
 fail(read('src/services/purchaseAttention.service.js').includes('pluggy_duplicate_reminder') && read('src/services/purchaseAttention.service.js').includes('purchase_unassigned_reminder'), 'service de insistencia de pendencias 7.10.0 ausente');
 fail(read('src/messageCatalog.js').includes('notification.pluggy.duplicate.reminder.single') && read('src/messageCatalog.js').includes('notification.purchase.unassigned.reminder.multi'), 'mensagens editaveis de lembrete 7.10.0 ausentes');
 fail(read('views/partials/footer.ejs').includes("querySelectorAll('[data-mobile-appearance-open]')") && read('public/rebrand.css').includes('#op-dashboard-alerts'), 'polimentos UI 7.10.0 ausentes');
+fail(read('src/pluggy/client.js').includes('async categories()') && read('src/pluggy/categories-v711.js').includes('description_translated'), 'catalogo oficial de categorias Pluggy 7.11.0 ausente');
+fail(read('server.runtime.js').includes('resolvePluggyCategoryForUser') && read('src/pluggy/sync-l5.js').includes('refreshPluggyCategoryCatalog'), 'resolver/localizacao de categorias Pluggy 7.11.0 ausente');
+fail(read('src/pluggy/reset-lab-l4a.js').includes('pluggy_category_mappings'), 'reset de Pre-Producao nao limpa mapeamentos de categoria 7.11.0');
 
 const dbPath = process.env.ORGANIZAPAY_DB_PATH || path.join(root, 'data', 'app.db');
 if (fs.existsSync(dbPath)) {
@@ -78,7 +81,8 @@ if (fs.existsSync(dbPath)) {
       'pluggy_duplicate_cases', 'pluggy_card_ending_shares', 'pluggy_shared_financial_links',
       'pluggy_openfinance_directory_meta', 'pluggy_openfinance_organisations', 'pluggy_institution_logo_cache',
       'pluggy_installment_groups', 'pluggy_installment_members', 'pluggy_installment_rules',
-      'local_card_shares', 'local_card_share_entries', 'pluggy_overwrite_audit', 'attention_notification_state'
+      'local_card_shares', 'local_card_share_entries', 'pluggy_overwrite_audit', 'attention_notification_state',
+      'pluggy_category_catalog', 'pluggy_category_mappings'
     ];
     for (const table of expectedTables) {
       const row = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
@@ -115,4 +119,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.10.0 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.11.0 e schema de deploy coerentes.');

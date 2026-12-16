@@ -87,6 +87,18 @@ function makeClient(clientId, clientSecret, { fetchImpl = global.fetch } = {}) {
       }
       throw new PluggyApiError('BILLS_PAGE_LIMIT');
     },
+    async categories() {
+      const output = [];
+      for (let page = 1; page <= MAX_PAGES; page += 1) {
+        const data = await request(`/categories?page=${page}`);
+        if (!Array.isArray(data.results)) throw new PluggyApiError('INVALID_CATEGORIES_RESPONSE');
+        output.push(...data.results);
+        const totalPages = Number(data.totalPages || 1);
+        if (!Number.isInteger(totalPages) || totalPages < 1 || totalPages > MAX_PAGES) throw new PluggyApiError('INVALID_CATEGORIES_PAGINATION');
+        if (page >= totalPages) return { results: output, pages: page };
+      }
+      throw new PluggyApiError('CATEGORIES_PAGE_LIMIT');
+    },
     async transactions(accountId) {
       const output = [];
       const seen = new Set();

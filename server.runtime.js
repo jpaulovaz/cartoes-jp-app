@@ -138,6 +138,7 @@ const {
 const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
+const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
 
 // Migração oficial executada explicitamente pelo bootstrap do runtime.
 // Seed opcional permanece fora do bootstrap automático.
@@ -2741,10 +2742,14 @@ function createOrReusePurchaseCategory(userId, rawName) {
   return getPurchaseCategoryById(safeUserId, info.lastInsertRowid, { includeInactive: true });
 }
 
-function resolvePluggyPurchaseCategoryId(userId, rawCategoryName) {
-  const label = sanitizePurchaseCategoryLabel(rawCategoryName);
-  if (!label) return null;
-  return Number(createOrReusePurchaseCategory(userId, label)?.id || 0) || null;
+function resolvePluggyPurchaseCategoryId(userId, rawCategoryName, rawCategoryId) {
+  return resolvePluggyCategoryForUser(db, {
+    userId,
+    rawCategoryName,
+    rawCategoryId,
+    createOrReusePurchaseCategory,
+    getPurchaseCategoryById
+  });
 }
 
 function resolvePurchaseCategorySelection(userId, rawCategoryId, rawCustomName, { allowInactiveIds = [] } = {}) {

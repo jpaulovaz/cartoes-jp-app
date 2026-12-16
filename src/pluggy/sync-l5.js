@@ -9,6 +9,7 @@ const {originalDate}=require('./dates-l4a');
 const {createDiscoveryService}=require('./discovery-l5-1');
 const {createDuplicateService}=require('./duplicates-fin07b1');
 const {createInstallmentGroupService}=require('./installments-v61');
+const {refreshPluggyCategoryCatalog}=require('./categories-v711');
 
 const SIX_HOURS_MS=6*60*60*1000;
 const RETRY_MS=30*60*1000;
@@ -304,7 +305,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     return new Date(Date.now()+(success?intervalMs:RETRY_MS)).toISOString();
   }
   function syncAndReconcile(userId,itemId,{triggerKind='manual'}={}){
-    const opts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(env?{env}:{})};
+    const opts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(env?{env}:{}),refreshCategoryCatalog:(api)=>refreshPluggyCategoryCatalog(db,api)};
     const beforeItem=repo.getItem(userId,itemId);
     const hadSuccessfulSnapshot=!!beforeItem?.last_success_at;
     return syncItem(repo,userId,itemId,{...opts,triggerKind}).then(snapshot=>{

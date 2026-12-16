@@ -94,7 +94,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     const part=row.installment_number&&row.total_installments?
       ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
     const desc=String(row.description||'Transação bancária').trim().slice(0,250)+part;
-    const purchaseCategoryId = row.category_name && typeof resolvePurchaseCategoryId === 'function'
+    const purchaseCategoryId = (row.category_name||row.category_id) && typeof resolvePurchaseCategoryId === 'function'
       ? (Number(resolvePurchaseCategoryId(userId,row.category_name,row.category_id,row)||0)||null)
       : null;
     const insertValues=[userId,row.card_id,originalDate(row),desc,row.amount_cents,
@@ -236,7 +236,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
       // Nova verificação no interior da transação evita dupla vinculação.
       if(getLink.get(userId,itemId,accountId,remoteId))throw error('DUPLICATE_OVERWRITE_UNSAFE');
       const before={...current,allocations:beforeAlloc};
-      const cat=hasPurchaseCategory&&!current.purchase_category_id&&row.category_name&&typeof resolvePurchaseCategoryId==='function'
+      const cat=hasPurchaseCategory&&!current.purchase_category_id&&(row.category_name||row.category_id)&&typeof resolvePurchaseCategoryId==='function'
         ? Number(resolvePurchaseCategoryId(userId,row.category_name,row.category_id,row)||0)||null:null;
       const updated=db.prepare(`UPDATE transactions SET description=?,card_number=?,raw_json=?${hasPurchaseCategory?',purchase_category_id=COALESCE(purchase_category_id,?)':''}
         WHERE user_id=? AND id=?`).run(...(hasPurchaseCategory?[desc,row.card_last4||current.card_number||null,JSON.stringify(raw),cat,userId,targetId]:

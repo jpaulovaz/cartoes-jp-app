@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.10.0: independente do banco de produção.
+// Verificação estrutural da versão 7.11.0: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -72,7 +72,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.10.0', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.11.0', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -88,10 +88,14 @@ const admin = read('views/admin.ejs');
 const legacyCleanup = read('src/db/legacyIntegrationCleanup.js');
 const purchaseAttention = read('src/services/purchaseAttention.service.js');
 const attentionMigration = read('src/db/attentionNotificationMigration.js');
+const pluggyCategories = read('src/pluggy/categories-v711.js');
+const pluggyClient = read('src/pluggy/client.js');
 
 fail(purchaseAttention.includes('runPurchaseAttentionSweep') && purchaseAttention.includes('runUnassignedPurchaseDiscovery'), 'Service de pendencias 7.10.0 ausente');
 fail(attentionMigration.includes('attention_notification_state'), 'Migration de estado de pendencias 7.10.0 ausente');
 fail(catalog.includes('notification.pluggy.duplicate.reminder.single') && catalog.includes('notification.purchase.unassigned.reminder.multi'), 'Catalogo de mensagens persistentes 7.10.0 ausente');
+fail(pluggyCategories.includes('description_translated') && pluggyCategories.includes('DEFAULT_CATEGORY_EQUIVALENTS'), 'Catalogo/mapeamento de categorias Pluggy 7.11.0 ausente');
+fail(pluggyClient.includes('async categories()') && runtime.includes('resolvePluggyCategoryForUser'), 'Integracao de categorias oficiais Pluggy 7.11.0 ausente');
 fail(runtime.includes('registerPeopleRoutes'), 'Rotas de Pessoas devem permanecer');
 fail(runtime.includes('isMonthClosed'), 'Bloqueio de competência fechada deve permanecer');
 fail(runtime.includes('getVisiblePeopleForMonth'), 'Distribuição local por pessoa deve permanecer');
@@ -172,7 +176,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.10.0 (${errors.length}):`);
+  console.error(`Falhas na versão 7.11.0 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

@@ -61,6 +61,11 @@ async function syncItem(repo, userId, itemId, opts = {}) {
   let pages = 0;
   try {
     const api = await createClientForUser(repo, userId, opts);
+    let categoryCatalog = null;
+    if (typeof opts.refreshCategoryCatalog === 'function') {
+      try { categoryCatalog = await opts.refreshCategoryCatalog(api); }
+      catch (error) { categoryCatalog = { refreshed: false, warning: safeError(error) }; }
+    }
     const remote = await api.item(itemId);
     if (String(remote.id || '').toLowerCase() !== itemId) throw new PluggyApiError('MISMATCH_ITEM');
     if (remote.status !== 'UPDATED' || (remote.executionStatus && remote.executionStatus !== 'SUCCESS')) {
@@ -78,7 +83,7 @@ async function syncItem(repo, userId, itemId, opts = {}) {
     }
     const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results);
     await enrichInstitution(repo, api, userId, itemId, accountsData.results, opts);
-    return { ...counts, pages, runId };
+    return { ...counts, pages, runId, categoryCatalog };
   } catch (error) {
     repo.failRun(userId, itemId, runId, safeError(error));
     throw error;

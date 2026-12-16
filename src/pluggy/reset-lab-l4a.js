@@ -1,7 +1,7 @@
 'use strict';
 /** Explicit, user-scoped laboratory reset. No app_settings, people or credentials changes. */
 const TABLES=[
-  'pluggy_installment_rules','pluggy_installment_members','pluggy_installment_groups','pluggy_overwrite_audit',
+  'pluggy_category_mappings','pluggy_installment_rules','pluggy_installment_members','pluggy_installment_groups','pluggy_overwrite_audit',
   'pluggy_financial_write_guards','pluggy_audit_events','pluggy_reconciliation_queue','pluggy_seen_transactions','pluggy_remote_absences',
   'pluggy_financial_links','pluggy_review_decisions','pluggy_import_baseline',
   'pluggy_import_policies','pluggy_card_endings','pluggy_account_links',

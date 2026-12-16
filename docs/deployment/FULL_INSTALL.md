@@ -1,6 +1,6 @@
-# AcerttaPay 7.10.0 — instalação completa consolidada
+# AcerttaPay 7.11.0 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.10.0 em 16/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.11.0 em 16/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -57,7 +57,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.10.0-attention1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.11.0-categories1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -66,6 +66,12 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 ## Tema unificado 7.3.2
 
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
+
+## Categorias Pluggy 7.11.0 — taxonomia oficial em português
+
+A importação automática passa a resolver categorias por `categoryId`. Durante a sincronização, o AcerttaPay mantém um cache de `GET /categories` da Pluggy e usa `descriptionTranslated` como fonte oficial em português. Categorias padrão equivalentes são reutilizadas; categorias específicas sem equivalente são criadas com a tradução oficial. Um mapeamento por usuário mantém `categoryId -> purchase_category_id` estável. Categorias escolhidas manualmente continuam protegidas. Se o catálogo estiver indisponível, a sincronização não falha e nenhuma categoria nova em inglês é criada.
+
+Upgrade sobre 7.10.0: executar `npm run migrate`, reiniciar e reabrir o PWA para ativar `v7.11.0-categories1`. Sem dependências novas ou alteração de `.env`.
 
 ## Ajustes 7.10.0 — atenção persistente e refinamentos de interface
 

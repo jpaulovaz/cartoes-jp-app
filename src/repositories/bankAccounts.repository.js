@@ -2,6 +2,13 @@
 
 const ISO = () => new Date().toISOString();
 const clampLimit = (value, fallback = 500) => Math.max(1, Math.min(2000, Number(value || fallback)));
+const accountIds = (values = []) => [...new Set((Array.isArray(values) ? values : [values]).map((value) => String(value || '').trim()).filter(Boolean))];
+function accountScope(alias, values, args) {
+  const ids = accountIds(values);
+  if (!ids.length) return '';
+  args.push(...ids);
+  return ` AND ${alias}.account_id IN (${ids.map(() => '?').join(',')})`;
+}
 
 function createBankAccountsRepository({ db } = {}) {
   if (!db) throw new Error('DB_REQUIRED');
@@ -147,7 +154,18 @@ function createBankAccountsRepository({ db } = {}) {
   function listForItem(userId, itemId) { return accountsForItemStmt.all(Number(userId), String(itemId)); }
   function listActive(userId) { return activeAccountsStmt.all(Number(userId)); }
   function hasActive(userId) { return Number(activeCountStmt.get(Number(userId))?.n || 0) > 0; }
-  function activePresentSummary(userId) { const row=activePresentSummaryStmt.get(Number(userId))||{}; return {count:Number(row.n||0),totalBalanceCents:Number(row.total_cents||0)}; }
+  function activePresentSummary(userId, selectedAccountIds = []) {
+    const ids = accountIds(selectedAccountIds);
+    let row;
+    if (!ids.length) {
+      row = activePresentSummaryStmt.get(Number(userId)) || {};
+    } else {
+      const args = [Number(userId)];
+      const scope = accountScope('b', ids, args);
+      row = db.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(b.balance_cents),0) AS total_cents FROM pluggy_bank_accounts b WHERE b.user_id=? AND b.enabled=1 AND b.remote_present=1${scope}`).get(...args) || {};
+    }
+    return {count:Number(row.n||0),totalBalanceCents:Number(row.total_cents||0)};
+  }
   function setEnabled(userId, itemId, accountId, enabled, nextSyncAt = null) {
     const now=ISO();
     const stmt=enabled?enableStmt:disableStmt;
@@ -187,10 +205,12 @@ function createBankAccountsRepository({ db } = {}) {
     const stmt=db.prepare(`UPDATE pluggy_bank_transactions SET is_self_transfer=1,self_transfer_source=CASE WHEN self_transfer_source IS NULL OR self_transfer_source='' THEN ? ELSE self_transfer_source END,updated_at=? WHERE user_id=? AND item_id=? AND account_id=? AND transaction_id=?`);
     const now=ISO(); return db.transaction(()=>{let n=0;for(const r of rows)n+=stmt.run(source,now,Number(userId),r.item_id,r.account_id,r.transaction_id).changes;return n;})();
   }
-  function listTransactions(userId,{month,accountId='',direction='',q='',category='',limit=800}={}){
+  function listTransactions(userId,{month,accountIds:selectedAccountIds=[],accountId='',direction='',q='',category='',limit=800}={}){
     const [year,mon]=String(month||'').split('-').map(Number); const start=`${year}-${String(mon).padStart(2,'0')}-01T00:00:00.000Z`; const next=new Date(Date.UTC(year,mon,1)).toISOString();
     const where=['t.user_id=?','t.remote_present=1','t.transaction_date>=?','t.transaction_date<?']; const args=[Number(userId),start,next];
-    if(accountId){where.push('t.account_id=?');args.push(String(accountId));}
+    const scopedIds=accountIds(selectedAccountIds);
+    if(scopedIds.length){where.push(`t.account_id IN (${scopedIds.map(()=>'?').join(',')})`);args.push(...scopedIds);}
+    else if(accountId){where.push('t.account_id=?');args.push(String(accountId));}
     if(direction==='credit'){where.push("t.type='CREDIT'");} else if(direction==='debit'){where.push("t.type='DEBIT'");}
     if(category){where.push('t.category_name=?');args.push(String(category));}
     if(q){where.push('(LOWER(t.description) LIKE ? OR LOWER(COALESCE(t.counterparty_name,\'\')) LIKE ?)'); const needle=`%${String(q).toLowerCase()}%`;args.push(needle,needle);}
@@ -202,8 +222,9 @@ function createBankAccountsRepository({ db } = {}) {
       LEFT JOIN pluggy_items i ON i.user_id=t.user_id AND i.item_id=t.item_id
       WHERE ${where.join(' AND ')} ORDER BY t.transaction_date DESC,t.transaction_id DESC LIMIT ?`).all(...args);
   }
-  function monthMetrics(userId,month){
+  function monthMetrics(userId,month,selectedAccountIds=[]){
     const [year,mon]=String(month||'').split('-').map(Number); const start=`${year}-${String(mon).padStart(2,'0')}-01T00:00:00.000Z`; const next=new Date(Date.UTC(year,mon,1)).toISOString();
+    const args=[Number(userId),start,next]; const scope=accountScope('t',selectedAccountIds,args);
     const row=db.prepare(`SELECT
       COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='CREDIT' THEN ABS(t.amount_cents) ELSE 0 END),0) raw_credits,
       COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='DEBIT' THEN ABS(t.amount_cents) ELSE 0 END),0) raw_debits,
@@ -211,41 +232,45 @@ function createBankAccountsRepository({ db } = {}) {
       COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='DEBIT' AND t.is_self_transfer=0 THEN ABS(t.amount_cents) ELSE 0 END),0) analytic_debits,
       COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='DEBIT' AND t.is_self_transfer=0 AND t.is_credit_card_payment=0 THEN ABS(t.amount_cents) ELSE 0 END),0) consolidated_debits
       FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id
-      WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.transaction_date>=? AND t.transaction_date<?`).get(Number(userId),start,next)||{};
+      WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.transaction_date>=? AND t.transaction_date<?${scope}`).get(...args)||{};
     return Object.fromEntries(Object.entries(row).map(([k,v])=>[k,Number(v||0)]));
   }
-  function categories(userId,month,limit=8){
+  function categories(userId,month,limit=8,selectedAccountIds=[]){
     const [year,mon]=String(month||'').split('-').map(Number); const start=`${year}-${String(mon).padStart(2,'0')}-01T00:00:00.000Z`; const next=new Date(Date.UTC(year,mon,1)).toISOString();
+    const args=[Number(userId),start,next]; const scope=accountScope('t',selectedAccountIds,args); args.push(clampLimit(limit,8));
     return db.prepare(`SELECT COALESCE(NULLIF(t.category_name,''),'Outros') category_name,SUM(ABS(t.amount_cents)) total_cents,COUNT(*) n
       FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id
-      WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.status='POSTED' AND t.type='DEBIT' AND t.is_self_transfer=0 AND t.is_credit_card_payment=0 AND t.transaction_date>=? AND t.transaction_date<?
-      GROUP BY COALESCE(NULLIF(t.category_name,''),'Outros') ORDER BY total_cents DESC LIMIT ?`).all(Number(userId),start,next,clampLimit(limit,8));
+      WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.status='POSTED' AND t.type='DEBIT' AND t.is_self_transfer=0 AND t.is_credit_card_payment=0 AND t.transaction_date>=? AND t.transaction_date<?${scope}
+      GROUP BY COALESCE(NULLIF(t.category_name,''),'Outros') ORDER BY total_cents DESC LIMIT ?`).all(...args);
   }
-  function dailyFlow(userId,month){
+  function dailyFlow(userId,month,selectedAccountIds=[]){
     const [year,mon]=String(month||'').split('-').map(Number); const start=`${year}-${String(mon).padStart(2,'0')}-01T00:00:00.000Z`; const next=new Date(Date.UTC(year,mon,1)).toISOString();
+    const args=[Number(userId),start,next]; const scope=accountScope('t',selectedAccountIds,args);
     return db.prepare(`SELECT CAST(SUBSTR(t.transaction_date,9,2) AS INTEGER) day,
       COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='CREDIT' THEN ABS(t.amount_cents) ELSE 0 END),0) credits_cents,
       COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='DEBIT' THEN ABS(t.amount_cents) ELSE 0 END),0) debits_cents
       FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id
-      WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.transaction_date>=? AND t.transaction_date<?
-      GROUP BY CAST(SUBSTR(t.transaction_date,9,2) AS INTEGER) ORDER BY day`).all(Number(userId),start,next);
+      WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.transaction_date>=? AND t.transaction_date<?${scope}
+      GROUP BY CAST(SUBSTR(t.transaction_date,9,2) AS INTEGER) ORDER BY day`).all(...args);
   }
-  function topDebits(userId,month,limit=6){
+  function topDebits(userId,month,limit=6,selectedAccountIds=[]){
     const [year,mon]=String(month||'').split('-').map(Number); const start=`${year}-${String(mon).padStart(2,'0')}-01T00:00:00.000Z`; const next=new Date(Date.UTC(year,mon,1)).toISOString();
+    const args=[Number(userId),start,next]; const scope=accountScope('t',selectedAccountIds,args); args.push(clampLimit(limit,6));
     return db.prepare(`SELECT t.*,b.name AS account_name,b.marketing_name,b.number_last4,b.institution_name,
       COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),NULLIF(i.connector_name,''),b.institution_name,b.name,'Instituição') AS display_institution
       FROM pluggy_bank_transactions t
       JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.enabled=1
       LEFT JOIN pluggy_items i ON i.user_id=t.user_id AND i.item_id=t.item_id
       WHERE t.user_id=? AND t.remote_present=1 AND t.status='POSTED' AND t.type='DEBIT' AND t.is_self_transfer=0
-        AND t.transaction_date>=? AND t.transaction_date<?
-      ORDER BY ABS(t.amount_cents) DESC,t.transaction_date DESC LIMIT ?`).all(Number(userId),start,next,clampLimit(limit,6));
+        AND t.transaction_date>=? AND t.transaction_date<?${scope}
+      ORDER BY ABS(t.amount_cents) DESC,t.transaction_date DESC LIMIT ?`).all(...args);
   }
-  function futurePending(userId,limit=8){
+  function futurePending(userId,limit=8,selectedAccountIds=[]){
+    const args=[Number(userId)]; const scope=accountScope('t',selectedAccountIds,args); args.push(clampLimit(limit,8));
     return db.prepare(`SELECT t.*,b.name account_name,COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),b.institution_name,b.name) display_institution
       FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.enabled=1
       LEFT JOIN pluggy_items i ON i.user_id=t.user_id AND i.item_id=t.item_id
-      WHERE t.user_id=? AND t.remote_present=1 AND t.status='PENDING' AND t.is_future_pending=1 ORDER BY t.transaction_date ASC LIMIT ?`).all(Number(userId),clampLimit(limit,8));
+      WHERE t.user_id=? AND t.remote_present=1 AND t.status='PENDING' AND t.is_future_pending=1${scope} ORDER BY t.transaction_date ASC LIMIT ?`).all(...args);
   }
   function ownerCardShare(userId,year,month){
     const owner=db.prepare(`SELECT id FROM people WHERE user_id=? AND COALESCE(profile_kind,CASE WHEN COALESCE(is_owner,0)=1 THEN 'self' ELSE 'contact' END)='self' AND COALESCE(status,CASE WHEN COALESCE(active,1)=0 THEN 'inactive' ELSE 'active' END)<>'deleted' ORDER BY id LIMIT 1`).get(Number(userId));
@@ -256,7 +281,7 @@ function createBankAccountsRepository({ db } = {}) {
       WHERE a.user_id=? AND a.person_id=? AND COALESCE(t.due_month,i.month)=? AND COALESCE(t.due_year,i.year)=?`).get(Number(userId),Number(owner.id),Number(month),Number(year));
     return Number(row?.total||0);
   }
-  function distinctCategories(userId){return db.prepare(`SELECT DISTINCT category_name FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id WHERE t.user_id=? AND b.enabled=1 AND category_name IS NOT NULL AND category_name<>'' ORDER BY category_name`).all(Number(userId)).map(r=>r.category_name);}
+  function distinctCategories(userId,selectedAccountIds=[]){const args=[Number(userId)];const scope=accountScope('t',selectedAccountIds,args);return db.prepare(`SELECT DISTINCT category_name FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id WHERE t.user_id=? AND b.enabled=1 AND category_name IS NOT NULL AND category_name<>''${scope} ORDER BY category_name`).all(...args).map(r=>r.category_name);}
 
   return { setItemState,getItemState,markItemAccountsMissing,upsertAccount,getAccount,listForItem,listActive,hasActive,activePresentSummary,setEnabled,disableItem,syncSuccess,syncFailure,replaceTransactions,transactionRowsForPairing,markSelfTransfer,listTransactions,monthMetrics,categories,dailyFlow,topDebits,futurePending,ownerCardShare,distinctCategories };
 }

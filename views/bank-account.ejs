@@ -4,7 +4,9 @@
   const [bankYear, bankMonthNumber] = String(bank.month||'').split('-').map(Number);
   const monthNameBank = (key) => { const [y,m]=String(key||'').split('-').map(Number); return new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1))); };
   const bankBase = `/bank-account/${bankYear}/${bankMonthNumber}`;
-  const bankTabHref = (tab) => `${bankBase}?tab=${tab}`;
+  const scopedAccountIds = bank.isAllAccountsSelected ? [] : (bank.selectedAccountIds||[]);
+  const bankScopeQuery = scopedAccountIds.map((id)=>`accounts=${encodeURIComponent(id)}`).join('&');
+  const bankTabHref = (tab) => `${bankBase}?tab=${tab}${bankScopeQuery?`&${bankScopeQuery}`:''}`;
   const activePresentAccounts = (bank.accounts||[]).filter(a=>Number(a.remote_present)===1);
   const activeCount = (bank.accounts||[]).length;
   const categoryMax = Math.max(1,...(bank.categories||[]).map(c=>Number(c.total_cents||0)));
@@ -15,7 +17,8 @@
   const donutStyle = donutStops.length ? `background:conic-gradient(${donutStops.join(',')})` : 'background:var(--ap-bank-track)';
   const dateLabel = (key) => new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${key}T12:00:00Z`));
   const compactDate = (iso) => new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(iso)).replace('.','');
-  const pluggyUpdateLabel = (iso) => iso ? `Atualizado ${new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})} às ${new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}` : 'Atualização indisponível';
+  const pluggyUpdateLabel = (iso) => iso ? `Atualizado até ${new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})} às ${new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}` : 'Atualização indisponível';
+  const accountScopeLabel = bank.isAllAccountsSelected ? 'Todas as contas' : `${(bank.selectedAccountIds||[]).length} de ${(bank.allAccounts||[]).length} contas`;
 %>
 <div class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2>
   <header class="ap-bank-heading op-fade-up">
@@ -25,11 +28,40 @@
       </span>
       <h1>Conta Bancária</h1>
     </div>
-    <nav class="ap-bank-tabs" aria-label="Áreas da Conta Bancária">
-      <a href="<%= bankTabHref('overview') %>" class="<%= activeTab==='overview'?'is-active':'' %>">Visão geral</a>
-      <a href="<%= bankTabHref('flow') %>" class="<%= activeTab==='flow'?'is-active':'' %>">Fluxo</a>
-      <a href="<%= bankTabHref('accounts') %>" class="<%= activeTab==='accounts'?'is-active':'' %>">Contas bancárias</a>
-    </nav>
+    <div class="ap-bank-heading__subrow">
+      <nav class="ap-bank-tabs" aria-label="Áreas da Conta Bancária">
+        <a href="<%= bankTabHref('overview') %>" class="<%= activeTab==='overview'?'is-active':'' %>">Visão geral</a>
+        <a href="<%= bankTabHref('flow') %>" class="<%= activeTab==='flow'?'is-active':'' %>">Fluxo</a>
+        <a href="<%= bankTabHref('accounts') %>" class="<%= activeTab==='accounts'?'is-active':'' %>">Contas bancárias</a>
+      </nav>
+      <% if ((bank.allAccounts||[]).length > 1) { %>
+        <form method="get" action="<%= bankBase %>" class="ap-bank-account-scope" data-bank-account-scope>
+          <input type="hidden" name="tab" value="<%= activeTab %>">
+          <details>
+            <summary aria-label="Selecionar contas exibidas">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              <span><%= accountScopeLabel %></span>
+              <svg class="ap-bank-account-scope__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m8 10 4 4 4-4"/></svg>
+            </summary>
+            <div class="ap-bank-account-scope__panel">
+              <div class="ap-bank-account-scope__options">
+                <% (bank.allAccounts||[]).forEach(a=>{ const checked = bank.isAllAccountsSelected || (bank.selectedAccountIds||[]).includes(a.account_id); %>
+                  <label class="ap-bank-account-scope__option">
+                    <input type="checkbox" name="accounts" value="<%= a.account_id %>" <%= checked?'checked':'' %>>
+                    <img src="<%= a.logoPath %>" alt="" loading="lazy">
+                    <span><strong><%= a.display_institution %></strong><small><%= a.subtype==='CHECKING_ACCOUNT'?'Conta corrente':(a.subtype==='SAVINGS_ACCOUNT'?'Conta poupança':(a.marketing_name||a.name||a.subtype)) %><%= a.number_last4?' · final '+a.number_last4:'' %></small></span>
+                  </label>
+                <% }); %>
+              </div>
+              <div class="ap-bank-account-scope__actions">
+                <button type="button" class="op-btn op-btn-info op-btn--compact" data-bank-scope-all>Todas</button>
+                <button type="submit" class="op-btn op-btn-primary op-btn--compact" data-bank-scope-apply>Aplicar</button>
+              </div>
+            </div>
+          </details>
+        </form>
+      <% } %>
+    </div>
   </header>
 
   <% if (!(bank.accounts||[]).length) { %>
@@ -69,9 +101,9 @@
               <div class="ap-bank-distribution__row">
                 <span class="ap-bank-series-dot" style="--bank-series:<%= distributionColors[idx%distributionColors.length] %>"></span>
                 <img src="<%= a.logoPath %>" alt="" loading="lazy">
-                <strong><%= a.display_institution %></strong>
+                <div class="ap-bank-distribution__name"><strong><%= a.display_institution %></strong><small><%= pluggyUpdateLabel(a.institution_remote_updated_at) %></small></div>
                 <span><%= fmtBank(a.balance_cents) %></span>
-                <small><%= Number(a.distributionPct||0).toLocaleString('pt-BR',{maximumFractionDigits:1}) %>%</small>
+                <small class="ap-bank-distribution__pct"><%= Number(a.distributionPct||0).toLocaleString('pt-BR',{maximumFractionDigits:1}) %>%</small>
               </div>
             <% }); %>
           </div>
@@ -156,8 +188,8 @@
       <div class="ap-bank-section-title"><h2>Extrato</h2></div>
       <form method="get" action="<%= bankBase %>" class="ap-bank-statement-filters">
         <input type="hidden" name="tab" value="flow">
+        <% scopedAccountIds.forEach(id=>{ %><input type="hidden" name="accounts" value="<%= id %>"><% }); %>
         <label class="ap-bank-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" value="<%= bank.filters.q %>" placeholder="Buscar movimentação..."></label>
-        <label><span class="sr-only">Conta</span><select name="account" data-op-rich-select aria-label="Conta bancária"><option value="">Todas as contas</option><% bank.accounts.forEach(a=>{ %><option value="<%= a.account_id %>" data-rich-icon="<%= a.logoPath %>" data-rich-meta="<%= (a.subtype==='CHECKING_ACCOUNT'?'Conta corrente':(a.subtype==='SAVINGS_ACCOUNT'?'Conta poupança':(a.marketing_name||a.name||a.subtype))) + (a.number_last4?' · final '+a.number_last4:'') %>" <%= bank.filters.account===a.account_id?'selected':'' %>><%= a.display_institution %></option><% }); %></select></label>
         <div class="ap-bank-segmented" role="group" aria-label="Direção"><label><input type="radio" name="direction" value="" <%= !bank.filters.direction?'checked':'' %>><span>Todos</span></label><label><input type="radio" name="direction" value="credit" <%= bank.filters.direction==='credit'?'checked':'' %>><span>Entradas</span></label><label><input type="radio" name="direction" value="debit" <%= bank.filters.direction==='debit'?'checked':'' %>><span>Saídas</span></label></div>
         <button type="submit" class="op-btn op-btn-primary op-btn--compact">Aplicar</button>
       </form>
@@ -189,7 +221,7 @@
           <img class="ap-bank-account-logo" src="<%= a.logoPath %>" alt="" loading="lazy">
           <div class="ap-bank-account-name"><div class="ap-bank-account-name__line"><strong><%= a.display_institution %></strong><small class="ap-bank-account-updated"><%= pluggyUpdateLabel(a.institution_remote_updated_at) %></small><span class="ap-bank-status <%= Number(a.remote_present)===1?'is-active':'is-warning' %>"><%= Number(a.remote_present)===1?'Ativa':'Não disponível' %></span></div><small><%= a.subtype==='CHECKING_ACCOUNT'?'Conta corrente':(a.subtype==='SAVINGS_ACCOUNT'?'Conta poupança':(a.marketing_name||a.name||a.subtype)) %><%= a.number_last4?' · Final '+a.number_last4:'' %></small></div>
           <strong class="ap-bank-account-balance <%= Number(a.balance_cents||0)<0?'is-debit':'' %>"><%= fmtBank(a.balance_cents) %></strong>
-          <details class="ap-bank-account-menu"><summary aria-label="Ações da conta">•••</summary><div><form method="post" action="/bank-account/items/<%= a.item_id %>/accounts/<%= a.account_id %>/deactivate" data-confirm-prompt="Desativar esta conta bancária? O histórico local será preservado."><input type="hidden" name="_csrf" value="<%= bankCSRF %>"><button type="submit">Desativar</button></form></div></details>
+          <details class="ap-bank-account-menu"><summary aria-label="Ações da conta">•••</summary><div><form method="post" action="/bank-account/items/<%= a.item_id %>/accounts/<%= a.account_id %>/deactivate" data-confirm-prompt="Desativar esta conta bancária? O histórico local será preservado."><input type="hidden" name="_csrf" value="<%= bankCSRF %>"><input type="hidden" name="return_to" value="<%= bankTabHref('accounts') %>"><button type="submit">Desativar</button></form></div></details>
         </article>
       <% }); %>
     </section>
@@ -199,6 +231,19 @@
 (function(){
   document.querySelectorAll('.ap-bank-segmented input').forEach(function(input){
     input.addEventListener('change', function(){ const form=input.closest('form'); if(form) form.requestSubmit(); });
+  });
+  document.querySelectorAll('[data-bank-account-scope]').forEach(function(form){
+    const boxes=Array.from(form.querySelectorAll('input[name="accounts"]'));
+    const allButton=form.querySelector('[data-bank-scope-all]');
+    const applyButton=form.querySelector('[data-bank-scope-apply]');
+    const syncApply=function(){ if(applyButton) applyButton.disabled=!boxes.some(function(box){return box.checked;}); };
+    boxes.forEach(function(box){box.addEventListener('change',syncApply);});
+    if(allButton) allButton.addEventListener('click',function(){boxes.forEach(function(box){box.checked=true;});syncApply();});
+    form.addEventListener('submit',function(){
+      const checked=boxes.filter(function(box){return box.checked;});
+      if(checked.length===boxes.length){boxes.forEach(function(box){box.disabled=true;});}
+    });
+    syncApply();
   });
 })();
 </script>

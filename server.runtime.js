@@ -4770,7 +4770,17 @@ function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
   const safeBankTab = page.routeKey === 'bank-account' && ['overview','flow','accounts'].includes(String(query?.tab || ''))
     ? String(query.tab)
     : '';
-  const querySuffix = safeBankTab ? `?tab=${encodeURIComponent(safeBankTab)}` : '';
+  const rawBankAccounts = page.routeKey === 'bank-account'
+    ? (Array.isArray(query?.accounts) ? query.accounts : (query?.accounts ? [query.accounts] : []))
+    : [];
+  const safeBankAccounts = [...new Set(rawBankAccounts
+    .flatMap((value) => String(value || '').split(','))
+    .map((value) => value.trim().toLowerCase())
+    .filter((value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)))];
+  const queryParts = [];
+  if (safeBankTab) queryParts.push(`tab=${encodeURIComponent(safeBankTab)}`);
+  for (const accountId of safeBankAccounts) queryParts.push(`accounts=${encodeURIComponent(accountId)}`);
+  const querySuffix = queryParts.length ? `?${queryParts.join('&')}` : '';
   return {
     active: true,
     routeKey: page.routeKey,

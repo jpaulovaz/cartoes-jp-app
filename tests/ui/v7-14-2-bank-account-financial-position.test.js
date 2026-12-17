@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const { cardPositionFromSummary } = require('../../src/services/bankAccounts.service');
 
-test('7.14.2: posicao usa saldo menos cartoes em aberto mais previsao a receber, excluindo self', () => {
+test('7.14.3: posicao usa saldo menos cartoes em aberto mais previsao a receber, excluindo self', () => {
   const result = cardPositionFromSummary({
     people: [
       { id: 1, profile_kind: 'self', is_owner: 1 },
@@ -36,7 +36,7 @@ test('7.14.2: posicao usa saldo menos cartoes em aberto mais previsao a receber,
   });
 });
 
-test('7.14.2: saldo final nao subtrai novamente cartao ja pago nem soma valor de pessoa ja recebido', () => {
+test('7.14.3: saldo final nao subtrai novamente cartao ja pago nem soma valor de pessoa ja recebido', () => {
   const result = cardPositionFromSummary({
     people: [{ id: 1, is_self: 1 }, { id: 2 }],
     cardsPanel: [{ total_cents: 120000, paid_cents: 120000 }],
@@ -50,7 +50,7 @@ test('7.14.2: saldo final nao subtrai novamente cartao ja pago nem soma valor de
   assert.equal(result.positionAfterCardsCents, 64000);
 });
 
-test('7.14.2: Conta Bancaria reutiliza a mesma fonte de verdade financeira do summary', () => {
+test('7.14.3: Conta Bancaria reutiliza a mesma fonte de verdade financeira do summary', () => {
   const service = read('src/services/bankAccounts.service.js');
   const runtime = read('server.runtime.js');
   assert.match(runtime, /createBankAccountsService\(\{ db, buildMonthlyReviewViewModel \}\)/);
@@ -60,18 +60,18 @@ test('7.14.2: Conta Bancaria reutiliza a mesma fonte de verdade financeira do su
   assert.doesNotMatch(service, /const cardShare=repository\.ownerCardShare/);
 });
 
-test('7.14.2: card mostra composicao aprovada e picklist usa componente padrao', () => {
+test('7.14.3: card mostra composicao aprovada e seletor multiconta usa logos reais', () => {
   const view = read('views/bank-account.ejs');
   assert.match(view, /Saldo atual em contas/);
   assert.match(view, /Cartões ainda em aberto/);
   assert.match(view, /Previsão de valores a receber/);
   assert.match(view, /bank\.expectedReceivableCents/);
-  assert.match(view, /select name="account" data-op-rich-select/);
-  assert.match(view, /data-rich-icon="<%= a\.logoPath %>"/);
-  assert.match(view, /data-rich-meta=/);
+  assert.match(view, /data-bank-account-scope/);
+  assert.match(view, /type="checkbox" name="accounts"/);
+  assert.match(view, /<img src="<%= a\.logoPath %>"/);
 });
 
-test('7.14.2: horario exibido ao lado do banco vem do lastUpdatedAt persistido do Item Pluggy', () => {
+test('7.14.3: horario exibido ao lado do banco vem do lastUpdatedAt persistido do Item Pluggy', () => {
   const repository = read('src/repositories/bankAccounts.repository.js');
   const view = read('views/bank-account.ejs');
   assert.match(repository, /i\.remote_updated_at AS institution_remote_updated_at/);

@@ -2369,3 +2369,42 @@ html.op-device-phone body.op-rebrand-v73 .ap-bank-position__value { font-size:1.
   html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__row { grid-template-columns:8px 24px minmax(0,1fr) auto; }
   html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__row small { display:none; }
 }
+
+/* AcerttaPay 7.14.3 - Conta Bancaria: account scope, bank update labels and alignment */
+body.op-rebrand-v73 .ap-bank-heading__subrow { display:flex; align-items:flex-end; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-heading__subrow .ap-bank-tabs { flex:1 1 auto; min-width:0; margin-top:.35rem; border-bottom:0; }
+body.op-rebrand-v73 .ap-bank-account-scope { position:relative; flex:none; padding-bottom:.38rem; }
+body.op-rebrand-v73 .ap-bank-account-scope details { position:relative; }
+body.op-rebrand-v73 .ap-bank-account-scope summary { display:flex; align-items:center; gap:.42rem; min-height:2rem; padding:.42rem .62rem; border:1px solid var(--ap-line); border-radius:10px; background:var(--ap-surface); color:var(--ap-ink); cursor:pointer; list-style:none; font-size:.7rem; font-weight:700; }
+body.op-rebrand-v73 .ap-bank-account-scope summary::-webkit-details-marker { display:none; }
+body.op-rebrand-v73 .ap-bank-account-scope summary > svg { width:1rem; height:1rem; stroke-width:1.8; color:var(--ap-teal-deep); }
+body.op-rebrand-v73 .ap-bank-account-scope__chevron { width:.85rem !important; height:.85rem !important; color:var(--ap-muted) !important; transition:transform .16s ease; }
+body.op-rebrand-v73 .ap-bank-account-scope details[open] .ap-bank-account-scope__chevron { transform:rotate(180deg); }
+body.op-rebrand-v73 .ap-bank-account-scope__panel { position:absolute; z-index:80; top:calc(100% + .35rem); right:0; width:min(340px,calc(100vw - 2rem)); padding:.55rem; border:1px solid var(--ap-line); border-radius:12px; background:var(--ap-surface); box-shadow:0 18px 45px rgba(15,23,42,.16); }
+body.op-rebrand-v73 .ap-bank-account-scope__options { display:grid; gap:.22rem; }
+body.op-rebrand-v73 .ap-bank-account-scope__option { display:grid; grid-template-columns:18px 32px minmax(0,1fr); align-items:center; gap:.55rem; min-height:2.8rem; padding:.38rem .45rem; border-radius:9px; cursor:pointer; }
+body.op-rebrand-v73 .ap-bank-account-scope__option:hover { background:var(--ap-soft); }
+body.op-rebrand-v73 .ap-bank-account-scope__option input { width:16px; height:16px; margin:0; accent-color:var(--ap-teal); }
+body.op-rebrand-v73 .ap-bank-account-scope__option img { width:30px; height:30px; border:1px solid var(--ap-line); border-radius:8px; object-fit:contain; padding:3px; background:#fff; }
+body.op-rebrand-v73 .ap-bank-account-scope__option strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.7rem; font-weight:720; }
+body.op-rebrand-v73 .ap-bank-account-scope__option small { display:block; margin-top:.05rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-muted); font-size:.58rem; font-weight:560; }
+body.op-rebrand-v73 .ap-bank-account-scope__actions { display:flex; justify-content:flex-end; gap:.42rem; margin-top:.45rem; padding-top:.45rem; border-top:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-kpi span.ap-bank-kpi__icon { display:grid; place-items:center; align-self:center; justify-self:center; }
+body.op-rebrand-v73 .ap-bank-kpi__icon svg { display:block; margin:auto; }
+body.op-rebrand-v73 .ap-bank-distribution__name { min-width:0; }
+body.op-rebrand-v73 .ap-bank-distribution__name strong { display:block; }
+body.op-rebrand-v73 .ap-bank-distribution__name small { display:block; margin-top:.08rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-muted); font-size:.56rem; font-weight:560; }
+body.op-rebrand-v73 .ap-bank-distribution__pct { color:var(--ap-muted); text-align:right; font-size:.68rem; font-weight:600; }
+body.op-rebrand-v73 .ap-bank-position__value { text-align:right; }
+body.op-rebrand-v73 .ap-bank-statement-filters { grid-template-columns:minmax(240px,1.6fr) auto auto; }
+
+@media (max-width: 760px) {
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-heading__subrow { align-items:stretch; flex-direction:column; gap:.45rem; padding-bottom:.45rem; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-heading__subrow .ap-bank-tabs { width:100%; margin-top:.2rem; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-account-scope { width:100%; padding-bottom:0; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-account-scope summary { width:100%; justify-content:center; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-account-scope__panel { left:0; right:auto; width:100%; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__name small { white-space:normal; line-height:1.2; }
+}
+body.op-rebrand-v73 .ap-bank-distribution__name small { text-align:left; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__name small { display:block; text-align:left; }

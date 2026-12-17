@@ -19,7 +19,7 @@ const {
 
 const UUID = '11111111-1111-4111-8111-111111111111';
 
-test('7.14.2: conta BANK nasce opt-in e migration nao chama rede', () => {
+test('7.14.3: conta BANK nasce opt-in e migration nao chama rede', () => {
   const schema = read('src/bank-accounts/schema-v714.js');
   const migration = read('scripts/migrate.js');
   assert.match(schema, /CREATE TABLE IF NOT EXISTS pluggy_bank_accounts/);
@@ -29,7 +29,7 @@ test('7.14.2: conta BANK nasce opt-in e migration nao chama rede', () => {
   assert.match(migration, /migrateBankAccountsV714\(db\)/);
 });
 
-test('7.14.2: schema bancario nao persiste documentos ou paymentData bruto', () => {
+test('7.14.3: schema bancario nao persiste documentos ou paymentData bruto', () => {
   const schema = read('src/bank-accounts/schema-v714.js');
   const repository = read('src/repositories/bankAccounts.repository.js');
   for (const forbidden of ['tax_number', 'document_number', 'cpf', 'cnpj', 'payment_data_json', 'raw_payment_data']) {
@@ -40,7 +40,7 @@ test('7.14.2: schema bancario nao persiste documentos ou paymentData bruto', () 
   assert.match(schema, /transaction_id TEXT NOT NULL/);
 });
 
-test('7.14.2: transferencia propria aceita categoria oficial e documento em memoria', () => {
+test('7.14.3: transferencia propria aceita categoria oficial e documento em memoria', () => {
   assert.equal(directSelfTransferSignal({ category: 'Same person transfer' }, ''), 'pluggy_category');
   assert.equal(directSelfTransferSignal({
     category: 'Transfer - PIX',
@@ -54,13 +54,13 @@ test('7.14.2: transferencia propria aceita categoria oficial e documento em memo
   }, '12345678901'), null);
 });
 
-test('7.14.2: pagamento de fatura usa categoria ou descricao forte', () => {
+test('7.14.3: pagamento de fatura usa categoria ou descricao forte', () => {
   assert.equal(creditCardPaymentSignal({ category: 'Credit card payment' }), 'pluggy_category');
   assert.equal(creditCardPaymentSignal({ category: 'Transfers', description: 'Pagamento efetuado - Pagamento Fatura - Titular' }), 'description');
   assert.equal(creditCardPaymentSignal({ category: 'Transfer - PIX', description: 'Pix enviado - Banco X' }), null);
 });
 
-test('7.14.2: descricao vira contraparte sem depender de merchant', () => {
+test('7.14.3: descricao vira contraparte sem depender de merchant', () => {
   assert.equal(counterparty({ type: 'DEBIT', description: 'Pagamento de Pix QR Code COMPANHIA ULTRAGAZ S A' }), 'Companhia Ultragaz S A');
   assert.equal(counterparty({ type: 'CREDIT', description: 'Pix recebido - ALISSON REBELO MACHADO' }), 'Alisson Rebelo Machado');
   assert.equal(counterparty({
@@ -70,7 +70,7 @@ test('7.14.2: descricao vira contraparte sem depender de merchant', () => {
   }), 'Loja Teste Ltda');
 });
 
-test('7.14.2: rotulos sao apenas apresentacao e mes e validado', () => {
+test('7.14.3: rotulos sao apenas apresentacao e mes e validado', () => {
   assert.equal(categoryLabel('Salary'), 'Salário');
   assert.equal(categoryLabel('Groceries'), 'Mercado');
   assert.equal(categoryLabel('Categoria desconhecida'), 'Categoria desconhecida');
@@ -79,12 +79,12 @@ test('7.14.2: rotulos sao apenas apresentacao e mes e validado', () => {
   assert.notEqual(normalizeMonth('2026-13'), '2026-13');
 });
 
-test('7.14.2: fallback bancario respeita a pausa de consultas do Item', () => {
+test('7.14.3: fallback bancario respeita a pausa de consultas do Item', () => {
   const l5 = read('src/pluggy/sync-l5.js');
   assert.match(l5, /b\.enabled=1 AND b\.remote_present=1 AND i\.auto_sync_enabled=1/);
 });
 
-test('7.14.2: identidade primaria bancaria e transactionId Pluggy, providerId nao e requerido', () => {
+test('7.14.3: identidade primaria bancaria e transactionId Pluggy, providerId nao e requerido', () => {
   const schema = read('src/bank-accounts/schema-v714.js');
   const service = read('src/services/bankAccounts.service.js');
   assert.match(schema, /PRIMARY KEY\(user_id, item_id, account_id, transaction_id\)/);
@@ -93,12 +93,12 @@ test('7.14.2: identidade primaria bancaria e transactionId Pluggy, providerId na
   assert.doesNotMatch(service, /merchantName|merchantBusinessName/);
 });
 
-test('7.14.2: UUID de exemplo usado nos contratos continua valido', () => {
+test('7.14.3: UUID de exemplo usado nos contratos continua valido', () => {
   assert.match(UUID, /^[0-9a-f-]{36}$/);
 });
 
 
-test('7.14.2: janela bancaria e limitada a 12 meses sem apagar historico que saiu da janela', () => {
+test('7.14.3: janela bancaria e limitada a 12 meses sem apagar historico que saiu da janela', () => {
   assert.equal(bankHistoryStart(new Date('2026-12-17T15:00:00.000Z')), '2025-12-17T00:00:00.000Z');
   const repository = read('src/repositories/bankAccounts.repository.js');
   const service = read('src/services/bankAccounts.service.js');
@@ -107,7 +107,7 @@ test('7.14.2: janela bancaria e limitada a 12 meses sem apagar historico que sai
   assert.match(service, /row\.transactionDate>=windowStartIso/);
 });
 
-test('7.14.2: pareamento entre contas exige sinal direto para evitar falso positivo por mesmo valor', () => {
+test('7.14.3: pareamento entre contas exige sinal direto para evitar falso positivo por mesmo valor', () => {
   const service = read('src/services/bankAccounts.service.js');
   assert.match(service, /if\(!Number\(debit\.is_self_transfer\) && !Number\(credit\.is_self_transfer\)\)continue/);
   assert.match(service, /PAIR_WINDOW_MS = 5 \* 60 \* 1000/);

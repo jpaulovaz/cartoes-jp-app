@@ -1,6 +1,6 @@
-# AcerttaPay 7.14.2 — instalação completa consolidada
+# AcerttaPay 7.14.3 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.14.2 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.14.3 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.14.2-bankfinance1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.14.3-bankscope1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -72,7 +72,7 @@ A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS din
 
 ## Posição financeira Conta Bancária 7.14.2
 
-A posição projetada reutiliza a mesma fonte do `/summary`: saldo bancário atual menos o que ainda está em aberto em todas as faturas, somado ao que ainda está previsto receber das outras pessoas. Pagamentos de cartão e repasses já registrados não são contabilizados novamente. O KPI **Cartões x entradas** passa a usar o total geral dos cartões da competência. A aba de contas mostra a última atualização da instituição informada pela Pluggy e o filtro de conta do extrato usa o rich select padrão. Sem alteração de schema, dependências ou `.env`; após atualizar, reinicie o app e reabra o PWA para ativar `v7.14.2-bankfinance1`.
+A posição projetada reutiliza a mesma fonte do `/summary`: saldo bancário atual menos o que ainda está em aberto em todas as faturas, somado ao que ainda está previsto receber das outras pessoas. Pagamentos de cartão e repasses já registrados não são contabilizados novamente. O KPI **Cartões x entradas** passa a usar o total geral dos cartões da competência. A aba de contas mostra a última atualização da instituição informada pela Pluggy e o filtro de conta do extrato usa o rich select padrão. Sem alteração de schema, dependências ou `.env`; após atualizar, reinicie o app e reabra o PWA para ativar `v7.14.3-bankscope1`.
 
 ## Refinamento Conta Bancária 7.14.1
 
@@ -223,3 +223,7 @@ Resumo: Faturas do período / Acertos por pessoa, cabeçalhos em caixa normal e 
 ## Ajustes 7.4.2 — WhatsApp mobile e atalhos
 
 A tela `/whatsapp` apresenta os botões Resumo, Baixar imagem e Enviar no WhatsApp em linhas visíveis no PWA retrato. Os atalhos Desktop e Mobile descrevem o destino de forma neutra: Imagem e resumo por pessoa. A permissão de envio automático continua restrita a administradores e é verificada no servidor. Sem migration ou dependências novas.
+
+## Refinamento multiconta Conta Bancária 7.14.3
+
+O módulo Conta Bancária possui seletor multiconta no próprio cabeçalho. Sem parâmetro, todas as contas ativas são consideradas; com seleção parcial, os agregados bancários, distribuição, fluxo, categorias, maiores gastos, despesas futuras e extrato utilizam somente as contas selecionadas. A seleção é transportada entre abas e no seletor de competência por query string e é naturalmente descartada ao sair do módulo. Nomes de instituições são normalizados apenas para exibição e o horário da Pluggy aparece como **Atualizado até DD/MM às HH:MM**. Não há migration ou dependência nova.

@@ -8,7 +8,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('7.14.2 UI: nova pagina mantem Visao geral, Fluxo e Contas bancarias', () => {
+test('7.14.3 UI: nova pagina mantem Visao geral, Fluxo e Contas bancarias', () => {
   const view = read('views/bank-account.ejs');
   assert.match(view, /data-bank-account-v2/);
   assert.match(view, />Visão geral</);
@@ -19,7 +19,7 @@ test('7.14.2 UI: nova pagina mantem Visao geral, Fluxo e Contas bancarias', () =
   assert.doesNotMatch(view, /Patrimônio líquido/);
 });
 
-test('7.14.2 UI: detalhamento mostra Contas hoje fora da Visao financeira do mes', () => {
+test('7.14.3 UI: detalhamento mostra Contas hoje fora da Visao financeira do mes', () => {
   const detail = read('views/detalhamento.ejs');
   const finance = detail.indexOf('Visão financeira do mês');
   const bank = detail.indexOf('Contas hoje');
@@ -29,7 +29,7 @@ test('7.14.2 UI: detalhamento mostra Contas hoje fora da Visao financeira do mes
   assert.match(detail, /href="\/bank-account\/<%= year %>\/<%= month %>"/);
 });
 
-test('7.14.2 UI: navegacao bancaria e condicional e Resumo move para Mais no telefone', () => {
+test('7.14.3 UI: navegacao bancaria e condicional e Resumo move para Mais no telefone', () => {
   const header = read('views/partials/header.ejs');
   const footer = read('views/partials/footer.ejs');
   assert.match(header, /bankAccountsEnabled/);
@@ -40,7 +40,7 @@ test('7.14.2 UI: navegacao bancaria e condicional e Resumo move para Mais no tel
   assert.match(footer, /Conta/);
 });
 
-test('7.14.2 UI: Items Pluggy permitem opt-in individual e nenhum checkbox nasce marcado', () => {
+test('7.14.3 UI: Items Pluggy permitem opt-in individual e nenhum checkbox nasce marcado', () => {
   const view = read('views/pluggy-item.ejs');
   assert.match(view, /Conta bancária disponível/);
   assert.match(view, /name="account_ids"/);
@@ -49,19 +49,19 @@ test('7.14.2 UI: Items Pluggy permitem opt-in individual e nenhum checkbox nasce
   assert.doesNotMatch(view, /name="account_ids"[^>]*checked/i);
 });
 
-test('7.14.2 UI: bloco de despesas futuras e condicional', () => {
+test('7.14.3 UI: bloco de despesas futuras e condicional', () => {
   const view = read('views/bank-account.ejs');
   assert.match(view, /bank\.futurePending\|\|\[\]\)\.length/);
   assert.match(view, /Despesas futuras/);
 });
 
-test('7.14.2 UI: phone e large device tem composicao distinta de Contas hoje', () => {
+test('7.14.3 UI: phone e large device tem composicao distinta de Contas hoje', () => {
   const css = read('public/rebrand.css');
   assert.match(css, /html\.op-device-phone[\s\S]*?\.ap-bank-today__mobile/);
   assert.match(css, /html\.op-device-large[\s\S]*?\.ap-bank-today__desktop/);
 });
 
-test('7.14.2 UI: cache PWA e marker de shell foram atualizados', () => {
-  assert.match(read('public/sw.js'), /v7\.14\.2-bankfinance1/);
-  assert.match(read('views/partials/header.ejs'), /data-op-rebrand="v7\.14\.2"/);
+test('7.14.3 UI: cache PWA e marker de shell foram atualizados', () => {
+  assert.match(read('public/sw.js'), /v7\.14\.3-bankscope1/);
+  assert.match(read('views/partials/header.ejs'), /data-op-rebrand="v7\.14\.3"/);
 });

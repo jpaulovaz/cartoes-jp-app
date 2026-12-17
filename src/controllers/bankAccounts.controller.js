@@ -50,7 +50,10 @@ function createBankAccountsController(deps = {}) {
     catch(_){setFlash(req,'error','Não foi possível desativar esta conta bancária.');}
     const nav = res.locals?.navigationMonth || {};
     const suffix = Number(nav.year) && Number(nav.month) ? `/${Number(nav.year)}/${Number(nav.month)}` : '';
-    return res.redirect(`/bank-account${suffix}?tab=accounts`);
+    const fallback = `/bank-account${suffix}?tab=accounts`;
+    const requestedReturn = String(req.body?.return_to || '');
+    const safeReturn = /^\/bank-account\/\d{4}\/\d{1,2}\?tab=accounts(?:&accounts=[0-9a-f-]{36})*$/i.test(requestedReturn) ? requestedReturn : fallback;
+    return res.redirect(safeReturn);
   }
   return { index,activate,deactivate,service };
 }

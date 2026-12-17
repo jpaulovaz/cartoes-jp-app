@@ -41,6 +41,10 @@ function titleCaseLoose(value) {
   const s=compact(value,180); if(!s)return '';
   return s.split(' ').map((word)=> word.length<=3 && /^[A-ZÀ-Ü0-9/.&-]+$/.test(word) ? word : (word.charAt(0).toLocaleUpperCase('pt-BR')+word.slice(1).toLocaleLowerCase('pt-BR'))).join(' ');
 }
+function requestedAccountIds(value) {
+  const raw = Array.isArray(value) ? value : (value == null || value === '' ? [] : [value]);
+  return [...new Set(raw.flatMap((entry) => String(entry || '').split(',')).map((entry) => entry.trim().toLowerCase()).filter((entry) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(entry)))];
+}
 function extractDocument(side) { return digits(side?.documentNumber?.value || side?.documentNumber || ''); }
 function counterparty(tx) {
   const type=String(tx?.type||'').toUpperCase();
@@ -224,31 +228,41 @@ function createBankAccountsService(deps = {}) {
   function pageView(userId,query={}){
     const month=normalizeMonth(query.month);
     const activeRaw=repository.listActive(userId);
-    const accounts=activeRaw.map((row)=>({...row,logoPath:`/pluggy/items/${row.item_id}/logo`}));
-    const summary=repository.activePresentSummary(userId);
-    const metrics=repository.monthMetrics(userId,month);
+    const allAccounts=activeRaw.map((row)=>({...row,
+      display_institution:titleCaseLoose(row.display_institution || row.institution_name || row.name || 'Instituição'),
+      logoPath:`/pluggy/items/${row.item_id}/logo`
+    }));
+    const validIds=new Set(allAccounts.map((row)=>String(row.account_id)));
+    const requested=requestedAccountIds(query.accounts ?? query.account);
+    const requestedValid=requested.filter((id)=>validIds.has(id));
+    const isAllAccountsSelected=requestedValid.length===0 || requestedValid.length===allAccounts.length;
+    const selectedAccountIds=isAllAccountsSelected ? allAccounts.map((row)=>String(row.account_id)) : requestedValid;
+    const selectedSet=new Set(selectedAccountIds);
+    const accounts=allAccounts.filter((row)=>selectedSet.has(String(row.account_id)));
+    const summary=repository.activePresentSummary(userId,selectedAccountIds);
+    const metrics=repository.monthMetrics(userId,month,selectedAccountIds);
     const [year,mon]=month.split('-').map(Number);
     const monthlyReview=typeof buildMonthlyReviewViewModel==='function'
       ? buildMonthlyReviewViewModel(userId,mon,year,{includeAnalytics:false})
       : {cardsPanel:[],personPanel:[],people:[]};
     const cardPosition=cardPositionFromSummary(monthlyReview,summary.totalBalanceCents);
-    const selectedAccount=accounts.some(a=>a.account_id===query.account)?String(query.account):'';
     const direction=['credit','debit'].includes(String(query.direction))?String(query.direction):'';
     const q=compact(query.q,100);
     const category=compact(query.category,160);
     const decorate=(row)=>({...row,
+      display_institution:titleCaseLoose(row.display_institution || row.institution_name || row.account_name || 'Instituição'),
       title:row.counterparty_name||row.description||'Movimentação bancária',
       categoryLabel:categoryLabel(row.category_name),
       operationLabel:operationLabel(row.operation_type),
       dateKey:formatDateKey(row.transaction_date),
       logoPath:`/pluggy/items/${row.item_id}/logo`
     });
-    const txRows=repository.listTransactions(userId,{month,accountId:selectedAccount,direction,q,category,limit:1200});
+    const txRows=repository.listTransactions(userId,{month,accountIds:selectedAccountIds,direction,q,category,limit:1200});
     const transactions=txRows.map(decorate);
     const grouped=[];let key='';for(const row of transactions){if(row.dateKey!==key){key=row.dateKey;grouped.push({dateKey:key,rows:[]});}grouped[grouped.length-1].rows.push(row);}
-    const recentTransactions=repository.listTransactions(userId,{month,limit:5}).map(decorate);
-    const topExpenses=repository.topDebits(userId,month,5).map(decorate);
-    const rawDaily=repository.dailyFlow(userId,month);
+    const recentTransactions=repository.listTransactions(userId,{month,accountIds:selectedAccountIds,limit:5}).map(decorate);
+    const topExpenses=repository.topDebits(userId,month,5,selectedAccountIds).map(decorate);
+    const rawDaily=repository.dailyFlow(userId,month,selectedAccountIds);
     const dayMap=new Map(rawDaily.map((row)=>[Number(row.day),row]));
     const daysInMonth=new Date(Date.UTC(year,mon,0)).getUTCDate();
     const dailyFlow=Array.from({length:daysInMonth},(_,idx)=>{
@@ -259,18 +273,18 @@ function createBankAccountsService(deps = {}) {
     const positiveBalanceBase=accounts.reduce((sum,row)=>sum+Math.max(0,Number(row.balance_cents||0)),0);
     const accountDistribution=accounts.map((row)=>({...row,distributionPct:positiveBalanceBase>0?(Math.max(0,Number(row.balance_cents||0))/positiveBalanceBase)*100:0}));
     return {
-      month,previousMonth:shiftMonth(month,-1),nextMonth:shiftMonth(month,1),accounts,accountDistribution,summary,
+      month,previousMonth:shiftMonth(month,-1),nextMonth:shiftMonth(month,1),accounts,allAccounts,selectedAccountIds,isAllAccountsSelected,accountDistribution,summary,
       metrics:{...metrics,rawNet:metrics.raw_credits-metrics.raw_debits,analyticNet:metrics.analytic_credits-metrics.analytic_debits},
       ...cardPosition,
       cardToEntriesPct:metrics.analytic_credits>0?(cardPosition.cardsTotalCents/metrics.analytic_credits)*100:null,
-      categories:repository.categories(userId,month,4).map(row=>({...row,categoryLabel:categoryLabel(row.category_name)})),
-      categoryOptions:repository.distinctCategories(userId),futurePending:repository.futurePending(userId).map(decorate),
+      categories:repository.categories(userId,month,4,selectedAccountIds).map(row=>({...row,categoryLabel:categoryLabel(row.category_name)})),
+      categoryOptions:repository.distinctCategories(userId,selectedAccountIds),futurePending:repository.futurePending(userId,8,selectedAccountIds).map(decorate),
       transactions,grouped,recentTransactions,topExpenses,dailyFlow,dailyFlowMax,
-      filters:{account:selectedAccount,direction,q,category}
+      filters:{accounts:selectedAccountIds,direction,q,category}
     };
   }
 
   return {repository,discoverAccounts,processSnapshot,activateAccounts,deactivateAccount,handleItemRemoved,hasActiveAccounts,getItemView,accountsToday,pageView,reconcileOwnAccountPairs,categoryLabel,operationLabel};
 }
 
-module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty, cardPositionFromSummary };
+module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty, cardPositionFromSummary, titleCaseLoose, requestedAccountIds };

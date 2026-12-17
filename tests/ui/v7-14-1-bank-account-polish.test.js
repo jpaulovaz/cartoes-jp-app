@@ -8,7 +8,7 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('7.14.1: Conta Bancaria usa competencia do shell e nao cria seletor mensal proprio', () => {
+test('7.14.2: Conta Bancaria usa competencia do shell e nao cria seletor mensal proprio', () => {
   const runtime = read('server.runtime.js');
   const routes = read('src/routes/bankAccounts.routes.js');
   const view = read('views/bank-account.ejs');
@@ -20,7 +20,7 @@ test('7.14.1: Conta Bancaria usa competencia do shell e nao cria seletor mensal 
   assert.match(view, /const bankBase = `\/bank-account\/\$\{bankYear\}\/\$\{bankMonthNumber\}`/);
 });
 
-test('7.14.1: pagina segue composicao aprovada com KPIs, distribuicao, fluxo e extrato', () => {
+test('7.14.2: pagina segue composicao aprovada com KPIs, distribuicao, fluxo e extrato', () => {
   const view = read('views/bank-account.ejs');
   for (const marker of ['Saldo em contas','Cartões x entradas','Distribuição do saldo','Posição após cartões','Fluxo do mês','Principais categorias','Maiores gastos do mês','Movimentações recentes','Extrato','Contas bancárias']) {
     assert.match(view, new RegExp(marker));
@@ -30,7 +30,7 @@ test('7.14.1: pagina segue composicao aprovada com KPIs, distribuicao, fluxo e e
   assert.match(view, /ap-bank-bars/);
 });
 
-test('7.14.1: logos reais das instituicoes aparecem nas contas e no extrato', () => {
+test('7.14.2: logos reais das instituicoes aparecem nas contas e no extrato', () => {
   const service = read('src/services/bankAccounts.service.js');
   const view = read('views/bank-account.ejs');
   assert.match(service, /logoPath:`\/pluggy\/items\/\$\{row\.item_id\}\/logo`/);
@@ -38,7 +38,7 @@ test('7.14.1: logos reais das instituicoes aparecem nas contas e no extrato', ()
   assert.match(view, /src="<%= t\.logoPath %>"/);
 });
 
-test('7.14.1: card BANK do Item Pluggy so existe quando ha conta e nao exibe textos removidos', () => {
+test('7.14.2: card BANK do Item Pluggy so existe quando ha conta e nao exibe textos removidos', () => {
   const view = read('views/pluggy-item.ejs');
   assert.match(view, /if \(\(bankAccountModule\?\.accounts \|\| \[\]\)\.length\)/);
   assert.doesNotMatch(view, /Nenhuma conta bancária encontrada/);
@@ -47,7 +47,7 @@ test('7.14.1: card BANK do Item Pluggy so existe quando ha conta e nao exibe tex
   assert.doesNotMatch(view, /Ao ativar, o AcerttaPay importa o histórico bancário/);
 });
 
-test('7.14.1: modal de ativacao retorna ao mesmo Item Pluggy', () => {
+test('7.14.2: modal de ativacao retorna ao mesmo Item Pluggy', () => {
   const view = read('views/pluggy-item.ejs');
   const controller = read('src/controllers/bankAccounts.controller.js');
   const modal = view.slice(view.indexOf('data-bank-activation-prompt'), view.indexOf('Contas e cartões financeiros'));
@@ -56,7 +56,7 @@ test('7.14.1: modal de ativacao retorna ao mesmo Item Pluggy', () => {
   assert.match(controller, /===expectedReturn\?expectedReturn/);
 });
 
-test('7.14.1: cores da Conta Bancaria derivam da paleta AcerttaPay', () => {
+test('7.14.2: cores da Conta Bancaria derivam da paleta AcerttaPay', () => {
   const css = read('public/rebrand.css');
   assert.match(css, /--ap-bank-series-1: #078c78/);
   assert.match(css, /--ap-bank-series-2: #2a9f6b/);

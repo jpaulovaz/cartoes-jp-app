@@ -9488,7 +9488,7 @@ pluggyShareService.syncRecipientProjectionsForOwner = (userId,itemId,options) =>
   return result;
 };
 const pluggyInstallmentService = createInstallmentGroupService(db);
-const bankAccountService = createBankAccountsService({ db });
+const bankAccountService = createBankAccountsService({ db, buildMonthlyReviewViewModel });
 const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);

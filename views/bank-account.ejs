@@ -15,7 +15,7 @@
   const donutStyle = donutStops.length ? `background:conic-gradient(${donutStops.join(',')})` : 'background:var(--ap-bank-track)';
   const dateLabel = (key) => new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(`${key}T12:00:00Z`));
   const compactDate = (iso) => new Intl.DateTimeFormat('pt-BR',{day:'2-digit',month:'short',timeZone:'UTC'}).format(new Date(iso)).replace('.','');
-  const syncLabel = (iso) => iso ? new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}) : 'Ainda não sincronizada';
+  const pluggyUpdateLabel = (iso) => iso ? `Atualizado ${new Date(iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',timeZone:'America/Sao_Paulo'})} às ${new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'})}` : 'Atualização indisponível';
 %>
 <div class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2>
   <header class="ap-bank-heading op-fade-up">
@@ -79,8 +79,12 @@
       </div>
       <div class="ap-bank-position">
         <div class="ap-bank-section-title"><h2>Posição após cartões</h2></div>
+        <div class="ap-bank-position__breakdown" aria-label="Composição da posição após cartões">
+          <div><span>Saldo atual em contas</span><strong><%= fmtBank(bank.summary.totalBalanceCents) %></strong></div>
+          <div><span>Cartões ainda em aberto</span><strong class="is-debit">− <%= fmtBank(bank.cardsOpenCents) %></strong></div>
+          <div><span>Previsão de valores a receber</span><strong class="is-credit">+ <%= fmtBank(bank.expectedReceivableCents) %></strong></div>
+        </div>
         <div class="ap-bank-position__value <%= bank.positionAfterCardsCents<0?'is-negative':'' %>"><%= fmtBank(bank.positionAfterCardsCents) %></div>
-        <div class="ap-bank-position__formula">Saldo em contas − cartões em aberto</div>
       </div>
     </section>
 
@@ -153,7 +157,7 @@
       <form method="get" action="<%= bankBase %>" class="ap-bank-statement-filters">
         <input type="hidden" name="tab" value="flow">
         <label class="ap-bank-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="search" name="q" value="<%= bank.filters.q %>" placeholder="Buscar movimentação..."></label>
-        <label><span class="sr-only">Conta</span><select name="account"><option value="">Todas as contas</option><% bank.accounts.forEach(a=>{ %><option value="<%= a.account_id %>" <%= bank.filters.account===a.account_id?'selected':'' %>><%= a.display_institution %><%= a.number_last4?' · final '+a.number_last4:'' %></option><% }); %></select></label>
+        <label><span class="sr-only">Conta</span><select name="account" data-op-rich-select aria-label="Conta bancária"><option value="">Todas as contas</option><% bank.accounts.forEach(a=>{ %><option value="<%= a.account_id %>" data-rich-icon="<%= a.logoPath %>" data-rich-meta="<%= (a.subtype==='CHECKING_ACCOUNT'?'Conta corrente':(a.subtype==='SAVINGS_ACCOUNT'?'Conta poupança':(a.marketing_name||a.name||a.subtype))) + (a.number_last4?' · final '+a.number_last4:'') %>" <%= bank.filters.account===a.account_id?'selected':'' %>><%= a.display_institution %></option><% }); %></select></label>
         <div class="ap-bank-segmented" role="group" aria-label="Direção"><label><input type="radio" name="direction" value="" <%= !bank.filters.direction?'checked':'' %>><span>Todos</span></label><label><input type="radio" name="direction" value="credit" <%= bank.filters.direction==='credit'?'checked':'' %>><span>Entradas</span></label><label><input type="radio" name="direction" value="debit" <%= bank.filters.direction==='debit'?'checked':'' %>><span>Saídas</span></label></div>
         <button type="submit" class="op-btn op-btn-primary op-btn--compact">Aplicar</button>
       </form>
@@ -183,8 +187,7 @@
       <% bank.accounts.forEach(a=>{ %>
         <article class="ap-bank-account-row op-surface-card">
           <img class="ap-bank-account-logo" src="<%= a.logoPath %>" alt="" loading="lazy">
-          <div class="ap-bank-account-name"><div><strong><%= a.display_institution %></strong><span class="ap-bank-status <%= Number(a.remote_present)===1?'is-active':'is-warning' %>"><%= Number(a.remote_present)===1?'Ativa':'Não disponível' %></span></div><small><%= a.subtype==='CHECKING_ACCOUNT'?'Conta corrente':(a.subtype==='SAVINGS_ACCOUNT'?'Conta poupança':(a.marketing_name||a.name||a.subtype)) %><%= a.number_last4?' · Final '+a.number_last4:'' %></small></div>
-          <div class="ap-bank-account-sync"><span>Última sincronização</span><strong><%= syncLabel(a.last_success_at) %></strong></div>
+          <div class="ap-bank-account-name"><div class="ap-bank-account-name__line"><strong><%= a.display_institution %></strong><small class="ap-bank-account-updated"><%= pluggyUpdateLabel(a.institution_remote_updated_at) %></small><span class="ap-bank-status <%= Number(a.remote_present)===1?'is-active':'is-warning' %>"><%= Number(a.remote_present)===1?'Ativa':'Não disponível' %></span></div><small><%= a.subtype==='CHECKING_ACCOUNT'?'Conta corrente':(a.subtype==='SAVINGS_ACCOUNT'?'Conta poupança':(a.marketing_name||a.name||a.subtype)) %><%= a.number_last4?' · Final '+a.number_last4:'' %></small></div>
           <strong class="ap-bank-account-balance <%= Number(a.balance_cents||0)<0?'is-debit':'' %>"><%= fmtBank(a.balance_cents) %></strong>
           <details class="ap-bank-account-menu"><summary aria-label="Ações da conta">•••</summary><div><form method="post" action="/bank-account/items/<%= a.item_id %>/accounts/<%= a.account_id %>/deactivate" data-confirm-prompt="Desativar esta conta bancária? O histórico local será preservado."><input type="hidden" name="_csrf" value="<%= bankCSRF %>"><button type="submit">Desativar</button></form></div></details>
         </article>

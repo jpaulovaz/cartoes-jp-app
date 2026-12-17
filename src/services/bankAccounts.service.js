@@ -85,9 +85,44 @@ function normalizeMonth(value){
 }
 function shiftMonth(month,delta){const [y,m]=normalizeMonth(month).split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`;}
 function formatDateKey(iso){return String(iso||'').slice(0,10);}
+function isSelfSummaryPerson(person){
+  const kind=String(person?.profile_kind||'').trim().toLowerCase();
+  return kind==='self' || Number(person?.is_owner||0)===1 || Number(person?.is_self||0)===1;
+}
+function cardPositionFromSummary(viewModel={},totalBalanceCents=0){
+  const cards=Array.isArray(viewModel?.cardsPanel)?viewModel.cardsPanel:[];
+  const people=Array.isArray(viewModel?.people)?viewModel.people:[];
+  const personPanel=Array.isArray(viewModel?.personPanel)?viewModel.personPanel:[];
+  const selfIds=new Set(people.filter(isSelfSummaryPerson).map(person=>Number(person?.id||0)).filter(Boolean));
+  let cardsTotalCents=0;
+  let cardsPaidCents=0;
+  let cardsOpenCents=0;
+  for(const card of cards){
+    const total=Math.max(0,Number(card?.total_cents||0));
+    const paid=Math.max(0,Number(card?.paid_cents||0));
+    cardsTotalCents+=total;
+    cardsPaidCents+=Math.min(total,paid);
+    cardsOpenCents+=Math.max(0,total-paid);
+  }
+  let expectedReceivableCents=0;
+  for(const person of personPanel){
+    if(selfIds.has(Number(person?.person_id||0)))continue;
+    const total=Math.max(0,Number(person?.total_cents||0));
+    const paid=Math.max(0,Number(person?.paid_cents||0));
+    expectedReceivableCents+=Math.max(0,total-paid);
+  }
+  const balance=Number(totalBalanceCents||0);
+  return {
+    cardsTotalCents,
+    cardsPaidCents,
+    cardsOpenCents,
+    expectedReceivableCents,
+    positionAfterCardsCents:balance-cardsOpenCents+expectedReceivableCents
+  };
+}
 
 function createBankAccountsService(deps = {}) {
-  const { db, fetchImpl, env } = deps;
+  const { db, fetchImpl, env, buildMonthlyReviewViewModel } = deps;
   if (!db) throw new Error('DB_REQUIRED');
   const repository = deps.repository || createBankAccountsRepository({ db });
   const pluggyRepository = deps.pluggyRepository || createPluggyRepository(db);
@@ -193,7 +228,10 @@ function createBankAccountsService(deps = {}) {
     const summary=repository.activePresentSummary(userId);
     const metrics=repository.monthMetrics(userId,month);
     const [year,mon]=month.split('-').map(Number);
-    const cardShare=repository.ownerCardShare(userId,year,mon);
+    const monthlyReview=typeof buildMonthlyReviewViewModel==='function'
+      ? buildMonthlyReviewViewModel(userId,mon,year,{includeAnalytics:false})
+      : {cardsPanel:[],personPanel:[],people:[]};
+    const cardPosition=cardPositionFromSummary(monthlyReview,summary.totalBalanceCents);
     const selectedAccount=accounts.some(a=>a.account_id===query.account)?String(query.account):'';
     const direction=['credit','debit'].includes(String(query.direction))?String(query.direction):'';
     const q=compact(query.q,100);
@@ -223,8 +261,8 @@ function createBankAccountsService(deps = {}) {
     return {
       month,previousMonth:shiftMonth(month,-1),nextMonth:shiftMonth(month,1),accounts,accountDistribution,summary,
       metrics:{...metrics,rawNet:metrics.raw_credits-metrics.raw_debits,analyticNet:metrics.analytic_credits-metrics.analytic_debits},
-      cardShareCents:cardShare,positionAfterCardsCents:summary.totalBalanceCents-cardShare,
-      cardToEntriesPct:metrics.analytic_credits>0?(cardShare/metrics.analytic_credits)*100:null,
+      ...cardPosition,
+      cardToEntriesPct:metrics.analytic_credits>0?(cardPosition.cardsTotalCents/metrics.analytic_credits)*100:null,
       categories:repository.categories(userId,month,4).map(row=>({...row,categoryLabel:categoryLabel(row.category_name)})),
       categoryOptions:repository.distinctCategories(userId),futurePending:repository.futurePending(userId).map(decorate),
       transactions,grouped,recentTransactions,topExpenses,dailyFlow,dailyFlowMax,
@@ -235,4 +273,4 @@ function createBankAccountsService(deps = {}) {
   return {repository,discoverAccounts,processSnapshot,activateAccounts,deactivateAccount,handleItemRemoved,hasActiveAccounts,getItemView,accountsToday,pageView,reconcileOwnAccountPairs,categoryLabel,operationLabel};
 }
 
-module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty };
+module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty, cardPositionFromSummary };

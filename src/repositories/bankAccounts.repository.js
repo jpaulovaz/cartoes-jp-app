@@ -48,14 +48,14 @@ function createBankAccountsRepository({ db } = {}) {
   `);
   const accountStmt = db.prepare(`SELECT * FROM pluggy_bank_accounts WHERE user_id=? AND item_id=? AND account_id=? LIMIT 1`);
   const accountsForItemStmt = db.prepare(`
-    SELECT b.*, COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),NULLIF(i.connector_name,''),b.institution_name,b.name,'Instituição') AS display_institution
+    SELECT b.*, i.remote_updated_at AS institution_remote_updated_at, COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),NULLIF(i.connector_name,''),b.institution_name,b.name,'Instituição') AS display_institution
     FROM pluggy_bank_accounts b
     LEFT JOIN pluggy_items i ON i.user_id=b.user_id AND i.item_id=b.item_id
     WHERE b.user_id=? AND b.item_id=?
     ORDER BY b.remote_present DESC,b.enabled DESC,COALESCE(NULLIF(b.marketing_name,''),b.name),b.account_id
   `);
   const activeAccountsStmt = db.prepare(`
-    SELECT b.*, COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),NULLIF(i.connector_name,''),b.institution_name,b.name,'Instituição') AS display_institution
+    SELECT b.*, i.remote_updated_at AS institution_remote_updated_at, COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),NULLIF(i.connector_name,''),b.institution_name,b.name,'Instituição') AS display_institution
     FROM pluggy_bank_accounts b
     LEFT JOIN pluggy_items i ON i.user_id=b.user_id AND i.item_id=b.item_id
     WHERE b.user_id=? AND b.enabled=1

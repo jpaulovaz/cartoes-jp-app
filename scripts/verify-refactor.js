@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.13.0: independente do banco de produção.
+// Verificação estrutural da versão 7.13.1: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -43,7 +43,10 @@ const required = [
   'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/installments-v61.js',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'views/cards.ejs',
   'src/purchase-categories/schema-v712.js', 'src/routes/purchaseCategories.routes.js', 'src/controllers/purchaseCategories.controller.js', 'src/services/purchaseCategories.service.js',
-  'views/partials/settings/categories-section.ejs'
+  'views/partials/settings/categories-section.ejs',
+  'src/pluggy/schema-v7131.js', 'src/repositories/pluggyWebhookConfig.repository.js',
+  'src/services/pluggyWebhookConfig.service.js', 'src/controllers/pluggyWebhookConfig.controller.js',
+  'src/routes/pluggyWebhookConfig.routes.js', 'tests/pluggy/v7-13-1-webhook-user-config.test.js'
 ];
 const deleted = [
   'views/shared-debts.ejs', 'views/people-compras-comigo.ejs',
@@ -74,7 +77,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.13.0', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.13.1', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -98,11 +101,13 @@ fail(attentionMigration.includes('attention_notification_state'), 'Migration de 
 fail(catalog.includes('notification.pluggy.duplicate.reminder.single') && catalog.includes('notification.purchase.unassigned.reminder.multi'), 'Catalogo de mensagens persistentes 7.10.0 ausente');
 fail(pluggyCategories.includes('description_translated') && pluggyCategories.includes('DEFAULT_CATEGORY_EQUIVALENTS'), 'Catalogo/mapeamento de categorias Pluggy 7.11.0 ausente');
 fail(pluggyClient.includes('async categories()') && runtime.includes('resolvePluggyCategoryForUser'), 'Integracao de categorias oficiais Pluggy 7.11.0 ausente');
-fail(read('src/pluggy/schema-v713.js').includes('pluggy_webhook_events') && read('src/pluggy/migrations.js').includes("'7.13.0'") && read('src/pluggy/migrations.js').includes('schema-v713') && read('src/pluggy/migrations.js').includes('migratePluggyV713'), 'Schema/migration de webhooks 7.13.0 ausentes');
-fail(read('src/services/pluggyWebhook.service.js').includes("triggerKind: 'webhook'") && runtime.includes('pluggyWebhookService.startProcessor()'), 'Processador webhook 7.13.0 ausente');
-fail(registry.includes('registerPluggyWebhookRoutes') && runtime.includes('registerPluggyWebhookRoutes(app'), 'Rota webhook 7.13.0 nao registrada');
-fail(config.includes('PLUGGY_WEBHOOK_HEADER_SECRET') && config.includes('PLUGGY_WEBHOOK_SIGNING_SECRET') && config.includes('maskedInAdmin: true'), 'Admin webhook 7.13.0 ausente');
-fail(envExample.includes('PLUGGY_WEBHOOK_ENABLED=0') && envExample.includes('PLUGGY_WEBHOOK_SIGNING_SECRET='), '.env.example sem configuracao webhook 7.13.0');
+fail(read('src/pluggy/schema-v713.js').includes('pluggy_webhook_events') && read('src/pluggy/schema-v7131.js').includes('pluggy_webhook_configs') && read('src/pluggy/migrations.js').includes("'7.13.1'") && read('src/pluggy/migrations.js').includes('migratePluggyV7131'), 'Schema/migration de webhooks 7.13.1 ausentes');
+fail(read('src/services/pluggyWebhook.service.js').includes("triggerKind: 'webhook'") && runtime.includes('pluggyWebhookService.startProcessor()'), 'Processador webhook 7.13.1 ausente');
+fail(registry.includes('registerPluggyWebhookRoutes') && runtime.includes('registerPluggyWebhookRoutes(app'), 'Rota webhook 7.13.1 nao registrada');
+fail(!config.includes('PLUGGY_WEBHOOK_HEADER_SECRET') && !config.includes('pluggyWebhook'), 'Webhook Pluggy ainda esta configurado globalmente no Admin');
+fail(!envExample.includes('PLUGGY_WEBHOOK_'), '.env.example ainda contem secrets/config global de webhook');
+fail(read('views/partials/settings/pluggy-section.ejs').includes('Webhook da sua conta') && read('src/repositories/pluggyWebhookConfig.repository.js').includes('encryptWebhookSecret'), 'Configuracao pessoal/criptografada de webhook 7.13.1 ausente');
+fail(read('src/services/pluggyWebhook.service.js').includes('notifyOwnerForEvent') && !read('src/services/pluggyWebhook.service.js').includes('listAdmins'), 'Notificacao de webhook nao esta isolada no proprietario');
 
 fail(read('src/purchase-categories/schema-v712.js').includes('seed_key') && migration.includes('migratePurchaseCategoriesV712'), 'Identidade estavel de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'Gestao de categorias em Settings 7.12.0 ausente');
@@ -116,9 +121,9 @@ fail(appJs.includes("z-[10070]") && appJs.includes("appActionDialog = '1'") && r
 fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
 fail(read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-panel--compact') && read('public/app.css').includes('.op-settings-pix-toolbar') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'layout compacto de Pix 7.12.3 ausente');
 fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
-fail(read('views/month.ejs').includes('op-mobile-pro-filter-state') && !read('views/month.ejs').includes('op-mobile-pro-chip-row') && read('public/app.css').includes('.op-mobile-pro-filter-btn.is-active'), 'Filtros Mobile/PWA 7.13.0 nao estao simplificados');
-fail(read('views/month.ejs').includes('op-month-card-number-mobile') && read('public/app.css').includes('.op-month-cell-number { display: block !important; grid-column: 2; grid-row: 2'), 'Cartao/final Mobile/PWA 7.13.0 ausentes');
-fail(read('views/month.ejs').includes('op-month-pluggy-status mt-1 flex items-center justify-start'), 'Status Pluggy Mobile/PWA 7.13.0 nao esta alinhado a esquerda');
+fail(read('views/month.ejs').includes('op-mobile-pro-filter-state') && !read('views/month.ejs').includes('op-mobile-pro-chip-row') && read('public/app.css').includes('.op-mobile-pro-filter-btn.is-active'), 'Filtros Mobile/PWA 7.13.1 nao estao simplificados');
+fail(read('views/month.ejs').includes('op-month-card-number-mobile') && read('public/app.css').includes('.op-month-cell-number { display: block !important; grid-column: 2; grid-row: 2'), 'Cartao/final Mobile/PWA 7.13.1 ausentes');
+fail(read('views/month.ejs').includes('op-month-pluggy-status mt-1 flex items-center justify-start'), 'Status Pluggy Mobile/PWA 7.13.1 nao esta alinhado a esquerda');
 for (const viewName of ['views/month.ejs', 'views/detalhamento.ejs', 'views/home.ejs']) {
   const view = read(viewName);
   for (const copy of ['Valor total (R$)', 'Vai cair em qual fatura?', 'Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.', 'Opcional. Você pode classificar depois sem perder o lançamento.', 'Lançamento só meu', 'Use quando o lançamento não precisar ser dividido.', 'Indicado para despesas fixas. Disponível apenas com 1 parcela.']) {
@@ -206,7 +211,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.13.0 (${errors.length}):`);
+  console.error(`Falhas na versão 7.13.1 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

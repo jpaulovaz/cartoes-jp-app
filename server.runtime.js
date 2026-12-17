@@ -135,7 +135,7 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
@@ -706,20 +706,6 @@ function getMonthlyFinanceDateAlertRuntimeConfig() {
 
 function getPushRuntimeConfig() {
   return getCardDueTodayPushRuntimeConfig();
-}
-
-function getPluggyWebhookRuntimeConfig() {
-  return {
-    enabled: getSettingBoolean('PLUGGY_WEBHOOK_ENABLED', false),
-    headerSecret: getSettingText('PLUGGY_WEBHOOK_HEADER_SECRET'),
-    headerSecretPrevious: getSettingText('PLUGGY_WEBHOOK_HEADER_SECRET_PREVIOUS'),
-    signingSecret: getSettingText('PLUGGY_WEBHOOK_SIGNING_SECRET'),
-    signingSecretPrevious: getSettingText('PLUGGY_WEBHOOK_SIGNING_SECRET_PREVIOUS'),
-    adminNotify: getSettingBoolean('PLUGGY_WEBHOOK_ADMIN_NOTIFY', true),
-    autoSync: getSettingBoolean('PLUGGY_WEBHOOK_AUTO_SYNC', true),
-    signatureToleranceSeconds: 300,
-    logDir: path.join(__dirname, 'data', 'pluggy-webhooks')
-  };
 }
 
 function getEmailRuntimeConfig() {
@@ -9503,11 +9489,11 @@ const pluggyWebhookService = createPluggyWebhookService({
   db,
   l5Service: pluggyL5SchedulerService,
   createNotification,
-  getRuntimeConfig: getPluggyWebhookRuntimeConfig,
   appRoot: __dirname,
   logger: console
 });
 registerPluggyWebhookRoutes(app, { service: pluggyWebhookService, logger: console });
+registerPluggyWebhookConfigRoutes(app, { db, ensureAuthenticated, setFlash, csrfCheck: require('./src/pluggy/routes').csrfCheck });
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
 const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId)||!!localCardSharingService.getByLocalId(userId,txnId);
 const hasPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id));

@@ -111,18 +111,21 @@ function makeService(db, options = {}) {
     headerSecretPrevious: HEADER_PREVIOUS,
     signingSecret: SIGNING_SECRET,
     signingSecretPrevious: SIGNING_PREVIOUS,
-    adminNotify: true,
+    notifyOwner: true,
     autoSync: true,
-    signatureToleranceSeconds: 300,
-    logDir: path.join(tempRoot, 'data', 'pluggy-webhooks'),
     ...(options.config || {})
+  };
+  const configRepository = options.configRepository || {
+    privateConfig(userId) { return Number(userId) === 1 ? config : null; }
   };
   const service = createPluggyWebhookService({
     db,
+    configRepository,
     l5Service,
     createNotification(payload) { notifications.push(payload); return { changes: 1 }; },
-    getRuntimeConfig: () => config,
     appRoot: tempRoot,
+    logDir: path.join(tempRoot, 'data', 'pluggy-webhooks'),
+    signatureToleranceSeconds: 300,
     coalesceMs: 0,
     retryBaseMs: 1000,
     maxAttempts: 3,
@@ -175,7 +178,7 @@ test('accepted webhook is idempotent in SQLite while every authenticated deliver
     assert.equal(row.processing_status, 'pending');
     assert.equal(row.header_secret_verified, 1);
     assert.equal(row.signature_verified, 1);
-    const journal = fs.readFileSync(path.join(ctx.config.logDir, '2026-12-17.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+    const journal = fs.readFileSync(path.join(ctx.tempRoot, 'data', 'pluggy-webhooks', 'user-1', '2026-12-17.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
     assert.equal(journal.length, 2);
     assert.equal(journal[0].duplicate, false);
     assert.equal(journal[1].duplicate, true);
@@ -245,7 +248,7 @@ test('multiple financial webhooks for the same Item coalesce into one existing L
   } finally { db.close(); fs.rmSync(ctx.tempRoot, { recursive: true, force: true }); }
 });
 
-test('paused Item, manual policy and globally disabled webhook sync never bypass existing policy', async () => {
+test('paused Item, manual policy and user-disabled webhook sync never bypass existing policy', async () => {
   for (const fixture of [
     { dbOptions: { autoSync: 0 }, config: {}, reason: 'ITEM_AUTO_SYNC_PAUSED' },
     { dbOptions: { mode: 'manual' }, config: {}, reason: 'POLICY_MANUAL' },
@@ -264,7 +267,7 @@ test('paused Item, manual policy and globally disabled webhook sync never bypass
   }
 });
 
-test('non-financial and future events are preserved and notify admin without mutating finance', async () => {
+test('non-financial and future events are preserved and notify owner without mutating finance', async () => {
   const db = makeDb();
   const ctx = makeService(db);
   try {
@@ -281,7 +284,7 @@ test('non-financial and future events are preserved and notify admin without mut
   } finally { db.close(); fs.rmSync(ctx.tempRoot, { recursive: true, force: true }); }
 });
 
-test('duplicate deliveries do not duplicate admin notification', async () => {
+test('duplicate deliveries do not duplicate owner notification', async () => {
   const db = makeDb();
   const ctx = makeService(db);
   try {

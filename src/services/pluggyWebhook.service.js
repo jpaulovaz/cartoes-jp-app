@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createPluggyWebhookRepository } = require('../repositories/pluggyWebhook.repository');
+const { createPluggyWebhookConfigRepository } = require('../repositories/pluggyWebhookConfig.repository');
 
 const WEBHOOK_HEADER_NAME = 'x-acerttapay-webhook-secret';
 const SIGNATURE_HEADER_NAME = 'x-pluggy-signature';
@@ -73,20 +74,6 @@ function verifyPluggySignature({ headerValue, rawBodyBuffer, secrets, nowMs = Da
   return { ok: false, reason: 'SIGNATURE_MISMATCH' };
 }
 
-function normalizeRuntimeConfig(config = {}) {
-  return {
-    enabled: !!config.enabled,
-    headerSecret: safeString(config.headerSecret, 1000),
-    headerSecretPrevious: safeString(config.headerSecretPrevious, 1000),
-    signingSecret: safeString(config.signingSecret, 1000),
-    signingSecretPrevious: safeString(config.signingSecretPrevious, 1000),
-    adminNotify: config.adminNotify !== false,
-    autoSync: config.autoSync !== false,
-    signatureToleranceSeconds: Math.max(30, Math.min(900, Number(config.signatureToleranceSeconds || 300))),
-    logDir: String(config.logDir || '').trim()
-  };
-}
-
 function validatePayload(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new PluggyWebhookHttpError('Payload JSON inválido.', 400, 'PAYLOAD_INVALID');
@@ -110,12 +97,14 @@ function validatePayload(body) {
 
 function createPluggyWebhookService(deps = {}) {
   const repository = deps.repository || createPluggyWebhookRepository(deps);
-  const getRuntimeConfig = typeof deps.getRuntimeConfig === 'function' ? deps.getRuntimeConfig : (() => ({}));
+  const configRepository = deps.configRepository || createPluggyWebhookConfigRepository(deps);
   const l5Service = deps.l5Service || null;
   const createNotification = typeof deps.createNotification === 'function' ? deps.createNotification : null;
   const logger = deps.logger || console;
   const now = typeof deps.now === 'function' ? deps.now : (() => new Date());
   const appRoot = deps.appRoot || process.cwd();
+  const logDir = String(deps.logDir || path.join(appRoot, 'data', 'pluggy-webhooks')).trim();
+  const signatureToleranceSeconds = Math.max(30, Math.min(900, Number(deps.signatureToleranceSeconds || 300)));
   const coalesceMs = Math.max(0, Number(deps.coalesceMs ?? 3000));
   const sweepIntervalMs = Math.max(1000, Number(deps.sweepIntervalMs ?? 30000));
   const retryBaseMs = Math.max(1000, Number(deps.retryBaseMs ?? 30000));
@@ -125,56 +114,67 @@ function createPluggyWebhookService(deps = {}) {
   let scheduledHandle = null;
   let intervalHandle = null;
 
-  function runtimeConfig() {
-    const cfg = normalizeRuntimeConfig(getRuntimeConfig() || {});
-    if (!cfg.logDir) cfg.logDir = path.join(appRoot, 'data', 'pluggy-webhooks');
-    return cfg;
-  }
-
-  function ensureRuntimeReady(cfg) {
-    if (!cfg.enabled) {
-      throw new PluggyWebhookHttpError('Webhook Pluggy desativado.', 503, 'WEBHOOK_DISABLED');
-    }
-    if (!cfg.headerSecret || !cfg.signingSecret) {
-      throw new PluggyWebhookHttpError('Webhook Pluggy ainda não está totalmente configurado.', 503, 'WEBHOOK_CONFIG_INCOMPLETE');
+  function userConfig(userId) {
+    try {
+      return configRepository.privateConfig(Number(userId || 0));
+    } catch (error) {
+      logger.error?.('[pluggy-webhook] Falha ao abrir configuração criptografada do usuário:', error?.message || error);
+      return null;
     }
   }
 
   function verifyHeaderSecret(provided, cfg) {
-    const candidates = [cfg.headerSecret, cfg.headerSecretPrevious].filter(Boolean);
+    const candidates = [cfg?.headerSecret, cfg?.headerSecretPrevious].filter(Boolean);
     return candidates.some((candidate) => secureStringEqual(candidate, provided));
   }
 
-  function resolveUserContext(clientId, itemId) {
-    const clientOwners = repository.findClientOwners(clientId);
+  function authenticateOwner({ meta, headerSecret, signatureHeader, rawBodyBuffer }) {
+    const clientOwners = repository.findClientOwners(meta.clientId);
     if (!clientOwners.length) {
       throw new PluggyWebhookHttpError('clientId não reconhecido.', 403, 'CLIENT_ID_UNKNOWN');
     }
 
-    if (itemId) {
-      const itemOwners = repository.findItemOwners(clientId, itemId);
-      if (itemOwners.length === 1) {
-        return { userId: Number(itemOwners[0].user_id), clientOwners, itemOwners };
-      }
-      if (itemOwners.length > 1) {
-        return { userId: null, clientOwners, itemOwners, ambiguous: true };
-      }
+    const matches = [];
+    for (const owner of clientOwners) {
+      const cfg = userConfig(owner.user_id);
+      if (!cfg?.enabled || !cfg.headerSecret || !cfg.signingSecret) continue;
+      if (!verifyHeaderSecret(headerSecret, cfg)) continue;
+      const signature = verifyPluggySignature({
+        headerValue: signatureHeader,
+        rawBodyBuffer,
+        secrets: [cfg.signingSecret, cfg.signingSecretPrevious],
+        nowMs: now().getTime(),
+        toleranceSeconds: signatureToleranceSeconds
+      });
+      if (signature.ok) matches.push({ userId: Number(owner.user_id), cfg, signature });
     }
 
-    return {
-      userId: clientOwners.length === 1 ? Number(clientOwners[0].user_id) : null,
-      clientOwners,
-      itemOwners: []
-    };
+    if (!matches.length) {
+      throw new PluggyWebhookHttpError('Autenticação do webhook inválida.', 401, 'WEBHOOK_AUTH_INVALID');
+    }
+    if (matches.length !== 1) {
+      throw new PluggyWebhookHttpError('Não foi possível identificar com segurança o proprietário do webhook.', 403, 'WEBHOOK_OWNER_AMBIGUOUS');
+    }
+
+    const match = matches[0];
+    if (meta.itemId) {
+      const mappedOwners = repository.findItemOwners(meta.clientId, meta.itemId);
+      if (mappedOwners.length && !mappedOwners.some((row) => Number(row.user_id) === match.userId)) {
+        throw new PluggyWebhookHttpError('O Item informado não pertence à integração autenticada.', 403, 'ITEM_OWNER_MISMATCH');
+      }
+    }
+    return match;
   }
 
-  function appendJournal({ cfg, acceptedAt, payload, meta, duplicate }) {
+  function appendJournal({ userId, acceptedAt, payload, meta, duplicate }) {
     const dayKey = String(acceptedAt || new Date().toISOString()).slice(0, 10) || 'unknown-date';
-    fs.mkdirSync(cfg.logDir, { recursive: true });
-    const filePath = path.join(cfg.logDir, `${dayKey}.jsonl`);
+    const userDir = path.join(logDir, `user-${Number(userId)}`);
+    fs.mkdirSync(userDir, { recursive: true, mode: 0o700 });
+    const filePath = path.join(userDir, `${dayKey}.jsonl`);
     const line = JSON.stringify({
       receivedAt: acceptedAt,
       duplicate: !!duplicate,
+      userId: Number(userId),
       eventId: meta.eventId,
       event: meta.eventName,
       clientId: meta.clientId,
@@ -190,32 +190,14 @@ function createPluggyWebhookService(deps = {}) {
   }
 
   function acceptWebhook({ headerSecret, signatureHeader, rawBodyBuffer, body } = {}) {
-    const cfg = runtimeConfig();
-    ensureRuntimeReady(cfg);
-
-    if (!verifyHeaderSecret(headerSecret, cfg)) {
-      throw new PluggyWebhookHttpError('Header secreto inválido.', 401, 'HEADER_SECRET_INVALID');
-    }
-
-    const signature = verifyPluggySignature({
-      headerValue: signatureHeader,
-      rawBodyBuffer,
-      secrets: [cfg.signingSecret, cfg.signingSecretPrevious],
-      nowMs: now().getTime(),
-      toleranceSeconds: cfg.signatureToleranceSeconds
-    });
-    if (!signature.ok) {
-      throw new PluggyWebhookHttpError('Assinatura Pluggy inválida.', 401, signature.reason || 'SIGNATURE_INVALID');
-    }
-
     const meta = validatePayload(body);
-    const context = resolveUserContext(meta.clientId, meta.itemId);
+    const owner = authenticateOwner({ meta, headerSecret, signatureHeader, rawBodyBuffer });
     const receivedAt = now().toISOString();
     const payloadJson = JSON.stringify(body);
 
     const insertResult = repository.insertEvent({
       ...meta,
-      userId: context.userId,
+      userId: owner.userId,
       payloadJson,
       headerSecretVerified: true,
       signatureVerified: true,
@@ -224,7 +206,7 @@ function createPluggyWebhookService(deps = {}) {
 
     let logPath = null;
     try {
-      logPath = appendJournal({ cfg, acceptedAt: receivedAt, payload: body, meta, duplicate: !insertResult.inserted });
+      logPath = appendJournal({ userId: owner.userId, acceptedAt: receivedAt, payload: body, meta, duplicate: !insertResult.inserted });
       if (insertResult.inserted && insertResult.row?.id) repository.setLogPath(insertResult.row.id, logPath);
     } catch (error) {
       logger.error?.('[pluggy-webhook] Falha ao gravar journal JSONL:', error?.message || error);
@@ -235,6 +217,7 @@ function createPluggyWebhookService(deps = {}) {
       duplicate: !insertResult.inserted,
       eventId: meta.eventId,
       event: meta.eventName,
+      userId: owner.userId,
       rowId: Number(insertResult.row?.id || 0) || null,
       logPath,
       scheduleProcessing: true
@@ -265,30 +248,23 @@ function createPluggyWebhookService(deps = {}) {
     return null;
   }
 
-  function notifyAdminsForEvent(row, cfg) {
-    if (!cfg.adminNotify || row.notification_sent_at || !createNotification) return;
-    const admins = repository.listAdmins();
+  function notifyOwnerForEvent(row, cfg) {
+    if (!cfg?.notifyOwner || row.notification_sent_at || !createNotification || !row.user_id) return;
     const itemShort = row.item_id ? String(row.item_id).slice(0, 8) : '';
     const details = [row.event_name, itemShort ? `item ${itemShort}…` : null].filter(Boolean).join(' · ');
-    let notified = 0;
-    for (const admin of admins) {
-      try {
-        createNotification({
-          userId: Number(admin.id),
-          type: 'pluggy_webhook_received',
-          title: 'Webhook Pluggy recebido',
-          body: details || 'A Pluggy enviou um novo evento para o AcerttaPay.',
-          href: '/admin?section=pluggyWebhook',
-          relatedType: 'pluggy_webhook_event',
-          relatedId: Number(row.id)
-        });
-        notified += 1;
-      } catch (error) {
-        logger.error?.('[pluggy-webhook] Falha ao notificar admin:', error?.message || error);
-      }
-    }
-    if (notified > 0 || admins.length === 0) {
+    try {
+      createNotification({
+        userId: Number(row.user_id),
+        type: 'pluggy_webhook_received',
+        title: 'Webhook Pluggy recebido',
+        body: details || 'A Pluggy enviou um novo evento para a sua integração.',
+        href: row.item_id ? `/pluggy/items/${encodeURIComponent(String(row.item_id))}/diagnostico` : '/settings#pluggy',
+        relatedType: 'pluggy_webhook_event',
+        relatedId: Number(row.id)
+      });
       repository.markNotificationSent(row.id, now().toISOString());
+    } catch (error) {
+      logger.error?.('[pluggy-webhook] Falha ao notificar proprietário:', error?.message || error);
     }
   }
 
@@ -308,9 +284,7 @@ function createPluggyWebhookService(deps = {}) {
     const currentAttempt = Math.max(...rows.map((row) => Number(row.attempt_count || 0) + 1));
     const retryableConcurrent = code === 'SYNC_ALREADY_RUNNING';
     const canRetry = retryableConcurrent || currentAttempt < maxAttempts;
-    const delay = retryableConcurrent
-      ? retryBaseMs
-      : retryBaseMs * Math.max(1, currentAttempt);
+    const delay = retryableConcurrent ? retryBaseMs : retryBaseMs * Math.max(1, currentAttempt);
     const nextAttemptAt = canRetry ? new Date(now().getTime() + delay).toISOString() : null;
 
     for (const row of rows) {
@@ -329,8 +303,6 @@ function createPluggyWebhookService(deps = {}) {
 
   async function processPendingNow() {
     if (running) return { skipped: true, reason: 'already_running' };
-    const cfg = runtimeConfig();
-    if (!cfg.enabled) return { skipped: true, reason: 'disabled' };
 
     running = true;
     const started = now();
@@ -352,7 +324,14 @@ function createPluggyWebhookService(deps = {}) {
 
       const groups = new Map();
       for (const row of claimed) {
-        notifyAdminsForEvent(row, cfg);
+        const cfg = row.user_id ? userConfig(row.user_id) : null;
+        if (!cfg?.enabled) {
+          markObserved(row, 'WEBHOOK_DISABLED_BY_USER');
+          summary.ignored += 1;
+          continue;
+        }
+
+        notifyOwnerForEvent(row, cfg);
 
         if (!SYNC_EVENTS.has(String(row.event_name || ''))) {
           markObserved(row, 'OBSERVED_ONLY');
@@ -451,8 +430,7 @@ function createPluggyWebhookService(deps = {}) {
     scheduleProcessing,
     startProcessor,
     stopProcessor,
-    isRunning: () => running,
-    runtimeConfig
+    isRunning: () => running
   };
 }
 

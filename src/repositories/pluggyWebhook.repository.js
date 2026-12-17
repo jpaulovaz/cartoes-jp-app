@@ -47,13 +47,6 @@ function createPluggyWebhookRepository(deps = {}) {
      WHERE i.user_id = ? AND i.item_id = ?
      LIMIT 1
   `);
-  const adminsStmt = db.prepare(`
-    SELECT id, email, name
-      FROM users
-     WHERE role = 'admin'
-       AND COALESCE(status, 'active') <> 'deleted'
-     ORDER BY id
-  `);
   const pendingStmt = db.prepare(`
     SELECT *
       FROM pluggy_webhook_events
@@ -151,10 +144,6 @@ function createPluggyWebhookRepository(deps = {}) {
     return eligibilityStmt.get(Number(userId || 0), String(itemId || '')) || null;
   }
 
-  function listAdmins() {
-    return adminsStmt.all();
-  }
-
   function listPending({ nowIso, cutoffIso, limit = 100 } = {}) {
     return pendingStmt.all(
       String(nowIso || new Date().toISOString()),
@@ -206,7 +195,6 @@ function createPluggyWebhookRepository(deps = {}) {
     findClientOwners,
     findItemOwners,
     getSyncEligibility,
-    listAdmins,
     listPending,
     requeueStaleProcessing,
     markProcessing,

@@ -99,4 +99,116 @@
     </details>
   <% } %>
   </div>
+
+  <% const w = typeof pluggyWebhookConfig !== 'undefined' ? pluggyWebhookConfig : {
+       configured: false, enabled: false, autoSync: true, notifyOwner: true,
+       headerSecretConfigured: false, headerSecretPreviousConfigured: false,
+       signingSecretConfigured: false, signingSecretPreviousConfigured: false,
+       endpointPath: '/webhooks/pluggy', credentials: p
+     }; %>
+  <div class="op-settings-section-surface op-settings-pluggy-panel mt-4 p-5 sm:p-6" id="pluggy-webhook-config">
+    <div class="op-settings-section-heading op-settings-section-heading--action mb-4">
+      <div class="min-w-0">
+        <p class="op-settings-section-kicker">Passaporte Pluggy</p>
+        <h3 class="op-settings-section-title">Webhook da sua conta</h3>
+        <p class="op-settings-section-copy">Receba eventos da sua própria aplicação Pluggy sem compartilhar secrets com outros usuários do AcerttaPay. O ciclo automático de 6 horas continua como contingência.</p>
+      </div>
+    </div>
+
+    <div class="op-settings-pluggy-summary" aria-label="Estado do webhook Pluggy desta conta">
+      <div>
+        <span class="op-settings-pluggy-summary__label">Recebimento</span>
+        <strong><%= w.enabled ? 'Ativo' : 'Desligado' %></strong>
+        <small>Configuração exclusiva da sua conta</small>
+      </div>
+      <div>
+        <span class="op-settings-pluggy-summary__label">Atualização</span>
+        <strong><%= w.autoSync ? 'Webhook + 6 horas' : 'Somente observação' %></strong>
+        <small>O polling de 6 horas não é removido</small>
+      </div>
+      <div>
+        <span class="op-settings-pluggy-summary__label">Notificação temporária</span>
+        <strong><%= w.notifyOwner ? 'Ligada' : 'Desligada' %></strong>
+        <small>Somente você recebe os avisos</small>
+      </div>
+    </div>
+
+    <div class="op-pluggy-notice mt-4" role="note">
+      <strong>Endpoint único, secrets individuais.</strong>
+      <span>No Dashboard da sua aplicação Pluggy, use <code><%= w.endpointPath || '/webhooks/pluggy' %></code>. O <code>clientId</code> do evento identifica qual configuração deve ser validada.</span>
+    </div>
+
+    <% if (!p.configured) { %>
+      <div class="op-pluggy-notice op-pluggy-notice--warning mt-4" role="status">
+        <strong>Cadastre primeiro suas credenciais Pluggy.</strong>
+        <span>O webhook só pode ser ativado depois que o Client ID da sua aplicação estiver validado nesta conta.</span>
+      </div>
+    <% } %>
+
+    <form method="post" action="/pluggy/webhook-config" class="mt-5 space-y-4" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
+
+      <div class="overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/80">
+        <label class="flex cursor-pointer items-center gap-3 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-bold text-ap-neutral-900 dark:text-white">Receber webhooks desta aplicação</div>
+            <p class="mt-0.5 text-[11px] font-medium leading-4.5 text-ap-neutral-500 dark:text-ap-neutral-400">No primeiro cadastro, salve os dois secrets abaixo e ative o recebimento antes de cadastrar a URL/header no Dashboard. Assim o endpoint já estará pronto para a primeira entrega.</p>
+          </div>
+          <input type="checkbox" name="enabled" value="1" <%= w.enabled ? 'checked' : '' %> <%= (!p.configured || !keyReady) ? 'disabled' : '' %> class="h-5 w-5 shrink-0 rounded-md border-ap-neutral-300 text-ap-accent-600 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950">
+        </label>
+        <div class="mx-4 border-t border-ap-neutral-200/80 dark:border-ap-neutral-700/80"></div>
+        <label class="flex cursor-pointer items-center gap-3 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-bold text-ap-neutral-900 dark:text-white">Usar webhook como gatilho de sincronização</div>
+            <p class="mt-0.5 text-[11px] font-medium leading-4.5 text-ap-neutral-500 dark:text-ap-neutral-400">Eventos financeiros chamam o mesmo pipeline seguro do ciclo de 6 horas. Pausas e políticas dos Items continuam valendo.</p>
+          </div>
+          <input type="checkbox" name="autoSync" value="1" <%= w.autoSync ? 'checked' : '' %> class="h-5 w-5 shrink-0 rounded-md border-ap-neutral-300 text-ap-accent-600 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950">
+        </label>
+        <div class="mx-4 border-t border-ap-neutral-200/80 dark:border-ap-neutral-700/80"></div>
+        <label class="flex cursor-pointer items-center gap-3 px-4 py-3">
+          <div class="min-w-0 flex-1">
+            <div class="text-[13px] font-bold text-ap-neutral-900 dark:text-white">Notificar-me quando chegar um evento novo</div>
+            <p class="mt-0.5 text-[11px] font-medium leading-4.5 text-ap-neutral-500 dark:text-ap-neutral-400">Temporário para a fase de observação. A notificação vai somente para o proprietário desta integração.</p>
+          </div>
+          <input type="checkbox" name="notifyOwner" value="1" <%= w.notifyOwner ? 'checked' : '' %> class="h-5 w-5 shrink-0 rounded-md border-ap-neutral-300 text-ap-accent-600 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950">
+        </label>
+      </div>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div>
+          <label for="pluggy-webhook-header-secret" class="op-field-label">Secret do header</label>
+          <input id="pluggy-webhook-header-secret" name="headerSecret" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.headerSecretConfigured ? 'Configurado — deixe vazio para manter' : 'Gere um valor aleatório com pelo menos 32 caracteres' %>">
+          <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Você gera este valor. Recomendado: <code>openssl rand -hex 32</code>. Cadastre-o no Dashboard como <code>X-AcerttaPay-Webhook-Secret</code>.</p>
+          <% if (w.headerSecretConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearHeaderSecret" value="1"> Limpar valor atual</label><% } %>
+        </div>
+        <div>
+          <label for="pluggy-webhook-signing-secret" class="op-field-label">Signing secret da Pluggy</label>
+          <input id="pluggy-webhook-signing-secret" name="signingSecret" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.signingSecretConfigured ? 'Configurado — deixe vazio para manter' : 'whsec_...' %>">
+          <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Este valor não é inventado por você: copie o <code>whsec_...</code> gerado pela Pluggy ao configurar a assinatura do webhook.</p>
+          <% if (w.signingSecretConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearSigningSecret" value="1"> Limpar valor atual</label><% } %>
+        </div>
+      </div>
+
+      <details class="op-settings-advanced-disclosure">
+        <summary>Rotação de secrets</summary>
+        <div class="op-settings-advanced-disclosure__body grid gap-4 lg:grid-cols-2">
+          <div>
+            <label for="pluggy-webhook-header-secret-previous" class="op-field-label">Secret anterior do header</label>
+            <input id="pluggy-webhook-header-secret-previous" name="headerSecretPrevious" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.headerSecretPreviousConfigured ? 'Configurado — deixe vazio para manter' : 'Opcional durante uma rotação' %>">
+            <% if (w.headerSecretPreviousConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearHeaderSecretPrevious" value="1"> Limpar valor anterior</label><% } %>
+          </div>
+          <div>
+            <label for="pluggy-webhook-signing-secret-previous" class="op-field-label">Signing secret anterior</label>
+            <input id="pluggy-webhook-signing-secret-previous" name="signingSecretPrevious" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.signingSecretPreviousConfigured ? 'Configurado — deixe vazio para manter' : 'Opcional: whsec_ anterior' %>">
+            <% if (w.signingSecretPreviousConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearSigningSecretPrevious" value="1"> Limpar valor anterior</label><% } %>
+          </div>
+        </div>
+      </details>
+
+      <div class="op-settings-context-note flex flex-col gap-3 rounded-xl border border-dashed border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 sm:flex-row sm:items-center sm:justify-between">
+        <div class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Secrets são criptografados no SQLite com <code>PLUGGY_ENCRYPTION_KEY</code> e nunca voltam preenchidos para esta página.</div>
+        <button type="submit" class="op-btn op-btn-primary op-btn--compact shrink-0" <%= !keyReady ? 'disabled' : '' %>>Salvar webhook</button>
+      </div>
+    </form>
+  </div>
 </section>

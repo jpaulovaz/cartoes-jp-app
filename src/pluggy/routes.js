@@ -14,6 +14,7 @@ const { createShareService } = require('./sharing-l5-2');
 const { createDuplicateService } = require('./duplicates-fin07b1');
 const { createOpenFinanceDirectory } = require('./openfinance-directory');
 const { fold } = require('./institution-resolver');
+const { createPluggyWebhookConfigService } = require('../services/pluggyWebhookConfig.service');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -772,9 +773,11 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
 }
 function createSettingsPluggyMiddleware(db){
   const repo=createRepository(db);
+  const webhookConfigService=createPluggyWebhookConfigService({db});
   return(req,res,next)=>{
     if(req.path!=='/settings'||!req.isAuthenticated?.()||!req.user?.id)return next();
     res.locals.pluggyCredentials=repo.credentialsStatus(req.user.id);
+    res.locals.pluggyWebhookConfig=webhookConfigService.getViewModel(req.user.id);
     res.locals.pluggyCSRF=createCsrfToken(req);
     try{masterKey();res.locals.pluggyKeyReady=true;}catch(_){res.locals.pluggyKeyReady=false;}
     next();

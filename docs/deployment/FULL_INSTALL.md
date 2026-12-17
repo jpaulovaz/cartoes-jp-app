@@ -1,6 +1,6 @@
-# AcerttaPay 7.13.0 — instalação completa consolidada
+# AcerttaPay 7.13.1 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.13.0 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.13.1 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -32,7 +32,7 @@ openssl rand -base64 32
 
 Grave o resultado em `PLUGGY_ENCRYPTION_KEY` e não o altere depois de salvar Client ID/Secret via interface.
 
-Para webhook Pluggy/Passaporte, gere um header secret separado (`openssl rand -hex 32`) e configure-o em **Admin → Webhook Pluggy** ou `PLUGGY_WEBHOOK_HEADER_SECRET`. O signing secret `whsec_...` vem do Dashboard da Pluggy. Os secrets persistidos no Admin ficam mascarados e não retornam no HTML.
+Para webhook Pluggy/Passaporte, cada usuário configura seus próprios secrets em **Configurações → Pluggy**. Gere o header secret com `openssl rand -hex 32`; o signing secret `whsec_...` vem do Dashboard da aplicação Pluggy daquele usuário. Os secrets são criptografados no SQLite com `PLUGGY_ENCRYPTION_KEY` e nunca retornam preenchidos ao HTML.
 
 ## Banco novo
 
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.13.0-pluggywebhook1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.13.1-webhookuser1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -70,7 +70,7 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
 
 
-## Webhooks 7.13.0 — Pluggy / Passaporte
+## Webhooks 7.13.1 — Pluggy / Passaporte
 
 - rota pública autenticada `POST /webhooks/pluggy`;
 - header secreto + assinatura HMAC sobre o corpo bruto;
@@ -81,7 +81,7 @@ A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS din
 - polling de 6 horas permanece ativo;
 - migration obrigatória, sem dependência npm nova.
 
-Após a instalação, configure o webhook no Dashboard Pluggy para **todos os eventos**, URL `https://SEU-DOMINIO/webhooks/pluggy`, e header `X-AcerttaPay-Webhook-Secret`. Rode `npm run migrate` antes de habilitar o endpoint.
+Após a instalação, cada usuário deve configurar o webhook da sua própria aplicação no Dashboard Pluggy para **todos os eventos**, URL `https://SEU-DOMINIO/webhooks/pluggy`, e header `X-AcerttaPay-Webhook-Secret` correspondente à sua configuração em **Configurações → Pluggy**. Rode `npm run migrate` antes de habilitar o endpoint.
 
 ## Correções 7.12.5 — alinhamento Pluggy Mobile/PWA
 

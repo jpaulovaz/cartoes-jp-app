@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.13.0-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.13.1-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -36,7 +36,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.13.0 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.13.1 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -340,12 +340,6 @@ MONTHLY_FINANCE_DATE_ALERT_ENABLED=1
 # Gere uma vez por ambiente: openssl rand -base64 32
 PLUGGY_ENCRYPTION_KEY=...
 
-# Webhook Pluggy / Passaporte — também configurável no Admin
-PLUGGY_WEBHOOK_ENABLED=0
-PLUGGY_WEBHOOK_HEADER_SECRET=
-PLUGGY_WEBHOOK_SIGNING_SECRET=
-PLUGGY_WEBHOOK_ADMIN_NOTIFY=1
-PLUGGY_WEBHOOK_AUTO_SYNC=1
 ```
 
 <details>
@@ -359,8 +353,7 @@ PLUGGY_WEBHOOK_AUTO_SYNC=1
 - `CARD_DUE_PUSH_TIMEZONE`, `CARD_DUE_PUSH_HOUR`, `CARD_DUE_PUSH_MINUTE` e `CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES` → agenda compartilhada das rotinas automáticas;
 - `CARD_DUE_PUSH_ENABLED`, `CARD_DUE_PUSH_MAX_SENDS_PER_DAY` e `CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES` → rotina de vencimento da fatura;
 - `MONTHLY_FINANCE_DATE_ALERT_ENABLED` → liga ou pausa os alertas automáticos das datas do mês;
-- `PLUGGY_ENCRYPTION_KEY` → chave local de 32 bytes em Base64 usada para proteger o Client Secret Pluggy salvo no banco. Não deve ser trocada após cadastrar credenciais;
-- `PLUGGY_WEBHOOK_*` → configuração do webhook do Passaporte Pluggy. Os valores podem nascer do `.env` e depois ser administrados em **Admin → Webhook Pluggy**; secrets salvos não voltam para o HTML da página.
+- `PLUGGY_ENCRYPTION_KEY` → chave local de 32 bytes em Base64 usada para proteger Client Secret e secrets pessoais de webhook Pluggy salvos no banco. Não deve ser trocada após cadastrar credenciais;
 
 </details>
 
@@ -397,7 +390,6 @@ A área `/admin` concentra as configurações e operações técnicas do aplicat
 - push web, agenda automática e rotinas de alerta;
 - sessão e segurança;
 - rotina de backup e restauração;
-- webhook Pluggy/Passaporte, secrets, reação automática e notificação temporária de observação;
 - banco e manutenção do SQLite;
 - ajustes estruturais do sistema.
 
@@ -411,7 +403,23 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 7.13.1 — webhook Pluggy isolado por usuário
+
+- move a configuração de webhook de Admin/.env para **Configurações → Pluggy** de cada usuário;
+- adiciona `pluggy_webhook_configs`, com secrets criptografados por usuário usando `PLUGGY_ENCRYPTION_KEY`;
+- permite header secret e signing secret atuais + anteriores para rotação segura;
+- usa `clientId` apenas para localizar candidatos e só aceita a entrega após validar o header secreto e `X-Pluggy-Signature` daquele usuário;
+- separa journals em `data/pluggy-webhooks/user-<id>/AAAA-MM-DD.jsonl`;
+- notifica somente o proprietário da integração, nunca todos os admins;
+- remove completamente `PLUGGY_WEBHOOK_*` do `.env`, mantendo apenas `PLUGGY_ENCRYPTION_KEY` como chave-mestra local;
+- preserva o polling de 6 horas e o webhook como gatilho adicional do mesmo pipeline L5.
+
+**Upgrade 7.13.0 → 7.13.1:** backup do SQLite, aplicar o incremental, executar `npm run migrate`, reiniciar Node/PM2 e configurar o webhook em **Configurações → Pluggy**. Cache `v7.13.1-webhookuser1`.
+
 ### AcerttaPay 7.13.0 — webhooks Pluggy/Passaporte com fila persistente
+
+> **Histórico:** a configuração global em Admin/.env descrita nesta seção pertence somente à 7.13.0 e foi substituída na 7.13.1 pela configuração isolada por usuário em **Configurações → Pluggy**.
 
 - adiciona a rota pública autenticada `POST /webhooks/pluggy`, protegida por header secreto e `X-Pluggy-Signature` HMAC sobre o corpo bruto;
 - persiste cada `eventId` em `pluggy_webhook_events` para idempotência, retry e recuperação após restart;

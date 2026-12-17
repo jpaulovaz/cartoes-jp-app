@@ -1,11 +1,11 @@
-  <section id="network-list" class="op-network-list-section scroll-mt-28 mb-8 rounded-2xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-8">
+  <section id="network-list" class="op-network-list-section scroll-mt-28 mb-8">
     <div>
       <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Sua rede ativa</div>
       <h2 class="mt-2 text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Relações e contatos</h2>
     </div>
 
     <% if (contactList.length) { %>
-      <div class="op-network-toolbar mt-6 grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+      <div class="op-network-toolbar mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
         <label class="relative block">
           <span class="sr-only">Buscar na rede</span>
           <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-ap-neutral-400">
@@ -14,7 +14,7 @@
           <input type="search" id="networkSearch" class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 py-3.5 pl-11 pr-4 text-sm font-medium text-ap-neutral-900 shadow-sm transition outline-none focus:border-ap-neutral-500 focus:bg-white focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-600 dark:bg-ap-neutral-900 dark:text-white dark:focus:border-ap-neutral-400 dark:focus:bg-ap-neutral-950 dark:focus:ring-ap-neutral-500/20" placeholder="Buscar por nome, telefone ou e-mail">
         </label>
 
-        <div class="op-network-filter-strip flex flex-wrap gap-2">
+        <div class="op-network-filter-strip flex flex-wrap gap-1">
           <button type="button" data-network-filter="all" class="inline-flex items-center gap-2 rounded-2xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-600 shadow-sm transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800">Todos <span class="rounded-full bg-ap-neutral-100 px-2 py-0.5 text-[11px] text-ap-neutral-500 dark:bg-ap-neutral-800 dark:text-ap-neutral-300"><%= contactList.length %></span></button>
           <button type="button" data-network-filter="friend" class="inline-flex items-center gap-2 rounded-2xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-600 shadow-sm transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800">Minha rede <span class="rounded-full bg-ap-neutral-100 px-2 py-0.5 text-[11px] text-ap-neutral-500 dark:bg-ap-neutral-800 dark:text-ap-neutral-300"><%= activeFriendCount %></span></button>
           <button type="button" data-network-filter="pending" class="inline-flex items-center gap-2 rounded-2xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-600 shadow-sm transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800">Convites <span class="rounded-full bg-ap-neutral-100 px-2 py-0.5 text-[11px] text-ap-neutral-500 dark:bg-ap-neutral-800 dark:text-ap-neutral-300"><%= pendingContactCount %></span></button>
@@ -23,7 +23,7 @@
         </div>
       </div>
 
-      <div class="mt-6 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <% contactList.forEach((p) => {
              const isHighlighted = highlightedFriendRequestId && Number(p.incoming_friend_request_id || 0) === Number(highlightedFriendRequestId);
              const personState = getNetworkState(p);
@@ -36,13 +36,13 @@
             data-search-text="<%= [p.name, p.phone_search_text, p.email, personState.label, p.profile_signature_text, profileSignatureMeta?.label].filter(Boolean).join(' ') %>"
             class="op-network-card group relative overflow-hidden rounded-2xl border bg-white shadow-sm transition-all dark:bg-ap-neutral-800 <%= isHighlighted ? 'border-ap-positive-400 ring-2 ring-ap-positive-200 dark:border-ap-positive-500 dark:ring-ap-positive-900/70' : 'border-ap-neutral-200 hover:-translate-y-0.5 hover:border-ap-neutral-300 hover:shadow-md dark:border-ap-neutral-700 dark:hover:border-ap-neutral-600' %>">
             <div class="h-1.5 bg-gradient-to-r <%= personState.barClasses %>"></div>
-            <div class="flex flex-col gap-4 p-5 sm:p-6">
+            <div class="flex flex-col gap-3 p-4">
               <div class="flex min-w-0 gap-4">
-                <div class="relative h-14 w-14 shrink-0">
+                <div class="relative h-12 w-12 shrink-0">
                   <% if (getAvatarUrl(p)) { %>
-                    <img src="<%= getAvatarUrl(p) %>" alt="<%= p.name %>" loading="lazy" referrerpolicy="no-referrer" class="h-14 w-14 rounded-full object-cover ring-2 ring-ap-neutral-200 dark:ring-ap-neutral-700">
+                    <img src="<%= getAvatarUrl(p) %>" alt="<%= p.name %>" loading="lazy" referrerpolicy="no-referrer" class="h-12 w-12 rounded-full object-cover ring-2 ring-ap-neutral-200 dark:ring-ap-neutral-700">
                   <% } else { %>
-                    <div class="flex h-14 w-14 items-center justify-center rounded-full bg-ap-neutral-100 text-lg font-bold text-ap-neutral-600 transition-colors group-hover:bg-ap-accent-50 group-hover:text-ap-accent-600 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:group-hover:bg-ap-accent-900/40"><%= getAvatarInitials(p) %></div>
+                    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-ap-neutral-100 text-lg font-bold text-ap-neutral-600 transition-colors group-hover:bg-ap-accent-50 group-hover:text-ap-accent-600 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:group-hover:bg-ap-accent-900/40"><%= getAvatarInitials(p) %></div>
                   <% } %>
                   <% if (p.friendship_active) { %>
                     <span class="absolute -bottom-1 -right-1 inline-flex h-7 w-7 items-center justify-center rounded-full border border-ap-positive-200 bg-ap-positive-500 text-[13px] text-white shadow-sm dark:border-ap-positive-700" title="Relacionamento ativo"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14L21 3m0 0h-6m6 0v6M14 10L3 21m0 0h6m-6 0v-6"></path></svg></span>
@@ -51,7 +51,7 @@
 
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-start gap-2">
-                    <h3 class="min-w-0 flex-1 text-xl font-bold text-ap-neutral-900 dark:text-white"><span class="block truncate"><%= p.name %></span></h3>
+                    <h3 class="min-w-0 flex-1 text-base font-bold text-ap-neutral-900 dark:text-white"><span class="block truncate"><%= p.name %></span></h3>
                     <span class="inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[10.5px] font-bold <%= personState.badgeClasses %>"><%= personState.label %></span>
                     <button type="button"
                       data-id="<%= p.id %>"
@@ -81,7 +81,7 @@
                     </div>
                   <% } %>
 
-                  <div class="mt-3 space-y-2 text-[13px] font-medium text-ap-neutral-600 dark:text-ap-neutral-300">
+                  <div class="mt-2 grid gap-1 text-xs font-medium text-ap-neutral-600 dark:text-ap-neutral-300">
                     <div class="inline-flex w-fit max-w-full items-center gap-2 rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50/80 px-3 py-2 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70">
                       <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50/80 text-ap-neutral-500 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300" aria-hidden="true">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a2 2 0 011.897 1.368l1.516 4.547a2 2 0 01-.45 2.11l-2.07 2.07a16 16 0 006.364 6.364l2.07-2.07a2 2 0 012.11-.45l4.547 1.516A2 2 0 0121 15.72V19a2 2 0 01-2 2h-1C9.163 21 3 14.837 3 7V5z"></path></svg>
@@ -96,7 +96,7 @@
                     </div>
                   </div>
 
-                  <div class="mt-3 inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-ap-neutral-200 bg-ap-neutral-50/80 px-3 py-2 text-[13px] font-semibold leading-5 text-ap-neutral-600 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-300 whitespace-nowrap">
+                  <div class="mt-2 inline-flex max-w-full items-center gap-2 overflow-hidden rounded-full border border-ap-neutral-200 bg-ap-neutral-50/80 px-3 py-2 text-[13px] font-semibold leading-5 text-ap-neutral-600 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-300 whitespace-nowrap">
                     <span aria-hidden="true"><svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h8M8 14h5m7 6l-3.6-1.8a2 2 0 00-.9-.2H6a3 3 0 01-3-3V7a3 3 0 013-3h12a3 3 0 013 3v8a3 3 0 01-3 3h-.5a2 2 0 00-.9.2L20 20z"></path></svg></span>
                     <span class="block min-w-0 max-w-full overflow-hidden text-ellipsis"><%= personState.summary %></span>
                   </div>
@@ -107,7 +107,9 @@
                 <%- renderPersonStatusChips(p) %>
               </div>
 
-              <div class="op-network-card-actions grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <details class="op-people-card-menu">
+                <summary aria-label="Acoes do contato">•••</summary>
+                <div class="op-network-card-actions grid grid-cols-1 gap-2">
                 <% if (p.friendship_state === 'active') { %>
                   <form method="post" action="/people/<%= p.id %>/unfriend" class="min-w-0" data-confirm-prompt="Desfazer amizade com <%= p.name %>? A amizade será desfeita, mas seu histórico financeiro continua salvo.">
                     <button class="<%= personActionMatchComprasClass %> border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:bg-ap-neutral-900 dark:text-rose-300 dark:hover:bg-rose-900/20">
@@ -152,13 +154,14 @@
                     <span class="<%= personActionMatchComprasLabelClass %>">Excluir da lista</span>
                   </button>
                 </form>
-              </div>
+                </div>
+              </details>
 
             </div>
           </article>
         <% }) %>
 
-        <div id="networkFilteredEmpty" class="op-network-empty-state hidden rounded-2xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50/70 px-6 py-10 text-center text-sm font-medium text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50 dark:text-ap-neutral-400 lg:col-span-2 xl:col-span-3">Nenhum contato corresponde ao filtro atual. Ajuste a busca ou troque o filtro para continuar.</div>
+        <div id="networkFilteredEmpty" class="op-network-empty-state hidden rounded-2xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50/70 px-6 py-10 text-center text-sm font-medium text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50 dark:text-ap-neutral-400 sm:col-span-2 xl:col-span-4">Nenhum contato corresponde ao filtro atual. Ajuste a busca ou troque o filtro para continuar.</div>
       </div>
     <% } else { %>
       <div class="op-network-empty-state mt-6 rounded-2xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50/70 px-6 py-12 text-center dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50">

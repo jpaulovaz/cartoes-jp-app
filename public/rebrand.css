@@ -1939,6 +1939,11 @@ body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button:hover {
   background: var(--ap-soft);
   color: var(--ap-teal-deep);
 }
+body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button.is-disabled {
+  opacity:.42;
+  cursor:not-allowed;
+  pointer-events:none;
+}
 body.op-rebrand-v73.op-device-large .ap-desktop-month-nav__button--current {
   border-color: #087e6c;
   background: #087e6c;
@@ -1954,6 +1959,13 @@ body.op-rebrand-v73.op-device-phone .ap-mobile-month-nav {
   width: 100%;
   max-width: 40rem;
   margin: 0 auto .8rem;
+}
+body.op-rebrand-v73.op-device-phone .ap-mobile-month-nav > span.is-disabled {
+  display:grid;
+  place-items:center;
+  opacity:.38;
+  cursor:not-allowed;
+  pointer-events:none;
 }
 body.op-rebrand-v73.op-device-phone .ap-dashboard-finance-actions {
   display: flex;
@@ -2190,14 +2202,16 @@ body.op-rebrand-v73 .ap-bank-kpi--flow dl { display:grid; gap:.18rem; margin:.18
 body.op-rebrand-v73 .ap-bank-kpi--flow dl > div { display:flex; align-items:center; gap:.7rem; justify-content:space-between; }
 body.op-rebrand-v73 .ap-bank-kpi--flow dt { color:var(--ap-ink); font-size:.73rem; font-weight:600; }
 body.op-rebrand-v73 .ap-bank-kpi--flow dd { margin:0; font-size:.8rem; font-weight:780; font-variant-numeric:tabular-nums; white-space:nowrap; }
-body.op-rebrand-v73 .ap-bank-balance-panel { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.9fr); padding:1rem 1.1rem; }
-body.op-rebrand-v73 .ap-bank-distribution { min-width:0; padding-right:1.15rem; }
-body.op-rebrand-v73 .ap-bank-position { display:flex; min-width:0; flex-direction:column; justify-content:center; border-left:1px solid var(--ap-line); padding-left:1.5rem; }
+body.op-rebrand-v73 .ap-bank-balance-grid { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.9fr); gap:var(--ap-bank-gap); }
+body.op-rebrand-v73 .ap-bank-section-block { min-width:0; }
+body.op-rebrand-v73 .ap-bank-section-block > .ap-bank-section-title { margin:0 0 .45rem .1rem; }
+body.op-rebrand-v73 .ap-bank-distribution { min-width:0; padding:1rem 1.1rem; }
+body.op-rebrand-v73 .ap-bank-position { display:flex; min-width:0; flex-direction:column; justify-content:center; padding:1rem 1.1rem; }
 body.op-rebrand-v73 .ap-bank-section-title { display:flex; align-items:center; min-height:1.75rem; }
 body.op-rebrand-v73 .ap-bank-section-title h2 { margin:0; color:var(--ap-ink); font-size:.89rem; font-weight:760; letter-spacing:-.02em; }
 body.op-rebrand-v73 .ap-bank-section-title--split { justify-content:space-between; gap:1rem; }
 body.op-rebrand-v73 .ap-bank-section-title a { color:var(--ap-teal-deep); font-size:.72rem; font-weight:720; text-decoration:none; }
-body.op-rebrand-v73 .ap-bank-distribution__body { display:grid; grid-template-columns:190px minmax(0,1fr); gap:1.35rem; align-items:center; margin-top:.8rem; }
+body.op-rebrand-v73 .ap-bank-distribution__body { display:grid; grid-template-columns:190px minmax(0,1fr); gap:1.35rem; align-items:center; }
 body.op-rebrand-v73 .ap-bank-donut { display:grid; place-items:center; width:158px; height:158px; margin:auto; border-radius:50%; }
 body.op-rebrand-v73 .ap-bank-donut::before { content:""; grid-area:1/1; width:100px; height:100px; border-radius:50%; background:var(--ap-surface); }
 body.op-rebrand-v73 .ap-bank-donut > div { position:relative; grid-area:1/1; text-align:center; }
@@ -2211,7 +2225,7 @@ body.op-rebrand-v73 .ap-bank-distribution__row strong { min-width:0; overflow:hi
 body.op-rebrand-v73 .ap-bank-distribution__row > span:not(.ap-bank-series-dot) { color:var(--ap-ink); font-weight:680; font-variant-numeric:tabular-nums; }
 body.op-rebrand-v73 .ap-bank-distribution__row small { color:var(--ap-muted); text-align:right; font-size:.68rem; font-weight:600; }
 body.op-rebrand-v73 .ap-bank-series-dot { width:8px; height:8px; border-radius:50%; background:var(--bank-series); }
-body.op-rebrand-v73 .ap-bank-position__breakdown { display:grid; gap:0; margin-top:.72rem; border-top:1px solid var(--ap-line); border-bottom:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-position__breakdown { display:grid; gap:0; border-top:1px solid var(--ap-line); border-bottom:1px solid var(--ap-line); }
 body.op-rebrand-v73 .ap-bank-position__breakdown > div { display:flex; align-items:center; justify-content:space-between; gap:1rem; min-height:2rem; border-top:1px solid color-mix(in srgb,var(--ap-line) 72%,transparent); }
 body.op-rebrand-v73 .ap-bank-position__breakdown > div:first-child { border-top:0; }
 body.op-rebrand-v73 .ap-bank-position__breakdown span { color:var(--ap-muted); font-size:.68rem; font-weight:600; }
@@ -2248,6 +2262,9 @@ body.op-rebrand-v73 .ap-bank-expense-row > div { min-width:0; }
 body.op-rebrand-v73 .ap-bank-expense-row strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.69rem; font-weight:670; }
 body.op-rebrand-v73 .ap-bank-expense-row small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:.06rem; color:var(--ap-muted); font-size:.59rem; }
 body.op-rebrand-v73 .ap-bank-expense-row > span { color:var(--ap-bank-debit); font-size:.67rem; font-weight:760; font-variant-numeric:tabular-nums; white-space:nowrap; }
+body.op-rebrand-v73 .ap-bank-pending-value { display:grid; justify-items:end; gap:.12rem; }
+body.op-rebrand-v73 .ap-bank-pending-value small { margin:0; color:var(--ap-muted); font-size:.52rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+body.op-rebrand-v73 .ap-bank-pending-value strong { color:var(--ap-bank-debit); font-size:.68rem; font-weight:780; font-variant-numeric:tabular-nums; white-space:nowrap; }
 body.op-rebrand-v73 .ap-bank-muted { margin:.55rem 0 0; color:var(--ap-muted); font-size:.7rem; }
 body.op-rebrand-v73 .ap-bank-mini-table { margin-top:.55rem; }
 body.op-rebrand-v73 .ap-bank-mini-row { display:grid; grid-template-columns:74px minmax(0,1fr) auto; align-items:center; min-height:3.05rem; border-top:1px solid var(--ap-line); gap:.75rem; }
@@ -2258,7 +2275,7 @@ body.op-rebrand-v73 .ap-bank-tx-title > div { min-width:0; }
 body.op-rebrand-v73 .ap-bank-tx-title strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.73rem; font-weight:680; }
 body.op-rebrand-v73 .ap-bank-tx-title small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:.08rem; color:var(--ap-muted); font-size:.61rem; }
 body.op-rebrand-v73 .ap-bank-mini-row > strong { font-size:.73rem; font-weight:760; font-variant-numeric:tabular-nums; }
-body.op-rebrand-v73 .ap-bank-flow-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--ap-bank-gap); }
+body.op-rebrand-v73 .ap-bank-flow-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--ap-bank-gap); }
 body.op-rebrand-v73 .ap-bank-two-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ap-bank-gap); }
 body.op-rebrand-v73 .ap-bank-statement-filters { display:grid; grid-template-columns:minmax(210px,1.5fr) minmax(180px,.9fr) auto auto; gap:.55rem; align-items:center; margin-top:.75rem; }
 body.op-rebrand-v73 .ap-bank-search { display:flex; align-items:center; gap:.45rem; min-width:0; height:2.35rem; padding:0 .72rem; border:1px solid var(--ap-line); border-radius:var(--ap-radius-control); background:var(--ap-surface); }
@@ -2328,10 +2345,9 @@ html.op-device-phone body.op-rebrand-v73 .ap-bank-account-summary { grid-templat
 html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi { min-height:78px; padding:.8rem; gap:.6rem; }
 html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi__icon { width:2rem; height:2rem; }
 html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi strong { font-size:1rem; }
-html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow { grid-column:1/-1; }
-html.op-device-phone body.op-rebrand-v73 .ap-bank-balance-panel { grid-template-columns:1fr; padding:.9rem; }
-html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution { padding:0; }
-html.op-device-phone body.op-rebrand-v73 .ap-bank-position { margin-top:1rem; padding:1rem 0 0; border-top:1px solid var(--ap-line); border-left:0; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-balance-grid { grid-template-columns:1fr; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution,
+html.op-device-phone body.op-rebrand-v73 .ap-bank-position { padding:.9rem; }
 html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__body { grid-template-columns:1fr; }
 html.op-device-phone body.op-rebrand-v73 .ap-bank-donut { width:142px; height:142px; }
 html.op-device-phone body.op-rebrand-v73 .ap-bank-donut::before { width:92px; height:92px; }
@@ -2364,8 +2380,12 @@ html.op-device-phone body.op-rebrand-v73 .ap-bank-position__value { font-size:1.
 
 @media (max-width: 360px) {
   html.op-device-phone body.op-rebrand-v73 .ap-bank-kpis,
-  html.op-device-phone body.op-rebrand-v73 .ap-bank-flow-kpis { grid-template-columns:1fr; }
-  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow { grid-column:auto; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-flow-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi { padding:.68rem; gap:.48rem; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi__icon { width:1.8rem; height:1.8rem; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi strong { font-size:.9rem; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dt { font-size:.64rem; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dd { font-size:.68rem; }
   html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__row { grid-template-columns:8px 24px minmax(0,1fr) auto; }
   html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__row small { display:none; }
 }
@@ -2408,3 +2428,36 @@ body.op-rebrand-v73 .ap-bank-statement-filters { grid-template-columns:minmax(24
 }
 body.op-rebrand-v73 .ap-bank-distribution__name small { text-align:left; }
 html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__name small { display:block; text-align:left; }
+
+
+/* AcerttaPay 7.14.5 - compact section hierarchy and people cards */
+body.op-rebrand-v73 .op-import-section-block > .mb-5 { margin-bottom:.55rem; }
+body.op-rebrand-v73 .op-import-section-block > .mb-5 h2,
+body.op-rebrand-v73 .op-import-section-block > .flex h2 { letter-spacing:-.025em; }
+body.op-rebrand-v73 .op-import-jobs-card { margin-top:.55rem; }
+body.op-rebrand-v73 .op-people-card-menu { position:relative; align-self:flex-end; }
+body.op-rebrand-v73 .op-people-card-menu > summary { display:grid; place-items:center; width:34px; height:30px; cursor:pointer; list-style:none; border:1px solid var(--ap-line); border-radius:9px; color:var(--ap-muted); background:var(--ap-surface); font-weight:800; letter-spacing:.08em; }
+body.op-rebrand-v73 .op-people-card-menu > summary::-webkit-details-marker { display:none; }
+body.op-rebrand-v73 .op-people-card-menu[open] > summary { color:var(--ap-ink); background:var(--ap-soft); }
+body.op-rebrand-v73 .op-people-card-menu > .op-network-card-actions { position:absolute; z-index:30; right:0; top:calc(100% + .35rem); width:min(230px,72vw); padding:.45rem; border:1px solid var(--ap-line); border-radius:12px; background:var(--ap-surface); box-shadow:0 14px 35px rgba(15,23,42,.13); }
+body.op-rebrand-v73 .op-people-card-menu .op-network-card-actions button { min-height:36px; font-size:.72rem; }
+body.op-rebrand-v73 .op-network-list-section .op-network-card { min-width:0; overflow:visible; }
+body.op-rebrand-v73 .op-network-list-section .op-network-card > .h-1\.5 { border-radius:var(--ap-radius) var(--ap-radius) 0 0; }
+html.op-device-phone body.op-rebrand-v73 .op-people-card-menu > .op-network-card-actions { position:fixed; left:.75rem; right:.75rem; bottom:calc(var(--ap-bottom-nav-height,72px) + env(safe-area-inset-bottom) + .75rem); top:auto; width:auto; }
+
+
+/* v7.14.5: compact bank flow values on narrow phones */
+@media (max-width: 390px) {
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.05rem;
+    justify-items: start;
+  }
+
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dd {
+    margin: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

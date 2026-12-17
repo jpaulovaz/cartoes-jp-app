@@ -83,9 +83,15 @@ function sourceFingerprint(tx){
 }
 function categoryLabel(value){const key=fold(value); return CATEGORY_PT.get(key)||compact(value,120)||'Outros';}
 function operationLabel(value){return OPERATION_PT.get(String(value||'').toUpperCase())||compact(value,80)||'Movimentação';}
+function currentBankMonth(now=new Date()){
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(now);
+  const year=parts.find((part)=>part.type==='year')?.value;
+  const month=parts.find((part)=>part.type==='month')?.value;
+  return `${year}-${month}`;
+}
 function normalizeMonth(value){
   const match=String(value||'').match(/^(20\d{2})-(0[1-9]|1[0-2])$/); if(match)return match[0];
-  const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  return currentBankMonth();
 }
 function shiftMonth(month,delta){const [y,m]=normalizeMonth(month).split('-').map(Number);const d=new Date(Date.UTC(y,m-1+delta,1));return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}`;}
 function formatDateKey(iso){return String(iso||'').slice(0,10);}
@@ -272,13 +278,18 @@ function createBankAccountsService(deps = {}) {
     const dailyFlowMax=Math.max(1,...dailyFlow.flatMap((row)=>[row.creditsCents,row.debitsCents]));
     const positiveBalanceBase=accounts.reduce((sum,row)=>sum+Math.max(0,Number(row.balance_cents||0)),0);
     const accountDistribution=accounts.map((row)=>({...row,distributionPct:positiveBalanceBase>0?(Math.max(0,Number(row.balance_cents||0))/positiveBalanceBase)*100:0}));
+    const now=new Date();
+    const currentMonth=currentBankMonth(now);
+    const futurePending=month===currentMonth
+      ? repository.futurePending(userId,8,selectedAccountIds,now.toISOString(),new Date(now.getTime()+(30*24*60*60*1000)).toISOString()).map(decorate)
+      : [];
     return {
       month,previousMonth:shiftMonth(month,-1),nextMonth:shiftMonth(month,1),accounts,allAccounts,selectedAccountIds,isAllAccountsSelected,accountDistribution,summary,
       metrics:{...metrics,rawNet:metrics.raw_credits-metrics.raw_debits,analyticNet:metrics.analytic_credits-metrics.analytic_debits},
       ...cardPosition,
       cardToEntriesPct:metrics.analytic_credits>0?(cardPosition.cardsTotalCents/metrics.analytic_credits)*100:null,
       categories:repository.categories(userId,month,4,selectedAccountIds).map(row=>({...row,categoryLabel:categoryLabel(row.category_name)})),
-      categoryOptions:repository.distinctCategories(userId,selectedAccountIds),futurePending:repository.futurePending(userId,8,selectedAccountIds).map(decorate),
+      categoryOptions:repository.distinctCategories(userId,selectedAccountIds),futurePending,
       transactions,grouped,recentTransactions,topExpenses,dailyFlow,dailyFlowMax,
       filters:{accounts:selectedAccountIds,direction,q,category}
     };
@@ -287,4 +298,4 @@ function createBankAccountsService(deps = {}) {
   return {repository,discoverAccounts,processSnapshot,activateAccounts,deactivateAccount,handleItemRemoved,hasActiveAccounts,getItemView,accountsToday,pageView,reconcileOwnAccountPairs,categoryLabel,operationLabel};
 }
 
-module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty, cardPositionFromSummary, titleCaseLoose, requestedAccountIds };
+module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, currentBankMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty, cardPositionFromSummary, titleCaseLoose, requestedAccountIds };

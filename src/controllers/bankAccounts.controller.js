@@ -1,6 +1,6 @@
 'use strict';
 
-const { createBankAccountsService } = require('../services/bankAccounts.service');
+const { createBankAccountsService, currentBankMonth } = require('../services/bankAccounts.service');
 
 function monthFromRequest(req, res) {
   const y = Number(req.params?.year);
@@ -17,12 +17,41 @@ function monthFromRequest(req, res) {
   return String(req.query?.month || '');
 }
 
+
+function bankQuerySuffix(query = {}) {
+  const params = new URLSearchParams();
+  const tab = String(query.tab || '');
+  if (['overview','flow','accounts'].includes(tab)) params.set('tab', tab);
+  const accountValues = Array.isArray(query.accounts) ? query.accounts : (query.accounts ? [query.accounts] : []);
+  for (const accountId of accountValues) {
+    const value = String(accountId || '').trim();
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) params.append('accounts', value);
+  }
+  for (const key of ['direction','q','category']) {
+    const value = String(query[key] || '').trim();
+    if (value) params.set(key, value);
+  }
+  const value = params.toString();
+  return value ? `?${value}` : '';
+}
+
+function isFutureBankMonth(month, currentMonth = currentBankMonth()) {
+  return /^20\d{2}-(0[1-9]|1[0-2])$/.test(String(month || '')) && String(month) > String(currentMonth);
+}
+
 function createBankAccountsController(deps = {}) {
   const service = deps.service || createBankAccountsService(deps);
   const { safeRenderView, setFlash, createCsrfToken } = deps;
 
   function index(req,res){
-    const month = monthFromRequest(req, res);
+    const requestedMonth = monthFromRequest(req, res);
+    const currentMonth = currentBankMonth();
+    const month = isFutureBankMonth(requestedMonth,currentMonth) ? currentMonth : requestedMonth;
+    if (isFutureBankMonth(requestedMonth,currentMonth)) {
+      const [year,mon]=currentMonth.split('-').map(Number);
+      if (req.session) req.session.monthNavigationContext={year,month:mon};
+      return res.redirect(`/bank-account/${year}/${mon}${bankQuerySuffix(req.query||{})}`);
+    }
     const view=service.pageView(req.user.id,{...(req.query||{}),month});
     return safeRenderView(res,'bank-account',{
       title:'AcerttaPay | Conta Bancária',
@@ -58,4 +87,4 @@ function createBankAccountsController(deps = {}) {
   return { index,activate,deactivate,service };
 }
 
-module.exports = { createBankAccountsController, monthFromRequest };
+module.exports = { createBankAccountsController, monthFromRequest, bankQuerySuffix, isFutureBankMonth };

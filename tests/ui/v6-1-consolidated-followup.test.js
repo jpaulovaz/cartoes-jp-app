@@ -11,7 +11,7 @@ test('contact cards stay compact and omit explanatory-only content',()=>{
   const people=read('views/people.ejs');
   assert.equal(partial.includes('Situa\u00e7\u00e3o atual'),false);
   assert.equal(partial.includes('Convite indispon\u00edvel'),false);
-  assert.match(partial,/xl:grid-cols-3/);
+  assert.match(partial,/xl:grid-cols-4/);
   assert.equal(people.includes('sm:min-h-[40px]'),true);
 });
 

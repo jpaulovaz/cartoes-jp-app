@@ -4,7 +4,7 @@
     ? title
     : ((typeof nomeTitular !== 'undefined' && nomeTitular) ? String(nomeTitular).toUpperCase() : 'AcerttaPay');
 %>
-<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.14.3">
+<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.14.5">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -262,7 +262,7 @@
           <nav class="ap-desktop-month-nav" aria-label="Navegar entre compet&ecirc;ncias">
             <a href="<%= safeMonthNavigation.previousHref %>" class="ap-desktop-month-nav__button">Anterior</a>
             <a href="<%= safeMonthNavigation.purchasesHref %>" class="ap-desktop-month-nav__button ap-desktop-month-nav__button--current">Compras · <%= safeMonthNavigation.compactLabel %></a>
-            <a href="<%= safeMonthNavigation.nextHref %>" class="ap-desktop-month-nav__button">Pr&oacute;ximo</a>
+            <% if (safeMonthNavigation.nextHref) { %><a href="<%= safeMonthNavigation.nextHref %>" class="ap-desktop-month-nav__button">Pr&oacute;ximo</a><% } else { %><span class="ap-desktop-month-nav__button is-disabled" aria-disabled="true">Pr&oacute;ximo</span><% } %>
           </nav>
         <% } %>
         <button type="button" class="op-desktop-v2-icon-btn" data-push-center-open data-push-center-open-variant="icon" data-push-visual-state="loading" aria-haspopup="dialog" aria-controls="notification-center" aria-expanded="false" title="Notificações" aria-label="Abrir notificações">
@@ -463,6 +463,6 @@
       <nav class="ap-mobile-month-nav op-mobile-pro-periodbar" aria-label="Navegar entre meses">
         <a href="<%= safeMonthNavigation.previousHref %>" aria-label="M&ecirc;s anterior">‹</a>
         <strong><%= safeMonthNavigation.label %></strong>
-        <a href="<%= safeMonthNavigation.nextHref %>" aria-label="Pr&oacute;ximo m&ecirc;s">›</a>
+        <% if (safeMonthNavigation.nextHref) { %><a href="<%= safeMonthNavigation.nextHref %>" aria-label="Pr&oacute;ximo m&ecirc;s">›</a><% } else { %><span class="is-disabled" aria-disabled="true">›</span><% } %>
       </nav>
     <% } %>

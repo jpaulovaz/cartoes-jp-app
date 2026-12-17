@@ -1,6 +1,6 @@
-# AcerttaPay 7.14.3 — instalação completa consolidada
+# AcerttaPay 7.14.5 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.14.3 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.14.5 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.14.3-bankscope1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.14.5-flowui1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -70,9 +70,14 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
 
 
+
+## Fluxo bancário e hierarquia visual 7.14.5
+
+A Conta Bancária usa **Saldo atual** como posição real das contas selecionadas e **Fluxo líquido** como Entradas `POSTED` menos Saídas `POSTED` da competência. O módulo não navega para meses futuros. Débitos `PENDING` reais dos próximos 30 dias aparecem apenas como **Despesas futuras** e não entram nos indicadores atuais. A versão também consolida títulos de seção fora dos cards, compacta `/people`, ajusta `/import` e corrige a geometria do rich-select em modais Mobile. Sem migration, dependências ou `.env` novos.
+
 ## Posição financeira Conta Bancária 7.14.2
 
-A posição projetada reutiliza a mesma fonte do `/summary`: saldo bancário atual menos o que ainda está em aberto em todas as faturas, somado ao que ainda está previsto receber das outras pessoas. Pagamentos de cartão e repasses já registrados não são contabilizados novamente. O KPI **Cartões x entradas** passa a usar o total geral dos cartões da competência. A aba de contas mostra a última atualização da instituição informada pela Pluggy e o filtro de conta do extrato usa o rich select padrão. Sem alteração de schema, dependências ou `.env`; após atualizar, reinicie o app e reabra o PWA para ativar `v7.14.3-bankscope1`.
+A posição projetada reutiliza a mesma fonte do `/summary`: saldo bancário atual menos o que ainda está em aberto em todas as faturas, somado ao que ainda está previsto receber das outras pessoas. Pagamentos de cartão e repasses já registrados não são contabilizados novamente. O KPI **Cartões x entradas** passa a usar o total geral dos cartões da competência. A aba de contas mostra a última atualização da instituição informada pela Pluggy e o filtro de conta do extrato usa o rich select padrão. Sem alteração de schema, dependências ou `.env`; após atualizar, reinicie o app e reabra o PWA para ativar `v7.14.5-flowui1`.
 
 ## Refinamento Conta Bancária 7.14.1
 

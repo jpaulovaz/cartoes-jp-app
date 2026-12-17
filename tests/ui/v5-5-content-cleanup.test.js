@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../..');
 const read=(rel)=>fs.readFileSync(path.join(root,rel),'utf8');
 
 test('5.6.0 aligns version and PWA cache',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'7.14.3');
-  assert.match(read('public/sw.js'),/acerttapay-static-v7\.14\.3-bankscope1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v7\.14\.3-bankscope1/);
+  assert.equal(JSON.parse(read('package.json')).version,'7.14.5');
+  assert.match(read('public/sw.js'),/acerttapay-static-v7\.14\.5-flowui1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v7\.14\.5-flowui1/);
 });
 
 test('5.6.0 removes tutorial copy from Pluggy import while preserving controls',()=>{

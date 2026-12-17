@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.14.3-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.14.5-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.14.3 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.14.5 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,18 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 7.14.5 — fluxo bancário e hierarquia visual consolidada
+
+- Renomeia o antigo conceito de saldo mensal para **Fluxo líquido**, calculado diretamente como Entradas `POSTED` menos Saídas `POSTED`, mantendo **Saldo atual** como a posição real informada pela Pluggy.
+- Impede navegação da Conta Bancária para competências futuras, sem alterar a navegação futura de cartões.
+- Limita **Despesas futuras** a débitos `PENDING` reais dos próximos 30 dias, respeitando o seletor multiconta e sem contaminar os indicadores financeiros.
+- Reorganiza os KPIs Mobile da Conta Bancária em duas colunas e move títulos de seção para fora das superfícies de dados, seguindo o padrão de `/detalhamento`.
+- Aplica a mesma hierarquia visual em `/import`, compacta **Meu Perfil /people** e usa quatro contatos por linha no Desktop, com ações recolhidas em menu.
+- Corrige o rich-select de categorias em modais Mobile para respeitar o rodapé fixo, abrir para cima quando necessário e limitar sua altura ao espaço realmente disponível.
+- Não adiciona migration, dependência npm ou variável `.env`.
+
+**Upgrade 7.14.3 → 7.14.5:** aplicar o incremental diretamente sobre a 7.14.3, reiniciar Node/PM2 e fechar/reabrir o PWA para ativar o cache `v7.14.5-flowui1`. Não é necessário `npm install`, `npm ci` ou `npm run migrate`. A 7.14.4 de snapshots permanece descartada e não faz parte desta linha.
 
 ### AcerttaPay 7.14.3 — refinamento multiconta e alinhamento da Conta Bancária
 

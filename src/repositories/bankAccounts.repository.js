@@ -265,12 +265,16 @@ function createBankAccountsRepository({ db } = {}) {
         AND t.transaction_date>=? AND t.transaction_date<?${scope}
       ORDER BY ABS(t.amount_cents) DESC,t.transaction_date DESC LIMIT ?`).all(...args);
   }
-  function futurePending(userId,limit=8,selectedAccountIds=[]){
-    const args=[Number(userId)]; const scope=accountScope('t',selectedAccountIds,args); args.push(clampLimit(limit,8));
+  function futurePending(userId,limit=8,selectedAccountIds=[],fromIso=ISO(),toIso=''){
+    const start=String(fromIso||ISO());
+    const startMs=Date.parse(start);
+    const end=String(toIso||new Date((Number.isFinite(startMs)?startMs:Date.now())+(30*24*60*60*1000)).toISOString());
+    const args=[Number(userId),start,end]; const scope=accountScope('t',selectedAccountIds,args); args.push(clampLimit(limit,8));
     return db.prepare(`SELECT t.*,b.name account_name,COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),b.institution_name,b.name) display_institution
       FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.enabled=1
       LEFT JOIN pluggy_items i ON i.user_id=t.user_id AND i.item_id=t.item_id
-      WHERE t.user_id=? AND t.remote_present=1 AND t.status='PENDING' AND t.is_future_pending=1${scope} ORDER BY t.transaction_date ASC LIMIT ?`).all(...args);
+      WHERE t.user_id=? AND t.remote_present=1 AND t.status='PENDING' AND t.type='DEBIT' AND t.transaction_date>? AND t.transaction_date<=?${scope}
+      ORDER BY t.transaction_date ASC LIMIT ?`).all(...args);
   }
   function ownerCardShare(userId,year,month){
     const owner=db.prepare(`SELECT id FROM people WHERE user_id=? AND COALESCE(profile_kind,CASE WHEN COALESCE(is_owner,0)=1 THEN 'self' ELSE 'contact' END)='self' AND COALESCE(status,CASE WHEN COALESCE(active,1)=0 THEN 'inactive' ELSE 'active' END)<>'deleted' ORDER BY id LIMIT 1`).get(Number(userId));

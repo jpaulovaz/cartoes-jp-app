@@ -4796,32 +4796,43 @@
     let searchInput=null;
     let floating=false;
 
-    const shouldFloat=()=>!!select.closest('[data-manual-modal],[aria-modal="true"],[role="dialog"]');
+    const shouldFloat=()=>!!select.closest('[data-month-sheet-surface],[data-manual-modal],[aria-modal="true"],[role="dialog"]');
 
     function positionFloating(){
       if(!floating||menu.classList.contains('hidden'))return;
       const rect=toggle.getBoundingClientRect();
       const margin=10;
       const gap=6;
-      const viewportWidth=Math.max(document.documentElement.clientWidth||0,window.innerWidth||0);
-      const viewportHeight=Math.max(document.documentElement.clientHeight||0,window.innerHeight||0);
+      const visualViewport=window.visualViewport||null;
+      const viewportOffsetTop=visualViewport?Number(visualViewport.offsetTop||0):0;
+      const viewportWidth=visualViewport?Number(visualViewport.width||0):Math.max(document.documentElement.clientWidth||0,window.innerWidth||0);
+      const viewportHeight=visualViewport?Number(visualViewport.height||0):Math.max(document.documentElement.clientHeight||0,window.innerHeight||0);
+      const viewportBottom=viewportOffsetTop+viewportHeight;
+      const modalSurface=select.closest('[data-month-sheet-surface],[data-manual-modal],[aria-modal="true"],[role="dialog"]');
+      const modalRect=modalSurface?.getBoundingClientRect?.()||null;
+      const modalActions=modalSurface?.querySelector?.('[data-month-sheet-actions],[data-modal-actions],.op-modal-actions')||null;
+      const actionsRect=modalActions?.getBoundingClientRect?.()||null;
+      const topBoundary=Math.max(viewportOffsetTop+margin,modalRect?modalRect.top+margin:viewportOffsetTop+margin);
+      let bottomBoundary=Math.min(viewportBottom-margin,modalRect?modalRect.bottom-margin:viewportBottom-margin);
+      if(actionsRect&&actionsRect.height>0)bottomBoundary=Math.min(bottomBoundary,actionsRect.top-gap);
       const width=Math.max(180,Math.min(rect.width,viewportWidth-(margin*2)));
-      const left=Math.max(margin,Math.min(rect.left,viewportWidth-width-margin));
-      const below=Math.max(0,viewportHeight-rect.bottom-gap-margin);
-      const above=Math.max(0,rect.top-gap-margin);
+      const viewportLeft=visualViewport?Number(visualViewport.offsetLeft||0):0;
+      const left=Math.max(viewportLeft+margin,Math.min(rect.left,viewportLeft+viewportWidth-width-margin));
+      const below=Math.max(0,bottomBoundary-rect.bottom-gap);
+      const above=Math.max(0,rect.top-gap-topBoundary);
       const openAbove=below<180&&above>below;
-      const available=Math.max(120,openAbove?above:below);
+      const available=Math.max(0,openAbove?above:below);
       const maxHeight=Math.min(352,available);
 
       menu.style.position='fixed';
       menu.style.left=`${Math.round(left)}px`;
       menu.style.right='auto';
       menu.style.width=`${Math.round(width)}px`;
-      menu.style.maxHeight=`${Math.round(maxHeight)}px`;
+      menu.style.maxHeight=`${Math.max(0,Math.round(maxHeight))}px`;
       menu.style.zIndex='10080';
       if(openAbove){
         menu.style.top='auto';
-        menu.style.bottom=`${Math.round(viewportHeight-rect.top+gap)}px`;
+        menu.style.bottom=`${Math.round(viewportBottom-rect.top+gap)}px`;
       }else{
         menu.style.top=`${Math.round(rect.bottom+gap)}px`;
         menu.style.bottom='auto';
@@ -4835,6 +4846,8 @@
       document.body.appendChild(menu);
       positionFloating();
       window.addEventListener('resize',positionFloating,{passive:true});
+      window.visualViewport?.addEventListener('resize',positionFloating,{passive:true});
+      window.visualViewport?.addEventListener('scroll',positionFloating,{passive:true});
       window.addEventListener('scroll',positionFloating,true);
     }
 
@@ -4842,6 +4855,8 @@
       if(!floating)return;
       floating=false;
       window.removeEventListener('resize',positionFloating);
+      window.visualViewport?.removeEventListener('resize',positionFloating);
+      window.visualViewport?.removeEventListener('scroll',positionFloating);
       window.removeEventListener('scroll',positionFloating,true);
       menu.classList.remove('op-rich-select-menu--floating');
       menu.removeAttribute('style');

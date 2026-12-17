@@ -4767,6 +4767,9 @@ function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
     : { year: page.year, month: page.month };
   const previous = shiftMonth(selected.year, selected.month, -1);
   const next = shiftMonth(selected.year, selected.month, 1);
+  const current = currentNavigationMonth();
+  const bankAtCurrentMonth = page.routeKey === 'bank-account'
+    && (selected.year > current.year || (selected.year === current.year && selected.month >= current.month));
   const safeBankTab = page.routeKey === 'bank-account' && ['overview','flow','accounts'].includes(String(query?.tab || ''))
     ? String(query.tab)
     : '';
@@ -4789,7 +4792,8 @@ function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
     label: `${NAVIGATION_MONTH_NAMES_PT_BR[selected.month] || String(selected.month).padStart(2, '0')} ${selected.year}`,
     compactLabel: `${String(selected.month).padStart(2, '0')}/${selected.year}`,
     previousHref: `/${page.routeKey}/${previous.year}/${previous.month}${querySuffix}`,
-    nextHref: `/${page.routeKey}/${next.year}/${next.month}${querySuffix}`,
+    nextHref: bankAtCurrentMonth ? null : `/${page.routeKey}/${next.year}/${next.month}${querySuffix}`,
+    nextDisabled: bankAtCurrentMonth,
     purchasesHref: `/month/${selected.year}/${selected.month}`
   };
 }

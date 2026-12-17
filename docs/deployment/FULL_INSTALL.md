@@ -1,6 +1,6 @@
-# AcerttaPay 7.13.1 — instalação completa consolidada
+# AcerttaPay 7.14.0 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.13.1 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.14.0 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.13.1-webhookuser1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.14.0-bankv1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -69,6 +69,20 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
 
+
+## Conta Bancária 7.14.0 — Open Finance opt-in
+
+- contas `BANK` são descobertas a partir dos mesmos Items Pluggy, mas nascem sempre desativadas;
+- ativação é individual por `accountId` e importa até 12 meses disponíveis no primeiro carregamento;
+- saldo exibido usa `account.balance`; aplicações automáticas e cheque especial não são somados ao saldo;
+- extrato, fluxo e categorias bancárias ficam isolados de compras/categorias de cartão;
+- transferências entre contas próprias continuam no extrato, mas ficam fora dos indicadores analíticos;
+- pagamento de fatura continua no extrato e é excluído apenas do gasto consolidado combinado com cartões;
+- `/detalhamento` recebe o bloco independente **Contas hoje**, sem alterar a fórmula de **Visão financeira do mês**;
+- scheduler de 6 horas e webhook continuam acionando o pipeline existente; pausa automática do Item também pausa o ramo bancário;
+- migration obrigatória e aditiva; não há nova dependência npm nem nova variável de `.env`.
+
+Após o upgrade de uma instalação existente, rode `npm run migrate` e use **Verificar agora** nos Items Pluggy já cadastrados para descobrir contas BANK. A descoberta nunca ativa uma conta automaticamente.
 
 ## Webhooks 7.13.1 — Pluggy / Passaporte
 

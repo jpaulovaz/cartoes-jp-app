@@ -10,6 +10,7 @@ const {createDiscoveryService}=require('./discovery-l5-1');
 const {createDuplicateService}=require('./duplicates-fin07b1');
 const {createInstallmentGroupService}=require('./installments-v61');
 const {refreshPluggyCategoryCatalog}=require('./categories-v711');
+const {createBankAccountsService}=require('../services/bankAccounts.service');
 
 const SIX_HOURS_MS=6*60*60*1000;
 const RETRY_MS=30*60*1000;
@@ -35,7 +36,7 @@ function buildRawInfo(row,kind,competence=null){
     pluggyForecastMonth:row.forecast_month||null,resolvedCompetence:competence?.month||null,
     competenceSource:competence?.source||null,competenceConfidence:competence?.confidence||null};
 }
-function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,onTransactionChanges=null,duplicateService=null,shareService=null,resolvePurchaseCategoryId=null}={}){
+function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,onNewTransactions=null,onDuplicateCases=null,onTransactionChanges=null,duplicateService=null,shareService=null,resolvePurchaseCategoryId=null,bankAccountService=null}={}){
   const repo=createRepository(db);
   const policies=createPolicyService(db);
   const previewer=createPreviewService(db);
@@ -43,6 +44,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   const installmentGroups=tableExists(db,'pluggy_installment_groups')?createInstallmentGroupService(db):null;
   const finance=createFinanceService(db,policies,previewer,{duplicateService:duplicates,onDuplicateCases,installmentGroupService:installmentGroups,resolvePurchaseCategoryId});
   const discovery=tableExists(db,'pluggy_seen_transactions')?createDiscoveryService(db):null;
+  const bankAccounts=bankAccountService||(tableExists(db,'pluggy_bank_accounts')?createBankAccountsService({db,...(fetchImpl?{fetchImpl}:{}),...(env?{env}:{})}):null);
   const intervalMs=Math.max(1,Number(intervalHours)||6)*60*60*1000;
   const syncShared=(userId,itemId,source='sync')=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{notifyDuplicates:true,source})||null;
   const hasPayments=tableExists(db,'person_payments');
@@ -308,7 +310,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     const opts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(env?{env}:{}),refreshCategoryCatalog:(api)=>refreshPluggyCategoryCatalog(db,api)};
     const beforeItem=repo.getItem(userId,itemId);
     const hadSuccessfulSnapshot=!!beforeItem?.last_success_at;
-    return syncItem(repo,userId,itemId,{...opts,triggerKind}).then(snapshot=>{
+    return syncItem(repo,userId,itemId,{...opts,triggerKind,bankAccountService:bankAccounts}).then(snapshot=>{
       const runId=snapshot.runId;
       try{
         const installmentGrouping=installmentGroups?installmentGroups.reconcileItem(userId,itemId):{groupsCreated:0,membersLinked:0,ambiguous:0};
@@ -368,17 +370,39 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   }
   function dueItems(at=new Date()){
     const stamp=at.toISOString();
-    return db.prepare(`SELECT i.user_id,i.item_id,i.next_sync_at,p.mode
-      FROM pluggy_items i
-      JOIN pluggy_import_policies p ON p.user_id=i.user_id AND p.item_id=i.item_id
-      JOIN pluggy_credentials c ON c.user_id=i.user_id AND c.enabled=1
-      WHERE i.auto_sync_enabled=1 AND p.activated_at IS NOT NULL AND p.mode IN ('auto','review')
-        AND (i.next_sync_at IS NULL OR i.next_sync_at<=?)
-      ORDER BY COALESCE(i.next_sync_at,''),i.user_id,i.item_id`).all(stamp);
+    if(!tableExists(db,'pluggy_bank_accounts')){
+      return db.prepare(`SELECT i.user_id,i.item_id,i.next_sync_at,p.mode
+        FROM pluggy_items i
+        JOIN pluggy_import_policies p ON p.user_id=i.user_id AND p.item_id=i.item_id
+        JOIN pluggy_credentials c ON c.user_id=i.user_id AND c.enabled=1
+        WHERE i.auto_sync_enabled=1 AND p.activated_at IS NOT NULL AND p.mode IN ('auto','review')
+          AND (i.next_sync_at IS NULL OR i.next_sync_at<=?)
+        ORDER BY COALESCE(i.next_sync_at,''),i.user_id,i.item_id`).all(stamp);
+    }
+    return db.prepare(`
+      SELECT user_id,item_id,MIN(next_sync_at) AS next_sync_at,MAX(mode) AS mode
+      FROM (
+        SELECT i.user_id,i.item_id,i.next_sync_at,p.mode
+        FROM pluggy_items i
+        JOIN pluggy_import_policies p ON p.user_id=i.user_id AND p.item_id=i.item_id
+        JOIN pluggy_credentials c ON c.user_id=i.user_id AND c.enabled=1
+        WHERE i.auto_sync_enabled=1 AND p.activated_at IS NOT NULL AND p.mode IN ('auto','review')
+          AND (i.next_sync_at IS NULL OR i.next_sync_at<=?)
+        UNION ALL
+        SELECT b.user_id,b.item_id,b.next_sync_at,'bank' AS mode
+        FROM pluggy_bank_accounts b
+        JOIN pluggy_credentials c ON c.user_id=b.user_id AND c.enabled=1
+        JOIN pluggy_items i ON i.user_id=b.user_id AND i.item_id=b.item_id
+        WHERE b.enabled=1 AND b.remote_present=1 AND i.auto_sync_enabled=1
+          AND (b.next_sync_at IS NULL OR b.next_sync_at<=?)
+      ) due
+      GROUP BY user_id,item_id
+      ORDER BY COALESCE(MIN(next_sync_at),''),user_id,item_id
+    `).all(stamp,stamp);
   }
   function openIssues(userId,itemId,limit=30){return openIssuesStmt.all(userId,itemId,Math.max(1,Math.min(100,limit)));}
   function audits(userId,itemId,limit=30){return auditsStmt.all(userId,itemId,Math.max(1,Math.min(100,limit)));}
-  return {repo,policies,previewer,finance,duplicates,syncAndReconcile,reconcileExisting,activateAfterFinancialConfirmation,
+  return {repo,policies,previewer,finance,duplicates,bankAccounts,syncAndReconcile,reconcileExisting,activateAfterFinancialConfirmation,
     activateConfiguredPolicy,applyModeChangeImmediately,setItemAutoSync,dueItems,openIssues,audits,monthProtection};
 }
 module.exports={createL5Service,buildDescription,buildRawInfo,SIX_HOURS_MS};

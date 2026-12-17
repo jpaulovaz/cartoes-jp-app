@@ -1,27 +1,30 @@
-# AcerttaPay 7.13.1 — upgrade consolidado de Pré-Produção
+# AcerttaPay 7.14.0 — upgrade consolidado de Pré-Produção
 
-Referência atual: AcerttaPay 7.13.1 consolidado em 17/12/2026.
+Referência atual: AcerttaPay 7.14.0 consolidado em 17/12/2026.
 
-## Upgrade incremental 7.13.0 -> 7.13.1
+## Upgrade incremental 7.13.1 -> 7.14.0
 
-1. Fazer backup consistente do SQLite.
-2. Aplicar o ZIP incremental 7.13.1 sobre a 7.13.0.
+1. Fazer backup consistente do SQLite, incluindo WAL/SHM quando aplicável.
+2. Aplicar o ZIP incremental 7.14.0 sobre a 7.13.1.
 3. Executar `npm run migrate`.
 4. Não executar `npm install`/`npm ci`; não há dependência nova.
 5. Reiniciar Node/PM2.
-6. Fechar/reabrir o PWA para ativar `acerttapay-static-v7.13.1-webhookuser1` e `acerttapay-runtime-v7.13.1-webhookuser1`.
-7. Em **Configurações → Pluggy**, configurar os secrets do webhook do usuário. Não existem mais variáveis `PLUGGY_WEBHOOK_*` no `.env`.
+6. Fechar completamente e reabrir o PWA para ativar `acerttapay-static-v7.14.0-bankv1` e `acerttapay-runtime-v7.14.0-bankv1`.
+7. Em `/pluggy`, usar **Verificar agora** nos Items existentes. Contas BANK descobertas ficam desativadas até o usuário selecionar **Ativar selecionadas**.
 
-## Primeiro webhook do usuário
+## Homologação da Conta Bancária V1
 
-- URL pública: `https://SEU-DOMINIO/webhooks/pluggy`
-- Evento no Dashboard: `all`
-- Header customizado: `X-AcerttaPay-Webhook-Secret`
-- Valor do header: gere com `openssl rand -hex 32` e salve também no AcerttaPay.
-- Signing secret: no Dashboard Pluggy da mesma aplicação, escolha **Gerar secret de assinatura** e copie o `whsec_...` para o AcerttaPay.
-- Deixe os campos “anterior” vazios no primeiro cadastro.
-- Mantenha o gatilho de sincronização e a notificação temporária ligados durante a fase de observação.
+- confirmar que Items sem BANK não exibem ativação indevida;
+- confirmar que Items com BANK mostram cada conta individualmente, nenhuma pré-selecionada;
+- ativar uma conta e validar a carga histórica, saldo e extrato;
+- validar **Visão geral**, **Fluxo** e **Contas bancárias** em Desktop e Mobile/PWA;
+- validar **Contas hoje** em `/detalhamento`, separado de **Visão financeira do mês**;
+- confirmar que, no telefone com conta ativa, a barra inferior mostra **Conta Bancária** e move **Resumo** para **Mais**;
+- desativar a conta e confirmar que histórico não é apagado;
+- validar que transferências próprias continuam no extrato, mas não inflam entradas/saídas analíticas;
+- validar pagamento de fatura no extrato sem duplicá-lo no gasto consolidado combinado com cartões;
+- manter o webhook em observação; o polling de 6 horas continua como fallback.
 
 ## Rollback
 
-Reaplicar os arquivos da 7.13.0 e reiniciar. `pluggy_webhook_configs` é aditiva e pode permanecer sem uso. Para rollback integral do schema, restaurar o backup anterior ao upgrade.
+Reaplicar os arquivos da 7.13.1 e reiniciar. As tabelas `pluggy_bank_*` são aditivas e podem permanecer sem uso. Para rollback integral do schema e dos dados bancários importados, restaurar o backup SQLite anterior ao upgrade.

@@ -3155,6 +3155,7 @@
       if (/^\/geral(?:\/|$)/.test(pathname)) return 'geral';
       if (/^\/month(?:\/|$)/.test(pathname)) return 'month';
       if (/^\/cards-overview(?:\/|$)/.test(pathname)) return 'cards-overview';
+      if (/^\/bank-account(?:\/|$)/.test(pathname)) return 'bank-account';
       if (/^\/summary(?:\/|$)/.test(pathname)) return 'summary';
       if (/^\/analytics(?:\/|$)/.test(pathname)) return 'analytics';
     }
@@ -3162,6 +3163,7 @@
     if (/^\/notifications(?:\/|$)/.test(pathname)) return 'notifications';
     if (/^\/people(?:\/|$)/.test(pathname)) return 'people';
     if (/^\/cards(?:\/|$)/.test(pathname)) return 'cards';
+    if (/^\/bank-account(?:\/|$)/.test(pathname)) return 'bank-account';
     if (/^\/pluggy(?:\/|$)/.test(pathname)) return 'pluggy';
     if (/^\/settings(?:\/|$)/.test(pathname)) return 'settings';
     if (/^\/import(?:\/|$)/.test(pathname)) return 'import';

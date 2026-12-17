@@ -1215,6 +1215,10 @@ function runMigrations() {
   const pluggyMigration = migratePluggyAll(db);
   console.log(`✅ Pluggy consolidado: ${pluggyMigration.steps.join(' → ')}`);
 
+  const { migrateBankAccountsV714 } = require('../src/bank-accounts/schema-v714');
+  const bankMigration = migrateBankAccountsV714(db);
+  console.log(`✅ Conta Bancária V1: ${bankMigration.tables.join(', ')}`);
+
   // Mantem a semantica historica do AcerttaPay: cartoes trabalham com dia do mes.
   // As datas completas continuam preservadas em pluggy_bills para conciliacao.
   if (tableExists('pluggy_account_links') && tableExists('pluggy_bills')) {

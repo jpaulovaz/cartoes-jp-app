@@ -13,6 +13,7 @@ const { createMonthlyEmailSummaryRouter } = require('./monthlyEmailSummary.route
 const { createPurchaseCategoriesRouter } = require('./purchaseCategories.routes');
 const { createPluggyWebhookRouter } = require('./pluggyWebhook.routes');
 const { createPluggyWebhookConfigRouter } = require('./pluggyWebhookConfig.routes');
+const { createBankAccountsRouter } = require('./bankAccounts.routes');
 
 function registerAuthRoutes(app, deps = {}) {
   app.use(createAuthRouter(deps));
@@ -77,6 +78,10 @@ function registerPluggyWebhookConfigRoutes(app, deps = {}) {
   app.use(createPluggyWebhookConfigRouter(deps));
 }
 
+function registerBankAccountsRoutes(app, deps = {}) {
+  app.use(createBankAccountsRouter(deps));
+}
+
 
 module.exports = {
   registerAuthRoutes,
@@ -94,6 +99,7 @@ module.exports = {
   registerPurchaseCategoriesRoutes,
   registerPluggyWebhookRoutes,
   registerPluggyWebhookConfigRoutes,
+  registerBankAccountsRoutes,
   createAuthRouter,
   createSecurityRouter,
   createNotificationsRouter,
@@ -108,5 +114,6 @@ module.exports = {
   createMonthlyEmailSummaryRouter,
   createPurchaseCategoriesRouter,
   createPluggyWebhookRouter,
-  createPluggyWebhookConfigRouter
+  createPluggyWebhookConfigRouter,
+  createBankAccountsRouter
 };

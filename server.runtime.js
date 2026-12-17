@@ -135,8 +135,9 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
+const { createBankAccountsService } = require('./src/services/bankAccounts.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
 
@@ -4801,6 +4802,7 @@ app.use((req, res, next) => {
   res.locals.recentNotifications = [];
   res.locals.pushNotificationsEnabled = isPushConfigured();
   res.locals.pushPublicKey = getPushPublicKey();
+  res.locals.bankAccountsEnabled = false;
   res.locals.appVersion = APP_VERSION;
   res.locals.cardBrandOptions = CARD_BRAND_OPTIONS;
   res.locals.getCardBrandMeta = getCardBrandMeta;
@@ -4869,6 +4871,7 @@ app.use((req, res, next) => {
     res.locals.userId = req.user.id;
     res.locals.isAdmin = req.user.role === 'admin';
     res.locals.canImport = Number(req.user.can_import ?? 1) !== 0;
+    try { res.locals.bankAccountsEnabled = bankAccountService.hasActiveAccounts(req.user.id); } catch (_) { res.locals.bankAccountsEnabled = false; }
     res.locals.appPin = buildAppPinViewModel(pinSettings, { reauthFresh: hasFreshPinReauthSession(req, req.user.id) });
 
     try {
@@ -9481,8 +9484,9 @@ pluggyShareService.syncRecipientProjectionsForOwner = (userId,itemId,options) =>
   return result;
 };
 const pluggyInstallmentService = createInstallmentGroupService(db);
+const bankAccountService = createBankAccountsService({ db });
 const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
-const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
+const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
 const { createPluggyWebhookService } = require('./src/services/pluggyWebhook.service');
 const pluggyWebhookService = createPluggyWebhookService({
@@ -9494,6 +9498,7 @@ const pluggyWebhookService = createPluggyWebhookService({
 });
 registerPluggyWebhookRoutes(app, { service: pluggyWebhookService, logger: console });
 registerPluggyWebhookConfigRoutes(app, { db, ensureAuthenticated, setFlash, csrfCheck: require('./src/pluggy/routes').csrfCheck });
+registerBankAccountsRoutes(app, { db, service: bankAccountService, ensureAuthenticated, setFlash, safeRenderView, csrfCheck: require('./src/pluggy/routes').csrfCheck, createCsrfToken: require('./src/pluggy/routes').createCsrfToken });
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
 const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId)||!!localCardSharingService.getByLocalId(userId,txnId);
 const hasPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id));
@@ -9584,7 +9589,7 @@ registerCardsRoutes(app, {
 });
 
 // Pluggy L1: isolated, read-only routes and settings integration.
-app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId }));
+app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService }));
 
 
 function normalizeImportDuplicateText(value) {
@@ -11829,6 +11834,8 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     }
   }
 
+  const bankAccountsToday = bankAccountService.accountsToday(userId);
+
   return safeRenderView(res, "detalhamento", {
     title: "Meu Detalhamento",
     year: currentYear,
@@ -11846,7 +11853,8 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     expensePaymentProgress,
     cardPaymentProgress,
     cardHealthDetailModuleSummary,
-    dashboardRecentPurchases
+    dashboardRecentPurchases,
+    bankAccountsToday
   });
 });
 

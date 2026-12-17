@@ -1,0 +1,134 @@
+<%- include('partials/header', { title: title || 'AcerttaPay | Conta Bancária' }) %>
+<%
+  const fmtBank = (cents) => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(cents||0)/100);
+  const monthNameBank = (key) => { const [y,m]=String(key||'').split('-').map(Number); return new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1))); };
+  const bankTabHref = (tab, extra='') => `/bank-account?tab=${tab}&month=${encodeURIComponent(bank.month)}${extra}`;
+  const activePresentAccounts = (bank.accounts||[]).filter(a=>Number(a.remote_present)===1);
+%>
+<div class="op-screen mx-auto max-w-7xl space-y-5 pb-28" data-bank-account-v1>
+  <section class="op-page-hero op-fade-up">
+    <span class="op-page-hero__eyebrow">Open Finance</span>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="op-page-hero__title">Conta Bancária</h1>
+        <p class="op-page-hero__subtitle mt-2">Saldos e movimentações das contas que você escolheu acompanhar.</p>
+      </div>
+      <div class="text-right">
+        <div class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Saldo disponível hoje</div>
+        <div class="mt-1 text-2xl font-black tracking-tight text-ap-neutral-950 dark:text-white"><%= fmtBank(bank.summary.totalBalanceCents) %></div>
+        <div class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= bank.summary.count %> conta(s) disponível(is)</div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="op-surface-card flex gap-1 overflow-x-auto rounded-2xl border border-ap-neutral-200 bg-white p-1 dark:border-ap-neutral-700 dark:bg-ap-neutral-800" aria-label="Áreas da Conta Bancária">
+    <a href="<%= bankTabHref('overview') %>" class="op-btn <%= activeTab==='overview'?'op-btn-primary':'op-btn-ghost' %> op-btn--compact whitespace-nowrap">Visão geral</a>
+    <a href="<%= bankTabHref('flow') %>" class="op-btn <%= activeTab==='flow'?'op-btn-primary':'op-btn-ghost' %> op-btn--compact whitespace-nowrap">Fluxo</a>
+    <a href="<%= bankTabHref('accounts') %>" class="op-btn <%= activeTab==='accounts'?'op-btn-primary':'op-btn-ghost' %> op-btn--compact whitespace-nowrap">Contas bancárias</a>
+  </nav>
+
+  <% if (!(bank.accounts||[]).length) { %>
+    <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-6 dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+      <h2 class="font-bold text-ap-neutral-950 dark:text-white">Nenhuma conta bancária ativa</h2>
+      <p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Abra uma instituição em Open Finance e ative explicitamente a conta bancária que deseja acompanhar.</p>
+      <a href="/pluggy" class="op-btn op-btn-primary op-btn--compact mt-4">Abrir Open Finance</a>
+    </section>
+  <% } %>
+
+  <% if (activeTab === 'overview' && (bank.accounts||[]).length) { %>
+    <div class="grid gap-4 lg:grid-cols-12">
+      <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:col-span-4">
+        <div class="text-sm font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Saldo disponível</div>
+        <div class="mt-2 text-3xl font-black text-ap-neutral-950 dark:text-white"><%= fmtBank(bank.summary.totalBalanceCents) %></div>
+        <p class="mt-2 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Soma de <code>balance</code> das contas ativas e disponíveis. Limites não entram no saldo.</p>
+      </section>
+      <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:col-span-4">
+        <div class="text-sm font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Cartões x entradas</div>
+        <div class="mt-3 flex items-end justify-between gap-3"><span class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Sua parte nos cartões</span><strong><%= fmtBank(bank.cardShareCents) %></strong></div>
+        <div class="mt-2 flex items-end justify-between gap-3"><span class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Entradas do mês</span><strong><%= fmtBank(bank.metrics.analytic_credits) %></strong></div>
+        <div class="mt-3 border-t border-ap-neutral-200 pt-3 text-sm dark:border-ap-neutral-700"><% if(bank.cardToEntriesPct!=null){ %><strong><%= bank.cardToEntriesPct.toLocaleString('pt-BR',{maximumFractionDigits:1}) %>%</strong> das entradas do mês<% }else{ %><span class="text-ap-neutral-500">Sem entradas analíticas no período.</span><% } %></div>
+        <p class="mt-2 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Transferências entre suas contas não contam como entrada.</p>
+      </section>
+      <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:col-span-4">
+        <div class="text-sm font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Posição após cartões</div>
+        <div class="mt-2 text-3xl font-black <%= bank.positionAfterCardsCents<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>"><%= fmtBank(bank.positionAfterCardsCents) %></div>
+        <p class="mt-2 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Saldo bancário de hoje menos sua parte nos cartões da competência <%= monthNameBank(bank.month) %>. É um indicador comparativo, não patrimônio líquido.</p>
+      </section>
+    </div>
+
+    <div class="grid gap-4 lg:grid-cols-2">
+      <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+        <div class="flex items-center justify-between gap-3"><div><h2 class="font-bold text-ap-neutral-950 dark:text-white">Fluxo do mês</h2><p class="mt-1 text-xs text-ap-neutral-500"><%= monthNameBank(bank.month) %></p></div><div class="flex gap-2"><a class="op-btn op-btn-ghost op-btn--compact" href="/bank-account?tab=overview&month=<%= bank.previousMonth %>">Anterior</a><a class="op-btn op-btn-ghost op-btn--compact" href="/bank-account?tab=overview&month=<%= bank.nextMonth %>">Próximo</a></div></div>
+        <div class="mt-5 grid grid-cols-3 gap-3 text-center">
+          <div><div class="text-xs text-ap-neutral-500">Entradas</div><div class="mt-1 font-bold text-ap-positive-700 dark:text-ap-positive-300"><%= fmtBank(bank.metrics.raw_credits) %></div></div>
+          <div><div class="text-xs text-ap-neutral-500">Saídas</div><div class="mt-1 font-bold text-red-600 dark:text-red-300"><%= fmtBank(bank.metrics.raw_debits) %></div></div>
+          <div><div class="text-xs text-ap-neutral-500">Resultado</div><div class="mt-1 font-bold <%= bank.metrics.rawNet<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>"><%= fmtBank(bank.metrics.rawNet) %></div></div>
+        </div>
+        <p class="mt-4 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Fluxo bruto: transferências próprias e pagamentos de fatura continuam visíveis porque movimentaram a conta.</p>
+      </section>
+
+      <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+        <h2 class="font-bold text-ap-neutral-950 dark:text-white">Saldos por conta</h2>
+        <div class="mt-4 space-y-3">
+          <% activePresentAccounts.forEach((a)=>{ const pct=bank.summary.totalBalanceCents>0?Math.max(0,Math.min(100,(Number(a.balance_cents||0)/bank.summary.totalBalanceCents)*100)):0; %>
+            <div>
+              <div class="flex items-center justify-between gap-3 text-sm"><span class="min-w-0 truncate font-semibold text-ap-neutral-700 dark:text-ap-neutral-200"><%= a.display_institution %><% if(a.number_last4){ %> · •••• <%= a.number_last4 %><% } %></span><strong><%= fmtBank(a.balance_cents) %></strong></div>
+              <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-ap-neutral-100 dark:bg-ap-neutral-700"><div class="h-full rounded-full bg-ap-accent-500" style="width:<%= pct %>%"></div></div>
+            </div>
+          <% }); %>
+        </div>
+      </section>
+    </div>
+
+    <% if ((bank.categories||[]).length) { %>
+      <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+        <div class="flex items-center justify-between"><div><h2 class="font-bold text-ap-neutral-950 dark:text-white">Principais categorias</h2><p class="mt-1 text-xs text-ap-neutral-500">Saídas analíticas, sem transferências próprias e sem pagamento de fatura.</p></div><a class="text-sm font-bold text-ap-accent-700 dark:text-ap-accent-300" href="<%= bankTabHref('flow') %>">Ver fluxo</a></div>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><% bank.categories.forEach(c=>{ %><div class="rounded-xl border border-ap-neutral-200 p-3 dark:border-ap-neutral-700"><div class="text-xs font-semibold text-ap-neutral-500"><%= c.categoryLabel || c.category_name %></div><div class="mt-1 font-bold"><%= fmtBank(c.total_cents) %></div><div class="mt-1 text-[11px] text-ap-neutral-400"><%= c.n %> movimentação(ões)</div></div><% }); %></div>
+      </section>
+    <% } %>
+
+    <% if ((bank.futurePending||[]).length) { %>
+      <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+        <h2 class="font-bold text-ap-neutral-950 dark:text-white">Despesas futuras</h2><p class="mt-1 text-xs text-ap-neutral-500">Somente movimentações PENDING informadas pela instituição.</p>
+        <div class="mt-4 divide-y divide-ap-neutral-200 dark:divide-ap-neutral-700"><% bank.futurePending.forEach(t=>{ %><div class="flex justify-between gap-3 py-3"><span class="text-sm"><%= t.counterparty_name||t.description %></span><strong class="text-sm"><%= fmtBank(t.amount_cents) %></strong></div><% }); %></div>
+      </section>
+    <% } %>
+  <% } %>
+
+  <% if (activeTab === 'flow' && (bank.accounts||[]).length) { %>
+    <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+      <form method="get" action="/bank-account" class="grid gap-3 lg:grid-cols-[auto_1fr_1fr_1fr_auto] lg:items-end">
+        <input type="hidden" name="tab" value="flow">
+        <label class="text-xs font-semibold text-ap-neutral-500">Mês<input type="month" name="month" value="<%= bank.month %>" class="mt-1 w-full rounded-xl border border-ap-neutral-200 bg-transparent px-3 py-2.5 text-sm dark:border-ap-neutral-700"></label>
+        <label class="text-xs font-semibold text-ap-neutral-500">Conta<select name="account" class="mt-1 w-full rounded-xl border border-ap-neutral-200 bg-transparent px-3 py-2.5 text-sm dark:border-ap-neutral-700"><option value="">Todas as contas</option><% bank.accounts.forEach(a=>{ %><option value="<%= a.account_id %>" <%= bank.filters.account===a.account_id?'selected':'' %>><%= a.display_institution %><%= a.number_last4?' · '+a.number_last4:'' %></option><% }); %></select></label>
+        <label class="text-xs font-semibold text-ap-neutral-500">Movimento<select name="direction" class="mt-1 w-full rounded-xl border border-ap-neutral-200 bg-transparent px-3 py-2.5 text-sm dark:border-ap-neutral-700"><option value="">Todos</option><option value="credit" <%= bank.filters.direction==='credit'?'selected':'' %>>Entradas</option><option value="debit" <%= bank.filters.direction==='debit'?'selected':'' %>>Saídas</option></select></label>
+        <label class="text-xs font-semibold text-ap-neutral-500">Buscar<input type="search" name="q" value="<%= bank.filters.q %>" placeholder="Descrição ou contraparte" class="mt-1 w-full rounded-xl border border-ap-neutral-200 bg-transparent px-3 py-2.5 text-sm dark:border-ap-neutral-700"></label>
+        <button class="op-btn op-btn-primary op-btn--compact" type="submit">Filtrar</button>
+      </form>
+    </section>
+
+    <div class="grid gap-3 sm:grid-cols-3"><div class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-800"><span class="text-xs text-ap-neutral-500">Entradas</span><div class="mt-1 text-xl font-black text-ap-positive-700 dark:text-ap-positive-300"><%= fmtBank(bank.metrics.raw_credits) %></div></div><div class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-800"><span class="text-xs text-ap-neutral-500">Saídas</span><div class="mt-1 text-xl font-black text-red-600 dark:text-red-300"><%= fmtBank(bank.metrics.raw_debits) %></div></div><div class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-800"><span class="text-xs text-ap-neutral-500">Resultado</span><div class="mt-1 text-xl font-black"><%= fmtBank(bank.metrics.rawNet) %></div></div></div>
+
+    <section class="op-surface-card overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+      <% if(!(bank.grouped||[]).length){ %><div class="p-6 text-sm text-ap-neutral-500">Nenhuma movimentação encontrada para os filtros atuais.</div><% } %>
+      <% bank.grouped.forEach(group=>{ %>
+        <div class="border-b border-ap-neutral-200 px-4 py-2 text-xs font-bold uppercase tracking-[.08em] text-ap-neutral-500 dark:border-ap-neutral-700"><%= new Date(group.dateKey+'T12:00:00Z').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'short',timeZone:'UTC'}) %></div>
+        <div class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700/80"><% group.rows.forEach(t=>{ %><article class="flex gap-3 px-4 py-3.5"><div class="min-w-0 flex-1"><div class="truncate text-sm font-bold text-ap-neutral-900 dark:text-white"><%= t.title %></div><div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ap-neutral-500"><span><%= t.operationLabel %></span><span>·</span><span><%= t.categoryLabel %></span><span>·</span><span><%= t.display_institution %><%= t.number_last4?' •••• '+t.number_last4:'' %></span><% if(Number(t.is_self_transfer)===1){ %><span class="rounded-full bg-ap-neutral-100 px-2 py-0.5 text-[10px] font-bold dark:bg-ap-neutral-700">Entre suas contas</span><% } %><% if(Number(t.is_credit_card_payment)===1){ %><span class="rounded-full bg-ap-neutral-100 px-2 py-0.5 text-[10px] font-bold dark:bg-ap-neutral-700">Pagamento de fatura</span><% } %></div><% if(t.description && t.title!==t.description){ %><div class="mt-1 truncate text-[11px] text-ap-neutral-400" title="<%= t.description %>"><%= t.description %></div><% } %></div><div class="shrink-0 text-right"><strong class="text-sm <%= t.type==='CREDIT'?'text-ap-positive-700 dark:text-ap-positive-300':'text-red-600 dark:text-red-300' %>"><%= t.type==='CREDIT'?'+':'−' %><%= fmtBank(Math.abs(Number(t.amount_cents||0))) %></strong><div class="mt-1 text-[10px] text-ap-neutral-400"><%= new Date(t.transaction_date).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}) %></div></div></article><% }); %></div>
+      <% }); %>
+    </section>
+  <% } %>
+
+  <% if (activeTab === 'accounts' && (bank.accounts||[]).length) { %>
+    <div class="grid gap-4 lg:grid-cols-2">
+      <% bank.accounts.forEach(a=>{ %>
+        <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+          <div class="flex items-start justify-between gap-4"><div class="min-w-0"><div class="text-xs font-bold uppercase tracking-[.08em] text-ap-neutral-500"><%= a.display_institution %></div><h2 class="mt-1 truncate text-lg font-black text-ap-neutral-950 dark:text-white"><%= a.marketing_name||a.name||'Conta bancária' %></h2><p class="mt-1 text-xs text-ap-neutral-500"><%= a.subtype==='CHECKING_ACCOUNT'?'Conta corrente':a.subtype %><%= a.number_last4?' · •••• '+a.number_last4:'' %></p></div><div class="text-right"><div class="text-xs text-ap-neutral-500">Saldo</div><strong class="mt-1 block text-xl <%= Number(a.balance_cents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>"><%= fmtBank(a.balance_cents) %></strong></div></div>
+          <% if(Number(a.remote_present)!==1){ %><div class="mt-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/20 dark:text-amber-300">Esta conta não foi retornada pela instituição na última atualização. O histórico local foi preservado.</div><% } %>
+          <dl class="mt-4 grid grid-cols-2 gap-3 text-xs"><% if(a.automatically_invested_balance_cents!=null){ %><div><dt class="text-ap-neutral-500">Aplicação automática</dt><dd class="mt-1 font-bold"><%= fmtBank(a.automatically_invested_balance_cents) %></dd></div><% } %><% if(Number(a.overdraft_contracted_limit_cents||0)>0){ %><div><dt class="text-ap-neutral-500">Limite contratado</dt><dd class="mt-1 font-bold"><%= fmtBank(a.overdraft_contracted_limit_cents) %></dd></div><% } %><div><dt class="text-ap-neutral-500">Última sincronização</dt><dd class="mt-1 font-bold"><%= a.last_success_at?new Date(a.last_success_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Ainda não concluída' %></dd></div><div><dt class="text-ap-neutral-500">Situação</dt><dd class="mt-1 font-bold"><%= Number(a.remote_present)===1?'Disponível':'Não retornada' %></dd></div></dl>
+          <form method="post" action="/bank-account/items/<%= a.item_id %>/accounts/<%= a.account_id %>/deactivate" class="mt-5" data-confirm-prompt="Desativar esta conta bancária? O histórico local será preservado."><input type="hidden" name="_csrf" value="<%= bankCSRF %>"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Desativar acompanhamento</button></form>
+        </section>
+      <% }); %>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

@@ -15,6 +15,7 @@ const { createDuplicateService } = require('./duplicates-fin07b1');
 const { createOpenFinanceDirectory } = require('./openfinance-directory');
 const { fold } = require('./institution-resolver');
 const { createPluggyWebhookConfigService } = require('../services/pluggyWebhookConfig.service');
+const { createBankAccountsService } = require('../services/bankAccounts.service');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -122,10 +123,11 @@ function csrfCheck(req,res,next) {
   }
   next();
 }
-function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,onTransactionChanges,notifyShareEvent,notifySharedTransactionEvent,shareService,duplicateService,localCardSharingService=null,resolvePurchaseCategoryId=null}={}) {
+function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,onTransactionChanges,notifyShareEvent,notifySharedTransactionEvent,shareService,duplicateService,localCardSharingService=null,resolvePurchaseCategoryId=null,bankAccountService=null}={}) {
   const duplicates=duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases});
   const shares=shareService||createShareService(db,{notifyShareEvent,notifySharedTransactionEvent,duplicateService:duplicates,resolvePurchaseCategoryId});
-  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),...(onTransactionChanges?{onTransactionChanges}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares,resolvePurchaseCategoryId});
+  const bankAccounts=bankAccountService||createBankAccountsService({db,...(fetchImpl?{fetchImpl}:{} )});
+  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),...(onTransactionChanges?{onTransactionChanges}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares,resolvePurchaseCategoryId,bankAccountService:bankAccounts});
   const repo=l5.repo;
   const directory=createOpenFinanceDirectory(repo,{fetchImpl:directoryFetchImpl===undefined?global.fetch:directoryFetchImpl});
   const links=createLinkService(db);
@@ -274,14 +276,15 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     let itemId;
     try{itemId=validateUuid(req.body.item_id);}catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
     try {
-      await registerItem(repo,req.user.id,itemId,clientOpts);
+      const registered=await registerItem(repo,req.user.id,itemId,clientOpts);
+      const bankDiscovery=bankAccounts.discoverAccounts(req.user.id,itemId,registered.accounts||[],registered.metadataWarning?{error:registered.metadataWarning}:{});
       try{
         const first=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'initial'});
         setFlash(req,'success',`Instituicao adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} transação(ões). Configure os vinculos dos cartoes antes de definir como importar.`);
       }catch(syncError){
         setFlash(req,'error',`Instituicao adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexao foi preservada; use Verificar agora quando quiser tentar novamente.`);
       }
-      return res.redirect(`/pluggy/items/${itemId}`);
+      return res.redirect(`/pluggy/items/${itemId}${bankDiscovery.available?'?bank=available':''}`);
     }catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
   });
   router.post('/items/:itemId/check',csrfCheck,async(req,res)=>{
@@ -378,6 +381,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{
       shares.revokeItem(req.user.id,itemId);
       if(duplicates.resolveByItem)duplicates.resolveByItem(req.user.id,itemId);
+      bankAccounts.handleItemRemoved(req.user.id,itemId);
       repo.removeItem(req.user.id,itemId);
       setFlash(req,'success','Instituição removida do Pluggy. Transações já importadas e suas credenciais foram preservadas.');
       return res.redirect('/pluggy');
@@ -766,7 +770,9 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       title:'AcerttaPay | Conexao Pluggy',item,
       accounts:links.listAccounts(req.user.id,itemId),overview:links.itemOverview(req.user.id,itemId),
       runs:repo.runs(req.user.id,itemId),
-      importPolicy:policies.getPolicy(req.user.id,itemId)
+      importPolicy:policies.getPolicy(req.user.id,itemId),
+      bankAccountModule:bankAccounts.getItemView(req.user.id,itemId),
+      openBankActivationPrompt:String(req.query.bank||'')==='available'
     });
   });
   return router;

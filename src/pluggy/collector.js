@@ -50,7 +50,7 @@ async function registerItem(repo, userId, itemId, opts = {}) {
   }
   repo.addItem(userId, itemId, remote, accountRows);
   await enrichInstitution(repo, api, userId, itemId, accountRows, opts);
-  return { remote, metadataWarning };
+  return { remote, metadataWarning, accounts: accountRows };
 }
 
 async function syncItem(repo, userId, itemId, opts = {}) {
@@ -83,7 +83,15 @@ async function syncItem(repo, userId, itemId, opts = {}) {
     }
     const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results);
     await enrichInstitution(repo, api, userId, itemId, accountsData.results, opts);
-    return { ...counts, pages, runId, categoryCatalog };
+    let bank = null;
+    if (opts.bankAccountService && typeof opts.bankAccountService.processSnapshot === 'function') {
+      try {
+        bank = await opts.bankAccountService.processSnapshot({ userId, itemId, api, accounts: accountsData.results, triggerKind: opts.triggerKind || 'manual' });
+      } catch (bankError) {
+        bank = { error: safeError(bankError), discovered: 0, synced: 0, transactions: 0 };
+      }
+    }
+    return { ...counts, pages, runId, categoryCatalog, bank };
   } catch (error) {
     repo.failRun(userId, itemId, runId, safeError(error));
     throw error;

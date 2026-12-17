@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.13.1', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.14.0', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -26,6 +26,7 @@ const required = [
   'scripts/backfill-pluggy-categories.js',
   'src/purchase-categories/schema-v712.js', 'src/routes/purchaseCategories.routes.js', 'src/controllers/purchaseCategories.controller.js', 'src/services/purchaseCategories.service.js',
   'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/ui/v7-12-4-mobile-purchase-filters.test.js', 'tests/ui/v7-12-5-mobile-pluggy-alignment.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.13.1.md',
+  'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js', 'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs', 'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'docs/releases/7.14.0.md',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
   'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
@@ -47,7 +48,7 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.13.1'"), 'cleanup-preprod nao corresponde a versao 7.13.1');
+fail(cleanupPreprod.includes("pkg.version !== '7.14.0'"), 'cleanup-preprod nao corresponde a versao 7.14.0');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
@@ -69,6 +70,11 @@ fail(!read('src/appConfig.js').includes('PLUGGY_WEBHOOK_') && !read('.env.exampl
 fail(read('src/pluggy/schema-v7131.js').includes('pluggy_webhook_configs') && read('src/repositories/pluggyWebhookConfig.repository.js').includes('encryptWebhookSecret'), 'configuracao pessoal criptografada de webhook ausente');
 fail(read('views/partials/settings/pluggy-section.ejs').includes('Webhook da sua conta') && read('src/routes/pluggyWebhookConfig.routes.js').includes('ensureAuthenticated') && read('src/routes/pluggyWebhookConfig.routes.js').includes('csrfCheck'), 'configuracao de webhook nao esta protegida no Settings do usuario');
 fail(read('server.runtime.js').includes('req.rawBodyBuffer = buf ? Buffer.from(buf)'), 'raw body para assinatura do webhook ausente');
+
+fail(migration.includes('migrateBankAccountsV714') && read('src/bank-accounts/schema-v714.js').includes('pluggy_bank_item_state') && read('src/bank-accounts/schema-v714.js').includes('enabled INTEGER NOT NULL DEFAULT 0'), 'migration Conta Bancaria 7.14.0 ausente');
+fail(read('src/pluggy/collector.js').includes('bankAccountService.processSnapshot') && read('src/pluggy/sync-l5.js').includes('pluggy_bank_accounts'), 'sync/fallback BANK 7.14.0 ausente');
+fail(read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && read('views/detalhamento.ejs').includes('Contas hoje') && read('views/bank-account.ejs').includes('Cartões x entradas'), 'UI Conta Bancaria 7.14.0 ausente');
+fail(read('public/sw.js').includes('v7.14.0-bankv1'), 'cache PWA 7.14.0 nao foi atualizado');
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
@@ -116,7 +122,8 @@ if (fs.existsSync(dbPath)) {
       'pluggy_openfinance_directory_meta', 'pluggy_openfinance_organisations', 'pluggy_institution_logo_cache',
       'pluggy_installment_groups', 'pluggy_installment_members', 'pluggy_installment_rules',
       'local_card_shares', 'local_card_share_entries', 'pluggy_overwrite_audit', 'attention_notification_state',
-      'pluggy_category_catalog', 'pluggy_category_mappings'
+      'pluggy_category_catalog', 'pluggy_category_mappings',
+      'pluggy_bank_item_state', 'pluggy_bank_accounts', 'pluggy_bank_transactions'
     ];
     for (const table of expectedTables) {
       const row = db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);
@@ -150,6 +157,8 @@ if (fs.existsSync(dbPath)) {
     fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_webhook_events_pending'").get(), 'indice de fila webhook ausente: execute npm run migrate');
     fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_webhook_configs'").get(), 'pluggy_webhook_configs ausente: execute npm run migrate');
     fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_webhook_configs_enabled'").get(), 'indice de configuracao webhook ausente: execute npm run migrate');
+    fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_bank_accounts_user_enabled'").get(), 'indice de contas bancarias ausente: execute npm run migrate');
+    fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_bank_transactions_user_date'").get(), 'indice de transacoes bancarias ausente: execute npm run migrate');
   } finally {
     db.close();
   }
@@ -160,4 +169,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.13.1 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.14.0 e schema de deploy coerentes.');

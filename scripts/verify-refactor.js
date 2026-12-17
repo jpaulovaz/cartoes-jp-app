@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.13.1: independente do banco de produção.
+// Verificação estrutural da versão 7.14.0: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -46,7 +46,10 @@ const required = [
   'views/partials/settings/categories-section.ejs',
   'src/pluggy/schema-v7131.js', 'src/repositories/pluggyWebhookConfig.repository.js',
   'src/services/pluggyWebhookConfig.service.js', 'src/controllers/pluggyWebhookConfig.controller.js',
-  'src/routes/pluggyWebhookConfig.routes.js', 'tests/pluggy/v7-13-1-webhook-user-config.test.js'
+  'src/routes/pluggyWebhookConfig.routes.js', 'tests/pluggy/v7-13-1-webhook-user-config.test.js',
+  'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js',
+  'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs',
+  'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'docs/releases/7.14.0.md'
 ];
 const deleted = [
   'views/shared-debts.ejs', 'views/people-compras-comigo.ejs',
@@ -77,7 +80,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.13.1', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.14.0', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -108,6 +111,14 @@ fail(!config.includes('PLUGGY_WEBHOOK_HEADER_SECRET') && !config.includes('plugg
 fail(!envExample.includes('PLUGGY_WEBHOOK_'), '.env.example ainda contem secrets/config global de webhook');
 fail(read('views/partials/settings/pluggy-section.ejs').includes('Webhook da sua conta') && read('src/repositories/pluggyWebhookConfig.repository.js').includes('encryptWebhookSecret'), 'Configuracao pessoal/criptografada de webhook 7.13.1 ausente');
 fail(read('src/services/pluggyWebhook.service.js').includes('notifyOwnerForEvent') && !read('src/services/pluggyWebhook.service.js').includes('listAdmins'), 'Notificacao de webhook nao esta isolada no proprietario');
+
+fail(migration.includes('migrateBankAccountsV714') && read('src/bank-accounts/schema-v714.js').includes('pluggy_bank_accounts') && read('src/bank-accounts/schema-v714.js').includes('enabled INTEGER NOT NULL DEFAULT 0'), 'Migration/opt-in de Conta Bancaria 7.14.0 ausente');
+fail(read('src/services/bankAccounts.service.js').includes('processSnapshot') && read('src/pluggy/collector.js').includes('bankAccountService.processSnapshot') && read('src/pluggy/sync-l5.js').includes('bankAccountService'), 'Pipeline BANK 7.14.0 nao esta integrado ao sync L5');
+fail(read('src/routes/index.js').includes('registerBankAccountsRoutes') && runtime.includes('registerBankAccountsRoutes(app') && read('src/routes/bankAccounts.routes.js').includes("'/bank-account'"), 'Rota Conta Bancaria 7.14.0 nao registrada');
+fail(read('views/bank-account.ejs').includes('Visão geral') && read('views/bank-account.ejs').includes('Fluxo') && read('views/bank-account.ejs').includes('Contas bancárias'), 'Pagina Conta Bancaria 7.14.0 incompleta');
+fail(read('views/detalhamento.ejs').includes('Contas hoje') && read('views/detalhamento.ejs').includes('ap-bank-today__mobile') && read('views/detalhamento.ejs').includes('ap-bank-today__desktop'), 'Resumo Contas hoje 7.14.0 ausente do detalhamento');
+fail(read('views/partials/header.ejs').includes('bankAccountsEnabled') && read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && read('views/partials/footer.ejs').includes('/bank-account'), 'Navegacao condicional Conta Bancaria 7.14.0 ausente');
+fail(!/tax_number|document_number|payment_data_json|raw_payment_data/i.test(read('src/bank-accounts/schema-v714.js')), 'Schema bancario 7.14.0 persiste dado sensivel desnecessario');
 
 fail(read('src/purchase-categories/schema-v712.js').includes('seed_key') && migration.includes('migratePurchaseCategoriesV712'), 'Identidade estavel de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'Gestao de categorias em Settings 7.12.0 ausente');
@@ -211,7 +222,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.13.1 (${errors.length}):`);
+  console.error(`Falhas na versão 7.14.0 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

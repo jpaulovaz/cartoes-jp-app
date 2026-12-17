@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/logo.png" alt="Logo do AcerttaPay" width="96" />
   <h1>💳 AcerttaPay</h1>
-  <p><strong>Controle de cartões, faturas e gastos distribuídos por pessoa.</strong></p>
+  <p><strong>Controle de cartões, contas bancárias, faturas e gastos distribuídos por pessoa.</strong></p>
   <p>
     Um app web/PWA pensado para a vida real: importa fatura, organiza mês, divide gastos por pessoa,
     mantém o controle local de cada pessoa e funciona no bolso ou no desktop.
@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.13.1-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.14.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -31,12 +31,13 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **convites de amizade**, contatos locais e fotos personalizadas por contato;
 - **central administrativa** por seção para Google, envio por WhatsApp, push, segurança, backup, banco e manutenção;
 - **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, transações auditáveis, compartilhamento controlado e webhooks autenticados como gatilho adicional da sincronização.
+- **Conta Bancária opt-in** em módulo separado dos cartões, com saldo disponível, fluxo mensal, extrato e descoberta por Item sem ativação automática.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.13.1 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.14.0 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +405,20 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 ## 📱 PWA e offline
 
 
+### AcerttaPay 7.14.0 — Conta Bancária V1
+
+- adiciona o módulo **Conta Bancária** separado do pipeline de cartões de crédito;
+- descobre contas `BANK` por Item, sempre desativadas até opt-in individual do usuário;
+- importa o histórico disponibilizado pela Pluggy na primeira ativação e preserva-o após desativação;
+- cria **Visão geral**, **Fluxo** e **Contas bancárias**, com saldo, extrato, categorias bancárias e insights read-only com cartões;
+- exclui transferências entre contas próprias e pagamentos de fatura das métricas consolidadas apropriadas, mantendo ambos visíveis no extrato;
+- adiciona **Contas hoje** em `/detalhamento` fora da **Visão financeira do mês**;
+- ajusta a navegação condicional: no celular, **Conta Bancária** ocupa a quarta posição quando o módulo está ativo e **Resumo** vai para **Mais**; no Desktop, **Conta Bancária** aparece na lateral;
+- mantém scheduler de 6 horas e webhook 7.13.1 como gatilhos do mesmo pipeline, sem novo endpoint público;
+- adiciona migration aditiva para `pluggy_bank_item_state`, `pluggy_bank_accounts` e `pluggy_bank_transactions`; sem dependência nova ou alteração de `.env`.
+
+**Upgrade 7.13.1 → 7.14.0:** backup do SQLite, aplicar o incremental, executar `npm run migrate`, reiniciar Node/PM2 e fechar/reabrir o PWA. Depois, usar **Verificar agora** nos Items existentes para descobrir contas BANK; nenhuma será ativada automaticamente. Cache `v7.14.0-bankv1`.
+
 ### AcerttaPay 7.13.1 — webhook Pluggy isolado por usuário
 
 - move a configuração de webhook de Admin/.env para **Configurações → Pluggy** de cada usuário;
@@ -725,6 +740,7 @@ O AcerttaPay pode ser instalado como app em dispositivos compatíveis e já cont
 | Pessoas | `/people` | cadastro e vínculos |
 | Cartões | `/cards` | cadastro e manutenção dos cartões |
 | Pluggy | `/pluggy` | instituições, cartões, importação bancária, revisão e compartilhamentos |
+| Conta Bancária | `/bank-account` | saldos, fluxo, extrato e contas BANK ativadas pelo usuário |
 | Transações Pluggy | `/pluggy/items/:itemId/transacoes` | transações da instituição, filtros e estado de importação |
 | Diagnóstico Pluggy | `/pluggy/items/:itemId/diagnostico` | conferência técnica de sincronizações e transações |
 | Webhook Pluggy | `POST /webhooks/pluggy` | recebimento autenticado de eventos do Passaporte Pluggy |

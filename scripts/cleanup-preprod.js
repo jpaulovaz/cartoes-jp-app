@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '..');
 const pkgPath = path.join(root, 'package.json');
 if (!fs.existsSync(pkgPath)) throw new Error('package.json ausente; limpeza abortada.');
 const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
-if (pkg.name !== 'acerttapay-app' || pkg.version !== '7.13.1') {
+if (pkg.name !== 'acerttapay-app' || pkg.version !== '7.14.0') {
   throw new Error(`Base inesperada (${pkg.name || '?'} ${pkg.version || '?'}); limpeza abortada.`);
 }
 

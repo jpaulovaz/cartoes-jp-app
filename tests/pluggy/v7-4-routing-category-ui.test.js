@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 test('7.4 Pluggy route and scheduled sync both inject the same category resolver',()=>{
   const routes=read('src/pluggy/routes.js');
   const runtime=read('server.runtime.js');
-  assert.match(routes,/createL5Service\(db,\{[^\n]*resolvePurchaseCategoryId\}/);
+  assert.match(routes,/createL5Service\(db,\{[^\n]*resolvePurchaseCategoryId[^\n]*\}/);
   assert.match(runtime,/createPluggyRouter\(\{[^\n]*resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId/);
   assert.match(runtime,/createL5Service\(db, \{[^\n]*resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId/);
   assert.match(routes,/localCardSharingService\.decide\(/);

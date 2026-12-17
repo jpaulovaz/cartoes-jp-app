@@ -2123,3 +2123,13 @@ body.op-rebrand-v73 #op-dashboard-alerts {
   body.op-rebrand-v73 .ap-finance-meta-row { gap: .4rem .75rem; }
   body.op-rebrand-v73 #op-dashboard-alerts { scroll-margin-top: calc(var(--op-topbar-height, 96px) + 1.25rem); }
 }
+
+/* AcerttaPay 7.14.0 - Conta Bancária V1 */
+.ap-bank-today__mobile { display: none; }
+.ap-bank-today__desktop { display: block; }
+html.op-device-phone .ap-bank-today__mobile { display: block; }
+html.op-device-phone .ap-bank-today__desktop { display: none; }
+html.op-device-large .ap-bank-today__mobile { display: none; }
+html.op-device-large .ap-bank-today__desktop { display: block; }
+
+html.op-device-phone .op-bottom-nav__label--bank { max-width: 4.8rem; white-space: normal; line-height: 1.05; text-align: center; }

@@ -47,6 +47,12 @@
   const monthLedgerRowsForView = (Array.isArray(monthLedgerRows) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn })));
   const ledgerItemCount = monthLedgerRowsForView.length;
   const activeMobileFilterCount = Object.entries(filters || {}).filter(([key, value]) => key !== 'f_desc' && String(value || '').trim()).length;
+  const mobileClearFilterQuery = [
+    (filters && filters.f_desc) ? `f_desc=${encodeURIComponent(filters.f_desc)}` : '',
+    sort ? `sort=${encodeURIComponent(sort)}` : '',
+    dir ? `dir=${encodeURIComponent(dir)}` : ''
+  ].filter(Boolean).join('&');
+  const mobileClearFilterLink = `/month/${year}/${month}${mobileClearFilterQuery ? `?${mobileClearFilterQuery}` : ''}`;
 
   function getParticipantChipLabel(person, totalParticipants) {
     const label = getParticipantDisplayName(person);
@@ -125,23 +131,15 @@
       <form method="get" action="/month/<%= year %>/<%= month %>" class="op-mobile-pro-search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="1.8"></circle><path stroke-linecap="round" stroke-width="1.8" d="m20 20-4-4"></path></svg>
         <input type="search" name="f_desc" value="<%= filters.f_desc || '' %>" placeholder="Buscar compra ou estabelecimento" aria-label="Buscar compras">
-        <button type="button" data-mobile-month-filter-toggle aria-expanded="false" aria-controls="op-mobile-month-filters" class="op-mobile-pro-filter-btn" aria-label="Abrir filtros">
+        <button type="button" data-mobile-month-filter-toggle aria-expanded="false" aria-controls="op-mobile-month-filters" class="op-mobile-pro-filter-btn <%= activeMobileFilterCount > 0 ? 'is-active' : '' %>" aria-label="<%= activeMobileFilterCount > 0 ? `Abrir filtros, ${activeMobileFilterCount} ativo${activeMobileFilterCount === 1 ? '' : 's'}` : 'Abrir filtros' %>">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="M4 6h16M7 12h10m-7 6h4"></path></svg>
-          <% if (activeMobileFilterCount > 0) { %><span><%= activeMobileFilterCount %></span><% } %>
         </button>
       </form>
-      <div class="op-mobile-pro-chip-row" aria-label="Atalhos de filtro">
-        <a href="/month/<%= year %>/<%= month %>" class="<%= activeMobileFilterCount === 0 && !filters.f_desc ? 'is-active' : '' %>">Todas</a>
-        <button type="button" data-mobile-month-filter-toggle data-mobile-filter-focus="person">Participante</button>
-        <button type="button" data-mobile-month-filter-toggle data-mobile-filter-focus="category">Categoria</button>
-        <button type="button" data-mobile-month-filter-toggle data-mobile-filter-focus="date">Data</button>
-      </div>
-      <% if (!isClosed && (txns || []).some(t => Number(t.alloc_count || 0) === 0 || !t.purchase_category_id)) { %>
-        <button type="button" class="op-mobile-pro-review-banner op-mobile-pro-review-banner--button" data-mobile-month-filter-toggle>
-          <span class="op-mobile-pro-review-banner__icon">!</span>
-          <span><strong>Compras a revisar</strong><small>Filtre itens sem categoria ou distribuição</small></span>
-          <span class="op-mobile-pro-chevron">›</span>
-        </button>
+      <% if (activeMobileFilterCount > 0) { %>
+        <div class="op-mobile-pro-filter-state" role="status">
+          <span>Filtros aplicados</span>
+          <a href="<%= mobileClearFilterLink %>">Limpar</a>
+        </div>
       <% } %>
     </section>
 
@@ -577,7 +575,8 @@
                 <td class="op-month-cell-number block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-mono text-xs text-ap-neutral-500 dark:text-ap-neutral-400 md:max-w-[9rem] xl:max-w-[8rem] whitespace-normal break-words">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500 not-italic font-sans">Nº</span>
-                    <span><%= t.card_number || '-' %></span>
+                    <span class="op-month-card-number-desktop"><%= t.card_number || '-' %></span>
+                    <span class="op-month-card-number-mobile" aria-label="<%= t.card_number ? `Final do cartao ${String(t.card_number).slice(-4)}` : 'Final do cartao indisponivel' %>"><% if (t.card_number) { %><span aria-hidden="true">&bull;&bull;&bull;&bull;</span> <%= String(t.card_number).slice(-4) %><% } else { %>&mdash;<% } %></span>
                   </div>
                 </td>
                 <td class="op-month-cell-amount block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-right font-bold text-ap-neutral-900 dark:text-white">

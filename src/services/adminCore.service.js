@@ -41,8 +41,23 @@ function createAdminCoreService(deps = {}) {
         const rawValue = definition.input === 'switch'
           ? (body[definition.key] ? '1' : '0')
           : body[definition.key];
-        nextValues[definition.key] = repository.sanitizeSettingValue(definition, rawValue);
+        const clearRequested = definition.maskedInAdmin && body[`__clear_${definition.key}`] === '1';
+        const preserveStoredSecret = definition.preserveWhenBlank
+          && !clearRequested
+          && !String(rawValue == null ? '' : rawValue).trim();
+        nextValues[definition.key] = preserveStoredSecret
+          ? String(previousValues[definition.key] ?? '')
+          : repository.sanitizeSettingValue(definition, clearRequested ? '' : rawValue);
       });
+
+      if (safeSectionKey === 'pluggyWebhook' && nextValues.PLUGGY_WEBHOOK_ENABLED === '1') {
+        if (!String(nextValues.PLUGGY_WEBHOOK_HEADER_SECRET || '').trim()) {
+          throw new Error('Cadastre o secret do header antes de ativar o webhook Pluggy.');
+        }
+        if (!String(nextValues.PLUGGY_WEBHOOK_SIGNING_SECRET || '').trim()) {
+          throw new Error('Cadastre o signing secret whsec_ da Pluggy antes de ativar o webhook.');
+        }
+      }
 
       if (safeSectionKey === 'backup') {
         const primaryDir = repository.resolveConfiguredDirectory(repository.appRoot, nextValues.BACKUP_LOCAL_PRIMARY_DIR, repository.DEFAULT_PRIMARY_BACKUP_DIR);

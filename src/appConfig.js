@@ -63,6 +63,15 @@ const SETTING_SECTIONS = [
     icon: 'sparkles'
   },
   {
+    key: 'pluggyWebhook',
+    title: 'Webhook Pluggy',
+    eyebrow: 'Atualização em tempo real',
+    description: 'Receba eventos do Passaporte Pluggy em /webhooks/pluggy, valide assinatura e header secreto, registre a trilha técnica e use o pipeline financeiro já existente como reação segura.',
+    shortDescription: 'Configura o recebimento seguro de webhooks da Pluggy.',
+    group: 'operations',
+    icon: 'bolt'
+  },
+  {
     key: 'system',
     title: 'Sistema',
     eyebrow: 'Ajustes da casa',
@@ -727,6 +736,100 @@ const SETTING_DEFINITIONS = [
     autoReload: true
   },
   {
+    key: 'PLUGGY_WEBHOOK_ENABLED',
+    section: 'pluggyWebhook',
+    label: 'Receber webhooks Pluggy',
+    helper: 'Ative somente depois de cadastrar no Dashboard da Pluggy a URL /webhooks/pluggy, o header secreto abaixo e o secret de assinatura.',
+    input: 'switch',
+    defaultValue: '0',
+    required: false,
+    autoReload: true
+  },
+  {
+    key: 'PLUGGY_WEBHOOK_HEADER_SECRET',
+    section: 'pluggyWebhook',
+    label: 'Secret do header',
+    helper: 'Valor enviado pela Pluggy no header X-AcerttaPay-Webhook-Secret. Use um valor aleatório longo, por exemplo openssl rand -hex 32.',
+    input: 'password',
+    defaultValue: '',
+    placeholder: 'Cole o secret atual do header',
+    secret: true,
+    maskedInAdmin: true,
+    preserveWhenBlank: true,
+    monospace: true,
+    required: false,
+    autoReload: true,
+    fullWidth: true
+  },
+  {
+    key: 'PLUGGY_WEBHOOK_HEADER_SECRET_PREVIOUS',
+    section: 'pluggyWebhook',
+    label: 'Secret anterior do header (rotação)',
+    helper: 'Opcional. Mantenha temporariamente o valor anterior durante uma rotação; remova depois que o Dashboard já estiver enviando apenas o novo.',
+    input: 'password',
+    defaultValue: '',
+    placeholder: 'Opcional: secret anterior',
+    secret: true,
+    maskedInAdmin: true,
+    preserveWhenBlank: true,
+    monospace: true,
+    required: false,
+    autoReload: true,
+    fullWidth: true
+  },
+  {
+    key: 'PLUGGY_WEBHOOK_SIGNING_SECRET',
+    section: 'pluggyWebhook',
+    label: 'Signing secret da Pluggy',
+    helper: 'Secret whsec_... gerado em Aplicações → Configurar → Webhooks no Dashboard da Pluggy. Ele valida o X-Pluggy-Signature sobre o corpo bruto.',
+    input: 'password',
+    defaultValue: '',
+    placeholder: 'whsec_...',
+    secret: true,
+    maskedInAdmin: true,
+    preserveWhenBlank: true,
+    monospace: true,
+    required: false,
+    autoReload: true,
+    fullWidth: true
+  },
+  {
+    key: 'PLUGGY_WEBHOOK_SIGNING_SECRET_PREVIOUS',
+    section: 'pluggyWebhook',
+    label: 'Signing secret anterior (rotação)',
+    helper: 'Opcional. Aceita temporariamente a assinatura anterior durante a janela de rotação do signing secret.',
+    input: 'password',
+    defaultValue: '',
+    placeholder: 'Opcional: whsec_ anterior',
+    secret: true,
+    maskedInAdmin: true,
+    preserveWhenBlank: true,
+    monospace: true,
+    required: false,
+    autoReload: true,
+    fullWidth: true
+  },
+  {
+    key: 'PLUGGY_WEBHOOK_AUTO_SYNC',
+    section: 'pluggyWebhook',
+    label: 'Usar webhook como gatilho de sincronização',
+    helper: 'Para item/updated e eventos de transação, chama o mesmo syncAndReconcile do ciclo de 6 horas. Pausas e políticas atuais de cada Item continuam valendo.',
+    input: 'switch',
+    defaultValue: '1',
+    required: false,
+    autoReload: true
+  },
+  {
+    key: 'PLUGGY_WEBHOOK_ADMIN_NOTIFY',
+    section: 'pluggyWebhook',
+    label: 'Notificar admins a cada evento novo',
+    helper: 'Temporário para a fase de observação. Cada eventId novo gera aviso interno/push para os administradores; reentregas do mesmo eventId não duplicam o alerta.',
+    input: 'switch',
+    defaultValue: '1',
+    required: false,
+    autoReload: true
+  },
+  {
     key: 'PERFORMANCE_SLOW_REQUEST_MS',
     section: 'system',
     label: 'Aviso de requisição lenta (ms)',
@@ -849,6 +952,17 @@ function sanitizeSettingValue(definition, rawValue) {
 
   if (definition.key === 'SESSION_SECRET' && value && value.length < 16) {
     throw new Error('O segredo da sessão precisa ter pelo menos 16 caracteres para não cochilar no ponto.');
+  }
+
+
+  if (['PLUGGY_WEBHOOK_HEADER_SECRET', 'PLUGGY_WEBHOOK_HEADER_SECRET_PREVIOUS'].includes(definition.key) && value && value.length < 32) {
+    throw new Error('O secret do header do webhook Pluggy precisa ter pelo menos 32 caracteres.');
+  }
+
+  if (['PLUGGY_WEBHOOK_SIGNING_SECRET', 'PLUGGY_WEBHOOK_SIGNING_SECRET_PREVIOUS'].includes(definition.key) && value) {
+    if (!/^whsec_[a-f0-9]{64}$/i.test(value)) {
+      throw new Error('O signing secret da Pluggy precisa usar o formato whsec_ seguido de 64 caracteres hexadecimais.');
+    }
   }
 
   if (['MAIL_FROM_EMAIL', 'MAIL_REPLY_TO', 'MAIL_SMTP_USER'].includes(definition.key) && value) {

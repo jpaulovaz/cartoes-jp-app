@@ -7,7 +7,7 @@ const css = fs.readFileSync(path.join(root, 'public/app.css'), 'utf8');
 const cards = fs.readFileSync(path.join(root, 'views/cards.ejs'), 'utf8');
 const cardFront = fs.readFileSync(path.join(root, 'views/partials/credit-card-front.ejs'), 'utf8');
 
-assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '7.12.5');
+assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '7.13.0');
 
 assert(css.includes('.op-credit-card-chip{position:absolute;left:1.45rem;top:47%;transform:translateY(-50%);'), 'chip must be positioned independently at the left-middle of the card face');
 assert(css.includes('.op-credit-card-chip{left:1rem;top:46%;width:2.55rem;'), 'desktop compact card must keep chip left-centered without increasing card height');

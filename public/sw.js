@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v7.12.5-pluggyleft1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v7.12.5-pluggyleft1';
+const STATIC_CACHE = 'acerttapay-static-v7.13.0-pluggywebhook1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v7.13.0-pluggywebhook1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

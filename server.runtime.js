@@ -135,7 +135,7 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
@@ -706,6 +706,20 @@ function getMonthlyFinanceDateAlertRuntimeConfig() {
 
 function getPushRuntimeConfig() {
   return getCardDueTodayPushRuntimeConfig();
+}
+
+function getPluggyWebhookRuntimeConfig() {
+  return {
+    enabled: getSettingBoolean('PLUGGY_WEBHOOK_ENABLED', false),
+    headerSecret: getSettingText('PLUGGY_WEBHOOK_HEADER_SECRET'),
+    headerSecretPrevious: getSettingText('PLUGGY_WEBHOOK_HEADER_SECRET_PREVIOUS'),
+    signingSecret: getSettingText('PLUGGY_WEBHOOK_SIGNING_SECRET'),
+    signingSecretPrevious: getSettingText('PLUGGY_WEBHOOK_SIGNING_SECRET_PREVIOUS'),
+    adminNotify: getSettingBoolean('PLUGGY_WEBHOOK_ADMIN_NOTIFY', true),
+    autoSync: getSettingBoolean('PLUGGY_WEBHOOK_AUTO_SYNC', true),
+    signatureToleranceSeconds: 300,
+    logDir: path.join(__dirname, 'data', 'pluggy-webhooks')
+  };
 }
 
 function getEmailRuntimeConfig() {
@@ -2438,12 +2452,16 @@ function buildAdminSettingsSections(sectionKeys = null) {
     .filter((section) => !allowedKeys || allowedKeys.has(section.key))
     .map((section) => ({
       ...section,
-      fields: getSettingDefinitionsBySection(section.key).map((definition) => ({
-        ...definition,
-        value: getSettingValue(definition.key),
-        boolValue: getSettingBoolean(definition.key),
-        appliesLabel: definition.restartRequired ? 'Requer reinício' : 'Aplicação imediata'
-      }))
+      fields: getSettingDefinitionsBySection(section.key).map((definition) => {
+        const storedValue = getSettingValue(definition.key);
+        return {
+          ...definition,
+          value: definition.maskedInAdmin ? '' : storedValue,
+          secretConfigured: definition.maskedInAdmin ? !!String(storedValue || '').trim() : false,
+          boolValue: getSettingBoolean(definition.key),
+          appliesLabel: definition.restartRequired ? 'Requer reinício' : 'Aplicação imediata'
+        };
+      })
     }));
 }
 
@@ -4428,6 +4446,7 @@ function handleFriendlyErrorResponse(req, res, error, { defaultMessage = null, f
 app.use(express.json({
   limit: '30mb',
   verify: (req, res, buf) => {
+    req.rawBodyBuffer = buf ? Buffer.from(buf) : Buffer.alloc(0);
     req.rawBody = buf ? buf.toString('utf8') : '';
   }
 }));
@@ -9479,6 +9498,16 @@ const pluggyInstallmentService = createInstallmentGroupService(db);
 const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
+const { createPluggyWebhookService } = require('./src/services/pluggyWebhook.service');
+const pluggyWebhookService = createPluggyWebhookService({
+  db,
+  l5Service: pluggyL5SchedulerService,
+  createNotification,
+  getRuntimeConfig: getPluggyWebhookRuntimeConfig,
+  appRoot: __dirname,
+  logger: console
+});
+registerPluggyWebhookRoutes(app, { service: pluggyWebhookService, logger: console });
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
 const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId)||!!localCardSharingService.getByLocalId(userId,txnId);
 const hasPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id));
@@ -14173,6 +14202,7 @@ function startSchedulers() {
   restartDatabaseMaintenanceScheduler();
   restartBackupScheduler();
   pluggyL5Scheduler.start();
+  pluggyWebhookService.startProcessor();
 }
 
 function stopSchedulers() {
@@ -14182,6 +14212,7 @@ function stopSchedulers() {
   clearDatabaseMaintenanceScheduler();
   clearBackupScheduler();
   pluggyL5Scheduler.stop();
+  pluggyWebhookService.stopProcessor();
 }
 
 function resolveListeningPort(server, fallbackPort) {

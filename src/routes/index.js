@@ -11,6 +11,7 @@ const { createPeopleRouter } = require('./people.routes');
 const { createSocialShareRouter } = require('./socialShare.routes');
 const { createMonthlyEmailSummaryRouter } = require('./monthlyEmailSummary.routes');
 const { createPurchaseCategoriesRouter } = require('./purchaseCategories.routes');
+const { createPluggyWebhookRouter } = require('./pluggyWebhook.routes');
 
 function registerAuthRoutes(app, deps = {}) {
   app.use(createAuthRouter(deps));
@@ -67,6 +68,10 @@ function registerPurchaseCategoriesRoutes(app, deps = {}) {
   app.use(createPurchaseCategoriesRouter(deps));
 }
 
+function registerPluggyWebhookRoutes(app, deps = {}) {
+  app.use('/webhooks/pluggy', createPluggyWebhookRouter(deps));
+}
+
 
 module.exports = {
   registerAuthRoutes,
@@ -82,6 +87,7 @@ module.exports = {
   registerSocialShareRoutes,
   registerMonthlyEmailSummaryRoutes,
   registerPurchaseCategoriesRoutes,
+  registerPluggyWebhookRoutes,
   createAuthRouter,
   createSecurityRouter,
   createNotificationsRouter,
@@ -94,5 +100,6 @@ module.exports = {
   createPeopleRouter,
   createSocialShareRouter,
   createMonthlyEmailSummaryRouter,
-  createPurchaseCategoriesRouter
+  createPurchaseCategoriesRouter,
+  createPluggyWebhookRouter
 };

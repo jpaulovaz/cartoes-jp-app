@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.12.5', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.13.0', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -21,10 +21,11 @@ const required = [
   'server.js', 'server.runtime.js', 'scripts/migrate.js', 'scripts/cleanup-preprod.js',
   'scripts/remove-v7-legacy-automation.js', 'DELETE_FILES_7.0.0.txt',
   'src/pluggy/migrations.js', 'src/pluggy/schema-v74.js', 'src/pluggy/local-card-sharing-v74.js', 'src/pluggy/routes.js', 'src/pluggy/finance-l4.js', 'src/pluggy/identity-migration-l734.js', 'src/pluggy/schema-v734.js', 'scripts/reset-pluggy-preprod.js',
+  'src/pluggy/schema-v713.js', 'src/repositories/pluggyWebhook.repository.js', 'src/services/pluggyWebhook.service.js', 'src/controllers/pluggyWebhook.controller.js', 'src/routes/pluggyWebhook.routes.js', 'tests/pluggy/v7-13-webhooks.test.js', 'tests/pluggy/v7-13-webhook-admin.test.js',
   'src/pluggy/shared-finance-fin07c1.js', 'src/pluggy/competence-l79.js', 'src/pluggy/institution-resolver.js', 'src/pluggy/openfinance-directory.js', 'src/pluggy/schema-v56.js', 'src/pluggy/schema-v57.js', 'src/pluggy/schema-v61.js', 'src/pluggy/schema-v71.js', 'src/pluggy/schema-v780.js', 'src/pluggy/schema-v711.js', 'src/pluggy/categories-v711.js', 'src/pluggy/installments-v61.js',
   'scripts/backfill-pluggy-categories.js',
   'src/purchase-categories/schema-v712.js', 'src/routes/purchaseCategories.routes.js', 'src/controllers/purchaseCategories.controller.js', 'src/services/purchaseCategories.service.js',
-  'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/ui/v7-12-4-mobile-purchase-filters.test.js', 'tests/ui/v7-12-5-mobile-pluggy-alignment.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.12.5.md',
+  'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/ui/v7-12-4-mobile-purchase-filters.test.js', 'tests/ui/v7-12-5-mobile-pluggy-alignment.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.13.0.md',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
   'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
@@ -46,7 +47,7 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.12.5'"), 'cleanup-preprod nao corresponde a versao 7.12.5');
+fail(cleanupPreprod.includes("pkg.version !== '7.13.0'"), 'cleanup-preprod nao corresponde a versao 7.13.0');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
@@ -60,6 +61,12 @@ fail(read('views/partials/footer.ejs').includes("querySelectorAll('[data-mobile-
 fail(read('src/pluggy/client.js').includes('async categories()') && read('src/pluggy/categories-v711.js').includes('description_translated'), 'catalogo oficial de categorias Pluggy 7.11.0 ausente');
 fail(read('server.runtime.js').includes('resolvePluggyCategoryForUser') && read('src/pluggy/sync-l5.js').includes('refreshPluggyCategoryCatalog'), 'resolver/localizacao de categorias Pluggy 7.11.0 ausente');
 fail(read('src/pluggy/reset-lab-l4a.js').includes('pluggy_category_mappings'), 'reset de Pre-Producao nao limpa mapeamentos de categoria 7.11.0');
+fail(read('src/pluggy/migrations.js').includes("'7.13.0'") && read('src/pluggy/migrations.js').includes('schema-v713') && read('src/pluggy/migrations.js').includes('migratePluggyV713'), 'migration Pluggy 7.13.0 ausente da trilha');
+fail(read('src/pluggy/schema-v713.js').includes('pluggy_webhook_events') && read('src/pluggy/schema-v713.js').includes('event_id TEXT NOT NULL UNIQUE'), 'schema persistente de webhooks 7.13.0 ausente');
+fail(read('src/services/pluggyWebhook.service.js').includes("triggerKind: 'webhook'") && read('src/services/pluggyWebhook.service.js').includes("SIGNATURE_HEADER_NAME = 'x-pluggy-signature'"), 'pipeline webhook 7.13.0 ausente');
+fail(read('src/routes/index.js').includes('registerPluggyWebhookRoutes') && read('server.runtime.js').includes('registerPluggyWebhookRoutes(app'), 'rota publica webhook 7.13.0 nao registrada');
+fail(read('src/appConfig.js').includes('PLUGGY_WEBHOOK_SIGNING_SECRET') && read('src/appConfig.js').includes('maskedInAdmin: true'), 'configuracao segura de webhook no Admin 7.13.0 ausente');
+fail(read('server.runtime.js').includes('req.rawBodyBuffer = buf ? Buffer.from(buf)') && read('views/partials/admin/setting-field.ejs').includes('Configurado — deixe vazio para manter'), 'raw body/mascara de secrets 7.13.0 ausentes');
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
@@ -73,9 +80,9 @@ fail(read('public/app.js').includes("z-[10070]") && read('public/app.js').includ
 fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
 fail(read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-panel--compact') && read('public/app.css').includes('.op-settings-pix-toolbar') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'layout compacto de Pix 7.12.3 ausente');
 fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
-fail(read('views/month.ejs').includes('op-mobile-pro-filter-state') && !read('views/month.ejs').includes('op-mobile-pro-chip-row') && read('public/app.css').includes('.op-mobile-pro-filter-btn.is-active'), 'filtros Mobile/PWA simplificados 7.12.5 ausentes');
-fail(read('views/month.ejs').includes('op-month-card-number-mobile') && read('public/app.css').includes('.op-month-cell-card { display: block !important; grid-column: 1; grid-row: 2'), 'cartao/final nos cards Mobile/PWA 7.12.5 ausentes');
-fail(read('views/month.ejs').includes('op-month-pluggy-status mt-1 flex items-center justify-start'), 'Status Pluggy Mobile/PWA 7.12.5 nao esta alinhado a esquerda');
+fail(read('views/month.ejs').includes('op-mobile-pro-filter-state') && !read('views/month.ejs').includes('op-mobile-pro-chip-row') && read('public/app.css').includes('.op-mobile-pro-filter-btn.is-active'), 'filtros Mobile/PWA simplificados 7.13.0 ausentes');
+fail(read('views/month.ejs').includes('op-month-card-number-mobile') && read('public/app.css').includes('.op-month-cell-card { display: block !important; grid-column: 1; grid-row: 2'), 'cartao/final nos cards Mobile/PWA 7.13.0 ausentes');
+fail(read('views/month.ejs').includes('op-month-pluggy-status mt-1 flex items-center justify-start'), 'Status Pluggy Mobile/PWA 7.13.0 nao esta alinhado a esquerda');
 for (const viewName of ['views/month.ejs', 'views/detalhamento.ejs', 'views/home.ejs']) {
   const view = read(viewName);
   for (const copy of ['Valor total (R$)', 'Vai cair em qual fatura?', 'Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.', 'Opcional. Você pode classificar depois sem perder o lançamento.', 'Lançamento só meu', 'Use quando o lançamento não precisar ser dividido.', 'Indicado para despesas fixas. Disponível apenas com 1 parcela.']) {
@@ -137,6 +144,8 @@ if (fs.existsSync(dbPath)) {
     const purchaseCategoryCols = db.prepare('PRAGMA table_info(purchase_categories)').all().map((r) => r.name);
     fail(purchaseCategoryCols.includes('seed_key'), 'purchase_categories.seed_key ausente: execute npm run migrate');
     fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_purchase_categories_seed_key'").get(), 'indice seed_key de categorias ausente: execute npm run migrate');
+    fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_webhook_events'").get(), 'pluggy_webhook_events ausente: execute npm run migrate');
+    fail(!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_webhook_events_pending'").get(), 'indice de fila webhook ausente: execute npm run migrate');
   } finally {
     db.close();
   }
@@ -147,4 +156,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.12.5 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.13.0 e schema de deploy coerentes.');

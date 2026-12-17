@@ -4736,7 +4736,7 @@ app.use((req, res, next) => {
 });
 
 // ===== CONTEXTO MENSAL DE NAVEGACAO =====
-const NAVIGATION_MONTH_PAGE_RE = /^\/(detalhamento|month|summary|analytics|cards-overview)\/(\d{4})\/(\d{1,2})(?:\/|$)/;
+const NAVIGATION_MONTH_PAGE_RE = /^\/(detalhamento|month|summary|analytics|cards-overview|bank-account)\/(\d{4})\/(\d{1,2})(?:\/|$)/;
 const NAVIGATION_MONTH_NAMES_PT_BR = [
   '', 'Janeiro', 'Fevereiro', 'Mar\u00e7o', 'Abril', 'Maio', 'Junho',
   'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
@@ -4759,7 +4759,7 @@ function navigationMonthFromPath(pathname) {
   return page ? { year: page.year, month: page.month } : null;
 }
 
-function buildMonthNavigationViewModel(pathname, selectedMonth) {
+function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
   const page = navigationMonthPageFromPath(pathname);
   if (!page) return null;
   const selected = selectedMonth && Number(selectedMonth.year) && Number(selectedMonth.month)
@@ -4767,6 +4767,10 @@ function buildMonthNavigationViewModel(pathname, selectedMonth) {
     : { year: page.year, month: page.month };
   const previous = shiftMonth(selected.year, selected.month, -1);
   const next = shiftMonth(selected.year, selected.month, 1);
+  const safeBankTab = page.routeKey === 'bank-account' && ['overview','flow','accounts'].includes(String(query?.tab || ''))
+    ? String(query.tab)
+    : '';
+  const querySuffix = safeBankTab ? `?tab=${encodeURIComponent(safeBankTab)}` : '';
   return {
     active: true,
     routeKey: page.routeKey,
@@ -4774,8 +4778,8 @@ function buildMonthNavigationViewModel(pathname, selectedMonth) {
     month: selected.month,
     label: `${NAVIGATION_MONTH_NAMES_PT_BR[selected.month] || String(selected.month).padStart(2, '0')} ${selected.year}`,
     compactLabel: `${String(selected.month).padStart(2, '0')}/${selected.year}`,
-    previousHref: `/${page.routeKey}/${previous.year}/${previous.month}`,
-    nextHref: `/${page.routeKey}/${next.year}/${next.month}`,
+    previousHref: `/${page.routeKey}/${previous.year}/${previous.month}${querySuffix}`,
+    nextHref: `/${page.routeKey}/${next.year}/${next.month}${querySuffix}`,
     purchasesHref: `/month/${selected.year}/${selected.month}`
   };
 }
@@ -4843,7 +4847,7 @@ app.use((req, res, next) => {
       : currentNavMonth;
     res.locals.navigationMonth = navigationMonth;
     res.locals.dashboardHref = `/detalhamento/${navigationMonth.year}/${navigationMonth.month}`;
-    res.locals.monthNavigation = buildMonthNavigationViewModel(req.path, navigationMonth);
+    res.locals.monthNavigation = buildMonthNavigationViewModel(req.path, navigationMonth, req.query || {});
 
     const notificationCounts = getNotificationCountsForUser(req.user.id);
     res.locals.unreadNotificationCount = Number(notificationCounts.unread || 0);

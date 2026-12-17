@@ -2133,3 +2133,238 @@ html.op-device-large .ap-bank-today__mobile { display: none; }
 html.op-device-large .ap-bank-today__desktop { display: block; }
 
 html.op-device-phone .op-bottom-nav__label--bank { max-width: 4.8rem; white-space: normal; line-height: 1.05; text-align: center; }
+
+/* AcerttaPay 7.14.1 - Conta Bancária UI/UX aprovada */
+:root {
+  --ap-bank-series-1: #078c78;
+  --ap-bank-series-2: #2a9f6b;
+  --ap-bank-series-3: #49c9ad;
+  --ap-bank-series-4: #687b7e;
+  --ap-bank-series-5: #79d5c1;
+  --ap-bank-series-6: #168657;
+  --ap-bank-track: #e8f0ed;
+  --ap-bank-credit: #168657;
+  --ap-bank-debit: #b42339;
+}
+html.dark {
+  --ap-bank-series-1: #49c9ad;
+  --ap-bank-series-2: #54bd86;
+  --ap-bank-series-3: #79d5c1;
+  --ap-bank-series-4: #9bb0b5;
+  --ap-bank-series-5: #a8e2d2;
+  --ap-bank-series-6: #86d3a7;
+  --ap-bank-track: #2b3c42;
+  --ap-bank-credit: #54bd86;
+  --ap-bank-debit: #fda4ae;
+}
+body.op-rebrand-v73 .ap-bank-page { --ap-bank-gap: 12px; }
+body.op-rebrand-v73 .ap-bank-heading { padding: .2rem 0 .15rem; }
+body.op-rebrand-v73 .ap-bank-heading > div { min-height: 2.7rem; }
+body.op-rebrand-v73 .ap-bank-heading h1 { margin:0; color:var(--ap-ink); font-size:clamp(1.55rem,2vw,2rem); font-weight:790; letter-spacing:-.045em; }
+body.op-rebrand-v73 .ap-bank-heading__icon,
+body.op-rebrand-v73 .ap-bank-kpi__icon { display:grid; place-items:center; flex:none; color:var(--ap-teal-deep); background:var(--ap-teal-soft); }
+body.op-rebrand-v73 .ap-bank-heading__icon { width:2.55rem; height:2.55rem; border-radius:10px; }
+body.op-rebrand-v73 .ap-bank-heading__icon svg { width:1.45rem; height:1.45rem; stroke-width:1.8; }
+body.op-rebrand-v73 .ap-bank-tabs { display:flex; align-items:center; gap:1.7rem; margin-top:.35rem; border-bottom:1px solid var(--ap-line); overflow-x:auto; scrollbar-width:none; }
+body.op-rebrand-v73 .ap-bank-tabs::-webkit-scrollbar { display:none; }
+body.op-rebrand-v73 .ap-bank-tabs a { position:relative; flex:none; padding:.72rem .05rem .67rem; color:var(--ap-muted); font-size:.82rem; font-weight:650; text-decoration:none; }
+body.op-rebrand-v73 .ap-bank-tabs a.is-active { color:var(--ap-teal-deep); font-weight:760; }
+body.op-rebrand-v73 .ap-bank-tabs a.is-active::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--ap-teal); border-radius:99px 99px 0 0; }
+body.op-rebrand-v73 .ap-bank-empty { display:flex; align-items:center; gap:1rem; padding:1.25rem; }
+body.op-rebrand-v73 .ap-bank-empty h2 { margin:0; font-size:.95rem; font-weight:750; color:var(--ap-ink); }
+body.op-rebrand-v73 .ap-bank-empty a { display:inline-block; margin-top:.25rem; color:var(--ap-teal-deep); font-size:.78rem; font-weight:700; text-decoration:none; }
+body.op-rebrand-v73 .ap-bank-kpis { display:grid; grid-template-columns:1.05fr 1fr 1.22fr 1fr; gap:var(--ap-bank-gap); }
+body.op-rebrand-v73 .ap-bank-kpi { display:flex; align-items:center; gap:.82rem; min-height:86px; padding:1rem 1.05rem; border:1px solid var(--ap-line); border-radius:var(--ap-radius); background:var(--ap-surface); }
+body.op-rebrand-v73 .ap-bank-kpi__icon { width:2.45rem; height:2.45rem; border-radius:10px; }
+body.op-rebrand-v73 .ap-bank-kpi__icon svg { width:1.35rem; height:1.35rem; stroke-width:1.8; }
+body.op-rebrand-v73 .ap-bank-kpi__icon.is-credit { color:var(--ap-bank-credit); background:color-mix(in srgb,var(--ap-bank-credit) 12%, transparent); }
+body.op-rebrand-v73 .ap-bank-kpi__icon.is-debit { color:var(--ap-bank-debit); background:color-mix(in srgb,var(--ap-bank-debit) 10%, transparent); }
+body.op-rebrand-v73 .ap-bank-kpi > div { min-width:0; }
+body.op-rebrand-v73 .ap-bank-kpi span { display:block; color:var(--ap-muted); font-size:.72rem; font-weight:620; }
+body.op-rebrand-v73 .ap-bank-kpi strong { display:block; margin-top:.18rem; color:var(--ap-ink); font-size:1.28rem; line-height:1.12; font-weight:800; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+body.op-rebrand-v73 .ap-bank-kpi strong.is-credit,
+body.op-rebrand-v73 .is-credit { color:var(--ap-bank-credit) !important; }
+body.op-rebrand-v73 .ap-bank-kpi strong.is-debit,
+body.op-rebrand-v73 .is-debit { color:var(--ap-bank-debit) !important; }
+body.op-rebrand-v73 .ap-bank-kpi--flow dl { display:grid; gap:.18rem; margin:.18rem 0 0; }
+body.op-rebrand-v73 .ap-bank-kpi--flow dl > div { display:flex; align-items:center; gap:.7rem; justify-content:space-between; }
+body.op-rebrand-v73 .ap-bank-kpi--flow dt { color:var(--ap-ink); font-size:.73rem; font-weight:600; }
+body.op-rebrand-v73 .ap-bank-kpi--flow dd { margin:0; font-size:.8rem; font-weight:780; font-variant-numeric:tabular-nums; white-space:nowrap; }
+body.op-rebrand-v73 .ap-bank-balance-panel { display:grid; grid-template-columns:minmax(0,1.55fr) minmax(280px,.9fr); padding:1rem 1.1rem; }
+body.op-rebrand-v73 .ap-bank-distribution { min-width:0; padding-right:1.15rem; }
+body.op-rebrand-v73 .ap-bank-position { display:flex; min-width:0; flex-direction:column; justify-content:center; border-left:1px solid var(--ap-line); padding-left:1.5rem; }
+body.op-rebrand-v73 .ap-bank-section-title { display:flex; align-items:center; min-height:1.75rem; }
+body.op-rebrand-v73 .ap-bank-section-title h2 { margin:0; color:var(--ap-ink); font-size:.89rem; font-weight:760; letter-spacing:-.02em; }
+body.op-rebrand-v73 .ap-bank-section-title--split { justify-content:space-between; gap:1rem; }
+body.op-rebrand-v73 .ap-bank-section-title a { color:var(--ap-teal-deep); font-size:.72rem; font-weight:720; text-decoration:none; }
+body.op-rebrand-v73 .ap-bank-distribution__body { display:grid; grid-template-columns:190px minmax(0,1fr); gap:1.35rem; align-items:center; margin-top:.8rem; }
+body.op-rebrand-v73 .ap-bank-donut { display:grid; place-items:center; width:158px; height:158px; margin:auto; border-radius:50%; }
+body.op-rebrand-v73 .ap-bank-donut::before { content:""; grid-area:1/1; width:100px; height:100px; border-radius:50%; background:var(--ap-surface); }
+body.op-rebrand-v73 .ap-bank-donut > div { position:relative; grid-area:1/1; text-align:center; }
+body.op-rebrand-v73 .ap-bank-donut strong { display:block; color:var(--ap-ink); font-size:1rem; font-weight:800; letter-spacing:-.025em; }
+body.op-rebrand-v73 .ap-bank-donut span { display:block; margin-top:.12rem; color:var(--ap-muted); font-size:.66rem; font-weight:600; }
+body.op-rebrand-v73 .ap-bank-distribution__legend { display:grid; gap:.18rem; }
+body.op-rebrand-v73 .ap-bank-distribution__row { display:grid; grid-template-columns:9px 28px minmax(0,1fr) auto 48px; align-items:center; gap:.55rem; min-height:2.5rem; border-bottom:1px solid color-mix(in srgb,var(--ap-line) 78%,transparent); font-size:.73rem; }
+body.op-rebrand-v73 .ap-bank-distribution__row:last-child { border-bottom:0; }
+body.op-rebrand-v73 .ap-bank-distribution__row > img { width:27px; height:27px; border-radius:8px; object-fit:contain; background:#fff; padding:3px; border:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-distribution__row strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-weight:680; }
+body.op-rebrand-v73 .ap-bank-distribution__row > span:not(.ap-bank-series-dot) { color:var(--ap-ink); font-weight:680; font-variant-numeric:tabular-nums; }
+body.op-rebrand-v73 .ap-bank-distribution__row small { color:var(--ap-muted); text-align:right; font-size:.68rem; font-weight:600; }
+body.op-rebrand-v73 .ap-bank-series-dot { width:8px; height:8px; border-radius:50%; background:var(--bank-series); }
+body.op-rebrand-v73 .ap-bank-position__value { margin-top:1.25rem; color:var(--ap-teal-deep); font-size:2rem; font-weight:820; letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+body.op-rebrand-v73 .ap-bank-position__value.is-negative { color:var(--ap-bank-debit); }
+body.op-rebrand-v73 .ap-bank-position__formula { margin-top:.35rem; color:var(--ap-muted); font-size:.76rem; font-weight:550; }
+body.op-rebrand-v73 .ap-bank-overview-grid { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(220px,.8fr) minmax(220px,.82fr); gap:var(--ap-bank-gap); }
+body.op-rebrand-v73 .ap-bank-flow-card,
+body.op-rebrand-v73 .ap-bank-compact-list,
+body.op-rebrand-v73 .ap-bank-recent,
+body.op-rebrand-v73 .ap-bank-statement,
+body.op-rebrand-v73 .ap-bank-pending { padding:1rem 1.05rem; }
+body.op-rebrand-v73 .ap-bank-chart-legend { display:flex; align-items:center; gap:.9rem; color:var(--ap-muted); font-size:.66rem; font-weight:650; }
+body.op-rebrand-v73 .ap-bank-chart-legend span::before { content:""; display:inline-block; width:7px; height:7px; margin-right:.3rem; border-radius:50%; background:currentColor; }
+body.op-rebrand-v73 .ap-bank-bars { display:flex; align-items:stretch; height:145px; gap:3px; margin-top:.85rem; padding-top:.25rem; border-bottom:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-bars--large { height:210px; }
+body.op-rebrand-v73 .ap-bank-bar-day { display:flex; flex:1 1 0; min-width:0; flex-direction:column; align-items:center; justify-content:flex-end; gap:.28rem; }
+body.op-rebrand-v73 .ap-bank-bar-pair { display:flex; align-items:flex-end; justify-content:center; width:100%; height:calc(100% - 1.1rem); gap:1px; }
+body.op-rebrand-v73 .ap-bank-bar-pair i { width:min(5px,42%); min-width:2px; border-radius:3px 3px 0 0; background:currentColor; }
+body.op-rebrand-v73 .ap-bank-bar-pair i.is-credit { color:var(--ap-bank-credit) !important; }
+body.op-rebrand-v73 .ap-bank-bar-pair i.is-debit { color:var(--ap-bank-debit) !important; opacity:.78; }
+body.op-rebrand-v73 .ap-bank-bar-day small { color:var(--ap-muted); font-size:.52rem; line-height:.8rem; }
+body.op-rebrand-v73 .ap-bank-ranked-list { display:grid; gap:.62rem; margin-top:.65rem; }
+body.op-rebrand-v73 .ap-bank-ranked-row { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:.55rem; }
+body.op-rebrand-v73 .ap-bank-category-icon { display:grid; place-items:center; width:27px; height:27px; border-radius:8px; color:var(--ap-teal-deep); background:var(--ap-teal-soft); font-size:.65rem; font-weight:760; }
+body.op-rebrand-v73 .ap-bank-ranked-row > div { min-width:0; }
+body.op-rebrand-v73 .ap-bank-ranked-row strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.69rem; font-weight:670; }
+body.op-rebrand-v73 .ap-bank-ranked-row > span:last-child { color:var(--ap-ink); font-size:.67rem; font-weight:720; font-variant-numeric:tabular-nums; }
+body.op-rebrand-v73 .ap-bank-ranked-row i { display:block; height:4px; margin-top:.28rem; overflow:hidden; border-radius:999px; background:var(--ap-soft); }
+body.op-rebrand-v73 .ap-bank-ranked-row i b { display:block; height:100%; border-radius:inherit; background:var(--ap-teal); }
+body.op-rebrand-v73 .ap-bank-expense-row { display:grid; grid-template-columns:30px minmax(0,1fr) auto; align-items:center; gap:.55rem; min-height:2.35rem; }
+body.op-rebrand-v73 .ap-bank-expense-row img { width:29px; height:29px; border-radius:8px; object-fit:contain; background:#fff; padding:3px; border:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-expense-row > div { min-width:0; }
+body.op-rebrand-v73 .ap-bank-expense-row strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.69rem; font-weight:670; }
+body.op-rebrand-v73 .ap-bank-expense-row small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:.06rem; color:var(--ap-muted); font-size:.59rem; }
+body.op-rebrand-v73 .ap-bank-expense-row > span { color:var(--ap-bank-debit); font-size:.67rem; font-weight:760; font-variant-numeric:tabular-nums; white-space:nowrap; }
+body.op-rebrand-v73 .ap-bank-muted { margin:.55rem 0 0; color:var(--ap-muted); font-size:.7rem; }
+body.op-rebrand-v73 .ap-bank-mini-table { margin-top:.55rem; }
+body.op-rebrand-v73 .ap-bank-mini-row { display:grid; grid-template-columns:74px minmax(0,1fr) auto; align-items:center; min-height:3.05rem; border-top:1px solid var(--ap-line); gap:.75rem; }
+body.op-rebrand-v73 .ap-bank-mini-row > span { color:var(--ap-muted); font-size:.67rem; font-weight:600; }
+body.op-rebrand-v73 .ap-bank-tx-title { display:flex; min-width:0; align-items:center; gap:.55rem; }
+body.op-rebrand-v73 .ap-bank-tx-title img { width:30px; height:30px; border-radius:8px; object-fit:contain; background:#fff; padding:3px; border:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-tx-title > div { min-width:0; }
+body.op-rebrand-v73 .ap-bank-tx-title strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.73rem; font-weight:680; }
+body.op-rebrand-v73 .ap-bank-tx-title small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:.08rem; color:var(--ap-muted); font-size:.61rem; }
+body.op-rebrand-v73 .ap-bank-mini-row > strong { font-size:.73rem; font-weight:760; font-variant-numeric:tabular-nums; }
+body.op-rebrand-v73 .ap-bank-flow-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--ap-bank-gap); }
+body.op-rebrand-v73 .ap-bank-two-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ap-bank-gap); }
+body.op-rebrand-v73 .ap-bank-statement-filters { display:grid; grid-template-columns:minmax(210px,1.5fr) minmax(180px,.9fr) auto auto; gap:.55rem; align-items:center; margin-top:.75rem; }
+body.op-rebrand-v73 .ap-bank-search { display:flex; align-items:center; gap:.45rem; min-width:0; height:2.35rem; padding:0 .72rem; border:1px solid var(--ap-line); border-radius:var(--ap-radius-control); background:var(--ap-surface); }
+body.op-rebrand-v73 .ap-bank-search svg { width:1rem; height:1rem; flex:none; color:var(--ap-muted); stroke-width:1.8; }
+body.op-rebrand-v73 .ap-bank-search input { min-width:0; width:100%; border:0; outline:0; background:transparent; color:var(--ap-ink); font-size:.73rem; }
+body.op-rebrand-v73 .ap-bank-statement-filters select { width:100%; height:2.35rem; border:1px solid var(--ap-line); border-radius:var(--ap-radius-control); padding:0 .72rem; background:var(--ap-surface); color:var(--ap-ink); font-size:.73rem; font-weight:600; }
+body.op-rebrand-v73 .ap-bank-segmented { display:flex; align-items:center; gap:.18rem; padding:.18rem; border:1px solid var(--ap-line); border-radius:var(--ap-radius-control); background:var(--ap-soft); }
+body.op-rebrand-v73 .ap-bank-segmented label { cursor:pointer; }
+body.op-rebrand-v73 .ap-bank-segmented input { position:absolute; opacity:0; pointer-events:none; }
+body.op-rebrand-v73 .ap-bank-segmented span { display:block; padding:.42rem .62rem; border-radius:7px; color:var(--ap-muted); font-size:.68rem; font-weight:650; white-space:nowrap; }
+body.op-rebrand-v73 .ap-bank-segmented input:checked + span { background:var(--ap-surface); color:var(--ap-teal-deep); box-shadow:0 0 0 1px var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-no-results { padding:1.25rem 0 .4rem; color:var(--ap-muted); font-size:.76rem; text-align:center; }
+body.op-rebrand-v73 .ap-bank-ledger { margin-top:.85rem; }
+body.op-rebrand-v73 .ap-bank-ledger-day { border-top:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-ledger-day__head { display:flex; align-items:center; gap:.55rem; min-height:2rem; padding:.35rem .25rem; background:color-mix(in srgb,var(--ap-teal-soft) 45%,var(--ap-surface)); }
+body.op-rebrand-v73 .ap-bank-ledger-day__head strong { color:var(--ap-ink); font-size:.69rem; font-weight:720; text-transform:capitalize; }
+body.op-rebrand-v73 .ap-bank-ledger-day__head span { display:grid; place-items:center; min-width:1.15rem; height:1.15rem; border-radius:999px; color:var(--ap-muted); background:var(--ap-soft); font-size:.58rem; font-weight:750; }
+body.op-rebrand-v73 .ap-bank-ledger-row { display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:.68rem; min-height:3.65rem; padding:.55rem .2rem; border-top:1px solid color-mix(in srgb,var(--ap-line) 75%,transparent); }
+body.op-rebrand-v73 .ap-bank-tx-logo { position:relative; width:34px; height:34px; }
+body.op-rebrand-v73 .ap-bank-tx-logo img { width:34px; height:34px; border-radius:9px; object-fit:contain; background:#fff; padding:3px; border:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-tx-logo span { position:absolute; right:-4px; bottom:-4px; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; background:var(--ap-surface); border:1px solid var(--ap-line); font-size:.64rem; font-weight:900; }
+body.op-rebrand-v73 .ap-bank-ledger-main { min-width:0; }
+body.op-rebrand-v73 .ap-bank-ledger-main > strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.74rem; font-weight:690; }
+body.op-rebrand-v73 .ap-bank-ledger-main > small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:.12rem; color:var(--ap-muted); font-size:.61rem; }
+body.op-rebrand-v73 .ap-bank-tags { display:flex; flex-wrap:wrap; gap:.25rem; margin-top:.28rem; }
+body.op-rebrand-v73 .ap-bank-tags span { padding:.12rem .38rem; border-radius:999px; color:var(--ap-muted); background:var(--ap-soft); font-size:.53rem; font-weight:650; }
+body.op-rebrand-v73 .ap-bank-ledger-value { text-align:right; }
+body.op-rebrand-v73 .ap-bank-ledger-value strong { display:block; font-size:.74rem; font-weight:780; font-variant-numeric:tabular-nums; white-space:nowrap; }
+body.op-rebrand-v73 .ap-bank-ledger-value small { display:block; margin-top:.12rem; color:var(--ap-muted); font-size:.57rem; }
+body.op-rebrand-v73 .ap-bank-account-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ap-bank-gap); }
+body.op-rebrand-v73 .ap-bank-account-list { display:grid; gap:.65rem; }
+body.op-rebrand-v73 .ap-bank-account-row { display:grid; grid-template-columns:48px minmax(230px,1.4fr) minmax(150px,.8fr) auto 34px; align-items:center; gap:.85rem; padding:.9rem 1rem; }
+body.op-rebrand-v73 .ap-bank-account-logo { width:44px; height:44px; border-radius:11px; object-fit:contain; background:#fff; padding:4px; border:1px solid var(--ap-line); }
+body.op-rebrand-v73 .ap-bank-account-name { min-width:0; }
+body.op-rebrand-v73 .ap-bank-account-name > div { display:flex; align-items:center; gap:.55rem; min-width:0; }
+body.op-rebrand-v73 .ap-bank-account-name strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ap-ink); font-size:.88rem; font-weight:760; }
+body.op-rebrand-v73 .ap-bank-account-name small { display:block; margin-top:.2rem; color:var(--ap-muted); font-size:.66rem; font-weight:560; }
+body.op-rebrand-v73 .ap-bank-status { flex:none; padding:.2rem .48rem; border-radius:999px; font-size:.56rem; font-weight:760; }
+body.op-rebrand-v73 .ap-bank-status.is-active { color:var(--ap-bank-credit); background:color-mix(in srgb,var(--ap-bank-credit) 12%,transparent); }
+body.op-rebrand-v73 .ap-bank-status.is-warning { color:var(--ap-warning); background:color-mix(in srgb,var(--ap-warning) 10%,transparent); }
+body.op-rebrand-v73 .ap-bank-account-sync { color:var(--ap-muted); font-size:.6rem; }
+body.op-rebrand-v73 .ap-bank-account-sync span,
+body.op-rebrand-v73 .ap-bank-account-sync strong { display:block; }
+body.op-rebrand-v73 .ap-bank-account-sync strong { margin-top:.12rem; color:var(--ap-ink); font-size:.65rem; font-weight:650; }
+body.op-rebrand-v73 .ap-bank-account-balance { color:var(--ap-ink); font-size:.9rem; font-weight:800; letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+body.op-rebrand-v73 .ap-bank-account-menu { position:relative; }
+body.op-rebrand-v73 .ap-bank-account-menu summary { display:grid; place-items:center; width:30px; height:30px; cursor:pointer; list-style:none; border-radius:8px; color:var(--ap-muted); font-size:.85rem; font-weight:800; }
+body.op-rebrand-v73 .ap-bank-account-menu summary::-webkit-details-marker { display:none; }
+body.op-rebrand-v73 .ap-bank-account-menu[open] summary { background:var(--ap-soft); color:var(--ap-ink); }
+body.op-rebrand-v73 .ap-bank-account-menu > div { position:absolute; z-index:20; top:calc(100% + .25rem); right:0; min-width:120px; padding:.3rem; border:1px solid var(--ap-line); border-radius:9px; background:var(--ap-surface); }
+body.op-rebrand-v73 .ap-bank-account-menu button { width:100%; border:0; border-radius:7px; padding:.5rem .6rem; background:transparent; color:var(--ap-danger); text-align:left; font-size:.68rem; font-weight:700; cursor:pointer; }
+body.op-rebrand-v73 .ap-bank-account-menu button:hover { background:color-mix(in srgb,var(--ap-danger) 8%,transparent); }
+
+@media (max-width: 1120px) {
+  body.op-rebrand-v73 .ap-bank-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body.op-rebrand-v73 .ap-bank-overview-grid { grid-template-columns:minmax(0,1.4fr) minmax(220px,.8fr); }
+  body.op-rebrand-v73 .ap-bank-overview-grid > :first-child { grid-column:1/-1; }
+  body.op-rebrand-v73 .ap-bank-account-row { grid-template-columns:44px minmax(0,1fr) auto 34px; }
+  body.op-rebrand-v73 .ap-bank-account-sync { display:none; }
+}
+
+html.op-device-phone body.op-rebrand-v73 .ap-bank-page { padding-left:.75rem; padding-right:.75rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-heading { padding-top:0; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-heading__icon { width:2.2rem; height:2.2rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-heading h1 { font-size:1.45rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-tabs { gap:1.25rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpis,
+html.op-device-phone body.op-rebrand-v73 .ap-bank-flow-kpis,
+html.op-device-phone body.op-rebrand-v73 .ap-bank-account-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi { min-height:78px; padding:.8rem; gap:.6rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi__icon { width:2rem; height:2rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi strong { font-size:1rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow { grid-column:1/-1; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-balance-panel { grid-template-columns:1fr; padding:.9rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution { padding:0; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-position { margin-top:1rem; padding:1rem 0 0; border-top:1px solid var(--ap-line); border-left:0; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__body { grid-template-columns:1fr; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-donut { width:142px; height:142px; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-donut::before { width:92px; height:92px; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__row { grid-template-columns:8px 26px minmax(0,1fr) auto 42px; gap:.42rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-overview-grid,
+html.op-device-phone body.op-rebrand-v73 .ap-bank-two-columns { grid-template-columns:1fr; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-overview-grid > :first-child { grid-column:auto; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-bars { gap:2px; overflow-x:auto; padding-bottom:.2rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-bar-day { min-width:9px; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-bar-day small { font-size:.48rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-mini-row { grid-template-columns:46px minmax(0,1fr) auto; gap:.45rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-mini-row > span { font-size:.6rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-statement-filters { grid-template-columns:1fr; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-segmented { width:100%; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-segmented label { flex:1; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-segmented span { text-align:center; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-statement-filters .op-btn { width:100%; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-ledger-row { grid-template-columns:34px minmax(0,1fr) auto; gap:.55rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-tx-logo,
+html.op-device-phone body.op-rebrand-v73 .ap-bank-tx-logo img { width:31px; height:31px; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-ledger-main > strong { font-size:.7rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-ledger-main > small { font-size:.56rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-ledger-value strong { font-size:.68rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-account-summary { grid-template-columns:1fr; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-account-row { grid-template-columns:42px minmax(0,1fr) 30px; gap:.65rem; padding:.8rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-account-logo { width:40px; height:40px; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-account-balance { grid-column:2; grid-row:2; font-size:.82rem; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-account-menu { grid-column:3; grid-row:1/3; align-self:center; }
+html.op-device-phone body.op-rebrand-v73 .ap-bank-position__value { font-size:1.65rem; }
+
+@media (max-width: 360px) {
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpis,
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-flow-kpis { grid-template-columns:1fr; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow { grid-column:auto; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__row { grid-template-columns:8px 24px minmax(0,1fr) auto; }
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-distribution__row small { display:none; }
+}

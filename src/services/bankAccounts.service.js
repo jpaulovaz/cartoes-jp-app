@@ -187,12 +187,49 @@ function createBankAccountsService(deps = {}) {
   function getItemView(userId,itemId){return {state:repository.getItemState(userId,itemId),accounts:repository.listForItem(userId,itemId)};}
   function accountsToday(userId){const summary=repository.activePresentSummary(userId);return {...summary,enabled:repository.hasActive(userId),accounts:repository.listActive(userId).filter(a=>Number(a.remote_present)===1)};}
   function pageView(userId,query={}){
-    const month=normalizeMonth(query.month); const active=repository.listActive(userId); const summary=repository.activePresentSummary(userId); const metrics=repository.monthMetrics(userId,month); const [year,mon]=month.split('-').map(Number); const cardShare=repository.ownerCardShare(userId,year,mon);
-    const selectedAccount=active.some(a=>a.account_id===query.account)?String(query.account):''; const direction=['credit','debit'].includes(String(query.direction))?String(query.direction):''; const q=compact(query.q,100); const category=compact(query.category,160);
-    const txRows=repository.listTransactions(userId,{month,accountId:selectedAccount,direction,q,category});
-    const transactions=txRows.map(row=>({...row,title:row.counterparty_name||row.description||'Movimentação bancária',categoryLabel:categoryLabel(row.category_name),operationLabel:operationLabel(row.operation_type),dateKey:formatDateKey(row.transaction_date)}));
+    const month=normalizeMonth(query.month);
+    const activeRaw=repository.listActive(userId);
+    const accounts=activeRaw.map((row)=>({...row,logoPath:`/pluggy/items/${row.item_id}/logo`}));
+    const summary=repository.activePresentSummary(userId);
+    const metrics=repository.monthMetrics(userId,month);
+    const [year,mon]=month.split('-').map(Number);
+    const cardShare=repository.ownerCardShare(userId,year,mon);
+    const selectedAccount=accounts.some(a=>a.account_id===query.account)?String(query.account):'';
+    const direction=['credit','debit'].includes(String(query.direction))?String(query.direction):'';
+    const q=compact(query.q,100);
+    const category=compact(query.category,160);
+    const decorate=(row)=>({...row,
+      title:row.counterparty_name||row.description||'Movimentação bancária',
+      categoryLabel:categoryLabel(row.category_name),
+      operationLabel:operationLabel(row.operation_type),
+      dateKey:formatDateKey(row.transaction_date),
+      logoPath:`/pluggy/items/${row.item_id}/logo`
+    });
+    const txRows=repository.listTransactions(userId,{month,accountId:selectedAccount,direction,q,category,limit:1200});
+    const transactions=txRows.map(decorate);
     const grouped=[];let key='';for(const row of transactions){if(row.dateKey!==key){key=row.dateKey;grouped.push({dateKey:key,rows:[]});}grouped[grouped.length-1].rows.push(row);}
-    return {month,previousMonth:shiftMonth(month,-1),nextMonth:shiftMonth(month,1),accounts:active,summary,metrics:{...metrics,rawNet:metrics.raw_credits-metrics.raw_debits,analyticNet:metrics.analytic_credits-metrics.analytic_debits},cardShareCents:cardShare,positionAfterCardsCents:summary.totalBalanceCents-cardShare,cardToEntriesPct:metrics.analytic_credits>0?(cardShare/metrics.analytic_credits)*100:null,categories:repository.categories(userId,month).map(row=>({...row,categoryLabel:categoryLabel(row.category_name)})),categoryOptions:repository.distinctCategories(userId),futurePending:repository.futurePending(userId),transactions,grouped,filters:{account:selectedAccount,direction,q,category}};
+    const recentTransactions=repository.listTransactions(userId,{month,limit:5}).map(decorate);
+    const topExpenses=repository.topDebits(userId,month,5).map(decorate);
+    const rawDaily=repository.dailyFlow(userId,month);
+    const dayMap=new Map(rawDaily.map((row)=>[Number(row.day),row]));
+    const daysInMonth=new Date(Date.UTC(year,mon,0)).getUTCDate();
+    const dailyFlow=Array.from({length:daysInMonth},(_,idx)=>{
+      const day=idx+1; const row=dayMap.get(day)||{};
+      return {day,creditsCents:Number(row.credits_cents||0),debitsCents:Number(row.debits_cents||0)};
+    });
+    const dailyFlowMax=Math.max(1,...dailyFlow.flatMap((row)=>[row.creditsCents,row.debitsCents]));
+    const positiveBalanceBase=accounts.reduce((sum,row)=>sum+Math.max(0,Number(row.balance_cents||0)),0);
+    const accountDistribution=accounts.map((row)=>({...row,distributionPct:positiveBalanceBase>0?(Math.max(0,Number(row.balance_cents||0))/positiveBalanceBase)*100:0}));
+    return {
+      month,previousMonth:shiftMonth(month,-1),nextMonth:shiftMonth(month,1),accounts,accountDistribution,summary,
+      metrics:{...metrics,rawNet:metrics.raw_credits-metrics.raw_debits,analyticNet:metrics.analytic_credits-metrics.analytic_debits},
+      cardShareCents:cardShare,positionAfterCardsCents:summary.totalBalanceCents-cardShare,
+      cardToEntriesPct:metrics.analytic_credits>0?(cardShare/metrics.analytic_credits)*100:null,
+      categories:repository.categories(userId,month,4).map(row=>({...row,categoryLabel:categoryLabel(row.category_name)})),
+      categoryOptions:repository.distinctCategories(userId),futurePending:repository.futurePending(userId).map(decorate),
+      transactions,grouped,recentTransactions,topExpenses,dailyFlow,dailyFlowMax,
+      filters:{account:selectedAccount,direction,q,category}
+    };
   }
 
   return {repository,discoverAccounts,processSnapshot,activateAccounts,deactivateAccount,handleItemRemoved,hasActiveAccounts,getItemView,accountsToday,pageView,reconcileOwnAccountPairs,categoryLabel,operationLabel};

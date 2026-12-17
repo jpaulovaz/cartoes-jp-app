@@ -17,7 +17,7 @@ const analytics = read('views/analytics.ejs');
 const rebrand = read('public/rebrand.css');
 
 test('7.8.0 persists the selected competence across app navigation and only brand reset uses root', () => {
-  assert.match(server, /NAVIGATION_MONTH_PAGE_RE = \/\^\\\/\(detalhamento\|month\|summary\|analytics\|cards-overview\)/);
+  assert.match(server, /NAVIGATION_MONTH_PAGE_RE = \/\^\\\/\(detalhamento\|month\|summary\|analytics\|cards-overview\|bank-account\)/);
   assert.match(server, /req\.method === 'GET' && req\.path === '\/'[\s\S]*?delete req\.session\.monthNavigationContext/);
   assert.match(server, /res\.locals\.dashboardHref = `\/detalhamento\/\$\{navigationMonth\.year\}\/\$\{navigationMonth\.month\}`/);
   assert.match(header, /key: 'painel', href: defaultDashboardHref/);
@@ -47,7 +47,7 @@ test('7.8.0 shares one mobile month selector across monthly pages', () => {
   assert.doesNotMatch(detail, /op-mobile-pro-home__period/);
   assert.doesNotMatch(summary, /class="op-mobile-pro-periodbar"/);
   assert.doesNotMatch(cardsOverview, /class="op-mobile-pro-periodbar"/);
-  assert.match(server, /buildMonthNavigationViewModel\(req\.path, navigationMonth\)/);
+  assert.match(server, /buildMonthNavigationViewModel\(req\.path, navigationMonth, req\.query \|\| \{\}\)/);
 });
 
 test('7.8.0 keeps close-month and new-purchase actions side by side on phones in both orientations', () => {

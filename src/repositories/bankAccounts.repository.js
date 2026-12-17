@@ -221,6 +221,26 @@ function createBankAccountsRepository({ db } = {}) {
       WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.status='POSTED' AND t.type='DEBIT' AND t.is_self_transfer=0 AND t.is_credit_card_payment=0 AND t.transaction_date>=? AND t.transaction_date<?
       GROUP BY COALESCE(NULLIF(t.category_name,''),'Outros') ORDER BY total_cents DESC LIMIT ?`).all(Number(userId),start,next,clampLimit(limit,8));
   }
+  function dailyFlow(userId,month){
+    const [year,mon]=String(month||'').split('-').map(Number); const start=`${year}-${String(mon).padStart(2,'0')}-01T00:00:00.000Z`; const next=new Date(Date.UTC(year,mon,1)).toISOString();
+    return db.prepare(`SELECT CAST(SUBSTR(t.transaction_date,9,2) AS INTEGER) day,
+      COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='CREDIT' THEN ABS(t.amount_cents) ELSE 0 END),0) credits_cents,
+      COALESCE(SUM(CASE WHEN t.status='POSTED' AND t.type='DEBIT' THEN ABS(t.amount_cents) ELSE 0 END),0) debits_cents
+      FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id
+      WHERE t.user_id=? AND b.enabled=1 AND t.remote_present=1 AND t.transaction_date>=? AND t.transaction_date<?
+      GROUP BY CAST(SUBSTR(t.transaction_date,9,2) AS INTEGER) ORDER BY day`).all(Number(userId),start,next);
+  }
+  function topDebits(userId,month,limit=6){
+    const [year,mon]=String(month||'').split('-').map(Number); const start=`${year}-${String(mon).padStart(2,'0')}-01T00:00:00.000Z`; const next=new Date(Date.UTC(year,mon,1)).toISOString();
+    return db.prepare(`SELECT t.*,b.name AS account_name,b.marketing_name,b.number_last4,b.institution_name,
+      COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),NULLIF(i.connector_name,''),b.institution_name,b.name,'Instituição') AS display_institution
+      FROM pluggy_bank_transactions t
+      JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.enabled=1
+      LEFT JOIN pluggy_items i ON i.user_id=t.user_id AND i.item_id=t.item_id
+      WHERE t.user_id=? AND t.remote_present=1 AND t.status='POSTED' AND t.type='DEBIT' AND t.is_self_transfer=0
+        AND t.transaction_date>=? AND t.transaction_date<?
+      ORDER BY ABS(t.amount_cents) DESC,t.transaction_date DESC LIMIT ?`).all(Number(userId),start,next,clampLimit(limit,6));
+  }
   function futurePending(userId,limit=8){
     return db.prepare(`SELECT t.*,b.name account_name,COALESCE(NULLIF(i.institution_custom_name,''),NULLIF(i.institution_friendly_name,''),NULLIF(i.institution_name,''),NULLIF(i.label,''),b.institution_name,b.name) display_institution
       FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id AND b.enabled=1
@@ -238,7 +258,7 @@ function createBankAccountsRepository({ db } = {}) {
   }
   function distinctCategories(userId){return db.prepare(`SELECT DISTINCT category_name FROM pluggy_bank_transactions t JOIN pluggy_bank_accounts b ON b.user_id=t.user_id AND b.item_id=t.item_id AND b.account_id=t.account_id WHERE t.user_id=? AND b.enabled=1 AND category_name IS NOT NULL AND category_name<>'' ORDER BY category_name`).all(Number(userId)).map(r=>r.category_name);}
 
-  return { setItemState,getItemState,markItemAccountsMissing,upsertAccount,getAccount,listForItem,listActive,hasActive,activePresentSummary,setEnabled,disableItem,syncSuccess,syncFailure,replaceTransactions,transactionRowsForPairing,markSelfTransfer,listTransactions,monthMetrics,categories,futurePending,ownerCardShare,distinctCategories };
+  return { setItemState,getItemState,markItemAccountsMissing,upsertAccount,getAccount,listForItem,listActive,hasActive,activePresentSummary,setEnabled,disableItem,syncSuccess,syncFailure,replaceTransactions,transactionRowsForPairing,markSelfTransfer,listTransactions,monthMetrics,categories,dailyFlow,topDebits,futurePending,ownerCardShare,distinctCategories };
 }
 
 module.exports = { createBankAccountsRepository };

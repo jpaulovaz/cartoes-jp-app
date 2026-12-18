@@ -16,9 +16,9 @@ const css = read('public/rebrand.css');
 const sw = read('public/sw.js');
 
 test('7.6.3 identifies the patch version and cache generation', () => {
-  assert.equal(pkg.version, '7.14.6');
-  assert.match(sw, /acerttapay-static-v7\.14\.6-webhooklife1/);
-  assert.match(sw, /acerttapay-runtime-v7\.14\.6-webhooklife1/);
+  assert.equal(pkg.version, '7.16.0');
+  assert.match(sw, /acerttapay-static-v7\.16\.0-visualsystem1/);
+  assert.match(sw, /acerttapay-runtime-v7\.16\.0-visualsystem1/);
 });
 
 test('7.6.3 keeps month heading/action structurally outside the ledger card', () => {

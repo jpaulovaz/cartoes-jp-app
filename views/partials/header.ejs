@@ -4,7 +4,7 @@
     ? title
     : ((typeof nomeTitular !== 'undefined' && nomeTitular) ? String(nomeTitular).toUpperCase() : 'AcerttaPay');
 %>
-<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.14.6">
+<html lang="pt-BR" class="light" data-op-ui="v4" data-op-ui-stage="preprod" data-op-desktop-experience="v2" data-op-rebrand="v7.14.6" data-ap-design="v7.16">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -128,6 +128,7 @@
 
   <link rel="stylesheet" href="/app.css" />
   <link rel="stylesheet" href="/rebrand.css" />
+  <link rel="stylesheet" href="/design-system.css" />
   <script>
     window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested) %>;
   </script>
@@ -156,7 +157,7 @@
   const safeUserAvatar = (typeof userAvatar !== 'undefined' && userAvatar) ? userAvatar : null;
   const safeFlash = (typeof flash !== 'undefined' && flash) ? flash : null;
 %>
-<body class="op-rebrand-v73 op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release op-ui-preprod text-ap-neutral-800 dark:text-ap-neutral-200 antialiased selection:bg-ap-accent-300 selection:text-ap-accent-900 flex min-h-screen flex-col font-sans" data-op-desktop-ui="v2"
+<body class="op-rebrand-v73 op-design-v716 op-shell op-shell-v4 op-ui-v4-beta6 op-ui-v4-release op-ui-preprod text-ap-neutral-800 dark:text-ap-neutral-200 antialiased selection:bg-ap-accent-300 selection:text-ap-accent-900 flex min-h-screen flex-col font-sans" data-op-desktop-ui="v2"
       data-push-public-key="<%= typeof pushPublicKey !== 'undefined' ? pushPublicKey : '' %>"
       data-push-configured="<%= safePushNotificationsEnabled ? '1' : '0' %>"
       data-app-pin-enabled="<%= appPinContext.enabled ? '1' : '0' %>"
@@ -310,7 +311,7 @@
   <% } %>
 
   <header class="sticky top-0 z-50 px-3 pt-[max(env(safe-area-inset-top,0px),0.25rem)] md:px-4 lg:px-6" data-op-topbar>
-    <div class="op-topbar-shell mx-auto mt-2 max-w-[1640px] rounded-2xl border border-white/10 px-3 py-2 md:px-4 md:py-2.5">
+    <div class="op-topbar-shell mx-auto mt-2 max-w-[1640px] rounded-xl border border-white/10 px-3 py-2 md:px-4 md:py-2.5">
 <div class="op-topbar-mobile op-mobile-pro-topbar">
         <div class="op-mobile-topbar-row op-mobile-pro-topbar__row">
           <a href="/" class="op-mobile-pro-wordmark" aria-label="AcerttaPay, voltar ao m&ecirc;s atual">
@@ -338,9 +339,9 @@
   <div id="mobile-appearance-menu" data-mobile-appearance-menu class="fixed inset-0 z-[10036] hidden" aria-hidden="true">
     <div class="absolute inset-0 bg-transparent" data-mobile-appearance-backdrop></div>
     <div class="op-mobile-appearance-menu__wrap pointer-events-none absolute inset-x-0 top-0 flex justify-end px-3 pt-[calc(env(safe-area-inset-top,0px)+5.2rem)]">
-      <div class="op-mobile-appearance-menu__panel pointer-events-auto w-[min(18rem,calc(100vw-1.5rem))] rounded-2xl border border-ap-neutral-200 bg-white/96 p-3 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/96 dark:ring-ap-neutral-700">
+      <div class="op-mobile-appearance-menu__panel pointer-events-auto w-[min(18rem,calc(100vw-1.5rem))] rounded-xl border border-ap-neutral-200 bg-white/96 p-3 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/96 dark:ring-ap-neutral-700">
         <div class="mb-2 px-1">
-          <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Aparência</div>
+          <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Aparência</div>
           <p class="mt-1 text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Escolha entre tema claro e escuro.</p>
         </div>
         <div class="space-y-2">
@@ -362,10 +363,10 @@
   <div id="notification-center" data-notification-center class="fixed inset-0 z-[10040] hidden" aria-hidden="true">
     <div class="absolute inset-0 bg-ap-neutral-950/60 backdrop-blur-sm" data-notification-center-backdrop></div>
     <div class="relative z-10 flex min-h-full items-end justify-center overflow-y-auto px-3 py-3 sm:items-start sm:px-4 sm:pt-24 sm:pb-6">
-      <section class="op-notification-center w-full max-w-xl overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white/95 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 dark:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="notification-center-title">
+      <section class="op-notification-center w-full max-w-xl overflow-hidden rounded-xl border border-ap-neutral-200 bg-white/95 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 dark:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="notification-center-title">
         <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-5 py-5 dark:border-ap-neutral-800 sm:px-6">
           <div>
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Central de alertas</div>
+            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Central de alertas</div>
             <h2 id="notification-center-title" class="mt-1 text-xl font-bold text-ap-neutral-900 dark:text-white">Central de alertas</h2>
             <p class="mt-1 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Vencimentos, respostas e confirmações aparecem aqui.</p>
           </div>
@@ -373,10 +374,10 @@
         </div>
 
         <div class="op-notification-center__body space-y-5 px-5 py-5 sm:px-6">
-          <div class="rounded-2xl border border-ap-accent-100 bg-ap-accent-50/80 p-4 shadow-sm dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20">
+          <div class="rounded-xl border border-ap-accent-100 bg-ap-accent-50/80 p-4 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20 ap-ui-card">
             <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-300">Alertas neste aparelho</div>
+                <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-300">Alertas neste aparelho</div>
                 <p id="notification-center-push-status" class="mt-2 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300">Ative os alertas para receber notificações importantes neste aparelho.</p>
                 <p class="mt-2 text-xs font-semibold text-ap-neutral-400 dark:text-ap-neutral-500">Este ajuste vale apenas para este navegador ou aparelho.</p>
               </div>
@@ -419,7 +420,7 @@
                       <div class="min-w-0 flex-1">
                         <div class="flex flex-wrap items-center gap-2">
                           <div class="text-sm font-bold text-ap-neutral-900 dark:text-white"><%= notification.title %></div>
-                          <% if (notificationUnread) { %><span class="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white">Novo</span><% } %>
+                          <% if (notificationUnread) { %><span class="rounded-full bg-rose-500 px-2 py-0.5 ap-ui-caption font-bold uppercase tracking-[0.14em] text-white">Novo</span><% } %>
                         </div>
                         <p class="mt-1 text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400"><%= notification.body || 'Você tem uma nova notificação.' %></p>
                         <div class="mt-2 text-xs font-semibold text-ap-neutral-400 dark:text-ap-neutral-500"><%= formatDateBR(notification.created_at) %></div>
@@ -430,8 +431,8 @@
                 <% }) %>
               </div>
             <% } else { %>
-              <div class="rounded-2xl border border-dashed border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-6 text-center dark:border-ap-neutral-700 dark:bg-ap-neutral-800/70">
-                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-ap-neutral-200/80 text-ap-neutral-500 dark:bg-ap-neutral-700 dark:text-ap-neutral-300">
+              <div class="rounded-xl border border-dashed border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-6 text-center dark:border-ap-neutral-700 dark:bg-ap-neutral-800/70 ap-ui-card">
+                <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-ap-neutral-200/80 text-ap-neutral-500 dark:bg-ap-neutral-700 dark:text-ap-neutral-300">
                   <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.389 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0a3 3 0 11-6 0m6 0H9"></path></svg>
                 </div>
                 <div class="mt-3 text-sm font-bold text-ap-neutral-900 dark:text-white">Nenhum alerta novo</div>

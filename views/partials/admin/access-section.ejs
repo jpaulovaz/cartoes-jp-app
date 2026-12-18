@@ -8,11 +8,11 @@
 <section id="admin-section-access"
          data-admin-search-target
          data-admin-search="acessos usuarios convite email boas-vindas admin importacao login tabela"
-         class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden scroll-mt-32">
+         class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden scroll-mt-32">
   <div class="px-6 py-6 sm:px-8 border-b border-ap-neutral-200/80 dark:border-ap-neutral-700/80 space-y-5">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div class="max-w-3xl">
-        <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Acessos</span>
+        <span class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Acessos</span>
         <h2 class="mt-2 text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Gestão de acessos</h2>
         <p class="mt-2 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
           Tabela única para revisar permissões, status do convite e atividade recente sem fragmentar a leitura em vários blocos.
@@ -33,23 +33,23 @@
     </div>
 
     <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Total de acessos</div>
+      <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4 ap-ui-card">
+        <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Total de acessos</div>
         <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= usersList.length %></div>
         <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= adminUsersCount %> administrador(es) e <%= Math.max(usersList.length - adminUsersCount, 0) %> usuário(s).</p>
       </div>
-      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Importação liberada</div>
+      <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4 ap-ui-card">
+        <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Importação liberada</div>
         <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= importReleasedCount %></div>
         <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= Math.max(usersList.length - importReleasedCount, 0) %> acesso(s) sem permissão de importação.</p>
       </div>
-      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Convites pendentes</div>
+      <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4 ap-ui-card">
+        <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Convites pendentes</div>
         <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= welcomePendingCount %></div>
         <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Usuários sem confirmação de boas-vindas.</p>
       </div>
-      <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4">
-        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Sem acesso registrado</div>
+      <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 px-4 py-4 ap-ui-card">
+        <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Sem acesso registrado</div>
         <div class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white"><%= neverAccessedCount %></div>
         <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Útil para acompanhar quem recebeu acesso, mas ainda não gerou atividade no app.</p>
       </div>
@@ -57,7 +57,7 @@
 
     <div class="grid gap-3 xl:grid-cols-[minmax(0,1.5fr),220px,180px,180px] xl:items-end">
       <label class="block xl:col-span-1">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Buscar usuário</span>
+        <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Buscar usuário</span>
         <div class="relative mt-2">
           <span class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ap-neutral-400 dark:text-ap-neutral-500">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m1.6-5.15a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -68,7 +68,7 @@
       </label>
 
       <label class="block">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Filtro</span>
+        <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Filtro</span>
         <select data-access-role-filter
                 class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
           <option value="all">Todos</option>
@@ -80,7 +80,7 @@
       </label>
 
       <label class="block">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Ordenar por</span>
+        <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Ordenar por</span>
         <select data-access-sort
                 class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
           <option value="name-asc">Nome (A-Z)</option>
@@ -92,7 +92,7 @@
       </label>
 
       <label class="block">
-        <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Linhas por página</span>
+        <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Linhas por página</span>
         <select data-access-page-size
                 class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
           <option value="10">10</option>
@@ -105,15 +105,15 @@
 
     <div class="flex flex-col gap-2 md:flex-row md:items-center md:justify-between text-sm text-ap-neutral-600 dark:text-ap-neutral-300">
       <p>Tabela operacional para volumes maiores, com filtros, ordenação e paginação local.</p>
-      <span data-access-results class="inline-flex items-center rounded-full border border-ap-neutral-200 dark:border-ap-neutral-700 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-300"><%= usersList.length %> resultado(s)</span>
+      <span data-access-results class="inline-flex items-center rounded-full border border-ap-neutral-200 dark:border-ap-neutral-700 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-300"><%= usersList.length %> resultado(s)</span>
     </div>
   </div>
 
   <div class="p-6 sm:p-8 space-y-4">
     <% if (usersList.length > 0) { %>
-      <div class="overflow-x-auto rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700">
+      <div class="overflow-x-auto rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700">
         <table class="w-full min-w-[1180px] text-sm">
-          <thead class="bg-ap-neutral-50 dark:bg-ap-neutral-900/50 text-ap-neutral-500 dark:text-ap-neutral-400 uppercase text-[11px] tracking-[0.14em]">
+          <thead class="bg-ap-neutral-50 dark:bg-ap-neutral-900/50 text-ap-neutral-500 dark:text-ap-neutral-400 uppercase ap-ui-meta tracking-[0.14em]">
             <tr>
               <th class="px-4 py-3 text-left font-bold">Usuário</th>
               <th class="px-4 py-3 text-left font-bold">Papel</th>
@@ -155,7 +155,7 @@
                     <div class="flex flex-wrap items-center gap-2">
                       <div class="font-semibold text-ap-neutral-900 dark:text-white"><%= u.name || '-' %></div>
                       <% if (isSelf) { %>
-                        <span class="inline-flex items-center rounded-full border border-ap-neutral-300 dark:border-ap-neutral-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-ap-neutral-600 dark:text-ap-neutral-300">Você</span>
+                        <span class="inline-flex items-center rounded-full border border-ap-neutral-300 dark:border-ap-neutral-600 px-2 py-0.5 ap-ui-caption font-bold uppercase tracking-[0.12em] text-ap-neutral-600 dark:text-ap-neutral-300">Você</span>
                       <% } %>
                     </div>
                     <div class="mt-1 break-all text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= u.email %></div>
@@ -163,14 +163,14 @@
                   </div>
                 </td>
                 <td class="px-4 py-4">
-                  <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= u.role === 'admin' ? 'border-ap-neutral-300 bg-ap-neutral-100 text-ap-neutral-700 dark:border-ap-neutral-600 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-200' : 'border-ap-neutral-200 bg-white text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/30 dark:text-ap-neutral-300' %>"><%= roleLabel %></span>
+                  <span class="inline-flex items-center rounded-full border px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.12em] <%= u.role === 'admin' ? 'border-ap-neutral-300 bg-ap-neutral-100 text-ap-neutral-700 dark:border-ap-neutral-600 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-200' : 'border-ap-neutral-200 bg-white text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/30 dark:text-ap-neutral-300' %>"><%= roleLabel %></span>
                 </td>
                 <td class="px-4 py-4">
-                  <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= Number(u.can_import ?? 1) !== 0 ? 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-200' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200' %>"><%= importLabel %></span>
+                  <span class="inline-flex items-center rounded-full border px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.12em] <%= Number(u.can_import ?? 1) !== 0 ? 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-200' : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200' %>"><%= importLabel %></span>
                 </td>
                 <td class="px-4 py-4">
                   <div class="space-y-2">
-                    <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] <%= welcomeTone %>"><%= welcomeLabel %></span>
+                    <span class="inline-flex items-center rounded-full border px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.12em] <%= welcomeTone %>"><%= welcomeLabel %></span>
                     <div class="text-xs leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400 max-w-[220px]"><%= welcomeDetail %></div>
                   </div>
                 </td>
@@ -240,7 +240,7 @@
       </div>
     <% } %>
 
-    <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 p-4 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
+    <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/40 p-4 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300 ap-ui-card">
       O fluxo permanece o mesmo: acesso liberado, login com Google e ações por linha para editar permissões, reenviar o e-mail de boas-vindas ou remover o acesso.
     </div>
   </div>

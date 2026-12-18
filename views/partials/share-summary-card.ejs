@@ -31,7 +31,7 @@
 
 <div
   id="<%= cardId %>"
-  class="share-summary-card share-summary-card--v4 <%= exportMode ? 'share-summary-card--export' : '' %> mx-auto w-full max-w-[54rem] overflow-hidden rounded-2xl border border-white/80 bg-white text-ap-neutral-900 shadow-md"
+  class="share-summary-card share-summary-card--v4 <%= exportMode ? 'share-summary-card--export' : '' %> mx-auto w-full max-w-[54rem] overflow-hidden rounded-xl border border-white/80 bg-white text-ap-neutral-900 shadow-md"
   data-capture-width="860"
   data-export-mode="<%= exportMode ? '1' : '0' %>"
   <%= exportMode ? `data-capture-scale="${safeCaptureScale}"` : '' %>
@@ -107,7 +107,7 @@
       </div>
     <% } %>
 
-    <div class="relative z-10 mt-5 rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50/88 px-4 py-4 sm:px-5">
+    <div class="relative z-10 mt-5 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/88 px-4 py-4 sm:px-5 ap-ui-card">
       <div class="share-summary-card__list-head">
         <div>
           <div class="share-summary-card__section-label"><%= safeListTitle %></div>

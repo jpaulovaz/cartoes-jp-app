@@ -16,7 +16,7 @@
   }
 %>
 
-  <div class="op-screen op-screen--home op-radar-screen max-w-6xl mx-auto space-y-5">
+  <div class="op-screen op-screen--home op-radar-screen max-w-6xl mx-auto space-y-5 ap-ui-screen ap-ui-screen--home">
 
   <section class="op-page-hero op-radar-hero op-fade-up">
     <div>
@@ -54,7 +54,7 @@
   <div id="modalManual" data-manual-modal aria-hidden="true"
     class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
     <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-      <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+      <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
       <div class="flex shrink-0 justify-between items-center border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
         <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white">Nova compra</h2>
         <button type="button" data-manual-modal-close
@@ -95,7 +95,7 @@
           <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Vai cair em qual fatura?</label>
           <input type="month" name="first_due" value="<%= featuredOpenGroup ? `${featuredOpenGroup.year}-${String(featuredOpenGroup.month).padStart(2, '0')}` : `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}` %>" required data-manual-first-due
             class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-          <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
+          <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
         </div>
 
         <div>
@@ -115,7 +115,7 @@
               <% }) %>
               <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
             </select>
-            <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
+            <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
           </div>
           <div data-purchase-category-custom-shell hidden>
             <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Nome da nova categoria</label>
@@ -124,7 +124,7 @@
           </div>
         </div>
 
-        <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3">
+        <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3">
           <input type="checkbox" name="assign_to_owner" value="1"
             class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
@@ -133,7 +133,7 @@
           </span>
         </label>
 
-        <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3">
+        <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3">
           <input type="checkbox" name="is_recurring" value="1" data-recurring-toggle
             class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
@@ -182,14 +182,14 @@
               <div class="op-radar-divider pt-1">
                 <div class="flex items-center gap-3 mb-2">
                   <div class="op-radar-divider__line h-px flex-1 <%= group.kind === 'closed' ? 'bg-amber-200 dark:bg-amber-800' : 'bg-ap-positive-200 dark:bg-ap-positive-800' %>"></div>
-                  <div class="op-radar-divider__label px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.12em] <%= group.kind === 'closed' ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800' : 'bg-ap-positive-50 text-ap-positive-800 border border-ap-positive-200 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 dark:border-ap-positive-800' %>"><%= group.label %></div>
+                  <div class="op-radar-divider__label px-3 py-1 rounded-full ap-ui-meta font-bold uppercase tracking-[0.12em] <%= group.kind === 'closed' ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/20 dark:text-amber-200 dark:border-amber-800' : 'bg-ap-positive-50 text-ap-positive-800 border border-ap-positive-200 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 dark:border-ap-positive-800' %>"><%= group.label %></div>
                   <div class="op-radar-divider__line h-px flex-1 <%= group.kind === 'closed' ? 'bg-amber-200 dark:bg-amber-800' : 'bg-ap-positive-200 dark:bg-ap-positive-800' %>"></div>
                 </div>
                 <p class="op-radar-divider__description text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400 px-1"><%= group.description %></p>
               </div>
             <% } else { %>
             <details
-              class="group op-surface-card op-radar-period bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden transition-all">
+              class="group op-surface-card op-radar-period bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden transition-all">
 
               <summary
                 class="op-radar-period__summary cursor-pointer select-none p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/50 transition-colors border-b border-transparent group-open:border-ap-neutral-100 dark:group-open:border-ap-neutral-700 relative">
@@ -208,7 +208,7 @@
                       <h2 class="op-radar-period__title text-2xl font-bold text-ap-neutral-800 dark:text-white flex items-center gap-2 flex-wrap">
                         <span><%= group.label %></span>
                         <% if (group.isClosed) { %>
-                          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Fechado bonitinho</span>
+                          <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-wide text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Fechado bonitinho</span>
                         <% } %>
                       </h2>
                       <p class="op-radar-period__caption text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">
@@ -226,22 +226,22 @@
                   </div>
 
                   <div
-                    class="op-radar-period__stats flex flex-wrap gap-6 lg:gap-10 mt-4 lg:mt-2 ml-0 lg:ml-16 bg-white dark:bg-ap-neutral-800 border border-ap-neutral-100 dark:border-ap-neutral-700 p-3 rounded-xl lg:border-none lg:bg-transparent lg:dark:bg-transparent lg:p-0">
+                    class="op-radar-period__stats flex flex-wrap gap-6 lg:gap-10 mt-4 lg:mt-2 ml-0 lg:ml-16 bg-white dark:bg-ap-neutral-800 border border-ap-neutral-100 dark:border-ap-neutral-700 p-3 rounded-xl lg:border-none lg:bg-transparent lg:dark:bg-transparent lg:p-0 ap-ui-card">
                     <div class="op-radar-stat flex flex-col">
-                      <span class="op-radar-stat__label text-[10px] font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase tracking-wider mb-0.5">Total do
+                      <span class="op-radar-stat__label ap-ui-caption font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase tracking-wider mb-0.5">Total do
                         mês</span>
                       <span class="op-radar-stat__value text-base font-bold text-ap-neutral-800 dark:text-white">
                         <%= formatBRLFromCents(group.total_cents) %>
                       </span>
                     </div>
                     <div class="op-radar-stat op-radar-stat--paid flex flex-col">
-                      <span class="op-radar-stat__label text-[10px] font-bold text-ap-positive-500 uppercase tracking-wider mb-0.5">Já saiu daqui</span>
+                      <span class="op-radar-stat__label ap-ui-caption font-bold text-ap-positive-500 uppercase tracking-wider mb-0.5">Já saiu daqui</span>
                       <span class="op-radar-stat__value text-base font-bold text-ap-positive-600">
                         <%= formatBRLFromCents(group.paid_cents) %>
                       </span>
                     </div>
                     <div class="op-radar-stat op-radar-stat--remaining flex flex-col">
-                      <span class="op-radar-stat__label text-[10px] font-bold text-red-400 uppercase tracking-wider mb-0.5">Ainda falta</span>
+                      <span class="op-radar-stat__label ap-ui-caption font-bold text-red-400 uppercase tracking-wider mb-0.5">Ainda falta</span>
                       <span class="op-radar-stat__value text-base font-bold text-red-500">
                         <%= formatBRLFromCents(group.remaining_cents) %>
                       </span>
@@ -249,7 +249,7 @@
                   </div>
 
                   <% if (group.hasSharedProjections) { %>
-                    <div class="op-radar-shared-overview mt-3 ml-0 lg:ml-16 rounded-2xl border border-ap-accent-100 bg-ap-accent-50/80 px-3 py-2.5 text-xs font-bold text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-900/20 dark:text-ap-accent-100">
+                    <div class="op-radar-shared-overview mt-3 ml-0 lg:ml-16 rounded-xl border border-ap-accent-100 bg-ap-accent-50/80 px-3 py-2.5 text-xs font-bold text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-900/20 dark:text-ap-accent-100 ap-ui-card">
                       Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos neste mês.
                       <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-ap-accent-300 underline-offset-2 hover:text-ap-accent-900 dark:hover:text-white" onclick="event.stopPropagation()">Compras</a>
                     </div>
@@ -315,12 +315,12 @@
 
                         <div class="op-radar-credit-card-details">
                           <div class="op-radar-card__metrics grid grid-cols-2 gap-3">
-                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2">
-                              <div class="text-[10px] font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Total de lançamentos</div>
+                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2 ap-ui-card">
+                              <div class="ap-ui-caption font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Total de lançamentos</div>
                               <div class="text-lg font-bold text-ap-neutral-800 dark:text-white"><%= card.txn_count %></div>
                             </div>
-                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2">
-                              <div class="text-[10px] font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Quanto esse cartão somou</div>
+                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2 ap-ui-card">
+                              <div class="ap-ui-caption font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Quanto esse cartão somou</div>
                               <div class="text-sm font-bold text-ap-neutral-800 dark:text-white"><%= formatBRLFromCents(card.import_total) %></div>
                             </div>
                           </div>
@@ -331,7 +331,7 @@
                               Ver compras desse cartão
                             </a>
                             <% if (group.isClosed) { %>
-                              <div class="block w-full text-center px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm rounded-lg dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200">
+                              <div class="block w-full text-center px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm rounded-lg dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200 ap-ui-card">
                                 Mês fechado
                               </div>
                             <% } else { %>
@@ -349,7 +349,7 @@
                     <% }) %>
                   </div>
                 <% } else { %>
-                  <div class="rounded-xl border border-dashed border-ap-neutral-300 bg-white/70 px-4 py-5 text-sm font-semibold text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/50 dark:text-ap-neutral-300">
+                  <div class="rounded-xl border border-dashed border-ap-neutral-300 bg-white/70 px-4 py-5 text-sm font-semibold text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/50 dark:text-ap-neutral-300 ap-ui-card">
                     Nenhum cartão próprio apareceu nesta competência. O valor do mês vem das compras recebidas de amigos.
                   </div>
                 <% } %>

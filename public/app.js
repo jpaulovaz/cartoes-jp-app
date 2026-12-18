@@ -2206,7 +2206,7 @@
     const total = filtered.reduce((acc, item) => acc + Number(item.total_cents || 0), 0);
 
     if (!filtered.length || total <= 0) {
-      chartNode.innerHTML = '<div class="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50 px-6 py-10 text-center text-sm font-semibold leading-6 text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 dark:text-ap-neutral-300">Ainda não há categorias suficientes para montar este gráfico.</div>';
+      chartNode.innerHTML = '<div class="ap-ui-empty-state flex min-h-[260px] items-center justify-center px-6 py-10 text-center font-semibold leading-6">Ainda não há categorias suficientes para montar este gráfico.</div>';
       legendNode.innerHTML = '';
       summaryNode.innerHTML = '';
       return;
@@ -2367,7 +2367,7 @@
 
     const filtered = Array.isArray(points) ? points : [];
     if (!filtered.length) {
-      chartNode.innerHTML = '<div class="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50 px-6 py-10 text-center text-sm font-semibold leading-6 text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 dark:text-ap-neutral-300">Ainda não há dados suficientes para este gráfico.</div>';
+      chartNode.innerHTML = '<div class="ap-ui-empty-state flex min-h-[260px] items-center justify-center px-6 py-10 text-center font-semibold leading-6">Ainda não há dados suficientes para este gráfico.</div>';
       return;
     }
 
@@ -4555,7 +4555,7 @@
   }
 
   function emptyChart(node, message) {
-    node.innerHTML = `<div class="op-analytics-v6__chart-empty">${message}</div>`;
+    node.innerHTML = `<div class="op-analytics-v6__chart-empty ap-ui-empty-state">${message}</div>`;
   }
 
   function renderAnalyticsLine(node, points, options = {}) {

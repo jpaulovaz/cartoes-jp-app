@@ -1,6 +1,6 @@
 <%- include("partials/header", { title: `AcerttaPay | Resumo ${String(month).padStart(2,'0')}/${year}` }) %>
 
-  <div class="op-screen op-screen--summary op-summary-screen-v4 op-summary-screen-v5 w-full max-w-[104rem] mx-auto space-y-5 pb-24" data-op-mobile-safe-area="bottom-nav" data-summary-autosave-root data-year="<%= year %>" data-month="<%= month %>">
+  <div class="op-screen op-screen--summary op-summary-screen-v4 op-summary-screen-v5 w-full max-w-[104rem] mx-auto space-y-5 pb-24 ap-ui-screen ap-ui-screen--summary" data-op-mobile-safe-area="bottom-nav" data-summary-autosave-root data-year="<%= year %>" data-month="<%= month %>">
 
     <section class="op-page-hero op-summary-hero-v4 op-summary-hero-v5 op-summary-hero-integrated op-fade-up mb-6">
       <div>
@@ -59,7 +59,7 @@
       <div class="op-mobile-pro-pagehead">
         <div><div class="op-mobile-pro-eyebrow">Visão consolidada</div><h1>Resumo</h1></div>
       </div>
-      <div class="op-mobile-pro-balance-card">
+      <div class="op-mobile-pro-balance-card ap-ui-card">
         <span class="op-mobile-pro-balance-card__label">Total nas faturas</span>
         <strong class="op-mobile-pro-balance-card__value"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></strong>
         <div class="op-mobile-pro-balance-card__split">
@@ -88,13 +88,13 @@
       data-snapshot-cta-href="/summary/<%= year %>/<%= month %>"></div>
 
     <% if (isClosed) { %>
-      <div class="mb-8 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+      <div class="mb-8 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 ap-ui-card">
         Mês fechado — pagamentos e vencimentos em leitura.
       </div>
     <% } %>
 
     <% if (unassigned && unassigned.length> 0) { %>
-      <div class="mb-8 p-5 rounded-2xl bg-amber-50 border border-amber-200 shadow-sm flex items-start gap-4">
+      <div class="mb-8 p-5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-4 ap-ui-card">
         <div
           class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 flex-shrink-0 mt-0.5">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,7 +108,7 @@
           <div class="flex flex-wrap gap-3">
             <% unassigned.forEach(u=> { %>
               <div
-                class="bg-white dark:bg-ap-neutral-800 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 shadow-sm">
+                class="bg-white dark:bg-ap-neutral-800 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-lg text-sm flex items-center gap-2 ap-ui-card">
                 <span class="font-bold text-amber-800">
                   <%= u.card_name %>
                 </span>
@@ -132,7 +132,7 @@
               </svg>
               Faturas do período
             </h2>
-            <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden">
+            <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden">
               <div data-summary-cards-panel>
                 <% if (visibleCardsPanel.length > 0) { %>
                 <div class="overflow-x-auto op-summary-scroll-shell">
@@ -163,7 +163,7 @@
                             <span class="op-summary-card-name" title="<%= cp.card_name %>"><%= cp.card_name %></span>
                           </td>
                           <td class="px-2 py-3 align-middle text-center">
-                            <div class="op-summary-date-hint text-[10px] font-bold text-ap-neutral-400 dark:text-ap-neutral-500 mb-1">Calculado: <%=
+                            <div class="op-summary-date-hint ap-ui-caption font-bold text-ap-neutral-400 dark:text-ap-neutral-500 mb-1">Calculado: <%=
                                 formatDateBR(cp.computed_due_date) %>
                             </div>
                             <input name="override_due" type="date" value="<%= (cp.due_date || '') %>" <%= isClosed ? 'disabled' : '' %>
@@ -205,27 +205,27 @@
               </div>
             </div>
 
-            <div class="mt-4 op-surface-card ap-section-block bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden" data-summary-cash-section>
+            <div class="mt-4 op-surface-card ap-section-block bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden" data-summary-cash-section>
               <div class="ap-section-block__head border-b border-ap-neutral-200 bg-ap-neutral-50/80 px-5 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70">
-                <div><div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Caixa das faturas</div>
+                <div><div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Caixa das faturas</div>
                 <h3 class="mt-1 text-lg font-bold text-ap-neutral-900 dark:text-white">Caixa disponível para faturas</h3></div>
               </div>
               <div class="ap-section-block__surface p-5">
                 <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 op-summary-cash-grid">
-                  <article class="rounded-2xl border border-ap-neutral-200 bg-white px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Faturas próprias</div>
+                  <article class="rounded-xl border border-ap-neutral-200 bg-white px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 op-summary-cash-card ap-ui-card">
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Faturas próprias</div>
                     <div data-summary-cash-total-bills class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-neutral-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.total_cents) %></div>
                   </article>
-                  <article class="rounded-2xl border border-ap-accent-200 bg-ap-accent-50/70 px-4 py-4 dark:border-ap-accent-800 dark:bg-ap-accent-950/20 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-200">Já reunido</div>
+                  <article class="rounded-xl border border-ap-accent-200 bg-ap-accent-50/70 px-4 py-4 dark:border-ap-accent-800 dark:bg-ap-accent-950/20 op-summary-cash-card ap-ui-card">
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-200">Já reunido</div>
                     <div data-summary-cash-inflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-accent-700 dark:text-ap-accent-200"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></div>
                   </article>
-                  <article class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/80 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Já saiu nos cartões</div>
+                  <article class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/80 op-summary-cash-card ap-ui-card">
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Já saiu nos cartões</div>
                     <div data-summary-cash-outflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-neutral-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.paid_cents) %></div>
                   </article>
-                  <article class="rounded-2xl border border-ap-positive-200 bg-ap-positive-50 px-4 py-4 dark:border-ap-positive-800 dark:bg-ap-positive-950/20 op-summary-cash-card">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Saldo em caixa</div>
+                  <article class="rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-4 py-4 dark:border-ap-positive-800 dark:bg-ap-positive-950/20 op-summary-cash-card ap-ui-card">
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Saldo em caixa</div>
                     <div data-summary-cash-balance-value class="op-summary-kpi-value op-summary-cash-value mt-2 <%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></div>
                     <p data-summary-cash-balance-caption class="op-summary-kpi-note mt-2 text-ap-neutral-600 dark:text-ap-neutral-300"><%= cashReserveHint %></p>
                   </article>
@@ -244,7 +244,7 @@
               </svg>
               Acertos por pessoa
             </h2>
-            <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden">
+            <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden">
               <div data-summary-people-panel>
                 <% if (visiblePersonPanel.length > 0) { %>
                 <div class="overflow-x-auto op-summary-scroll-shell">
@@ -302,7 +302,7 @@
                         <td data-summary-people-total-remaining class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= personPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-ap-positive-500' %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></td>
                       </tr>
                       <tr>
-                        <td colspan="5" class="px-4 pb-4 text-right text-[11px] font-semibold leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">
+                        <td colspan="5" class="px-4 pb-4 text-right ap-ui-meta font-semibold leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">
                           <span class="op-summary-people-footnote-line">
                             <span>Pago a mais vai para o caixa<span data-summary-people-overpaid-note <%= personPanelTotals.overpaid_cents > 0 ? '' : 'hidden' %>>: <span data-summary-people-overpaid class="font-bold text-ap-positive-600 dark:text-ap-positive-300"><%= formatBRLFromCents(personPanelTotals.overpaid_cents) %></span></span>.</span>
                           </span>
@@ -328,7 +328,7 @@
           </svg>
           Distribuição por pessoa e cartão
         </h2>
-        <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden mb-8">
+        <div class="op-surface-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden mb-8">
           <p class="ap-summary-distribution-hint">Deslize para os lados para consultar os demais cartões.</p>
           <div class="overflow-x-auto op-summary-scroll-shell ap-summary-distribution-scroll" tabindex="0" role="region" aria-label="Distribuição por pessoa e cartão: tabela com rolagem horizontal">
             <table class="w-full text-sm text-left ap-summary-distribution-table">

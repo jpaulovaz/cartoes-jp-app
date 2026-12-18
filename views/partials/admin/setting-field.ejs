@@ -1,10 +1,10 @@
 <%
   const spanClass = field.fullWidth ? 'md:col-span-2' : '';
   const helperText = field.helper || '';
-  const badgeBase = 'inline-flex items-center rounded-full border px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-[0.13em]';
+  const badgeBase = 'inline-flex items-center rounded-full border px-2.5 py-1 ap-ui-caption font-bold uppercase tracking-[0.13em]';
   const appliesBadge = `${badgeBase} op-admin-field-badge op-admin-field-badge--apply ${field.restartRequired ? 'is-restart border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200' : 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300'}`;
   const secretBadge = `${badgeBase} op-admin-field-badge op-admin-field-badge--secret border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 dark:text-ap-accent-200`;
-  const wrapperClass = 'op-admin-setting-field block rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-900/30 px-4 py-4';
+  const wrapperClass = 'op-admin-setting-field block rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-900/30 px-4 py-4';
 %>
 <div class="op-admin-setting-cell <%= spanClass %>">
   <% if (field.input === 'switch') { %>
@@ -23,7 +23,7 @@
           <span class="mt-2 block text-sm leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= helperText %></span>
         <% } %>
       </span>
-      <span class="sm:ml-auto inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-300 before:content-['Desligado'] peer-checked:border-ap-positive-200 peer-checked:bg-ap-positive-50 peer-checked:text-ap-positive-700 peer-checked:before:content-['Ligado'] dark:peer-checked:border-ap-positive-900/60 dark:peer-checked:bg-ap-positive-950/40 dark:peer-checked:text-ap-positive-200 peer-focus-visible:ring-4 peer-focus-visible:ring-ap-accent-100 dark:peer-focus-visible:ring-ap-accent-900/40"></span>
+      <span class="sm:ml-auto inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-2 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-300 before:content-['Desligado'] peer-checked:border-ap-positive-200 peer-checked:bg-ap-positive-50 peer-checked:text-ap-positive-700 peer-checked:before:content-['Ligado'] dark:peer-checked:border-ap-positive-900/60 dark:peer-checked:bg-ap-positive-950/40 dark:peer-checked:text-ap-positive-200 peer-focus-visible:ring-4 peer-focus-visible:ring-ap-accent-100 dark:peer-focus-visible:ring-ap-accent-900/40"></span>
       <span aria-hidden="true" class="relative inline-flex h-8 w-14 shrink-0 rounded-full border border-ap-neutral-300 bg-ap-neutral-200 shadow-inner transition duration-200 ease-out after:absolute after:left-1 after:top-1 after:h-6 after:w-6 after:rounded-full after:bg-white after:shadow-sm after:transition after:duration-200 after:ease-out after:content-[''] peer-checked:border-ap-positive-500 peer-checked:bg-ap-positive-500 peer-checked:after:translate-x-6 dark:border-ap-neutral-600 dark:bg-ap-neutral-700 dark:peer-checked:border-ap-positive-500 dark:peer-checked:bg-ap-positive-500 peer-focus-visible:ring-4 peer-focus-visible:ring-ap-accent-100 dark:peer-focus-visible:ring-ap-accent-900/40"></span>
     </label>
   <% } else if (field.input === 'textarea') { %>

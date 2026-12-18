@@ -11,7 +11,7 @@
   }
 %>
 
-<div class="op-screen op-screen--txn op-txn-screen-v4 mx-auto max-w-5xl space-y-6 pb-24" data-op-mobile-safe-area="bottom-nav">
+<div class="op-screen op-screen--txn op-txn-screen-v4 mx-auto max-w-5xl space-y-6 pb-24 ap-ui-screen ap-ui-screen--txn" data-op-mobile-safe-area="bottom-nav">
   <section class="op-page-hero op-txn-hero-v4 op-fade-up">
     <div>
       <span class="op-page-hero__eyebrow">Divisão da compra</span>
@@ -46,13 +46,13 @@
   </section>
 
   <% if (isClosed) { %>
-    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+    <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 ap-ui-card">
       Este mês está fechado. Esta divisão fica disponível apenas para consulta.
     </div>
   <% } %>
 
   <section class="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_340px]">
-    <div class="op-form-card op-fade-up">
+    <div class="op-form-card op-fade-up ap-ui-card">
       <div class="relative z-10">
         <div class="op-form-card__title">Quem entrou nessa rodada</div>
 
@@ -82,7 +82,7 @@
                 />
                 <span class="flex min-h-[74px] items-center gap-3 rounded-xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:border-ap-accent-300 group-hover:shadow-md peer-checked:border-ap-accent-400 peer-checked:bg-ap-accent-50 peer-checked:shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 dark:group-hover:border-ap-accent-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-950/40 <%= isClosed ? 'opacity-70' : '' %>">
                   <span class="flex-1 text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100"><%= getParticipantDisplayName(p) %></span>
-                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-400 transition-all peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-600 peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-500 dark:peer-checked:text-white">
+                  <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-400 transition-all peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-600 peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-500 dark:peer-checked:text-white">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
@@ -98,7 +98,7 @@
               <label class="group <%= isClosed ? 'cursor-default' : 'cursor-pointer' %>">
                 <input class="peer sr-only" type="radio" name="split_mode" value="equal" data-split-mode-input <%= isClosed && initialSplitMode !== 'exact' ? 'checked' : '' %> <%= isClosed ? 'disabled' : '' %> />
                 <span class="flex h-full items-start gap-3 rounded-xl border border-ap-neutral-200 bg-white px-4 py-4 shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:shadow-md peer-checked:border-ap-positive-400 peer-checked:bg-ap-positive-50 peer-checked:text-ap-positive-700 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 dark:peer-checked:border-ap-positive-500 dark:peer-checked:bg-ap-positive-950/25 dark:peer-checked:text-ap-positive-200">
-                  <span class="mt-0.5 inline-flex h-10 w-10 flex-none items-center justify-center rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-500 transition-all peer-checked:border-ap-positive-500 peer-checked:bg-ap-positive-600 peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:peer-checked:border-ap-positive-500 dark:peer-checked:bg-ap-positive-500">
+                  <span class="mt-0.5 inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-500 transition-all peer-checked:border-ap-positive-500 peer-checked:bg-ap-positive-600 peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:peer-checked:border-ap-positive-500 dark:peer-checked:bg-ap-positive-500">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
                     </svg>
@@ -112,7 +112,7 @@
               <label class="group <%= isClosed ? 'cursor-default' : 'cursor-pointer' %>">
                 <input class="peer sr-only" type="radio" name="split_mode" value="exact" data-split-mode-input <%= isClosed && initialSplitMode === 'exact' ? 'checked' : '' %> <%= isClosed ? 'disabled' : '' %> />
                 <span class="flex h-full items-start gap-3 rounded-xl border border-ap-neutral-200 bg-white px-4 py-4 shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:shadow-md peer-checked:border-ap-accent-400 peer-checked:bg-ap-accent-50 peer-checked:text-ap-accent-700 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-950/25 dark:peer-checked:text-ap-accent-200">
-                  <span class="mt-0.5 inline-flex h-10 w-10 flex-none items-center justify-center rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-500 transition-all peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-600 peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-500">
+                  <span class="mt-0.5 inline-flex h-10 w-10 flex-none items-center justify-center rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-500 transition-all peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-600 peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-500">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-3.314 0-6 2.239-6 5 0 1.657.97 3.126 2.465 4.038L8 21l3.211-2.14A7.43 7.43 0 0012 19c3.314 0 6-2.239 6-5s-2.686-5-6-5z"></path>
                     </svg>
@@ -126,30 +126,30 @@
             </div>
           </section>
 
-          <section class="space-y-3 rounded-xl border border-ap-accent-200 bg-ap-accent-50/80 p-4 dark:border-ap-accent-900/70 dark:bg-ap-accent-950/20" data-exact-split-shell hidden>
+          <section class="space-y-3 rounded-xl border border-ap-accent-200 bg-ap-accent-50/80 p-4 dark:border-ap-accent-900/70 dark:bg-ap-accent-950/20 ap-ui-card" data-exact-split-shell hidden>
             <div class="text-sm font-semibold text-ap-accent-900 dark:text-ap-accent-200">Total da compra: <span class="font-bold"><%= formatBRLFromCents(txn.amount_cents) %></span>. Preencha até fechar certinho.</div>
             <div class="grid gap-3" data-exact-fields></div>
-            <div class="rounded-xl border border-white/70 bg-white/85 px-4 py-3 text-sm dark:border-ap-neutral-800 dark:bg-ap-neutral-900/60" data-exact-summary></div>
+            <div class="rounded-xl border border-white/70 bg-white/85 px-4 py-3 text-sm dark:border-ap-neutral-800 dark:bg-ap-neutral-900/60 ap-ui-card" data-exact-summary></div>
           </section>
 
-          <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/20 dark:text-red-200" data-split-error hidden></div>
+          <div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/20 dark:text-red-200 ap-ui-card" data-split-error hidden></div>
 
           <% if (hasFutureInstallments) { %>
-            <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50/90 px-4 py-3 text-sm font-semibold text-ap-accent-900 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200">
+            <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50/90 px-4 py-3 text-sm font-semibold text-ap-accent-900 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200 ap-ui-card">
               Esta compra faz parte de um parcelamento. Ao salvar ou excluir, você pode decidir se a mudança vale só nesta parcela ou também nas próximas.
             </div>
           <% } %>
 
           <% if (!isClosed) { %>
-            <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50/90 px-4 py-3 text-sm font-medium text-ap-accent-900 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200">
+            <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50/90 px-4 py-3 text-sm font-medium text-ap-accent-900 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200 ap-ui-card">
             </div>
             <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
-              <button type="submit" data-txn-save-button data-delivery-mode-button data-delivery-mode="draft" class="inline-flex items-center justify-center rounded-2xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">Guardar divisão</button>
-              <% if (canEditPurchase) { %><button type="button" data-edit-txn-open class="inline-flex items-center justify-center rounded-2xl border border-ap-positive-200 bg-ap-positive-50 px-5 py-3 text-sm font-bold text-ap-positive-700 transition-all hover:-translate-y-0.5 hover:bg-ap-positive-100 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 dark:hover:bg-ap-positive-900/35">Editar Compra</button><% } %>
-              <% if (canDeletePurchase) { %><button type="submit" form="delete-txn-form" class="inline-flex items-center justify-center rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-bold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200 dark:hover:bg-red-900/35">Apagar compra</button><% } %>
+              <button type="submit" data-txn-save-button data-delivery-mode-button data-delivery-mode="draft" class="inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">Guardar divisão</button>
+              <% if (canEditPurchase) { %><button type="button" data-edit-txn-open class="inline-flex items-center justify-center rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-5 py-3 text-sm font-bold text-ap-positive-700 transition-all hover:-translate-y-0.5 hover:bg-ap-positive-100 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 dark:hover:bg-ap-positive-900/35">Editar Compra</button><% } %>
+              <% if (canDeletePurchase) { %><button type="submit" form="delete-txn-form" class="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-bold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200 dark:hover:bg-red-900/35">Apagar compra</button><% } %>
             </div>
           <% } else { %>
-            <span class="inline-flex rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Mês fechado</span>
+            <span class="inline-flex rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Mês fechado</span>
           <% } %>
         </form>
       </div>
@@ -159,22 +159,22 @@
 
         <% if (canEditPurchase) { %><div id="txn-edit-modal" class="fixed inset-0 z-[90] hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="txn-edit-title">
           <div data-edit-modal-backdrop class="absolute inset-0 bg-ap-neutral-950/55 backdrop-blur-sm"></div>
-          <div class="absolute inset-x-0 bottom-0 top-auto flex max-h-[92vh] flex-col overflow-hidden rounded-t-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-800 dark:bg-ap-neutral-950 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[88vh] sm:w-full sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+          <div class="absolute inset-x-0 bottom-0 top-auto flex max-h-[92vh] flex-col overflow-hidden rounded-t-xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-800 dark:bg-ap-neutral-950 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[88vh] sm:w-full sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl">
             <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-5 py-4 dark:border-ap-neutral-800">
               <div id="txn-edit-title" class="text-lg font-bold text-ap-neutral-900 dark:text-ap-neutral-100">Editar compra</div>
-              <button type="button" data-edit-txn-close class="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:border-ap-neutral-300 hover:text-ap-neutral-700 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:hover:border-ap-neutral-500 dark:hover:text-ap-neutral-100">✕</button>
+              <button type="button" data-edit-txn-close class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:border-ap-neutral-300 hover:text-ap-neutral-700 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:hover:border-ap-neutral-500 dark:hover:text-ap-neutral-100">✕</button>
             </div>
             <div class="flex-1 overflow-y-auto px-5 py-5">
-              <div id="txn-edit-feedback" class="hidden rounded-xl border px-4 py-3 text-sm font-semibold"></div>
+              <div id="txn-edit-feedback" class="hidden rounded-xl border px-4 py-3 text-sm font-semibold ap-ui-card"></div>
               <form id="txn-edit-form" class="space-y-4" data-has-future-installments="<%= (!txn.import_id && (hasFutureInstallments || txn.recurring_rule_id)) ? '1' : '0' %>" data-future-scope-kind="<%= txn.recurring_rule_id ? 'recurring' : 'installment' %>" data-installment-label="<%= txn.description %>">
                 <div class="grid gap-4 sm:grid-cols-2">
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Data da compra</span>
-                    <input type="date" name="date" value="<%= txn.txn_date %>" required class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                    <input type="date" name="date" value="<%= txn.txn_date %>" required class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Cartão</span>
-                    <select name="card_id" required data-op-rich-select class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                    <select name="card_id" required data-op-rich-select class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                       <% (cards || []).forEach(card => { const brandMeta=(cardBrandOptions || []).find(option => option.value === card.brand); %>
                         <option value="<%= card.id %>" data-close-day="<%= card.close_day || '' %>" data-due-day="<%= card.due_day || '' %>" data-rich-icon="<%= brandMeta ? brandMeta.asset : '' %>" data-rich-meta="<%= card.last4 ? `•••• ${card.last4}` : (brandMeta ? brandMeta.label : '') %>" <%= Number(card.id) === Number(txn.card_id || 0) ? 'selected' : '' %>><%= card.name %></option>
                       <% }) %>
@@ -184,21 +184,21 @@
                 <div class="grid gap-4 sm:grid-cols-2">
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Valor (R$)</span>
-                    <input type="text" name="amount" value="<%= formatBRLFromCents(txn.amount_cents).replace('R$','').trim() %>" required inputmode="decimal" data-money-mask="1" class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                    <input type="text" name="amount" value="<%= formatBRLFromCents(txn.amount_cents).replace('R$','').trim() %>" required inputmode="decimal" data-money-mask="1" class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                   </label>
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400"><%= txn.recurring_rule_id ? 'Próxima fatura desta recorrência' : 'Vai cair em qual fatura?' %></span>
-                    <input type="month" name="first_due" value="<%= String(txn.year).padStart(4, '0') %>-<%= String(txn.month).padStart(2, '0') %>" required class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                    <input type="month" name="first_due" value="<%= String(txn.year).padStart(4, '0') %>-<%= String(txn.month).padStart(2, '0') %>" required class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                   </label>
                 </div>
                 <label class="block">
                   <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Descrição</span>
-                  <input type="text" name="description" value="<%= txn.description %>" required class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                  <input type="text" name="description" value="<%= txn.description %>" required class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                 </label>
                 <div data-purchase-category-control class="space-y-3">
                   <label class="block">
                     <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Categoria</span>
-                    <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                    <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                       <option value="" <%= !txn.purchase_category_id ? 'selected' : '' %>>Sem categoria</option>
                       <% (purchaseCategories || []).forEach(category => { %>
                         <option value="<%= category.id %>" <%= Number(category.id) === Number(txn.purchase_category_id || 0) ? 'selected' : '' %>><%= category.name %><%= category.active ? '' : ' (removida)' %></option>
@@ -209,15 +209,15 @@
                   <div data-purchase-category-custom-shell hidden>
                     <label class="block">
                       <span class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Nome da nova categoria</span>
-                      <input type="text" name="purchase_category_custom" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input disabled class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
+                      <input type="text" name="purchase_category_custom" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input disabled class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100">
                     </label>
                   </div>
                 </div>
               </form>
             </div>
             <div class="flex flex-col gap-3 border-t border-ap-neutral-200 px-5 py-4 dark:border-ap-neutral-800 sm:flex-row sm:justify-end">
-              <button type="button" data-edit-txn-close class="inline-flex items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white px-5 py-3 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">Cancelar</button>
-              <button type="submit" form="txn-edit-form" data-edit-txn-submit class="inline-flex items-center justify-center rounded-2xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition hover:-translate-y-0.5 hover:bg-ap-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">Guardar alterações</button>
+              <button type="button" data-edit-txn-close class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-200 bg-white px-5 py-3 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">Cancelar</button>
+              <button type="submit" form="txn-edit-form" data-edit-txn-submit class="inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition hover:-translate-y-0.5 hover:bg-ap-neutral-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">Guardar alterações</button>
             </div>
           </div>
         </div>
@@ -226,21 +226,21 @@
     </div>
 
     <aside class="space-y-4 op-fade-up">
-      <section class="op-form-card">
+      <section class="op-form-card ap-ui-card">
         <div class="relative z-10 space-y-4">
           <div>
             <div class="op-form-card__title">Resumo da compra</div>
           </div>
           <div class="space-y-3">
-            <div class="rounded-2xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55">
+            <div class="rounded-xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 ap-ui-card">
               <div class="op-field-label">Descrição</div>
               <div class="text-base font-bold text-ap-neutral-900 dark:text-ap-neutral-100"><%= txn.description %></div>
             </div>
-            <div class="rounded-2xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55">
+            <div class="rounded-xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 ap-ui-card">
               <div class="op-field-label">Valor</div>
               <div class="text-2xl font-bold text-ap-neutral-900 dark:text-ap-neutral-100"><%= formatBRLFromCents(txn.amount_cents) %></div>
             </div>
-            <div class="rounded-2xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55">
+            <div class="rounded-xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 ap-ui-card">
               <div class="op-field-label">Tipo de compra</div>
               <div class="text-sm font-bold text-ap-neutral-700 dark:text-ap-neutral-200"><%= txn.recurring_rule_id ? 'Recorrente' : (hasFutureInstallments ? 'Parcelada' : 'À vista') %></div>
             </div>
@@ -248,13 +248,13 @@
         </div>
       </section>
 
-      <section class="op-form-card">
+      <section class="op-form-card ap-ui-card">
         <div class="relative z-10 space-y-4">
           <div>
             <div class="op-form-card__title">Categoria da compra</div>
           </div>
 
-          <div class="rounded-2xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55">
+          <div class="rounded-xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 ap-ui-card">
             <div class="op-field-label">Categoria atual</div>
             <% if (txn.purchase_category_name) { %>
               <span class="mt-2 inline-flex items-center rounded-full border border-ap-accent-200 bg-ap-accent-50 px-3 py-1 text-xs font-bold text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200"><%= txn.purchase_category_name %><% if (!txn.purchase_category_active) { %> · removida<% } %></span>
@@ -269,7 +269,7 @@
                 <div>
                   <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Escolha a categoria</label>
                   <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1"
-                    class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950">
+                    class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950">
                     <option value="" <%= !txn.purchase_category_id ? 'selected' : '' %>>Sem categoria</option>
                     <% (purchaseCategories || []).forEach(category => { %>
                       <option value="<%= category.id %>" <%= Number(txn.purchase_category_id || 0) === Number(category.id) ? 'selected' : '' %>><%= category.name %><%= category.active ? '' : ' (removida)' %></option>
@@ -280,7 +280,7 @@
                 <div data-purchase-category-custom-shell hidden>
                   <label class="block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 uppercase mb-1">Nome da nova categoria</label>
                   <input type="text" name="purchase_category_custom" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input disabled
-                    class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950">
+                    class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950">
                 </div>
               </div>
               <% if (!txn.import_id && txn.recurring_rule_id) { %>
@@ -288,7 +288,7 @@
               <% } else if (!txn.import_id && hasFutureInstallments) { %>
                 <p class="text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Como essa compra é parcelada, ao salvar você pode decidir se a mudança vale só aqui ou também nas próximas parcelas.</p>
               <% } %>
-              <button type="submit" class="inline-flex w-full items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">Guardar categoria</button>
+              <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">Guardar categoria</button>
             </form>
           <% } else { %>
             <p class="text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Mês fechado: a categoria aparece aqui, mas qualquer ajuste fica para quando o mês estiver aberto.</p>
@@ -422,11 +422,11 @@
       exactSummary.innerHTML = `
         <div class=\"flex flex-wrap items-center justify-between gap-3\">
           <div>
-            <div class=\"text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500\">Resumo da divisão</div>
+            <div class=\"ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500\">Resumo da divisão</div>
             <div class=\"mt-1 text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300\">Compra: ${escapeHtml(formatMoney(amountCents))}</div>
           </div>
           <div class=\"text-right\">
-            <div class=\"text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500\">Somando agora</div>
+            <div class=\"ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500\">Somando agora</div>
             <div class=\"mt-1 text-lg font-bold text-ap-neutral-900 dark:text-ap-neutral-100\">${escapeHtml(formatMoney(typedTotal))}</div>
           </div>
         </div>
@@ -462,7 +462,7 @@
         input.placeholder = '0,00';
         input.value = formatInputFromCents(getMoneyInputDisplayCents(draftShares[personId]));
         input.disabled = isClosed;
-        input.className = 'w-full rounded-2xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-900 shadow-sm focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900/70 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20';
+        input.className = 'w-full rounded-xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-900 shadow-sm focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900/70 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20';
         input.setAttribute('data-money-mask', '1');
         bindMoneyMask(input);
         input.addEventListener('input', () => {

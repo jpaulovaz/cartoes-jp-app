@@ -1,9 +1,9 @@
-    <section id="friend-requests" class="op-people-requests-section op-network-requests-shell scroll-mt-28 mb-8 rounded-2xl border border-ap-positive-200 bg-white p-6 shadow-sm dark:border-ap-positive-900/50 dark:bg-ap-neutral-800 sm:p-7">
+    <section id="friend-requests" class="op-people-requests-section op-network-requests-shell scroll-mt-28 mb-8 rounded-xl border border-ap-positive-200 bg-white p-6 dark:border-ap-positive-900/50 dark:bg-ap-neutral-800 sm:p-7 ap-ui-card">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-300">Convites recebidos</div>
+          <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-300">Convites recebidos</div>
         </div>
-        <div class="rounded-2xl border border-ap-positive-200 bg-ap-positive-50/90 px-4 py-3 text-sm font-semibold text-ap-positive-700 shadow-sm dark:border-ap-positive-900/70 dark:bg-ap-positive-900/20 dark:text-ap-positive-200">
+        <div class="rounded-xl border border-ap-positive-200 bg-ap-positive-50/90 px-4 py-3 text-sm font-semibold text-ap-positive-700 dark:border-ap-positive-900/70 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 ap-ui-card">
           <%= pendingRequests.length === 1 ? '1 convite esperando você' : `${pendingRequests.length} convites esperando você` %>
         </div>
       </div>
@@ -12,13 +12,13 @@
         <% pendingRequests.forEach((request) => {
              const isHighlighted = highlightedFriendRequestId && Number(highlightedFriendRequestId) === Number(request.id);
         %>
-          <article id="friend-request-<%= request.id %>" class="op-people-request-card op-network-request-card overflow-hidden rounded-2xl border bg-ap-neutral-50/70 shadow-sm transition-all dark:bg-ap-neutral-900/60 <%= isHighlighted ? 'border-ap-positive-400 ring-2 ring-ap-positive-200 dark:border-ap-positive-500 dark:ring-ap-positive-900/70' : 'border-ap-positive-200 dark:border-ap-neutral-700' %>">
+          <article id="friend-request-<%= request.id %>" class="op-people-request-card op-network-request-card overflow-hidden rounded-xl border bg-ap-neutral-50/70 shadow-sm transition-all dark:bg-ap-neutral-900/60 <%= isHighlighted ? 'border-ap-positive-400 ring-2 ring-ap-positive-200 dark:border-ap-positive-500 dark:ring-ap-positive-900/70' : 'border-ap-positive-200 dark:border-ap-neutral-700' %>">
             <div class="h-1.5 bg-gradient-to-r from-ap-positive-400 via-ap-accent-400 to-ap-accent-400"></div>
             <div class="p-5 sm:p-6">
               <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-3">
-                    <span class="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-ap-positive-100 text-lg font-bold text-ap-positive-700 dark:bg-ap-positive-900/30 dark:text-ap-positive-200">
+                    <span class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-ap-positive-100 text-lg font-bold text-ap-positive-700 dark:bg-ap-positive-900/30 dark:text-ap-positive-200">
                       <%= (request.requester_name || 'A').charAt(0).toUpperCase() %>
                     </span>
                     <div class="min-w-0">
@@ -27,7 +27,7 @@
                     </div>
                   </div>
 
-                  <div class="mt-4 flex flex-wrap gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">
+                  <div class="mt-4 flex flex-wrap gap-2 ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">
                     <span class="inline-flex items-center rounded-full border border-ap-accent-200 bg-ap-accent-50 px-3 py-1 text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200">Também usa o app</span>
                     <% if (request.linked_person_name) { %>
                       <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-white px-3 py-1 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 dark:text-ap-neutral-300">Já apareceu como <%= request.linked_person_name %></span>
@@ -39,11 +39,11 @@
                 <div class="grid gap-2 sm:min-w-[18rem] sm:grid-cols-2 xl:w-auto">
                   <form method="post" action="/friend-requests/<%= request.id %>/respond">
                     <input type="hidden" name="action" value="accept">
-                    <button type="submit" class="w-full rounded-2xl bg-ap-positive-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-ap-positive-500/20 transition-all hover:-translate-y-0.5 hover:bg-ap-positive-700">Aceitar</button>
+                    <button type="submit" class="w-full rounded-xl bg-ap-positive-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-ap-positive-500/20 transition-all hover:-translate-y-0.5 hover:bg-ap-positive-700">Aceitar</button>
                   </form>
                   <form method="post" action="/friend-requests/<%= request.id %>/respond">
                     <input type="hidden" name="action" value="reject">
-                    <button type="submit" class="w-full rounded-2xl border border-rose-200 bg-white px-4 py-3 text-sm font-bold text-rose-700 transition-all hover:bg-rose-50 dark:border-rose-900 dark:bg-ap-neutral-900 dark:text-rose-300 dark:hover:bg-rose-900/20">Recusar</button>
+                    <button type="submit" class="w-full rounded-xl border border-rose-200 bg-white px-4 py-3 text-sm font-bold text-rose-700 transition-all hover:bg-rose-50 dark:border-rose-900 dark:bg-ap-neutral-900 dark:text-rose-300 dark:hover:bg-rose-900/20">Recusar</button>
                   </form>
                 </div>
               </div>

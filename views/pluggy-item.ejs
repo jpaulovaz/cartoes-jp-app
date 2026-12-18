@@ -1,10 +1,10 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %>
 <% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'não informado'; const remoteDeleted=String(item?.remote_status||'').toUpperCase()==='DELETED'; %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24">
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-item">
   <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div class="flex items-start gap-4">
-      <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ap-neutral-200 bg-white p-2 dark:border-ap-neutral-700 dark:bg-ap-neutral-900">
+      <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ap-neutral-200 bg-white p-2 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 ap-ui-card">
         <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
       </div>
       <div class="min-w-0 flex-1">
@@ -24,7 +24,7 @@
       </div>
     </div>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap justify-between gap-3 items-center">
       <div>
         <h2 class="font-bold text-ap-neutral-900 dark:text-white">Atualização da conexão</h2>
@@ -53,14 +53,14 @@
     <% if (remoteDeleted) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">Esta conexão foi desativada na Pluggy. As sincronizações foram interrompidas, mas o histórico, os vínculos e os dados já importados permanecem preservados.</p><% } else if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
   </section>
   <% if ((bankAccountModule?.accounts || []).length) { %>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6" data-bank-discovery>
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6" data-bank-discovery>
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h2 class="font-bold text-ap-neutral-900 dark:text-white">Conta bancária</h2>
       <% if ((bankAccountModule.accounts || []).some(a => Number(a.enabled) === 1)) { %><a href="/bank-account/<%= navigationMonth.year %>/<%= navigationMonth.month %>?tab=accounts" class="op-btn op-btn-info op-btn--compact">Abrir Conta Bancária</a><% } %>
     </div>
     <div class="mt-4 space-y-3">
       <% (bankAccountModule.accounts || []).forEach(function(bankAccount) { %>
-        <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700">
+        <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="font-bold text-ap-neutral-900 dark:text-white"><%= bankAccount.marketing_name || bankAccount.name || 'Conta bancária' %></div>
@@ -85,7 +85,7 @@
 
   <% if (openBankActivationPrompt && (bankAccountModule?.accounts || []).some(a => Number(a.enabled)!==1 && Number(a.remote_present)===1)) { %>
     <div class="fixed inset-0 z-[10035] flex items-end justify-center bg-ap-neutral-950/60 p-3 backdrop-blur-sm sm:items-center" data-bank-activation-prompt>
-      <section class="w-full max-w-lg rounded-2xl border border-ap-neutral-200 bg-white p-5 shadow-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="bank-activation-title">
+      <section class="w-full max-w-lg rounded-xl border border-ap-neutral-200 bg-white p-5 shadow-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="bank-activation-title">
         <span class="text-xs font-bold uppercase tracking-[.1em] text-ap-accent-700 dark:text-ap-accent-300">Open Finance</span>
         <h2 id="bank-activation-title" class="mt-2 text-xl font-black text-ap-neutral-950 dark:text-white">Conta bancária disponível</h2>
         <p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Esta instituição também disponibiliza conta bancária. Escolha apenas as que deseja acompanhar; nenhuma será ativada sem sua confirmação.</p>
@@ -106,16 +106,16 @@
 
   <section class="space-y-3">
     <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Contas e cartões financeiros</h2>
-    <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-2xl p-6 text-sm text-ap-neutral-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
+    <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-6 text-sm text-ap-neutral-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
     <% accounts.forEach(function(a) { %>
-      <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
+      <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3 min-w-0">
             <% const accountBrandMeta=getCardBrandMeta(a.brand); %>
             <div class="op-card-brand-face shrink-0"><% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %></div>
             <div>
             <h3 class="font-bold text-ap-neutral-900 dark:text-white"><%= a.display_name || 'Cartão de crédito' %></h3>
-            <% if(a.display_level){ %><p class="mt-0.5 text-[11px] font-semibold text-ap-neutral-400 dark:text-ap-neutral-500"><%= a.display_level %></p><% } %>
+            <% if(a.display_level){ %><p class="mt-0.5 ap-ui-meta font-semibold text-ap-neutral-400 dark:text-ap-neutral-500"><%= a.display_level %></p><% } %>
             <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= accountBrandMeta ? accountBrandMeta.label : (a.brand || 'Bandeira não identificada') %><% if(a.last4){ %> · final <%= a.last4 %><% } %></p>
             <p class="mt-2 text-sm <%= a.linked_card_name && a.linked_card_active ? 'text-ap-neutral-600 dark:text-ap-neutral-300' : 'text-amber-700 dark:text-amber-300' %>">
               <% if (a.linked_card_name && a.linked_card_active) { %>Carteira: <strong><%= a.linked_card_name %></strong><% } else { %>Sem vínculo com um cartão ativo da carteira<% } %>
@@ -128,7 +128,7 @@
       </a>
     <% }); %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-bold text-ap-neutral-900 dark:text-white">Importação e revisão</h2>
@@ -142,7 +142,7 @@
       <p class="text-xs text-amber-700 dark:text-amber-300">A importação ainda não foi configurada.</p>
     <% } %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
     <details>
       <summary class="cursor-pointer font-semibold text-ap-neutral-900 dark:text-white">Diagnóstico e histórico de consultas</summary>
       <a href="/pluggy/items/<%= item.item_id %>/diagnostico" class="mt-3 inline-block text-sm font-bold text-ap-accent-700 dark:text-ap-accent-300">Abrir diagnóstico</a>
@@ -153,7 +153,7 @@
 
   <div data-institution-name-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
     <div class="flex min-h-full items-end justify-center sm:items-center">
-      <section class="w-full max-w-xl overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="institution-name-title">
+      <section class="w-full max-w-xl overflow-hidden rounded-xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="institution-name-title">
         <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-5">
           <div>
             <h2 id="institution-name-title" class="text-lg font-bold text-ap-neutral-900 dark:text-white">Editar instituição</h2>
@@ -171,10 +171,10 @@
                 <div id="institution-directory-results" class="op-directory-picker-menu hidden" data-directory-results role="listbox" aria-label="Instituições do Open Finance"></div>
               </div>
             </label>
-            <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/70" data-directory-selected>
+            <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/70 ap-ui-card" data-directory-selected>
               <p class="text-xs font-bold uppercase tracking-[0.08em] text-ap-neutral-400">Atual</p>
               <div class="mt-2 flex items-center gap-3">
-                <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ap-neutral-200 bg-white p-1.5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900">
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-ap-neutral-200 bg-white p-1.5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 ap-ui-card">
                   <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" alt="" class="h-full w-full object-contain" data-directory-current-logo>
                 </div>
                 <div class="min-w-0">

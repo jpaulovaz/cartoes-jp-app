@@ -18,10 +18,10 @@
   };
 %>
 
-<div class="op-page-shell max-w-[1500px] mx-auto pb-24">
+<div class="op-page-shell max-w-[1500px] mx-auto pb-24 ap-ui-screen ap-ui-screen--admin">
   <header class="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
     <div>
-      <div class="text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Administração</div>
+      <div class="ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Administração</div>
       <h1 class="mt-1 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white">Controle do aplicativo</h1>
       <p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Cada seção carrega somente os dados necessários para a tarefa atual.</p>
     </div>
@@ -35,15 +35,15 @@
   <% if (success) { %><div class="op-inline-alert op-inline-alert--success mb-5"><div><div class="op-inline-alert__title">Atualizado</div><div class="op-inline-alert__text"><%= success %></div></div></div><% } %>
 
   <div class="grid gap-5 xl:grid-cols-[280px,minmax(0,1fr)] xl:items-start">
-    <aside class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-4 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 xl:sticky xl:top-24">
+    <aside class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-4 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 xl:sticky xl:top-24">
       <label class="block">
-        <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Buscar seção</span>
+        <span class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Buscar seção</span>
         <input type="search" data-admin-nav-search placeholder="Ex.: backup, WhatsApp, banco" class="mt-2 w-full rounded-xl border border-ap-neutral-300 bg-white px-3 py-2.5 text-sm dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white">
       </label>
       <div class="mt-5 space-y-5">
         <% groups.forEach((group) => { %>
           <section data-admin-nav-group>
-            <div class="mb-2 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-400"><%= group.title %></div>
+            <div class="mb-2 px-1 ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-400"><%= group.title %></div>
             <nav class="space-y-1.5">
               <% group.items.forEach((item) => { const selected = item.key === activeSectionKey; %>
                 <a href="/admin?section=<%= item.key %>" data-admin-nav-item data-admin-search="<%= [item.title,item.description,item.group].join(' ') %>" class="block rounded-xl border px-3 py-2.5 transition <%= selected ? 'border-ap-neutral-900 bg-ap-neutral-900 text-white dark:border-ap-neutral-100 dark:bg-ap-neutral-100 dark:text-ap-neutral-900' : 'border-transparent text-ap-neutral-700 hover:border-ap-neutral-200 hover:bg-ap-neutral-50 dark:text-ap-neutral-200 dark:hover:border-ap-neutral-700 dark:hover:bg-ap-neutral-900/40' %>">
@@ -59,15 +59,15 @@
 
     <main class="min-w-0 space-y-5">
       <% if (activeSectionKey === 'overview') { %>
-        <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+        <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
           <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div><div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Visão geral</div><h2 class="mt-2 text-2xl font-semibold text-ap-neutral-900 dark:text-white">Estado dos serviços</h2></div>
             <% if (overviewStats) { %><div class="text-sm text-ap-neutral-500 dark:text-ap-neutral-400"><strong class="text-ap-neutral-900 dark:text-white"><%= overviewStats.activeUsers %></strong> acessos · <%= overviewStats.adminUsers %> admin(s)</div><% } %>
           </div>
           <div class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <% serviceCards.forEach((card) => { %>
-              <article class="rounded-2xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700">
-                <div class="flex items-center justify-between gap-3"><h3 class="font-semibold text-ap-neutral-900 dark:text-white"><%= card.title %></h3><span class="rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] <%= toneBadgeClasses[card.tone || 'muted'] %>"><%= card.status %></span></div>
+              <article class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card">
+                <div class="flex items-center justify-between gap-3"><h3 class="font-semibold text-ap-neutral-900 dark:text-white"><%= card.title %></h3><span class="rounded-full border px-2.5 py-1 ap-ui-caption font-bold uppercase tracking-[0.12em] <%= toneBadgeClasses[card.tone || 'muted'] %>"><%= card.status %></span></div>
                 <p class="mt-2 text-sm leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= card.text %></p>
               </article>
             <% }) %>
@@ -80,7 +80,7 @@
       <% } %>
 
       <% settingsList.forEach((section) => { %>
-        <section class="op-surface-card ap-section-block rounded-2xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden">
+        <section class="op-surface-card ap-section-block rounded-xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden">
           <div class="ap-section-block__head border-b border-ap-neutral-100 p-6 dark:border-ap-neutral-700">
             <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300"><%= section.eyebrow %></div>
             <h2 class="mt-2 text-2xl font-semibold text-ap-neutral-900 dark:text-white"><%= section.title %></h2>
@@ -95,7 +95,7 @@
         </section>
 
         <% if (section.key === 'email' && emailState) { %>
-          <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+          <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
             <div class="grid gap-4 lg:grid-cols-3">
               <div><div class="text-xs font-bold uppercase text-ap-neutral-400">SMTP</div><div class="mt-2 font-semibold text-ap-neutral-900 dark:text-white"><%= emailState.hostLabel %></div><div class="mt-1 text-sm text-ap-neutral-500"><%= emailState.connectionLabel %></div></div>
               <div><div class="text-xs font-bold uppercase text-ap-neutral-400">Remetente</div><div class="mt-2 break-all text-sm font-semibold text-ap-neutral-900 dark:text-white"><%= emailState.fromLabel %></div></div>
@@ -106,21 +106,21 @@
         <% } %>
 
         <% if (section.key === 'push' && pushPanel) { %>
-          <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+          <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
             <div class="grid gap-3 md:grid-cols-3">
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Push web</div><div class="mt-2 font-semibold"><%= pushPanel.infrastructure.status %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Agenda</div><div class="mt-2 font-semibold"><%= pushPanel.schedule.label %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Rotinas</div><div class="mt-2 font-semibold"><%= pushPanel.activeCount %> / <%= pushPanel.totalCount %> ativas</div></div>
+              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Push web</div><div class="mt-2 font-semibold"><%= pushPanel.infrastructure.status %></div></div>
+              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Agenda</div><div class="mt-2 font-semibold"><%= pushPanel.schedule.label %></div></div>
+              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Rotinas</div><div class="mt-2 font-semibold"><%= pushPanel.activeCount %> / <%= pushPanel.totalCount %> ativas</div></div>
             </div>
           </section>
         <% } %>
 
         <% if (section.key === 'backup' && backupPanel) { %>
-          <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 space-y-5">
+          <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 space-y-5">
             <div class="grid gap-3 md:grid-cols-3">
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Agenda</div><div class="mt-2 font-semibold"><%= backupPanel.frequencyLabel %></div><div class="mt-1 text-xs text-ap-neutral-500"><%= backupPanel.nextRunAtLabel %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Google Drive</div><div class="mt-2 font-semibold"><%= backupPanel.googleConnected ? 'Conectado' : 'Não conectado' %></div><div class="mt-1 text-xs text-ap-neutral-500"><%= backupPanel.googleEmail || '' %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Retenção</div><div class="mt-2 font-semibold"><%= backupPanel.keepCountLabel %></div></div>
+              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Agenda</div><div class="mt-2 font-semibold"><%= backupPanel.frequencyLabel %></div><div class="mt-1 text-xs text-ap-neutral-500"><%= backupPanel.nextRunAtLabel %></div></div>
+              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Google Drive</div><div class="mt-2 font-semibold"><%= backupPanel.googleConnected ? 'Conectado' : 'Não conectado' %></div><div class="mt-1 text-xs text-ap-neutral-500"><%= backupPanel.googleEmail || '' %></div></div>
+              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Retenção</div><div class="mt-2 font-semibold"><%= backupPanel.keepCountLabel %></div></div>
             </div>
             <div class="flex flex-wrap gap-2"><form action="/admin/backup/run" method="POST"><button class="op-btn op-btn-primary op-btn--compact">Executar backup</button></form><a href="<%= backupPanel.guideUrl %>" class="op-btn op-btn-ghost op-btn--compact">Abrir guia</a><% if (backupPanel.googleConnected) { %><form action="/admin/backup/google/disconnect" method="POST"><button class="op-btn op-btn-ghost op-btn--compact">Desconectar Google</button></form><% } else if (backupPanel.googleReadyForAuth) { %><a href="/admin/backup/google/connect" class="op-btn op-btn-secondary op-btn--compact">Conectar Google</a><% } %></div>
             <details class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><summary class="cursor-pointer font-semibold">Restaurar backup</summary><form action="/admin/backup/restore" method="POST" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row"><input type="file" name="backup_zip" accept=".zip,application/zip" required class="min-w-0 flex-1 text-sm"><button class="op-btn op-btn-danger op-btn--compact" data-confirm-prompt="Restaurar este backup? O estado atual será substituído e um backup de segurança será criado antes.">Restaurar</button></form></details>
@@ -130,13 +130,13 @@
       <% }) %>
 
       <% if (activeSectionKey === 'database' && databasePanel) { %>
-        <section class="op-surface-card rounded-2xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+        <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
           <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">SQLite</div><h2 class="mt-2 text-2xl font-semibold text-ap-neutral-900 dark:text-white">Banco e manutenção</h2><p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Otimização leve pode rodar com o app ativo. A compactação (VACUUM) deve ser usada em janela de manutenção.</p>
           <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Arquivo</div><div class="mt-2 text-xl font-semibold"><%= databasePanel.fileSizeLabel %></div></div>
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Reutilizável</div><div class="mt-2 text-xl font-semibold"><%= databasePanel.reusableLabel %></div></div>
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Última otimização</div><div class="mt-2 text-sm font-semibold"><%= databasePanel.lastOptimizeLabel %></div></div>
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><div class="text-xs font-bold uppercase text-ap-neutral-400">Último VACUUM</div><div class="mt-2 text-sm font-semibold"><%= databasePanel.lastVacuumLabel %></div></div>
+            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Arquivo</div><div class="mt-2 text-xl font-semibold"><%= databasePanel.fileSizeLabel %></div></div>
+            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Reutilizável</div><div class="mt-2 text-xl font-semibold"><%= databasePanel.reusableLabel %></div></div>
+            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Última otimização</div><div class="mt-2 text-sm font-semibold"><%= databasePanel.lastOptimizeLabel %></div></div>
+            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Último VACUUM</div><div class="mt-2 text-sm font-semibold"><%= databasePanel.lastVacuumLabel %></div></div>
           </div>
           <div class="mt-6 flex flex-wrap gap-2"><form action="/admin/database/optimize" method="POST"><button class="op-btn op-btn-primary">Otimizar agora</button></form><form action="/admin/database/vacuum" method="POST" data-confirm-prompt="Compactar o banco agora? Durante o VACUUM o SQLite pode ficar indisponível por alguns instantes."><button class="op-btn op-btn-ghost">Compactar banco (VACUUM)</button></form></div>
         </section>
@@ -147,7 +147,7 @@
 
 <% if (activeSectionKey === 'access') { %>
 <div id="addUserModal" class="op-admin-access-modal hidden fixed inset-0 z-[72] bg-ap-neutral-900/60 backdrop-blur-sm p-3 sm:p-4 md:p-6" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
-  <div class="op-admin-access-modal__panel bg-white dark:bg-ap-neutral-800 rounded-2xl p-5 sm:p-6 w-full max-w-4xl shadow-lg border border-ap-neutral-200 dark:border-ap-neutral-700" data-dialog-surface onclick="event.stopPropagation()">
+  <div class="op-admin-access-modal__panel bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 w-full max-w-4xl shadow-lg border border-ap-neutral-200 dark:border-ap-neutral-700" data-dialog-surface onclick="event.stopPropagation()">
     <div class="flex justify-between items-start gap-4 mb-6"><div><h2 id="userModalTitle" class="text-xl font-bold text-ap-neutral-800 dark:text-white">Novo acesso</h2><p id="userModalDescription" class="text-sm text-ap-neutral-500 mt-1">Este e-mail poderá acessar o aplicativo com a conta Google correspondente.</p></div><button type="button" onclick="closeAddUserModal()" class="op-icon-btn" aria-label="Fechar">✕</button></div>
     <form id="userForm" action="/admin/add-user" method="POST" class="space-y-4">
       <div class="grid gap-4 md:grid-cols-2"><label><span class="block text-xs font-bold uppercase text-ap-neutral-500 mb-1.5">E-mail do Google</span><input type="email" id="email" name="email" required class="w-full rounded-xl border border-ap-neutral-300 px-4 py-3 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white"></label><label><span class="block text-xs font-bold uppercase text-ap-neutral-500 mb-1.5">Nome</span><input type="text" id="name" name="name" class="w-full rounded-xl border border-ap-neutral-300 px-4 py-3 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white"></label></div>

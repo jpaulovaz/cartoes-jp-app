@@ -6,8 +6,8 @@
   const pageSuccess = success || ((flashType === 'success' || flashType === 'info') ? flashMessage : '');
 %>
 
-<div class="op-page-shell op-admin-messages-screen-v4 mx-auto max-w-[1500px] space-y-5 pb-24">
-  <section class="op-admin-messages-hero-v4 op-admin-v5-hero rounded-2xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+<div class="op-page-shell op-admin-messages-screen-v4 mx-auto max-w-[1500px] space-y-5 pb-24 ap-ui-screen ap-ui-screen--admin-messages">
+  <section class="op-admin-messages-hero-v4 op-admin-v5-hero rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 ap-ui-card">
     <div class="px-6 py-6 sm:px-8 flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
       <div class="min-w-0 max-w-4xl">
         <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">
@@ -17,7 +17,7 @@
           </a>
           <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50"><%= migratedMessageCount %> mensagem(ns) nesta fase</span>
         </div>
-        <span class="mt-4 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Catálogo de mensagens</span>
+        <span class="mt-4 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Catálogo de mensagens</span>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white">Mensagens do aplicativo</h1>
         <p class="mt-3 max-w-3xl text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
           Revise títulos e textos do catálogo com prévia contextual antes de salvar, exporte o inventário em CSV e importe revisões em lote com confirmação antes de aplicar.
@@ -86,7 +86,7 @@
     </div>
   <% } %>
 
-  <section class="op-admin-messages-section-card rounded-2xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+  <section class="op-admin-messages-section-card rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 ap-ui-card">
     <div class="p-6 sm:p-8 border-b border-ap-neutral-100 dark:border-ap-neutral-700">
       <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div class="max-w-3xl">
@@ -104,13 +104,13 @@
 
       <form action="/admin/messages" method="GET" class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr),repeat(3,minmax(0,0.7fr)),auto]">
         <label class="block">
-          <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Procurar</span>
+          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Procurar</span>
           <input type="search" name="q" value="<%= filters.q %>" placeholder="ID, canal, função ou trecho do texto"
                  class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
         </label>
 
         <label class="block">
-          <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Canal</span>
+          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Canal</span>
           <select name="channel" class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
             <option value="all">Todos os canais</option>
             <% messageFilterOptions.channels.forEach((channelOption) => { %>
@@ -120,7 +120,7 @@
         </label>
 
         <label class="block">
-          <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Categoria</span>
+          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Categoria</span>
           <select name="category" class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
             <option value="all">Todas as categorias</option>
             <% messageFilterOptions.categories.forEach((categoryOption) => { %>
@@ -130,7 +130,7 @@
         </label>
 
         <label class="block">
-          <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Status</span>
+          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Status</span>
           <select name="status" class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
             <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Todos</option>
             <option value="custom" <%= filters.status === 'custom' ? 'selected' : '' %>>Customizadas</option>
@@ -146,10 +146,10 @@
         </div>
       </form>
 
-      <div class="mt-5 rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40">
+      <div class="mt-5 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 ap-ui-card">
         <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
           <div class="max-w-2xl">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Lote em CSV</div>
+            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Lote em CSV</div>
             <p class="mt-2 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
               Exporte o catálogo, revise no computador e depois importe o CSV de volta. Antes de aplicar, a tela monta uma prévia do lote com mudanças, itens sem alteração e possíveis erros de placeholder.
             </p>
@@ -161,7 +161,7 @@
             <input type="hidden" name="category" value="<%= filters.category %>">
             <input type="hidden" name="status" value="<%= filters.status %>">
             <label class="block">
-              <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Arquivo CSV</span>
+              <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Arquivo CSV</span>
               <input type="file" name="catalog_csv" accept=".csv,text/csv" class="mt-2 block w-full rounded-xl border border-ap-neutral-300 bg-white px-4 py-3 text-sm text-ap-neutral-700 file:mr-3 file:rounded-lg file:border-0 file:bg-ap-neutral-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:file:bg-ap-neutral-100 dark:file:text-ap-neutral-900">
             </label>
             <button type="submit" class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-4 py-3 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-100 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/60 md:self-end">
@@ -174,11 +174,11 @@
   </section>
 
   <% if (importPreview) { %>
-    <section class="op-admin-messages-section-card op-admin-messages-preview-card rounded-2xl border border-ap-accent-200 bg-white shadow-sm dark:border-ap-accent-900/60 dark:bg-ap-neutral-800">
+    <section class="op-admin-messages-section-card op-admin-messages-preview-card rounded-xl border border-ap-accent-200 bg-white dark:border-ap-accent-900/60 dark:bg-ap-neutral-800 ap-ui-card">
       <div class="border-b border-ap-accent-100 px-6 py-6 dark:border-ap-accent-900/40 sm:px-8">
         <div class="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
           <div class="max-w-3xl">
-            <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Prévia do lote</span>
+            <span class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Prévia do lote</span>
             <h2 class="mt-2 text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white"><%= importPreview.fileName %></h2>
             <p class="mt-3 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
               Revise o impacto antes de confirmar a importação.
@@ -219,7 +219,7 @@
 
       <% if (importPreview.errors && importPreview.errors.length) { %>
         <div class="px-6 py-5 sm:px-8 border-b border-ap-neutral-100 dark:border-ap-neutral-700">
-          <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-4 dark:border-amber-900/60 dark:bg-amber-950/30">
+          <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 dark:border-amber-900/60 dark:bg-amber-950/30 ap-ui-card">
             <div class="text-sm font-semibold text-amber-800 dark:text-amber-200">Há linhas que exigem ajuste antes da importação</div>
             <ul class="mt-3 space-y-2 text-sm leading-relaxed text-amber-700 dark:text-amber-300">
               <% importPreview.errors.slice(0, 12).forEach((item) => { %>
@@ -237,14 +237,14 @@
         <div class="text-sm font-semibold text-ap-neutral-800 dark:text-ap-neutral-100">Impactos previstos</div>
         <% const changedPreviewRows = (importPreview.rows || []).filter((row) => row.status === 'changed'); %>
         <% if (!changedPreviewRows.length) { %>
-          <div class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 text-sm text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300">
+          <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 text-sm text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300 ap-ui-card">
             Esse arquivo não trouxe nenhuma mudança nova nas colunas de título e texto.
           </div>
         <% } else { %>
           <div class="grid gap-4 xl:grid-cols-2">
             <% changedPreviewRows.slice(0, 12).forEach((row) => { %>
-              <article class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40">
-                <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">
+              <article class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 ap-ui-card">
+                <div class="flex flex-wrap items-center gap-2 ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">
                   <span><%= row.catalogId %></span>
                   <span>•</span>
                   <span><%= row.channel %></span>
@@ -252,15 +252,15 @@
                 <div class="mt-2 text-sm font-semibold text-ap-neutral-900 dark:text-white"><%= row.purpose %></div>
                 <div class="mt-4 grid gap-4 lg:grid-cols-2">
                   <div>
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Atual</div>
-                    <div class="mt-2 rounded-xl border border-ap-neutral-200 bg-white px-3 py-3 text-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-950/80">
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Atual</div>
+                    <div class="mt-2 rounded-xl border border-ap-neutral-200 bg-white px-3 py-3 text-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-950/80 ap-ui-card">
                       <div class="font-semibold text-ap-neutral-900 dark:text-white"><%= row.currentTitleTemplate %></div>
                       <div class="mt-2 whitespace-pre-line text-ap-neutral-600 dark:text-ap-neutral-300"><%= row.currentBodyTemplate %></div>
                     </div>
                   </div>
                   <div>
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-positive-600 dark:text-ap-positive-300">Como fica</div>
-                    <div class="mt-2 rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-3 py-3 text-sm dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30">
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-600 dark:text-ap-positive-300">Como fica</div>
+                    <div class="mt-2 rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-3 py-3 text-sm dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 ap-ui-card">
                       <div class="font-semibold text-ap-neutral-900 dark:text-white"><%= row.nextTitleTemplate %></div>
                       <div class="mt-2 whitespace-pre-line text-ap-neutral-700 dark:text-ap-neutral-200"><%= row.nextBodyTemplate %></div>
                     </div>
@@ -278,7 +278,7 @@
   <% } %>
 
   <% if (!messageItems.length) { %>
-    <section class="op-admin-messages-section-card rounded-2xl border border-dashed border-ap-neutral-300 bg-white px-6 py-10 text-center shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
+    <section class="op-admin-messages-section-card rounded-xl border border-dashed border-ap-neutral-300 bg-white px-6 py-10 text-center dark:border-ap-neutral-700 dark:bg-ap-neutral-800 ap-ui-card">
       <div class="mx-auto max-w-xl space-y-3">
         <div class="text-sm font-semibold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500">Nada aqui ainda</div>
         <h2 class="text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Nenhuma mensagem bateu com esse filtro.</h2>
@@ -292,7 +292,7 @@
     </section>
   <% } else { %>
     <section class="space-y-4">
-      <div class="hidden lg:grid grid-cols-[110px,220px,220px,minmax(0,1fr),180px] gap-4 rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 px-5 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-400">
+      <div class="hidden lg:grid grid-cols-[110px,220px,220px,minmax(0,1fr),180px] gap-4 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-5 py-3 ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-400 ap-ui-card">
         <div>ID</div>
         <div>Canal</div>
         <div>Categoria</div>
@@ -301,7 +301,7 @@
       </div>
 
       <% messageItems.forEach((item) => { %>
-        <details class="rounded-2xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden" data-message-item <%= openMessageKey === item.messageKey ? 'open' : '' %> id="message-<%= item.catalogId %>">
+        <details class="rounded-xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden" data-message-item <%= openMessageKey === item.messageKey ? 'open' : '' %> id="message-<%= item.catalogId %>">
           <summary class="cursor-pointer list-none px-5 py-4 hover:bg-ap-neutral-50/70 dark:hover:bg-ap-neutral-900/40 transition">
             <div class="grid gap-4 lg:grid-cols-[110px,220px,220px,minmax(0,1fr),180px] lg:items-start">
               <div>
@@ -322,11 +322,11 @@
               </div>
               <div class="flex flex-wrap gap-2 lg:justify-end">
                 <% if (item.hasInvalidCustom) { %>
-                  <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">Revisar</span>
+                  <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">Revisar</span>
                 <% } else if (item.isCustomized) { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-300">Customizada</span>
+                  <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-300">Customizada</span>
                 <% } else { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50 dark:text-ap-neutral-300">Padrão</span>
+                  <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50 dark:text-ap-neutral-300">Padrão</span>
                 <% } %>
               </div>
             </div>
@@ -342,15 +342,15 @@
               <div class="grid gap-4 xl:grid-cols-[minmax(0,1.1fr),360px]">
                 <div class="space-y-4">
                   <label class="block">
-                    <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Título atual</span>
+                    <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Título atual</span>
                     <input type="text" name="custom_title" value="<%= item.formTitle %>" required
                            class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
                   </label>
 
                   <label class="block">
-                    <span class="block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Texto atual</span>
+                    <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Texto atual</span>
                     <textarea name="custom_body" rows="5" required
-                              class="mt-2 w-full rounded-2xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm leading-relaxed text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700"><%= item.formBody %></textarea>
+                              class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm leading-relaxed text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700"><%= item.formBody %></textarea>
                   </label>
 
                   <div class="flex flex-wrap gap-2 text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">
@@ -363,8 +363,8 @@
                 </div>
 
                 <div class="space-y-4">
-                  <div class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Leitura rápida</div>
+                  <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 ap-ui-card">
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Leitura rápida</div>
                     <dl class="mt-4 space-y-3 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">
                       <div>
                         <dt class="font-semibold text-ap-neutral-800 dark:text-ap-neutral-100">Chave técnica</dt>
@@ -386,14 +386,14 @@
                   </div>
 
                   <% if (item.previewRenderer === 'push') { %>
-                    <div class="rounded-2xl border border-ap-accent-200 bg-ap-accent-50 p-4 text-sm text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 dark:text-ap-accent-200">
+                    <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50 p-4 text-sm text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 dark:text-ap-accent-200 ap-ui-card">
                       <div class="font-semibold">Push com teste real neste aparelho</div>
                       <p class="mt-2 leading-relaxed">
                         Ao abrir a prévia, você pode disparar um push de teste para este navegador ou aparelho. O teste não entra na central do usuário e respeita uma pausa curta entre envios.
                       </p>
                     </div>
                   <% } else { %>
-                    <div class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 text-sm text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300">
+                    <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 text-sm text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300 ap-ui-card">
                       <div class="font-semibold text-ap-neutral-800 dark:text-ap-neutral-100">Prévia contextual</div>
                       <p class="mt-2 leading-relaxed">
                         O botão de pré-visualização abre um exemplo com dados fictícios, para você conferir tom, quebra de linha e leitura antes de salvar.
@@ -403,7 +403,7 @@
                 </div>
               </div>
 
-              <div data-message-form-feedback class="hidden rounded-2xl border px-4 py-3 text-sm"></div>
+              <div data-message-form-feedback class="hidden rounded-xl border px-4 py-3 text-sm ap-ui-card"></div>
 
               <div class="sticky bottom-0 z-10 -mx-5 flex flex-col gap-3 border-t border-ap-neutral-200 bg-white/95 px-5 py-4 backdrop-blur dark:border-ap-neutral-700 dark:bg-ap-neutral-800/95 sm:static sm:z-auto sm:-mx-0 sm:flex-row sm:flex-wrap sm:items-center sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:backdrop-blur-0">
                 <button type="button" data-message-preview-open class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-4 py-3 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/40">
@@ -426,10 +426,10 @@
 
 <div class="hidden fixed inset-0 z-[10040] bg-ap-neutral-900/70 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6" data-message-preview-modal aria-hidden="true">
   <div class="flex min-h-full items-end justify-center sm:items-center">
-    <div class="flex w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+    <div class="flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
       <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
         <div>
-          <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400" data-message-preview-eyebrow>Prévia contextual</div>
+          <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400" data-message-preview-eyebrow>Prévia contextual</div>
           <h2 class="mt-2 text-xl font-bold tracking-tight text-ap-neutral-900 dark:text-white" data-message-preview-title>Como a mensagem vai aparecer</h2>
           <p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400" data-message-preview-note>Carregando exemplo...</p>
         </div>
@@ -437,9 +437,9 @@
       </div>
 
       <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 space-y-4">
-        <div data-message-preview-error class="hidden rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300"></div>
+        <div data-message-preview-error class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300 ap-ui-card"></div>
         <div data-message-preview-stage class="space-y-4"></div>
-        <div data-message-preview-push-tools class="hidden rounded-2xl border border-ap-accent-200 bg-ap-accent-50 px-4 py-4 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30">
+        <div data-message-preview-push-tools class="hidden rounded-xl border border-ap-accent-200 bg-ap-accent-50 px-4 py-4 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 ap-ui-card">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div class="text-sm font-semibold text-ap-accent-900 dark:text-ap-accent-100">Push de teste neste aparelho</div>
@@ -451,7 +451,7 @@
               Enviar push de teste
             </button>
           </div>
-          <div data-message-preview-push-feedback class="hidden mt-3 rounded-2xl border px-4 py-3 text-sm"></div>
+          <div data-message-preview-push-feedback class="hidden mt-3 rounded-xl border px-4 py-3 text-sm ap-ui-card"></div>
         </div>
       </div>
     </div>
@@ -556,9 +556,9 @@
 
       if (kind === 'dashboard_alert') {
         return `
-          <div class="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/20">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Exemplo de alerta na Geral</div>
-            <div class="mt-3 rounded-2xl border border-amber-200/80 bg-white px-4 py-4 dark:border-amber-900/60 dark:bg-ap-neutral-900/70">
+          <div class="rounded-xl border border-amber-200 bg-amber-50 p-5 dark:border-amber-900/60 dark:bg-amber-950/20 ap-ui-card">
+            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-amber-700 dark:text-amber-300">Exemplo de alerta na Geral</div>
+            <div class="mt-3 rounded-xl border border-amber-200/80 bg-white px-4 py-4 dark:border-amber-900/60 dark:bg-ap-neutral-900/70 ap-ui-card">
               <h3 class="text-base font-bold tracking-tight text-ap-neutral-900 dark:text-white">${escapeHtml(title)}</h3>
               <p class="mt-2 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">${formatMultiline(body)}</p>
             </div>
@@ -568,11 +568,11 @@
 
       if (kind === 'push') {
         return `
-          <div class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 p-5 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Exemplo de push</div>
-            <div class="mt-3 max-w-md rounded-2xl border border-ap-neutral-200 bg-white px-4 py-4 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-950/90">
+          <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 ap-ui-card">
+            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Exemplo de push</div>
+            <div class="mt-3 max-w-md rounded-xl border border-ap-neutral-200 bg-white px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/90 ap-ui-card">
               <div class="flex items-start gap-3">
-                <div class="h-11 w-11 shrink-0 rounded-2xl bg-ap-neutral-900 text-white dark:bg-ap-neutral-100 dark:text-ap-neutral-900 flex items-center justify-center font-bold">OP</div>
+                <div class="h-11 w-11 shrink-0 rounded-xl bg-ap-neutral-900 text-white dark:bg-ap-neutral-100 dark:text-ap-neutral-900 flex items-center justify-center font-bold">OP</div>
                 <div class="min-w-0">
                   <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">AcerttaPay · teste</div>
                   <div class="mt-1 text-sm font-bold text-ap-neutral-900 dark:text-white">${escapeHtml(title)}</div>
@@ -586,9 +586,9 @@
 
       if (kind === 'share_text') {
         return `
-          <div class="rounded-2xl border border-ap-accent-200 bg-ap-accent-50 p-5 shadow-sm dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-300">Exemplo de compartilhamento nativo</div>
-            <div class="mt-3 rounded-2xl border border-ap-accent-200/80 bg-white px-4 py-4 dark:border-ap-accent-900/60 dark:bg-ap-neutral-900/70">
+          <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50 p-5 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20 ap-ui-card">
+            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-300">Exemplo de compartilhamento nativo</div>
+            <div class="mt-3 rounded-xl border border-ap-accent-200/80 bg-white px-4 py-4 dark:border-ap-accent-900/60 dark:bg-ap-neutral-900/70 ap-ui-card">
               <div class="text-sm font-semibold text-ap-neutral-900 dark:text-white">${escapeHtml(title)}</div>
               <div class="mt-3 whitespace-pre-line text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">${escapeHtml(body)}</div>
             </div>
@@ -598,9 +598,9 @@
 
       if (kind === 'whatsapp') {
         return `
-          <div class="rounded-2xl border border-ap-positive-200 bg-ap-positive-50 p-5 shadow-sm dark:border-ap-positive-900/60 dark:bg-ap-positive-950/20">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-300">Exemplo de WhatsApp</div>
-            <div class="mt-3 max-w-md rounded-2xl border border-ap-positive-200/80 bg-white px-4 py-4 dark:border-ap-positive-900/60 dark:bg-ap-neutral-900/70">
+          <div class="rounded-xl border border-ap-positive-200 bg-ap-positive-50 p-5 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/20 ap-ui-card">
+            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-300">Exemplo de WhatsApp</div>
+            <div class="mt-3 max-w-md rounded-xl border border-ap-positive-200/80 bg-white px-4 py-4 dark:border-ap-positive-900/60 dark:bg-ap-neutral-900/70 ap-ui-card">
               <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-positive-700/80 dark:text-ap-positive-300/80">Mensagem para copiar</div>
               <div class="mt-3 whitespace-pre-line text-sm leading-relaxed text-ap-neutral-700 dark:text-ap-neutral-200">${escapeHtml(body)}</div>
             </div>
@@ -610,9 +610,9 @@
 
       if (kind === 'email') {
         return `
-          <div class="rounded-2xl border border-ap-accent-200 bg-ap-accent-50 p-5 shadow-sm dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20">
-            <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-300">Exemplo de e-mail</div>
-            <div class="mt-3 rounded-2xl border border-ap-accent-200/80 bg-white px-4 py-4 dark:border-ap-accent-900/60 dark:bg-ap-neutral-900/70">
+          <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50 p-5 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20 ap-ui-card">
+            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-300">Exemplo de e-mail</div>
+            <div class="mt-3 rounded-xl border border-ap-accent-200/80 bg-white px-4 py-4 dark:border-ap-accent-900/60 dark:bg-ap-neutral-900/70 ap-ui-card">
               <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Assunto</div>
               <div class="mt-1 text-sm font-bold text-ap-neutral-900 dark:text-white">${escapeHtml(title)}</div>
               <div class="mt-4 text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Corpo</div>
@@ -623,9 +623,9 @@
       }
 
       return `
-        <div class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 p-5 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40">
-          <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Exemplo da central do app</div>
-          <div class="mt-3 rounded-2xl border border-ap-neutral-200 bg-white px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/90">
+        <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 ap-ui-card">
+          <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Exemplo da central do app</div>
+          <div class="mt-3 rounded-xl border border-ap-neutral-200 bg-white px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/90 ap-ui-card">
             <div class="text-base font-bold tracking-tight text-ap-neutral-900 dark:text-white">${escapeHtml(title)}</div>
             <div class="mt-2 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">${formatMultiline(body)}</div>
           </div>
@@ -676,7 +676,7 @@
       if (trigger instanceof HTMLButtonElement) trigger.disabled = true;
       modalError.classList.add('hidden');
       modalError.textContent = '';
-      modalStage.innerHTML = '<div class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 text-sm text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300">Carregando prévia...</div>';
+      modalStage.innerHTML = '<div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 text-sm text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300 ap-ui-card">Carregando prévia...</div>';
       modalEyebrow.textContent = `${form.dataset.catalogId || 'Prévia'} · ${form.dataset.previewRenderer === 'push' ? 'Push' : (form.dataset.previewRenderer === 'dashboard_alert' ? 'Aba Geral' : (form.dataset.previewRenderer === 'email' ? 'E-mail' : 'Central do app'))}`;
       modalTitle.textContent = 'Como a mensagem vai aparecer';
       modalNote.textContent = 'Carregando exemplo...';

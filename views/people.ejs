@@ -57,7 +57,7 @@
   const renderPersonStatusChips = (person) => {
     const chips = [];
     const addChip = (classes, label) => {
-      chips.push(`<span class="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-[11px] font-bold leading-4 ${classes}">${label}</span>`);
+      chips.push(`<span class="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 ap-ui-meta font-bold leading-4 ${classes}">${label}</span>`);
     };
 
     if (!person.is_self) {
@@ -169,7 +169,7 @@
 
   ].join('');%>
 
-<div class="op-page-shell op-network-screen-v4 mx-auto max-w-7xl">
+<div class="op-page-shell op-network-screen-v4 mx-auto max-w-7xl ap-ui-screen ap-ui-screen--people">
   <%- include('partials/page-hero', {
     eyebrow: 'Meu perfil',
     title: 'Meu Perfil',
@@ -1048,7 +1048,7 @@ function bindProfileSignatureForm() {
     }
     container.innerHTML = `
       <div class="mx-auto flex w-fit items-center justify-center gap-2">${createPinSlotMarkup(maxLength, digits.length)}</div>
-      <div class="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-400 dark:text-ap-neutral-500">${digits.length}/${maxLength} dígitos</div>
+      <div class="mt-2 text-center ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-400 dark:text-ap-neutral-500">${digits.length}/${maxLength} dígitos</div>
     `;
   }
 

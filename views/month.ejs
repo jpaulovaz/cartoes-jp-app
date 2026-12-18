@@ -63,7 +63,7 @@
   }
 %>
 
-  <div class="op-screen op-screen--month op-month-screen-v4 op-month-screen-v5 w-full max-w-[104rem] mx-auto space-y-5 pb-24">
+  <div class="op-screen op-screen--month op-month-screen-v4 op-month-screen-v5 w-full max-w-[104rem] mx-auto space-y-5 pb-24 ap-ui-screen ap-ui-screen--month">
     <section class="op-page-hero op-month-hero-v4 op-month-hero-v5 op-fade-up">
       <div>
         <span class="op-page-hero__eyebrow">Operação do mês</span>
@@ -153,7 +153,7 @@
       </div>
     <% } %>
 
-    <div class="mb-6 op-surface-card op-month-recurring-card bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5">
+    <div class="mb-6 op-surface-card op-month-recurring-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5">
       <details class="group op-month-recurring-toggle">
         <summary class="flex cursor-pointer list-none items-start justify-between gap-3">
           <div>
@@ -166,18 +166,18 @@
       <% if (recurringRules && recurringRules.length) { %>
         <div class="op-month-recurring-grid grid gap-4 lg:grid-cols-2">
           <% recurringRules.forEach(rule => { %>
-            <div class="rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900/70 p-4">
+            <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900/70 p-4 ap-ui-card">
               <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div>
                   <div class="text-base font-bold text-ap-neutral-800 dark:text-white"><%= rule.description %></div>
                   <div class="mt-1 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400"><%= rule.card_name %> · <%= formatBRLFromCents(rule.amount_cents) %></div>
                 </div>
                 <% if (rule.status === 'active') { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-300">Ativo</span>
+                  <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-wide text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-300">Ativo</span>
                 <% } else if (rule.status === 'paused') { %>
-                  <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">Pausado</span>
+                  <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-wide text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">Pausado</span>
                 <% } else { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300">Encerrado</span>
+                  <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-100 px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300">Encerrado</span>
                 <% } %>
               </div>
 
@@ -231,7 +231,7 @@
     <div id="modalManual" data-manual-modal aria-hidden="true"
       class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
       <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-        <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+        <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
         <div class="flex shrink-0 justify-between items-center border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
           <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white">Nova compra</h2>
           <button type="button" data-manual-modal-close
@@ -272,7 +272,7 @@
             <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Vai cair em qual fatura?</label>
             <input type="month" name="first_due" value="<%= year %>-<%= String(month).padStart(2, '0') %>" required data-manual-first-due <%= isClosed ? "disabled" : "" %>
               class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-            <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
+            <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
           </div>
 
           <div>
@@ -292,7 +292,7 @@
                 <% }) %>
                 <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
               </select>
-              <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
+              <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
             </div>
             <div data-purchase-category-custom-shell hidden>
               <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Nome da nova categoria</label>
@@ -301,7 +301,7 @@
             </div>
           </div>
 
-          <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= typeof isClosed !== 'undefined' && isClosed ? 'opacity-60' : '' %>">
+          <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= typeof isClosed !== 'undefined' && isClosed ? 'opacity-60' : '' %>">
           <input type="checkbox" name="assign_to_owner" value="1" <%= typeof isClosed !== 'undefined' && isClosed ? 'disabled' : '' %>
             class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
@@ -310,7 +310,7 @@
           </span>
         </label>
 
-        <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= isClosed ? 'opacity-60' : '' %>">
+        <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= isClosed ? 'opacity-60' : '' %>">
             <input type="checkbox" name="is_recurring" value="1" data-recurring-toggle <%= isClosed ? "disabled" : "" %>
               class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
             <span>
@@ -320,12 +320,12 @@
           </label>
 
           <% if (isClosed) { %>
-            <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 lg:col-span-2">
+            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 lg:col-span-2 ap-ui-card">
               Este mês está fechado. Abra o mês para lançar novos itens nele.
             </div>
           <% } else { %>
             <button type="submit"
-              class="w-full bg-ap-positive-600 hover:bg-ap-positive-700 text-white font-bold py-3 rounded-2xl shadow-lg shadow-ap-positive-500/20 transition-all lg:col-span-2">
+              class="w-full bg-ap-positive-600 hover:bg-ap-positive-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-ap-positive-500/20 transition-all lg:col-span-2">
               Salvar
             </button>
           <% } %>
@@ -337,7 +337,7 @@
 
 
 
-    <div id="op-mobile-month-filters" data-mobile-month-filters class="op-surface-card op-month-filter-card op-month-filter-card--v5 bg-white dark:bg-ap-neutral-800 rounded-2xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5 mb-6">
+    <div id="op-mobile-month-filters" data-mobile-month-filters class="op-surface-card op-month-filter-card op-month-filter-card--v5 bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5 mb-6">
       <div class="op-month-filter-card__head">
         <div>
           <div class="op-month-filter-card__eyebrow">Busca e filtros</div>
@@ -492,7 +492,7 @@
                 Selecionar em lote
               </button>
               <button type="button" id="monthExitSelectionBtn"
-                class="hidden inline-flex items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">
+                class="hidden inline-flex items-center justify-center rounded-xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">
                 Sair da seleção
               </button>
             </div>
@@ -504,7 +504,7 @@
         <div class="op-table-shell op-month-table-shell overflow-x-auto xl:overflow-x-visible">
         <table class="op-month-ledger-table block md:table min-w-full md:min-w-[94rem] xl:min-w-0 xl:w-full text-sm text-left">
           <thead
-            class="hidden md:table-header-group bg-ap-neutral-50 dark:bg-ap-neutral-900 border-b border-ap-neutral-200 dark:border-ap-neutral-700 text-ap-neutral-500 dark:text-ap-neutral-400 font-semibold text-[11px] tracking-normal">
+            class="hidden md:table-header-group bg-ap-neutral-50 dark:bg-ap-neutral-900 border-b border-ap-neutral-200 dark:border-ap-neutral-700 text-ap-neutral-500 dark:text-ap-neutral-400 font-semibold text-[11px] tracking-normal ap-ui-meta">
             <tr>
               <th class="px-4 py-4"><a class="hover:text-ap-accent-600 transition-colors flex items-center"
                   href="<%= sortLink('date') %>">Data</a></th>
@@ -543,52 +543,52 @@
                    } : (ledgerRow.txn || ledgerRow);
                    const participantPeople = isSharedRow ? [] : (t.selected_ids || []).map(pid => people.find(p => Number(p.id) === Number(pid))).filter(Boolean);
               %>
-              <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-2xl border border-ap-neutral-200 bg-white/95 p-4 shadow-sm shadow-ap-neutral-900/5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-ap-neutral-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-ap-neutral-700 hover:bg-ap-neutral-50/60 dark:hover:bg-ap-neutral-700/30 transition-colors align-middle space-y-1 md:space-y-0 <%= isSharedRow ? 'cursor-default' : 'cursor-pointer' %>"
+              <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-xl border border-ap-neutral-200 bg-white/95 p-4 shadow-sm shadow-ap-neutral-900/5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-ap-neutral-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-ap-neutral-700 hover:bg-ap-neutral-50/60 dark:hover:bg-ap-neutral-700/30 transition-colors align-middle space-y-1 md:space-y-0 <%= isSharedRow ? 'cursor-default' : 'cursor-pointer' %>"
                 <% if (!isSharedRow) { %>data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="Abrir ações para <%= t.description %>"<% } %>>
                 <td class="op-month-cell-date block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-medium text-ap-neutral-600 dark:text-ap-neutral-300 whitespace-nowrap">
                   <div class="flex items-center justify-between gap-3 md:block">
-                    <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Data</span>
+                    <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Data</span>
                     <span><%= formatDateBR(t.txn_date) %></span>
                   </div>
                 </td>
                 <td class="op-month-cell-description block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-bold text-ap-neutral-800 dark:text-white" title="<%= t.description %>">
                   <div class="flex items-start justify-between gap-3 md:block">
-                    <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500 pt-0.5">Descrição</span>
-                    <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= t.description %><% if(t.pluggy_status){ %><span class="op-month-pluggy-status mt-1 flex items-center justify-start gap-1.5 text-[10px] font-normal text-ap-neutral-500 dark:text-ap-neutral-400 md:justify-start"><img src="https://www.pluggy.ai/favicon.ico" data-pluggy-origin-logo alt="" aria-hidden="true" class="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"><span class="sr-only">Importada via Pluggy · </span><span><%= t.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %><% if ((t.shared_pluggy && t.shared_owner_name) || (isSharedRow && sharedItem.ownerName)) { %> · Compartilhada por <%= t.shared_owner_name || sharedItem.ownerName %><% } %></span></span><% } %></span>
+                    <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500 pt-0.5">Descrição</span>
+                    <span class="text-right md:text-left break-words whitespace-normal block flex-1"><%= t.description %><% if(t.pluggy_status){ %><span class="op-month-pluggy-status mt-1 flex items-center justify-start gap-1.5 ap-ui-caption font-normal text-ap-neutral-500 dark:text-ap-neutral-400 md:justify-start"><img src="https://www.pluggy.ai/favicon.ico" data-pluggy-origin-logo alt="" aria-hidden="true" class="h-3.5 w-3.5 shrink-0 rounded-sm object-contain"><span class="sr-only">Importada via Pluggy · </span><span><%= t.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %><% if ((t.shared_pluggy && t.shared_owner_name) || (isSharedRow && sharedItem.ownerName)) { %> · Compartilhada por <%= t.shared_owner_name || sharedItem.ownerName %><% } %></span></span><% } %></span>
                   </div>
                 </td>
                 <td class="op-month-cell-category hidden md:table-cell px-4 py-3 align-middle text-center min-w-[13rem]">
                   <% if (t.purchase_category_name) { %>
-                    <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-ap-accent-200 bg-ap-accent-50 px-3 py-1 text-center text-[11px] font-bold leading-none text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200"><%= t.purchase_category_name %></span>
+                    <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-ap-accent-200 bg-ap-accent-50 px-3 py-1 text-center ap-ui-meta font-bold leading-none text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200"><%= t.purchase_category_name %></span>
                   <% } else { %>
                     <span class="text-xs font-semibold text-ap-neutral-400 dark:text-ap-neutral-500">—</span>
                   <% } %>
                 </td>
                 <td class="op-month-cell-card block md:table-cell px-0 md:px-4 py-1.5 md:py-3 align-middle text-center min-w-[13rem]">
                   <div class="flex items-center justify-between gap-3 md:block">
-                    <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Cartão</span>
-                    <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-ap-neutral-200 bg-ap-neutral-100 px-3 py-1 text-center text-[11px] font-bold leading-none text-ap-neutral-700 dark:border-ap-neutral-600 dark:bg-ap-neutral-700 dark:text-ap-neutral-200">
+                    <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Cartão</span>
+                    <span class="inline-flex max-w-full items-center justify-center whitespace-nowrap rounded-full border border-ap-neutral-200 bg-ap-neutral-100 px-3 py-1 text-center ap-ui-meta font-bold leading-none text-ap-neutral-700 dark:border-ap-neutral-600 dark:bg-ap-neutral-700 dark:text-ap-neutral-200">
                       <%= t.card_name %>
                     </span>
                   </div>
                 </td>
                 <td class="op-month-cell-number block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-mono text-xs text-ap-neutral-500 dark:text-ap-neutral-400 md:max-w-[9rem] xl:max-w-[8rem] whitespace-normal break-words">
                   <div class="flex items-center justify-between gap-3 md:block">
-                    <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500 not-italic font-sans">Nº</span>
+                    <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500 not-italic font-sans">Nº</span>
                     <span class="op-month-card-number-desktop"><%= t.card_number || '-' %></span>
                     <span class="op-month-card-number-mobile" aria-label="<%= t.card_number ? `Final do cartao ${String(t.card_number).slice(-4)}` : 'Final do cartao indisponivel' %>"><% if (t.card_number) { %><span aria-hidden="true">&bull;&bull;&bull;&bull;</span> <%= String(t.card_number).slice(-4) %><% } else { %>&mdash;<% } %></span>
                   </div>
                 </td>
                 <td class="op-month-cell-amount block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-right font-bold text-ap-neutral-900 dark:text-white">
                   <div class="flex items-center justify-between gap-3 md:block">
-                    <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Valor</span>
+                    <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Valor</span>
                     <span><%= formatBRLFromCents(t.amount_cents) %></span>
                   </div>
                 </td>
                 <td class="op-month-cell-status block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-center status-icon">
                   <% if (t.alloc_count > 0) { %>
                     <div class="flex items-center justify-between md:justify-center gap-3">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Status</span>
+                      <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Status</span>
                       <div class="w-6 h-6 rounded-full bg-ap-positive-100 text-ap-positive-600 flex items-center justify-center md:mx-auto"
                         title="Distribuído">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -598,7 +598,7 @@
                     </div>
                   <% } else { %>
                     <div class="flex items-center justify-between md:justify-center gap-3">
-                      <span class="md:hidden text-[11px] font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Status</span>
+                      <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Status</span>
                       <div class="w-6 h-6 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center md:mx-auto"
                         title="Sem distribuição">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -609,14 +609,14 @@
                     </div>
                   <% } %>
                 </td>
-                <td class="op-month-row__meta block md:table-cell px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-2xl border border-ap-neutral-200/90 bg-ap-neutral-50/90 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
+                <td class="op-month-row__meta block md:table-cell px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-xl border border-ap-neutral-200/90 bg-ap-neutral-50/90 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
                   <% if (isSharedRow) { %>
                     <span class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400"><%= sharedItem.ownerName ? 'Compartilhada por '+sharedItem.ownerName : 'Compra compartilhada' %></span>
                   <% } else { %>
                   <div class="flex items-start gap-3 md:relative">
                     <% if (!isClosed) { %>
                       <span data-selection-indicator
-                        class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white text-ap-neutral-300 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-600 md:absolute md:right-4 md:top-4 md:z-10">
+                        class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-300 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-600 md:absolute md:right-4 md:top-4 md:z-10">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
                         </svg>
@@ -631,20 +631,20 @@
                                const participantFullName = getParticipantDisplayName(person) || person.name || participantLabel;
                           %>
                             <span class="inline-flex w-11 flex-col items-center gap-1" title="<%= participantFullName %>">
-                              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-ap-neutral-200 bg-ap-neutral-100 text-[10px] font-bold text-ap-neutral-700 ring-1 ring-white dark:border-ap-neutral-600 dark:bg-ap-neutral-800 dark:text-ap-neutral-100 dark:ring-ap-neutral-900">
+                              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-ap-neutral-200 bg-ap-neutral-100 ap-ui-caption font-bold text-ap-neutral-700 ring-1 ring-white dark:border-ap-neutral-600 dark:bg-ap-neutral-800 dark:text-ap-neutral-100 dark:ring-ap-neutral-900">
                                 <% if (participantPhoto) { %>
                                   <img src="<%= participantPhoto %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer">
                                 <% } else { %>
                                   <%= getParticipantInitials(person) %>
                                 <% } %>
                               </span>
-                              <span class="max-w-[3.25rem] truncate text-center text-[9px] font-bold leading-none text-ap-neutral-500 dark:text-ap-neutral-400"><%= participantLabel %></span>
+                              <span class="max-w-[3.25rem] truncate text-center ap-ui-caption font-bold leading-none text-ap-neutral-500 dark:text-ap-neutral-400"><%= participantLabel %></span>
                             </span>
                           <% }) %>
                           <% if (participantPeople.length > 4) { %>
                             <span class="inline-flex w-11 flex-col items-center gap-1" title="Mais <%= participantPeople.length - 4 %> participante(s)">
-                              <span class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 text-[10px] font-bold text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-300">+<%= participantPeople.length - 4 %></span>
-                              <span class="text-center text-[9px] font-bold leading-none text-ap-neutral-400">mais</span>
+                              <span class="inline-flex h-8 w-8 items-center justify-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 ap-ui-caption font-bold text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:text-ap-neutral-300">+<%= participantPeople.length - 4 %></span>
+                              <span class="text-center ap-ui-caption font-bold leading-none text-ap-neutral-400">mais</span>
                             </span>
                           <% } %>
                         <% } %>
@@ -675,12 +675,12 @@
 
   <% if (!isClosed) { %>
     <div id="monthSelectionToolbar"
-      class="op-month-selection-toolbar fixed left-4 right-4 z-50 rounded-2xl border border-ap-neutral-200/80 bg-white/95 p-4 shadow-lg shadow-ap-neutral-900/10 backdrop-blur-md dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95">
+      class="op-month-selection-toolbar fixed left-4 right-4 z-50 rounded-xl border border-ap-neutral-200/80 bg-white/95 p-4 shadow-lg shadow-ap-neutral-900/10 backdrop-blur-md dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95">
       <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div class="min-w-0">
           <div class="flex items-center gap-3">
             <span id="monthSelectionCount"
-              class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-2xl bg-ap-accent-600 px-3 text-sm font-bold text-white shadow-lg shadow-ap-accent-500/25">0</span>
+              class="inline-flex h-9 min-w-[2.25rem] items-center justify-center rounded-xl bg-ap-accent-600 px-3 text-sm font-bold text-white shadow-lg shadow-ap-accent-500/25">0</span>
             <div>
               <div class="text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">Seleção em lote</div>
             </div>
@@ -1158,7 +1158,7 @@
       }
 
       function toneClasses(tone = 'secondary') {
-        const base = 'w-full rounded-2xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-ap-neutral-900 disabled:cursor-not-allowed disabled:opacity-50';
+        const base = 'w-full rounded-xl px-4 py-3 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-ap-neutral-900 disabled:cursor-not-allowed disabled:opacity-50';
         if (tone === 'danger') return `${base} bg-red-600 text-white hover:bg-red-700 focus:ring-red-500`;
         if (tone === 'cancel') return `${base} border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 focus:ring-red-400 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200 dark:hover:bg-red-900/35 dark:focus:ring-red-500`;
         if (tone === 'primary') return `${base} bg-ap-neutral-900 text-white hover:bg-ap-neutral-800 focus:ring-ap-neutral-500 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white dark:focus:ring-ap-neutral-300`;
@@ -1176,14 +1176,14 @@
         root.innerHTML = `
           <div class="absolute inset-0 bg-ap-neutral-950/60 backdrop-blur-sm" data-month-sheet-backdrop></div>
           <div class="relative z-10 flex min-h-full items-end justify-center p-2 sm:items-center sm:p-4">
-            <div class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700" data-month-sheet-surface>
+            <div class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700" data-month-sheet-surface>
               <div class="shrink-0 border-b border-ap-neutral-200 px-4 py-4 sm:px-5 dark:border-ap-neutral-800" data-month-sheet-header>
                 <div class="flex items-center justify-between gap-3">
                   <div>
                     <h3 class="text-base font-bold text-ap-neutral-900 dark:text-ap-neutral-100" data-month-sheet-title></h3>
                     <p class="mt-1 text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400" data-month-sheet-subtitle></p>
                   </div>
-                  <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-700" data-month-sheet-close>✕</button>
+                  <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-700" data-month-sheet-close>✕</button>
                 </div>
               </div>
               <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5" data-month-sheet-body></div>
@@ -1233,7 +1233,7 @@
         const state = ensureMonthSheet();
         const surfaceSizeClass = size === 'people' ? 'sm:max-w-6xl' : (size === 'wide' ? 'sm:max-w-5xl' : 'sm:max-w-lg');
         state.onClose = typeof onClose === 'function' ? onClose : null;
-        state.surface.className = `flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full ${surfaceSizeClass} flex-col overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700`;
+        state.surface.className = `flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full ${surfaceSizeClass} flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700`;
         state.header.className = 'shrink-0 border-b border-ap-neutral-200 px-4 py-4 sm:px-5 dark:border-ap-neutral-800';
         state.body.className = `min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5 ${size === 'people' ? 'xl:px-6 xl:py-5' : ''}`.trim();
         state.actions.className = 'shrink-0 flex flex-col gap-2 border-t border-ap-neutral-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-ap-neutral-800 dark:bg-ap-neutral-900/95 sm:px-5 sm:py-4';
@@ -1508,7 +1508,7 @@ Tente novamente em instantes.`,
         name.textContent = displayName || 'Pessoa';
 
         const hint = document.createElement('span');
-        hint.className = 'text-[11px] font-semibold text-ap-neutral-500 dark:text-ap-neutral-400';
+        hint.className = 'ap-ui-meta font-semibold text-ap-neutral-500 dark:text-ap-neutral-400';
         hint.textContent = displayName === 'Eu' ? 'Seu perfil' : 'Entra na divisão';
 
         card.appendChild(name);
@@ -1572,7 +1572,7 @@ Tente novamente em instantes.`,
       }
 
       function buildInputBase(className = '') {
-        return `w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950 ${className}`.trim();
+        return `w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-medium text-ap-neutral-900 outline-none transition focus:border-ap-positive-400 focus:bg-white focus:ring-2 focus:ring-ap-positive-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950/70 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950 ${className}`.trim();
       }
 
       function buildEditPurchaseForm(item) {
@@ -1805,7 +1805,7 @@ Tente novamente em instantes.`,
 
         const card = document.createElement('span');
         card.className = `flex h-full items-start gap-3 rounded-xl border border-ap-neutral-200 bg-white px-4 py-3.5 shadow-sm transition-all group-hover:border-ap-neutral-300 group-hover:shadow-md ${accentClass} dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60`;
-        card.innerHTML = `<span class="mt-0.5 inline-flex h-9 w-9 flex-none items-center justify-center rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-500 transition-all peer-checked:border-current peer-checked:bg-current peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-950">${value === 'exact' ? '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-3.314 0-6 2.239-6 5 0 1.657.97 3.126 2.465 4.038L8 21l3.211-2.14A7.43 7.43 0 0012 19c3.314 0 6-2.239 6-5s-2.686-5-6-5z"></path></svg>' : '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>'}</span><span class="min-w-0"><span class="block text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">${escapeHtml(title)}</span><span class="mt-1 block text-xs font-medium leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">${escapeHtml(description)}</span></span>`;
+        card.innerHTML = `<span class="mt-0.5 inline-flex h-9 w-9 flex-none items-center justify-center rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-500 transition-all peer-checked:border-current peer-checked:bg-current peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-950">${value === 'exact' ? '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-3.314 0-6 2.239-6 5 0 1.657.97 3.126 2.465 4.038L8 21l3.211-2.14A7.43 7.43 0 0012 19c3.314 0 6-2.239 6-5s-2.686-5-6-5z"></path></svg>' : '<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>'}</span><span class="min-w-0"><span class="block text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">${escapeHtml(title)}</span><span class="mt-1 block text-xs font-medium leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">${escapeHtml(description)}</span></span>`;
 
         label.appendChild(input);
         label.appendChild(card);
@@ -1998,7 +1998,7 @@ Tente novamente em instantes.`,
             input.value = window.OPMoneyMask && typeof window.OPMoneyMask.formatFromCents === 'function'
               ? window.OPMoneyMask.formatFromCents(getMoneyInputDisplayCents(draftShares[personId]))
               : formatMoney(getMoneyInputDisplayCents(draftShares[personId]));
-            input.className = 'w-full rounded-2xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-900 shadow-sm focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900/70 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20';
+            input.className = 'w-full rounded-xl border border-ap-accent-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-900 shadow-sm focus:border-ap-accent-400 focus:outline-none focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-accent-900/70 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:focus:border-ap-accent-500 dark:focus:ring-ap-accent-500/20';
             input.setAttribute('data-money-mask', '1');
             bindDynamicMoneyMask(input);
             input.addEventListener('input', () => {
@@ -2036,11 +2036,11 @@ Tente novamente em instantes.`,
           exactTotals.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500">Resumo da divisão</div>
+                <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500">Resumo da divisão</div>
                 <div class="mt-1 text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">Compra: ${escapeHtml(formatMoney(targetTotal))}</div>
               </div>
               <div class="text-right">
-                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500">Somando agora</div>
+                <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-400 dark:text-ap-neutral-500">Somando agora</div>
                 <div class="mt-1 text-lg font-bold text-ap-neutral-900 dark:text-ap-neutral-100">${escapeHtml(formatMoney(typedTotal))}</div>
               </div>
             </div>
@@ -2204,7 +2204,7 @@ Tente novamente em instantes.`,
         select.setAttribute('data-purchase-category-select', '');
         select.setAttribute('data-op-rich-select', '1');
         select.setAttribute('data-rich-searchable', '1');
-        select.className = 'w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950';
+        select.className = 'w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950';
         select.innerHTML = '<option value="">Sem categoria</option>';
 
         sortedPurchaseCategories.forEach((category) => {
@@ -2234,7 +2234,7 @@ Tente novamente em instantes.`,
         const customShell = document.createElement('div');
         customShell.hidden = true;
         customShell.setAttribute('data-purchase-category-custom-shell', '');
-        customShell.innerHTML = '<label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Nome da nova categoria</label><input type="text" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950">';
+        customShell.innerHTML = '<label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Nome da nova categoria</label><input type="text" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950">';
         selectorShell.appendChild(customShell);
 
         const helper = document.createElement('p');
@@ -2320,11 +2320,11 @@ Tente novamente em instantes.`,
         quickRow.className = 'grid grid-cols-2 gap-2';
         const quickPrev = document.createElement('button');
         quickPrev.type = 'button';
-        quickPrev.className = 'inline-flex items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800';
+        quickPrev.className = 'inline-flex items-center justify-center rounded-xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800';
         quickPrev.textContent = 'Fatura anterior';
         const quickNext = document.createElement('button');
         quickNext.type = 'button';
-        quickNext.className = 'inline-flex items-center justify-center rounded-2xl bg-ap-neutral-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-800 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white';
+        quickNext.className = 'inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-800 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white';
         quickNext.textContent = 'Próxima fatura';
         quickRow.appendChild(quickPrev);
         quickRow.appendChild(quickNext);
@@ -2337,7 +2337,7 @@ Tente novamente em instantes.`,
         monthLabelEl.className = 'mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400';
         monthLabelEl.textContent = 'Mês da fatura';
         const monthSelect = document.createElement('select');
-        monthSelect.className = 'w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950';
+        monthSelect.className = 'w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950';
         monthNames.forEach((name, index) => {
           const option = document.createElement('option');
           option.value = String(index + 1);
@@ -2353,7 +2353,7 @@ Tente novamente em instantes.`,
         yearLabelEl.className = 'mb-1.5 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400';
         yearLabelEl.textContent = 'Ano da fatura';
         const yearSelect = document.createElement('select');
-        yearSelect.className = 'w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950';
+        yearSelect.className = 'w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2.5 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:bg-ap-neutral-950';
         years.forEach(value => {
           const option = document.createElement('option');
           option.value = String(value);

@@ -144,7 +144,7 @@
         };
     %>
 
-            <div class="op-screen op-screen--detalhamento op-dashboard-screen-v4 max-w-6xl mx-auto"
+            <div class="op-screen op-screen--detalhamento op-dashboard-screen-v4 max-w-6xl mx-auto ap-ui-screen ap-ui-screen--detalhamento"
                 data-op-mobile-safe-area="bottom-nav"
                 data-sensitive-scope="detalhamento"
                 data-month-swipe-area
@@ -287,7 +287,7 @@
                 <div id="modalManualDetalhamento" data-manual-modal aria-hidden="true"
                     class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
                     <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-                      <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+                      <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
                         <div class="flex shrink-0 justify-between items-center border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
                             <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white">Nova compra</h2>
                             <button type="button" data-manual-modal-close
@@ -328,7 +328,7 @@
                                 <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Vai cair em qual fatura?</label>
                                 <input type="month" name="first_due" value="<%= year %>-<%= String(month).padStart(2, '0') %>" required data-manual-first-due <%= isClosed ? 'disabled' : '' %>
                                     class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-                                <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
+                                <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
                             </div>
 
                             <div>
@@ -348,7 +348,7 @@
                                         <% }) %>
                                         <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
                                     </select>
-                                    <p class="mt-1 text-[11px] font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
+                                    <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
                                 </div>
                                 <div data-purchase-category-custom-shell hidden>
                                     <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Nome da nova categoria</label>
@@ -357,7 +357,7 @@
                                 </div>
                             </div>
 
-                            <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= typeof isClosed !== 'undefined' && isClosed ? 'opacity-60' : '' %>">
+                            <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= typeof isClosed !== 'undefined' && isClosed ? 'opacity-60' : '' %>">
           <input type="checkbox" name="assign_to_owner" value="1" <%= typeof isClosed !== 'undefined' && isClosed ? 'disabled' : '' %>
             class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
           <span>
@@ -366,7 +366,7 @@
           </span>
         </label>
 
-        <label class="flex items-start gap-3 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= isClosed ? 'opacity-60' : '' %>">
+        <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= isClosed ? 'opacity-60' : '' %>">
                                 <input type="checkbox" name="is_recurring" value="1" data-recurring-toggle <%= isClosed ? 'disabled' : '' %>
                                     class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
                                 <span>
@@ -376,12 +376,12 @@
                             </label>
 
                             <% if (isClosed) { %>
-                                <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 lg:col-span-2">
+                                <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 lg:col-span-2 ap-ui-card">
                                     Este mês está fechado. Abra o mês para lançar novos itens nele.
                                 </div>
                             <% } else { %>
                                 <button type="submit"
-                                    class="w-full bg-ap-positive-600 hover:bg-ap-positive-700 text-white font-bold py-3 rounded-2xl shadow-lg shadow-ap-positive-500/20 transition-all lg:col-span-2">
+                                    class="w-full bg-ap-positive-600 hover:bg-ap-positive-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-ap-positive-500/20 transition-all lg:col-span-2">
                                     Salvar
                                 </button>
                             <% } %>
@@ -451,7 +451,7 @@
                             </div>
                             <div class="ap-section-block__surface p-4 sm:p-6">
                                 <% if (!incomeFinances.length) { %>
-                                    <div class="rounded-2xl border border-dashed border-ap-neutral-300 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/60 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">
+                                    <div class="rounded-xl border border-dashed border-ap-neutral-300 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/60 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400 ap-ui-card">
                                         Nenhuma entrada registrada neste mês até aqui.
                                     </div>
                                 <% } else { %>
@@ -486,12 +486,12 @@
                                                     </div>
                                                     <div class="ap-finance-row__value">
                                                         <% if (variable) { const incomeVariableLabel = formatBRLFromCents(fin.amount_cents); %>
-                                                            <button type="button" onclick="openVariableEditor(<%= fin.id %>)" class="w-full rounded-2xl border border-ap-positive-200 bg-ap-positive-50 px-2.5 py-2 text-right transition hover:border-ap-positive-300 hover:bg-ap-positive-100 dark:border-ap-positive-900/40 dark:bg-ap-positive-900/20 dark:hover:bg-ap-positive-900/30 sm:px-3">
-                                                                <span class="block font-mono text-[13px] font-bold text-ap-positive-700 dark:text-ap-positive-300 sm:text-sm" data-sensitive-text data-sensitive-visible-value="<%= incomeVariableLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(incomeVariableLabel, true) %>"><%= incomeVariableLabel %></span>
-                                                                <span class="mt-1 block text-[10px] font-semibold leading-tight text-ap-neutral-500 dark:text-ap-neutral-400 sm:text-[11px]"><%= itemCount ? `${itemCount} lançamento${itemCount === 1 ? '' : 's'}` : (isClosed ? 'Abrir detalhes' : 'Toque para informar') %></span>
+                                                            <button type="button" onclick="openVariableEditor(<%= fin.id %>)" class="w-full rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-2.5 py-2 text-right transition hover:border-ap-positive-300 hover:bg-ap-positive-100 dark:border-ap-positive-900/40 dark:bg-ap-positive-900/20 dark:hover:bg-ap-positive-900/30 sm:px-3">
+                                                                <span class="block font-mono ap-ui-body font-bold text-ap-positive-700 dark:text-ap-positive-300 sm:text-sm" data-sensitive-text data-sensitive-visible-value="<%= incomeVariableLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(incomeVariableLabel, true) %>"><%= incomeVariableLabel %></span>
+                                                                <span class="mt-1 block ap-ui-caption font-semibold leading-tight text-ap-neutral-500 dark:text-ap-neutral-400 sm:ap-ui-meta"><%= itemCount ? `${itemCount} lançamento${itemCount === 1 ? '' : 's'}` : (isClosed ? 'Abrir detalhes' : 'Toque para informar') %></span>
                                                             </button>
                                                         <% } else { const incomeFixedValue = getDisplayValue(fin); %>
-                                                            <input type="text" data-money-mask inputmode="numeric" data-sensitive-input data-sensitive-masked-value="<%= buildMaskedMoneyLabel(incomeFixedValue, false) %>" <%= isClosed ? 'disabled' : '' %> class="w-full rounded-2xl border border-ap-positive-200 bg-ap-positive-50 px-3 py-2 font-mono text-[13px] font-bold text-right text-ap-positive-700 outline-none transition hover:border-ap-positive-300 focus:border-ap-positive-400 focus:ring-2 focus:ring-ap-accent-500 disabled:opacity-60 dark:border-ap-positive-900/40 dark:bg-ap-positive-900/30 dark:text-ap-positive-400 sm:text-sm" value="<%= incomeFixedValue %>" onblur="saveMath(<%= fin.id %>, this.value)">
+                                                            <input type="text" data-money-mask inputmode="numeric" data-sensitive-input data-sensitive-masked-value="<%= buildMaskedMoneyLabel(incomeFixedValue, false) %>" <%= isClosed ? 'disabled' : '' %> class="w-full rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-3 py-2 font-mono ap-ui-body font-bold text-right text-ap-positive-700 outline-none transition hover:border-ap-positive-300 focus:border-ap-positive-400 focus:ring-2 focus:ring-ap-accent-500 disabled:opacity-60 dark:border-ap-positive-900/40 dark:bg-ap-positive-900/30 dark:text-ap-positive-400 sm:text-sm" value="<%= incomeFixedValue %>" onblur="saveMath(<%= fin.id %>, this.value)">
                                                         <% } %>
                                                     </div>
                                                     <div class="ap-finance-row__delete self-start pt-0.5 text-right sm:pt-1">
@@ -519,7 +519,7 @@
                             </div>
                             <div class="ap-section-block__surface p-4 sm:p-6">
                                 <% if (!expenseFinances.length) { %>
-                                    <div class="rounded-2xl border border-dashed border-ap-neutral-300 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/60 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">
+                                    <div class="rounded-xl border border-dashed border-ap-neutral-300 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/60 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400 ap-ui-card">
                                         Nenhuma saída registrada neste mês até aqui.
                                     </div>
                                 <% } else { %>
@@ -575,11 +575,11 @@
                                                     <div class="ap-finance-row__value">
                                                         <% if (variable) { %>
                                                             <button type="button" onclick="openVariableEditor(<%= fin.id %>)" class="w-full px-3 py-2 text-right transition">
-                                                                <span class="block font-mono text-[13px] font-bold text-rose-700 dark:text-rose-300 sm:text-sm"><%= formatBRLFromCents(fin.amount_cents) %></span>
-                                                                <span class="mt-1 block text-[10px] font-semibold leading-tight text-ap-neutral-500 dark:text-ap-neutral-400 sm:text-[11px]"><%= itemCount ? `${paymentState.paidItemCount} de ${itemCount} pagos` : (isClosed ? 'Abrir detalhes' : 'Toque para informar') %></span>
+                                                                <span class="block font-mono ap-ui-body font-bold text-rose-700 dark:text-rose-300 sm:text-sm"><%= formatBRLFromCents(fin.amount_cents) %></span>
+                                                                <span class="mt-1 block ap-ui-caption font-semibold leading-tight text-ap-neutral-500 dark:text-ap-neutral-400 sm:ap-ui-meta"><%= itemCount ? `${paymentState.paidItemCount} de ${itemCount} pagos` : (isClosed ? 'Abrir detalhes' : 'Toque para informar') %></span>
                                                             </button>
                                                         <% } else { %>
-                                                            <input type="text" data-money-mask inputmode="numeric" <%= isClosed ? 'disabled' : '' %> class="w-full px-3 py-2 font-mono text-[13px] font-bold text-right outline-none transition disabled:opacity-60 sm:text-sm" value="<%= getDisplayValue(fin) %>" onblur="saveMath(<%= fin.id %>, this.value)">
+                                                            <input type="text" data-money-mask inputmode="numeric" <%= isClosed ? 'disabled' : '' %> class="w-full px-3 py-2 font-mono ap-ui-body font-bold text-right outline-none transition disabled:opacity-60 sm:text-sm" value="<%= getDisplayValue(fin) %>" onblur="saveMath(<%= fin.id %>, this.value)">
                                                         <% } %>
                                                     </div>
                                                     <div class="ap-finance-row__delete self-start pt-0.5 text-right sm:pt-1">
@@ -600,7 +600,7 @@
                                 <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2m4 0h2m-8 4h2m4 0h2" stroke-linecap="round"/></svg></span><h5>Conta rápida</h5></div>
                             </div>
                             <div class="ap-section-block__surface p-6">
-                                <textarea id="calc-pad" <%= isClosed ? 'disabled' : '' %> class="w-full font-mono text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-2xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="5" placeholder="Ex: 50 + 20" oninput="calculatePad()" onchange="saveNotes('math', this.value)"><%= notes.content_math %></textarea>
+                                <textarea id="calc-pad" <%= isClosed ? 'disabled' : '' %> class="w-full font-mono text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="5" placeholder="Ex: 50 + 20" oninput="calculatePad()" onchange="saveNotes('math', this.value)"><%= notes.content_math %></textarea>
                                 <div class="mt-3 text-right text-lg font-bold text-ap-accent-700 dark:text-ap-accent-400" id="calc-result">Resultado: R$ 0,00</div>
                             </div>
                         </div>
@@ -610,7 +610,7 @@
                                 <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h5>Anotações do mês</h5></div>
                             </div>
                             <div class="ap-section-block__surface p-6">
-                                <textarea <%= isClosed ? 'disabled' : '' %> class="w-full text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-2xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="8" placeholder="Registre recados, lembretes e decisões deste mês..." onchange="saveNotes('text', this.value)"><%= notes.content_text %></textarea>
+                                <textarea <%= isClosed ? 'disabled' : '' %> class="w-full text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="8" placeholder="Registre recados, lembretes e decisões deste mês..." onchange="saveNotes('text', this.value)"><%= notes.content_text %></textarea>
                             </div>
                         </div>
                     </div>
@@ -618,10 +618,10 @@
 
                 <div id="financeModal" aria-hidden="true" class="hidden fixed inset-0 z-[10030] overflow-y-auto bg-ap-neutral-950/60 backdrop-blur-sm px-3 py-4 sm:px-4 sm:py-8">
                     <div class="pointer-events-none flex min-h-full items-start justify-center sm:items-center">
-                        <section data-finance-modal-surface class="pointer-events-auto w-full max-w-5xl overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white/95 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 dark:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="finance-modal-title">
+                        <section data-finance-modal-surface class="pointer-events-auto w-full max-w-5xl overflow-hidden rounded-xl border border-ap-neutral-200 bg-white/95 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 dark:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="finance-modal-title">
                             <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-5 py-5 dark:border-ap-neutral-800 sm:px-6">
                                 <div>
-                                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300" id="finance-modal-eyebrow">Nova entrada</div>
+                                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300" id="finance-modal-eyebrow">Nova entrada</div>
                                     <h2 id="finance-modal-title" class="mt-1 text-xl font-bold text-ap-neutral-900 dark:text-white">Criar item</h2>
                                     <p id="finance-modal-subtitle" class="hidden" aria-hidden="true"></p>
                                 </div>
@@ -630,26 +630,26 @@
 
                             <div data-finance-modal-scroll class="max-h-[82vh] space-y-5 overflow-y-auto px-5 py-5 sm:px-6 lg:max-h-[44rem]">
                                 <div id="finance-mode-group" class="grid grid-cols-2 gap-2">
-                                    <button type="button" data-finance-mode-btn data-finance-mode="fixed" class="rounded-2xl border px-4 py-3 text-left text-sm font-bold transition-colors">Valor único</button>
-                                    <button type="button" data-finance-mode-btn data-finance-mode="variable" class="rounded-2xl border px-4 py-3 text-left text-sm font-bold transition-colors">Vários lançamentos</button>
+                                    <button type="button" data-finance-mode-btn data-finance-mode="fixed" class="rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors">Valor único</button>
+                                    <button type="button" data-finance-mode-btn data-finance-mode="variable" class="rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors">Vários lançamentos</button>
                                 </div>
 
                                 <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_220px] xl:items-start">
                                     <div class="space-y-4">
                                         <div id="finance-fixed-header-grid" class="grid gap-4 sm:grid-cols-[96px_minmax(0,1fr)] sm:items-end">
                                             <div id="finance-fixed-day-shell">
-                                                <label for="finance-fixed-day-input" class="mb-2 block text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Dia</label>
-                                                <input id="finance-fixed-day-input" type="number" min="1" max="31" inputmode="numeric" class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-3 text-center text-sm font-bold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-900 dark:text-white dark:focus:bg-ap-neutral-950" placeholder="Ex: 5">
+                                                <label for="finance-fixed-day-input" class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Dia</label>
+                                                <input id="finance-fixed-day-input" type="number" min="1" max="31" inputmode="numeric" class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-3 text-center text-sm font-bold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-900 dark:text-white dark:focus:bg-ap-neutral-950" placeholder="Ex: 5">
                                             </div>
                                             <div id="finance-description-shell">
-                                                <label for="finance-description-input" id="finance-description-label" class="mb-2 block text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Nome da entrada</label>
-                                                <input id="finance-description-input" type="text" class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-4 py-3 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-900 dark:text-white dark:focus:bg-ap-neutral-950" placeholder="Ex: Shows, Salário, Freelas">
+                                                <label for="finance-description-input" id="finance-description-label" class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Nome da entrada</label>
+                                                <input id="finance-description-input" type="text" class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-4 py-3 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-900 dark:text-white dark:focus:bg-ap-neutral-950" placeholder="Ex: Shows, Salário, Freelas">
                                             </div>
                                         </div>
 
-                                        <div id="finance-fixed-panel" class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/60">
+                                        <div id="finance-fixed-panel" class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/60 ap-ui-card">
                                             <div id="finance-fixed-kind-shell" class="mt-4">
-                                                <div class="mb-2 block text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Esse dia significa</div>
+                                                <div class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Esse dia significa</div>
                                                 <div class="grid gap-3 sm:grid-cols-2">
                                                     <label class="op-paid-toggle w-full justify-start px-4 py-3" data-fixed-kind-choice="due">
                                                         <input type="radio" name="finance-fixed-kind-radio" value="due" data-fixed-kind-radio aria-label="Vence nesse dia">
@@ -671,33 +671,33 @@
                                                     </label>
                                                 </div>
                                             </div>
-                                            <div class="mt-4 rounded-2xl border border-ap-accent-200 bg-ap-accent-50 px-4 py-3 text-[11px] font-medium leading-5 text-ap-accent-800 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-100">
+                                            <div class="mt-4 rounded-xl border border-ap-accent-200 bg-ap-accent-50 px-4 py-3 ap-ui-meta font-medium leading-5 text-ap-accent-800 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-100 ap-ui-card">
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/90 px-4 py-4 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-950/70">
-                                        <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Total do registro</div>
+                                    <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/90 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/70 ap-ui-card">
+                                        <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Total do registro</div>
                                         <div id="finance-total-preview" class="mt-2 text-2xl font-bold text-ap-neutral-900 dark:text-white">R$ 0,00</div>
                                         <p id="finance-total-caption" class="hidden" aria-hidden="true"></p>
                                     </div>
                                 </div>
 
                                 <div id="finance-variable-panel" class="hidden space-y-4">
-                                    <div class="flex flex-col gap-3 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/60 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="flex flex-col gap-3 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/60 sm:flex-row sm:items-center sm:justify-between ap-ui-card">
                                         <div>
                                             <div class="text-sm font-bold text-ap-neutral-800 dark:text-white">Lançamentos</div>
                                         </div>
                                         <button type="button" id="finance-add-item-btn" class="op-btn op-btn-primary px-4 py-2 text-sm">+ Adicionar linha</button>
                                     </div>
 
-                                    <div id="finance-variable-empty" class="rounded-xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50/80 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/60 dark:text-ap-neutral-400">
+                                    <div id="finance-variable-empty" class="rounded-xl border border-dashed border-ap-neutral-300 bg-ap-neutral-50/80 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/60 dark:text-ap-neutral-400 ap-ui-card">
                                         Adicione uma linha para começar.
                                     </div>
 
                                     <div id="finance-items-list" class="space-y-3"></div>
                                 </div>
 
-                                <div id="finance-readonly-note" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+                                <div id="finance-readonly-note" class="hidden rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 ap-ui-card">
                                     Este mês está fechado. Você ainda pode consultar os lançamentos, mas a edição fica disponível somente após reabrir o mês.
                                 </div>
                             </div>
@@ -712,10 +712,10 @@
 
                 <div id="financeDeleteModal" aria-hidden="true" class="hidden fixed inset-0 z-[10031] bg-ap-neutral-950/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-8">
                     <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-                        <section class="pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white/95 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 dark:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="finance-delete-title">
+                        <section class="pointer-events-auto w-full max-w-xl overflow-hidden rounded-xl border border-ap-neutral-200 bg-white/95 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 dark:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="finance-delete-title">
                             <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-5 py-5 dark:border-ap-neutral-800 sm:px-6">
                                 <div>
-                                    <div id="finance-delete-eyebrow" class="text-[11px] font-bold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-300">Apagar item</div>
+                                    <div id="finance-delete-eyebrow" class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-300">Apagar item</div>
                                     <h2 id="finance-delete-title" class="mt-1 text-xl font-bold text-ap-neutral-900 dark:text-white">Confirmar exclusão?</h2>
                                     <p id="finance-delete-subtitle" class="mt-1 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Ao confirmar, esse item sai da lista do mês.</p>
                                 </div>
@@ -723,8 +723,8 @@
                             </div>
 
                             <div class="max-h-[65vh] space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
-                                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 dark:border-rose-900/40 dark:bg-rose-900/20">
-                                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-rose-700 dark:text-rose-300">Total desse item</div>
+                                <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-4 dark:border-rose-900/40 dark:bg-rose-900/20 ap-ui-card">
+                                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-rose-700 dark:text-rose-300">Total desse item</div>
                                     <div id="finance-delete-total" class="mt-2 text-2xl font-bold text-rose-700 dark:text-rose-300">R$ 0,00</div>
                                 </div>
                                 <div id="finance-delete-items" class="space-y-3"></div>
@@ -1024,7 +1024,7 @@
                         : 'grid gap-3 md:grid-cols-[168px_minmax(0,1fr)_152px_auto] md:items-end';
                     const paidColumnMarkup = isExpenseVariable ? `
                             <div>
-                                <label class="block text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Já paguei</label>
+                                <label class="block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Já paguei</label>
                                 <label class="op-paid-toggle op-paid-toggle--compact" data-variable-item-paid-shell>
                                     <input type="checkbox" data-variable-item-paid aria-label="Marcar esse lançamento como pago">
                                     <span class="op-paid-toggle__box" aria-hidden="true">
@@ -1040,19 +1040,19 @@
                         <div class="${gridClasses}">
                             ${paidColumnMarkup}
                             <div>
-                                <label class="block text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Data</label>
-                                <input type="date" data-variable-item-date class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:bg-ap-neutral-900">
+                                <label class="block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Data</label>
+                                <input type="date" data-variable-item-date class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:bg-ap-neutral-900">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Origem ou detalhe</label>
-                                <input type="text" data-variable-item-source class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:bg-ap-neutral-900" placeholder="Ex: Festa do Pijama, posto, almoço no evento">
+                                <label class="block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Origem ou detalhe</label>
+                                <input type="text" data-variable-item-source class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:bg-ap-neutral-900" placeholder="Ex: Festa do Pijama, posto, almoço no evento">
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Valor</label>
-                                <input type="text" data-variable-item-amount class="w-full rounded-2xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-right text-sm font-bold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:bg-ap-neutral-900" inputmode="numeric" autocomplete="off" placeholder="0,00">
+                                <label class="block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Valor</label>
+                                <input type="text" data-variable-item-amount class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-right text-sm font-bold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:bg-ap-neutral-900" inputmode="numeric" autocomplete="off" placeholder="0,00">
                             </div>
                             <div class="md:pb-[1px]">
-                                <button type="button" data-variable-item-remove class="inline-flex w-full items-center justify-center rounded-2xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-300 dark:hover:bg-rose-900/20 md:w-auto">Remover</button>
+                                <button type="button" data-variable-item-remove class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-300 dark:hover:bg-rose-900/20 md:w-auto">Remover</button>
                             </div>
                         </div>
                     `;
@@ -1202,7 +1202,7 @@
                 function setModeButtonState(activeMode) {
                     financeRefs.modeButtons.forEach((button) => {
                         const isActive = button.dataset.financeMode === activeMode;
-                        button.className = `rounded-2xl border px-4 py-3 text-left text-sm font-bold transition-colors ${isActive
+                        button.className = `rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors ${isActive
                             ? 'border-ap-neutral-900 bg-ap-neutral-900 text-white dark:border-ap-neutral-100 dark:bg-ap-neutral-100 dark:text-ap-neutral-900'
                             : 'border-ap-neutral-300 bg-ap-neutral-50 text-ap-neutral-600 hover:bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800'}`;
                         button.disabled = financeModalState.readOnly || financeModalState.action !== 'create';

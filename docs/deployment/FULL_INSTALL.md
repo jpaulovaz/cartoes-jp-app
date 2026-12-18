@@ -1,6 +1,6 @@
-# AcerttaPay 7.14.6 — instalação completa consolidada
+# AcerttaPay 7.16.0 — instalação completa consolidada
 
-Este repositório é a referência consolidada 7.14.6 em 17/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a referência consolidada 7.16.0 em 18/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A experiencia Executivo Claro e compartilhada entre Desktop e Mobile/PWA via `public/rebrand.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.14.6-webhooklife1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A linguagem visual é compartilhada entre Desktop e Mobile/PWA por `public/rebrand.css` e pelo contrato canônico `public/design-system.css`. O `manifest.json` abre a Home. O cache do Service Worker usa `v7.16.0-visualsystem1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -70,6 +70,10 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
 
 
+
+## Consolidação visual completa 7.16.0
+
+Todas as rotas renderizadas usam o contrato visual canônico de `public/design-system.css`, derivado da hierarquia de `/bank-account`. A versão unifica tipografia, cards, KPIs, listas, tabelas, formulários e estados vazios, preservando as geometrias distintas de Desktop e Mobile/PWA. Overlays continuam com elevação semântica e a arte de cartões físicos permanece específica. Não há migration, dependência npm ou nova variável `.env`.
 
 ## Ciclo de vida Pluggy e mensagens 7.14.6
 

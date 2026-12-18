@@ -16,7 +16,7 @@
 <% const plusOneMonth=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return value; let [y,m]=String(value).split('-').map(Number); m+=1; if(m>12){m=1;y+=1;} return String(y)+'-'+String(m).padStart(2,'0'); }; %>
 <% const firstConsideredMonth=selectedScope==='next'?plusOneMonth(effectiveReferenceMonth):effectiveReferenceMonth; %>
 
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-7xl space-y-5 pb-24">
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-7xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-import">
   <div><a href="/pluggy/items/<%= item.item_id %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div>
@@ -27,7 +27,7 @@
   </section>
   <%- include('partials/pluggy-duplicate-review', { duplicateCases, openDuplicateReview, duplicateCloseHref:base, duplicateOpenHref:base+'?duplicidades=1' }) %>
 
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
     <div>
       <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Como trazer as transações</h2>
     </div>
@@ -62,12 +62,12 @@
         </div>
       </div>
       <div data-import-scope-options data-current-reference-month="<%= automaticReferenceMonth %>" class="space-y-3">
-        <div data-import-initial-month class="hidden rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/70 dark:bg-ap-neutral-900/40 p-4">
+        <div data-import-initial-month class="hidden rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/70 dark:bg-ap-neutral-900/40 p-4 ap-ui-card">
           <label class="block text-sm font-semibold text-ap-neutral-700 dark:text-ap-neutral-200">A partir de qual fatura?
             <input type="month" name="initial_month" value="<%= policy?.initial_month||'' %>" class="op-input mt-2 block w-full sm:max-w-sm">
           </label>
         </div>
-        <div data-import-reference-month class="hidden rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/70 dark:bg-ap-neutral-900/40 p-4">
+        <div data-import-reference-month class="hidden rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/70 dark:bg-ap-neutral-900/40 p-4 ap-ui-card">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="text-xs font-semibold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Primeira fatura considerada</div>
@@ -88,15 +88,15 @@
     </form>
   </section>
   <% if(policy && !preview){ %>
-    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-2xl p-6"><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as transações disponíveis.</p></section>
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-6"><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as transações disponíveis.</p></section>
   <% }else if(preview){ %>
-    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4">
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
       <div>
         <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Resumo encontrado</h2>
       </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <% [['Transações encontradas',preview.count.total],['Prontas para importar',preview.count.ready+preview.count.selected],['A revisar / bloqueados',preview.count.review+preview.count.blocked],['Fora do período',preview.count.outside]].forEach(function(k){ %>
-          <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 p-3"><div class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= k[0] %></div><div class="mt-1 text-xl font-bold"><%= k[1] %></div></div>
+          <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 p-3 ap-ui-card"><div class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= k[0] %></div><div class="mt-1 text-xl font-bold"><%= k[1] %></div></div>
         <% }); %>
       </div>
       <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-ap-neutral-600 dark:text-ap-neutral-300">
@@ -119,7 +119,7 @@
       <% } %>
     </section>
     <% if (financeSummary && policy.mode!=='auto') { %>
-      <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-accent-200 dark:border-ap-accent-800 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
+      <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-accent-200 dark:border-ap-accent-800 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
         <div><h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Importar selecionadas</h2><p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= policy.mode==='review' ? 'Escolha as transações abaixo e importe quando terminar a revisão.' : 'Selecione as transações desejadas da última consulta.' %></p></div>
         <div class="flex flex-wrap gap-3 text-sm">
           <span><strong><%= financeSummary.eligible %></strong> selecionada(s)</span>
@@ -139,13 +139,13 @@
       </section>
     <% } %>
     <% if (policy?.activated_at) { %>
-      <section class="rounded-xl border border-ap-positive-200 dark:border-ap-positive-800 bg-ap-positive-50/70 dark:bg-ap-positive-950/20 p-4 text-sm text-ap-positive-800 dark:text-ap-positive-200">
+      <section class="rounded-xl border border-ap-positive-200 dark:border-ap-positive-800 bg-ap-positive-50/70 dark:bg-ap-positive-950/20 p-4 text-sm text-ap-positive-800 dark:text-ap-positive-200 ap-ui-card">
         <strong><%= policy.mode==='auto'?'Automático ativo':(policy.mode==='review'?'Com revisão ativo':'Manual ativo') %>.</strong>
         <%= policy.mode==='auto'?' Transações elegíveis entram sozinhas; possíveis duplicidades aguardam sua decisão.':(policy.mode==='review'?' A conexão é consultada automaticamente e novas transações aguardam sua revisão.':' Nenhuma consulta automática é executada.') %>
       </section>
     <% } %>
     <% if (financeDeleted && financeDeleted.length) { %>
-      <details class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6">
+      <details class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6">
         <summary class="cursor-pointer font-semibold">Transações Pluggy excluídas por você (<%= financeDeleted.length %> recentes)</summary>
         <div class="mt-3 space-y-2"><% financeDeleted.forEach(function(x){ %>
           <form method="post" action="<%= base %>/restaurar/<%= x.account_id %>/<%= x.transaction_id %>" class="flex flex-wrap gap-3 justify-between items-center rounded-lg border border-ap-neutral-200 dark:border-ap-neutral-700 p-3 text-xs">
@@ -156,11 +156,11 @@
       </details>
     <% } %>
     <% if (reconciliationIssues && reconciliationIssues.length) { %>
-      <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+      <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-amber-200 dark:border-amber-800 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
         <div><h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Pendências para conferir</h2><p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Algumas mudanças precisam da sua atenção antes de serem aplicadas.</p></div>
         <div class="space-y-2">
           <% reconciliationIssues.forEach(function(q){ let detail={}; try{detail=JSON.parse(q.details_json||'{}')}catch(_){detail={}}; %>
-            <div class="rounded-lg border border-amber-100 dark:border-amber-900 p-3 text-xs text-ap-neutral-700 dark:text-ap-neutral-300">
+            <div class="rounded-lg border border-amber-100 dark:border-amber-900 p-3 text-xs text-ap-neutral-700 dark:text-ap-neutral-300 ap-ui-card">
               <div class="flex flex-wrap justify-between gap-2"><strong><%= q.issue_type %></strong><span><%= readable(q.updated_at) %></span></div>
               <div class="mt-1 text-ap-neutral-500 dark:text-ap-neutral-400">Transação <%= String(q.transaction_id).slice(0,8) %>…<% if(detail.protection){ %> · proteção: <%= detail.protection %><% } %><% if(detail.missingStreak){ %> · ausência confirmada em <%= detail.missingStreak %> coleta(s)<% } %></div>
             </div>
@@ -168,7 +168,7 @@
         </div>
       </section>
     <% } %>
-    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-2xl p-5 sm:p-6 space-y-4">
+    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
       <div><h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Revisar transações</h2><p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Escolha o que quer importar, ignorar ou deixar para depois.</p></div>
       <form method="get" action="<%= base %>" class="flex flex-wrap items-end gap-3">
         <label class="text-xs font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">Situação
@@ -188,7 +188,7 @@
       <% if(!preview.rows.length){ %><p class="rounded-lg bg-ap-neutral-50 dark:bg-ap-neutral-900 p-4 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Nenhuma transação encontrada com esses filtros.</p><% } %>
       <div class="space-y-3">
         <% preview.rows.forEach(function(t){ %>
-          <article class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 p-4 space-y-2">
+          <article class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 p-4 space-y-2 ap-ui-card">
             <div class="flex flex-wrap gap-2 items-start justify-between">
               <div class="min-w-0 flex-1">
                 <div class="font-semibold break-words text-ap-neutral-900 dark:text-white"><%= t.description||'Transação sem descrição' %></div>

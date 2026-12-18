@@ -1,10 +1,10 @@
 <% const monthlySummaryRecipient = user && user.email ? user.email : 'seu e-mail de login'; %>
 <div data-monthly-email-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
   <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-    <div class="op-monthly-email-modal pointer-events-auto flex w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+    <div class="op-monthly-email-modal pointer-events-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
       <div class="flex shrink-0 items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-6">
         <div>
-          <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-500 dark:text-ap-accent-300">Resumo no e-mail</p>
+          <p class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-500 dark:text-ap-accent-300">Resumo no e-mail</p>
           <h2 class="mt-1 text-xl font-bold text-ap-neutral-900 dark:text-white">Resumo do m&ecirc;s por e-mail</h2>
           <p class="mt-1 text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">Escolha o conteúdo do resumo que será enviado ao seu e-mail.</p>
         </div>
@@ -13,7 +13,7 @@
 
       <form data-monthly-email-form class="flex flex-1 flex-col overflow-hidden">
         <div class="op-monthly-email-modal__scroll flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
-          <div class="rounded-2xl border border-ap-accent-100 bg-ap-accent-50 px-4 py-3 text-sm font-semibold text-ap-accent-900 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 dark:text-ap-accent-100">
+          <div class="rounded-xl border border-ap-accent-100 bg-ap-accent-50 px-4 py-3 text-sm font-semibold text-ap-accent-900 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 dark:text-ap-accent-100 ap-ui-card">
             <div>Compet&ecirc;ncia: <span data-monthly-email-period-label>--/----</span></div>
             <div class="mt-1 text-xs font-medium text-ap-accent-700 dark:text-ap-accent-200">Vai para: <span data-monthly-email-recipient><%= monthlySummaryRecipient %></span></div>
           </div>
@@ -52,7 +52,7 @@
             </label>
           </fieldset>
 
-          <div data-monthly-email-status class="hidden mt-4 rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-3 text-sm font-semibold text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300" role="status" aria-live="polite"></div>
+          <div data-monthly-email-status class="hidden mt-4 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-3 text-sm font-semibold text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 ap-ui-card" role="status" aria-live="polite"></div>
         </div>
 
         <div class="flex shrink-0 flex-col gap-2 border-t border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:flex-row sm:justify-end sm:px-6">

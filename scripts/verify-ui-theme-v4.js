@@ -1,5 +1,5 @@
 'use strict';
-// AcerttaPay 7.14.6: validate the effective Executive palette contract instead
+// AcerttaPay 7.16.0: validate the effective Executive palette contract instead
 // of merely checking the presence of legacy UI-v4 classes.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,19 +20,21 @@ walk(path.join(root, 'views'));
 const palette = read('views/partials/theme-palette.ejs');
 const appCss = read('public/app.css');
 const themeCss = read('public/rebrand.css');
+const designCss = read('public/design-system.css');
 const header = read('views/partials/header.ejs');
 const detail = read('views/detalhamento.ejs');
 const bankView = read('views/bank-account.ejs');
 const sw = read('public/sw.js');
 const pkg = JSON.parse(read('package.json'));
-check(pkg.version === '7.14.6', 'Versão inesperada');
+check(pkg.version === '7.16.0', 'Versão inesperada');
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
   check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
 }
 for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
   const html = read(file);
   check(/include\(['"](?:partials\/)?theme-palette['"]\)/.test(html), `Paleta não compartilhada: ${file}`);
-  check(html.includes('href="/rebrand.css"'), `Tema ausente: ${file}`);
+  check(html.includes('href="/rebrand.css"'), `Tema base ausente: ${file}`);
+  check(html.includes('href="/design-system.css"'), `Design system ausente: ${file}`);
 }
 const legacyUtility = /(?:^|[\s"'`])(?:[\w-]+:)*(?:bg|text|border|ring|divide|from|to|via|shadow)-(?:slate|gray|zinc|cyan|blue|sky|indigo|emerald|green|teal)-\d{2,3}\b/g;
 for (const file of [...files, path.join(root, 'public/app.js')]) {
@@ -45,6 +47,7 @@ for (const forbidden of ['#0b1220', '#0f172a', '#132c4a', '#0e7490', 'rgba(15, 2
 }
 check(appCss.includes('--op-preprod-surface: var(--ap-surface);'), 'Pre-Prod não utiliza a superfície semântica');
 check(appCss.includes('--op-panel-bg-dark: var(--ap-surface'), 'Painel escuro não utiliza a superfície semântica');
+check(designCss.includes('AcerttaPay 7.16.0 — canonical visual system'), 'Design system 7.16.0 ausente');
 check(themeCss.includes('--ap-bg: #0b1519;') && themeCss.includes('--ap-surface: #142128;'), 'Cores do tema escuro divergentes');
 for (const component of ['ap-attention-card', 'ap-finance-panel', 'ap-finance-head', 'ap-finance-head__action', 'ap-finance-row']) {
   check(detail.includes(component) && themeCss.includes(component), `Componente não consolidado: ${component}`);
@@ -61,7 +64,7 @@ check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela 
 check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due paid"'), 'Faturas mobile sem grade de dois campos alinhados');
 check(themeCss.includes('height: 44px !important;') && themeCss.includes('min-height: 44px !important;'), 'Inputs de vencimento e pagamento sem altura igual');
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
-check(sw.includes('v7.14.6-webhooklife1'), 'Cache PWA não atualizado');
+check(sw.includes('v7.16.0-visualsystem1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 check(detail.includes('Contas hoje') && themeCss.includes('ap-bank-today__mobile'), 'Contas hoje nao tem composicao responsiva');
 // Parse the shared Tailwind configuration in all five render contexts. This
@@ -79,4 +82,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK - tema Executivo 7.14.6: ${files.length} EJS, 5 contextos Tailwind, tokens e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 7.16.0: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);

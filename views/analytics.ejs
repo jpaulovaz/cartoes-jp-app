@@ -32,7 +32,7 @@
   const pctTone = (value) => Number(value || 0) > 0 ? 'is-up' : (Number(value || 0) < 0 ? 'is-down' : 'is-flat');
 %>
 
-<div class="op-screen op-screen--analytics op-analytics-v6 w-full max-w-7xl mx-auto pb-24" data-analytics-v6 data-analytics-year="<%= year %>" data-analytics-month="<%= month %>">
+<div class="op-screen op-screen--analytics op-analytics-v6 w-full max-w-7xl mx-auto pb-24 ap-ui-screen ap-ui-screen--analytics" data-analytics-v6 data-analytics-year="<%= year %>" data-analytics-month="<%= month %>">
   <section class="op-page-hero op-analytics-v6__hero op-fade-up">
     <div>
       <span class="op-page-hero__eyebrow">Análises</span>
@@ -52,17 +52,17 @@
     <div class="op-analytics-v6__panels">
       <div data-op-tab-panel="overview">
         <div class="op-analytics-v6__kpis">
-          <article class="op-analytics-v6__kpi">
+          <article class="op-analytics-v6__kpi ap-ui-card">
             <span>Gastos no mês</span>
             <strong><%= formatBRLFromCents(currentSpendCents) %></strong>
             <small><%= currentLabel %></small>
           </article>
-          <article class="op-analytics-v6__kpi">
+          <article class="op-analytics-v6__kpi ap-ui-card">
             <span>Vs. mês anterior</span>
             <strong class="op-analytics-v6__delta <%= pctTone(deltaCents) %>"><%= deltaCents > 0 ? '+' : '' %><%= formatBRLFromCents(deltaCents) %></strong>
             <small><%= deltaPct === null ? 'Sem base de comparação' : `${deltaPct > 0 ? '+' : ''}${deltaPct}%` %></small>
           </article>
-          <article class="op-analytics-v6__kpi">
+          <article class="op-analytics-v6__kpi ap-ui-card">
             <span>Média de 6 meses</span>
             <strong><%= formatBRLFromCents(averageSixCents) %></strong>
             <small>Referência recente</small>
@@ -70,7 +70,7 @@
         </div>
 
         <div class="op-analytics-v6__grid op-analytics-v6__grid--overview">
-          <article class="op-analytics-v6__card op-analytics-v6__card--chart">
+          <article class="op-analytics-v6__card op-analytics-v6__card--chart ap-ui-card">
             <header class="op-analytics-v6__card-head">
               <div><span class="op-analytics-v6__eyebrow">Evolução</span><h2>Gastos mês a mês</h2></div>
               <div class="op-analytics-v6__range" aria-label="Período do gráfico de gastos">
@@ -82,7 +82,7 @@
             <div class="op-analytics-v6__chart" data-analytics-spend-chart></div>
           </article>
 
-          <article class="op-analytics-v6__card">
+          <article class="op-analytics-v6__card ap-ui-card">
             <header class="op-analytics-v6__card-head">
               <div><span class="op-analytics-v6__eyebrow">Distribuição</span><h2>Por categoria</h2></div>
               <span class="op-analytics-v6__muted"><%= categories.length %> categoria(s)</span>
@@ -105,7 +105,7 @@
       </div>
 
       <div data-op-tab-panel="spending" hidden>
-        <article class="op-analytics-v6__card">
+        <article class="op-analytics-v6__card ap-ui-card">
           <header class="op-analytics-v6__card-head">
             <div><span class="op-analytics-v6__eyebrow">Gastos</span><h2>Onde o dinheiro foi</h2></div>
             <span class="op-analytics-v6__muted">Comparação com o mês anterior</span>
@@ -127,7 +127,7 @@
       </div>
 
       <div data-op-tab-panel="cards" hidden>
-        <article class="op-analytics-v6__card op-analytics-v6__card--chart">
+        <article class="op-analytics-v6__card op-analytics-v6__card--chart ap-ui-card">
           <header class="op-analytics-v6__card-head op-analytics-v6__card-head--wrap">
             <div><span class="op-analytics-v6__eyebrow">Cartões</span><h2>Evolução das faturas</h2></div>
             <div class="op-analytics-v6__card-filter" data-analytics-card-picker>
@@ -146,11 +146,11 @@
 
       <div data-op-tab-panel="flow" hidden>
         <div class="op-analytics-v6__kpis op-analytics-v6__kpis--flow">
-          <article class="op-analytics-v6__kpi"><span>Entradas</span><strong><%= formatBRLFromCents(incomeCents) %></strong><small>Caixa do mês</small></article>
-          <article class="op-analytics-v6__kpi"><span>Saídas</span><strong><%= formatBRLFromCents(totalOutflowCents) %></strong><small>Cartões + despesas fora do cartão</small></article>
-          <article class="op-analytics-v6__kpi"><span>Resultado</span><strong class="op-analytics-v6__delta <%= pctTone(netCents * -1) %>"><%= formatBRLFromCents(netCents) %></strong><small>Entradas menos saídas</small></article>
+          <article class="op-analytics-v6__kpi ap-ui-card"><span>Entradas</span><strong><%= formatBRLFromCents(incomeCents) %></strong><small>Caixa do mês</small></article>
+          <article class="op-analytics-v6__kpi ap-ui-card"><span>Saídas</span><strong><%= formatBRLFromCents(totalOutflowCents) %></strong><small>Cartões + despesas fora do cartão</small></article>
+          <article class="op-analytics-v6__kpi ap-ui-card"><span>Resultado</span><strong class="op-analytics-v6__delta <%= pctTone(netCents * -1) %>"><%= formatBRLFromCents(netCents) %></strong><small>Entradas menos saídas</small></article>
         </div>
-        <article class="op-analytics-v6__card op-analytics-v6__card--chart">
+        <article class="op-analytics-v6__card op-analytics-v6__card--chart ap-ui-card">
           <header class="op-analytics-v6__card-head"><div><span class="op-analytics-v6__eyebrow">Fluxo</span><h2>Entradas x saídas</h2></div><a href="/detalhamento/<%= year %>/<%= month %>" class="op-btn op-btn-secondary op-btn--compact">Abrir painel do mês</a></header>
           <div class="op-analytics-v6__chart" data-analytics-flow-chart></div>
         </article>

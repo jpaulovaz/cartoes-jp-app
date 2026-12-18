@@ -19,13 +19,13 @@
   };
 %>
 
-<div class="op-screen op-screen--cards-overview op-mobile-pro-page w-full max-w-[104rem] mx-auto pb-24" data-op-mobile-safe-area="bottom-nav">
+<div class="op-screen op-screen--cards-overview op-mobile-pro-page w-full max-w-[104rem] mx-auto pb-24 ap-ui-screen ap-ui-screen--cards-overview" data-op-mobile-safe-area="bottom-nav">
   <section class="op-mobile-pro-pagehead">
     <div><div class="op-mobile-pro-eyebrow">Faturas</div><h1>Cartões</h1></div>
     <a href="/cards" class="op-mobile-pro-quiet-action">Gerenciar</a>
   </section>
 
-  <section class="op-mobile-pro-balance-card">
+  <section class="op-mobile-pro-balance-card ap-ui-card">
     <div class="op-mobile-pro-balance-card__label">Total nas faturas</div>
     <div class="op-mobile-pro-balance-card__value"><%= formatBRLFromCents(totals.total) %></div>
     <div class="op-mobile-pro-balance-card__split">
@@ -61,7 +61,7 @@
     </div>
   </section>
 
-  <section class="op-mobile-pro-analytics-card">
+  <section class="op-mobile-pro-analytics-card ap-ui-card">
     <h2>Resumo do período</h2>
     <div class="op-mobile-pro-analytics-grid">
       <div><strong><%= visibleCards.length %></strong><span>Cartões</span></div>

@@ -1,6 +1,6 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Central de compartilhamentos' }) %>
 <% const scopeOptions=[['current','Fatura atual e futuras'],['all','Todo o histórico disponível'],['next','Próxima fatura e futuras'],['new','Somente novas transações após ativação'],['custom','Escolher a fatura inicial']]; const localCards=cards||[]; const received=incomingShares||[]; const sent=outgoingShares||[]; %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-5xl space-y-5 pb-24">
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-5xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-shares">
   <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div>
@@ -9,7 +9,7 @@
     </div>
   </section>
 
-  <section class="op-surface-card rounded-2xl p-5 sm:p-6 space-y-4" aria-labelledby="local-card-shares-title">
+  <section class="op-surface-card rounded-xl p-5 sm:p-6 space-y-4" aria-labelledby="local-card-shares-title">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div><h2 id="local-card-shares-title" class="text-lg font-bold">Compartilhamento por cartão local</h2>
         <p class="text-sm text-ap-neutral-500 dark:text-ap-neutral-400 mt-1">Compras manuais, PDF/CSV e Pluggy usam a mesma autorização. Somente o valor atribuído à pessoa é compartilhado.</p></div>
@@ -31,7 +31,7 @@
   <section class="space-y-3" aria-labelledby="local-received-title">
     <h2 id="local-received-title" class="text-lg font-bold">Cartões locais recebidos</h2>
     <% localIncomingShares.forEach(s=>{ %>
-      <article class="op-surface-card rounded-2xl p-5 space-y-3">
+      <article class="op-surface-card rounded-xl p-5 space-y-3">
         <div><strong><%= s.card_label %></strong> <span class="text-sm text-ap-neutral-500">· <%= s.owner_name %> · <%= s.status==='pending'?'Convite pendente':'Ativo' %></span></div>
         <% if(s.status==='pending'){ %>
           <form method="post" action="/pluggy/cartoes-locais/<%= s.id %>/responder" class="space-y-3">
@@ -63,7 +63,7 @@
       <button type="submit" name="decision" value="keep_existing" class="op-btn op-btn-secondary op-btn--compact">Ignorar selecionadas</button>
     </form>
     <% localPendingEntries.forEach(e=>{ const matches=e.candidates||[];const manual=matches.filter(m=>m.origin==='MANUAL'&&m.parent_txn_id==null&&m.recurring_rule_id==null); %>
-      <article class="op-surface-card rounded-2xl p-4 space-y-3">
+      <article class="op-surface-card rounded-xl p-4 space-y-3">
         <div class="flex items-start gap-2"><label class="shrink-0 flex items-center gap-1 text-xs"><input type="checkbox" form="local-history-bulk" name="entry_ids" value="<%= e.id %>" aria-label="Selecionar <%= e.snapshot.description %>"></label><div><strong><%= e.snapshot.description %></strong><p class="text-sm text-ap-neutral-500"><%= e.share.card_label %> · <%= e.snapshot.date %> · <%= new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((e.snapshot.amountCents||0)/100) %></p>
           <p class="text-xs text-ap-neutral-500"><%= e.state==='history_pending'?'Compra anterior à autorização: revisão necessária.':'Possível duplicidade no seu cartão local.' %></p></div></div>
         <% if(matches.length){ %><p class="text-sm text-ap-neutral-500">Já existem <%= matches.length %> compra(s) com mesma data, valor, cartão e competência (<%= [...new Set(matches.map(m=>m.origin))].join(', ') %>).</p><% } %>
@@ -81,7 +81,7 @@
   <% } %>
   <% if((localOutgoingShares||[]).length){ %>
   <section class="space-y-3" aria-labelledby="local-sent-title"><h2 id="local-sent-title" class="text-lg font-bold">Cartões locais enviados</h2>
-    <% localOutgoingShares.forEach(s=>{ %><article class="op-surface-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+    <% localOutgoingShares.forEach(s=>{ %><article class="op-surface-card rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
       <div><strong><%= s.card_label %></strong><p class="text-sm text-ap-neutral-500"><%= s.recipient_name %> · <%= s.status==='accepted'?'Aceito':'Aguardando aceite' %></p></div>
       <form method="post" action="/pluggy/cartoes-locais/<%= s.id %>/encerrar"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><input type="hidden" name="action" value="revoke"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Encerrar</button></form>
     </article><% }); %>
@@ -94,7 +94,7 @@
         <span class="badge"><%= received.length %> relevante(s)</span>
       </div>
       <% received.forEach(function(share){ %>
-        <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
+        <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div><h3 class="text-lg font-bold text-ap-neutral-900 dark:text-white"><%= share.card_label %></h3><p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Compartilhado por <%= share.owner_name || share.owner_email %></p></div>
             <span class="badge"><%= share.status==='pending' ? 'Aguardando sua resposta' : 'Ativo' %></span>
@@ -103,7 +103,7 @@
           <% if (share.status==='pending' && share.friendshipActive && share.personLinkActive && share.endingBindingActive) { %>
             <form method="post" action="/pluggy/shares/<%= share.id %>/respond" class="space-y-5" data-share-card-form data-share-response-form>
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-              <section class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50/70 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 space-y-3">
+              <section class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/70 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 space-y-3 ap-ui-card">
                 <div><div class="text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">Onde essas transações entram?</div><p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">O cartão escolhido passa a ser o cartão local desta projeção e também é usado na comparação de possíveis duplicidades.</p></div>
                 <% if (localCards.length) { %>
                   <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 bg-white px-3 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900"><input type="radio" name="recipient_card_mode" value="existing" checked data-share-card-mode><span class="flex-1"><span class="block text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">Usar um cartão existente</span><select name="recipient_card_id" class="op-input mt-2 block w-full"><option value="">Selecione...</option><% localCards.forEach(function(card){ %><option value="<%= card.id %>"><%= card.name %></option><% }) %></select></span></label>
@@ -122,7 +122,7 @@
                 <div class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><p>Abrangência: <strong><%= ({current:'Fatura atual e futuras',all:'Todo o histórico disponível',next:'Próxima fatura e futuras',new:'Somente novas transações após ativação',custom:'Escolher a fatura inicial'})[share.scope] || share.scope %></strong><%= share.start_month ? ' · início '+share.start_month.split('-').reverse().join('/') : '' %>.</p><p class="mt-1">Cartão local: <strong><%= share.recipient_card_name || 'Ainda não definido' %></strong></p></div>
                 <form method="post" action="/pluggy/shares/<%= share.id %>/leave" data-share-stop-form data-share-stop-title="Remover compartilhamento?" data-share-stop-action="Remover compartilhamento" data-share-stop-message="<%= `As transações de ${share.card_label} compartilhadas por ${share.owner_name || share.owner_email} deixarão de aparecer nos seus totais. Nada será alterado na conta do titular.` %>"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Interromper</button></form>
               </div>
-              <form method="post" action="/pluggy/shares/<%= share.id %>/card" class="rounded-2xl border border-ap-neutral-200 bg-ap-neutral-50/70 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 space-y-3" data-share-card-form>
+              <form method="post" action="/pluggy/shares/<%= share.id %>/card" class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/70 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 space-y-3" data-share-card-form>
                 <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
                 <div class="text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100"><%= share.recipient_card_id ? 'Trocar cartão local' : 'Escolha um cartão para concluir a integração' %></div>
                 <% if (localCards.length) { %><label class="block text-sm font-semibold text-ap-neutral-700 dark:text-ap-neutral-200">Cartão existente<select name="recipient_card_id" class="op-input mt-2 block w-full"><option value="">Selecione...</option><% localCards.forEach(function(card){ %><option value="<%= card.id %>" <%= Number(card.id)===Number(share.recipient_card_id||0)?'selected':'' %>><%= card.name %></option><% }) %></select></label><input type="hidden" name="recipient_card_mode" value="existing"><% } else { %><input type="hidden" name="recipient_card_mode" value="new"><label class="block text-sm font-semibold text-ap-neutral-700 dark:text-ap-neutral-200">Nome do novo cartão<input name="new_card_name" value="<%= share.card_label %>" maxlength="80" class="op-input mt-2 block w-full"></label><% } %>
@@ -142,7 +142,7 @@
         <span class="badge"><%= sent.length %> relevante(s)</span>
       </div>
       <% sent.forEach(function(share){ const recipient=share.recipient_name || share.recipient_email; %>
-        <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6">
+        <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2"><h3 class="text-lg font-bold text-ap-neutral-900 dark:text-white"><%= share.card_label %></h3><span class="badge"><%= share.status==='pending' ? 'Convite pendente' : 'Ativo' %></span></div>

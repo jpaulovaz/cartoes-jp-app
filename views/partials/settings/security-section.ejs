@@ -4,10 +4,10 @@
           <h2 class="op-settings-section-title">Segurança</h2>
           <p class="op-settings-section-copy">Configure PIN, bloqueio automático e dispositivos autorizados sem alterar seu login principal.</p>
         </div>
-        <section id="app-security" class="op-settings-security-card op-settings-security-panel xl:col-span-2 rounded-2xl border border-ap-neutral-200 bg-white p-5 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6">
+        <section id="app-security" class="op-settings-security-card op-settings-security-panel xl:col-span-2 rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6 ap-ui-card">
           <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Segurança do app</div>
+              <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Segurança do app</div>
               <h3 class="mt-2 text-xl font-bold text-ap-neutral-900 dark:text-white">PIN e bloqueio automático</h3>
             </div>
             <% if (appPinEnabled) { %>
@@ -20,19 +20,19 @@
           <div class="mt-5 grid gap-4">
 
 
-            <div class="op-settings-security-passkey rounded-2xl border border-ap-accent-200/70 bg-ap-accent-50/80 px-4 py-4 shadow-sm dark:border-ap-accent-900/50 dark:bg-ap-accent-950/20 sm:px-5">
+            <div class="op-settings-security-passkey rounded-xl border border-ap-accent-200/70 bg-ap-accent-50/80 px-4 py-4 dark:border-ap-accent-900/50 dark:bg-ap-accent-950/20 sm:px-5 ap-ui-card">
               <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Desbloqueio no aparelho</div>
+                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Desbloqueio no aparelho</div>
                     <span class="inline-flex items-center rounded-full border border-ap-accent-200 bg-white px-3 py-1 text-xs font-bold text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-neutral-900/70 dark:text-ap-accent-200"><%= appPasskeyCount %>/<%= appPasskeyMaxCount || 6 %> aparelhos</span>
                   </div>
                   <p class="mt-2 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300">Use a proteção do aparelho para desbloquear.</p>
                 </div>
                 <% if (appPasskeyState.canRegister) { %>
-                  <button type="button" id="appPasskeyRegisterButton" class="inline-flex w-full items-center justify-center rounded-2xl bg-ap-accent-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-accent-500/20 transition-all hover:-translate-y-0.5 hover:bg-ap-accent-700 sm:w-auto sm:shrink-0">Adicionar neste aparelho</button>
+                  <button type="button" id="appPasskeyRegisterButton" class="inline-flex w-full items-center justify-center rounded-xl bg-ap-accent-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-accent-500/20 transition-all hover:-translate-y-0.5 hover:bg-ap-accent-700 sm:w-auto sm:shrink-0">Adicionar neste aparelho</button>
                 <% } else if (appPasskeyState.limitReached) { %>
-                  <div class="inline-flex items-center rounded-2xl border border-amber-200 bg-white px-4 py-3 text-sm font-bold text-amber-700 dark:border-amber-800 dark:bg-ap-neutral-900/70 dark:text-amber-200 sm:shrink-0">Você já chegou no limite de aparelhos por aqui.</div>
+                  <div class="inline-flex items-center rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm font-bold text-amber-700 dark:border-amber-800 dark:bg-ap-neutral-900/70 dark:text-amber-200 sm:shrink-0 ap-ui-card">Você já chegou no limite de aparelhos por aqui.</div>
                 <% } %>
               </div>
 
@@ -41,12 +41,12 @@
               <% if (appPasskeyItems.length) { %>
                 <div class="mt-4 grid gap-3 lg:grid-cols-2">
                   <% appPasskeyItems.forEach((item) => { %>
-                    <div class="h-full rounded-xl border border-white/80 bg-white/90 px-4 py-4 shadow-sm dark:border-ap-neutral-800 dark:bg-ap-neutral-900/70">
+                    <div class="h-full rounded-xl border border-white/80 bg-white/90 px-4 py-4 dark:border-ap-neutral-800 dark:bg-ap-neutral-900/70 ap-ui-card">
                       <div class="flex h-full flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div class="min-w-0 flex-1">
                           <div class="flex flex-wrap items-center gap-2">
                             <div class="truncate text-sm font-bold text-ap-neutral-900 dark:text-white"><%= item.label %></div>
-                            <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-bold <%= item.badgeTone === 'emerald' ? 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200' : 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300' %>"><%= item.badgeLabel %></span>
+                            <span class="inline-flex items-center rounded-full border px-3 py-1 ap-ui-meta font-bold <%= item.badgeTone === 'emerald' ? 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200' : 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300' %>"><%= item.badgeLabel %></span>
                           </div>
                           <div class="mt-2 grid gap-1 text-xs font-semibold leading-5 text-ap-neutral-500 dark:text-ap-neutral-400 sm:grid-cols-2">
                             <p>Preparado em <strong class="font-semibold text-ap-neutral-700 dark:text-ap-neutral-200"><%= item.createdAtLabel || 'agora há pouco' %></strong></p>
@@ -55,7 +55,7 @@
                         </div>
                         <form method="post" action="/people/security/passkeys/<%= item.id %>/delete" data-confirm-prompt="Remover <%= item.label %> da lista de desbloqueio? O PIN continua funcionando normalmente." class="sm:shrink-0">
                           <input type="hidden" name="return_to" value="/settings#security">
-                          <button type="submit" class="inline-flex w-full items-center justify-center rounded-2xl border border-rose-200 bg-white px-4 py-3 text-sm font-bold text-rose-700 transition-all hover:bg-rose-50 dark:border-rose-900 dark:bg-ap-neutral-900 dark:text-rose-300 dark:hover:bg-rose-900/20 sm:w-auto">Remover</button>
+                          <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 bg-white px-4 py-3 text-sm font-bold text-rose-700 transition-all hover:bg-rose-50 dark:border-rose-900 dark:bg-ap-neutral-900 dark:text-rose-300 dark:hover:bg-rose-900/20 sm:w-auto">Remover</button>
                         </form>
                       </div>
                     </div>
@@ -68,17 +68,17 @@
 
         <div id="appPinManageModal" class="fixed inset-0 z-[130] hidden items-center justify-center overflow-y-auto p-4 sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="appPinManageTitle" aria-describedby="appPinManageHint appPinRulesHint">
           <div class="absolute inset-0 bg-ap-neutral-950/70 backdrop-blur-sm" data-app-pin-close></div>
-          <div class="relative my-auto w-full max-w-lg rounded-2xl border border-ap-neutral-200 bg-white p-5 shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-6">
+          <div class="relative my-auto w-full max-w-lg rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-6 ap-ui-card">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Segurança do app</div>
+                <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Segurança do app</div>
                 <h4 id="appPinManageTitle" class="mt-2 text-lg font-bold text-ap-neutral-900 dark:text-white">Criar PIN</h4>
                 <p id="appPinManageHint" class="mt-2 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300">Escolha um PIN numérico para proteger a abertura do app.</p>
               </div>
-              <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800" data-app-pin-close aria-label="Fechar">✕</button>
+              <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800" data-app-pin-close aria-label="Fechar">✕</button>
             </div>
 
-            <p id="appPinRulesHint" class="mt-4 rounded-2xl border border-ap-accent-200 bg-ap-accent-50 px-4 py-3 text-xs font-semibold leading-5 text-ap-accent-700 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20 dark:text-ap-accent-200">Para manter a proteção mais forte, combinações simples como 1234, 0000 ou sequências repetidas não são aceitas.</p>
+            <p id="appPinRulesHint" class="mt-4 rounded-xl border border-ap-accent-200 bg-ap-accent-50 px-4 py-3 text-xs font-semibold leading-5 text-ap-accent-700 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/20 dark:text-ap-accent-200">Para manter a proteção mais forte, combinações simples como 1234, 0000 ou sequências repetidas não são aceitas.</p>
 
             <form method="post" action="/people/security/pin/setup" class="mt-5 grid gap-4" id="appPinManageForm" autocomplete="off">
               <input type="hidden" name="return_to" value="/settings#security">
@@ -86,9 +86,9 @@
 
               <div id="appPinCurrentGroup" class="hidden">
                 <label class="block">
-                  <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">PIN atual</span>
+                  <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">PIN atual</span>
                   <div class="relative">
-                    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="current_pin" id="appPinCurrentInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••">
+                    <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="current_pin" id="appPinCurrentInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••">
                     <button type="button" data-app-pin-visibility-toggle data-target="appPinCurrentInput" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500">Ver</button>
                   </div>
                   <div class="mt-3" data-pin-slots data-input-id="appPinCurrentInput" data-max-length="<%= appPinMaxLength %>"></div>
@@ -96,26 +96,26 @@
               </div>
 
               <label class="block">
-                <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Novo PIN</span>
+                <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Novo PIN</span>
                 <div class="relative">
-                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="pin" id="appPinNewInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
+                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="pin" id="appPinNewInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
                   <button type="button" data-app-pin-visibility-toggle data-target="appPinNewInput" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500">Ver</button>
                 </div>
                 <div class="mt-3" data-pin-slots data-input-id="appPinNewInput" data-max-length="<%= appPinMaxLength %>"></div>
               </label>
 
               <label class="block">
-                <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Confirmar PIN</span>
+                <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Confirmar PIN</span>
                 <div class="relative">
-                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="pin_confirm" id="appPinConfirmInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
+                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="pin_confirm" id="appPinConfirmInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
                   <button type="button" data-app-pin-visibility-toggle data-target="appPinConfirmInput" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500">Ver</button>
                 </div>
                 <div class="mt-3" data-pin-slots data-input-id="appPinConfirmInput" data-max-length="<%= appPinMaxLength %>"></div>
               </label>
 
               <label class="block">
-                <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Depois de quanto tempo travar de novo</span>
-                <select name="pin_idle_seconds" id="appPinIdleSelect" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-4 py-3.5 text-sm font-bold text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20">
+                <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Depois de quanto tempo travar de novo</span>
+                <select name="pin_idle_seconds" id="appPinIdleSelect" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-4 py-3.5 text-sm font-bold text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20">
                   <% appPinIdleOptions.forEach((option) => { %>
                     <option value="<%= option.value %>" <%= option.selected ? 'selected' : '' %>><%= option.label %></option>
                   <% }) %>
@@ -123,8 +123,8 @@
               </label>
 
               <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                <button type="button" class="w-full rounded-2xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-600 transition-all hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-800 sm:w-auto" data-app-pin-close>Cancelar</button>
-                <button type="submit" id="appPinManageSubmit" class="inline-flex w-full items-center justify-center rounded-2xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 dark:bg-amber-500 dark:text-ap-neutral-950 dark:hover:bg-amber-400 sm:w-auto">Salvar PIN</button>
+                <button type="button" class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-600 transition-all hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-800 sm:w-auto" data-app-pin-close>Cancelar</button>
+                <button type="submit" id="appPinManageSubmit" class="inline-flex w-full items-center justify-center rounded-xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 dark:bg-amber-500 dark:text-ap-neutral-950 dark:hover:bg-amber-400 sm:w-auto">Salvar PIN</button>
               </div>
             </form>
           </div>
@@ -133,29 +133,29 @@
 
         <div id="appPinIdleModal" class="fixed inset-0 z-[130] hidden items-center justify-center overflow-y-auto p-4 sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="appPinIdleTitle" aria-describedby="appPinIdleHint">
           <div class="absolute inset-0 bg-ap-neutral-950/70 backdrop-blur-sm" data-app-pin-idle-close></div>
-          <div class="relative my-auto w-full max-w-md rounded-2xl border border-ap-neutral-200 bg-white p-5 shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-6">
+          <div class="relative my-auto w-full max-w-md rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-6 ap-ui-card">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-600 dark:text-ap-neutral-300">Tempo de bloqueio</div>
+                <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-600 dark:text-ap-neutral-300">Tempo de bloqueio</div>
                 <h4 id="appPinIdleTitle" class="mt-2 text-lg font-bold text-ap-neutral-900 dark:text-white">Alterar tempo de bloqueio</h4>
               </div>
-              <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800" data-app-pin-idle-close aria-label="Fechar">✕</button>
+              <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800" data-app-pin-idle-close aria-label="Fechar">✕</button>
             </div>
 
             <form method="post" action="/people/security/pin/idle" class="mt-5 grid gap-4" id="appPinIdleForm" autocomplete="off">
               <input type="hidden" name="return_to" value="/settings#security">
               <label class="block">
-                <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">PIN atual</span>
+                <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">PIN atual</span>
                 <div class="relative">
-                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="current_pin" id="appPinIdleCurrentInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
+                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="current_pin" id="appPinIdleCurrentInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
                   <button type="button" data-app-pin-visibility-toggle data-target="appPinIdleCurrentInput" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500">Ver</button>
                 </div>
                 <div class="mt-3" data-pin-slots data-input-id="appPinIdleCurrentInput" data-max-length="<%= appPinMaxLength %>"></div>
               </label>
 
               <label class="block">
-                <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Depois de quanto tempo travar de novo</span>
-                <select name="pin_idle_seconds" id="appPinIdleManageSelect" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-4 py-3.5 text-sm font-bold text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20">
+                <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Depois de quanto tempo travar de novo</span>
+                <select name="pin_idle_seconds" id="appPinIdleManageSelect" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-4 py-3.5 text-sm font-bold text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20">
                   <% appPinIdleOptions.forEach((option) => { %>
                     <option value="<%= option.value %>" <%= option.selected ? 'selected' : '' %>><%= option.label %></option>
                   <% }) %>
@@ -163,8 +163,8 @@
               </label>
 
               <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                <button type="button" class="w-full rounded-2xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-600 transition-all hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-800 sm:w-auto" data-app-pin-idle-close>Cancelar</button>
-                <button type="submit" class="inline-flex w-full items-center justify-center rounded-2xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 dark:bg-amber-500 dark:text-ap-neutral-950 dark:hover:bg-amber-400 sm:w-auto">Atualizar tempo</button>
+                <button type="button" class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-600 transition-all hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-800 sm:w-auto" data-app-pin-idle-close>Cancelar</button>
+                <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 dark:bg-amber-500 dark:text-ap-neutral-950 dark:hover:bg-amber-400 sm:w-auto">Atualizar tempo</button>
               </div>
             </form>
           </div>
@@ -172,30 +172,30 @@
 
         <div id="appPinDisableModal" class="fixed inset-0 z-[130] hidden items-center justify-center overflow-y-auto p-4 sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="appPinDisableTitle" aria-describedby="appPinDisableHint">
           <div class="absolute inset-0 bg-ap-neutral-950/70 backdrop-blur-sm" data-app-pin-disable-close></div>
-          <div class="relative my-auto w-full max-w-md rounded-2xl border border-ap-neutral-200 bg-white p-5 shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-6">
+          <div class="relative my-auto w-full max-w-md rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-6 ap-ui-card">
             <div class="flex items-start justify-between gap-3">
               <div>
-                <div class="text-[11px] font-bold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-300">Desligar PIN</div>
+                <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-rose-600 dark:text-rose-300">Desligar PIN</div>
                 <h4 id="appPinDisableTitle" class="mt-2 text-lg font-bold text-ap-neutral-900 dark:text-white">Remover proteção por PIN?</h4>
                 <p id="appPinDisableHint" class="mt-2 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300">Para confirmar, informe o PIN atual. Assim o app remove essa camada sem alterar sua conta Google.</p>
               </div>
-              <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-2xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800" data-app-pin-disable-close aria-label="Fechar">✕</button>
+              <button type="button" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-500 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-300 dark:hover:bg-ap-neutral-800" data-app-pin-disable-close aria-label="Fechar">✕</button>
             </div>
 
             <form method="post" action="/people/security/pin/disable" class="mt-5 grid gap-4" id="appPinDisableForm" autocomplete="off">
               <input type="hidden" name="return_to" value="/settings#security">
               <label class="block">
-                <span class="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">PIN atual</span>
+                <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">PIN atual</span>
                 <div class="relative">
-                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="current_pin" id="appPinDisableInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-2xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
+                  <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= appPinMaxLength %>" name="current_pin" id="appPinDisableInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
                   <button type="button" data-app-pin-visibility-toggle data-target="appPinDisableInput" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500">Ver</button>
                 </div>
                 <div class="mt-3" data-pin-slots data-input-id="appPinDisableInput" data-max-length="<%= appPinMaxLength %>"></div>
               </label>
 
               <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
-                <button type="button" class="w-full rounded-2xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-600 transition-all hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-800 sm:w-auto" data-app-pin-disable-close>Cancelar</button>
-                <button type="submit" class="inline-flex w-full items-center justify-center rounded-2xl border border-rose-200 bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/20 transition-all hover:-translate-y-0.5 hover:bg-rose-700 sm:w-auto">Desligar PIN</button>
+                <button type="button" class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-bold text-ap-neutral-600 transition-all hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-800 sm:w-auto" data-app-pin-disable-close>Cancelar</button>
+                <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-rose-500/20 transition-all hover:-translate-y-0.5 hover:bg-rose-700 sm:w-auto">Desligar PIN</button>
               </div>
             </form>
           </div>

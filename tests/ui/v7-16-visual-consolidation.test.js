@@ -16,12 +16,12 @@ const header = read('views/partials/header.ejs');
 const app = read('public/app.js');
 const sw = read('public/sw.js');
 
-test('7.16.0 installs one canonical design system after the historical rebrand layer', () => {
+test('7.16.1 installs one canonical design system after the historical rebrand layer', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '7.16.0');
-  assert.equal(lock.version, '7.16.0');
-  assert.equal(lock.packages[''].version, '7.16.0');
+  assert.equal(pkg.version, '7.16.1');
+  assert.equal(lock.version, '7.16.1');
+  assert.equal(lock.packages[''].version, '7.16.1');
   assert.match(header, /class="op-rebrand-v73 op-design-v716 /);
   assert.match(header, /data-ap-design="v7\.16"/);
   const rebrandIndex = header.indexOf('href="/rebrand.css"');
@@ -38,9 +38,12 @@ test('7.16.0 installs one canonical design system after the historical rebrand l
   }
 });
 
-test('7.16.0 gives every rendered route an explicit unified-screen scope', () => {
+test('7.16.1 scopes every migrated route while preserving bank-account as the immutable reference', () => {
   assert.ok(topLevelViews.length >= 28, `unexpected top-level route count: ${topLevelViews.length}`);
-  for (const name of topLevelViews) {
+  const bank = read('views/bank-account.ejs');
+  assert.doesNotMatch(bank, /ap-ui-screen|ap-ui-card/, 'bank-account must not consume the extracted design layer');
+  assert.match(bank, /class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2/);
+  for (const name of topLevelViews.filter((entry) => entry !== 'bank-account.ejs')) {
     const source = read(`views/${name}`);
     assert.match(source, /ap-ui-screen/, `${name} is outside the canonical screen contract`);
     const modifier = `ap-ui-screen--${name.replace(/\.ejs$/, '').replace(/_/g, '-')}`;
@@ -48,7 +51,7 @@ test('7.16.0 gives every rendered route an explicit unified-screen scope', () =>
   }
 });
 
-test('7.16.0 extracts the bank-account language into route-neutral tokens and components', () => {
+test('7.16.1 extracts the bank-account language into route-neutral tokens and components', () => {
   for (const token of [
     '--ap-ui-page-title', '--ap-ui-section-title', '--ap-ui-body', '--ap-ui-meta',
     '--ap-ui-radius', '--ap-ui-control-radius', '--ap-ui-card-padding', '--ap-ui-section-gap'
@@ -64,7 +67,7 @@ test('7.16.0 extracts the bank-account language into route-neutral tokens and co
   assert.ok(cardMarkers >= 80, `too few route surfaces migrated: ${cardMarkers}`);
 });
 
-test('7.16.0 keeps Desktop and Mobile/PWA as distinct geometries of the same system', () => {
+test('7.16.1 keeps Desktop and Mobile/PWA as distinct geometries of the same system', () => {
   assert.match(design, /body\.op-design-v716\.op-device-large/);
   assert.match(design, /body\.op-design-v716\.op-device-phone/);
   assert.match(design, /@media \(orientation: landscape\)/);
@@ -74,7 +77,7 @@ test('7.16.0 keeps Desktop and Mobile/PWA as distinct geometries of the same sys
   assert.doesNotMatch(design, /\(hover:\s*hover\)/);
 });
 
-test('7.16.0 removes arbitrary visual drift while preserving intentional artwork and legacy hooks', () => {
+test('7.16.1 removes arbitrary visual drift while preserving intentional artwork and legacy hooks', () => {
   const routeSources = topLevelViews.map((name) => read(`views/${name}`)).join('\n');
   assert.doesNotMatch(routeSources, /rounded-3xl|rounded-t-3xl/);
   assert.doesNotMatch(routeSources, /text-\[(?:9|10|10\.5|12|13)px\]/);
@@ -84,11 +87,11 @@ test('7.16.0 removes arbitrary visual drift while preserving intentional artwork
   assert.match(app, /ap-ui-empty-state/);
 });
 
-test('7.16.0 keeps semantic overlays elevated and rotates the PWA caches', () => {
+test('7.16.1 keeps semantic overlays elevated and rotates the PWA caches', () => {
   assert.match(design, /Purpose-specific elevation remains semantic/);
   assert.match(design, /\[role="dialog"\]/);
   assert.match(design, /\.op-rich-select-menu/);
-  assert.match(sw, /acerttapay-static-v7\.16\.0-visualsystem1/);
-  assert.match(sw, /acerttapay-runtime-v7\.16\.0-visualsystem1/);
+  assert.match(sw, /acerttapay-static-v7\.16\.1-bankreference1/);
+  assert.match(sw, /acerttapay-runtime-v7\.16\.1-bankreference1/);
   assert.match(sw, /'\/design-system\.css'/);
 });

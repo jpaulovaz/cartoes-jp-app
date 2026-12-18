@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.16.0: independente do banco de produção.
+// Verificação estrutural da versão 7.16.1: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -52,7 +52,7 @@ const required = [
   'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
   'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md',
   'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md',
-  'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'docs/releases/7.16.0.md'
+  'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md'
 ];
 const deleted = [
   'views/shared-debts.ejs', 'views/people-compras-comigo.ejs',
@@ -83,7 +83,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.16.0', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.16.1', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -119,6 +119,9 @@ fail(migration.includes('migrateBankAccountsV714') && read('src/bank-accounts/sc
 fail(read('src/services/bankAccounts.service.js').includes('processSnapshot') && read('src/pluggy/collector.js').includes('bankAccountService.processSnapshot') && read('src/pluggy/sync-l5.js').includes('bankAccountService'), 'Pipeline BANK nao esta integrado ao sync L5');
 fail(read('src/routes/index.js').includes('registerBankAccountsRoutes') && runtime.includes('registerBankAccountsRoutes(app') && read('src/routes/bankAccounts.routes.js').includes("'/bank-account'"), 'Rota Conta Bancaria nao registrada');
 fail(read('views/bank-account.ejs').includes('Visão geral') && read('views/bank-account.ejs').includes('Fluxo') && read('views/bank-account.ejs').includes('Contas bancárias'), 'Pagina Conta Bancaria incompleta');
+const bankAccountView = read('views/bank-account.ejs');
+fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2'), 'Conta Bancaria nao corresponde a referencia visual aprovada');
+fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 fail(read('views/detalhamento.ejs').includes('Contas hoje') && read('views/detalhamento.ejs').includes('ap-bank-today__mobile') && read('views/detalhamento.ejs').includes('ap-bank-today__desktop'), 'Resumo Contas hoje ausente do detalhamento');
 fail(read('views/partials/header.ejs').includes('bankAccountsEnabled') && read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && read('views/partials/footer.ejs').includes('/bank-account'), 'Navegacao condicional Conta Bancaria ausente');
 fail(!/tax_number|document_number|payment_data_json|raw_payment_data/i.test(read('src/bank-accounts/schema-v714.js')), 'Schema bancario persiste dado sensivel desnecessario');
@@ -225,7 +228,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.16.0 (${errors.length}):`);
+  console.error(`Falhas na versão 7.16.1 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

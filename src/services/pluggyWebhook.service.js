@@ -8,6 +8,7 @@ const { createPluggyWebhookConfigRepository } = require('../repositories/pluggyW
 
 const WEBHOOK_HEADER_NAME = 'x-acerttapay-webhook-secret';
 const SIGNATURE_HEADER_NAME = 'x-pluggy-signature';
+const ITEM_LIFECYCLE_EVENTS = new Set(['item/created', 'item/deleted']);
 const SYNC_EVENTS = new Set([
   'item/updated',
   'transactions/created',
@@ -99,6 +100,7 @@ function createPluggyWebhookService(deps = {}) {
   const repository = deps.repository || createPluggyWebhookRepository(deps);
   const configRepository = deps.configRepository || createPluggyWebhookConfigRepository(deps);
   const l5Service = deps.l5Service || null;
+  const itemLifecycleService = deps.itemLifecycleService || null;
   const createNotification = typeof deps.createNotification === 'function' ? deps.createNotification : null;
   const logger = deps.logger || console;
   const now = typeof deps.now === 'function' ? deps.now : (() => new Date());
@@ -248,6 +250,37 @@ function createPluggyWebhookService(deps = {}) {
     return null;
   }
 
+  function notifyOwnerForLifecycle(row, cfg, result) {
+    if (!cfg?.notifyOwner || row.notification_sent_at || !createNotification || !row.user_id) return;
+    const eventName = String(row.event_name || '');
+    const isCreated = eventName === 'item/created' && result?.action === 'registered';
+    const isDeleted = eventName === 'item/deleted' && result?.action === 'deactivated';
+    if (!isCreated && !isDeleted) return;
+
+    const messageKey = isCreated ? 'notification.pluggy.item.created' : 'notification.pluggy.item.deleted';
+    const type = isCreated ? 'pluggy_item_created' : 'pluggy_item_deleted';
+    const fallbackTitle = isCreated ? 'Nova instituição adicionada' : 'Instituição desativada na Pluggy';
+    const fallbackBody = isCreated
+      ? `${result.institution || 'Uma instituição'} foi adicionada automaticamente. Revise os vínculos e as configurações antes de ativar a importação automática.`
+      : `${result.institution || 'Uma instituição'} deixou de estar disponível na Pluggy. As sincronizações foram interrompidas e o histórico foi preservado.`;
+    try {
+      createNotification({
+        userId: Number(row.user_id),
+        type,
+        title: fallbackTitle,
+        body: fallbackBody,
+        messageKey,
+        messageVariables: { instituicao: result.institution || 'Instituição Pluggy' },
+        href: row.item_id ? `/pluggy/items/${encodeURIComponent(String(row.item_id))}` : '/pluggy',
+        relatedType: 'pluggy_webhook_event',
+        relatedId: Number(row.id)
+      });
+      repository.markNotificationSent(row.id, now().toISOString());
+    } catch (error) {
+      logger.error?.('[pluggy-webhook] Falha ao notificar ciclo de vida do Item:', error?.message || error);
+    }
+  }
+
   function notifyOwnerForEvent(row, cfg) {
     if (!cfg?.notifyOwner || row.notification_sent_at || !createNotification || !row.user_id) return;
     const itemShort = row.item_id ? String(row.item_id).slice(0, 8) : '';
@@ -331,9 +364,51 @@ function createPluggyWebhookService(deps = {}) {
           continue;
         }
 
+        const eventName = String(row.event_name || '');
+        if (ITEM_LIFECYCLE_EVENTS.has(eventName)) {
+          if (!row.user_id || !row.item_id) {
+            markObserved(row, 'ITEM_NOT_MAPPED');
+            summary.ignored += 1;
+            continue;
+          }
+          if (!itemLifecycleService) {
+            const retry = scheduleRetry([row], Object.assign(new Error('ITEM_LIFECYCLE_SERVICE_UNAVAILABLE'), { code: 'ITEM_LIFECYCLE_SERVICE_UNAVAILABLE' }));
+            if (!retry.retry) summary.failed += 1;
+            continue;
+          }
+          try {
+            const result = eventName === 'item/created'
+              ? await itemLifecycleService.handleCreated({ userId: Number(row.user_id), itemId: row.item_id, autoSync: !!cfg.autoSync })
+              : await itemLifecycleService.handleDeleted({ userId: Number(row.user_id), itemId: row.item_id });
+
+            notifyOwnerForLifecycle(row, cfg, result);
+            const handled = result?.action === 'registered' || result?.action === 'already_registered' || result?.action === 'deactivated';
+            repository.markOutcome(row.id, {
+              status: handled ? 'processed' : 'ignored',
+              syncRequested: eventName === 'item/created' && !!cfg.autoSync,
+              syncPerformed: !!result?.syncPerformed,
+              syncRunId: Number(result?.syncRunId || 0) || null,
+              processedAt: now().toISOString(),
+              result: {
+                lifecycle: result?.action || 'unknown',
+                institution: result?.institution || null,
+                syncError: result?.syncError || null
+              }
+            });
+            if (handled) summary.processed += 1;
+            else summary.ignored += 1;
+            if (result?.syncPerformed) summary.syncedItems += 1;
+          } catch (error) {
+            const retry = scheduleRetry([row], error);
+            if (!retry.retry) summary.failed += 1;
+            logger.error?.(`[pluggy-webhook] Falha ao processar ciclo de vida do item ${String(row.item_id).slice(0, 8)}…:`, error?.message || error);
+          }
+          continue;
+        }
+
         notifyOwnerForEvent(row, cfg);
 
-        if (!SYNC_EVENTS.has(String(row.event_name || ''))) {
+        if (!SYNC_EVENTS.has(eventName)) {
           markObserved(row, 'OBSERVED_ONLY');
           summary.ignored += 1;
           continue;
@@ -437,6 +512,7 @@ function createPluggyWebhookService(deps = {}) {
 module.exports = {
   WEBHOOK_HEADER_NAME,
   SIGNATURE_HEADER_NAME,
+  ITEM_LIFECYCLE_EVENTS,
   SYNC_EVENTS,
   PluggyWebhookHttpError,
   parsePluggySignature,

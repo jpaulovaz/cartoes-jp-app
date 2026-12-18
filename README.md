@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.14.5-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.14.6-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.14.5 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.14.6 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,17 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 7.14.6 — ciclo de vida Pluggy e notificações funcionais
+
+- Trata `item/created` do webhook como criação automática de uma nova instituição: valida o Item com as credenciais do proprietário, registra a conexão, descobre contas/cartões e, quando o gatilho automático do webhook está habilitado, tenta a primeira `syncAndReconcile`.
+- Trata `item/deleted` de forma não destrutiva: a instituição permanece no AcerttaPay como **desativada na Pluggy**, consultas automáticas/manuais são bloqueadas, contas BANK deixam a posição atual e histórico, vínculos, transações e rastreabilidade permanecem preservados.
+- Mantém Item IDs distintos como conexões distintas; uma nova autorização no Passport não reaproveita silenciosamente vínculos da conexão antiga.
+- Substitui as notificações genéricas de teste para `item/created` e `item/deleted` por mensagens funcionais cadastradas na **Central de Mensagens** (`NTF-069` e `NTF-070`), permitindo customização posterior de título e texto.
+- Reaplica a correção do menu `•••` em `/people`, mantendo o menu do contato ativo acima das linhas seguintes no grid compacto de quatro perfis por linha.
+- Não adiciona migration, dependência npm ou variável `.env`.
+
+**Upgrade 7.14.5 → 7.14.6:** aplicar o incremental sobre a 7.14.5, reiniciar Node/PM2 e fechar/reabrir o PWA para ativar o cache `v7.14.6-webhooklife1`. Não é necessário `npm install`, `npm ci` ou `npm run migrate`.
 
 ### AcerttaPay 7.14.5 — fluxo bancário e hierarquia visual consolidada
 

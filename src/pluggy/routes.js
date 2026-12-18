@@ -290,7 +290,12 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.post('/items/:itemId/check',csrfCheck,async(req,res)=>{
     let itemId;
     try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
-    if(!repo.getItem(req.user.id,itemId))return res.status(404).send('Conexao nao encontrada.');
+    const currentItem=repo.getItem(req.user.id,itemId);
+    if(!currentItem)return res.status(404).send('Conexao nao encontrada.');
+    if(String(currentItem.remote_status||'').toUpperCase()==='DELETED'){
+      setFlash(req,'error','Esta instituição foi desativada na Pluggy. O histórico foi preservado, mas novas consultas não estão disponíveis para este Item ID.');
+      return res.redirect(`/pluggy/items/${itemId}`);
+    }
     try {const s=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'manual'});
       const financeText=(s.imported||s.updated||s.confirmed||s.removed||s.review)
         ? ` Financeiro: ${s.imported||0} nova(s), ${s.updated||0} atualizada(s), ${s.confirmed||0} confirmada(s), ${s.removed||0} removida(s) e ${s.review||0} pendencia(s) para revisao.`
@@ -303,6 +308,10 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
+    if(String(item.remote_status||'').toUpperCase()==='DELETED'){
+      setFlash(req,'error','Esta instituição foi desativada na Pluggy e não pode retomar consultas com este Item ID.');
+      return res.redirect(`/pluggy/items/${itemId}`);
+    }
     try{
       const enabled=req.body.enabled==='1';
       l5.setItemAutoSync(req.user.id,itemId,enabled);

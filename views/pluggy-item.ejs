@@ -1,5 +1,5 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %>
-<% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'não informado'; %>
+<% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'não informado'; const remoteDeleted=String(item?.remote_status||'').toUpperCase()==='DELETED'; %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24">
   <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
@@ -15,7 +15,7 @@
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20l4.5-1 10.268-10.268a2.5 2.5 0 10-3.536-3.536L4.964 15.464 4 20z"/></svg>
           </button>
         </div>
-        <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • <%= item.remote_status || 'sem status' %></p>
+        <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • <%= remoteDeleted ? 'Desativada na Pluggy' : (item.remote_status || 'sem status') %></p>
         <div class="op-page-hero__meta mt-4">
           <span class="badge"><%= overview.accounts %> conta(s) de crédito</span>
           <span class="badge"><%= overview.linkedAccounts %> vinculada(s)</span>
@@ -31,16 +31,18 @@
         <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Última atualização: <%= readable(item.last_success_at) %> · Próxima: <%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'não agendada' %></p>
       </div>
       <div class="flex flex-wrap gap-2 items-center">
-        <form action="/pluggy/items/<%= item.item_id %>/check" method="post">
-          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-          <button type="submit" class="op-btn op-btn-primary op-btn--compact">Verificar agora</button>
-        </form>
-        <% if(importPolicy?.activated_at && importPolicy?.mode!=='manual'){ %>
-          <form action="/pluggy/items/<%= item.item_id %>/sync/toggle" method="post">
+        <% if(!remoteDeleted){ %>
+          <form action="/pluggy/items/<%= item.item_id %>/check" method="post">
             <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-            <input type="hidden" name="enabled" value="<%= item.auto_sync_enabled ? '0' : '1' %>">
-            <button type="submit" class="op-btn op-btn-ghost op-btn--compact"><%= item.auto_sync_enabled ? 'Pausar consultas' : 'Retomar consultas' %></button>
+            <button type="submit" class="op-btn op-btn-primary op-btn--compact">Verificar agora</button>
           </form>
+          <% if(importPolicy?.activated_at && importPolicy?.mode!=='manual'){ %>
+            <form action="/pluggy/items/<%= item.item_id %>/sync/toggle" method="post">
+              <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+              <input type="hidden" name="enabled" value="<%= item.auto_sync_enabled ? '0' : '1' %>">
+              <button type="submit" class="op-btn op-btn-ghost op-btn--compact"><%= item.auto_sync_enabled ? 'Pausar consultas' : 'Retomar consultas' %></button>
+            </form>
+          <% } %>
         <% } %>
         <form action="/pluggy/items/<%= item.item_id %>/remove" method="post" data-confirm-prompt="Remover <%= item.institution_display_name %> do Pluggy? As transações já importadas permanecerão no financeiro e suas credenciais serão preservadas.">
           <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
@@ -48,7 +50,7 @@
         </form>
       </div>
     </div>
-    <% if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
+    <% if (remoteDeleted) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">Esta conexão foi desativada na Pluggy. As sincronizações foram interrompidas, mas o histórico, os vínculos e os dados já importados permanecem preservados.</p><% } else if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
   </section>
   <% if ((bankAccountModule?.accounts || []).length) { %>
   <section class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6" data-bank-discovery>

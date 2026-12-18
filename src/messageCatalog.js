@@ -537,6 +537,34 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     ]
   },
   {
+    catalogId: "NTF-069",
+    messageKey: "notification.pluggy.item.created",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Ciclo de vida da instituição",
+    purpose: "Nova instituição cadastrada automaticamente a partir de item/created",
+    defaultTitle: "Nova instituição adicionada",
+    defaultBody: "{instituicao} foi adicionada automaticamente pela Pluggy. Revise os vínculos e as configurações antes de ativar a importação automática.",
+    variables: [
+      { name: "instituicao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-070",
+    messageKey: "notification.pluggy.item.deleted",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Pluggy",
+    flow: "Ciclo de vida da instituição",
+    purpose: "Instituição desativada localmente após item/deleted, preservando o histórico",
+    defaultTitle: "Instituição desativada na Pluggy",
+    defaultBody: "{instituicao} deixou de estar disponível na Pluggy. O AcerttaPay interrompeu as sincronizações e preservou o histórico. Se você criar um novo acesso no Passport, ele será tratado como uma nova conexão.",
+    variables: [
+      { name: "instituicao", required: true, fields: ["body"] },
+    ]
+  },
+  {
     catalogId: "NTF-052",
     messageKey: "notification.pluggy.share.assigned.single",
     channel: "Central de avisos do app + Push",

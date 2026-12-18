@@ -98,6 +98,8 @@ const ADDITIONAL_MESSAGE_PREVIEW_FIXTURES = {
     instituicao: "Banco Inter",
     acao: "As transações elegíveis foram processadas automaticamente.",
   },
+  "notification.pluggy.item.created": { instituicao: "Banco Inter" },
+  "notification.pluggy.item.deleted": { instituicao: "Banco Inter" },
   "notification.pluggy.duplicate.single": { descricao: "Mercado do bairro", valor: "R$ 92,00" },
   "notification.pluggy.duplicate.multi": { n_novas: "3", n_pendentes: "5" },
   "notification.pluggy.duplicate.reminder.single": { descricao: "Mercado do bairro", valor: "R$ 92,00" },

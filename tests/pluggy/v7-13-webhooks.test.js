@@ -122,6 +122,7 @@ function makeService(db, options = {}) {
     db,
     configRepository,
     l5Service,
+    itemLifecycleService: options.itemLifecycleService || null,
     createNotification(payload) { notifications.push(payload); return { changes: 1 }; },
     appRoot: tempRoot,
     logDir: path.join(tempRoot, 'data', 'pluggy-webhooks'),
@@ -327,16 +328,27 @@ test('concurrent L5 sync is retried from durable queue instead of being discarde
   } finally { db.close(); fs.rmSync(ctx.tempRoot, { recursive: true, force: true }); }
 });
 
-test('item/deleted is observation-only and never deletes local Item or finance records', async () => {
+test('item/deleted delegates to non-destructive lifecycle handling and never deletes local finance records', async () => {
   const db = makeDb();
-  const ctx = makeService(db);
+  const ctx = makeService(db, {
+    itemLifecycleService: {
+      async handleCreated() { throw new Error('not expected'); },
+      async handleDeleted({ userId, itemId }) {
+        assert.equal(userId, 1);
+        assert.equal(itemId, ITEM);
+        return { action: 'deactivated', institution: 'Banco teste', syncPerformed: false, syncRunId: null };
+      }
+    }
+  });
   try {
-    accept(ctx.service, ctx.clock, buildPayload('item/deleted', 'item-delete-observe'));
+    accept(ctx.service, ctx.clock, buildPayload('item/deleted', 'item-delete-deactivate'));
     await ctx.service.processPendingNow();
     assert.equal(ctx.syncCalls.length, 0);
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM pluggy_items WHERE user_id=1 AND item_id=?').get(ITEM).n, 1);
-    const row = db.prepare('SELECT processing_status,result_json FROM pluggy_webhook_events WHERE event_id=?').get('item-delete-observe');
-    assert.equal(row.processing_status, 'ignored');
-    assert.equal(JSON.parse(row.result_json).reason, 'OBSERVED_ONLY');
+    const row = db.prepare('SELECT processing_status,result_json FROM pluggy_webhook_events WHERE event_id=?').get('item-delete-deactivate');
+    assert.equal(row.processing_status, 'processed');
+    assert.equal(JSON.parse(row.result_json).lifecycle, 'deactivated');
+    assert.equal(ctx.notifications.length, 1);
+    assert.equal(ctx.notifications[0].messageKey, 'notification.pluggy.item.deleted');
   } finally { db.close(); fs.rmSync(ctx.tempRoot, { recursive: true, force: true }); }
 });

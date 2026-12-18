@@ -64,6 +64,6 @@ test('7.6.1 renders Pluggy endings with the same physical credit-card front and 
 });
 
 test('current release rotates PWA cache after homologation polish', () => {
-  assert.match(sw, /acerttapay-static-v7\.14\.5-flowui1/);
-  assert.match(sw, /acerttapay-runtime-v7\.14\.5-flowui1/);
+  assert.match(sw, /acerttapay-static-v7\.14\.6-webhooklife1/);
+  assert.match(sw, /acerttapay-runtime-v7\.14\.6-webhooklife1/);
 });

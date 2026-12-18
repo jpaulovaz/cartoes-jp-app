@@ -571,6 +571,16 @@ function createRepository(db) {
     return { item:{...item,institution_effective_logo_url:effectiveUrl}, cached };
   }
 
+  function markItemRemoteDeleted(userId,itemId) {
+    const now=ISO();
+    const result=db.prepare(`UPDATE pluggy_items
+      SET remote_status='DELETED', auto_sync_enabled=0, next_sync_at=NULL,
+          last_checked_at=?, last_error='ITEM_DELETED_REMOTE', updated_at=?
+      WHERE user_id=? AND item_id=?`)
+      .run(now,now,userId,itemId);
+    return Number(result.changes||0)===1;
+  }
+
   function removeItem(userId,itemId) {
     if(!getItem(userId,itemId)) return false;
     const now=ISO();
@@ -600,6 +610,6 @@ function createRepository(db) {
     addItem, beginRun, failRun, commitSnapshot, listAccounts, listBills, stats, movements, runs,
     openFinanceDirectoryState, openFinanceDirectoryMeta, listOpenFinanceDirectoryOrganisations, findOpenFinanceAuthorisationServer,
     replaceOpenFinanceDirectory, getInstitutionLogoCache, saveInstitutionLogoCache,
-    applyInstitutionResolution, setManualInstitutionIdentity, setCustomInstitutionName, getInstitutionLogoForItem, removeItem };
+    applyInstitutionResolution, setManualInstitutionIdentity, setCustomInstitutionName, getInstitutionLogoForItem, markItemRemoteDeleted, removeItem };
 }
 module.exports = { createRepository, cents, last4 };

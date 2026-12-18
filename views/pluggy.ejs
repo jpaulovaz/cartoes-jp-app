@@ -47,7 +47,7 @@
     <% if (!pluggyItems.length) { %>
       <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-6 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Nenhuma conexão cadastrada. Configure as credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</div>
     <% } %>
-    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
+    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const remoteDeleted=String(item.remote_status||'').toUpperCase()==='DELETED'; const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
       <a href="/pluggy/items/<%= item.item_id %>" aria-label="Gerenciar instituição <%= item.institution_display_name %>" class="op-surface-card op-pluggy-panel-v6 op-pluggy-connection-card block rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
         <div class="ap-pluggy-connection-head">
           <div class="ap-pluggy-connection-identity flex min-w-0 items-center gap-3">
@@ -57,7 +57,7 @@
             <div class="min-w-0">
               <h3 class="font-bold text-ap-neutral-900 dark:text-white"><%= item.institution_display_name %></h3>
               <% if(item.owner_display_name){ %><p class="mt-0.5 truncate text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= item.owner_display_name %></p><% } %>
-              <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= item.connector_display_name || 'Pluggy' %> • <%= item.remote_status || 'sem consulta' %></p>
+              <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= item.connector_display_name || 'Pluggy' %> • <%= remoteDeleted ? 'Desativada na Pluggy' : (item.remote_status || 'sem consulta') %></p>
             </div>
           </div>
           <span class="ap-pluggy-connection-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
@@ -68,7 +68,7 @@
           <span><strong><%= o.endings || 0 %></strong> finais detectados</span>
           <% if (o.pending) { %><span class="text-amber-700 dark:text-amber-300"><strong><%= o.pending %></strong> a revisar</span><% } %>
         </div>
-        <% if (item.last_error) { %><p class="mt-2 text-xs text-amber-700 dark:text-amber-300">Última consulta falhou; os dados já armazenados foram preservados.</p><% } %>
+        <% if (remoteDeleted) { %><p class="mt-2 text-xs text-amber-700 dark:text-amber-300">Conexão desativada na Pluggy. O histórico permanece preservado no AcerttaPay.</p><% } else if (item.last_error) { %><p class="mt-2 text-xs text-amber-700 dark:text-amber-300">Última consulta falhou; os dados já armazenados foram preservados.</p><% } %>
         <% if (item.last_success_at) { %><p class="mt-2 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Última coleta completa: <%= new Date(item.last_success_at).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}) %></p><% } %>
       </a>
     <% }); %>

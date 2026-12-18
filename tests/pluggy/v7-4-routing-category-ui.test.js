@@ -11,8 +11,8 @@ test('7.4 Pluggy route and scheduled sync both inject the same category resolver
   assert.match(routes,/createL5Service\(db,\{[^\n]*resolvePurchaseCategoryId[^\n]*\}/);
   assert.match(runtime,/createPluggyRouter\(\{[^\n]*resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId/);
   assert.match(runtime,/createL5Service\(db, \{[^\n]*resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId/);
-  assert.match(routes,/localCardSharingService\.decide\(/);
-  assert.match(routes,/localCardSharingService\.decideBulk\(/);
+  assert.match(routes,/purchaseSharingService\.syncPluggyEndingRule\(req\.user\.id,itemId,accountId/);
+  assert.match(runtime,/shareService: purchaseSharingService/);
 });
 test('7.4 duplicate UI has three owner choices; mobile summary only uses distribution share links',()=>{
   const duplicate=read('views/partials/pluggy-duplicate-review.ejs');
@@ -29,8 +29,8 @@ test('7.4 duplicate UI has three owner choices; mobile summary only uses distrib
   assert.match(summary,/href="\/share\//);
   assert.match(footer,/#summary-distribution/);
 });
-test('7.4 local sharing UI exposes invitation, acceptance, historical review, independent decisions',()=>{
+test('8.0.0 removes whole local-card sharing and keeps final reconciliation only',()=>{
   const center=read('views/pluggy-shares.ejs');
-  for(const key of ['/cartoes-locais/convites','/cartoes-locais/','/pendencias/decidir-lote','value="overwrite_existing"','value="keep_existing"','value="show_both"','recipient_card_mode'])
-    assert.ok(center.includes(key),`missing ${key}`);
+  assert.match(center,/Reconciliar compras/);assert.match(center,/data-reconcile-preview-button/);assert.match(center,/data-reconcile-confirm/);
+  for(const key of ['/cartoes-locais/convites','recipient_card_mode','value="overwrite_existing"']) assert.ok(!center.includes(key),`legacy sharing control still visible: ${key}`);
 });

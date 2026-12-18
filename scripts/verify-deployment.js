@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.16.1', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.0', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -28,9 +28,11 @@ const required = [
   'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/ui/v7-12-4-mobile-purchase-filters.test.js', 'tests/ui/v7-12-5-mobile-pluggy-alignment.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.13.1.md',
   'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js', 'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs', 'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
   'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md',
-  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js',
+  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
+  'src/sharing/schema-v800.js', 'src/sharing/repository.js', 'src/sharing/service.js', 'src/controllers/purchaseSharing.controller.js', 'src/routes/purchaseSharing.routes.js',
+  'views/sharing-duplicate.ejs', 'views/sharing-contest.ejs', 'views/sharing-resend.ejs', 'tests/sharing/v8-0-purchase-sharing.test.js', 'tests/sharing/v8-0-sharing-integration.test.js', 'docs/releases/8.0.0.md',
   'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
 ];
 required.forEach((rel) => fail(exists(rel), `arquivo essencial ausente: ${rel}`));
@@ -50,10 +52,15 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.16.1'"), 'cleanup-preprod nao corresponde a versao 7.16.1');
+fail(cleanupPreprod.includes("pkg.version !== '8.0.0'"), 'cleanup-preprod nao corresponde a versao 8.0.0');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
+fail(migration.includes('migratePurchaseSharingV800'), 'migration oficial nao chama o dominio de compartilhamento 8.0.0');
+fail(read('src/sharing/schema-v800.js').includes('purchase_share_projections') && read('src/sharing/schema-v800.js').includes('purchase_share_pluggy_rules'), 'schema compartilhamento 8.0.0 incompleto');
+fail(read('src/sharing/service.js').includes('function contest(') && read('src/sharing/service.js').includes('function previewReconcile('), 'service compartilhamento 8.0.0 incompleto');
+fail(read('views/pluggy-shares.ejs').includes('Reconciliar compras') && !read('views/pluggy-shares.ejs').includes('Compartilhamento por cartão local'), 'Central Pluggy nao corresponde ao contrato 8.0.0');
+fail(read('server.runtime.js').includes('createPurchaseSharingService') && read('src/routes/index.js').includes('registerPurchaseSharingRoutes'), 'motor de compartilhamento 8.0.0 nao registrado');
 fail(read('src/pluggy/migrations.js').includes('schema-v734') && read('src/pluggy/migrations.js').includes('schema-v74') && read('src/pluggy/migrations.js').includes('schema-v780') && read('src/pluggy/migrations.js').includes('schema-v711'), 'migrations Pluggy consolidadas ausentes da trilha');
 fail(read('src/pluggy/preview-l3.js').includes('PAGAMENTO_FATURA') && read('src/pluggy/preview-l3.js').includes('createCompetenceResolver'), 'resolucao de competencia/pagamento Pluggy 7.10.0 ausente');
 fail(read('src/pluggy/finance-l4.js').includes('resolvedCompetence') && read('src/pluggy/sync-l5.js').includes('resolveCompetence'), 'auditoria/reconciliacao de competencia Pluggy 7.10.0 ausente');
@@ -81,7 +88,7 @@ fail(read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && 
 const bankAccountView = read('views/bank-account.ejs');
 fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2'), 'Conta Bancaria nao corresponde a referencia visual aprovada');
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
-fail(read('public/sw.js').includes('v7.16.1-bankreference1'), 'cache PWA 7.16.1 nao foi atualizado');
+fail(read('public/sw.js').includes('v8.0.0-sharing1'), 'cache PWA 8.0.0 nao foi atualizado');
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
@@ -176,4 +183,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.16.1 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 8.0.0 e schema de deploy coerentes.');

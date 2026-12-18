@@ -259,13 +259,13 @@ test('shared projection emits assigned, removed and reassigned events without du
   }finally{close(x);}
 });
 
-test('FIN-07C1 UI removes legacy shared wording, allows allocation and blocks recipient financial edits/deletes',()=>{
+test('8.0.0 UI uses received-purchase wording and keeps recipient financial protection',()=>{
   const root=path.join(__dirname,'../..');const month=fs.readFileSync(path.join(root,'views/month.ejs'),'utf8');const txn=fs.readFileSync(path.join(root,'views/txn.ejs'),'utf8');const runtime=fs.readFileSync(path.join(root,'server.runtime.js'),'utf8');const shares=fs.readFileSync(path.join(root,'views/pluggy-shares.ejs'),'utf8');
-  for(const text of ['Esta compra foi atribuída a você por','Compartilhada via Pluggy']){assert.doesNotMatch(month,new RegExp(text));assert.doesNotMatch(txn,new RegExp(text));}
-  assert.match(month,/Compartilhada por/);assert.match(txn,/Compartilhada por/);assert.match(shares,/Onde essas transações entram/);assert.match(shares,/Criar um cartão novo/);
-  assert.match(runtime,/isSharedPluggyFinancialTxn/);assert.match(runtime,/Compras compartilhadas não podem ser apagadas isoladamente/);assert.match(runtime,/replaceAllocationsForTransactions/);
+  assert.match(month,/Recebida de:/);assert.match(txn,/Recebida de:/);assert.doesNotMatch(month,/Compartilhada via Pluggy|Esta compra foi atribuída a você por/);
+  assert.match(shares,/Reconciliar compras/);assert.doesNotMatch(shares,/Criar um cartão novo|recipient_card_id/);
+  assert.match(runtime,/isSharedPluggyFinancialTxn/);assert.match(runtime,/Compras recebidas não podem ser apagadas diretamente\. Use Contestar compra\./);assert.match(runtime,/replaceAllocationsForTransactions/);
   assert.match(runtime,/pluggyFinanceL4\.deleteIndividual\(userId,id\)/);assert.match(runtime,/pluggyFinanceL4\.deleteIndividual\(userId, row\.id\)/);
   const routes=fs.readFileSync(path.join(root,'src/pluggy/routes.js'),'utf8');
-  assert.match(routes,/finance\.restore\(req\.user\.id,itemId,accountId,transactionId\);[\s\S]{0,180}syncRecipientProjectionsForOwner/);
-  assert.match(routes,/finance\.deleteIndividual\(userId,Number\(current\.pluggy_local_txn_id\)\);[\s\S]{0,180}syncRecipientProjectionsForOwner/);
+  assert.match(routes,/finance\.restore\(req\.user\.id,itemId,accountId,transactionId\);[\s\S]{0,220}syncRecipientProjectionsForOwner/);
+  assert.match(routes,/finance\.deleteIndividual\(userId,Number\(current\.pluggy_local_txn_id\)\);[\s\S]{0,220}syncRecipientProjectionsForOwner/);
 });

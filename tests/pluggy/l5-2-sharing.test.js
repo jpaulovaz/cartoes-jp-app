@@ -140,15 +140,14 @@ test('custom scope materializes only eligible competence into recipient financia
   } finally {db.close();}
 });
 
-test('sharing UI asks for local card and removes legacy read-only wording',()=>{
+test('8.0.0 active sharing UI is final-based and uses the unified purchase engine',()=>{
   const {getMessageCatalogByKey}=require('../../src/messageCatalog');
-  for(const key of ['notification.pluggy.share.invite','notification.pluggy.share.accepted','notification.pluggy.share.rejected','notification.pluggy.share.revoked','notification.pluggy.share.left']){
-    const entry=getMessageCatalogByKey(key);assert.equal(entry.category,'Pluggy');assert.equal(entry.channel,'Central de avisos do app + Push');
+  for(const key of ['notification.purchase_share.received.single','notification.purchase_share.closed_month','notification.purchase_share.duplicate','notification.purchase_share.contested','notification.purchase_share.resend']){
+    const entry=getMessageCatalogByKey(key);assert.ok(entry);assert.equal(entry.channel,'Central de avisos do app + Push');
   }
   const shares=fs.readFileSync(path.join(__dirname,'../../views/pluggy-shares.ejs'),'utf8');
   const month=fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8');
-  for(const label of ['Fatura atual e futuras','Todo o histórico disponível','Próxima fatura e futuras','Somente novas transações após ativação','Escolher a fatura inicial']) assert.match(shares,new RegExp(label));
-  assert.doesNotMatch(shares,/name=["']mode["']/);assert.match(shares,/recipient_card_id/);assert.match(shares,/Criar um cartão novo/);
-  assert.match(month,/Importada via Pluggy/);assert.match(month,/Compartilhada por/);assert.match(month,/shared_pluggy/);
-  assert.doesNotMatch(month,/Compartilhada via Pluggy/);assert.doesNotMatch(month,/Esta compra foi atribuída a você por/);
+  assert.match(shares,/Reconciliar compras/);assert.match(shares,/Mês atual/);assert.match(shares,/Todo o histórico/);
+  assert.doesNotMatch(shares,/recipient_card_id|Criar um cartão novo|Fatura atual e futuras|Somente novas transações após ativação/);
+  assert.match(month,/Importada via Pluggy/);assert.match(month,/Recebida de:/);assert.doesNotMatch(month,/Compartilhada via Pluggy|Esta compra foi atribuída a você por/);
 });

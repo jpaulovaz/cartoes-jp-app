@@ -565,6 +565,131 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     ]
   },
   {
+    catalogId: "NTF-071",
+    messageKey: "notification.purchase_share.received.single",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Compras recebidas",
+    purpose: "Uma compra foi recebida de um amigo",
+    defaultTitle: "Compra recebida",
+    defaultBody: "{descricao} · {valor} · {pessoa}",
+    variables: [
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+      { name: "pessoa", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-072",
+    messageKey: "notification.purchase_share.received.multi",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Compras recebidas",
+    purpose: "Várias compras foram recebidas na mesma operação",
+    defaultTitle: "{n_compras} compras recebidas",
+    defaultBody: "{pessoa}: {valor}.",
+    variables: [
+      { name: "n_compras", required: true, fields: ["title"] },
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-073",
+    messageKey: "notification.purchase_share.closed_month",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Compras recebidas",
+    purpose: "Compra aguarda reabertura do mês",
+    defaultTitle: "Compra aguardando reabertura",
+    defaultBody: "{pessoa} enviou uma compra para {competencia}.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "competencia", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-074",
+    messageKey: "notification.purchase_share.duplicate",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Duplicidade",
+    purpose: "Compra recebida precisa de revisão",
+    defaultTitle: "Compra recebida precisa de revisão",
+    defaultBody: "{pessoa} enviou {descricao} de {valor}.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-075",
+    messageKey: "notification.purchase_share.removed",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Compras recebidas",
+    purpose: "Compra recebida foi retirada pela origem",
+    defaultTitle: "Compra retirada",
+    defaultBody: "{descricao} de {pessoa} foi retirada.",
+    variables: [
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "pessoa", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-076",
+    messageKey: "notification.purchase_share.contested",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Contestação",
+    purpose: "Destinatário contestou uma compra",
+    defaultTitle: "Compra contestada",
+    defaultBody: "{pessoa} contestou {descricao} de {valor}.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "descricao", required: true, fields: ["body"] },
+      { name: "valor", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-077",
+    messageKey: "notification.purchase_share.resend",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Reenvio",
+    purpose: "Compra foi reenviada para aprovação",
+    defaultTitle: "Compra reenviada",
+    defaultBody: "{pessoa} enviou novamente {descricao}.",
+    variables: [
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "descricao", required: true, fields: ["body"] },
+    ]
+  },
+  {
+    catalogId: "NTF-078",
+    messageKey: "notification.purchase_share.resend_answer",
+    channel: "Central de avisos do app + Push",
+    previewRenderer: "notification",
+    category: "Compartilhamentos",
+    flow: "Reenvio",
+    purpose: "Destinatário respondeu ao reenvio",
+    defaultTitle: "Reenvio {status}",
+    defaultBody: "{pessoa} {acao} a compra reenviada.",
+    variables: [
+      { name: "status", required: true, fields: ["title"] },
+      { name: "pessoa", required: true, fields: ["body"] },
+      { name: "acao", required: true, fields: ["body"] },
+    ]
+  },
+  {
     catalogId: "NTF-052",
     messageKey: "notification.pluggy.share.assigned.single",
     channel: "Central de avisos do app + Push",

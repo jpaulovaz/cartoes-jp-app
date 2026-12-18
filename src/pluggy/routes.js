@@ -123,11 +123,11 @@ function csrfCheck(req,res,next) {
   }
   next();
 }
-function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,onTransactionChanges,notifyShareEvent,notifySharedTransactionEvent,shareService,duplicateService,localCardSharingService=null,resolvePurchaseCategoryId=null,bankAccountService=null}={}) {
+function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,onTransactionChanges,notifyShareEvent,notifySharedTransactionEvent,shareService,duplicateService,localCardSharingService=null,purchaseSharingService=null,resolvePurchaseCategoryId=null,bankAccountService=null}={}) {
   const duplicates=duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases});
   const shares=shareService||createShareService(db,{notifyShareEvent,notifySharedTransactionEvent,duplicateService:duplicates,resolvePurchaseCategoryId});
   const bankAccounts=bankAccountService||createBankAccountsService({db,...(fetchImpl?{fetchImpl}:{} )});
-  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),...(onTransactionChanges?{onTransactionChanges}:{}),onDuplicateCases,duplicateService:duplicates,shareService:shares,resolvePurchaseCategoryId,bankAccountService:bankAccounts});
+  const l5=createL5Service(db,{...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(onNewTransactions?{onNewTransactions}:{}),...(onTransactionChanges?{onTransactionChanges}:{}),onDuplicateCases,duplicateService:duplicates,shareService:purchaseSharingService||shares,resolvePurchaseCategoryId,bankAccountService:bankAccounts});
   const repo=l5.repo;
   const directory=createOpenFinanceDirectory(repo,{fetchImpl:directoryFetchImpl===undefined?global.fetch:directoryFetchImpl});
   const links=createLinkService(db);
@@ -231,15 +231,12 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.get('/',(req,res)=>{
     const keyReady=(()=>{try{masterKey();return true;}catch(_){return false;}})();
     const pluggyItems=repo.listItems(req.user.id);
-    const incomingShares=shares.listIncoming(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
-    const localIncomingShares=localCardSharingService?.listIncoming(req.user.id)||[];
-    const localOutgoingShares=localCardSharingService?.listOutgoing(req.user.id)||[];
-    const outgoingShares=shares.listOutgoing(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
+    const shareCenter=purchaseSharingService?purchaseSharingService.getPluggyShareCenter(req.user.id):{rules:[]};
     return safeRenderView(res,'pluggy',{
       title:'AcerttaPay | Pluggy',keyReady,
       pluggyCredentials:repo.credentialsStatus(req.user.id),pluggyItems,
       overviews:Object.fromEntries(pluggyItems.map(i=>[i.item_id,links.itemOverview(req.user.id,i.item_id)])),
-      incomingShares,outgoingShares,localIncomingShares,localOutgoingShares,
+      purchaseShareRuleCount:(shareCenter.rules||[]).length,
       duplicateCases:duplicates.listOpen(req.user.id),
       openDuplicateReview:String(req.query.duplicidades||'')==='1',
       openAddInstitution:String(req.query.adicionar||'')==='1'
@@ -388,7 +385,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     try{
-      shares.revokeItem(req.user.id,itemId);
+      if(purchaseSharingService) purchaseSharingService.deactivatePluggyRulesForItem(req.user.id,itemId);
       if(duplicates.resolveByItem)duplicates.resolveByItem(req.user.id,itemId);
       bankAccounts.handleItemRemoved(req.user.id,itemId);
       repo.removeItem(req.user.id,itemId);
@@ -409,7 +406,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       cards:links.listCards(req.user.id),people:links.listPeople(req.user.id),
       endings:links.detectEndings(req.user.id,refs.itemId,refs.accountId),
       shareCandidates:shares.candidates(req.user.id),
-      accountShares:shares.listOwnerAccount(req.user.id,refs.itemId,refs.accountId)
+      accountShares:purchaseSharingService?purchaseSharingService.listPluggyRules(req.user.id).filter(r=>r.item_id===refs.itemId&&r.account_id===refs.accountId):[]
     });
   });
   router.post('/items/:itemId/accounts/:accountId/link',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
@@ -441,101 +438,31 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       person_id:req.body[`person_id_${e.last4}`]
     }));
     const saved=links.saveEndingsBatch(req.user.id,itemId,accountId,rows);
-    let invites=0,kept=0,localOnly=0,revoked=0;
-    for(const row of saved){
-      const result=shares.syncEndingShare(req.user.id,itemId,accountId,row.last4);
-      if(result.action==='invited')invites++;
-      else if(result.action==='kept')kept++;
-      else if(result.action==='local-only')localOnly++;
-      else if(result.action==='revoked')revoked++;
+    if(purchaseSharingService){
+      for(const row of saved) purchaseSharingService.syncPluggyEndingRule(req.user.id,itemId,accountId,row.last4);
     }
-    const parts=['Cartões atualizados.'];
-    if(invites)parts.push(`${invites} convite(s) enviado(s) para Minha Rede.`);
-    if(localOnly)parts.push('Pessoas sem amizade ativa ficaram apenas como atribuição local.');
-    setFlash(req,'success',parts.join(' '));
+    setFlash(req,'success','Cartões atualizados.');
   }));
 
   // Compatibilidade defensiva com links antigos: salvar um único final continua
-  // permitido, mas a UI L6.1 usa o salvamento em lote e sincroniza o convite pelo final.
+  // permitido, usando a mesma regra prospectiva do salvamento em lote.
   router.post('/items/:itemId/accounts/:accountId/endings/:last4',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     const result=links.saveEnding(req.user.id,itemId,accountId,req.params.last4,req.body.classification,req.body.person_id);
-    shares.syncEndingShare(req.user.id,itemId,accountId,result.last4);
-    setFlash(req,'success','Cartão atualizado. Transações já importadas não foram alteradas.');
+    if(purchaseSharingService) purchaseSharingService.syncPluggyEndingRule(req.user.id,itemId,accountId,result.last4);
+    setFlash(req,'success','Cartão atualizado.');
   }));
   router.get('/compartilhamentos',(req,res)=>{
-    const incomingShares=shares.listIncoming(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
-    const outgoingShares=shares.listOutgoing(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
-    const localIncomingShares=localCardSharingService?.listIncoming(req.user.id)||[];
-    const localOutgoingShares=localCardSharingService?.listOutgoing(req.user.id)||[];
-    const localPendingEntries=localCardSharingService?.listPending(req.user.id)||[];
+    const center=purchaseSharingService?purchaseSharingService.getPluggyShareCenter(req.user.id):{rules:[]};
     return safeRenderView(res,'pluggy-shares',{
-      title:'AcerttaPay | Central de compartilhamentos',
-      incomingShares,outgoingShares,localIncomingShares,localOutgoingShares,localPendingEntries,
-      localShareCandidates:localCardSharingService?.candidates(req.user.id)||[],
-      ownerLocalCards:localCardSharingService?.cards(req.user.id)||[],
-      cards:shares.recipientCards(req.user.id)
+      title:'AcerttaPay | Compartilhamentos Pluggy',
+      rules:center.rules||[]
     });
   });
-  // FIN-7.4: compartilhamento por cartão local, independente da origem bancária.
-  router.post('/cartoes-locais/convites',csrfCheck,(req,res)=>{
-    try{
-      if(!localCardSharingService)throw new Error('LOCAL_SHARE_NOT_FOUND');
-      localCardSharingService.invite(req.user.id,Number(req.body.card_id),Number(req.body.person_id));
-      setFlash(req,'success','Convite enviado. O destinatário precisará aceitar o cartão local.');
-    }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect('/pluggy/compartilhamentos');
-  });
-  router.post('/cartoes-locais/:shareId/responder',csrfCheck,(req,res)=>{
-    try{
-      localCardSharingService.respond(req.user.id,Number(req.params.shareId),req.body);
-      setFlash(req,'success','Decisão registrada. Compras anteriores ficam para revisão; novas compras elegíveis serão compartilhadas.');
-    }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect('/pluggy/compartilhamentos');
-  });
-  router.post('/cartoes-locais/pendencias/:entryId/decidir',csrfCheck,(req,res)=>{
-    try{
-      localCardSharingService.decide(req.user.id,Number(req.params.entryId),String(req.body.decision||''),Number(req.body.target_id||0));
-      setFlash(req,'success','Decisão individual registrada.');
-    }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect('/pluggy/compartilhamentos');
-  });
-  router.post('/cartoes-locais/pendencias/decidir-lote',csrfCheck,(req,res)=>{
-    try{
-      const result=localCardSharingService.decideBulk(req.user.id,req.body.entry_ids,String(req.body.decision||''));
-      setFlash(req,'success',`${result.count} compra(s) revisada(s).`);
-    }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect('/pluggy/compartilhamentos');
-  });
-  router.post('/cartoes-locais/:shareId/encerrar',csrfCheck,(req,res)=>{
-    try{
-      localCardSharingService.stop(req.user.id,Number(req.params.shareId),String(req.body.action||'revoke'));
-      setFlash(req,'success','Compartilhamento encerrado. Compras independentes foram preservadas.');
-    }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect('/pluggy/compartilhamentos');
-  });
-  router.post('/shares/:shareId/respond',csrfCheck,(req,res)=>{
-    try{
-      const result=shares.respond(req.user.id,req.params.shareId,req.body);
-      setFlash(req,'success',result.status==='accepted'?'Compartilhamento aceito. As transações elegíveis já entram no seu cartão e nos seus totais; você pode dividir entre suas pessoas sem alterar os dados bancários.':'Convite recusado.');
-    }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect('/pluggy/compartilhamentos');
-  });
-  router.post('/shares/:shareId/card',csrfCheck,(req,res)=>{
-    try{
-      shares.configureRecipientCard(req.user.id,req.params.shareId,req.body);
-      setFlash(req,'success','Cartão local atualizado. As transações compartilhadas elegíveis foram sincronizadas.');
-    }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect('/pluggy/compartilhamentos');
-  });
 
-  router.post('/shares/:shareId/revoke',csrfCheck,(req,res)=>{
-    try{shares.revoke(req.user.id,req.params.shareId);setFlash(req,'success','Compartilhamento encerrado. A projeção some imediatamente da conta de destino.');}
-    catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect(req.get('referer')||'/pluggy');
-  });
-  router.post('/shares/:shareId/leave',csrfCheck,(req,res)=>{
-    try{shares.leave(req.user.id,req.params.shareId);setFlash(req,'success','Compartilhamento removido da sua conta. Nenhuma transação do titular foi alterada.');}
-    catch(error){setFlash(req,'error',friendly(error));}
+  // Fluxos antigos preservados apenas no código para rollback.
+  // A partir da 8.0.0 eles não aceitam novas gravações.
+  router.post(['/cartoes-locais/convites','/cartoes-locais/:shareId/responder','/cartoes-locais/pendencias/:entryId/decidir','/cartoes-locais/pendencias/decidir-lote','/cartoes-locais/:shareId/encerrar','/shares/:shareId/respond','/shares/:shareId/card','/shares/:shareId/revoke','/shares/:shareId/leave'],csrfCheck,(req,res)=>{
+    setFlash(req,'info','Esse fluxo foi substituído pelo compartilhamento por compra.');
     return res.redirect('/pluggy/compartilhamentos');
   });
 
@@ -644,7 +571,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{
       const accountId=validateUuid(req.params.accountId),transactionId=validateUuid(req.params.transactionId);
       finance.restore(req.user.id,itemId,accountId,transactionId);
-      shares.syncRecipientProjectionsForOwner(req.user.id,itemId,{notifyDuplicates:true});
+      purchaseSharingService?.syncRecipientProjectionsForOwner(req.user.id,itemId,{notifyDuplicates:true});
       setFlash(req,'success','Transação restaurada na fatura original informada pelo banco.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
@@ -658,14 +585,14 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       if(decision==='keep_existing'){
         if(current.pluggy_local_txn_id){
           finance.deleteIndividual(userId,Number(current.pluggy_local_txn_id));
-          shares.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+          purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
         }
         return duplicates.resolve(userId,current.id,'keep_existing');
       }
       if(decision==='overwrite_existing'){
         targetId=Number(targetId||0);
         const result=finance.overwriteRemote(userId,current.item_id,current.account_id,current.transaction_id,targetId,current.id);
-        shares.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+        purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
         return result;
       }
       if(decision==='import_anyway'){
@@ -677,7 +604,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
             duplicates.reopen(userId,current.id);
             throw Object.assign(new Error('DUPLICATE_IMPORT_BLOCKED'),{code:'DUPLICATE_IMPORT_BLOCKED'});
           }
-          shares.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+          purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
           return duplicates.getCase(userId,current.id);
         }catch(error){
           const latest=duplicates.getCase(userId,current.id);

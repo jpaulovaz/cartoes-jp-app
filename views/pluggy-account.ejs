@@ -3,7 +3,6 @@
 <% const actionBase=itemBase+'/accounts/'+accountId; %>
 <% const match=(a,b)=>String(a)===String(b); %>
 <% const accountBrandMeta=getCardBrandMeta(account.brand); %>
-<% const shareStatusLabel={pending:'Convite pendente',accepted:'Compartilhado',rejected:'Convite recusado',revoked:'Compartilhamento encerrado'}; %>
 <% const personInitials=p=>String((p&&p.name)||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join('')||'OP'; %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-account">
   <div><a href="<%= itemBase %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
@@ -78,7 +77,7 @@
       <form method="post" action="<%= actionBase %>/endings" data-pluggy-endings-batch class="space-y-4">
         <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
         <div class="op-credit-card-grid op-pluggy-ending-grid">
-          <% endings.forEach(function(e){ const activeShare=(accountShares||[]).find(s=>s.card_last4===e.last4 && (s.status==='pending'||s.status==='accepted')); const selectedPerson=(people||[]).find(p=>match(p.id,e.person_id)); const typeOptions=[{value:'review',label:'A revisar',mark:'?'},{value:'card',label:'Cartão de compra',mark:'✓'},{value:'administrative',label:'Transação administrativa',mark:'≡'},{value:'ignored',label:'Ignorar final',mark:'×'}]; const selectedType=typeOptions.find(o=>o.value===e.classification)||typeOptions[0]; const pluggyToneSeed=Number(String(e.last4||'').replace(/\D/g,''))||0; const pluggyVisualTone=((Math.abs(pluggyToneSeed)*7+3)%8)+1; const pluggyVisualCard={ name: account.display_name || ('Final '+e.last4), display_brand: account.brand || '', pluggy_linked:true, pluggy_logo_path:itemBase+'/logo', pluggy_institution_name:item.institution_display_name || item.label || 'Instituição', pluggy_account_name:account.display_name || 'Cartão de crédito', pluggy_level:account.display_level || '', masked_number:'XXXX XXXX XXXX '+e.last4, holder_name:item.owner_display_name || '' }; %>
+          <% endings.forEach(function(e){ const selectedPerson=(people||[]).find(p=>match(p.id,e.person_id)); const typeOptions=[{value:'review',label:'A revisar',mark:'?'},{value:'card',label:'Cartão de compra',mark:'✓'},{value:'administrative',label:'Transação administrativa',mark:'≡'},{value:'ignored',label:'Ignorar final',mark:'×'}]; const selectedType=typeOptions.find(o=>o.value===e.classification)||typeOptions[0]; const pluggyToneSeed=Number(String(e.last4||'').replace(/\D/g,''))||0; const pluggyVisualTone=((Math.abs(pluggyToneSeed)*7+3)%8)+1; const pluggyVisualCard={ name: account.display_name || ('Final '+e.last4), display_brand: account.brand || '', pluggy_linked:true, pluggy_logo_path:itemBase+'/logo', pluggy_institution_name:item.institution_display_name || item.label || 'Instituição', pluggy_account_name:account.display_name || 'Cartão de crédito', pluggy_level:account.display_level || '', masked_number:'XXXX XXXX XXXX '+e.last4, holder_name:item.owner_display_name || '' }; %>
             <article class="op-pluggy-ending-card" data-pluggy-ending-card>
               <div class="op-credit-card-entry op-pluggy-credit-card-entry">
                 <div class="op-credit-card-scene">
@@ -154,12 +153,6 @@
                     </div>
                   </div>
                 </div>
-                <% if(activeShare){ %>
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= activeShare.status==='pending' ? 'Aguardando aceite em Minha Rede.' : 'Compartilhamento somente leitura ativo.' %></p>
-                    <button type="submit" form="pluggy-revoke-share-<%= activeShare.id %>" class="op-btn op-btn-danger-soft op-btn--compact">Encerrar</button>
-                  </div>
-                <% } %>
                 <% if(e.possibleAdministrative){ %><p class="text-xs text-amber-700 dark:text-amber-300">Este final tem mais créditos que débitos. Confira antes de marcá-lo como cartão.</p><% } %>
                 <details class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">
                   <summary class="cursor-pointer font-semibold">Detalhes</summary>
@@ -171,11 +164,6 @@
         </div>
         <div class="flex justify-end pt-1"><button type="submit" class="op-btn op-btn-primary">Salvar cartões</button></div>
       </form>
-      <% (accountShares||[]).filter(s=>s.status==='pending'||s.status==='accepted').forEach(function(share){ %>
-        <form id="pluggy-revoke-share-<%= share.id %>" method="post" action="/pluggy/shares/<%= share.id %>/revoke" class="hidden">
-          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-        </form>
-      <% }); %>
     <% } %>
 
     <div class="grid gap-3 md:grid-cols-2">

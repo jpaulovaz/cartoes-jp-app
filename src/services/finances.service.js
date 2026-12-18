@@ -281,6 +281,10 @@ function createFinancesService(deps = {}) {
   function toggleMonthClose(userId, body = {}) {
     try {
       repository.toggleMonthClose(userId, body);
+      const action = String(body.action || body.status || body.mode || '').toLowerCase();
+      if (action !== 'close' && deps.purchaseSharingService && typeof deps.purchaseSharingService.applyPendingForUser === 'function') {
+        deps.purchaseSharingService.applyPendingForUser(userId);
+      }
       return { status: 200, body: { success: true } };
     } catch (e) {
       const details = repository.getFriendlyErrorDetails(e, { defaultMessage: 'Não consegui mexer no cadeado desse mês agora.' });

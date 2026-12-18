@@ -1,25 +1,33 @@
-# AcerttaPay 7.16.1 — upgrade de Pré-Produção
+# AcerttaPay 8.0.0 — upgrade de Pré-Produção
 
-Referência atual: AcerttaPay 7.16.1, partindo da 7.16.0 consolidada. A 7.14.4 de snapshots e a tentativa 7.15.0 com Pluggy Connect permanecem descartadas.
+Referência de origem: AcerttaPay 7.16.1 consolidada.
 
-## Upgrade incremental 7.16.0 → 7.16.1
+## Upgrade incremental 7.16.1 → 8.0.0
 
 1. Fazer backup consistente do SQLite, incluindo WAL/SHM quando aplicável.
-2. Aplicar o ZIP incremental 7.16.1 somente sobre a 7.16.0.
-3. Reiniciar Node/PM2.
-4. Não há migration específica da 7.16.1.
-5. Não há dependência npm ou variável `.env` nova.
-6. Fechar completamente e reabrir o PWA para ativar `acerttapay-static-v7.16.1-bankreference1` e `acerttapay-runtime-v7.16.1-bankreference1`.
+2. Aplicar o ZIP incremental 8.0.0 somente sobre a 7.16.1 consolidada.
+3. Executar `npm run migrate`.
+4. Reiniciar Node/PM2.
+5. Não há dependência npm ou variável `.env` nova; não é necessário `npm install`/`npm ci` por causa desta versão.
+6. Fechar completamente e reabrir o PWA para ativar `acerttapay-static-v8.0.0-sharing1` e `acerttapay-runtime-v8.0.0-sharing1`.
 
-## Homologação visual
+## Validação funcional
 
-- `/bank-account` em 320, 360 e 390 px: validar Visão geral, Fluxo e Contas bancárias em retrato e paisagem.
-- Confirmar que KPIs, títulos, filtros, gráficos, rankings, extrato e contas recuperaram a geometria aprovada da 7.14.6.
-- Desktop ≥1366 px: confirmar que a restauração não alterou o aproveitamento horizontal.
-- Claro e escuro: confirmar superfícies, bordas, controles e contraste.
-- Fazer passagem amostral em Painel, Compras, Minha Rede, Importação e Configurações para confirmar que a consolidação visual da 7.16.0 permanece ativa.
-- Confirmar que cálculos, filtros, autosave, sincronização e ações financeiras não mudaram.
+- `/month`: recebimento, envio histórico individual/lote, duplicidade, contestação e reenvio.
+- `/pluggy/compartilhamentos`: somente regras por final e reconciliação com dry-run.
+- `/cards`: cartão virtual, vencimento por competência e mapeamentos para cartão local.
+- mês fechado: nenhuma escrita silenciosa no lado protegido.
+- parcelas/recorrências: escopos explícitos sem copiar rateio entre ocorrências.
+- amizade: fim desacopla histórico; refazer amizade não reativa regras/mapeamentos antigos.
+- cálculos: compras recebidas entram normalmente em `/summary`, `/detalhamento`, cartões e posição bancária.
+
+## Validação visual
+
+- Mobile/PWA em 320, 360 e 390 px, retrato e paisagem.
+- Desktop ≥1366 px e tablet/2 em 1 no shell Desktop.
+- claro/escuro, menus, modais, dry-run e cartão virtual.
+- confirmar que `/bank-account` permanece visualmente igual à referência 7.16.1.
 
 ## Rollback
 
-Reaplicar os arquivos da 7.16.0, reiniciar Node/PM2 e fechar/reabrir o PWA. Não há rollback de schema.
+Para rollback exato, restaurar o código 7.16.1 e o backup consistente do SQLite feito antes da migration, reiniciar Node/PM2 e fechar/reabrir o PWA. Não executar remoção manual das novas tabelas.

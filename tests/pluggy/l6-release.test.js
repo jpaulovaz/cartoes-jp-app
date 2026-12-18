@@ -62,26 +62,20 @@ test('L6 keeps per-user Pluggy credentials isolated',()=>{
   } finally {db.close();}
 });
 
-test('L6 route layer keeps sharing actions bound to the authenticated user',()=>{
+test('8.0.0 route layer keeps final rules bound to the authenticated user and blocks legacy writes',()=>{
   const routes=read('src/pluggy/routes.js');
-  assert.match(routes,/shares\.respond\(req\.user\.id,req\.params\.shareId/);
-  assert.match(routes,/shares\.revoke\(req\.user\.id,req\.params\.shareId/);
+  assert.match(routes,/purchaseSharingService\.syncPluggyEndingRule\(req\.user\.id,itemId,accountId/);
+  assert.match(routes,/purchaseSharingService\?purchaseSharingService\.getPluggyShareCenter\(req\.user\.id\)/);
+  assert.match(routes,/router\.post\(\['\/cartoes-locais\/convites'[\s\S]{0,500}Esse fluxo foi substituído pelo compartilhamento por compra/);
   assert.match(routes,/repo\.getItem\(req\.user\.id,itemId\)/);
   assert.match(routes,/links\.getAccount\(req\.user\.id,itemId,accountId\)/);
-  const shares=read('views/pluggy-shares.ejs');
-  assert.doesNotMatch(shares,/name=["']mode["']/);
 });
 
-test('L6/FIN-07C1 preserves Pluggy provenance while shared purchases use local financial projection',()=>{
+test('8.0.0 preserves Pluggy provenance while received purchases use the unified local projection',()=>{
   const month=read('views/month.ejs');
-  assert.match(month,/Importada via Pluggy/);
-  assert.match(month,/Compartilhada por/);
-  assert.match(month,/shared_pluggy/);
-  assert.doesNotMatch(month,/Compartilhada via Pluggy/);
-  assert.doesNotMatch(month,/Esta compra foi atribuída a você por/);
+  assert.match(month,/Importada via Pluggy/);assert.match(month,/Recebida de:/);assert.doesNotMatch(month,/Compartilhada via Pluggy|Esta compra foi atribuída a você por/);
   const account=read('views/pluggy-account.ejs');
-  assert.match(account,/op-btn-danger-soft[^\n]*Encerrar/);
+  assert.match(account,/person_id_/);assert.doesNotMatch(account,/Convite pendente|Encerrar compartilhamento/);
   const shares=read('views/pluggy-shares.ejs');
-  assert.match(shares,/op-btn-warning-soft[^\n]*Recusar/);
-  assert.match(shares,/recipient_card_id/);
+  assert.match(shares,/Reconciliar compras/);assert.doesNotMatch(shares,/recipient_card_id|Recusar convite|Encerrar compartilhamento/);
 });

@@ -11,7 +11,10 @@
   <% } %>
 
   <div class="op-credit-card-topline <%= cardFaceEditable ? '' : 'op-credit-card-topline--readonly' %>">
-    <% if(cardFace.pluggy_linked){ %>
+    <% if(cardFace.synthetic_card){ %>
+      <span class="op-credit-card-institution-logo"><img src="/brand-mark.svg" alt="" loading="lazy"></span>
+      <div class="min-w-0"><div class="op-credit-card-institution"><%= cardFace.name %></div><div class="op-credit-card-subtitle">Recebido</div></div>
+    <% } else if(cardFace.pluggy_linked){ %>
       <span class="op-credit-card-institution-logo"><img src="<%= cardFace.pluggy_logo_path %>" alt="" loading="lazy"></span>
       <div class="min-w-0">
         <div class="op-credit-card-institution"><%= cardFace.pluggy_institution_name %></div>
@@ -30,6 +33,6 @@
       <% if(cardFace.holder_name){ %><div class="op-credit-card-holder"><%= cardFace.holder_name %></div><% } %>
       <% if(cardFace.pluggy_linked){ %><span class="op-credit-card-source"><img src="https://www.pluggy.ai/favicon.ico" alt="" aria-hidden="true" class="op-credit-card-source__logo"> Pluggy</span><% } %>
     </div>
-    <% if(cardFaceBrandMeta){ %><img src="<%= cardFaceBrandMeta.asset %>" alt="<%= cardFaceBrandMeta.label %>" class="op-credit-card-brand op-card-brand-face__logo" loading="lazy"><% } %>
+    <% if(cardFace.synthetic_card){ %><img src="/brand-mark.svg" alt="AcerttaPay" class="op-credit-card-brand op-card-brand-face__logo" loading="lazy"><% } else if(cardFaceBrandMeta){ %><img src="<%= cardFaceBrandMeta.asset %>" alt="<%= cardFaceBrandMeta.label %>" class="op-credit-card-brand op-card-brand-face__logo" loading="lazy"><% } %>
   </div>
 </section>

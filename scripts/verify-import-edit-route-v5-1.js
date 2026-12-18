@@ -17,6 +17,7 @@ const handlerSource=source.slice(start,end);
 const nativeDb=new DatabaseSync(':memory:');
 nativeDb.exec(`
 CREATE TABLE cards(id INTEGER PRIMARY KEY,user_id INTEGER,active INTEGER,name TEXT,close_day INTEGER,due_day INTEGER);
+CREATE TABLE purchase_share_synthetic_cards(card_id INTEGER PRIMARY KEY,recipient_user_id INTEGER,owner_user_id INTEGER,last4 TEXT,status TEXT);
 CREATE TABLE transactions(id INTEGER PRIMARY KEY,user_id INTEGER,import_id INTEGER,card_id INTEGER,txn_date TEXT,description TEXT,amount_cents INTEGER,card_number TEXT,raw_json TEXT,due_month INTEGER,due_year INTEGER,purchase_category_id INTEGER,parent_txn_id INTEGER,recurring_rule_id INTEGER);
 CREATE TABLE recurring_rules(id INTEGER PRIMARY KEY,user_id INTEGER,card_id INTEGER,description TEXT,amount_cents INTEGER,purchase_category_id INTEGER,start_txn_date TEXT,start_due_month INTEGER,start_due_year INTEGER,active_from_month INTEGER,active_from_year INTEGER,updated_at TEXT);
 INSERT INTO cards VALUES (3,1,1,'QA',15,28);

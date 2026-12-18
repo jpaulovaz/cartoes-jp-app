@@ -37,8 +37,8 @@ test('5.4 import policy progressively discloses month fields',()=>{
 });
 
 test('5.4 version and PWA cache are aligned',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'7.16.1');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.0');
   const sw=read('public/sw.js');
-  assert.match(sw,/acerttapay-static-v7\.16\.1-bankreference1/);
-  assert.match(sw,/acerttapay-runtime-v7\.16\.1-bankreference1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.0-sharing1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.0-sharing1/);
 });

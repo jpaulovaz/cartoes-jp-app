@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../..');
 const read=(rel)=>fs.readFileSync(path.join(root,rel),'utf8');
 
 test('5.6.0 aligns version and PWA cache',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'7.16.1');
-  assert.match(read('public/sw.js'),/acerttapay-static-v7\.16\.1-bankreference1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v7\.16\.1-bankreference1/);
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.0');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.0-sharing1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.0-sharing1/);
 });
 
 test('5.6.0 removes tutorial copy from Pluggy import while preserving controls',()=>{
@@ -47,9 +47,8 @@ test('5.6.0 hides empty summary sections and preserves sharing section hierarchy
   assert.match(summary,/if \(visiblePersonPanel\.length > 0\)/);
   assert.match(summary,/if \(visibleDetailPeople\.length > 0 && visibleDetailCards\.length > 0\)/);
   assert.doesNotMatch(summary,/Quando ninguém estiver com valor em aberto|O resumo detalhado só aparece quando/);
-  assert.match(shares,/id="shares-received-title"[^>]*>Recebidos</);
-  assert.match(shares,/id="shares-sent-title"[^>]*>Enviados</);
-  assert.doesNotMatch(shares,/Convites e compartilhamentos que chegam até você|Compartilhamentos que você enviou pela configuração/);
+  assert.match(shares,/Reconciliar compras/);
+  assert.doesNotMatch(shares,/id="shares-received-title"|id="shares-sent-title"|Convites e compartilhamentos que chegam até você|Compartilhamentos que você enviou pela configuração/);
 });
 
 test('5.6.0 keeps safety and destructive confirmations',()=>{
@@ -58,8 +57,9 @@ test('5.6.0 keeps safety and destructive confirmations',()=>{
   const month=read('views/month.ejs');
   assert.match(pluggySettings,/Remover credenciais/);
   assert.match(pluggySettings,/Interrompe todas as consultas Pluggy/);
-  assert.match(shares,/data-share-stop-form/);
-  assert.match(shares,/Interromper compartilhamento\?/);
+  assert.match(shares,/data-reconcile-preview-button/);
+  assert.match(shares,/data-reconcile-confirm/);
+  assert.doesNotMatch(shares,/data-share-stop-form|Interromper compartilhamento\?/);
   assert.match(month,/período está fechado|Mês fechado|fechado/i);
 });
 

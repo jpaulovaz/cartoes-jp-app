@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.16.1-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -30,14 +30,14 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **rateio por pessoa** com divisão igual ou valor definido;
 - **convites de amizade**, contatos locais e fotos personalizadas por contato;
 - **central administrativa** por seção para Google, envio por WhatsApp, push, segurança, backup, banco e manutenção;
-- **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, transações auditáveis, compartilhamento controlado e webhooks autenticados como gatilho adicional da sincronização.
+- **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, transações auditáveis, compartilhamento unificado por compra/final e webhooks autenticados como gatilho adicional da sincronização.
 - **Conta Bancária opt-in** em módulo separado dos cartões, com saldo disponível, fluxo mensal, extrato e descoberta por Item sem ativação automática.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.16.1 consolidada em 18/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **8.0.0 consolidada em 18/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,18 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 8.0.0 — compartilhamento unificado de compras
+
+- Amizade ativa passa a autorizar novos recebimentos; compras compartilhadas usam um único vínculo por compra, remetente e destinatário.
+- Remove o compartilhamento de cartão local inteiro e mantém a Central Pluggy somente para regras prospectivas por final e reconciliação explícita.
+- Adiciona cartão virtual por remetente, mapeamento opcional para cartões locais, contestação/reenvio, duplicidade por destinatário e envio histórico explícito com dry-run em lote.
+- Compras recebidas continuam sendo transações financeiras normais, preservando faturas, pagamentos, resumo, detalhamento e posição bancária.
+- O histórico anterior não é compartilhado automaticamente; a Pré-Produção foi diagnosticada sem compartilhamentos materializados nos modelos antigos.
+- Adiciona migration aditiva do novo domínio; não remove tabelas antigas, não altera `.env` e não adiciona dependências npm.
+- `/bank-account` permanece byte a byte na referência visual protegida da 7.16.1.
+
+**Upgrade 7.16.1 → 8.0.0:** fazer backup consistente do SQLite, aplicar o incremental, executar `npm run migrate`, reiniciar Node/PM2 e fechar/reabrir o PWA para ativar o cache `v8.0.0-sharing1`. Não é necessário `npm install` nem `npm ci`.
 
 ### AcerttaPay 7.16.1 — proteção da referência visual da Conta Bancária
 

@@ -65,64 +65,89 @@
           <div class="op-credit-card-inner op-credit-card--tone-<%= c.visual_tone %>">
             <%- include("partials/credit-card-front", { c, editable: true }) %>
 
-            <section class="op-credit-card-face op-credit-card-back" aria-label="Editar <%= c.name %>">
-              <div class="op-credit-card-back-head"><strong>Editar cartão</strong><button type="button" data-card-flip-close aria-label="Voltar para a frente">Voltar</button></div>
+            <% if(c.synthetic_card){ const share=c.sharing_details||{}; %>
+              <section class="op-credit-card-face op-credit-card-back" aria-label="Vincular cartões de <%= c.name %>">
+                <div class="op-credit-card-back-head"><strong>Vincular cartões</strong><button type="button" data-card-flip-close aria-label="Voltar para a frente">Voltar</button></div>
+                <div class="op-credit-card-edit-form">
+                  <% if(!(share.ownerCards||[]).length){ %>
+                    <div class="op-credit-card-readonly"><span>Cartões de origem</span><strong>Nenhum vínculo</strong></div>
+                  <% } %>
+                  <% (share.ownerCards||[]).forEach(function(sourceCard){ %>
+                    <form method="post" action="/sharing/cards/mapping" class="space-y-2 rounded-xl border border-ap-neutral-200 p-3 dark:border-ap-neutral-700"><input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+                      <input type="hidden" name="owner_user_id" value="<%= share.owner_user_id %>">
+                      <input type="hidden" name="owner_card_id" value="<%= sourceCard.owner_card_id %>">
+                      <div class="flex items-center justify-between gap-3"><strong class="truncate"><%= sourceCard.name %></strong><span class="text-xs text-ap-neutral-500"><%= sourceCard.effective_due_date ? sourceCard.effective_due_date.slice(0,10).split('-').reverse().join('/') : 'A definir' %></span></div>
+                      <select name="recipient_card_id" class="op-input w-full" onchange="this.form.submit()" aria-label="Cartão local para <%= sourceCard.name %>">
+                        <option value="">Cartão virtual / não vinculado</option>
+                        <% (share.localCards||[]).forEach(function(localCard){ %><option value="<%= localCard.id %>" <%= Number(sourceCard.recipient_card_id||0)===Number(localCard.id)?'selected':'' %>><%= localCard.name %></option><% }); %>
+                      </select>
+                    </form>
+                  <% }); %>
+                </div>
+                <div class="op-credit-card-back-actions"><button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Voltar</button></div>
+              </section>
+            <% } else { %>
+              <section class="op-credit-card-face op-credit-card-back" aria-label="Editar <%= c.name %>">
+                <div class="op-credit-card-back-head"><strong>Editar cartão</strong><button type="button" data-card-flip-close aria-label="Voltar para a frente">Voltar</button></div>
 
-              <form id="card-edit-<%= c.id %>" method="post" action="/cards/<%= c.id %>/update" class="op-credit-card-edit-form">
-                <label>Nome<input name="name" value="<%= c.name %>" maxlength="90" required></label>
+                <form id="card-edit-<%= c.id %>" method="post" action="/cards/<%= c.id %>/update" class="op-credit-card-edit-form">
+                  <label>Nome<input name="name" value="<%= c.name %>" maxlength="90" required></label>
 
-                <% if(!c.pluggy_last4){ %>
-                  <label>Final<input name="last4" value="<%= c.last4 || '' %>" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0111"></label>
-                <% } else { %>
-                  <div class="op-credit-card-readonly"><span>Final</span><strong><%= c.pluggy_last4 %></strong><small>Pluggy</small></div>
-                <% } %>
+                  <% if(!c.pluggy_last4){ %>
+                    <label>Final<input name="last4" value="<%= c.last4 || '' %>" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0111"></label>
+                  <% } else { %>
+                    <div class="op-credit-card-readonly"><span>Final</span><strong><%= c.pluggy_last4 %></strong><small>Pluggy</small></div>
+                  <% } %>
 
-                <% if(!c.pluggy_brand){ const selectedBrandOption=(cardBrandOptions || []).find(option => option.value===c.brand); %>
-                  <label>Bandeira
-                    <div class="op-card-brand-picker relative" data-card-brand-picker>
-                      <input type="hidden" name="brand" value="<%= c.brand || '' %>" data-card-brand-input>
-                      <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display><%= selectedBrandOption ? selectedBrandOption.label : 'Não informar' %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
-                      <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
-                        <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
-                        <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
+                  <% if(!c.pluggy_brand){ const selectedBrandOption=(cardBrandOptions || []).find(option => option.value===c.brand); %>
+                    <label>Bandeira
+                      <div class="op-card-brand-picker relative" data-card-brand-picker>
+                        <input type="hidden" name="brand" value="<%= c.brand || '' %>" data-card-brand-input>
+                        <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display><%= selectedBrandOption ? selectedBrandOption.label : 'Não informar' %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+                        <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
+                          <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
+                          <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
+                        </div>
                       </div>
-                    </div>
-                  </label>
-                <% } else { %>
-                  <div class="op-credit-card-readonly"><span>Bandeira</span><strong><%= brandMeta ? brandMeta.label : c.pluggy_brand %></strong><small>Pluggy</small></div>
-                <% } %>
+                    </label>
+                  <% } else { %>
+                    <div class="op-credit-card-readonly"><span>Bandeira</span><strong><%= brandMeta ? brandMeta.label : c.pluggy_brand %></strong><small>Pluggy</small></div>
+                  <% } %>
 
-                <% if(c.close_is_dynamic){ %>
-                  <div class="op-credit-card-readonly"><span>Fechamento</span><strong><%= c.display_close %></strong><small>Pluggy</small></div>
-                <% } else { %>
-                  <label>Fechamento<input name="close_day" type="number" min="1" max="31" value="<%= c.close_day || '' %>" placeholder="Dia"></label>
-                <% } %>
+                  <% if(c.close_is_dynamic){ %>
+                    <div class="op-credit-card-readonly"><span>Fechamento</span><strong><%= c.display_close %></strong><small>Pluggy</small></div>
+                  <% } else { %>
+                    <label>Fechamento<input name="close_day" type="number" min="1" max="31" value="<%= c.close_day || '' %>" placeholder="Dia"></label>
+                  <% } %>
 
-                <% if(c.due_is_dynamic){ %>
-                  <div class="op-credit-card-readonly"><span>Vencimento</span><strong><%= c.display_due %></strong><small>Pluggy</small></div>
-                <% } else { %>
-                  <label>Vencimento<input name="due_day" type="number" min="1" max="31" value="<%= c.due_day || '' %>" placeholder="Dia"></label>
-                <% } %>
-              </form>
+                  <% if(c.due_is_dynamic){ %>
+                    <div class="op-credit-card-readonly"><span>Vencimento</span><strong><%= c.display_due %></strong><small>Pluggy</small></div>
+                  <% } else { %>
+                    <label>Vencimento<input name="due_day" type="number" min="1" max="31" value="<%= c.due_day || '' %>" placeholder="Dia"></label>
+                  <% } %>
+                </form>
 
-              <div class="op-credit-card-back-actions">
-                <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
-                <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover</button></form>
-                <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
-                <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar</button>
-              </div>
-            </section>
+                <div class="op-credit-card-back-actions">
+                  <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
+                  <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover</button></form>
+                  <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
+                  <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar</button>
+                </div>
+              </section>
+            <% } %>
           </div>
         </div>
 
-        <div class="op-credit-card-mobile-actions" aria-label="Ações do cartão <%= c.name %>">
-          <div class="op-credit-card-mobile-actions__row">
-            <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
-            <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
+        <% if(!c.synthetic_card){ %>
+          <div class="op-credit-card-mobile-actions" aria-label="Ações do cartão <%= c.name %>">
+            <div class="op-credit-card-mobile-actions__row">
+              <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
+              <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
+            </div>
+            <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar alterações</button>
+            <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover cartão</button></form>
           </div>
-          <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar alterações</button>
-          <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover cartão</button></form>
-        </div>
+        <% } %>
 
         <div class="op-credit-card-meta <%= c.available_limit_label ? 'has-limit' : '' %>">
           <div><span>Fechamento</span><strong><%= c.display_close %></strong></div>

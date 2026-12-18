@@ -79,7 +79,9 @@ test('UI-07A2 consolidates add institution in a modal and exposes safe lifecycle
   assert.doesNotMatch(pluggy,/Adicionar outra instituição pelo Item ID/);
   assert.doesNotMatch(pluggy,/href="#nova-conexao"/);
   assert.match(item,/Remover instituição/);
-  assert.match(shares,/\/pluggy\/shares\/<%= share\.id %>\/leave/);
+  assert.match(shares,/Reconciliar compras/);
+  assert.doesNotMatch(shares,/\/pluggy\/shares\/<%= share\.id %>\/leave/);
   assert.match(routes,/\/items\/:itemId\/remove/);
   assert.match(routes,/\/shares\/:shareId\/leave/);
+  assert.match(routes,/Esse fluxo foi substituído pelo compartilhamento por compra/);
 });

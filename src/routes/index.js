@@ -14,6 +14,7 @@ const { createPurchaseCategoriesRouter } = require('./purchaseCategories.routes'
 const { createPluggyWebhookRouter } = require('./pluggyWebhook.routes');
 const { createPluggyWebhookConfigRouter } = require('./pluggyWebhookConfig.routes');
 const { createBankAccountsRouter } = require('./bankAccounts.routes');
+const { createPurchaseSharingRouter } = require('./purchaseSharing.routes');
 
 function registerAuthRoutes(app, deps = {}) {
   app.use(createAuthRouter(deps));
@@ -82,6 +83,10 @@ function registerBankAccountsRoutes(app, deps = {}) {
   app.use(createBankAccountsRouter(deps));
 }
 
+function registerPurchaseSharingRoutes(app, deps = {}) {
+  app.use(createPurchaseSharingRouter(deps));
+}
+
 
 module.exports = {
   registerAuthRoutes,
@@ -100,6 +105,7 @@ module.exports = {
   registerPluggyWebhookRoutes,
   registerPluggyWebhookConfigRoutes,
   registerBankAccountsRoutes,
+  registerPurchaseSharingRoutes,
   createAuthRouter,
   createSecurityRouter,
   createNotificationsRouter,
@@ -115,5 +121,6 @@ module.exports = {
   createPurchaseCategoriesRouter,
   createPluggyWebhookRouter,
   createPluggyWebhookConfigRouter,
-  createBankAccountsRouter
+  createBankAccountsRouter,
+  createPurchaseSharingRouter
 };

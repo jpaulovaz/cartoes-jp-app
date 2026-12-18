@@ -63,11 +63,30 @@ function createCardsRepository(deps = {}) {
     WHERE user_id=? AND item_id=? AND account_id=?
   `);
 
+  const hasSyntheticCards = !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='purchase_share_synthetic_cards'").get();
+  const syntheticStmt = hasSyntheticCards ? db.prepare(`SELECT s.owner_user_id,s.last4,u.name AS owner_name
+    FROM purchase_share_synthetic_cards s JOIN users u ON u.id=s.owner_user_id
+    WHERE s.recipient_user_id=? AND s.card_id=? LIMIT 1`) : null;
+
   function decorateCard(card, userId) {
+    const synthetic = syntheticStmt ? syntheticStmt.get(userId, card.id) : null;
+    if (synthetic) {
+      return {
+        ...card,
+        name: synthetic.owner_name || card.name,
+        synthetic_card: true,
+        synthetic_owner_user_id: Number(synthetic.owner_user_id || 0) || null,
+        pluggy_linked: false,
+        effective_last4: cleanLast4(synthetic.last4) || cleanLast4(card.last4),
+        effective_brand: 'acerttapay',
+        palette_seed: Number(card.id || 0)
+      };
+    }
     const link = pluggyLinkStmt.get(userId, card.id);
     if (!link) {
       return {
         ...card,
+        synthetic_card: false,
         pluggy_linked: false,
         effective_last4: cleanLast4(card.last4),
         effective_brand: normalizeCardBrand(card.brand) || '',
@@ -169,6 +188,10 @@ function createCardsRepository(deps = {}) {
     })();
   }
 
+  function isSyntheticCard(userId, cardId) {
+    return !!(syntheticStmt && syntheticStmt.get(userId, cardId));
+  }
+
   return {
     db,
     normalizeDayNumber,
@@ -183,6 +206,7 @@ function createCardsRepository(deps = {}) {
     toggleCard,
     getCardUsage,
     deleteCard,
+    isSyntheticCard,
     cleanLast4,
     pickDisplayBill
   };

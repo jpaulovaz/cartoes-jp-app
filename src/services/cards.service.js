@@ -44,12 +44,20 @@ function createCardsService(deps = {}) {
       due_is_dynamic: dynamicDue,
       available_limit_label: card.pluggy_linked ? brl(card.available_credit_limit_cents) : '',
       pluggy_subtitle: card.pluggy_account_name || card.pluggy_level || '',
-      holder_name: card.pluggy_linked ? (card.pluggy_owner_name || '') : ''
+      holder_name: card.synthetic_card ? (card.name || '') : (card.pluggy_linked ? (card.pluggy_owner_name || '') : ''),
+      synthetic_card: !!card.synthetic_card
     };
   }
 
   function getCardsPage(userId) {
-    return { cards: repository.getCardsForPage(userId).map(presentCard) };
+    const cards = repository.getCardsForPage(userId).map(presentCard).map((card) => {
+      if (!card.synthetic_card || !deps.purchaseSharingService) return card;
+      const sharing = deps.purchaseSharingService.getSyntheticCardView(userId, card.id);
+      const dueDates = (sharing?.ownerCards || []).map((row) => String(row.effective_due_date || '')).filter(Boolean).sort();
+      const due = dueDates[0] || '';
+      return { ...card, sharing_details: sharing, display_close: '—', display_due: due ? due.slice(0,10).split('-').reverse().join('/') : 'A definir' };
+    });
+    return { cards };
   }
 
   function saveCard(userId, body = {}) {
@@ -84,6 +92,9 @@ function createCardsService(deps = {}) {
     if (!currentCard) {
       return { redirectTo: '/cards', flash: { type: 'error', message: 'Cartão não encontrado.' } };
     }
+    if (currentCard.synthetic_card || repository.isSyntheticCard(userId, cardId)) {
+      return { redirectTo: '/cards', flash: { type: 'info', message: 'Esse cartão é gerenciado pelo AcerttaPay.' } };
+    }
 
     const name = String(body.name || currentCard.name || '').trim() || currentCard.name;
     if (repository.findCardByNameForUser(userId, name, cardId)) {
@@ -110,9 +121,13 @@ function createCardsService(deps = {}) {
     const cardId = Number(cardIdRaw);
     const card = repository.findCardToggleState(userId, cardId);
     if (!card) return { redirectTo: '/cards', flash: { type: 'error', message: 'Cartão não encontrado.' } };
+    if (repository.isSyntheticCard(userId, cardId)) return { redirectTo: '/cards', flash: { type: 'info', message: 'Esse cartão é gerenciado pelo AcerttaPay.' } };
 
     repository.toggleCard(userId, cardId);
     const becameActive = card.active !== 1;
+    if (!becameActive && deps.purchaseSharingService && typeof deps.purchaseSharingService.handleRecipientCardDeactivated === 'function') {
+      deps.purchaseSharingService.handleRecipientCardDeactivated(userId, cardId);
+    }
     return {
       redirectTo: '/cards',
       flash: {
@@ -128,6 +143,7 @@ function createCardsService(deps = {}) {
     const cardId = Number(cardIdRaw);
     const card = repository.findCardById(userId, cardId);
     if (!card) return { redirectTo: '/cards', flash: { type: 'error', message: 'Cartão não encontrado.' } };
+    if (repository.isSyntheticCard(userId, cardId)) return { redirectTo: '/cards', flash: { type: 'info', message: 'Esse cartão é gerenciado pelo AcerttaPay.' } };
 
     const usage = repository.getCardUsage(userId, cardId);
     if (usage.has_transactions || usage.has_statements) {
@@ -137,6 +153,9 @@ function createCardsService(deps = {}) {
       };
     }
 
+    if (deps.purchaseSharingService && typeof deps.purchaseSharingService.handleRecipientCardDeactivated === 'function') {
+      deps.purchaseSharingService.handleRecipientCardDeactivated(userId, cardId);
+    }
     repository.deleteCard(userId, cardId);
     return { redirectTo: '/cards', flash: { type: 'success', message: `${card.name} foi excluído.` } };
   }

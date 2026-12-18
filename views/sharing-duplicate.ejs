@@ -1,0 +1,18 @@
+<%- include('partials/header', { title: 'AcerttaPay | Revisar compra' }) %>
+<div class="op-screen mx-auto max-w-3xl space-y-4 pb-24 ap-ui-screen ap-ui-screen--sharing-duplicate">
+  <div><a href="/month" class="op-btn op-btn-secondary op-btn--compact">Voltar</a></div>
+  <section class="op-page-hero"><div><span class="op-page-hero__eyebrow">Compra recebida</span><h1 class="op-page-hero__title mt-3">Revisar duplicidade</h1></div></section>
+  <section class="op-surface-card rounded-xl p-5 space-y-4">
+    <div><strong><%= source.description %></strong><div class="mt-1 text-sm text-ap-neutral-500"><%= owner?.name || 'Contato' %> · <%= formatBRLFromCents(projection.shared_amount_cents) %></div></div>
+    <% if ((candidates || []).length) { %>
+      <div class="space-y-2"><% candidates.forEach((c) => { %><div class="rounded-xl border border-ap-neutral-200 p-3 dark:border-ap-neutral-700"><strong><%= c.description %></strong><div class="text-sm text-ap-neutral-500"><%= c.cardName %> · <%= formatBRLFromCents(c.amountCents) %></div></div><% }) %></div>
+    <% } %>
+    <form method="post" action="/sharing/duplicates/<%= projection.id %>" class="flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+      <% const replaceable=(candidates||[]).filter(c=>c.safeReplace); %>
+      <% if (replaceable.length) { %><select class="op-input" name="candidate_txn_id"><% replaceable.forEach(c=>{ %><option value="<%= c.id %>"><%= c.cardName %> · <%= c.description %></option><% }) %></select><button class="op-btn op-btn-secondary" name="decision" value="replace_manual">Substituir manual</button><% } %>
+      <button class="op-btn op-btn-secondary" name="decision" value="keep_existing">Manter existente</button>
+      <button class="op-btn op-btn-primary" name="decision" value="show_both">Mostrar ambas</button>
+    </form>
+  </section>
+</div>
+<%- include('partials/footer') %>

@@ -1219,6 +1219,10 @@ function runMigrations() {
   const bankMigration = migrateBankAccountsV714(db);
   console.log(`✅ Conta Bancária V1: ${bankMigration.tables.join(', ')}`);
 
+  const { migratePurchaseSharingV800 } = require('../src/sharing/schema-v800');
+  const purchaseSharingMigration = migratePurchaseSharingV800(db);
+  console.log(`✅ Compartilhamento 8.0.0: ${purchaseSharingMigration.tables.join(', ')}`);
+
   // Mantem a semantica historica do AcerttaPay: cartoes trabalham com dia do mes.
   // As datas completas continuam preservadas em pluggy_bills para conciliacao.
   if (tableExists('pluggy_account_links') && tableExists('pluggy_bills')) {

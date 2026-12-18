@@ -61,20 +61,12 @@ test('5.3 central lists relevant outgoing shares and hides terminal history at r
   } finally {db.close();}
 });
 
-test('5.3 sharing center UI has received/sent sections and explicit confirmation dialogs',()=>{
+test('8.0.0 sharing center is restricted to Pluggy final rules and reconciliation',()=>{
   const main=fs.readFileSync(path.join(root,'views/pluggy.ejs'),'utf8');
   const center=fs.readFileSync(path.join(root,'views/pluggy-shares.ejs'),'utf8');
   const routes=fs.readFileSync(path.join(root,'src/pluggy/routes.js'),'utf8');
-  assert.match(main,/hasRelevantShares/);
-  assert.match(main,/Gerenciar compartilhamentos/);
-  assert.doesNotMatch(main,/Cartões compartilhados comigo/);
-  assert.match(center,/Central de compartilhamentos/);
-  assert.match(center,/>Recebidos</);
-  assert.match(center,/>Enviados</);
-  assert.match(center,/data-share-stop-form/);
-  assert.match(center,/showActionDialog/);
-  assert.match(center,/Cancelar convite/);
-  assert.match(center,/Interromper compartilhamento/);
-  assert.match(routes,/listOutgoing/);
-  assert.match(routes,/localCardSharingService\?\.listIncoming/);
+  assert.match(main,/href="\/pluggy\/compartilhamentos"/);assert.match(main,/Gerenciar/);
+  assert.match(center,/Reconciliar compras/);assert.match(center,/data-reconcile-preview-button/);assert.match(center,/data-reconcile-confirm/);
+  assert.doesNotMatch(center,/>Recebidos<|>Enviados<|data-share-stop-form|Cancelar convite|Interromper compartilhamento/);
+  assert.match(routes,/getPluggyShareCenter\(req\.user\.id\)/);assert.match(routes,/Esse fluxo foi substituído pelo compartilhamento por compra/);
 });

@@ -135,7 +135,7 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes, registerPurchaseSharingRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
 const { createBankAccountsService } = require('./src/services/bankAccounts.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
@@ -2126,8 +2126,8 @@ async function runRecurringTransactionSweep(referenceDate = dayjs()) {
       if (!targetUserId) return;
       try {
         syncRecurringTransactionsForUserOpenPeriod(targetUserId, currentDate);
-        // Novas competências recorrentes também participam do compartilhamento local.
-        if (typeof localCardSharingService !== 'undefined') localCardSharingService.syncForOwner(targetUserId);
+        // Novas ocorrencias recorrentes entram no motor unico de compartilhamento por compra.
+        if (typeof purchaseSharingService !== 'undefined') purchaseSharingService.syncRecipientProjectionsForOwner(targetUserId, null, { notifyDuplicates: true });
       } catch (error) {
         console.error(`[recurring-scheduler] Falha ao sincronizar o usuario ${targetUserId}:`, error?.message || error);
       }
@@ -6607,19 +6607,29 @@ function removeFutureRecurringTransactions(userId, ruleId, fromYear, fromMonth, 
 
 function getCards(userId) {
   return db.prepare(`
-    SELECT id, name, due_day, close_day, holiday_scope, brand, last4, COALESCE(active, 1) AS active
-    FROM cards
-    WHERE user_id = ?
-    ORDER BY COALESCE(active, 1) DESC, name
+    SELECT c.id,
+           CASE WHEN s.card_id IS NOT NULL THEN COALESCE(u.name,c.name) ELSE c.name END AS name,
+           c.due_day,c.close_day,c.holiday_scope,
+           CASE WHEN s.card_id IS NOT NULL THEN 'acerttapay' ELSE c.brand END AS brand,
+           CASE WHEN s.card_id IS NOT NULL THEN s.last4 ELSE c.last4 END AS last4,
+           COALESCE(c.active,1) AS active,
+           CASE WHEN s.card_id IS NULL THEN 0 ELSE 1 END AS is_synthetic,
+           s.owner_user_id AS synthetic_owner_user_id
+    FROM cards c
+    LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id AND s.recipient_user_id=c.user_id
+    LEFT JOIN users u ON u.id=s.owner_user_id
+    WHERE c.user_id = ?
+    ORDER BY COALESCE(c.active,1) DESC, lower(CASE WHEN s.card_id IS NOT NULL THEN COALESCE(u.name,c.name) ELSE c.name END),c.id
   `).all(userId);
 }
 
 function getActiveCards(userId) {
   return db.prepare(`
-    SELECT id, name, due_day, close_day, holiday_scope, brand, last4, COALESCE(active, 1) AS active
-    FROM cards
-    WHERE user_id = ? AND COALESCE(active, 1) = 1
-    ORDER BY name
+    SELECT c.id,c.name,c.due_day,c.close_day,c.holiday_scope,c.brand,c.last4,COALESCE(c.active,1) AS active,0 AS is_synthetic
+    FROM cards c
+    LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id
+    WHERE c.user_id = ? AND COALESCE(c.active,1) = 1 AND s.card_id IS NULL
+    ORDER BY c.name
   `).all(userId);
 }
 
@@ -6629,11 +6639,34 @@ function getCardsByIds(userId, ids) {
 
   const placeholders = uniqueIds.map(() => "?").join(", ");
   return db.prepare(`
-    SELECT id, name, due_day, close_day, holiday_scope, brand, last4, COALESCE(active, 1) AS active
-    FROM cards
-    WHERE user_id = ? AND id IN (${placeholders})
-    ORDER BY COALESCE(active, 1) DESC, name
+    SELECT c.id,
+           CASE WHEN s.card_id IS NOT NULL THEN COALESCE(u.name,c.name) ELSE c.name END AS name,
+           c.due_day,c.close_day,c.holiday_scope,
+           CASE WHEN s.card_id IS NOT NULL THEN 'acerttapay' ELSE c.brand END AS brand,
+           CASE WHEN s.card_id IS NOT NULL THEN s.last4 ELSE c.last4 END AS last4,
+           COALESCE(c.active,1) AS active,
+           CASE WHEN s.card_id IS NULL THEN 0 ELSE 1 END AS is_synthetic,
+           s.owner_user_id AS synthetic_owner_user_id
+    FROM cards c
+    LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id AND s.recipient_user_id=c.user_id
+    LEFT JOIN users u ON u.id=s.owner_user_id
+    WHERE c.user_id = ? AND c.id IN (${placeholders})
+    ORDER BY COALESCE(c.active,1) DESC,lower(CASE WHEN s.card_id IS NOT NULL THEN COALESCE(u.name,c.name) ELSE c.name END),c.id
   `).all(userId, ...uniqueIds);
+}
+
+function applyCardDisplayNames(userId, rows, { idKey = 'card_id', nameKey = 'card_name' } = {}) {
+  const list = Array.isArray(rows) ? rows : (rows ? [rows] : []);
+  const ids = [...new Set(list.map((row) => Number(row?.[idKey] || 0)).filter(Boolean))];
+  if (!ids.length) return rows;
+  const byId = new Map(getCardsByIds(userId, ids).map((card) => [Number(card.id), card]));
+  list.forEach((row) => {
+    const card = byId.get(Number(row?.[idKey] || 0));
+    if (!card) return;
+    row[nameKey] = card.name;
+    if (Object.prototype.hasOwnProperty.call(row, 'card_brand')) row.card_brand = card.brand || row.card_brand || '';
+  });
+  return rows;
 }
 
 function getPeopleActive(userId) {
@@ -8605,6 +8638,7 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
       c.brand
     ORDER BY year DESC, month DESC, c.name ASC
   `).all(userId);
+  applyCardDisplayNames(userId, recent);
 
   // 2. Puxamos o que já foi marcado como pago na tela de Resumo
   const statementsRows = db.prepare("SELECT card_id, month, year, paid_cents FROM card_statements WHERE user_id = ?").all(userId);
@@ -8669,8 +8703,8 @@ app.get("/geral", ensureAuthenticated, (req, res) => {
         return {
           ...visual,
           card_id: card.card_id,
-          card_name: card.card_name,
-          card_brand: card.card_brand || visual.brand || '',
+          card_name: visual.name || card.card_name,
+          card_brand: visual.brand || card.card_brand || '',
           month: card.month,
           year: card.year,
           txn_count: card.txn_count,
@@ -8914,6 +8948,7 @@ function getMonthTransactionsCsvRows(userId, month, year) {
       t.id,
       COALESCE(t.txn_date, '') AS txn_date,
       t.description,
+      t.card_id,
       c.name AS card_name,
       COALESCE(t.card_number, '') AS card_number,
       t.amount_cents,
@@ -8945,6 +8980,7 @@ function getMonthTransactionsCsvRows(userId, month, year) {
       AND ${EFFECTIVE_DUE_YEAR_SQL} = ?
     ORDER BY c.name, COALESCE(t.txn_date, ''), t.description
   `).all(userId, month, year);
+  applyCardDisplayNames(userId, rows);
 
   return enrichMonthTransactionsCsvRows(userId, rows);
 }
@@ -9210,6 +9246,7 @@ const { createShareService } = require('./src/pluggy/sharing-l5-2');
 const { createLocalCardSharingService } = require('./src/pluggy/local-card-sharing-v74');
 const { createDuplicateService } = require('./src/pluggy/duplicates-fin07b1');
 const { createInstallmentGroupService } = require('./src/pluggy/installments-v61');
+const { createPurchaseSharingService } = require('./src/sharing/service');
 function pluggyUserFacingType(kind, { lower = false } = {}) {
   const label = String(kind || '').trim() === 'purchase' ? 'Compra' : 'Transação';
   return lower ? label.toLocaleLowerCase('pt-BR') : label;
@@ -9493,18 +9530,23 @@ function notifyLocalCardShareEvent({kind,share,entry,localId,beforeAmountCents,a
     relatedType:'local_card_share',relatedId:Number(share.id)});
 }
 const pluggyDuplicateService = createDuplicateService(db, { onNewCases: notifyPluggyDuplicateCases });
+// Motores anteriores permanecem disponíveis apenas para leitura/rollback da 7.x.
 const pluggyShareService = createShareService(db, { notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, duplicateService: pluggyDuplicateService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 const localCardSharingService = createLocalCardSharingService(db,{notify:notifyLocalCardShareEvent,resolvePurchaseCategoryId:resolvePluggyPurchaseCategoryId});
-const legacySyncRecipients = pluggyShareService.syncRecipientProjectionsForOwner;
-pluggyShareService.syncRecipientProjectionsForOwner = (userId,itemId,options) => {
-  const result=legacySyncRecipients(userId,itemId,options);
-  localCardSharingService.syncForOwner(userId);
-  return result;
-};
+const purchaseSharingService = createPurchaseSharingService({
+  db,
+  nowIso,
+  createNotification,
+  resolveCatalogText,
+  formatBRLFromCents,
+  resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId
+});
 const pluggyInstallmentService = createInstallmentGroupService(db);
 const bankAccountService = createBankAccountsService({ db, buildMonthlyReviewViewModel });
 const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
-const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService });
+try { purchaseSharingService.bootstrapPluggyRulesFromEndings(); } catch (error) { console.error('[sharing] Falha ao preparar regras Pluggy existentes:', error?.message || error); }
+
+const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: purchaseSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
 const { createPluggyWebhookService } = require('./src/services/pluggyWebhook.service');
 const { createPluggyItemLifecycleService } = require('./src/services/pluggyItemLifecycle.service');
@@ -9524,21 +9566,22 @@ const pluggyWebhookService = createPluggyWebhookService({
 registerPluggyWebhookRoutes(app, { service: pluggyWebhookService, logger: console });
 registerPluggyWebhookConfigRoutes(app, { db, ensureAuthenticated, setFlash, csrfCheck: require('./src/pluggy/routes').csrfCheck });
 registerBankAccountsRoutes(app, { db, service: bankAccountService, ensureAuthenticated, setFlash, safeRenderView, csrfCheck: require('./src/pluggy/routes').csrfCheck, createCsrfToken: require('./src/pluggy/routes').createCsrfToken });
+registerPurchaseSharingRoutes(app, { service: purchaseSharingService, ensureAuthenticated, setFlash, safeRenderView, formatBRLFromCents });
 const isPluggyFinancialTxn = (userId,txnId) => !!pluggyFinanceL4.getByLocalId(userId,txnId);
-const isSharedPluggyFinancialTxn = (userId,txnId) => !!pluggyShareService.getSharedByLocalId(userId,txnId)||!!localCardSharingService.getByLocalId(userId,txnId);
+const isSharedPluggyFinancialTxn = (userId,txnId) => !!purchaseSharingService.getProjectionByRecipientTxn(userId,txnId)||!!pluggyShareService.getSharedByLocalId(userId,txnId)||!!localCardSharingService.getByLocalId(userId,txnId);
 const hasPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id));
 const hasSharedPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isSharedPluggyFinancialTxn(userId,r.id));
 const hasProtectedPluggyRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id)||isSharedPluggyFinancialTxn(userId,r.id));
-// A sincronização de rateios do cartão local ocorre após commits de compras,
-// inclusive imports manuais/PDF. Não há duplicação de regras financeiras.
+// O motor 8.0.0 reconcilia alterações já materializadas após commits.
+// Novas atribuições históricas são tratadas explicitamente no ponto do rateio.
 app.use((req,res,next)=>{
   if(!req.user?.id||!['POST','PUT','PATCH','DELETE'].includes(req.method)||
-     !/^\/(?:month|txn|import|cards|pluggy)(?:\/|$)/.test(req.path))return next();
+     !/^\/(?:month|txn|import|cards|pluggy|sharing)(?:\/|$)/.test(req.path))return next();
   const ownerUserId=Number(req.user.id);
   res.once('finish',()=>{
     if(res.statusCode>=400)return;
-    try{localCardSharingService.syncForOwner(ownerUserId);}catch(error){
-      console.error('Falha na projeção de cartão local:',error?.message||error);
+    try{purchaseSharingService.syncForOwner(ownerUserId,{notify:true});}catch(error){
+      console.error('Falha na sincronização de compartilhamentos:',error?.message||error);
     }
   });
   next();
@@ -9598,7 +9641,8 @@ registerPeopleRoutes(app, {
   createNotification,
   getContactDeletionBlockers,
   offboardContactFromActiveExperience,
-  getFriendlyErrorMessage
+  getFriendlyErrorMessage,
+  purchaseSharingService
 });
 
 // Cards
@@ -9610,11 +9654,12 @@ registerCardsRoutes(app, {
   getCards,
   normalizeDayNumber,
   normalizeCardBrand,
-  findCardByNameForUser
+  findCardByNameForUser,
+  purchaseSharingService
 });
 
 // Pluggy L1: isolated, read-only routes and settings integration.
-app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService }));
+app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, purchaseSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService }));
 
 
 function normalizeImportDuplicateText(value) {
@@ -11700,6 +11745,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       t.id,
       t.txn_date,
       t.description,
+      t.card_id,
       a.share_cents AS amount_cents,
       c.name AS card_name,
       pc.name AS category_name
@@ -11717,6 +11763,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     ORDER BY t.txn_date IS NULL ASC, t.txn_date DESC, t.id DESC
     LIMIT 4
   `).all(owner.id, userId, currentMonth, currentYear, currentMonth, currentYear);
+  applyCardDisplayNames(userId, dashboardRecentPurchases);
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 
   if (isCurrentReferenceMonth) {
@@ -11985,7 +12032,11 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
            CASE WHEN psfl.id IS NULL THEN 0 ELSE 1 END AS shared_pluggy,
            psfl.share_id AS shared_share_id,
            psfl.owner_user_id AS shared_owner_user_id,
-           ps_owner.name AS shared_owner_name,
+           COALESCE(ps_owner.name,ps_new_owner.name) AS shared_owner_name,
+           CASE WHEN psp.id IS NULL THEN 0 ELSE 1 END AS received_share,
+           psp.id AS share_projection_id,
+           psp.state AS share_projection_state,
+           psp.owner_user_id AS share_owner_user_id,
            t.purchase_category_id, pc.name AS purchase_category_name, COALESCE(pc.active, 0) AS purchase_category_active,
            COALESCE(t.due_month, i.month) AS month,
            COALESCE(t.due_year, i.year) AS year,
@@ -11999,11 +12050,15 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     LEFT JOIN pluggy_financial_links pfl ON pfl.user_id=t.user_id AND pfl.local_txn_id=t.id AND pfl.state='active'
     LEFT JOIN pluggy_shared_financial_links psfl ON psfl.recipient_user_id=t.user_id AND psfl.recipient_local_txn_id=t.id AND psfl.state='active'
     LEFT JOIN users ps_owner ON ps_owner.id=psfl.owner_user_id
+    LEFT JOIN purchase_share_projections psp ON psp.recipient_user_id=t.user_id AND psp.recipient_txn_id=t.id
+    LEFT JOIN users ps_new_owner ON ps_new_owner.id=psp.owner_user_id
     WHERE t.user_id = ? AND ${where.join(" AND ")}
     ORDER BY ${orderBy}
   `).all(userId, ...params);
+  applyCardDisplayNames(userId, txns);
 
   const futureScopeFlags = getFutureScopeFlagsForTransactions(userId, txns, month, year);
+  const shareCapabilitiesByTxn = purchaseSharingService.getSendCapabilities(userId, txns.map((row) => row.id));
   txns.forEach(t => {
     t.selected_ids = (t.selected_csv ? t.selected_csv.split(",").map(x => Number(x)) : []).filter(Boolean);
     t.selected_shares = {};
@@ -12016,6 +12071,17 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     }
     t.has_future_installments = futureScopeFlags.futureInstallmentTxnIds.has(Number(t.id || 0));
     t.has_future_allocation_scope = futureScopeFlags.futureAllocationTxnIds.has(Number(t.id || 0));
+    const sharingCapability = shareCapabilitiesByTxn[Number(t.id)] || {};
+    t.share_can_send = !!sharingCapability.canSend;
+    t.share_can_preview = !!sharingCapability.canPreviewSend;
+    t.share_can_include_future = !!sharingCapability.canIncludeFuture;
+    t.share_pending_recipients = Number(sharingCapability.pendingRecipients || 0);
+    t.share_resend_groups = Array.isArray(sharingCapability.resendGroups) ? sharingCapability.resendGroups : [];
+    if (t.received_share) {
+      const receivedMeta = purchaseSharingService.getReceivedMeta(userId, t.id);
+      t.share_contestable = !!receivedMeta?.contestable;
+      t.share_owner_name = receivedMeta?.ownerName || t.shared_owner_name || '';
+    }
   });
 
   const people = getVisiblePeopleForMonth(userId, month, year);
@@ -12046,7 +12112,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     return `/month/${year}/${month}${qs ? `?${qs}` : ""}`;
   };
 
-  const sharedRows = pluggyShareService.listSharedRowsForRecipient(userId, month, year, filters);
+  const sharedRows = [];
   const monthLedgerRows = buildMonthLedgerRows(txns, sharedRows, { sort, dir });
 
   return safeRenderView(res, "month", {
@@ -12082,7 +12148,9 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
       return res.status(400).send("Cartao invalido. Selecione um cartao valido.");
     }
 
-    const cardExists = db.prepare("SELECT id, close_day, due_day FROM cards WHERE id = ? AND user_id = ? AND COALESCE(active, 1) = 1").get(cardIdNum, userId);
+    const cardExists = db.prepare(`SELECT c.id,c.close_day,c.due_day FROM cards c
+      LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id
+      WHERE c.id=? AND c.user_id=? AND COALESCE(c.active,1)=1 AND s.card_id IS NULL`).get(cardIdNum, userId);
     if (!cardExists) {
       return res.status(400).send("Cartao nao encontrado no sistema ou esta desativado.");
     }
@@ -12260,6 +12328,7 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
   }
 
   const validPeople = new Set(getPeopleAll(userId).map(p => p.id));
+  const sharingBeforeAllocations = new Map(targetRows.map((row) => [Number(row.id), purchaseSharingService.repo.listAllocations(userId, row.id)]));
 
   try {
     const allocationPlan = parseAllocationPlan({
@@ -12274,7 +12343,7 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
     savePluggyInstallmentRuleFromPlan(userId, txn, allocationPlan, applyScope);
-    pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
+    purchaseSharingService.syncAfterAllocationChange(userId, targetRows.map((row) => row.id), sharingBeforeAllocations, { notify: true });
 
     setFlash(req, 'success', 'Distribuição salva.');
 
@@ -12293,7 +12362,9 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
            c.name AS card_name, pc.name AS purchase_category_name, COALESCE(pc.active, 0) AS purchase_category_active,
            COALESCE(pfl.bank_status,psfl.bank_status) AS pluggy_status, pfl.kind AS pluggy_kind,
            CASE WHEN psfl.id IS NULL THEN 0 ELSE 1 END AS shared_pluggy,
-           psfl.share_id AS shared_share_id,ps_owner.name AS shared_owner_name,
+           psfl.share_id AS shared_share_id,COALESCE(ps_owner.name,ps_new_owner.name) AS shared_owner_name,
+           CASE WHEN psp.id IS NULL THEN 0 ELSE 1 END AS received_share,
+           psp.id AS share_projection_id,psp.state AS share_projection_state,
            COALESCE(t.due_month, i.month) as month,
            COALESCE(t.due_year, i.year) as year
     FROM transactions t
@@ -12303,10 +12374,13 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
     LEFT JOIN pluggy_financial_links pfl ON pfl.user_id=t.user_id AND pfl.local_txn_id=t.id AND pfl.state='active'
     LEFT JOIN pluggy_shared_financial_links psfl ON psfl.recipient_user_id=t.user_id AND psfl.recipient_local_txn_id=t.id AND psfl.state='active'
     LEFT JOIN users ps_owner ON ps_owner.id=psfl.owner_user_id
+    LEFT JOIN purchase_share_projections psp ON psp.recipient_user_id=t.user_id AND psp.recipient_txn_id=t.id
+    LEFT JOIN users ps_new_owner ON ps_new_owner.id=psp.owner_user_id
     WHERE t.id = ? AND t.user_id = ?
   `).get(id, userId);
 
   if (!txn) return res.status(404).send("Transação não encontrada.");
+  applyCardDisplayNames(userId, txn);
 
   const people = getVisiblePeopleForTransaction(userId, id);
   const allocationRows = db.prepare("SELECT person_id, share_cents FROM allocations WHERE transaction_id = ? AND user_id = ? ORDER BY id ASC")
@@ -12320,8 +12394,16 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
   const isClosed = isMonthClosed(userId, txn.month, txn.year);
   const hasFutureInstallmentsForTxn = hasFutureInstallments(userId, txn);
   const hasFutureAllocationScopeForTxn = hasFutureAllocationScope(userId, txn);
-  const canEditPurchase = !txn.pluggy_status;
-  const canDeletePurchase = !txn.shared_pluggy;
+  const receivedShare = purchaseSharingService.getReceivedMeta(userId, id);
+  const sendCapability = purchaseSharingService.getSendCapabilities(userId, [id])[id] || { canSend: false, canIncludeFuture: false, pendingRecipients: 0, resendGroups: [] };
+  if (receivedShare) {
+    txn.received_share = 1;
+    txn.share_projection_id = receivedShare.projectionId;
+    txn.share_projection_state = receivedShare.state;
+    txn.shared_owner_name = receivedShare.ownerName || txn.shared_owner_name || '';
+  }
+  const canEditPurchase = !txn.pluggy_status && !receivedShare;
+  const canDeletePurchase = !txn.shared_pluggy && !receivedShare;
   const initialSplitMode = inferAllocationMode(Number(txn.amount_cents || 0), allocationRows);
   const purchaseCategories = getPurchaseCategories(userId, {
     includeIds: txn.purchase_category_id ? [txn.purchase_category_id] : []
@@ -12344,7 +12426,9 @@ app.get("/txn/:id", ensureAuthenticated, (req, res) => {
     hasFutureInstallments: hasFutureInstallmentsForTxn,
     hasFutureAllocationScope: hasFutureAllocationScopeForTxn,
     canEditPurchase,
-    canDeletePurchase
+    canDeletePurchase,
+    receivedShare,
+    sendCapability
   });
 });
 
@@ -12404,7 +12488,7 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     return respondError(400, 'Cartão inválido. Escolha um cartão válido.');
   }
 
-  const card = db.prepare("SELECT id, name, close_day, due_day FROM cards WHERE id = ? AND user_id = ? AND COALESCE(active, 1) = 1").get(cardIdNum, userId);
+  const card = db.prepare(`SELECT c.id,c.name,c.close_day,c.due_day FROM cards c LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id WHERE c.id=? AND c.user_id=? AND COALESCE(c.active,1)=1 AND s.card_id IS NULL`).get(cardIdNum, userId);
   if (!card) {
     return respondError(400, 'Cartão não encontrado ou desativado.');
   }
@@ -12655,6 +12739,7 @@ app.post("/txn/:id/category", ensureAuthenticated, (req, res) => {
     });
 
     applyPurchaseCategoryToTransactions(userId, targetRows, purchaseCategoryId, { includeFutureRecurring: applyScope === 'future' });
+    targetRows.forEach((row) => purchaseSharingService.markCategoryOverride(userId, row.id));
 
     const categoryLabel = purchaseCategoryId
       ? (getPurchaseCategoryById(userId, purchaseCategoryId, { includeInactive: true })?.name || 'categoria escolhida')
@@ -12693,6 +12778,7 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
   }
 
   const validPeople = new Set(getPeopleAll(userId).map(p => p.id));
+  const sharingBeforeAllocations = new Map(targetRows.map((row) => [Number(row.id), purchaseSharingService.repo.listAllocations(userId, row.id)]));
 
   try {
     const allocationPlan = parseAllocationPlan({
@@ -12707,7 +12793,7 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
 
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
     savePluggyInstallmentRuleFromPlan(userId, txn, allocationPlan, applyScope);
-    pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
+    purchaseSharingService.syncAfterAllocationChange(userId, targetRows.map((row) => row.id), sharingBeforeAllocations, { notify: true });
 
     setFlash(req, 'success', 'Distribuição salva.');
 
@@ -12733,13 +12819,13 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
   if (isSharedPluggyFinancialTxn(userId,id)) {
-    setFlash(req,'error','Compras compartilhadas não podem ser apagadas isoladamente. Ajuste a divisão local ou remova o compartilhamento em Pluggy.');
+    setFlash(req,'error','Compras recebidas não podem ser apagadas diretamente. Use Contestar compra.');
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
   if (isPluggyFinancialTxn(userId,id)) {
     try {
       const removed=pluggyFinanceL4.deleteIndividual(userId,id);
-      pluggyShareService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true});
+      purchaseSharingService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true});
       setFlash(req,"success","Transação Pluggy excluída individualmente. Ela não voltará na próxima importação; poderá ser restaurada na página Pluggy.");
     } catch(error) { setFlash(req,"error","Não foi possível excluir esta transação bancária."); }
     return res.redirect(`/month/${txn.year}/${txn.month}`);
@@ -12793,6 +12879,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
   }
 
   const validPeople = new Set(getPeopleAll(userId).map(p => p.id));
+  const sharingBeforeAllocations = new Map(targetRows.map((row) => [Number(row.id), purchaseSharingService.repo.listAllocations(userId, row.id)]));
 
   try {
     const allocationPlan = parseAllocationPlan({
@@ -12809,7 +12896,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
     if (applyScope === 'future') {
       sourceRows.forEach((sourceRow) => savePluggyInstallmentRuleFromPlan(userId, sourceRow, allocationPlan, applyScope));
     }
-    pluggyShareService.syncRecipientProjectionsForOwner(userId,null,{notifyDuplicates:true});
+    purchaseSharingService.syncAfterAllocationChange(userId, targetRows.map((row) => row.id), sharingBeforeAllocations, { notify: true });
 
     const message = 'Distribuição salva.';
 
@@ -12853,6 +12940,9 @@ app.post("/month/:year/:month/bulk/category", ensureAuthenticated, (req, res) =>
     });
 
     const affectedCount = applyPurchaseCategoryToTransactions(userId, targetRows, purchaseCategoryId, { includeFutureRecurring: applyScope === 'future' });
+    // Em compras recebidas a categoria pertence ao controle local da destinataria.
+    // Marcar o override impede uma futura sincronizacao da origem de sobrescreve-la.
+    targetRows.forEach((row) => purchaseSharingService.markCategoryOverride(userId, row.id));
     const categoryLabel = purchaseCategoryId
       ? (getPurchaseCategoryById(userId, purchaseCategoryId, { includeInactive: true })?.name || 'categoria escolhida')
       : 'sem categoria';
@@ -12881,7 +12971,7 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
     return res.status(400).json({ ok: false, error: "Selecione pelo menos um lançamento." });
   }
   if (hasSharedPluggyFinancialRows(userId, sourceRows)) {
-    return res.status(409).json({ ok: false, error: 'Compras compartilhadas não podem ser apagadas isoladamente. Ajuste a divisão local ou remova o compartilhamento em Pluggy.' });
+    return res.status(409).json({ ok: false, error: 'Compras recebidas não podem ser apagadas diretamente. Use Contestar compra.' });
   }
 
   const lockedSource = sourceRows.find(row => isMonthClosed(userId, row.month, row.year));
@@ -12927,7 +13017,7 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
   }
 
   for (const itemId of affectedPluggyItems) {
-    pluggyShareService.syncRecipientProjectionsForOwner(userId,itemId,{notifyDuplicates:true});
+    purchaseSharingService.syncRecipientProjectionsForOwner(userId,itemId,{notifyDuplicates:true});
   }
 
   return res.json({
@@ -13276,6 +13366,7 @@ function getCardMonthlyTrend(userId, month, year, span = 6, { personId = null } 
         GROUP BY t.card_id, c.name, ref_year, ref_month
       `).all(userId, ...params);
 
+  applyCardDisplayNames(userId, rows);
   const refKeys = refs.map((ref) => `${ref.year}-${String(ref.month).padStart(2, '0')}`);
   const cardsById = new Map();
 
@@ -13465,7 +13556,7 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
   });
 
   const unassigned = db.prepare(`
-    SELECT c.name AS card_name, COALESCE(SUM(t.amount_cents), 0) AS total_cents
+    SELECT c.id AS card_id, c.name AS card_name, COALESCE(SUM(t.amount_cents), 0) AS total_cents
     FROM transactions t
     JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
@@ -13480,6 +13571,7 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
     GROUP BY c.id
     ORDER BY c.name
   `).all(userId, month, year, month, year);
+  applyCardDisplayNames(userId, unassigned);
 
   const cardTotalsRows = db.prepare(`
     SELECT t.card_id, SUM(t.amount_cents) AS total_cents
@@ -13732,7 +13824,7 @@ function getPersonStatementExportData(userId, month, year, personId, itemOrder =
   const chronologicalDirection = resolveChronologicalDirection(itemOrder, "oldest").toUpperCase();
 
   const items = db.prepare(`
-    SELECT t.txn_date, t.description, c.name AS card_name, a.share_cents
+    SELECT t.txn_date, t.description, t.card_id, c.name AS card_name, a.share_cents
     FROM allocations a
     JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
     JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
@@ -13747,7 +13839,7 @@ function getPersonStatementExportData(userId, month, year, personId, itemOrder =
   `).all(userId, personId, month, year, month, year);
 
   const totalsByCard = db.prepare(`
-    SELECT c.name AS card_name, COALESCE(SUM(a.share_cents), 0) AS total_cents
+    SELECT c.id AS card_id, c.name AS card_name, COALESCE(SUM(a.share_cents), 0) AS total_cents
     FROM allocations a
     JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
     JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
@@ -13761,6 +13853,8 @@ function getPersonStatementExportData(userId, month, year, personId, itemOrder =
     GROUP BY c.id
     ORDER BY c.name
   `).all(userId, personId, month, year, month, year);
+  applyCardDisplayNames(userId, items);
+  applyCardDisplayNames(userId, totalsByCard);
 
   const total = totalsByCard.reduce((acc, r) => acc + r.total_cents, 0);
   const manualPaid = getPersonPaymentBreakdownForMonth(userId, month, year, personId).manualCents;
@@ -13897,7 +13991,8 @@ registerFinancesRoutes(app, {
   normalizeMonthlyFinanceCarryKey,
   syncFutureLegacyFixedFinanceScheduleFromRow,
   getMonthLockMessage,
-  nowIso
+  nowIso,
+  purchaseSharingService
 });
 
 // ===== PÁGINA DE ADMIN (GERENCIAR USUÁRIOS) =====

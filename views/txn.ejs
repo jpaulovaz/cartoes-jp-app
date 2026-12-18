@@ -19,7 +19,8 @@
       <div class="op-page-hero__meta mt-4">
         <span class="badge"><%= txn.card_name %></span>
         <span class="badge"><%= txn.txn_date || '-' %></span>
-        <% if (txn.pluggy_status) { %><span class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Via Pluggy · <%= txn.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %><% if (txn.shared_pluggy && txn.shared_owner_name) { %> · Compartilhada por <%= txn.shared_owner_name %><% } %></span><% } %>
+        <% if (txn.received_share && txn.shared_owner_name) { %><span class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Recebida de: <%= txn.shared_owner_name %></span><% } %>
+        <% if (txn.pluggy_status) { %><span class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Via Pluggy · <%= txn.pluggy_status==='PENDING' ? 'Fatura Aberta' : 'Fatura Fechada' %></span><% } %>
         <% if (txn.card_number) { %>
           <span class="badge">Final <%= String(txn.card_number).slice(-4) %></span>
         <% } %>
@@ -32,6 +33,9 @@
         </svg>
         Voltar para Compras
       </a>
+      <% if (sendCapability && sendCapability.canSend) { %>
+        <button type="button" class="op-btn op-btn-primary op-btn--compact" data-share-history-txn data-can-future="<%= sendCapability.canIncludeFuture ? '1' : '0' %>">Enviar compra</button>
+      <% } %>
       <% if (!isClosed) { %>
         <div class="flex flex-wrap gap-2 sm:justify-end">
           <button type="submit" form="txn-alloc-form" data-txn-save-button data-delivery-mode-button data-delivery-mode="draft" class="op-btn op-btn-success disabled:cursor-not-allowed disabled:opacity-50">
@@ -147,6 +151,7 @@
               <button type="submit" data-txn-save-button data-delivery-mode-button data-delivery-mode="draft" class="inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">Guardar divisão</button>
               <% if (canEditPurchase) { %><button type="button" data-edit-txn-open class="inline-flex items-center justify-center rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-5 py-3 text-sm font-bold text-ap-positive-700 transition-all hover:-translate-y-0.5 hover:bg-ap-positive-100 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200 dark:hover:bg-ap-positive-900/35">Editar Compra</button><% } %>
               <% if (canDeletePurchase) { %><button type="submit" form="delete-txn-form" class="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-bold text-red-700 transition-all hover:-translate-y-0.5 hover:bg-red-100 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200 dark:hover:bg-red-900/35">Apagar compra</button><% } %>
+              <% if (receivedShare && receivedShare.contestable) { %><form method="post" action="/sharing/projections/<%= receivedShare.projectionId %>/contest"><input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>"><input type="hidden" name="scope" value="single"><input type="hidden" name="return_to" value="/month/<%= txn.year %>/<%= txn.month %>"><button type="submit" class="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-5 py-3 text-sm font-bold text-red-700 dark:border-red-800 dark:bg-red-900/20 dark:text-red-200">Contestar compra</button></form><% } %>
             </div>
           <% } else { %>
             <span class="inline-flex rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">Mês fechado</span>
@@ -687,6 +692,46 @@
       });
     }
   });
+</script>
+
+<script>
+(() => {
+  const button=document.querySelector('[data-share-history-txn]');
+  if(!button)return;
+  const txnId=<%= Number(txn.id || 0) %>;
+  const csrf=<%- JSON.stringify(typeof purchaseSharingCSRF !== 'undefined' ? purchaseSharingCSRF : '') %>;
+  const canFuture=button.dataset.canFuture==='1';
+  const request=async(path,includeFuture)=>{
+    const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({txn_ids:[txnId],include_future:!!includeFuture,_csrf:csrf})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'Não consegui concluir o envio.');
+    return data;
+  };
+  button.addEventListener('click',async()=>{
+    try{
+      let includeFuture=false;
+      if(canFuture&&window.showActionDialog){
+        const scope=await window.showActionDialog({title:'Enviar compra',message:<%- JSON.stringify(txn.description || '') %>,options:[{label:'Somente esta',value:'single',tone:'primary'},{label:'Esta e próximas',value:'future',tone:'secondary'},{label:'Cancelar',value:null,tone:'cancel'}]});
+        if(!scope)return;
+        includeFuture=scope==='future';
+      }
+      const preview=await request('/sharing/history/preview',includeFuture);
+      const message=[`Para enviar: ${preview.processable||0}`,`Já enviadas: ${preview.alreadySent||0}`,`Sem amizade: ${preview.noFriendship||0}`,`Em revisão: ${preview.contested||0}`].join(' · ');
+      let confirmed=(preview.processable||0)>0;
+      if(window.showActionDialog){
+        confirmed=await window.showActionDialog({title:'Confirmar envio',message,options:(preview.processable||0)>0?[{label:'Confirmar',value:true,tone:'primary'},{label:'Cancelar',value:false,tone:'cancel'}]:[{label:'Fechar',value:false,tone:'cancel'}]});
+      }else if(confirmed){confirmed=window.confirm(message);}
+      if(!confirmed)return;
+      button.disabled=true;
+      await request('/sharing/history/execute',includeFuture);
+      window.location.reload();
+    }catch(error){
+      button.disabled=false;
+      if(window.showToast)window.showToast(error.message||'Não consegui enviar essa compra.','error');
+      else window.alert(error.message||'Não consegui enviar essa compra.');
+    }
+  });
+})();
 </script>
 
 <%- include("partials/footer") %>

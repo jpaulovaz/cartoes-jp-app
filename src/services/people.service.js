@@ -385,6 +385,9 @@ function createPeopleService(deps = {}) {
 
     const now = deps.nowIso();
     repository.endFriendship(friendship.id, userId, now);
+    if (deps.purchaseSharingService && typeof deps.purchaseSharingService.detachFriendship === 'function') {
+      deps.purchaseSharingService.detachFriendship(userId, resolved.linked_user_id);
+    }
     deps.closeOtherPendingFriendRequestsBetweenUsers(userId, resolved.linked_user_id, null, 'merged');
 
     const actor = deps.getUserRecord(userId);

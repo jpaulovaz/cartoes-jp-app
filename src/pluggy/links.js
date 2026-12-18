@@ -65,8 +65,13 @@ function createLinkService(db) {
       LEFT JOIN cards c ON c.user_id=a.user_id AND c.id=l.card_id
       WHERE a.user_id=? AND a.item_id=? ORDER BY a.name, a.account_id
   `).all(userId,itemId).map(decorateAccount);
-  const listCards = userId => db.prepare(`SELECT id,name,brand,close_day,due_day,active FROM cards
-    WHERE user_id=? AND COALESCE(active,1)=1 ORDER BY name`).all(userId);
+  const hasSyntheticCards = tableExists('purchase_share_synthetic_cards');
+  const listCards = userId => db.prepare(hasSyntheticCards
+    ? `SELECT c.id,c.name,c.brand,c.close_day,c.due_day,c.active FROM cards c
+       LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id AND s.recipient_user_id=c.user_id
+       WHERE c.user_id=? AND COALESCE(c.active,1)=1 AND s.card_id IS NULL ORDER BY c.name`
+    : `SELECT c.id,c.name,c.brand,c.close_day,c.due_day,c.active FROM cards c
+       WHERE c.user_id=? AND COALESCE(c.active,1)=1 ORDER BY c.name`).all(userId);
   const listPeople = userId => db.prepare(`
     SELECT
       p.id,
@@ -181,7 +186,10 @@ function createLinkService(db) {
   function accountCardLink(userId,itemId,accountId,rawCardId) {
     const account=assertAccount(userId,itemId,accountId);
     const cardId=numericId(rawCardId);
-    if (cardId && !db.prepare('SELECT id FROM cards WHERE id=? AND user_id=? AND COALESCE(active,1)=1').get(cardId,userId)) {
+    const linkedCard = cardId ? db.prepare(hasSyntheticCards
+      ? `SELECT c.id FROM cards c LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id WHERE c.id=? AND c.user_id=? AND COALESCE(c.active,1)=1 AND s.card_id IS NULL`
+      : `SELECT c.id FROM cards c WHERE c.id=? AND c.user_id=? AND COALESCE(c.active,1)=1`).get(cardId,userId) : null;
+    if (cardId && !linkedCard) {
       throw namedError('CARD_NOT_FOUND');
     }
     const apply=()=>persistAccountCardLink(userId,itemId,accountId,cardId,account);

@@ -25,7 +25,7 @@ const db = {
         { person_id: 1, card_id: 10, total_cents: 6000 },
         { person_id: 2, card_id: 10, total_cents: 4000 }
       ];
-    } else if (sql.includes('SELECT c.name AS card_name')) {
+    } else if (sql.includes('SELECT c.id AS card_id') && sql.includes('c.name AS card_name')) {
       rows = [];
     } else if (sql.includes('SELECT t.card_id, SUM(t.amount_cents)')) {
       rows = [{ card_id: 10, total_cents: 10000 }];
@@ -62,6 +62,7 @@ const sandbox = {
     { key: '2026-12', year: 2026, month: 12, label: 'Dez', total_cents: 6000, own_card_cents: 6000 }
   ],
   getCardMonthlyTrend: () => ({ cards: [] }),
+  applyCardDisplayNames: (_userId, rows) => rows,
   shiftMonth: (year, month, delta) => {
     const date = new Date(Date.UTC(year, month - 1 + delta, 1));
     return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 };

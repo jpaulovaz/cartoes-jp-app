@@ -2461,8 +2461,3 @@ html.op-device-phone body.op-rebrand-v73 .op-people-card-menu > .op-network-card
     overflow-wrap: anywhere;
   }
 }
-
-/* AcerttaPay 7.15.0 - keep compact people action menus above following grid rows */
-body.op-rebrand-v73 .op-network-list-section .op-network-card { position:relative; z-index:0; }
-body.op-rebrand-v73 .op-network-list-section .op-network-card:has(.op-people-card-menu[open]) { z-index:80; }
-body.op-rebrand-v73 .op-people-card-menu[open] { z-index:90; }

@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '7.15.0', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '7.14.5', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -27,7 +27,7 @@ const required = [
   'src/purchase-categories/schema-v712.js', 'src/routes/purchaseCategories.routes.js', 'src/controllers/purchaseCategories.controller.js', 'src/services/purchaseCategories.service.js',
   'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/ui/v7-12-4-mobile-purchase-filters.test.js', 'tests/ui/v7-12-5-mobile-pluggy-alignment.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.13.1.md',
   'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js', 'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs', 'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
-  'tests/ui/v7-14-5-consolidated-polish.test.js', 'src/pluggy/connect.js', 'tests/pluggy/v7-15-connect.test.js', 'docs/releases/7.14.5.md', 'docs/releases/7.15.0.md',
+  'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
   'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
@@ -49,7 +49,7 @@ const obsolete = [
 obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: ${rel}`));
 
 const cleanupPreprod = read('scripts/cleanup-preprod.js');
-fail(cleanupPreprod.includes("pkg.version !== '7.15.0'"), 'cleanup-preprod nao corresponde a versao 7.15.0');
+fail(cleanupPreprod.includes("pkg.version !== '7.14.5'"), 'cleanup-preprod nao corresponde a versao 7.14.5');
 
 const migration = read('scripts/migrate.js');
 fail(migration.includes('migratePluggyAll'), 'migracao oficial nao chama a trilha Pluggy consolidada');
@@ -71,13 +71,11 @@ fail(!read('src/appConfig.js').includes('PLUGGY_WEBHOOK_') && !read('.env.exampl
 fail(read('src/pluggy/schema-v7131.js').includes('pluggy_webhook_configs') && read('src/repositories/pluggyWebhookConfig.repository.js').includes('encryptWebhookSecret'), 'configuracao pessoal criptografada de webhook ausente');
 fail(read('views/partials/settings/pluggy-section.ejs').includes('Webhook da sua conta') && read('src/routes/pluggyWebhookConfig.routes.js').includes('ensureAuthenticated') && read('src/routes/pluggyWebhookConfig.routes.js').includes('csrfCheck'), 'configuracao de webhook nao esta protegida no Settings do usuario');
 fail(read('server.runtime.js').includes('req.rawBodyBuffer = buf ? Buffer.from(buf)'), 'raw body para assinatura do webhook ausente');
-fail(read('src/pluggy/connect.js').includes('avoidDuplicates: true') && read('src/pluggy/connect.js').includes("MEU_PLUGGY_NAME = 'MeuPluggy'") && read('src/pluggy/routes.js').includes("router.post('/connect/token'") && read('views/pluggy.ejs').includes('selectedConnectorId:token.connectorId'), 'Pluggy Connect / Passaporte 7.15.0 ausente ou incompleto');
-fail(read('src/services/pluggyWebhook.service.js').includes('CONNECT_CLIENT_USER_MISMATCH') && read('src/services/pluggyWebhook.service.js').includes("triggerKind: 'connect-webhook'"), 'registro seguro de item/created do Connect 7.15.0 ausente');
 
 fail(migration.includes('migrateBankAccountsV714') && read('src/bank-accounts/schema-v714.js').includes('pluggy_bank_item_state') && read('src/bank-accounts/schema-v714.js').includes('enabled INTEGER NOT NULL DEFAULT 0'), 'schema base da Conta Bancaria 7.14.0 ausente');
 fail(read('src/pluggy/collector.js').includes('bankAccountService.processSnapshot') && read('src/pluggy/sync-l5.js').includes('pluggy_bank_accounts'), 'sync/fallback BANK ausente');
 fail(read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && read('views/detalhamento.ejs').includes('Contas hoje') && read('views/bank-account.ejs').includes('Cartões x entradas'), 'UI Conta Bancaria ausente');
-fail(read('public/sw.js').includes('v7.15.0-pluggyconnect1'), 'cache PWA 7.15.0 nao foi atualizado');
+fail(read('public/sw.js').includes('v7.14.5-flowui1'), 'cache PWA 7.14.5 nao foi atualizado');
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
@@ -172,4 +170,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote consolidado 7.15.0 e schema de deploy coerentes.');
+console.log('OK - pacote consolidado 7.14.5 e schema de deploy coerentes.');

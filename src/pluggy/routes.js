@@ -16,7 +16,6 @@ const { createOpenFinanceDirectory } = require('./openfinance-directory');
 const { fold } = require('./institution-resolver');
 const { createPluggyWebhookConfigService } = require('../services/pluggyWebhookConfig.service');
 const { createBankAccountsService } = require('../services/bankAccounts.service');
-const { createPluggyConnectService } = require('./connect');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -30,10 +29,6 @@ const messages = {
   AUTHORIZATION_EXPIRED: 'Autorizacao Open Finance expirada. Renove no Meu Pluggy.',
   SYNC_ALREADY_RUNNING: 'Ja existe uma consulta em andamento para esta conexao.',
   CREDENTIALS_NOT_CONFIGURED: 'Cadastre e ative as credenciais antes de conectar.',
-  WEBHOOK_NOT_READY: 'Ative e conclua a configuracao do webhook antes de usar o Pluggy Connect.',
-  MEU_PLUGGY_CONNECTOR_NOT_AVAILABLE: 'O conector MeuPluggy nao esta disponivel para esta aplicacao. Confira a Customizacao de Conectores no Dashboard Pluggy.',
-  INVALID_CONNECT_TOKEN_RESPONSE: 'A Pluggy nao retornou um Connect Token valido.',
-  INVALID_CONNECTORS_RESPONSE: 'Nao foi possivel localizar o conector MeuPluggy.',
   INVALID_ITEM_ID: 'Informe um Item ID UUID valido.',
   MISMATCH_ITEM: 'O Item ID retornado pela Pluggy e diferente do solicitado.',
   NETWORK_OR_PARSE_ERROR: 'Falha na consulta. Confira a internet e tente novamente. Dados anteriores preservados.',
@@ -147,8 +142,6 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     next();
   });
   const clientOpts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{})};
-  const webhookConfigService=createPluggyWebhookConfigService({db});
-  const connectService=createPluggyConnectService({repo,l5Service:l5,bankAccounts,...clientOpts});
   const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
   function itemFor(req) {
     const itemId=validateUuid(req.params.itemId);
@@ -238,16 +231,13 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.get('/',(req,res)=>{
     const keyReady=(()=>{try{masterKey();return true;}catch(_){return false;}})();
     const pluggyItems=repo.listItems(req.user.id);
-    const pluggyCredentials=repo.credentialsStatus(req.user.id);
-    const pluggyWebhookConfig=webhookConfigService.getViewModel(req.user.id);
-    const connectReady=!!(keyReady&&pluggyCredentials.configured&&pluggyCredentials.enabled&&pluggyWebhookConfig.enabled&&pluggyWebhookConfig.autoSync&&pluggyWebhookConfig.headerSecretConfigured&&pluggyWebhookConfig.signingSecretConfigured);
     const incomingShares=shares.listIncoming(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
     const localIncomingShares=localCardSharingService?.listIncoming(req.user.id)||[];
     const localOutgoingShares=localCardSharingService?.listOutgoing(req.user.id)||[];
     const outgoingShares=shares.listOutgoing(req.user.id).filter(share=>share.status==='pending'||share.status==='accepted');
     return safeRenderView(res,'pluggy',{
       title:'AcerttaPay | Pluggy',keyReady,
-      pluggyCredentials,pluggyWebhookConfig,connectReady,pluggyItems,
+      pluggyCredentials:repo.credentialsStatus(req.user.id),pluggyItems,
       overviews:Object.fromEntries(pluggyItems.map(i=>[i.item_id,links.itemOverview(req.user.id,i.item_id)])),
       incomingShares,outgoingShares,localIncomingShares,localOutgoingShares,
       duplicateCases:duplicates.listOpen(req.user.id),
@@ -282,46 +272,6 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       : 'Nenhuma credencial Pluggy estava configurada.');
     return res.redirect('/settings#pluggy');
   });
-  router.post('/connect/token',csrfCheck,async(req,res)=>{
-    const credentials=repo.credentialsStatus(req.user.id);
-    const webhook=webhookConfigService.getViewModel(req.user.id);
-    if(!credentials.configured||!credentials.enabled){
-      return res.status(409).json({ok:false,error:'CREDENTIALS_NOT_CONFIGURED',message:messages.CREDENTIALS_NOT_CONFIGURED});
-    }
-    if(!webhook.enabled||!webhook.autoSync||!webhook.headerSecretConfigured||!webhook.signingSecretConfigured){
-      return res.status(409).json({ok:false,error:'WEBHOOK_NOT_READY',message:messages.WEBHOOK_NOT_READY});
-    }
-    try{
-      masterKey();
-      const token=await connectService.issueToken(req.user.id);
-      return res.json({ok:true,...token});
-    }catch(error){
-      const code=error?.code&&messages[error.code]?error.code:safeError(error);
-      return res.status(error?.status&&Number(error.status)>=400?Number(error.status):502).json({ok:false,error:code,message:messages[code]||friendly(error)});
-    }
-  });
-
-  router.post('/connect/finalize',csrfCheck,async(req,res)=>{
-    let itemId;
-    try{itemId=validateUuid(req.body?.item_id);}catch(error){return res.status(400).json({ok:false,error:'INVALID_ITEM_ID',message:messages.INVALID_ITEM_ID});}
-    try{
-      const result=await connectService.finalizeItemBestEffort(req.user.id,itemId,{triggerKind:'initial',tolerateSyncFailure:true});
-      const sync=result.sync||{};
-      return res.json({
-        ok:true,
-        itemId,
-        created:!!result.created,
-        href:`/pluggy/items/${itemId}`,
-        syncPending:!!result.safeSyncError,
-        syncError:result.safeSyncError||null,
-        summary:{accounts:Number(sync.accounts||0),bills:Number(sync.bills||0),transactions:Number(sync.transactions||0)}
-      });
-    }catch(error){
-      const code=error?.safeCode&&messages[error.safeCode]?error.safeCode:(error?.code&&messages[error.code]?error.code:safeError(error));
-      return res.status(error?.status&&Number(error.status)>=400?Number(error.status):502).json({ok:false,error:code,message:messages[code]||friendly(error)});
-    }
-  });
-
   router.post('/items',csrfCheck,async(req,res)=>{
     let itemId;
     try{itemId=validateUuid(req.body.item_id);}catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}

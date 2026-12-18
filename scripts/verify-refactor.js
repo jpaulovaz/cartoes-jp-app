@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 7.15.0: independente do banco de produção.
+// Verificação estrutural da versão 7.14.5: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -50,7 +50,7 @@ const required = [
   'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js',
   'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs',
   'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
-  'tests/ui/v7-14-5-consolidated-polish.test.js', 'src/pluggy/connect.js', 'tests/pluggy/v7-15-connect.test.js', 'docs/releases/7.14.5.md', 'docs/releases/7.15.0.md'
+  'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md'
 ];
 const deleted = [
   'views/shared-debts.ejs', 'views/people-compras-comigo.ejs',
@@ -81,7 +81,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '7.15.0', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '7.14.5', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -108,8 +108,6 @@ fail(pluggyClient.includes('async categories()') && runtime.includes('resolvePlu
 fail(read('src/pluggy/schema-v713.js').includes('pluggy_webhook_events') && read('src/pluggy/schema-v7131.js').includes('pluggy_webhook_configs') && read('src/pluggy/migrations.js').includes("'7.13.1'") && read('src/pluggy/migrations.js').includes('migratePluggyV7131'), 'Schema/migration de webhooks 7.13.1 ausentes');
 fail(read('src/services/pluggyWebhook.service.js').includes("triggerKind: 'webhook'") && runtime.includes('pluggyWebhookService.startProcessor()'), 'Processador webhook 7.13.1 ausente');
 fail(registry.includes('registerPluggyWebhookRoutes') && runtime.includes('registerPluggyWebhookRoutes(app'), 'Rota webhook 7.13.1 nao registrada');
-fail(read('src/pluggy/connect.js').includes('avoidDuplicates: true') && read('src/pluggy/routes.js').includes("router.post('/connect/token'") && read('views/pluggy.ejs').includes('Conectar Meu Pluggy'), 'Pluggy Connect / Passaporte 7.15.0 ausente');
-fail(read('src/services/pluggyWebhook.service.js').includes('CONNECT_CLIENT_USER_MISMATCH') && read('src/services/pluggyWebhook.service.js').includes("triggerKind: 'connect-webhook'"), 'Webhook nao protege o registro de Items do Connect 7.15.0');
 fail(!config.includes('PLUGGY_WEBHOOK_HEADER_SECRET') && !config.includes('pluggyWebhook'), 'Webhook Pluggy ainda esta configurado globalmente no Admin');
 fail(!envExample.includes('PLUGGY_WEBHOOK_'), '.env.example ainda contem secrets/config global de webhook');
 fail(read('views/partials/settings/pluggy-section.ejs').includes('Webhook da sua conta') && read('src/repositories/pluggyWebhookConfig.repository.js').includes('encryptWebhookSecret'), 'Configuracao pessoal/criptografada de webhook 7.13.1 ausente');
@@ -225,7 +223,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 7.15.0 (${errors.length}):`);
+  console.error(`Falhas na versão 7.14.5 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

@@ -1,5 +1,5 @@
 'use strict';
-// AcerttaPay 7.15.0: validate the effective Executive palette contract instead
+// AcerttaPay 7.14.5: validate the effective Executive palette contract instead
 // of merely checking the presence of legacy UI-v4 classes.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -25,7 +25,7 @@ const detail = read('views/detalhamento.ejs');
 const bankView = read('views/bank-account.ejs');
 const sw = read('public/sw.js');
 const pkg = JSON.parse(read('package.json'));
-check(pkg.version === '7.15.0', 'Versão inesperada');
+check(pkg.version === '7.14.5', 'Versão inesperada');
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
   check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
 }
@@ -61,7 +61,7 @@ check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela 
 check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due paid"'), 'Faturas mobile sem grade de dois campos alinhados');
 check(themeCss.includes('height: 44px !important;') && themeCss.includes('min-height: 44px !important;'), 'Inputs de vencimento e pagamento sem altura igual');
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
-check(sw.includes('v7.15.0-pluggyconnect1'), 'Cache PWA não atualizado');
+check(sw.includes('v7.14.5-flowui1'), 'Cache PWA não atualizado');
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 check(detail.includes('Contas hoje') && themeCss.includes('ap-bank-today__mobile'), 'Contas hoje nao tem composicao responsiva');
 // Parse the shared Tailwind configuration in all five render contexts. This
@@ -79,4 +79,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK - tema Executivo 7.15.0: ${files.length} EJS, 5 contextos Tailwind, tokens e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 7.14.5: ${files.length} EJS, 5 contextos Tailwind, tokens e componentes unificados, sem fundos navy legados.`);

@@ -138,11 +138,6 @@
       <span>No Dashboard da sua aplicação Pluggy, use <code><%= w.endpointPath || '/webhooks/pluggy' %></code>. O <code>clientId</code> do evento identifica qual configuração deve ser validada.</span>
     </div>
 
-    <div class="op-pluggy-notice mt-4" role="note">
-      <strong>Pluggy Connect / Passaporte.</strong>
-      <span>Para usar <strong>Conectar Meu Pluggy</strong>, mantenha este webhook completo, com o gatilho de sincronização ativo, e autorize a origem exata do AcerttaPay em <strong>Domínios permitidos do Connect</strong> no Dashboard da sua aplicação Pluggy.</span>
-    </div>
-
     <% if (!p.configured) { %>
       <div class="op-pluggy-notice op-pluggy-notice--warning mt-4" role="status">
         <strong>Cadastre primeiro suas credenciais Pluggy.</strong>

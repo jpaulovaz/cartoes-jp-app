@@ -510,7 +510,10 @@
         button.type = 'button';
         button.className = toneClasses(option.tone || 'secondary');
         button.textContent = option.label;
-        button.addEventListener('click', () => state.close(option.value));
+        button.addEventListener('click', () => {
+          if (typeof option.onSelect === 'function') option.onSelect(state);
+          else state.close(option.value);
+        });
         state.buttons.appendChild(button);
         if (option.autofocus || index === 0) {
           window.requestAnimationFrame(() => button.focus());
@@ -522,6 +525,75 @@
       if (typeof onOpen === 'function') {
         window.requestAnimationFrame(() => onOpen(state));
       }
+    });
+  }
+
+  // Fluxo dedicado às confirmações de envio: uma única janela permanece aberta
+  // durante a execução e a resposta final. A requisição só começa após Confirmar.
+  function showSharingExecutionDialog({ title = 'Confirmar envio', message = '', run,
+    processingMessage = 'Enviando…', successTitle = 'Envio concluído',
+    successMessage = 'Operação concluída.', summarize = null } = {}) {
+    if (typeof run !== 'function') throw new TypeError('SHARING_EXECUTION_RUN_REQUIRED');
+    let busy = false;
+    const addButton = (state, label, tone, handler) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = toneClasses(tone);
+      button.textContent = label;
+      button.addEventListener('click', handler);
+      state.buttons.appendChild(button);
+      window.requestAnimationFrame(() => button.focus());
+    };
+    const drawSpinner = (state) => {
+      state.body.replaceChildren();
+      const wrapper = document.createElement('div');
+      wrapper.className = 'flex items-center gap-3 py-2 text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300';
+      const spinner = document.createElement('span');
+      spinner.className = 'inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-ap-accent-500 border-t-transparent';
+      spinner.setAttribute('role', 'status');
+      spinner.setAttribute('aria-label', 'Processando');
+      wrapper.appendChild(spinner);
+      wrapper.appendChild(document.createTextNode(processingMessage));
+      state.body.appendChild(wrapper);
+      state.body.classList.remove('hidden');
+    };
+    const execute = async (state) => {
+      if (busy) return;
+      busy = true;
+      state.activeConfig.closeOnBackdrop = false;
+      state.activeConfig.closeOnEscape = false;
+      state.buttons.replaceChildren();
+      state.title.textContent = title;
+      state.message.textContent = processingMessage;
+      drawSpinner(state);
+      try {
+        const result = await run();
+        state.title.textContent = successTitle;
+        const summary = typeof summarize === 'function' ? summarize(result) : successMessage;
+        state.message.textContent = String(summary || successMessage);
+        state.body.replaceChildren();
+        state.body.classList.add('hidden');
+        applyDialogBadge(state, 'success');
+        busy = false;
+        addButton(state, 'OK', 'primary', () => state.close(true));
+      } catch (error) {
+        state.title.textContent = 'Não foi possível concluir';
+        state.message.textContent = error?.message || 'Não consegui concluir a operação.';
+        state.body.replaceChildren();
+        state.body.classList.add('hidden');
+        applyDialogBadge(state, 'error');
+        state.activeConfig.closeOnBackdrop = true;
+        state.activeConfig.closeOnEscape = true;
+        busy = false;
+        addButton(state, 'Tentar novamente', 'primary', () => execute(state));
+        addButton(state, 'Fechar', 'cancel', () => state.close(false));
+      }
+    };
+    return showActionDialog({ title, message,
+      options: [
+        { label: 'Confirmar', tone: 'primary', value: true, onSelect: execute },
+        { label: 'Cancelar', tone: 'cancel', value: false }
+      ]
     });
   }
 
@@ -783,6 +855,7 @@
   }
 
   window.showActionDialog = showActionDialog;
+  window.showSharingExecutionDialog = showSharingExecutionDialog;
   window.showAppAlert = showAppAlert;
   window.showAppToast = showAppToast;
   window.copyTextToClipboard = copyTextToClipboard;

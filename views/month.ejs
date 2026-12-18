@@ -629,9 +629,13 @@
                                const participantPhoto = getParticipantPhotoUrl(person);
                                const participantLabel = getParticipantChipLabel(person, participantPeople.length);
                                const participantFullName = getParticipantDisplayName(person) || person.name || participantLabel;
+                               const deliveryStatus = (t.share_delivery_by_person || {})[Number(person.id)] || 'neutral';
+                               const deliveryLabels = { neutral: '', red: 'Não enviada', yellow: 'Aguardando', green: 'Recebida', purple: 'Contestada / bloqueada' };
+                               const deliveryBorders = { red: 'border-red-500 dark:border-red-400', yellow: 'border-amber-400 dark:border-amber-400', green: 'border-ap-positive-500 dark:border-ap-positive-400', purple: 'border-violet-500 dark:border-violet-400', neutral: 'border-ap-neutral-200 dark:border-ap-neutral-600' };
+                               const participantTitle = participantFullName + (deliveryLabels[deliveryStatus] ? ' · ' + deliveryLabels[deliveryStatus] : '');
                           %>
-                            <span class="inline-flex w-11 flex-col items-center gap-1" title="<%= participantFullName %>">
-                              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-ap-neutral-200 bg-ap-neutral-100 ap-ui-caption font-bold text-ap-neutral-700 ring-1 ring-white dark:border-ap-neutral-600 dark:bg-ap-neutral-800 dark:text-ap-neutral-100 dark:ring-ap-neutral-900">
+                            <span class="inline-flex w-11 flex-col items-center gap-1" title="<%= participantTitle %>" aria-label="<%= participantTitle %>">
+                              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 <%= deliveryBorders[deliveryStatus] %> bg-ap-neutral-100 ap-ui-caption font-bold text-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-100">
                                 <% if (participantPhoto) { %>
                                   <img src="<%= participantPhoto %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer">
                                 <% } else { %>
@@ -2598,7 +2602,7 @@ Tente novamente em instantes.`,
         const response = await fetch('/sharing/history/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txn_ids: txnIds.map(Number), include_future: !!includeFuture, _csrf: purchaseSharingCSRF }) });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Não consegui enviar essas compras.');
-        window.location.reload();
+        return data;
       }
 
       async function openShareHistory(txnIds) {
@@ -2614,10 +2618,30 @@ Tente novamente em instantes.`,
         try {
           const data = await runSharePreview(txnIds, includeFuture);
           const s = data || {};
-          if (!window.showActionDialog) { if (window.confirm(`Enviar ${s.processable || 0} compra(s)?`)) await executeShareHistory(txnIds, includeFuture); return; }
           const message = [`Para enviar: ${s.processable || 0}`, `Já enviadas: ${s.alreadySent || 0}`, `Sem amizade: ${s.noFriendship || 0}`, `Em revisão: ${s.contested || 0}`].join(' · ');
-          const ok = await window.showActionDialog({ title: 'Confirmar envio', message, options: (s.processable || 0) > 0 ? [{ label: 'Confirmar', value: true, tone: 'primary' }, { label: 'Cancelar', value: false, tone: 'cancel' }] : [{ label: 'Fechar', value: false, tone: 'cancel' }] });
-          if (ok) await executeShareHistory(txnIds, includeFuture);
+          if (!window.showSharingExecutionDialog) {
+            if ((s.processable || 0) > 0 && window.confirm(message)) {
+              await executeShareHistory(txnIds, includeFuture);
+              window.alert('Envio concluído.');
+              window.location.reload();
+            }
+            return;
+          }
+          if (!(s.processable > 0)) {
+            await window.showActionDialog({ title: 'Nenhum envio pendente', message, options: [{ label: 'OK', value: false, tone: 'primary' }] });
+            return;
+          }
+          const done = await window.showSharingExecutionDialog({
+            title: 'Confirmar envio', message,
+            run: () => executeShareHistory(txnIds, includeFuture),
+            processingMessage: 'Enviando…',
+            successTitle: items.length > 1 ? 'Envio concluído' : 'Enviado com sucesso',
+            summarize: (data) => {
+              const r = data?.result || {};
+              return [`Recebidas: ${r.created || 0}`, `Aguardando: ${r.pending || 0}`, `Em revisão: ${r.duplicate || 0}`, `Ignoradas: ${r.skipped || 0}`].join(' · ');
+            }
+          });
+          if (done) window.location.reload();
         } catch (error) { showMessage(error.message || 'Não consegui enviar essas compras.', 'error'); }
       }
 

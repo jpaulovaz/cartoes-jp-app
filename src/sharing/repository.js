@@ -106,6 +106,47 @@ function createPurchaseSharingRepository({ db }) {
     return db.prepare(sql).all(ownerUserId, ...ids).map(decorateProjection);
   }
 
+  // Uma consulta por grupo de compras, nunca uma consulta por avatar.
+  function listOwnerDeliveryRows(ownerUserId, txnIds) {
+    const ids = [...new Set((Array.isArray(txnIds) ? txnIds : []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+    if (!ids.length) return [];
+    const rows = [];
+    for (let offset = 0; offset < ids.length; offset += 250) {
+      const chunk = ids.slice(offset, offset + 250);
+      rows.push(...db.prepare(`
+        SELECT a.transaction_id AS txn_id, a.person_id,
+               pal.linked_user_id AS recipient_user_id,
+               CASE WHEN linked_user.id IS NOT NULL AND f.id IS NOT NULL THEN 1 ELSE 0 END AS friendship_active,
+               projection.state AS projection_state,
+               projection.duplicate_candidates_json,
+               CASE WHEN recipient_tx.id IS NOT NULL THEN 1 ELSE 0 END AS recipient_txn_exists
+        FROM allocations a
+        LEFT JOIN person_app_links pal ON pal.owner_user_id=a.user_id AND pal.person_id=a.person_id
+        LEFT JOIN users linked_user ON linked_user.id=pal.linked_user_id
+          AND COALESCE(linked_user.status,'active')<>'deleted'
+        LEFT JOIN friendships f ON f.user_low_id=MIN(a.user_id,pal.linked_user_id)
+          AND f.user_high_id=MAX(a.user_id,pal.linked_user_id) AND f.status='active'
+        LEFT JOIN purchase_share_projections projection ON projection.owner_user_id=a.user_id
+          AND projection.owner_txn_id=a.transaction_id AND projection.recipient_user_id=pal.linked_user_id
+        LEFT JOIN transactions recipient_tx ON recipient_tx.user_id=projection.recipient_user_id
+          AND recipient_tx.id=projection.recipient_txn_id
+        WHERE a.user_id=? AND a.transaction_id IN (${chunk.map(() => '?').join(',')})
+          AND a.share_cents>0
+      `).all(ownerUserId, ...chunk));
+    }
+    return rows;
+  }
+
+  function listExistingRecipientTransactions(txnIds) {
+    const ids = [...new Set((Array.isArray(txnIds) ? txnIds : []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
+    const rows = [];
+    for (let offset = 0; offset < ids.length; offset += 250) {
+      const chunk = ids.slice(offset, offset + 250);
+      rows.push(...db.prepare(`SELECT id,user_id FROM transactions WHERE id IN (${chunk.map(() => '?').join(',')})`).all(...chunk));
+    }
+    return rows;
+  }
+
   function listRecipientProjections(recipientUserId, states = null) {
     const list = Array.isArray(states) ? states.filter(Boolean) : [];
     const sql = list.length
@@ -367,7 +408,7 @@ function createPurchaseSharingRepository({ db }) {
   return {
     db, now, parseJson, stringify,
     getSetting, setSetting, getEffectiveFrom, getProjection, getProjectionById, getProjectionByRecipientTxn, ensureProjection, updateProjection,
-    listOwnerProjections, listRecipientProjections, listContestGroup, addEvent,
+    listOwnerProjections, listRecipientProjections, listOwnerDeliveryRows, listExistingRecipientTransactions, listContestGroup, addEvent,
     getSourceTransaction, listSourceTransactions, listAllocations, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
     getSyntheticCard, getSyntheticByCard, insertSyntheticCard, listSyntheticCardsForRecipient,
     getMapping, setMapping, listMappingsByRecipientCard, clearMappingsForFriendship, listOwnerCardsForSynthetic, listRecipientLocalCards,

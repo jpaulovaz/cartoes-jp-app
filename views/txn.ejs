@@ -717,14 +717,31 @@
       }
       const preview=await request('/sharing/history/preview',includeFuture);
       const message=[`Para enviar: ${preview.processable||0}`,`Já enviadas: ${preview.alreadySent||0}`,`Sem amizade: ${preview.noFriendship||0}`,`Em revisão: ${preview.contested||0}`].join(' · ');
-      let confirmed=(preview.processable||0)>0;
-      if(window.showActionDialog){
-        confirmed=await window.showActionDialog({title:'Confirmar envio',message,options:(preview.processable||0)>0?[{label:'Confirmar',value:true,tone:'primary'},{label:'Cancelar',value:false,tone:'cancel'}]:[{label:'Fechar',value:false,tone:'cancel'}]});
-      }else if(confirmed){confirmed=window.confirm(message);}
-      if(!confirmed)return;
+      if(!(preview.processable>0)){
+        if(window.showActionDialog)await window.showActionDialog({title:'Nenhum envio pendente',message,options:[{label:'OK',value:false,tone:'primary'}]});
+        else window.alert(message);
+        return;
+      }
+      if(!window.showSharingExecutionDialog){
+        if(!window.confirm(message))return;
+        button.disabled=true;
+        await request('/sharing/history/execute',includeFuture);
+        window.alert('Envio concluído.');
+        window.location.reload();
+        return;
+      }
       button.disabled=true;
-      await request('/sharing/history/execute',includeFuture);
-      window.location.reload();
+      const done=await window.showSharingExecutionDialog({
+        title:'Confirmar envio',message,
+        run:()=>request('/sharing/history/execute',includeFuture),
+        processingMessage:'Enviando…',successTitle:'Enviado com sucesso',
+        summarize:(data)=>{
+          const r=data?.result||{};
+          return `Recebidas: ${r.created||0} · Aguardando: ${r.pending||0} · Em revisão: ${r.duplicate||0} · Ignoradas: ${r.skipped||0}`;
+        }
+      });
+      if(done)window.location.reload();
+      else button.disabled=false;
     }catch(error){
       button.disabled=false;
       if(window.showToast)window.showToast(error.message||'Não consegui enviar essa compra.','error');

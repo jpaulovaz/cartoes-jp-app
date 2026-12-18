@@ -43,28 +43,139 @@
         <label class="hidden text-sm font-semibold" data-reconcile-month-wrap>Mês
           <input type="month" name="month_value" class="op-input mt-1 w-full">
         </label>
-        <div class="hidden rounded-xl border border-ap-neutral-200 p-3 text-sm dark:border-ap-neutral-700" data-reconcile-preview></div>
-        <div class="flex justify-end gap-2"><button type="button" class="op-btn op-btn-secondary" data-reconcile-preview-button>Verificar</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-confirm>Confirmar</button></div>
+        <div class="hidden rounded-xl border border-ap-neutral-200 p-3 text-sm dark:border-ap-neutral-700" data-reconcile-preview aria-live="polite"></div>
+        <div class="hidden items-center gap-3 text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300" data-reconcile-progress role="status" aria-live="polite">
+          <span class="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-ap-accent-500 border-t-transparent" aria-hidden="true"></span>
+          <span data-reconcile-progress-text>Processando…</span>
+        </div>
+        <div class="flex flex-wrap justify-end gap-2"><button type="button" class="op-btn op-btn-secondary" data-reconcile-preview-button>Verificar</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-confirm>Confirmar</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-retry>Tentar novamente</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-done>OK</button></div>
       </form>
     </section>
   </div>
 </div>
 <script>
 (() => {
-  const modal=document.querySelector('[data-reconcile-modal]'); if(!modal)return;
-  const csrf=<%- JSON.stringify(typeof purchaseSharingCSRF !== 'undefined' ? purchaseSharingCSRF : '') %>;
-  const form=modal.querySelector('[data-reconcile-form]'); const preview=modal.querySelector('[data-reconcile-preview]');
-  const confirm=modal.querySelector('[data-reconcile-confirm]'); const scope=form.elements.scope; const monthWrap=modal.querySelector('[data-reconcile-month-wrap]');
-  const close=()=>{modal.classList.add('hidden');modal.setAttribute('aria-hidden','true');preview.classList.add('hidden');confirm.classList.add('hidden');};
-  document.querySelectorAll('[data-reconcile-open]').forEach(b=>b.addEventListener('click',()=>{form.elements.rule_id.value=b.dataset.ruleId;modal.classList.remove('hidden');modal.setAttribute('aria-hidden','false');scope.focus();}));
-  modal.querySelector('[data-reconcile-close]')?.addEventListener('click',close); modal.addEventListener('click',e=>{if(e.target===modal)close();});
-  scope.addEventListener('change',()=>monthWrap.classList.toggle('hidden',scope.value!=='month'));
-  const payload=()=>{const value=form.elements.month_value.value||'';const [year,month]=value.split('-').map(Number);return {ruleId:Number(form.elements.rule_id.value),scope:scope.value,month,year};};
-  modal.querySelector('[data-reconcile-preview-button]')?.addEventListener('click',async()=>{
-    const r=await fetch(`/sharing/pluggy/rules/${payload().ruleId}/reconcile/preview`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload(),_csrf:csrf})}); const data=await r.json(); if(!r.ok){preview.textContent=data.error||'Não foi possível verificar.';preview.classList.remove('hidden');return;}
-    const s=data.summary||data; const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(s.totalCents||0)/100); preview.innerHTML=`<div class="grid grid-cols-2 gap-2"><span>Encontradas</span><strong class="text-right">${s.found||0}</strong><span>Para reconciliar</span><strong class="text-right">${s.reconcile||0}</strong><span>Já enviadas</span><strong class="text-right">${s.alreadySent||0}</strong><span>Rateio preservado</span><strong class="text-right">${s.manualPreserved||0}</strong><span>Mês do remetente fechado</span><strong class="text-right">${s.closedOwner||0}</strong><span>Aguardando reabertura</span><strong class="text-right">${s.closedRecipient||0}</strong><span>Duplicidade</span><strong class="text-right">${s.duplicatePending||0}</strong><span>Sem amizade</span><strong class="text-right">${s.noFriendship||0}</strong><span>Total</span><strong class="text-right">${money}</strong></div>`; preview.classList.remove('hidden');confirm.classList.toggle('hidden',!(s.reconcile>0));
+  const modal = document.querySelector('[data-reconcile-modal]');
+  if (!modal) return;
+  const csrf = <%- JSON.stringify(typeof purchaseSharingCSRF !== 'undefined' ? purchaseSharingCSRF : '') %>;
+  const form = modal.querySelector('[data-reconcile-form]');
+  const preview = modal.querySelector('[data-reconcile-preview]');
+  const confirm = modal.querySelector('[data-reconcile-confirm]');
+  const verify = modal.querySelector('[data-reconcile-preview-button]');
+  const retry = modal.querySelector('[data-reconcile-retry]');
+  const done = modal.querySelector('[data-reconcile-done]');
+  const closeButton = modal.querySelector('[data-reconcile-close]');
+  const progress = modal.querySelector('[data-reconcile-progress]');
+  const progressText = modal.querySelector('[data-reconcile-progress-text]');
+  const scope = form.elements.scope;
+  const monthWrap = modal.querySelector('[data-reconcile-month-wrap]');
+  let busy = false;
+  let step = 'initial';
+  const show = (element, visible) => element.classList.toggle('hidden', !visible);
+  const render = () => {
+    show(progress, busy);
+    progress.classList.toggle('flex', busy);
+    show(closeButton, !busy && step !== 'done');
+    show(verify, !busy && (step === 'initial' || step === 'preview-error'));
+    show(confirm, !busy && step === 'ready');
+    show(retry, !busy && step === 'execute-error');
+    show(done, !busy && step === 'done');
+    [...form.querySelectorAll('input,select')].forEach((element) => { element.disabled = busy || step === 'done'; });
+  };
+  const clearPreview = () => {
+    if (busy) return;
+    step = 'initial';
+    preview.replaceChildren();
+    show(preview, false);
+    render();
+  };
+  const close = () => {
+    if (busy) return;
+    modal.classList.add('hidden');
+    modal.setAttribute('aria-hidden', 'true');
+    step = 'initial';
+    preview.replaceChildren();
+    show(preview, false);
+    render();
+  };
+  const payload = () => {
+    const [year, month] = String(form.elements.month_value.value || '').split('-').map(Number);
+    return { ruleId: Number(form.elements.rule_id.value), scope: scope.value, month, year };
+  };
+  const request = async (path, input) => {
+    const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...input, _csrf: csrf }) });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.ok) throw new Error(data?.error || 'Não foi possível concluir a reconciliação.');
+    return data;
+  };
+  const showError = (error) => {
+    preview.textContent = error?.message || 'Não foi possível concluir a operação.';
+    show(preview, true);
+  };
+  const number = (value) => Number(value || 0);
+  document.querySelectorAll('[data-reconcile-open]').forEach((button) => button.addEventListener('click', () => {
+    if (busy) return;
+    form.elements.rule_id.value = button.dataset.ruleId;
+    step = 'initial';
+    show(preview, false);
+    preview.replaceChildren();
+    modal.classList.remove('hidden');
+    modal.setAttribute('aria-hidden', 'false');
+    render();
+    scope.focus();
+  }));
+  closeButton?.addEventListener('click', close);
+  done?.addEventListener('click', () => { if (!busy) { close(); window.location.reload(); } });
+  modal.addEventListener('click', (event) => { if (event.target === modal) close(); });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+      if (busy) event.preventDefault();
+      else close();
+    }
   });
-  confirm.addEventListener('click',async()=>{confirm.disabled=true;const r=await fetch(`/sharing/pluggy/rules/${payload().ruleId}/reconcile/execute`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload(),_csrf:csrf})});const data=await r.json();confirm.disabled=false;if(!r.ok){preview.textContent=data.error||'Não foi possível reconciliar.';return;}const e=data.executed||{};preview.innerHTML=`<strong>Reconciliação concluída</strong><div class="mt-2 grid grid-cols-2 gap-2"><span>Processadas</span><strong class="text-right">${e.reconciled||0}</strong><span>Materializadas</span><strong class="text-right">${e.materialized||0}</strong><span>Aguardando reabertura</span><strong class="text-right">${e.pendingClosedRecipient||0}</strong><span>Em revisão de duplicidade</span><strong class="text-right">${e.duplicateReview||0}</strong><span>Ignoradas após validação</span><strong class="text-right">${e.skippedAfterRevalidation||0}</strong><span>Falhas</span><strong class="text-right">${e.failures||0}</strong></div>`;confirm.classList.add('hidden');});
+  scope.addEventListener('change', () => {
+    show(monthWrap, scope.value === 'month');
+    clearPreview();
+  });
+  form.elements.month_value.addEventListener('change', clearPreview);
+
+  verify.addEventListener('click', async () => {
+    if (busy) return;
+    const current = payload();
+    busy = true; progressText.textContent = 'Verificando…'; render();
+    try {
+      const data = await request(`/sharing/pluggy/rules/${current.ruleId}/reconcile/preview`, current);
+      const s = data.summary || data;
+      const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(number(s.totalCents) / 100);
+      // Somente números do backend são interpolados na prévia.
+      preview.innerHTML = `<div class="grid grid-cols-2 gap-2"><span>Encontradas</span><strong class="text-right">${number(s.found)}</strong><span>Para reconciliar</span><strong class="text-right">${number(s.reconcile)}</strong><span>Já enviadas</span><strong class="text-right">${number(s.alreadySent)}</strong><span>Rateio preservado</span><strong class="text-right">${number(s.manualPreserved)}</strong><span>Mês do remetente fechado</span><strong class="text-right">${number(s.closedOwner)}</strong><span>Aguardando reabertura</span><strong class="text-right">${number(s.closedRecipient)}</strong><span>Duplicidade</span><strong class="text-right">${number(s.duplicatePending)}</strong><span>Sem amizade</span><strong class="text-right">${number(s.noFriendship)}</strong><span>Total</span><strong class="text-right">${money}</strong></div>`;
+      show(preview, true);
+      step = number(s.reconcile) > 0 ? 'ready' : 'initial';
+    } catch (error) {
+      showError(error);
+      step = 'preview-error';
+    } finally { busy = false; render(); }
+  });
+
+  const execute = async () => {
+    if (busy || !['ready', 'execute-error'].includes(step)) return;
+    const current = payload();
+    busy = true; progressText.textContent = 'Reconciliando…'; render();
+    try {
+      const data = await request(`/sharing/pluggy/rules/${current.ruleId}/reconcile/execute`, current);
+      const e = data.executed || {};
+      preview.innerHTML = `<strong>Reconciliação concluída</strong><div class="mt-2 grid grid-cols-2 gap-2"><span>Processadas</span><strong class="text-right">${number(e.reconciled)}</strong><span>Materializadas</span><strong class="text-right">${number(e.materialized)}</strong><span>Aguardando reabertura</span><strong class="text-right">${number(e.pendingClosedRecipient)}</strong><span>Em revisão de duplicidade</span><strong class="text-right">${number(e.duplicateReview)}</strong><span>Ignoradas após validação</span><strong class="text-right">${number(e.skippedAfterRevalidation)}</strong><span>Falhas</span><strong class="text-right">${number(e.failures)}</strong></div>`;
+      show(preview, true);
+      step = 'done';
+    } catch (error) {
+      showError(error);
+      step = 'execute-error';
+    } finally { busy = false; render(); }
+  };
+  confirm.addEventListener('click', execute);
+  retry.addEventListener('click', execute);
+  render();
 })();
 </script>
 <%- include('partials/footer') %>

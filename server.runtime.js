@@ -3786,11 +3786,13 @@ function handleAppPinGate(req, res, settings) {
   const lastActiveAt = Number(state.lastActiveAt || 0);
 
   if (state.unlocked && idleMs > 0 && lastActiveAt && (Date.now() - lastActiveAt) >= idleMs) {
-    return respondWithAppLock(req, res, { reason: 'idle', returnTo: req.originalUrl || req.path || '' });
+    respondWithAppLock(req, res, { reason: 'idle', returnTo: req.originalUrl || req.path || '' });
+    return true;
   }
 
   if (!state.unlocked) {
-    return respondWithAppLock(req, res, { reason: state.reason || 'locked', returnTo: req.originalUrl || req.path || '' });
+    respondWithAppLock(req, res, { reason: state.reason || 'locked', returnTo: req.originalUrl || req.path || '' });
+    return true;
   }
 
   touchAppSession(req);
@@ -4583,9 +4585,11 @@ function buildEnsureAuthenticated({ skipPinLock = false } = {}) {
     }
 
     if (!skipPinLock) {
-      const lockResponse = handleAppPinGate(req, res, pinSettings);
-      if (lockResponse) {
-        return lockResponse;
+      // O gate retorna um indicador explícito: res.redirect() pode concluir a
+      // resposta sem retornar um valor truthy no Express. Nunca chamar next()
+      // quando o PIN já respondeu com redirect/423.
+      if (handleAppPinGate(req, res, pinSettings)) {
+        return;
       }
     }
 
@@ -8602,9 +8606,10 @@ app.get("/", ensureAuthenticated, (req, res) => {
     return res.redirect('/people');
   }
 
-  const target = currentNavigationMonth();
+  const today = currentNavigationMonth();
+  const target = getPreferredDashboardMonth(userId, today.year, today.month);
   req.session.monthNavigationContext = target;
-  res.redirect(`/detalhamento/${target.year}/${target.month}`);
+  return res.redirect(`/detalhamento/${target.year}/${target.month}`);
 });
 
 app.get("/geral", ensureAuthenticated, (req, res) => {
@@ -12059,6 +12064,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
 
   const futureScopeFlags = getFutureScopeFlagsForTransactions(userId, txns, month, year);
   const shareCapabilitiesByTxn = purchaseSharingService.getSendCapabilities(userId, txns.map((row) => row.id));
+  const shareDeliveryByTxn = purchaseSharingService.getParticipantDeliveryStatuses(userId, txns.map((row) => row.id));
   txns.forEach(t => {
     t.selected_ids = (t.selected_csv ? t.selected_csv.split(",").map(x => Number(x)) : []).filter(Boolean);
     t.selected_shares = {};
@@ -12076,6 +12082,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     t.share_can_preview = !!sharingCapability.canPreviewSend;
     t.share_can_include_future = !!sharingCapability.canIncludeFuture;
     t.share_pending_recipients = Number(sharingCapability.pendingRecipients || 0);
+    t.share_delivery_by_person = shareDeliveryByTxn[Number(t.id)] || {};
     t.share_resend_groups = Array.isArray(sharingCapability.resendGroups) ? sharingCapability.resendGroups : [];
     if (t.received_share) {
       const receivedMeta = purchaseSharingService.getReceivedMeta(userId, t.id);

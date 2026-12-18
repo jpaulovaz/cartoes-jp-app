@@ -117,5 +117,5 @@ test('7.2.1 mobile Home stays responsive and sensitive-value masking includes th
   assert.match(css, /op-mobile-pro-home__finance-grid strong[^}]*overflow-wrap:\s*anywhere/);
   assert.match(css, /op-mobile-pro-home__total\.is-negative/);
   assert.match(css, /op-mobile-pro-sensitive-toggle:focus-visible/);
-  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v8\.0\.0-sharing1/);
+  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v8\.0\.1-sharing-feedback1/);
 });

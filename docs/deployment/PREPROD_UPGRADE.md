@@ -1,3 +1,21 @@
+# AcerttaPay 8.0.1 — upgrade de Pré-Produção
+
+Referência de origem: **8.0.0 completa e consolidada**, não 7.16.1 nem 8.0.0 reconstruída.
+
+## Patch incremental 8.0.0 → 8.0.1
+
+1. Guardar backup SQLite consistente do ambiente antes da instalação.
+2. Aplicar somente os arquivos modificados/novos do ZIP incremental sobre a 8.0.0.
+3. Commit/push no repositório e `git pull` no servidor, segundo o procedimento operacional.
+4. Reiniciar Node/PM2.
+5. Fechar e reabrir o PWA (ou recarregar o navegador) para carregar `acerttapay-static-v8.0.1-sharing-feedback1` e `acerttapay-runtime-v8.0.1-sharing-feedback1`.
+
+**Este patch não requer `npm run migrate`, `npm install`, `npm ci`, rebuild ou alteração de `.env`.**
+
+**Validar:** envio individual `/month` e `/txn`, lote, reconciliação Pluggy, spinner e OK; bordas de estado dos avatares; logo com competências fechadas; PIN bloqueado sem resposta duplicada. Inspecionar Mobile/PWA e Desktop; `/bank-account` deve continuar visualmente idêntico. Para rollback, restaurar os arquivos 8.0.0 e reiniciar, sem downgrade de banco.
+
+---
+
 # AcerttaPay 8.0.0 — upgrade de Pré-Produção
 
 Referência de origem: AcerttaPay 7.16.1 consolidada.

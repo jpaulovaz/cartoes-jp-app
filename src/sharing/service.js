@@ -1113,6 +1113,45 @@ function createPurchaseSharingService(deps = {}) {
     return { rules: repo.listPluggyRules(ownerUserId) };
   }
 
+  // Borda de avatar = estado confirmado no banco, não apenas string do vínculo.
+  // Não expor metadados do destinatário para a UI: somente o estado por pessoa.
+  function getParticipantDeliveryStatuses(ownerUserId, txnIds) {
+    const rows = repo.listOwnerDeliveryRows(ownerUserId, uniqueIds(txnIds));
+    const candidateIds = new Set();
+    const candidatesByRow = new Map();
+    for (const row of rows) {
+      if (row.projection_state !== 'duplicate_kept_existing') continue;
+      const candidates = json(row.duplicate_candidates_json, []);
+      const ids = (Array.isArray(candidates) ? candidates : [])
+        .map((candidate) => Number(candidate.id || 0)).filter((id) => Number.isInteger(id) && id > 0);
+      candidatesByRow.set(row, ids);
+      ids.forEach((id) => candidateIds.add(id));
+    }
+    const existingCandidates = new Map(repo.listExistingRecipientTransactions([...candidateIds])
+      .map((txn) => [Number(txn.id), Number(txn.user_id)]));
+    const statuses = {};
+    const blocked = new Set(['contested','contest_rejected','contest_accepted','resend_pending','resend_rejected']);
+    const historical = new Set(['friendship_ended','detached_legacy']);
+    for (const row of rows) {
+      let status = 'neutral';
+      if (Number(row.friendship_active) && !historical.has(row.projection_state)) {
+        if (blocked.has(row.projection_state)) {
+          status = 'purple';
+        } else if (row.projection_state === 'duplicate_kept_existing') {
+          const match = (candidatesByRow.get(row) || []).some((id) => existingCandidates.get(id) === Number(row.recipient_user_id));
+          status = match ? 'green' : 'yellow';
+        } else if (Number(row.recipient_txn_exists) && row.projection_state) {
+          status = 'green';
+        } else {
+          status = row.projection_state ? 'yellow' : 'red';
+        }
+      }
+      if (!statuses[row.txn_id]) statuses[row.txn_id] = {};
+      statuses[row.txn_id][row.person_id] = status;
+    }
+    return statuses;
+  }
+
   function getSendCapabilities(ownerUserId, txnIds) {
     const out = {};
     for (const id of uniqueIds(txnIds)) {
@@ -1178,6 +1217,7 @@ function createPurchaseSharingService(deps = {}) {
     getContestReview,
     getResendReview,
     getSendCapabilities,
+    getParticipantDeliveryStatuses,
     previewHistoricalSend,
     executeHistoricalSend,
     previewReconcile,

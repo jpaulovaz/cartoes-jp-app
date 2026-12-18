@@ -16,7 +16,7 @@ assert.match(css, /html\[data-op-ui="v4"\] \.op-page-hero\s*\{[\s\S]*?border:\s*
 assert.match(css, /@media \(min-width: 768px\)[\s\S]*?\.op-btn\s*\{[\s\S]*?min-height:\s*var\(--op-control-height-desktop\)/);
 assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.op-btn\s*\{[\s\S]*?min-height:\s*var\(--op-control-height-touch\)/);
 assert.match(css, /\.op-surface-card[\s\S]*?box-shadow:\s*var\(--op-panel-shadow\)/);
-assert.match(sw,/acerttapay-static-v8\.0\.1-sharing-feedback1/);
-assert.match(sw,/acerttapay-runtime-v8\.0\.1-sharing-feedback1/);
+assert.match(sw,/acerttapay-static-v8\.0\.2-avatar-ring1/);
+assert.match(sw,/acerttapay-runtime-v8\.0\.2-avatar-ring1/);
 
 console.log('OK: UI-07A foundation contract preserved.');

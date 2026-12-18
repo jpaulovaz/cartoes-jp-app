@@ -1,6 +1,17 @@
-# AcerttaPay 8.0.1 — upgrade de Pré-Produção
+# AcerttaPay 8.0.2 — upgrade de Pré-Produção
 
-Referência de origem: **8.0.0 completa e consolidada**, não 7.16.1 nem 8.0.0 reconstruída.
+Referência de origem: **8.0.1 consolidada, com os ajustes já aplicados**. Não aplicar diretamente sobre 8.0.0.
+
+## Patch incremental 8.0.1 → 8.0.2
+
+1. Conferir que a instalação é a 8.0.1 consolidada e guardar backup consistente do SQLite por segurança operacional (mesmo sem migration).
+2. Aplicar somente o incremental 8.0.2 sobre a 8.0.1, registrar commit/push e atualizar pelo fluxo Git habitual.
+3. Reiniciar Node/PM2 e fechar/reabrir o PWA para adotar `acerttapay-static-v8.0.2-avatar-ring1` e `acerttapay-runtime-v8.0.2-avatar-ring1`.
+4. Homologar as bordas coloridas em `/month` em claro/escuro, Desktop e Mobile/PWA. Verificar se a borda neutra não mudou.
+
+**Sem** `npm run migrate`, `npm install`, `npm ci`, `.env` ou rebuild. **Rollback:** restaurar 8.0.1, reiniciar e reabrir PWA.
+
+---
 
 ## Patch incremental 8.0.0 → 8.0.1
 

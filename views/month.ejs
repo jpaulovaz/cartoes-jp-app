@@ -632,10 +632,11 @@
                                const deliveryStatus = (t.share_delivery_by_person || {})[Number(person.id)] || 'neutral';
                                const deliveryLabels = { neutral: '', red: 'Não enviada', yellow: 'Aguardando', green: 'Recebida', purple: 'Contestada / bloqueada' };
                                const deliveryBorders = { red: 'border-red-500 dark:border-red-400', yellow: 'border-amber-400 dark:border-amber-400', green: 'border-ap-positive-500 dark:border-ap-positive-400', purple: 'border-violet-500 dark:border-violet-400', neutral: 'border-ap-neutral-200 dark:border-ap-neutral-600' };
+                               const deliveryBorderWidth = deliveryStatus === 'neutral' ? 'border-2' : 'border-4';
                                const participantTitle = participantFullName + (deliveryLabels[deliveryStatus] ? ' · ' + deliveryLabels[deliveryStatus] : '');
                           %>
                             <span class="inline-flex w-11 flex-col items-center gap-1" title="<%= participantTitle %>" aria-label="<%= participantTitle %>">
-                              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 <%= deliveryBorders[deliveryStatus] %> bg-ap-neutral-100 ap-ui-caption font-bold text-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-100">
+                              <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full <%= deliveryBorderWidth %> <%= deliveryBorders[deliveryStatus] %> bg-ap-neutral-100 ap-ui-caption font-bold text-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-100">
                                 <% if (participantPhoto) { %>
                                   <img src="<%= participantPhoto %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer">
                                 <% } else { %>

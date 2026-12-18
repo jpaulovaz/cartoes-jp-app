@@ -68,16 +68,16 @@ test('UI-07A2 removes operational institution state but preserves credentials an
   db.close();
 });
 
-test('UI-07A2 consolidates add institution in a modal and exposes safe lifecycle actions',()=>{
+test('UI-07A2 keeps safe lifecycle actions while 7.15.0 moves onboarding to Pluggy Connect',()=>{
   const root=path.join(__dirname,'../..');
   const pluggy=fs.readFileSync(path.join(root,'views/pluggy.ejs'),'utf8');
   const item=fs.readFileSync(path.join(root,'views/pluggy-item.ejs'),'utf8');
   const shares=fs.readFileSync(path.join(root,'views/pluggy-shares.ejs'),'utf8');
   const routes=fs.readFileSync(path.join(root,'src/pluggy/routes.js'),'utf8');
-  assert.match(pluggy,/data-pluggy-add-modal/);
-  assert.match(pluggy,/data-pluggy-add-open/);
-  assert.doesNotMatch(pluggy,/Adicionar outra instituição pelo Item ID/);
-  assert.doesNotMatch(pluggy,/href="#nova-conexao"/);
+  assert.match(pluggy,/data-pluggy-connect-open/);
+  assert.match(pluggy,/Conectar Meu Pluggy/);
+  assert.doesNotMatch(pluggy,/name="item_id"/);
+  assert.doesNotMatch(pluggy,/data-pluggy-add-modal/);
   assert.match(item,/Remover instituição/);
   assert.match(shares,/\/pluggy\/shares\/<%= share\.id %>\/leave/);
   assert.match(routes,/\/items\/:itemId\/remove/);

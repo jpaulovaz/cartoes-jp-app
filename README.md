@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.14.5-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-7.15.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -30,14 +30,14 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **rateio por pessoa** com divisão igual ou valor definido;
 - **convites de amizade**, contatos locais e fotos personalizadas por contato;
 - **central administrativa** por seção para Google, envio por WhatsApp, push, segurança, backup, banco e manutenção;
-- **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, transações auditáveis, compartilhamento controlado e webhooks autenticados como gatilho adicional da sincronização.
+- **integração Pluggy/Open Finance** com Pluggy Connect/Passaporte, importação, conciliação, duplicidades, transações auditáveis, compartilhamento controlado e webhooks autenticados como gatilho adicional da sincronização.
 - **Conta Bancária opt-in** em módulo separado dos cartões, com saldo disponível, fluxo mensal, extrato e descoberta por Item sem ativação automática.
 
 > Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
 
 ### Referência consolidada
 
-Este repositório corresponde à baseline **7.14.5 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à baseline **7.15.0 consolidada em 17/12/2026**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,18 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 7.15.0 — Pluggy Connect / Passaporte
+
+- Mantém Client ID e Client Secret individuais por usuário, mas remove a necessidade de copiar Item ID no fluxo normal.
+- **Conectar Meu Pluggy** cria um Connect Token no backend e abre o widget oficial diretamente no conector MeuPluggy.
+- Usa `clientUserId` opaco, `avoidDuplicates` e o webhook individual já configurado para registrar de forma idempotente os Items autorizados pelo Passaporte.
+- O frontend nunca recebe Client Secret nem API Key; o webhook continua protegido por header secret e assinatura.
+- Requer que a origem usada pelo AcerttaPay esteja autorizada em **Domínios permitidos do Connect** da aplicação Pluggy do usuário.
+- Corrige o menu `•••` de `/people` para que ele permaneça acima do card da linha seguinte.
+- Não adiciona migration, dependência npm ou variável `.env`; `PLUGGY_ENCRYPTION_KEY` continua necessária.
+
+**Upgrade 7.14.5 → 7.15.0:** aplicar o incremental sobre a 7.14.5, reiniciar Node/PM2 e fechar/reabrir o PWA para ativar `v7.15.0-pluggyconnect1`. Não é necessário `npm install`, `npm ci` ou `npm run migrate`.
 
 ### AcerttaPay 7.14.5 — fluxo bancário e hierarquia visual consolidada
 

@@ -15,7 +15,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-base font-bold text-ap-neutral-900 dark:text-white">Estado da integração</h2>
-        <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Credenciais: <strong><%= pluggyCredentials.configured ? (pluggyCredentials.enabled ? 'ativas' : 'pausadas') : 'não cadastradas' %></strong> • Chave: <strong><%= keyReady ? 'configurada' : 'ausente' %></strong></p>
+        <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Credenciais: <strong><%= pluggyCredentials.configured ? (pluggyCredentials.enabled ? 'ativas' : 'pausadas') : 'não cadastradas' %></strong> • Webhook: <strong><%= pluggyWebhookConfig.enabled && pluggyWebhookConfig.headerSecretConfigured && pluggyWebhookConfig.signingSecretConfigured ? 'ativo' : 'incompleto' %></strong> • Chave: <strong><%= keyReady ? 'configurada' : 'ausente' %></strong></p>
       </div>
       <a href="/settings#pluggy" class="op-btn op-btn-info op-btn--compact">Configurações</a>
     </div>
@@ -39,13 +39,19 @@
 
   <section class="space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Instituições conectadas</h2>
-      <% if (pluggyCredentials.configured && pluggyCredentials.enabled && keyReady) { %>
-        <button type="button" class="op-btn op-btn-primary op-btn--compact" data-pluggy-add-open>+ Adicionar instituição</button>
+      <div>
+        <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Instituições conectadas</h2>
+        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Autorize suas conexões do Passaporte/Meu Pluggy sem copiar Item IDs.</p>
+      </div>
+      <% if (connectReady) { %>
+        <button type="button" class="op-btn op-btn-primary op-btn--compact" data-pluggy-connect-open>Conectar Meu Pluggy</button>
+      <% } else { %>
+        <a href="/settings#pluggy" class="op-btn op-btn-info op-btn--compact">Concluir configuração</a>
       <% } %>
     </div>
+    <div data-pluggy-connect-status class="hidden rounded-xl border px-4 py-3 text-sm font-semibold" role="status" aria-live="polite"></div>
     <% if (!pluggyItems.length) { %>
-      <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-6 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Nenhuma conexão cadastrada. Configure as credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</div>
+      <div class="op-surface-card op-pluggy-panel-v6 rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-6 text-sm text-ap-neutral-500 dark:text-ap-neutral-400"><%= connectReady ? 'Nenhuma conexão cadastrada. Use Conectar Meu Pluggy para autorizar as instituições da sua carteira.' : 'Nenhuma conexão cadastrada. Mantenha Client ID, Client Secret e webhook da sua aplicação Pluggy configurados para liberar o Connect.' %></div>
     <% } %>
     <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
       <a href="/pluggy/items/<%= item.item_id %>" aria-label="Gerenciar instituição <%= item.institution_display_name %>" class="op-surface-card op-pluggy-panel-v6 op-pluggy-connection-card block rounded-2xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
@@ -74,46 +80,103 @@
     <% }); %>
   </section>
 
-  <% if (pluggyCredentials.configured && pluggyCredentials.enabled && keyReady) { %>
-    <div data-pluggy-add-modal data-initial-open="<%= openAddInstitution ? '1' : '0' %>" aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
-      <div class="flex min-h-full items-end justify-center sm:items-center">
-        <section class="w-full max-w-xl overflow-hidden rounded-2xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="pluggy-add-title">
-          <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-5">
-            <div><p class="text-xs font-bold uppercase tracking-[0.08em] text-ap-neutral-400">Pluggy</p><h2 id="pluggy-add-title" class="mt-1 text-lg font-bold text-ap-neutral-900 dark:text-white">Adicionar instituição</h2></div>
-            <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-pluggy-add-close>Fechar</button>
-          </div>
-          <form method="post" action="/pluggy/items" class="space-y-4 px-4 py-4 sm:px-5 sm:py-5">
-            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-            <label class="block text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">Item ID
-              <input name="item_id" required maxlength="36" autocomplete="off" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="op-input mt-1 block w-full">
-            </label>
-            <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Cole o Item ID do Meu Pluggy.</p>
-            <div class="flex flex-wrap justify-end gap-2"><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-pluggy-add-close>Cancelar</button><button type="submit" class="op-btn op-btn-primary op-btn--compact">Adicionar</button></div>
-          </form>
-        </section>
-      </div>
-    </div>
-  <% } %>
 
 </div>
 
+<script src="https://cdn.pluggy.ai/pluggy-connect/v2.8.2/pluggy-connect.js"></script>
 <script>
 (function(){
-  const modal=document.querySelector('[data-pluggy-add-modal]');
-  if(!modal)return;
-  const openers=Array.from(document.querySelectorAll('[data-pluggy-add-open]'));
-  const closers=Array.from(modal.querySelectorAll('[data-pluggy-add-close]'));
-  const first=modal.querySelector('input[name="item_id"]');
-  const setOpen=function(open){
-    modal.classList.toggle('hidden',!open);
-    modal.setAttribute('aria-hidden',open?'false':'true');
-    if(open)setTimeout(function(){first?.focus();},0);
-  };
-  openers.forEach(function(button){button.addEventListener('click',function(){setOpen(true);});});
-  closers.forEach(function(button){button.addEventListener('click',function(){setOpen(false);});});
-  modal.addEventListener('click',function(event){if(event.target===modal)setOpen(false);});
-  document.addEventListener('keydown',function(event){if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
-  if(modal.dataset.initialOpen==='1')setOpen(true);
+  const button=document.querySelector('[data-pluggy-connect-open]');
+  const status=document.querySelector('[data-pluggy-connect-status]');
+  const csrf=<%- JSON.stringify(pluggyCSRF) %>;
+  if(!button)return;
+
+  let reloadTimer=null;
+  let completed=false;
+  const finalized=new Set();
+
+  function showStatus(message,kind){
+    if(!status)return;
+    status.classList.remove('hidden','border-ap-positive-200','bg-ap-positive-50','text-ap-positive-800','border-red-200','bg-red-50','text-red-700','dark:border-ap-positive-800','dark:bg-ap-positive-900/20','dark:text-ap-positive-200','dark:border-red-900','dark:bg-red-900/20','dark:text-red-300');
+    if(kind==='success')status.classList.add('border-ap-positive-200','bg-ap-positive-50','text-ap-positive-800','dark:border-ap-positive-800','dark:bg-ap-positive-900/20','dark:text-ap-positive-200');
+    else status.classList.add('border-red-200','bg-red-50','text-red-700','dark:border-red-900','dark:bg-red-900/20','dark:text-red-300');
+    status.textContent=message;
+  }
+
+  async function postJson(url,payload){
+    const response=await fetch(url,{
+      method:'POST',
+      credentials:'same-origin',
+      headers:{'Accept':'application/json','Content-Type':'application/json'},
+      body:JSON.stringify({_csrf:csrf,...payload})
+    });
+    let data={};
+    try{data=await response.json();}catch(_){data={};}
+    if(!response.ok||data.ok===false){
+      const error=new Error(data.message||'Não foi possível concluir a operação.');
+      error.code=data.error||'CONNECT_REQUEST_FAILED';
+      throw error;
+    }
+    return data;
+  }
+
+  async function finalizeItem(itemId){
+    if(!itemId||finalized.has(itemId))return;
+    finalized.add(itemId);
+    try{
+      const result=await postJson('/pluggy/connect/finalize',{item_id:itemId});
+      completed=true;
+      showStatus(result.syncPending
+        ? 'Autorização recebida e instituição registrada. A sincronização inicial será concluída pelo webhook.'
+        : 'Autorização recebida. O AcerttaPay está registrando e sincronizando suas conexões do Meu Pluggy.','success');
+      if(reloadTimer)clearTimeout(reloadTimer);
+      reloadTimer=setTimeout(function(){window.location.assign('/pluggy');},4000);
+    }catch(error){
+      showStatus(error.message||'A autorização foi concluída, mas a sincronização imediata falhou. O webhook continuará tentando registrar a conexão.','error');
+    }
+  }
+
+  button.addEventListener('click',async function(){
+    if(button.disabled)return;
+    const original=button.textContent;
+    button.disabled=true;
+    button.textContent='Abrindo Meu Pluggy...';
+    try{
+      if(typeof window.PluggyConnect!=='function')throw new Error('O componente Pluggy Connect não foi carregado. Verifique a conexão e tente novamente.');
+      const token=await postJson('/pluggy/connect/token',{});
+      const widget=new window.PluggyConnect({
+        connectToken:token.accessToken,
+        selectedConnectorId:token.connectorId,
+        includeSandbox:false,
+        language:'pt',
+        theme:document.documentElement.classList.contains('dark')?'dark':'light',
+        onSuccess:async function(data){
+          const itemId=data&&data.item&&data.item.id?String(data.item.id):'';
+          if(itemId)await finalizeItem(itemId);
+        },
+        onError:function(error){
+          const code=String(error&&error.code||'');
+          const message=code==='CONNECT_EMBED_ORIGIN_NOT_ALLOWED'
+            ? 'Este domínio ainda não está autorizado no Pluggy Connect. Adicione a origem do AcerttaPay em Domínios permitidos do Connect na sua aplicação Pluggy.'
+            : String(error&&error.message||'O Pluggy Connect informou uma falha ao abrir ou concluir a autorização.');
+          showStatus(message,'error');
+          button.disabled=false;
+          button.textContent=original;
+        },
+        onClose:function(){
+          if(!completed){
+            button.disabled=false;
+            button.textContent=original;
+          }
+        }
+      });
+      widget.init();
+    }catch(error){
+      showStatus(error.message||'Não foi possível abrir o Pluggy Connect.','error');
+      button.disabled=false;
+      button.textContent=original;
+    }
+  });
 })();
 document.querySelectorAll('[data-institution-logo]').forEach(function(image){
   image.addEventListener('error',function(){

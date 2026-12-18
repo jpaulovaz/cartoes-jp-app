@@ -85,6 +85,7 @@ function validatePayload(body) {
   const itemId = safeString(body.itemId, 200) || null;
   const accountId = safeString(body.accountId, 200) || null;
   const triggeredBy = safeString(body.triggeredBy, 60) || null;
+  const clientUserId = safeString(body.clientUserId, 200) || null;
 
   if (!eventName || !/^[a-z0-9_/-]+$/i.test(eventName)) {
     throw new PluggyWebhookHttpError('Evento ausente ou inválido.', 400, 'EVENT_INVALID');
@@ -92,13 +93,14 @@ function validatePayload(body) {
   if (!eventId) throw new PluggyWebhookHttpError('eventId ausente.', 400, 'EVENT_ID_MISSING');
   if (!clientId) throw new PluggyWebhookHttpError('clientId ausente.', 400, 'CLIENT_ID_MISSING');
 
-  return { eventName, eventId, clientId, itemId, accountId, triggeredBy };
+  return { eventName, eventId, clientId, itemId, accountId, triggeredBy, clientUserId };
 }
 
 function createPluggyWebhookService(deps = {}) {
   const repository = deps.repository || createPluggyWebhookRepository(deps);
   const configRepository = deps.configRepository || createPluggyWebhookConfigRepository(deps);
   const l5Service = deps.l5Service || null;
+  const connectService = deps.connectService || null;
   const createNotification = typeof deps.createNotification === 'function' ? deps.createNotification : null;
   const logger = deps.logger || console;
   const now = typeof deps.now === 'function' ? deps.now : (() => new Date());
@@ -181,6 +183,7 @@ function createPluggyWebhookService(deps = {}) {
       itemId: meta.itemId,
       accountId: meta.accountId,
       triggeredBy: meta.triggeredBy,
+      clientUserId: meta.clientUserId,
       headerSecretVerified: true,
       signatureVerified: true,
       payload
@@ -323,6 +326,7 @@ function createPluggyWebhookService(deps = {}) {
       if (!claimed.length) return summary;
 
       const groups = new Map();
+      const connectGroups = new Map();
       for (const row of claimed) {
         const cfg = row.user_id ? userConfig(row.user_id) : null;
         if (!cfg?.enabled) {
@@ -332,6 +336,30 @@ function createPluggyWebhookService(deps = {}) {
         }
 
         notifyOwnerForEvent(row, cfg);
+
+        if (String(row.event_name || '') === 'item/created') {
+          if (!cfg.autoSync) {
+            markObserved(row, 'WEBHOOK_AUTO_SYNC_DISABLED');
+            summary.ignored += 1;
+            continue;
+          }
+          if (!row.user_id || !row.item_id) {
+            markObserved(row, 'CONNECT_ITEM_NOT_MAPPED', { syncRequested: true });
+            summary.ignored += 1;
+            continue;
+          }
+          let payload = {};
+          try { payload = JSON.parse(String(row.payload_json || '{}')) || {}; } catch (_) { payload = {}; }
+          if (!connectService || typeof connectService.matchesClientUserId !== 'function' || !connectService.matchesClientUserId(row.user_id, payload.clientUserId)) {
+            markObserved(row, 'CONNECT_CLIENT_USER_MISMATCH', { syncRequested: false });
+            summary.ignored += 1;
+            continue;
+          }
+          const key = `${row.user_id}:${row.item_id}`;
+          if (!connectGroups.has(key)) connectGroups.set(key, { userId: Number(row.user_id), itemId: row.item_id, rows: [] });
+          connectGroups.get(key).rows.push(row);
+          continue;
+        }
 
         if (!SYNC_EVENTS.has(String(row.event_name || ''))) {
           markObserved(row, 'OBSERVED_ONLY');
@@ -362,6 +390,32 @@ function createPluggyWebhookService(deps = {}) {
         const key = `${row.user_id}:${row.item_id}`;
         if (!groups.has(key)) groups.set(key, { userId: Number(row.user_id), itemId: row.item_id, rows: [] });
         groups.get(key).rows.push(row);
+      }
+
+      for (const group of connectGroups.values()) {
+        try {
+          if (!connectService || typeof connectService.finalizeItemBestEffort !== 'function') {
+            throw Object.assign(new Error('CONNECT_ITEM_SERVICE_UNAVAILABLE'), { code: 'CONNECT_ITEM_SERVICE_UNAVAILABLE' });
+          }
+          const outcome = await connectService.finalizeItemBestEffort(group.userId, group.itemId, { triggerKind: 'connect-webhook', skipSyncIfFreshExisting: true });
+          const result = summarizeSyncResult(outcome?.sync || {});
+          for (const row of group.rows) {
+            repository.markOutcome(row.id, {
+              status: 'processed',
+              syncRequested: true,
+              syncPerformed: !!outcome?.sync,
+              syncRunId: result.runId,
+              processedAt: now().toISOString(),
+              result: { connected: true, created: !!outcome?.created, ...result }
+            });
+            summary.processed += 1;
+          }
+          if (outcome?.sync) summary.syncedItems += 1;
+        } catch (error) {
+          const retry = scheduleRetry(group.rows, error);
+          if (!retry.retry) summary.failed += group.rows.length;
+          logger.error?.(`[pluggy-webhook] Falha ao registrar item do Connect ${String(group.itemId).slice(0, 8)}...:`, error?.message || error);
+        }
       }
 
       for (const group of groups.values()) {

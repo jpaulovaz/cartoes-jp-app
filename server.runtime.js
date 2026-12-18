@@ -9507,9 +9507,16 @@ const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), create
 const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: pluggyShareService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
 const { createPluggyWebhookService } = require('./src/services/pluggyWebhook.service');
+const { createPluggyConnectService } = require('./src/pluggy/connect');
+const pluggyConnectWebhookService = createPluggyConnectService({
+  repo: pluggyL5SchedulerService.repo,
+  l5Service: pluggyL5SchedulerService,
+  bankAccounts: bankAccountService
+});
 const pluggyWebhookService = createPluggyWebhookService({
   db,
   l5Service: pluggyL5SchedulerService,
+  connectService: pluggyConnectWebhookService,
   createNotification,
   appRoot: __dirname,
   logger: console

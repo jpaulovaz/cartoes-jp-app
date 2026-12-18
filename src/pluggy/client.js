@@ -72,6 +72,19 @@ function makeClient(clientId, clientSecret, { fetchImpl = global.fetch } = {}) {
       return true;
     },
     item(itemId) { return request(`/items/${validateUuid(itemId)}`); },
+    async connectToken(payload = {}) {
+      const data = await request('/connect_token', { method: 'POST', payload });
+      if (!data.accessToken || typeof data.accessToken !== 'string') throw new PluggyApiError('INVALID_CONNECT_TOKEN_RESPONSE');
+      return { accessToken: data.accessToken };
+    },
+    async connectors({ name = '', sandbox = false } = {}) {
+      const params = new URLSearchParams();
+      if (String(name || '').trim()) params.set('name', String(name).trim().slice(0, 120));
+      params.set('sandbox', sandbox ? 'true' : 'false');
+      const data = await request(`/connectors?${params.toString()}`);
+      if (!Array.isArray(data.results)) throw new PluggyApiError('INVALID_CONNECTORS_RESPONSE');
+      return data;
+    },
     identity(itemId) { return request(`/identity?itemId=${validateUuid(itemId)}`); },
     accounts(itemId) { return fetchAccounts(itemId, { creditOnly: true }); },
     allAccounts(itemId) { return fetchAccounts(itemId, { creditOnly: false }); },

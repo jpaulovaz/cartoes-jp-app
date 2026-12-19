@@ -18,7 +18,7 @@ const sw = read('public/sw.js');
 
 test('7.6.0 exposes one restrained design-system scale instead of per-screen card styling', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '8.0.5');
+  assert.equal(pkg.version, '8.0.6');
   assert.match(css, /AcerttaPay 7\.6\.0 - unified visual system/);
   assert.match(css, /--ap-shadow:\s*none;/);
   assert.match(css, /--ap-radius:\s*12px;/);
@@ -75,6 +75,6 @@ test('7.6.0 keeps semantic overlays distinct while removing decorative page elev
 });
 
 test('7.6.0 rotates the PWA caches for the visual migration', () => {
-  assert.match(sw, /acerttapay-static-v8\.0\.5-summary-pending1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.5-summary-pending1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.6-summary-mobile1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.6-summary-mobile1/);
 });

@@ -57,10 +57,10 @@ test('8.0.5: no pending people renders neutral zero without eliminating original
   assert.doesNotMatch(closed, /data-summary-edit-trigger/);
 });
 
-test('8.0.5: CSS keeps 2+3 desktop split and two-column mobile cash group with full-width balance', () => {
+test('8.0.5: CSS keeps 2+3 desktop split and two-column mobile cash group with balance in second column', () => {
   assert.match(css,/body\.op-device-large \.op-summary-screen-v5 \.op-summary-metrics \{[\s\S]*?grid-template-columns: minmax\(0,2fr\) minmax\(0,3fr\)/);
   assert.match(css,/body\.op-device-large \.op-summary-screen-v5 \.op-mobile-pro-balance-card__cash \{[\s\S]*?grid-template-columns: repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(css,/\.op-mobile-pro-balance-card__cash > \.op-summary-cash-balance \{[\s\S]*?grid-column: 1 \/ -1/);
+  assert.match(css,/\.op-mobile-pro-balance-card__cash > \.op-summary-cash-balance \{[\s\S]*?grid-column: 2/);
   assert.match(css,/\.op-mobile-pro-balance-card__cash strong:is\(\.op-summary-outstanding,\.op-summary-negative\) \{ color: var\(--ap-summary-red\)/);
   assert.match(css,/html\.dark \.op-summary-screen-v5 \{ --ap-summary-red: #fda4af; \}/);
   assert.match(css,/\.op-summary-people-table tbody td:nth-child\(4\)::before \{ content: 'Falta receber'; \}/);
@@ -104,9 +104,10 @@ test('8.0.5: actual recalculation updates pending and preserves excess payments 
   assert.match(app,/await postForm\(submission.url, submission.payload\);[\s\S]*?syncSummaryPanels\(root\);/);
 });
 
-test('8.0.5: release metadata and cache are coherent', () => {
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.5');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.5');
-  assert.match(read('public/sw.js'),/v8\.0\.5-summary-pending1/);
+test('8.0.6: release metadata and cache are coherent', () => {
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.6');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.6');
+  assert.match(read('public/sw.js'),/v8\.0\.6-summary-mobile1/);
   assert.match(read('docs/releases/8.0.5.md'),/Falta receber/);
+  assert.match(read('docs/releases/8.0.6.md'),/Saldo em caixa/);
 });

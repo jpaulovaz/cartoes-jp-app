@@ -272,3 +272,7 @@ A instalação consolidada apresenta o resumo Desktop com quatro indicadores ali
 ### Versão 8.0.5 — Falta receber no resumo consolidado
 
 Acrescentado indicador **Falta receber** em `/summary`, no mesmo grupo de Já reunido e Saldo em caixa, reutilizando a soma dos saldos pendentes por pessoa (sem compensar pagamentos excedentes). O indicador é atualizado após confirmação de pagamento. Renomeado **Saldo pendente** para **Falta receber** na tabela de Acertos por pessoa e no Mobile. Atualizar 8.0.4 → 8.0.5 pelo incremental, reiniciar e reabrir PWA. Não requer npm install, migration ou mudança de `.env`.
+
+### Versão 8.0.6 — Resumo Mobile/PWA
+
+Correção visual pontual em `/summary`: **Restante** negativo é apresentado em vermelho nos modos claro e escuro; **Saldo em caixa** fica na coluna direita, abaixo e alinhado a **Falta receber**. Layout Desktop, regra financeira, autosave e banco inalterados. Atualizar 8.0.5 → 8.0.6 pelo incremental, reiniciar Node/PM2 e reabrir PWA para o cache `v8.0.6-summary-mobile1`. Não requer `npm install`, migration ou mudança de `.env`.

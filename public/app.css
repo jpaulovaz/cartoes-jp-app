@@ -13529,12 +13529,14 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-mobile-pro-home__split span { font-size: .7rem; color: var(--op-mobile-pro-muted); }
   body.op-mobile-pro-v72 .op-mobile-pro-balance-card__split strong,
   body.op-mobile-pro-v72 .op-mobile-pro-home__split strong { font-size: .94rem; color: var(--op-mobile-pro-ink); white-space: nowrap; }
+  /* Override especifico do resumo mobile: o tom padrao do split nao deve ocultar Restante negativo. */
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__split strong.op-summary-negative { color: var(--ap-summary-red); }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; margin-top: .92rem; padding-top: .85rem; border-top: 1px solid var(--op-mobile-pro-line); }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div { display: flex; flex-direction: column; gap: .12rem; min-width: 0; }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div + div { padding-left: 1rem; border-left: 1px solid var(--op-mobile-pro-line); }
-  /* Caixa em linha própria: preserva os dois indicadores lado a lado na primeira linha do Mobile/PWA. */
+  /* Caixa abaixo de Falta receber, no mesmo eixo da segunda coluna e sem deslocar o conteudo ate a borda do card. */
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > .op-summary-cash-balance {
-    grid-column: 1 / -1; margin-top: .85rem; padding: .8rem 0 0; border-left: 0; border-top: 1px solid var(--op-mobile-pro-line);
+    grid-column: 2; margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--op-mobile-pro-line);
   }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash span { color: var(--op-mobile-pro-muted); font-size: .7rem; }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash strong { color: var(--op-mobile-pro-ink); font-size: .94rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

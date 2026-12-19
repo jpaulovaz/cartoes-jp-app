@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.14-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.15-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.14 (regularização controlada de chaves legadas, propagação mensal segura e edição prospectiva do nome principal de Entradas e Saídas, na lista e no modal)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.15 (visão mensal /geral com quatro seções, divisórias centralizadas e carregamento progressivo real, preservando as correções financeiras 8.0.14)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,12 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 8.0.15 — Visão Mensal progressiva (/geral)
+
+**Upgrade 8.0.14 → 8.0.15:** `/geral` preserva o mês vigente (primeiro aberto disponível) e divide competências em três seções com carga independente: **Meses anteriores em aberto** (decrescente, só aparece quando houver), **Próximos meses em aberto** (crescente) e **Meses fechados** (decrescente). As seções iniciam com até cinco competências, e **Carregar mais** adiciona cinco por solicitação autenticada ao servidor; a última posição exibe **FIM**. O índice de meses é lido separadamente; as somas de cartões e pagamentos são consultadas somente para os meses efetivamente renderizados. O total no topo conta todas as competências reais. Os cabeçalhos adotam o conceito centralizado com ícones e linhas laterais sutis; indicadores: **Total nas faturas, Pago, Restante**. Chips/status recebem linguagem atualizada.
+
+**Compatibilidade:** preservados integralmente os botões e links **Nova compra, Importar fatura, Compras, Resumo, Análises, Resumo no e-mail, Ver compras desse cartão e Apagar compras desse cartão**, incluindo confirmação protegida e bloqueio de exclusão para competência fechada; o modal de e-mail agora usa delegação de evento para os meses adicionados dinamicamente. Sem alterações em cálculos, banco, migrations, Pluggy, compartilhamentos ou `.env`. Sem `npm install`/`npm ci`; reiniciar Node/PM2 e reabrir PWA para atualizar o cache `v8.0.15-geral-progressive1`. Rollback de arquivos para 8.0.14 sem migration, mantendo o banco inalterado. Validar Desktop/Mobile/PWA, temas e controles após implantação em Pré-Produção.
 
 ### AcerttaPay 8.0.14 — Continuidade de Entradas e Saídas e regularização sem perdas
 

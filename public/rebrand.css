@@ -2639,3 +2639,154 @@ body.op-rebrand-v73 .ap-dashboard-delete-future input { margin-top: 2px; flex: 0
   body.op-rebrand-v73 .ap-finance-row__value .ap-dashboard-fixed-value { justify-content: flex-start; }
   body.op-rebrand-v73 .ap-dashboard-fixed-editor { max-width: 100%; }
 }
+
+/* 8.0.15 /geral: central, low-contrast month dividers (same visual vocabulary
+   as the approved concept). Scoped: no other financial screen is affected. */
+body.op-rebrand-v73 .op-radar-v815__hero-intro {
+  margin: .65rem 0 0;
+  font-size: .84rem;
+  font-weight: 500;
+  color: var(--ap-muted);
+}
+body.op-rebrand-v73 .op-radar-v815__total {
+  display: flex;
+  align-items: center;
+  gap: .52rem;
+  margin: 0 0 .6rem;
+  color: var(--ap-muted);
+  font-size: .77rem;
+  font-weight: 650;
+}
+body.op-rebrand-v73 .op-radar-v815__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ap-teal);
+}
+body.op-rebrand-v73 .op-radar-v815__sections {
+  display: grid;
+  gap: 1.95rem;
+}
+body.op-rebrand-v73 .op-radar-v815__section { min-width: 0; }
+body.op-rebrand-v73 .op-radar-v815__heading {
+  display: grid;
+  grid-template-columns: minmax(10px,1fr) minmax(0,auto) minmax(10px,1fr);
+  gap: clamp(.5rem, 2.2vw, 1.5rem);
+  align-items: center;
+  margin: .6rem 0 1.15rem;
+  text-align: center;
+}
+body.op-rebrand-v73 .op-radar-v815__rail {
+  display: block;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ap-line) 65%);
+}
+body.op-rebrand-v73 .op-radar-v815__rail:last-child { transform: scaleX(-1); }
+body.op-rebrand-v73 .op-radar-v815__heading-center { max-width: 31rem; min-width: 0; }
+body.op-rebrand-v73 .op-radar-v815__heading-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+}
+body.op-rebrand-v73 .op-radar-v815__heading-icon {
+  width: 19px;
+  height: 19px;
+  color: var(--ap-teal-deep);
+  flex: none;
+}
+body.op-rebrand-v73 .op-radar-v815__heading--past .op-radar-v815__heading-icon { color: var(--ap-warning); }
+body.op-rebrand-v73 .op-radar-v815__heading h2 {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: .99rem;
+  font-weight: 740;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+  color: var(--ap-ink);
+}
+body.op-rebrand-v73 .op-radar-v815__heading p {
+  margin: .32rem 0 0;
+  font-size: .72rem;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--ap-muted);
+}
+body.op-rebrand-v73 .op-radar-v815__periods {
+  display: grid;
+  gap: .78rem;
+  min-width: 0;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-period__state {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: .25rem .55rem;
+  border: 1px solid var(--ap-line);
+  border-radius: 6px;
+  background: var(--ap-soft);
+  color: var(--ap-muted);
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .015em;
+  text-transform: none;
+  white-space: nowrap;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-period__state--current,
+body.op-rebrand-v73 .op-radar-v815 .op-radar-period__state--future {
+  color: var(--ap-teal-deep);
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-period__state--past {
+  color: var(--ap-warning);
+  border-color: color-mix(in srgb, var(--ap-warning) 25%, var(--ap-line));
+  background: color-mix(in srgb, var(--ap-warning) 7%, var(--ap-surface));
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-period__state--closed { color: var(--ap-muted); }
+body.op-rebrand-v73 .op-radar-v815__end {
+  display: grid;
+  place-items: center;
+  padding: 1rem 0 .5rem;
+  gap: .45rem;
+}
+body.op-rebrand-v73 .op-radar-v815__load {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .5rem 1rem;
+  color: var(--ap-teal-deep);
+  border: 0;
+  border-radius: var(--ap-radius-compact);
+  background: transparent;
+  font-size: .82rem;
+  font-weight: 730;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+body.op-rebrand-v73 .op-radar-v815__load:hover { background: var(--ap-teal-soft); }
+body.op-rebrand-v73 .op-radar-v815__load:disabled { opacity: .65; cursor: wait; }
+body.op-rebrand-v73 .op-radar-v815__load svg { width: 16px; height: 16px; }
+body.op-rebrand-v73 .op-radar-v815__finished {
+  padding: .4rem;
+  color: var(--ap-muted);
+  font-size: .65rem;
+  font-weight: 750;
+  letter-spacing: .13em;
+}
+body.op-rebrand-v73 .op-radar-v815__error {
+  margin: 0;
+  text-align: center;
+  color: var(--ap-danger);
+  font-size: .78rem;
+}
+body.op-rebrand-v73 .op-radar-v815__error[hidden] { display: none; }
+@media (max-width: 420px) {
+  body.op-rebrand-v73 .op-radar-v815__heading { gap: .48rem; }
+  body.op-rebrand-v73 .op-radar-v815__heading h2 { font-size: .83rem; }
+  body.op-rebrand-v73 .op-radar-v815__heading-icon { width: 17px; height: 17px; }
+  body.op-rebrand-v73 .op-radar-v815__heading p { max-width: 15.4rem; margin-inline: auto; font-size: .68rem; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-period__state { font-size: .61rem; }
+}

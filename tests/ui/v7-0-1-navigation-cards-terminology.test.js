@@ -10,7 +10,7 @@ test('7.2.0 keeps the selected competence in desktop financial shortcuts until d
   const pkg=JSON.parse(read('package.json'));
   const runtime=read('server.runtime.js');
   const header=read('views/partials/header.ejs');
-  assert.equal(pkg.version,'8.0.14');
+  assert.equal(pkg.version,'8.0.15');
   assert.match(runtime,/monthNavigationContext/);
   assert.match(runtime,/NAVIGATION_MONTH_PAGE_RE[\s\S]*?detalhamento\|month\|summary\|analytics\|cards-overview/);
   assert.match(runtime,/req\.path === '\/'[\s\S]{0,120}delete req\.session\.monthNavigationContext/);
@@ -25,10 +25,10 @@ test('7.2.0 keeps the selected competence in desktop financial shortcuts until d
 
 test('7.2.0 reuses the physical card face in Cards and Months while keeping month actions',()=>{
   const cards=read('views/cards.ejs');
-  const home=read('views/home.ejs');
+  const home=read('views/home.ejs') + read('views/partials/geral-month-card.ejs');
   const partial=read('views/partials/credit-card-front.ejs');
   assert.match(cards,/partials\/credit-card-front[\s\S]{0,80}editable: true/);
-  assert.match(home,/partials\/credit-card-front[\s\S]{0,80}editable: false/);
+  assert.match(home,/(?:partials\/)?credit-card-front[\s\S]{0,80}editable: false/);
   assert.match(home,/Ver compras desse cartão/);
   assert.match(home,/Apagar compras desse cartão/);
   assert.match(home,/Mês fechado/);

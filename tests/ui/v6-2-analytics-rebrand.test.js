@@ -11,7 +11,7 @@ test('6.2 rebrands analytics around useful financial questions',()=>{
   const view=read('views/analytics.ejs');
   const app=read('public/app.js');
   const server=read('server.runtime.js');
-  assert.equal(pkg.version,'8.0.14');
+  assert.equal(pkg.version,'8.0.15');
   for(const label of ['Visão geral','Gastos','Cartões','Fluxo']) assert.ok(view.includes(label),label);
   assert.doesNotMatch(view,/Estabelecimentos|Regras já aprendidas|Sugestões para validar|Maior pressão/);
   assert.match(view,/data-analytics-spend-chart/);
@@ -45,10 +45,10 @@ test('6.2 duplicate review aligns Pluggy installment naming with local purchases
 
 test('6.2 updates navigation naming and PWA cache',()=>{
   const header=read('views/partials/header.ejs');
-  const home=read('views/home.ejs');
+  const home=read('views/home.ejs') + read('views/partials/geral-month-card.ejs');
   const sw=read('public/sw.js');
   assert.match(header,/label: 'Análises'/);
   assert.match(home,/>\s*Análises\s*<\/a>/);
-  assert.match(sw,/acerttapay-static-v8\.0\.14-finance-carry1/);
-  assert.match(sw,/acerttapay-runtime-v8\.0\.14-finance-carry1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.15-geral-progressive1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.15-geral-progressive1/);
 });

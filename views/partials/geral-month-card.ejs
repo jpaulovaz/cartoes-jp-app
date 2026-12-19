@@ -1,0 +1,178 @@
+<%
+  function pluralizeRadar(count, singular, plural) { return Number(count || 0) === 1 ? singular : plural; }
+  function getRadarSharedRows(group) {
+    return Array.isArray(group?.sharedProjectionSummary?.rows) ? group.sharedProjectionSummary.rows : [];
+  }
+%>
+<details data-radar-period="<%= group.year %>-<%= group.month %>"
+              class="group op-surface-card op-radar-period bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden transition-all">
+
+              <summary
+                class="op-radar-period__summary cursor-pointer select-none p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/50 transition-colors border-b border-transparent group-open:border-ap-neutral-100 dark:group-open:border-ap-neutral-700 relative">
+
+                <div class="flex-1">
+                  <div class="flex items-center gap-4 mb-3">
+                    <div
+                      class="op-radar-period__icon w-12 h-12 rounded-xl bg-ap-neutral-900 flex items-center justify-center text-white font-bold shadow-inner">
+                      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
+                        </path>
+                      </svg>
+                    </div>
+                    <div class="op-radar-period__heading">
+                      <h2 class="op-radar-period__title text-2xl font-bold text-ap-neutral-800 dark:text-white flex items-center gap-2 flex-wrap">
+                        <span><%= group.label %></span>
+                        <span class="op-radar-period__state op-radar-period__state--<%= radarKind %>">
+                          <% if (radarKind === 'current') { %>Mês vigente · Em aberto
+                          <% } else if (radarKind === 'past') { %>Anterior · Em aberto
+                          <% } else if (radarKind === 'future') { %>Próxima competência
+                          <% } else { %>Fechado<% } %>
+                        </span>
+                      </h2>
+                      <p class="op-radar-period__caption text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">
+                        <% if (group.cards.length > 0) { %>
+                          <%= group.cards.length %> <%= pluralizeRadar(group.cards.length, 'cartão', 'cartões') %>
+                        <% } else { %>
+                          Sem cartão próprio neste mês
+                        <% } %>
+                        <% if (group.hasSharedProjections) { %>
+                          <span class="mx-1 text-ap-neutral-300 dark:text-ap-neutral-600">•</span>
+                          <%= group.shared_count || getRadarSharedRows(group).length || 0 %> <%= pluralizeRadar(group.shared_count || getRadarSharedRows(group).length, 'compra recebida', 'compras recebidas') %>
+                        <% } %>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    class="op-radar-period__stats flex flex-wrap gap-6 lg:gap-10 mt-4 lg:mt-2 ml-0 lg:ml-16 bg-white dark:bg-ap-neutral-800 border border-ap-neutral-100 dark:border-ap-neutral-700 p-3 rounded-xl lg:border-none lg:bg-transparent lg:dark:bg-transparent lg:p-0 ap-ui-card">
+                    <div class="op-radar-stat flex flex-col">
+                      <span class="op-radar-stat__label ap-ui-caption font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase tracking-wider mb-0.5">Total nas faturas</span>
+                      <span class="op-radar-stat__value text-base font-bold text-ap-neutral-800 dark:text-white">
+                        <%= formatBRLFromCents(group.total_cents) %>
+                      </span>
+                    </div>
+                    <div class="op-radar-stat op-radar-stat--paid flex flex-col">
+                      <span class="op-radar-stat__label ap-ui-caption font-bold text-ap-positive-500 uppercase tracking-wider mb-0.5">Pago</span>
+                      <span class="op-radar-stat__value text-base font-bold text-ap-positive-600">
+                        <%= formatBRLFromCents(group.paid_cents) %>
+                      </span>
+                    </div>
+                    <div class="op-radar-stat op-radar-stat--remaining flex flex-col">
+                      <span class="op-radar-stat__label ap-ui-caption font-bold text-red-400 uppercase tracking-wider mb-0.5">Restante</span>
+                      <span class="op-radar-stat__value text-base font-bold text-red-500">
+                        <%= formatBRLFromCents(group.remaining_cents) %>
+                      </span>
+                    </div>
+                  </div>
+
+                  <% if (group.hasSharedProjections) { %>
+                    <div class="op-radar-shared-overview mt-3 ml-0 lg:ml-16 rounded-xl border border-ap-accent-100 bg-ap-accent-50/80 px-3 py-2.5 text-xs font-bold text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-900/20 dark:text-ap-accent-100 ap-ui-card">
+                      Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos neste mês.
+                      <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-ap-accent-300 underline-offset-2 hover:text-ap-accent-900 dark:hover:text-white" onclick="event.stopPropagation()">Compras</a>
+                    </div>
+                  <% } %>
+                </div>
+
+                <div class="op-radar-period__actions flex items-center gap-3 mt-5 lg:mt-0 pt-5 lg:pt-0 border-t border-ap-neutral-100 dark:border-ap-neutral-700 lg:border-none">
+                  <div class="op-radar-period__action-grid">
+                    <a href="/month/<%= group.year %>/<%= group.month %>"
+                      class="op-btn op-btn--compact op-hero-link op-hero-link--month"
+                      onclick="event.stopPropagation()">
+                      Compras
+                    </a>
+
+                    <a href="/summary/<%= group.year %>/<%= group.month %>"
+                      class="op-btn op-btn--compact op-hero-link op-hero-link--summary"
+                      onclick="event.stopPropagation()">
+                      Resumo
+                    </a>
+
+                    <a href="/analytics/<%= group.year %>/<%= group.month %>"
+                      class="op-btn op-btn--compact op-hero-link op-hero-link--analytics"
+                      onclick="event.stopPropagation()">
+                      Análises
+                    </a>
+
+                    <button type="button"
+                      class="op-btn op-btn--compact op-hero-link op-hero-link--email-summary"
+                      data-monthly-summary-email-open
+                      data-monthly-year="<%= group.year %>"
+                      data-monthly-month="<%= group.month %>"
+                      data-monthly-label="<%= group.label %>">
+                      Resumo no e-mail
+                    </button>
+                  </div>
+
+                  <div
+                    class="op-radar-period__chevron w-10 h-10 rounded-full bg-ap-neutral-100 dark:bg-ap-neutral-700 flex items-center justify-center text-ap-neutral-500 dark:text-ap-neutral-300 group-open:rotate-180 transition-transform duration-300 ml-2">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                  </div>
+                </div>
+
+              </summary>
+
+              <div class="op-radar-period__panel p-5 sm:p-6 bg-ap-neutral-50/50 dark:bg-ap-neutral-900/50">
+                <% const radarSharedRows = getRadarSharedRows(group); %>
+
+                <% if (group.cards.length) { %>
+                  <h3 class="text-sm font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase tracking-wider mb-4">Cartões do mês
+                  </h3>
+
+                  <div class="op-credit-card-grid op-radar-credit-card-grid">
+                    <% group.cards.forEach(card=> { %>
+                      <article class="op-credit-card-entry op-radar-credit-card-entry <%= card.active ? '' : 'is-paused' %>">
+                        <div class="op-credit-card-scene">
+                          <div class="op-credit-card-inner op-credit-card--tone-<%= card.visual_tone %>">
+                            <%- include("credit-card-front", { c: card, editable: false }) %>
+                          </div>
+                        </div>
+
+                        <div class="op-radar-credit-card-details">
+                          <div class="op-radar-card__metrics grid grid-cols-2 gap-3">
+                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2 ap-ui-card">
+                              <div class="ap-ui-caption font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Total de lançamentos</div>
+                              <div class="text-lg font-bold text-ap-neutral-800 dark:text-white"><%= card.txn_count %></div>
+                            </div>
+                            <div class="op-radar-card__metric rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-3 py-2 ap-ui-card">
+                              <div class="ap-ui-caption font-bold uppercase tracking-wider text-ap-neutral-400 dark:text-ap-neutral-500">Total no cartão</div>
+                              <div class="text-sm font-bold text-ap-neutral-800 dark:text-white"><%= formatBRLFromCents(card.import_total) %></div>
+                            </div>
+                          </div>
+
+                          <div class="op-radar-card__actions mt-3 space-y-2">
+                            <a href="/month/<%= card.year %>/<%= card.month %>?f_card=<%= encodeURIComponent(card.card_name) %>"
+                              class="op-btn op-btn-ghost op-btn--block">
+                              Ver compras desse cartão
+                            </a>
+                            <% if (group.isClosed) { %>
+                              <div class="block w-full text-center px-4 py-2.5 bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-sm rounded-lg dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-200 ap-ui-card">
+                                Mês fechado
+                              </div>
+                            <% } else { %>
+                              <form method="post" action="/geral/<%= card.year %>/<%= card.month %>/card/<%= card.card_id %>/delete"
+                                data-confirm-prompt="Quer mesmo apagar todas as compras do cartão <%= card.card_name %> em <%= group.label %>? Isso também remove as divisões ligadas a esses lançamentos."
+                                data-confirm-phrase="Quero apagar">
+                                <button class="op-btn op-btn-danger-soft op-btn--block">
+                                  Apagar compras desse cartão
+                                </button>
+                              </form>
+                            <% } %>
+                          </div>
+                        </div>
+                      </article>
+                    <% }) %>
+                  </div>
+                <% } else { %>
+                  <div class="rounded-xl border border-dashed border-ap-neutral-300 bg-white/70 px-4 py-5 text-sm font-semibold text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/50 dark:text-ap-neutral-300 ap-ui-card">
+                    Nenhum cartão próprio nesta competência. O total inclui compras recebidas.
+                  </div>
+                <% } %>
+
+
+
+              </div>
+
+            </details>

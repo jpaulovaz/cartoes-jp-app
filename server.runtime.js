@@ -8623,187 +8623,51 @@ app.get("/", ensureAuthenticated, (req, res) => {
   return res.redirect(`/detalhamento/${target.year}/${target.month}`);
 });
 
+// /geral renders only the featured month and the first five cards per section.
+// Additional pages are rendered server-side using the same protected partial.
+const { createGeralRadarService } = require('./src/services/geralRadar.service');
+const geralRadarService = createGeralRadarService({
+  db,
+  getClosedMonthsSet,
+  getPreferredDashboardMonth,
+  monthKey,
+  getCardsPage: userId => sharedCardVisualService.getCardsPage(userId),
+  applyCardDisplayNames
+});
+
 app.get("/geral", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
-  const cardVisualsById = new Map(sharedCardVisualService.getCardsPage(userId).cards.map(card => [Number(card.id), card]));
   const now = dayjs();
-  const nextReference = shiftMonth(now.year(), now.month() + 1, 1);
-
-  // 1. O SQLite entrega o radar já agregado por competência/cartão.
-  // Evita transportar milhares de transações individuais para o Node só para somá-las depois.
-  const recent = db.prepare(`
-    SELECT
-      COALESCE(t.due_month, i.month) AS month,
-      COALESCE(t.due_year, i.year) AS year,
-      c.name AS card_name,
-      c.id AS card_id,
-      c.brand AS card_brand,
-      COUNT(*) AS txn_count,
-      COALESCE(SUM(t.amount_cents), 0) AS import_total
-    FROM transactions t
-    JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    WHERE t.user_id = ?
-      AND COALESCE(t.due_month, i.month) IS NOT NULL
-      AND COALESCE(t.due_year, i.year) IS NOT NULL
-    GROUP BY
-      COALESCE(t.due_year, i.year),
-      COALESCE(t.due_month, i.month),
-      c.id,
-      c.name,
-      c.brand
-    ORDER BY year DESC, month DESC, c.name ASC
-  `).all(userId);
-  applyCardDisplayNames(userId, recent);
-
-  // 2. Puxamos o que já foi marcado como pago na tela de Resumo
-  const statementsRows = db.prepare("SELECT card_id, month, year, paid_cents FROM card_statements WHERE user_id = ?").all(userId);
-  const statements = {};
-  const closedMonths = getClosedMonthsSet(userId);
-  statementsRows.forEach(s => {
-    statements[`${s.year}-${s.month}-${s.card_id}`] = s.paid_cents || 0;
-  });
-
-  // 3. Agrupamos por mês/ano e consolidamos os cartões dentro de cada mês
-  const groupedMap = new Map();
-
-  function ensureRadarMonthGroup(year, month) {
-    const safeYear = Number(year || 0);
-    const safeMonth = Number(month || 0);
-    if (!safeYear || !safeMonth) return null;
-    const key = `${safeYear}-${safeMonth}`;
-
-    if (!groupedMap.has(key)) {
-      groupedMap.set(key, {
-        year: safeYear,
-        month: safeMonth,
-        label: `${String(safeMonth).padStart(2, '0')}/${safeYear}`,
-        cards: [],
-        total_cents: 0,
-        paid_cents: 0,
-        remaining_cents: 0,
-        cardsMap: new Map()
-      });
-    }
-
-    return groupedMap.get(key);
-  }
-
-  recent.forEach(r => {
-    const group = ensureRadarMonthGroup(r.year, r.month);
-    if (!group) return;
-    group.total_cents += r.import_total;
-
-    if (!group.cardsMap.has(r.card_id)) {
-      group.cardsMap.set(r.card_id, {
-        card_id: r.card_id,
-        card_name: r.card_name,
-        card_brand: r.card_brand || '',
-        month: r.month,
-        year: r.year,
-        txn_count: 0,
-        import_total: 0
-      });
-    }
-
-    const cardGroup = group.cardsMap.get(r.card_id);
-    cardGroup.txn_count += r.txn_count;
-    cardGroup.import_total += r.import_total;
-
-  });
-
-  const groupedRecent = Array.from(groupedMap.values()).map(group => {
-    const cards = Array.from(group.cardsMap.values())
-      .map(card => {
-        const visual = cardVisualsById.get(Number(card.card_id)) || {};
-        return {
-          ...visual,
-          card_id: card.card_id,
-          card_name: visual.name || card.card_name,
-          card_brand: visual.brand || card.card_brand || '',
-          month: card.month,
-          year: card.year,
-          txn_count: card.txn_count,
-          import_total: card.import_total,
-          name: visual.name || card.card_name,
-          display_brand: visual.display_brand || card.card_brand || ''
-        };
-      })
-      .sort((a, b) => a.card_name.localeCompare(b.card_name, 'pt-BR', { sensitivity: 'base' }));
-
-    const own_total_cents = Number(group.total_cents || 0);
-    const own_paid_cents = cards.reduce((totalPaid, card) => {
-      return totalPaid + (statements[`${group.year}-${group.month}-${card.card_id}`] || 0);
-    }, 0);
-    const own_remaining_cents = Math.max(0, own_total_cents - own_paid_cents);
-    return {
-      year: group.year,
-      month: group.month,
-      label: group.label,
-      cards,
-      total_cents: own_total_cents,
-      paid_cents: own_paid_cents,
-      remaining_cents: own_remaining_cents,
-      own_total_cents,
-      own_paid_cents,
-      own_remaining_cents,
-      isClosed: closedMonths.has(monthKey(group.month, group.year))
-    };
-  });
-
-  const sortDesc = (a, b) => (b.year !== a.year) ? b.year - a.year : b.month - a.month;
-  const sortAsc = (a, b) => (a.year !== b.year) ? a.year - b.year : a.month - b.month;
-
-  const nowDate = new Date();
-  const currentYear = nowDate.getFullYear();
-  const currentMonth = nowDate.getMonth() + 1;
-  const preferredOpenMonth = getPreferredDashboardMonth(userId, currentYear, currentMonth);
-
-  const openGroups = groupedRecent
-    .filter(group => !group.isClosed)
-    .sort(sortAsc);
-  const closedGroups = groupedRecent
-    .filter(group => group.isClosed)
-    .sort(sortDesc);
-
-  const featuredOpenGroup = openGroups.find(group => group.year === preferredOpenMonth.year && group.month === preferredOpenMonth.month)
-    || openGroups[0]
-    || null;
-
-  const remainingOpenGroups = featuredOpenGroup
-    ? openGroups.filter(group => !(group.year === featuredOpenGroup.year && group.month === featuredOpenGroup.month))
-      .sort((a, b) => {
-        const aIsFuture = compareMonthYear(a.year, a.month, featuredOpenGroup.year, featuredOpenGroup.month) >= 0;
-        const bIsFuture = compareMonthYear(b.year, b.month, featuredOpenGroup.year, featuredOpenGroup.month) >= 0;
-        if (aIsFuture !== bIsFuture) return aIsFuture ? -1 : 1;
-        return aIsFuture ? sortAsc(a, b) : sortDesc(a, b);
-      })
-    : [];
-
-  const groupedRecentDisplay = [];
-  if (featuredOpenGroup) {
-    groupedRecentDisplay.push(featuredOpenGroup);
-  }
-  if (remainingOpenGroups.length) {
-    groupedRecentDisplay.push({ __section: true, kind: 'open', label: 'Próximos meses em aberto', description: 'Competências abertas em ordem crescente.' });
-    groupedRecentDisplay.push(...remainingOpenGroups);
-  }
-  if (closedGroups.length) {
-    groupedRecentDisplay.push({ __section: true, kind: 'closed', label: 'Meses fechados', description: 'Competências encerradas, listadas em ordem decrescente.' });
-    groupedRecentDisplay.push(...closedGroups);
-  }
-
+  const model = geralRadarService.getPage(userId, now.year(), now.month() + 1);
   const cards = getActiveCards(userId).map(({ id, name, close_day, due_day, brand, last4 }) => ({ id, name, close_day, due_day, brand, last4 }));
-  const purchaseCategories = getPurchaseCategories(userId);
-
-  return safeRenderView(res, "home", {
-    groupedRecent: groupedRecentDisplay,
-    featuredOpenGroup,
+  return safeRenderView(res, 'home', {
+    ...model,
+    featuredOpenGroup: model.featured,
     formatBRLFromCents,
     cards,
-    purchaseCategories,
-    closedMonths: Array.from(closedMonths.values()),
+    purchaseCategories: getPurchaseCategories(userId),
     user: req.user || req.session.user
+  });
+});
+
+app.get('/geral/more', ensureAuthenticated, (req, res) => {
+  const kind = String(req.query.kind || '');
+  const rawOffset = String(req.query.offset ?? '');
+  // Reject invalid/crafted offsets rather than silently rendering large queries.
+  if (!/^(?:[5-9]|[1-9]\d{1,5})$/.test(rawOffset)) {
+    return res.status(400).json({ ok: false, message: 'Posição de carregamento inválida.' });
+  }
+  const now = dayjs();
+  const batch = geralRadarService.getBatch(req.user.id, now.year(), now.month() + 1, kind, Number(rawOffset));
+  if (!batch) return res.status(400).json({ ok: false, message: 'Seção ou posição inválida.' });
+  setNoStoreHeaders(res);
+  return res.render('partials/geral-month-cards', {
+    groups: batch.groups,
+    radarKind: kind,
+    formatBRLFromCents
+  }, (err, html) => {
+    if (err) return res.status(500).json({ ok: false, message: 'Não foi possível carregar as competências.' });
+    return res.json({ ok: true, html, nextOffset: batch.nextOffset, total: batch.total, hasMore: batch.hasMore });
   });
 });
 

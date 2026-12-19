@@ -1629,7 +1629,6 @@
     const periodLabel = modal.querySelector('[data-monthly-email-period-label]');
     const statusNode = modal.querySelector('[data-monthly-email-status]');
     const closeButtons = Array.from(modal.querySelectorAll('[data-monthly-email-close]')).filter((element) => element instanceof HTMLElement);
-    const openButtons = Array.from(document.querySelectorAll('[data-monthly-summary-email-open]')).filter((element) => element instanceof HTMLElement);
 
     function openModal(button) {
       const year = Number(button.getAttribute('data-monthly-year') || 0);
@@ -1659,12 +1658,14 @@
       setMonthlyEmailLoading(form, false);
     }
 
-    openButtons.forEach((button) => {
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        openModal(button);
-      });
+    // Delegation is essential: /geral can append five more monthly cards after load.
+    document.addEventListener('click', (event) => {
+      const button = event.target instanceof Element
+        ? event.target.closest('[data-monthly-summary-email-open]') : null;
+      if (!(button instanceof HTMLElement)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      openModal(button);
     });
 
     closeButtons.forEach((button) => {
@@ -5155,4 +5156,77 @@
   };
   window.enhanceOpRichSelects=enhanceAll;
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+
+
+// /geral: the month list is rendered in bounded server-side batches.
+// Existing cards and their action controls stay mounted when more periods load.
+(function () {
+  document.addEventListener('click', async (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-geral-load-more]') : null;
+    if (!(button instanceof HTMLButtonElement) || button.disabled) return;
+    const section = button.closest('[data-geral-section]');
+    if (!(section instanceof HTMLElement)) return;
+    const target = section.querySelector('[data-geral-periods]');
+    const end = section.querySelector('[data-geral-end]');
+    const errorNode = section.querySelector('[data-geral-error]');
+    if (!(target instanceof HTMLElement) || !(end instanceof HTMLElement)) return;
+
+    const kind = button.dataset.kind || '';
+    const offset = Number(button.dataset.offset || 0);
+    if (!['past', 'future', 'closed'].includes(kind) || !Number.isSafeInteger(offset) || offset < 5) return;
+
+    const label = button.querySelector('span');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    if (label) label.textContent = 'Carregando...';
+    if (errorNode instanceof HTMLElement) {
+      errorNode.hidden = true;
+      errorNode.textContent = '';
+    }
+
+    try {
+      const response = await fetch(`/geral/more?kind=${encodeURIComponent(kind)}&offset=${offset}`, {
+        method: 'GET', credentials: 'same-origin', cache: 'no-store',
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.ok) throw new Error('Não foi possível carregar mais competências.');
+      const payload = await response.json();
+      if (payload?.ok !== true || typeof payload.html !== 'string' || !Number.isSafeInteger(payload.nextOffset)
+        || payload.nextOffset < offset || typeof payload.hasMore !== 'boolean') {
+        throw new Error('Resposta inválida. Tente novamente.');
+      }
+
+      const fragment = document.createElement('template');
+      fragment.innerHTML = payload.html;
+      // A retry or concurrent data update must never create duplicate cards.
+      const existing = new Set(Array.from(target.querySelectorAll('[data-radar-period]'))
+        .map(node => node.getAttribute('data-radar-period')));
+      for (const node of Array.from(fragment.content.children)) {
+        const identity = node.getAttribute('data-radar-period');
+        if (identity && existing.has(identity)) continue;
+        if (identity) existing.add(identity);
+        target.appendChild(node);
+      }
+      button.dataset.offset = String(payload.nextOffset);
+      if (!payload.hasMore) {
+        end.replaceChildren();
+        const finished = document.createElement('span');
+        finished.className = 'op-radar-v815__finished';
+        finished.textContent = 'FIM';
+        end.appendChild(finished);
+      }
+    } catch (error) {
+      if (errorNode instanceof HTMLElement) {
+        errorNode.textContent = error?.message || 'Falha ao carregar. Tente novamente.';
+        errorNode.hidden = false;
+      }
+    } finally {
+      if (button.isConnected) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        if (label) label.textContent = 'Carregar mais';
+      }
+    }
+  });
 })();

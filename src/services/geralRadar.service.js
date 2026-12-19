@@ -61,6 +61,15 @@ function createGeralRadarService({ db, getClosedMonthsSet, getPreferredDashboard
     }
     const payments = new Map(repository.listPayments(userId, periods)
       .map(row => [`${row.year}-${row.month}-${row.card_id}`, Number(row.paid_cents || 0)]));
+    const sharesByPeriod = new Map();
+    for (const row of repository.listPersonShares(userId, periods)) {
+      const key = `${row.year}-${row.month}`;
+      if (!sharesByPeriod.has(key)) sharesByPeriod.set(key, new Map());
+      sharesByPeriod.get(key).set(Number(row.person_id), Number(row.total_cents || 0));
+    }
+    const personPayments = new Map(repository.listPersonPayments(userId, periods)
+      .map(row => [`${row.year}-${row.month}-${row.person_id}`, Math.max(0, Number(row.paid_cents || 0))]));
+
     for (const group of groupedMap.values()) {
       group.cards.sort((a, b) => a.card_name.localeCompare(b.card_name, 'pt-BR', { sensitivity: 'base' }));
       group.paid_cents = group.cards.reduce((sum, card) => sum + (payments.get(`${group.year}-${group.month}-${card.card_id}`) || 0), 0);
@@ -68,6 +77,37 @@ function createGeralRadarService({ db, getClosedMonthsSet, getPreferredDashboard
       group.own_total_cents = group.total_cents;
       group.own_paid_cents = group.paid_cents;
       group.own_remaining_cents = group.remaining_cents;
+
+      // Match the visible /summary consolidated card: only cards with positive
+      // invoice totals and people with positive allocations enter the totals.
+      // Keep the legacy group totals untouched for other /geral consumers.
+      const visibleCards = group.cards.filter(card => Number(card.import_total || 0) > 0);
+      const cardsTotal = visibleCards.reduce((sum, card) => sum + Number(card.import_total || 0), 0);
+      const cardsPaid = visibleCards.reduce((sum, card) => sum +
+        (payments.get(`${group.year}-${group.month}-${card.card_id}`) || 0), 0);
+      const shares = sharesByPeriod.get(`${group.year}-${group.month}`) || new Map();
+      let gathered = 0;
+      let toReceive = 0;
+      let participantCount = 0;
+      for (const [personId, total] of shares) {
+        if (total <= 0) continue;
+        participantCount += 1;
+        const paid = personPayments.get(`${group.year}-${group.month}-${personId}`) || 0;
+        gathered += paid;
+        toReceive += Math.max(0, total - paid);
+      }
+      group.summaryMetrics = {
+        total_cents: cardsTotal,
+        paid_cents: cardsPaid,
+        remaining_cents: cardsTotal - cardsPaid,
+        gathered_cents: gathered,
+        receivable_cents: toReceive,
+        cash_cents: gathered - cardsPaid,
+        percent_paid: cardsTotal > 0
+          ? Math.max(0, Math.min(100, Math.round(cardsPaid / cardsTotal * 100))) : 0,
+        participant_count: participantCount,
+        card_count: group.cards.length
+      };
     }
     return periods.map(row => groupedMap.get(periodIdentity(row)));
   }

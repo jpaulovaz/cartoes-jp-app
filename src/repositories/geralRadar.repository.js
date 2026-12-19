@@ -58,6 +58,35 @@ function createGeralRadarRepository(db) {
         FROM card_statements
         WHERE user_id = ? AND (${filter.clause})
       `).all(userId, ...filter.params);
+    },
+
+    // Same source used by /summary (allocations): one query for the selected
+    // competencies only, rather than a full review model per month.
+    listPersonShares(userId, periods) {
+      const filter = periodWhere(periods, effectiveYear, effectiveMonth);
+      if (!filter.clause) return [];
+      return db.prepare(`
+        SELECT ${effectiveYear} AS year, ${effectiveMonth} AS month,
+          a.person_id, COALESCE(SUM(a.share_cents), 0) AS total_cents
+        FROM allocations a
+        JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id
+        JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id
+        LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
+        WHERE a.user_id = ? AND (${filter.clause})
+          AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
+        GROUP BY ${effectiveYear}, ${effectiveMonth}, a.person_id
+      `).all(userId, ...filter.params);
+    },
+
+    // Payments are per person/competency; do not conflate with card payments.
+    listPersonPayments(userId, periods) {
+      const filter = periodWhere(periods, 'year', 'month');
+      if (!filter.clause) return [];
+      return db.prepare(`
+        SELECT person_id, year, month, paid_cents
+        FROM person_payments
+        WHERE user_id = ? AND (${filter.clause})
+      `).all(userId, ...filter.params);
     }
   };
 }

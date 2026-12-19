@@ -2790,3 +2790,184 @@ body.op-rebrand-v73 .op-radar-v815__error[hidden] { display: none; }
   body.op-rebrand-v73 .op-radar-v815__heading p { max-width: 15.4rem; margin-inline: auto; font-size: .68rem; }
   body.op-rebrand-v73 .op-radar-v815 .op-radar-period__state { font-size: .61rem; }
 }
+
+/* 8.0.16 /geral: monthly consolidation in the approved /summary visual language.
+   New scoped elements keep original card actions/expansion and avoid legacy
+   input, monthly-balance and state-chips selectors. */
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816 > .op-radar-summary-v816__summary {
+  display: block;
+  padding: clamp(1rem, 2vw, 1.55rem);
+  background: var(--ap-surface);
+  color: var(--ap-ink);
+  list-style: none;
+  min-width: 0;
+  transition: background-color .16s ease;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816 > .op-radar-summary-v816__summary::-webkit-details-marker { display: none; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816 > .op-radar-summary-v816__summary::marker { content: ''; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816 > .op-radar-summary-v816__summary:hover {
+  background: color-mix(in srgb, var(--ap-soft) 35%, var(--ap-surface));
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  min-width: 0;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: .72rem;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__calendar {
+  width: 2.45rem;
+  height: 2.45rem;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: .7rem;
+  background: var(--ap-teal-soft);
+  color: var(--ap-teal-deep);
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__calendar svg { width: 1.3rem; height: 1.3rem; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__month {
+  margin: 0;
+  color: var(--ap-ink);
+  font-size: clamp(1.05rem, 1.4vw, 1.35rem);
+  font-weight: 800;
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816 .op-radar-period__caption {
+  margin: .32rem 0 0;
+  color: var(--ap-muted);
+  font-size: .73rem;
+  font-weight: 600;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__state-area {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: .6rem;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__chevron {
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid var(--ap-line);
+  border-radius: .65rem;
+  background: var(--ap-soft);
+  color: var(--ap-muted);
+  display: grid;
+  place-items: center;
+  transition: transform .2s ease;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__chevron svg { width: 1.1rem; height: 1.1rem; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816[open] .op-radar-summary-v816__chevron { transform: rotate(180deg); }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__total { margin-top: 1.12rem; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__total > span {
+  display: block; color: var(--ap-muted); font-size: .78rem; font-weight: 650;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__total > strong {
+  display: block;
+  margin-top: .24rem;
+  color: var(--ap-ink);
+  font-size: clamp(1.9rem, 3.1vw, 2.9rem);
+  line-height: 1.12;
+  font-weight: 850;
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-top: 1.15rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--ap-line);
+  border-bottom: 1px solid var(--ap-line);
+  gap: .75rem;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric {
+  display: flex; flex-direction: column; gap: .36rem; min-width: 0;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric:nth-child(3) {
+  padding-left: 1rem; border-left: 1px solid var(--ap-line);
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric > span {
+  color: var(--ap-muted); font-size: .71rem; font-weight: 570; line-height: 1.3;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric > strong {
+  color: var(--ap-ink); font-size: clamp(.88rem, 1.25vw, 1.13rem);
+  line-height: 1.2; font-weight: 800;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric > strong.is-outstanding,
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-values strong.is-outstanding { color: var(--ap-danger); }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric > strong.is-positive { color: var(--ap-teal-deep); }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress { padding-top: 1rem; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-head,
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-values {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .4rem 1rem;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-head { color: var(--ap-ink); font-size: .74rem; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-head strong { font-weight: 760; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-head span,
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-values { color: var(--ap-muted); font-size: .7rem; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-track {
+  height: .46rem; margin-top: .65rem;
+  overflow: hidden; border-radius: 999px; background: var(--ap-line);
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-track > span {
+  display: block; height: 100%; border-radius: inherit;
+  background: var(--ap-teal); transition: width .2s ease;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-values { margin-top: .5rem; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__progress-values strong { color: var(--ap-ink); font-weight: 750; }
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__actions {
+  margin-top: 1.05rem; padding-top: .95rem;
+  border-top: 1px solid var(--ap-line);
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__actions .op-radar-period__action-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .65rem;
+}
+body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__actions .op-btn {
+  width: 100%; min-width: 0; min-height: 2.6rem;
+  padding: .6rem .7rem; line-height: 1.2; white-space: normal;
+}
+@media (max-width: 900px) {
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric:nth-child(3) { padding-left: 0; border-left: 0; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric--cash { grid-column: span 2; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__actions .op-radar-period__action-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 580px) {
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__heading { gap: .6rem; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__calendar { width: 2rem; height: 2rem; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__calendar svg { width: 1.05rem; height: 1.05rem; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__month { font-size: 1rem; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__state-area { align-items: flex-end; flex-direction: column-reverse; gap: .3rem; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__state-area .op-radar-period__state {
+    font-size: .62rem; white-space: normal; text-align: center;
+  }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem .75rem; }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__metric--cash {
+    grid-column: 1 / -1; border-top: 1px solid var(--ap-line); padding-top: .75rem;
+  }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__total > strong { font-size: clamp(1.75rem, 8vw, 2.35rem); }
+}
+@media (max-width: 480px) {
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .65rem;
+  }
+  body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__state-area {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

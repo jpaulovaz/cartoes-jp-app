@@ -17,6 +17,10 @@ function fixture() {
       due_month INTEGER, import_id INTEGER, amount_cents INTEGER);
     CREATE TABLE card_statements(user_id INTEGER, card_id INTEGER, year INTEGER,
       month INTEGER, paid_cents INTEGER);
+    CREATE TABLE people(id INTEGER, user_id INTEGER, active INTEGER, status TEXT);
+    CREATE TABLE allocations(user_id INTEGER, transaction_id INTEGER, person_id INTEGER, share_cents INTEGER);
+    CREATE TABLE person_payments(user_id INTEGER, person_id INTEGER, year INTEGER,
+      month INTEGER, paid_cents INTEGER);
   `);
   raw.prepare('INSERT INTO cards VALUES(1,1,?,?)').run('Black', 'visa');
   raw.prepare('INSERT INTO cards VALUES(2,1,?,?)').run('Gold', 'mastercard');

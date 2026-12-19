@@ -4,115 +4,96 @@
     return Array.isArray(group?.sharedProjectionSummary?.rows) ? group.sharedProjectionSummary.rows : [];
   }
 %>
+<%
+  const sm = group.summaryMetrics;
+  const radarMonths = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const radarMonthTitle = `${radarMonths[group.month - 1] || group.label} de ${group.year}`;
+  const remainingTone = sm.remaining_cents !== 0 ? 'is-outstanding' : '';
+  const pendingTone = sm.receivable_cents > 0 ? 'is-outstanding' : '';
+  const cashTone = sm.cash_cents < 0 ? 'is-outstanding' : (sm.cash_cents > 0 ? 'is-positive' : '');
+%>
 <details data-radar-period="<%= group.year %>-<%= group.month %>"
-              class="group op-surface-card op-radar-period bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden transition-all">
+         class="group op-surface-card op-radar-period op-radar-summary-v816 bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden transition-all">
+  <summary class="op-radar-summary-v816__summary cursor-pointer select-none">
+    <div class="op-radar-summary-v816__heading">
+      <div class="op-radar-summary-v816__identity">
+        <div class="op-radar-summary-v816__calendar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>
+          </svg>
+        </div>
+        <div class="op-radar-period__heading">
+          <h2 class="op-radar-summary-v816__month"><%= radarMonthTitle %></h2>
+          <p class="op-radar-period__caption">
+            <%= sm.card_count %> <%= pluralizeRadar(sm.card_count, 'cartão', 'cartões') %>
+            <% if (group.hasSharedProjections) { %>
+              <span aria-hidden="true"> · </span><%= group.shared_count || getRadarSharedRows(group).length || 0 %>
+              <%= pluralizeRadar(group.shared_count || getRadarSharedRows(group).length, 'compra recebida', 'compras recebidas') %>
+            <% } %>
+          </p>
+        </div>
+      </div>
+      <div class="op-radar-summary-v816__state-area">
+        <span class="op-radar-period__state op-radar-period__state--<%= radarKind %>">
+          <% if (radarKind === 'current') { %>Mês vigente · Em aberto
+          <% } else if (radarKind === 'past') { %>Anterior · Em aberto
+          <% } else if (radarKind === 'future') { %>Próxima competência
+          <% } else { %>Fechado<% } %>
+        </span>
+        <span class="op-radar-summary-v816__chevron" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </span>
+      </div>
+    </div>
 
-              <summary
-                class="op-radar-period__summary cursor-pointer select-none p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/50 transition-colors border-b border-transparent group-open:border-ap-neutral-100 dark:group-open:border-ap-neutral-700 relative">
+    <div class="op-radar-summary-v816__total">
+      <span>Total nas faturas</span>
+      <strong><%= formatBRLFromCents(sm.total_cents) %></strong>
+    </div>
 
-                <div class="flex-1">
-                  <div class="flex items-center gap-4 mb-3">
-                    <div
-                      class="op-radar-period__icon w-12 h-12 rounded-xl bg-ap-neutral-900 flex items-center justify-center text-white font-bold shadow-inner">
-                      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z">
-                        </path>
-                      </svg>
-                    </div>
-                    <div class="op-radar-period__heading">
-                      <h2 class="op-radar-period__title text-2xl font-bold text-ap-neutral-800 dark:text-white flex items-center gap-2 flex-wrap">
-                        <span><%= group.label %></span>
-                        <span class="op-radar-period__state op-radar-period__state--<%= radarKind %>">
-                          <% if (radarKind === 'current') { %>Mês vigente · Em aberto
-                          <% } else if (radarKind === 'past') { %>Anterior · Em aberto
-                          <% } else if (radarKind === 'future') { %>Próxima competência
-                          <% } else { %>Fechado<% } %>
-                        </span>
-                      </h2>
-                      <p class="op-radar-period__caption text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">
-                        <% if (group.cards.length > 0) { %>
-                          <%= group.cards.length %> <%= pluralizeRadar(group.cards.length, 'cartão', 'cartões') %>
-                        <% } else { %>
-                          Sem cartão próprio neste mês
-                        <% } %>
-                        <% if (group.hasSharedProjections) { %>
-                          <span class="mx-1 text-ap-neutral-300 dark:text-ap-neutral-600">•</span>
-                          <%= group.shared_count || getRadarSharedRows(group).length || 0 %> <%= pluralizeRadar(group.shared_count || getRadarSharedRows(group).length, 'compra recebida', 'compras recebidas') %>
-                        <% } %>
-                      </p>
-                    </div>
-                  </div>
+    <div class="op-radar-summary-v816__metrics">
+      <div class="op-radar-summary-v816__metric"><span>Pago</span><strong><%= formatBRLFromCents(sm.paid_cents) %></strong></div>
+      <div class="op-radar-summary-v816__metric"><span>Restante</span><strong class="<%= remainingTone %>"><%= formatBRLFromCents(sm.remaining_cents) %></strong></div>
+      <div class="op-radar-summary-v816__metric"><span>Já reunido</span><strong><%= formatBRLFromCents(sm.gathered_cents) %></strong></div>
+      <div class="op-radar-summary-v816__metric"><span>Falta receber</span><strong class="<%= pendingTone %>"><%= formatBRLFromCents(sm.receivable_cents) %></strong></div>
+      <div class="op-radar-summary-v816__metric op-radar-summary-v816__metric--cash"><span>Saldo em caixa</span><strong class="<%= cashTone %>"><%= formatBRLFromCents(sm.cash_cents) %></strong></div>
+    </div>
 
-                  <div
-                    class="op-radar-period__stats flex flex-wrap gap-6 lg:gap-10 mt-4 lg:mt-2 ml-0 lg:ml-16 bg-white dark:bg-ap-neutral-800 border border-ap-neutral-100 dark:border-ap-neutral-700 p-3 rounded-xl lg:border-none lg:bg-transparent lg:dark:bg-transparent lg:p-0 ap-ui-card">
-                    <div class="op-radar-stat flex flex-col">
-                      <span class="op-radar-stat__label ap-ui-caption font-bold text-ap-neutral-400 dark:text-ap-neutral-500 uppercase tracking-wider mb-0.5">Total nas faturas</span>
-                      <span class="op-radar-stat__value text-base font-bold text-ap-neutral-800 dark:text-white">
-                        <%= formatBRLFromCents(group.total_cents) %>
-                      </span>
-                    </div>
-                    <div class="op-radar-stat op-radar-stat--paid flex flex-col">
-                      <span class="op-radar-stat__label ap-ui-caption font-bold text-ap-positive-500 uppercase tracking-wider mb-0.5">Pago</span>
-                      <span class="op-radar-stat__value text-base font-bold text-ap-positive-600">
-                        <%= formatBRLFromCents(group.paid_cents) %>
-                      </span>
-                    </div>
-                    <div class="op-radar-stat op-radar-stat--remaining flex flex-col">
-                      <span class="op-radar-stat__label ap-ui-caption font-bold text-red-400 uppercase tracking-wider mb-0.5">Restante</span>
-                      <span class="op-radar-stat__value text-base font-bold text-red-500">
-                        <%= formatBRLFromCents(group.remaining_cents) %>
-                      </span>
-                    </div>
-                  </div>
+    <div class="op-radar-summary-v816__progress">
+      <div class="op-radar-summary-v816__progress-head"><strong>Cartões · acompanhamento</strong><span><%= sm.percent_paid %>% pago</span></div>
+      <div class="op-radar-summary-v816__progress-track" role="progressbar"
+           aria-label="Progresso de pagamento dos cartões de <%= radarMonthTitle %>"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= sm.percent_paid %>">
+        <span style="width:<%= sm.percent_paid %>%"></span>
+      </div>
+      <div class="op-radar-summary-v816__progress-values">
+        <span>Pago: <strong><%= formatBRLFromCents(sm.paid_cents) %></strong></span>
+        <span>Restante: <strong class="<%= remainingTone %>"><%= formatBRLFromCents(sm.remaining_cents) %></strong></span>
+      </div>
+    </div>
 
-                  <% if (group.hasSharedProjections) { %>
-                    <div class="op-radar-shared-overview mt-3 ml-0 lg:ml-16 rounded-xl border border-ap-accent-100 bg-ap-accent-50/80 px-3 py-2.5 text-xs font-bold text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-900/20 dark:text-ap-accent-100 ap-ui-card">
-                      Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos neste mês.
-                      <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-ap-accent-300 underline-offset-2 hover:text-ap-accent-900 dark:hover:text-white" onclick="event.stopPropagation()">Compras</a>
-                    </div>
-                  <% } %>
-                </div>
+    <% if (group.hasSharedProjections) { %>
+      <div class="op-radar-shared-overview mt-3 rounded-xl border border-ap-accent-100 bg-ap-accent-50/80 px-3 py-2.5 text-xs font-bold text-ap-accent-800 dark:border-ap-accent-900/60 dark:bg-ap-accent-900/20 dark:text-ap-accent-100 ap-ui-card">
+        Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos neste mês.
+        <a href="/month/<%= group.year %>/<%= group.month %>" class="ml-1 underline decoration-ap-accent-300 underline-offset-2 hover:text-ap-accent-900 dark:hover:text-white" onclick="event.stopPropagation()">Compras</a>
+      </div>
+    <% } %>
 
-                <div class="op-radar-period__actions flex items-center gap-3 mt-5 lg:mt-0 pt-5 lg:pt-0 border-t border-ap-neutral-100 dark:border-ap-neutral-700 lg:border-none">
-                  <div class="op-radar-period__action-grid">
-                    <a href="/month/<%= group.year %>/<%= group.month %>"
-                      class="op-btn op-btn--compact op-hero-link op-hero-link--month"
-                      onclick="event.stopPropagation()">
-                      Compras
-                    </a>
-
-                    <a href="/summary/<%= group.year %>/<%= group.month %>"
-                      class="op-btn op-btn--compact op-hero-link op-hero-link--summary"
-                      onclick="event.stopPropagation()">
-                      Resumo
-                    </a>
-
-                    <a href="/analytics/<%= group.year %>/<%= group.month %>"
-                      class="op-btn op-btn--compact op-hero-link op-hero-link--analytics"
-                      onclick="event.stopPropagation()">
-                      Análises
-                    </a>
-
-                    <button type="button"
-                      class="op-btn op-btn--compact op-hero-link op-hero-link--email-summary"
-                      data-monthly-summary-email-open
-                      data-monthly-year="<%= group.year %>"
-                      data-monthly-month="<%= group.month %>"
-                      data-monthly-label="<%= group.label %>">
-                      Resumo no e-mail
-                    </button>
-                  </div>
-
-                  <div
-                    class="op-radar-period__chevron w-10 h-10 rounded-full bg-ap-neutral-100 dark:bg-ap-neutral-700 flex items-center justify-center text-ap-neutral-500 dark:text-ap-neutral-300 group-open:rotate-180 transition-transform duration-300 ml-2">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
-                    </svg>
-                  </div>
-                </div>
-
-              </summary>
+    <div class="op-radar-summary-v816__actions">
+      <div class="op-radar-period__action-grid">
+        <a href="/month/<%= group.year %>/<%= group.month %>"
+           class="op-btn op-btn--compact op-hero-link op-hero-link--month" onclick="event.stopPropagation()">Compras</a>
+        <a href="/summary/<%= group.year %>/<%= group.month %>"
+           class="op-btn op-btn--compact op-hero-link op-hero-link--summary" onclick="event.stopPropagation()">Resumo</a>
+        <a href="/analytics/<%= group.year %>/<%= group.month %>"
+           class="op-btn op-btn--compact op-hero-link op-hero-link--analytics" onclick="event.stopPropagation()">Análises</a>
+        <button type="button" class="op-btn op-btn--compact op-hero-link op-hero-link--email-summary"
+                data-monthly-summary-email-open data-monthly-year="<%= group.year %>"
+                data-monthly-month="<%= group.month %>" data-monthly-label="<%= group.label %>">Resumo no e-mail</button>
+      </div>
+    </div>
+  </summary>
 
               <div class="op-radar-period__panel p-5 sm:p-6 bg-ap-neutral-50/50 dark:bg-ap-neutral-900/50">
                 <% const radarSharedRows = getRadarSharedRows(group); %>

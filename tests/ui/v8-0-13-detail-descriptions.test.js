@@ -290,7 +290,7 @@ test('8.0.13: sintaxe EJS/JS, versão e cache coerentes', () => {
   const script = detail.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(script);
   assert.doesNotThrow(() => new vm.Script(script[1].replace(/<%[-=]?[\s\S]*?%>/g,'0')));
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.15');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.15');
-  assert.match(read('public/sw.js'), /v8\.0\.15-geral-progressive1/);
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.16');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.16');
+  assert.match(read('public/sw.js'), /v8\.0\.16-geral-summary-cards1/);
 });

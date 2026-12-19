@@ -137,6 +137,7 @@ const {
 } = require('./src/messageCsvService');
 const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes, registerPurchaseSharingRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
+const { selectDashboardCardPreview } = require('./src/services/dashboardPreview.service');
 const { createBankAccountsService } = require('./src/services/bankAccounts.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
@@ -11772,7 +11773,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
         (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)
       )
     ORDER BY t.txn_date IS NULL ASC, t.txn_date DESC, t.id DESC
-    LIMIT 4
+    LIMIT 5
   `).all(owner.id, userId, currentMonth, currentYear, currentMonth, currentYear);
   applyCardDisplayNames(userId, dashboardRecentPurchases);
   // Identidade técnica da instituição por cartão: uma única leitura, sem inferir pelo final.
@@ -11789,6 +11790,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   });
   const logoForDashboardCard = (cardId) => dashboardLogoByCard.get(Number(cardId || 0)) || '/brand-mark.svg';
   cardHealthDetailModuleSummary.current.cards.forEach((card) => { card.logo_path = logoForDashboardCard(card.card_id); });
+  cardHealthDetailModuleSummary.current.previewCards = selectDashboardCardPreview(cardHealthDetailModuleSummary.current.cards);
   dashboardRecentPurchases.forEach((purchase) => { purchase.logo_path = logoForDashboardCard(purchase.card_id); });
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 

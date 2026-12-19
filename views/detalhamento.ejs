@@ -134,7 +134,9 @@
             return includeCurrency ? `R$ ${bullets}` : bullets;
         }
 
-        const mobileCardRows = Array.isArray(cardHealthDetailModuleSummary?.current?.cards) ? cardHealthDetailModuleSummary.current.cards : [];
+        const mobileCardRows = Array.isArray(cardHealthDetailModuleSummary?.current?.previewCards)
+            ? cardHealthDetailModuleSummary.current.previewCards
+            : (Array.isArray(cardHealthDetailModuleSummary?.current?.cards) ? cardHealthDetailModuleSummary.current.cards : []);
         const mobileRecentRows = Array.isArray(dashboardRecentPurchases) ? dashboardRecentPurchases : [];
         const mobileCardPaidPct = clampProgressPct(cardProgress.progressPct || 0);
         const formatMobileDate = (value) => {
@@ -241,7 +243,7 @@
                         </div>
                         <div class="op-mobile-pro-card-list">
                             <% if (!mobileCardRows.length) { %><div class="op-mobile-pro-empty">Nenhuma fatura com valor neste período.</div><% } %>
-                            <% mobileCardRows.slice(0, 3).forEach((card) => { %>
+                            <% mobileCardRows.forEach((card) => { %>
                               <a href="/cards-overview/<%= year %>/<%= month %>" class="op-mobile-pro-card-row">
                                 <span class="op-mobile-pro-cardmark"><img class="ap-dashboard-institution-logo" src="<%= card.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
                                 <span class="op-mobile-pro-card-row__copy"><strong><%= card.card_name %></strong><small><%= card.due_date ? `Vence ${formatMobileDate(card.due_date)}` : 'Sem vencimento definido' %></small></span>

@@ -142,9 +142,9 @@ test('8.0.11: month lock and financial endpoints remain unchanged', () => {
   assert.match(detail, /fetchJson\(`\/finances\/variable\/\$\{financeModalState\.financeId\}`/);
   assert.match(detail, /location\.reload\(\);/);
   assert.match(detail, /data-variable-item-paid/);
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.11');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.11');
-  assert.match(read('public/sw.js'), /v8\.0\.11-detail-modal1/);
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.12');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.12');
+  assert.match(read('public/sw.js'), /v8\.0\.12-detail-preview5/);
 });
 
 test('8.0.11: embedded JavaScript still parses after server-side expressions are substituted', () => {

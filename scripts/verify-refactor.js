@@ -1,5 +1,5 @@
 'use strict';
-// Verificação estrutural da versão 8.0.2: independente do banco de produção.
+// Verificação estrutural da versão 8.0.3: independente do banco de produção.
 // Não substitui testes de integração/UI com o aplicativo em execução.
 const fs = require('fs');
 const path = require('path');
@@ -52,7 +52,7 @@ const required = [
   'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
   'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md',
   'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md',
-  'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'docs/releases/8.0.1.md', 'docs/releases/8.0.2.md', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js',
+  'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'docs/releases/8.0.1.md', 'docs/releases/8.0.2.md', 'docs/releases/8.0.3.md', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js',
   'src/sharing/schema-v800.js', 'src/sharing/repository.js', 'src/sharing/service.js', 'src/controllers/purchaseSharing.controller.js', 'src/routes/purchaseSharing.routes.js',
   'views/sharing-duplicate.ejs', 'views/sharing-contest.ejs', 'views/sharing-resend.ejs', 'tests/sharing/v8-0-purchase-sharing.test.js', 'tests/sharing/v8-0-sharing-integration.test.js'
 ];
@@ -85,7 +85,7 @@ deleted.forEach((name) => fail(!exists(name), `Arquivo descontinuado ainda exist
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
-fail(pkg.version === '8.0.2', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.0.3', `Versão incorreta: ${pkg.version}`);
 const runtime = read('server.runtime.js');
 const registry = read('src/routes/index.js');
 const migration = read('scripts/migrate.js');
@@ -175,7 +175,7 @@ fail(people.includes('friend-requests-section') && people.includes('network-list
 fail(summary.includes('Distribuição por pessoa e cartão') && summary.includes('Faturas do período') && summary.includes('data-summary-cash-balance-value'), 'Layout de cartões, caixa e matriz de distribuição foi perdido');
 fail(summary.includes('data-summary-person-paid') && summary.includes('data-summary-people-total-paid') && summary.includes('Acertos por pessoa'), 'Pagamento manual por pessoa deve permanecer no Resumo');
 fail(!summary.includes('data-summary-person-auto') && !summary.includes('/shared-debts'), 'Resumo ainda contém confirmação automática ou Acertos');
-fail(appJs.includes('data-summary-person-paid') && appJs.includes('/people/async') && appJs.includes('savePerson'), 'Autosave manual de pagamentos não funciona');
+fail(appJs.includes('data-summary-person-paid') && appJs.includes('/people/async') && appJs.includes('data-summary-edit-save') && appJs.includes('await postForm(submission.url, submission.payload)'), 'Editor de pagamentos precisa salvar após confirmação explícita');
 fail(read('src/routes/summary.routes.js').includes("'/summary/:year/:month/people/async'"), 'Rota para salvar pagamento manual ausente');
 fail(runtime.includes('upsertPersonPaymentsForMonth') && runtime.includes('getLocalPersonPaymentMap'), 'Funções de pagamento manual ausentes no backend');
 fail(migration.includes('CREATE TABLE IF NOT EXISTS person_payments') && migration.includes('idx_payments_user'), 'Migração de restauração de pagamentos manuais ausente');
@@ -230,7 +230,7 @@ const catalogKeys = Array.from(catalog.matchAll(/messageKey:\s*['"]([^'"]+)['"]/
 fail(catalogKeys.some((x) => x.includes('friendship')), 'Notificações de amizade removidas por engano');
 fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 'Catálogo mantém mensagens de cobranças');
 if (errors.length) {
-  console.error(`Falhas na versão 8.0.2 (${errors.length}):`);
+  console.error(`Falhas na versão 8.0.3 (${errors.length}):`);
   errors.forEach((x) => console.error('- ' + x));
   process.exit(1);
 }

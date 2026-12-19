@@ -18,7 +18,7 @@ const sw = read('public/sw.js');
 
 test('7.6.0 exposes one restrained design-system scale instead of per-screen card styling', () => {
   const pkg = JSON.parse(read('package.json'));
-  assert.equal(pkg.version, '8.0.2');
+  assert.equal(pkg.version, '8.0.3');
   assert.match(css, /AcerttaPay 7\.6\.0 - unified visual system/);
   assert.match(css, /--ap-shadow:\s*none;/);
   assert.match(css, /--ap-radius:\s*12px;/);
@@ -43,7 +43,9 @@ test('7.6.0 moves operational dashboard headings outside their data surfaces', (
 });
 
 test('7.6.0 applies the same section contract beyond the dashboard', () => {
-  assert.match(summary, /data-summary-cash-section[\s\S]{0,1200}ap-section-block__surface/);
+  assert.match(summary, /data-summary-cash-section/);
+  assert.match(summary, /op-mobile-pro-balance-card/);
+  assert.doesNotMatch(summary, /data-summary-cash-section[^>]*ap-section-block__surface/);
   assert.match(month, /op-month-ledger-section ap-section-block/);
   assert.match(month, /op-month-ledger-card ap-section-block__surface/);
   assert.match(month, /op-table-shell op-month-table-shell/);
@@ -73,6 +75,6 @@ test('7.6.0 keeps semantic overlays distinct while removing decorative page elev
 });
 
 test('7.6.0 rotates the PWA caches for the visual migration', () => {
-  assert.match(sw, /acerttapay-static-v8\.0\.2-avatar-ring1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.2-avatar-ring1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.3-summary1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.3-summary1/);
 });

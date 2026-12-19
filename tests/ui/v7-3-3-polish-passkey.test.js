@@ -24,7 +24,7 @@ test('financial table headings keep autosave while using the current desktop col
     assert.match(summary, new RegExp(field));
   }
   assert.match(css, /\.op-summary-cards-table \.op-summary-cards-col-card \{ width: 31%; \}/);
-  assert.match(css, /\.op-summary-people-table \.op-summary-people-col-name \{ width: 20%; \}/);
+  assert.match(css, /\.op-summary-people-table \.op-summary-people-col-name \{ width: 25%; \}/);
 });
 
 test('7.3.3 removes the inner monthly ledger frame and navy filter surfaces', () => {
@@ -38,10 +38,10 @@ test('7.3.3 removes the inner monthly ledger frame and navy filter surfaces', ()
 
 test('7.3.3 uses stable mobile card grid areas and a fixed Pluggy chevron', () => {
   assert.match(theme, /grid-template-areas: "card card" "bill remaining" "due paid" !important/);
-  assert.match(theme, /grid-template-areas: "person person" "total received" "payment remaining" !important/);
+  assert.match(theme, /grid-template-areas: "person person" "total received" ". remaining" !important/);
   assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \{ grid-area: due; \}/);
-  assert.match(theme, /\.op-summary-people-table tbody td:nth-child\(4\) \{ grid-area: payment; \}/);
-  assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \.op-summary-date-input,[\s\S]*?height: 44px !important/);
+  assert.match(theme, /\.op-summary-people-table tbody td:nth-child\(4\) \{ grid-area: remaining; \}/);
+  assert.match(theme, /\.op-summary-cards-table tbody td:nth-child\(2\) \.op-summary-date-input,[\s\S]*?height: 44px/);
   assert.match(pluggy, /ap-pluggy-connection-head/);
   assert.match(pluggy, /ap-pluggy-connection-arrow/);
   assert.doesNotMatch(pluggy, /<span class="op-btn op-btn-info op-btn--compact">Gerenciar<\/span>/);

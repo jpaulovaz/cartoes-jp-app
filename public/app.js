@@ -1886,13 +1886,6 @@
 (function () {
   const brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-  function debounceWithKey(store, key, fn, delay = 450) {
-    const previous = store.get(key);
-    if (previous) window.clearTimeout(previous);
-    const handle = window.setTimeout(fn, delay);
-    store.set(key, handle);
-  }
-
   function centsFromValue(value) {
     const digits = String(value || '').replace(/\D/g, '');
     return digits ? Number(digits) : 0;
@@ -1902,44 +1895,33 @@
     return brlFormatter.format(Number(cents || 0) / 100);
   }
 
+  function formatDueDate(iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : '—';
+  }
+
+  function setFinancialTone(node, cents, positiveIsOutstanding = false) {
+    if (!node) return;
+    node.classList.toggle('op-summary-negative', cents < 0);
+    node.classList.toggle('op-summary-outstanding', cents > 0 && positiveIsOutstanding);
+    node.classList.toggle('op-summary-positive', cents > 0 && !positiveIsOutstanding);
+    node.classList.toggle('op-summary-settled', cents === 0);
+  }
+
   function syncRemainingCell(cell, remainingCents) {
     if (!cell) return;
     cell.textContent = formatCents(remainingCents);
-    cell.classList.remove('text-red-500', 'text-ap-positive-500');
-    cell.classList.add(remainingCents > 0 ? 'text-red-500' : 'text-ap-positive-500');
-  }
-
-  function syncCashBalanceValue(cell, balanceCents) {
-    if (!cell) return;
-    cell.textContent = formatCents(balanceCents);
-    cell.classList.remove(
-      'text-ap-positive-600',
-      'dark:text-ap-positive-300',
-      'text-red-500',
-      'dark:text-red-300',
-      'text-ap-neutral-700',
-      'dark:text-ap-neutral-200'
-    );
-    if (balanceCents > 0) {
-      cell.classList.add('text-ap-positive-600', 'dark:text-ap-positive-300');
-      return;
-    }
-    if (balanceCents < 0) {
-      cell.classList.add('text-red-500', 'dark:text-red-300');
-      return;
-    }
-    cell.classList.add('text-ap-neutral-700', 'dark:text-ap-neutral-200');
+    setFinancialTone(cell, remainingCents, true);
   }
 
   function syncCardsSummary(root) {
     let ownTotal = 0;
     let ownPaid = 0;
     let ownRemaining = 0;
-
     root.querySelectorAll('[data-summary-card-row]').forEach((row) => {
       const totalCents = Number(row.getAttribute('data-total-cents') || 0);
       const cardId = row.getAttribute('data-card-id');
-      const paidInput = root.querySelector(`[data-summary-card-paid][data-card-id="${cardId}"]`);
+      const paidInput = row.querySelector('[data-summary-card-paid]');
       const paidCents = centsFromValue(paidInput ? paidInput.value : '');
       const remainingCents = totalCents - paidCents;
       ownTotal += totalCents;
@@ -1947,95 +1929,71 @@
       ownRemaining += remainingCents;
       syncRemainingCell(root.querySelector(`[data-summary-card-remaining][data-card-id="${cardId}"]`), remainingCents);
     });
-
-    const totalTotal = ownTotal;
-    const paidTotal = ownPaid;
-    const remainingTotal = ownRemaining;
     const paidCell = root.querySelector('[data-summary-cards-total-paid]');
-    const remainingCell = root.querySelector('[data-summary-cards-total-remaining]');
-    if (paidCell) paidCell.textContent = formatCents(paidTotal);
-    syncRemainingCell(remainingCell, remainingTotal);
-
-    return {
-      totalTotal,
-      paidTotal,
-      remainingTotal,
-      ownTotal,
-      ownPaid,
-      ownRemaining,
-    };
+    if (paidCell) paidCell.textContent = formatCents(ownPaid);
+    syncRemainingCell(root.querySelector('[data-summary-cards-total-remaining]'), ownRemaining);
+    return { ownTotal, ownPaid, ownRemaining };
   }
 
   function syncPeopleSummary(root) {
     let totalTotal = 0;
     let paidTotal = 0;
-    let manualTotal = 0;
     let remainingTotal = 0;
     let overpaidTotal = 0;
-
     root.querySelectorAll('[data-summary-person-row]').forEach((row) => {
       const totalCents = Number(row.getAttribute('data-total-cents') || 0);
-      const personId = row.getAttribute('data-person-id');
-      const paidInput = root.querySelector(`[data-summary-person-paid][data-person-id="${personId}"]`);
-      const manualPaidCents = centsFromValue(paidInput ? paidInput.value : '');
-      const paidCents = manualPaidCents;
+      const paidInput = row.querySelector('[data-summary-person-paid]');
+      const paidCents = centsFromValue(paidInput ? paidInput.value : '');
       const remainingCents = Math.max(0, totalCents - paidCents);
       const overpaidCents = Math.max(0, paidCents - totalCents);
       totalTotal += totalCents;
       paidTotal += paidCents;
-      manualTotal += manualPaidCents;
       remainingTotal += remainingCents;
       overpaidTotal += overpaidCents;
-      const combinedCell = root.querySelector(`[data-summary-person-combined][data-person-id="${personId}"]`);
-      if (combinedCell) combinedCell.textContent = formatCents(paidCents);
-      syncRemainingCell(root.querySelector(`[data-summary-person-remaining][data-person-id="${personId}"]`), remainingCents);
+      const remainingCell = row.querySelector('[data-summary-person-remaining]');
+      syncRemainingCell(remainingCell, remainingCents);
     });
-
     const paidCell = root.querySelector('[data-summary-people-total-paid]');
-    const manualCell = root.querySelector('[data-summary-people-total-manual]');
-    const remainingCell = root.querySelector('[data-summary-people-total-remaining]');
     if (paidCell) paidCell.textContent = formatCents(paidTotal);
-    if (manualCell) manualCell.textContent = formatCents(manualTotal);
-    syncRemainingCell(remainingCell, remainingTotal);
-
-    return { totalTotal, paidTotal, manualTotal, remainingTotal, overpaidTotal };
+    syncRemainingCell(root.querySelector('[data-summary-people-total-remaining]'), remainingTotal);
+    return { totalTotal, paidTotal, remainingTotal, overpaidTotal };
   }
 
-  function syncCashSummary(root, cardsState, peopleState) {
-    const ownCardTotal = Number(cardsState?.ownTotal ?? cardsState?.totalTotal ?? 0);
-    const ownCardPaid = Number(cardsState?.ownPaid ?? cardsState?.paidTotal ?? 0);
-    const balanceCents = Number(peopleState?.paidTotal || 0) - ownCardPaid;
-    const totalBillsCell = root.querySelector('[data-summary-cash-total-bills]');
-    const inflowCell = root.querySelector('[data-summary-cash-inflow]');
-    const outflowCell = root.querySelector('[data-summary-cash-outflow]');
+  function syncConsolidatedSummary(root, cardsState, peopleState) {
+    const paid = Number(cardsState.ownPaid || 0);
+    const total = Number(cardsState.ownTotal || 0);
+    const remaining = Number(cardsState.ownRemaining || 0);
+    const incoming = Number(peopleState.paidTotal || 0);
+    const balance = incoming - paid;
+    const percentage = total > 0 ? Math.max(0, Math.min(100, Math.round(paid / total * 100))) : 0;
+    const paidCell = root.querySelector('[data-summary-consolidated-paid]');
+    const remainingCell = root.querySelector('[data-summary-consolidated-remaining]');
+    const incomingCell = root.querySelector('[data-summary-cash-inflow]');
     const balanceCell = root.querySelector('[data-summary-cash-balance-value]');
-    const captionCell = root.querySelector('[data-summary-cash-balance-caption]');
-    const peopleOverpaidNote = root.querySelector('[data-summary-people-overpaid-note]');
-    const peopleOverpaidCell = root.querySelector('[data-summary-people-overpaid]');
-
-    if (totalBillsCell) totalBillsCell.textContent = formatCents(ownCardTotal);
-    if (inflowCell) inflowCell.textContent = formatCents(peopleState?.paidTotal || 0);
-    if (outflowCell) outflowCell.textContent = formatCents(ownCardPaid);
-    if (peopleOverpaidCell) peopleOverpaidCell.textContent = formatCents(peopleState?.overpaidTotal || 0);
-    if (peopleOverpaidNote) peopleOverpaidNote.hidden = Number(peopleState?.overpaidTotal || 0) <= 0;
-
-    syncCashBalanceValue(balanceCell, balanceCents);
-    if (captionCell) {
-      if (balanceCents > 0) {
-        captionCell.textContent = 'Livre para próximos vencimentos.';
-      } else if (balanceCents < 0) {
-        captionCell.textContent = 'Saiu mais do que entrou.';
-      } else {
-        captionCell.textContent = 'Entrou e saiu no mesmo valor.';
-      }
+    const progressBar = root.querySelector('[data-summary-progress-bar]');
+    const progressCaption = root.querySelector('[data-summary-progress-caption]');
+    if (paidCell) paidCell.textContent = formatCents(paid);
+    if (remainingCell) {
+      remainingCell.textContent = formatCents(remaining);
+      setFinancialTone(remainingCell, remaining, true);
     }
+    if (incomingCell) incomingCell.textContent = formatCents(incoming);
+    if (balanceCell) {
+      balanceCell.textContent = formatCents(balance);
+      setFinancialTone(balanceCell, balance);
+    }
+    if (progressBar) progressBar.style.width = `${percentage}%`;
+    if (progressCaption) progressCaption.textContent = `${percentage}% pago`;
+    const overpaidNote = root.querySelector('[data-summary-people-overpaid-note]');
+    const overpaidCell = root.querySelector('[data-summary-people-overpaid]');
+    if (overpaidCell) overpaidCell.textContent = formatCents(peopleState.overpaidTotal || 0);
+    if (overpaidNote) overpaidNote.hidden = Number(peopleState.overpaidTotal || 0) <= 0;
   }
 
   function syncSummaryPanels(root) {
     const cardsState = syncCardsSummary(root);
     const peopleState = syncPeopleSummary(root);
-    syncCashSummary(root, cardsState, peopleState);
-    return { cardsState, peopleState };
+    syncConsolidatedSummary(root, cardsState, peopleState);
   }
 
   async function postForm(url, data) {
@@ -2043,7 +2001,6 @@
     Object.entries(data).forEach(([key, value]) => {
       body.append(key, value == null ? '' : String(value));
     });
-
     const response = await fetch(url, {
       method: 'POST',
       headers: {
@@ -2053,75 +2010,168 @@
       credentials: 'same-origin',
       body: body.toString()
     });
-
     if (!response.ok) {
-      throw new Error(`Autosave failed: ${response.status}`);
+      const result = await response.json().catch(() => null);
+      throw new Error(result?.error || (response.status === 423 ? 'Competência fechada.' : 'Não foi possível salvar.'));
     }
+    const result = await response.json().catch(() => null);
+    if (!result || result.ok !== true) throw new Error('O servidor não confirmou a gravação.');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     const root = document.querySelector('[data-summary-autosave-root]');
     if (!root) return;
+    const { year, month } = root.dataset;
+    if (!year || !month) return;
 
-    const month = root.getAttribute('data-month');
-    const year = root.getAttribute('data-year');
-    if (!month || !year) return;
-
-    const timers = new Map();
-
-    const saveCard = (cardId) => {
-      const paidInput = root.querySelector(`[data-summary-card-paid][data-card-id="${cardId}"]`);
-      const dueInput = root.querySelector(`[data-summary-card-due][data-card-id="${cardId}"]`);
-      if (!paidInput && !dueInput) return;
-      syncSummaryPanels(root);
-      postForm(`/summary/${year}/${month}/cards/async`, {
-        card_id: cardId,
-        paid: paidInput ? paidInput.value : 'R$ 0,00',
-        override_due: dueInput ? dueInput.value : ''
-      }).catch((error) => console.error(error));
-    };
-
-    const savePerson = (personId) => {
-      const paidInput = root.querySelector(`[data-summary-person-paid][data-person-id="${personId}"]`);
-      if (!paidInput) return;
-      syncSummaryPanels(root);
-      postForm(`/summary/${year}/${month}/people/async`, {
-        person_id: personId,
-        paid: paidInput.value
-      }).catch((error) => console.error(error));
-    };
-
-    root.querySelectorAll('[data-summary-card-paid]').forEach((input) => {
-      if (input.disabled) return;
-      const cardId = input.getAttribute('data-card-id');
-      if (!cardId) return;
-      input.addEventListener('input', () => {
-        syncSummaryPanels(root);
-        debounceWithKey(timers, `card-paid-${cardId}`, () => saveCard(cardId));
+    root.querySelectorAll('[data-summary-card-logo]').forEach((image) => {
+      image.addEventListener('error', () => {
+        if (!image.src.endsWith('/brand-mark.svg')) image.src = '/brand-mark.svg';
       });
-      input.addEventListener('blur', () => saveCard(cardId));
-      input.addEventListener('change', () => saveCard(cardId));
     });
 
-    root.querySelectorAll('[data-summary-card-due]').forEach((input) => {
-      if (input.disabled) return;
-      const cardId = input.getAttribute('data-card-id');
-      if (!cardId) return;
-      input.addEventListener('change', () => saveCard(cardId));
-    });
+    const editors = Array.from(root.querySelectorAll('[data-summary-editor]'));
+    let activeEditor = null;
+    let saving = false;
 
-    root.querySelectorAll('[data-summary-person-paid]').forEach((input) => {
-      if (input.disabled) return;
-      const personId = input.getAttribute('data-person-id');
-      if (!personId) return;
-      input.addEventListener('input', () => {
-        syncSummaryPanels(root);
-        debounceWithKey(timers, `person-paid-${personId}`, () => savePerson(personId));
+    function inputOf(editor) {
+      return editor.querySelector('input[data-summary-card-due],input[data-summary-card-paid],input[data-summary-person-paid]');
+    }
+
+    function feedback(editor, message) {
+      const node = editor.querySelector('[data-summary-edit-feedback]');
+      if (!node) return;
+      node.textContent = message || '';
+      node.hidden = !message;
+      node.classList.toggle('is-error', !!message && message !== 'Salvando…');
+    }
+
+    function syncButtons() {
+      editors.forEach((editor) => {
+        const pencil = editor.querySelector('[data-summary-edit-trigger]');
+        if (pencil) pencil.disabled = saving || (activeEditor && activeEditor !== editor);
+        editor.querySelectorAll('[data-summary-edit-save],[data-summary-edit-cancel],[data-summary-edit-reset]').forEach((button) => {
+          button.disabled = saving;
+        });
+        const input = inputOf(editor);
+        if (input) input.readOnly = saving;
       });
-      input.addEventListener('blur', () => savePerson(personId));
-      input.addEventListener('change', () => savePerson(personId));
-    });
+    }
 
+    function finish(editor) {
+      const input = inputOf(editor);
+      if (input) input.value = editor.dataset.committedValue || '';
+      editor.querySelector('[data-summary-edit-display]').hidden = false;
+      editor.querySelector('[data-summary-edit-controls]').hidden = true;
+      editor.dataset.resetAutomatic = '';
+      feedback(editor, '');
+      activeEditor = null;
+      syncButtons();
+    }
+
+    function open(editor) {
+      if (activeEditor || saving) return;
+      const input = inputOf(editor);
+      if (!input || input.disabled) return;
+      activeEditor = editor;
+      input.value = editor.dataset.committedValue || '';
+      editor.dataset.resetAutomatic = '';
+      editor.querySelector('[data-summary-edit-display]').hidden = true;
+      editor.querySelector('[data-summary-edit-controls]').hidden = false;
+      feedback(editor, '');
+      syncButtons();
+      input.focus();
+      if (input.type === 'text') input.select();
+    }
+
+    function cardPayload(editor, input) {
+      const row = editor.closest('[data-summary-card-row]');
+      const dueEditor = row.querySelector('[data-summary-kind="card-due"]');
+      const paidEditor = row.querySelector('[data-summary-kind="card-paid"]');
+      const paidInput = inputOf(paidEditor);
+      const paidValue = editor === paidEditor ? input.value : paidEditor.dataset.committedValue;
+      const dueValue = editor === dueEditor
+        ? (editor.dataset.resetAutomatic === '1' ? '' : input.value)
+        : (dueEditor.dataset.overrideDue || '');
+      return {
+        url: `/summary/${year}/${month}/cards/async`,
+        payload: { card_id: row.dataset.cardId, paid: paidValue, override_due: dueValue }
+      };
+    }
+
+    async function save(editor) {
+      if (activeEditor !== editor || saving) return;
+      const input = inputOf(editor);
+      const kind = editor.dataset.summaryKind;
+      if (kind === 'card-due' && editor.dataset.resetAutomatic !== '1' && !/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
+        feedback(editor, 'Informe uma data válida.');
+        return;
+      }
+      const previous = editor.dataset.committedValue || '';
+      const resetAutomatic = kind === 'card-due' && editor.dataset.resetAutomatic === '1';
+      const changed = resetAutomatic ? !!editor.dataset.overrideDue
+        : (kind === 'card-due' ? input.value !== previous : centsFromValue(input.value) !== centsFromValue(previous));
+      if (!changed) { finish(editor); return; }
+      const submission = kind === 'person-paid'
+        ? { url: `/summary/${year}/${month}/people/async`, payload: { person_id: editor.closest('[data-summary-person-row]').dataset.personId, paid: input.value } }
+        : cardPayload(editor, input);
+      saving = true;
+      feedback(editor, 'Salvando…');
+      syncButtons();
+      try {
+        await postForm(submission.url, submission.payload);
+        if (kind === 'card-due') {
+          editor.dataset.overrideDue = resetAutomatic ? '' : input.value;
+          input.value = resetAutomatic ? (editor.dataset.computedDue || '') : input.value;
+          editor.querySelector('[data-summary-edit-value]').textContent = formatDueDate(input.value);
+          editor.dataset.committedValue = input.value;
+        } else {
+          const numeric = centsFromValue(input.value);
+          const formatted = formatCents(numeric);
+          editor.querySelector('[data-summary-edit-value]').textContent = formatted;
+          editor.dataset.committedValue = formatted;
+          input.value = formatted;
+        }
+        syncSummaryPanels(root);
+        finish(editor);
+      } catch (error) {
+        feedback(editor, error instanceof TypeError ? 'Sem conexão. Tente novamente.' : (error.message || 'Não foi possível salvar.'));
+      } finally {
+        saving = false;
+        syncButtons();
+      }
+    }
+
+    editors.forEach((editor) => {
+      const input = inputOf(editor);
+      if (!input) return;
+      editor.dataset.committedValue = input.value;
+      editor.querySelector('[data-summary-edit-trigger]')?.addEventListener('click', () => open(editor));
+      editor.querySelector('[data-summary-edit-save]')?.addEventListener('click', () => save(editor));
+      editor.querySelector('[data-summary-edit-cancel]')?.addEventListener('click', () => {
+        if (!saving) finish(editor);
+      });
+      editor.querySelector('[data-summary-edit-reset]')?.addEventListener('click', () => {
+        if (!saving) {
+          editor.dataset.resetAutomatic = '1';
+          input.value = editor.dataset.computedDue || '';
+          feedback(editor, '');
+        }
+      });
+      input.addEventListener('input', () => {
+        if (editor.dataset.summaryKind === 'card-due') editor.dataset.resetAutomatic = '';
+        feedback(editor, '');
+      });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !saving) {
+          event.preventDefault();
+          finish(editor);
+        } else if (event.key === 'Enter' && !saving) {
+          event.preventDefault();
+          save(editor);
+        }
+      });
+    });
     syncSummaryPanels(root);
   });
 })();

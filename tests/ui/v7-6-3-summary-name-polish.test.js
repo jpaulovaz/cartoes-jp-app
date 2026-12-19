@@ -15,8 +15,8 @@ test('7.6.3 standardizes desktop summary typography without touching mobile card
   assert.match(css,/op-summary-cards-col-total \{ width: 16%; \}/);
   assert.match(css,/op-summary-cards-col-paid \{ width: 16%; \}/);
   assert.match(css,/op-summary-cards-col-remaining \{ width: 19%; \}/);
-  assert.match(css,/op-summary-people-col-name \{ width: 20%; \}/);
-  assert.match(css,/op-summary-people-col-manual \{ width: 25%; \}/);
+  assert.match(css,/op-summary-people-col-name \{ width: 25%; \}/);
+  assert.match(css,/op-summary-people-col-paid \{ width: 26%; \}/);
   assert.match(css,/ap-summary-distribution-table[\s\S]*?font-size: \.82rem;/);
   assert.doesNotMatch(view,/font-bold text-ap-neutral-800 dark:text-white text-base whitespace-nowrap/);
   assert.match(css,/body\.op-mobile-pro-v72 \.op-summary-cards-table/);

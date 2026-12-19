@@ -1,6 +1,6 @@
-# AcerttaPay 8.0.2 — instalação completa
+# AcerttaPay 8.0.3 — instalação completa
 
-Este repositório é a versão 8.0.2 sobre a baseline consolidada 8.0.1 de 18/12/2026, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a versão 8.0.3 sobre a baseline completa 8.0.2, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A linguagem visual é compartilhada entre Desktop e Mobile/PWA por `public/rebrand.css` e pelo contrato canônico `public/design-system.css`. O `manifest.json` abre a Home. O cache atual do Service Worker usa `v8.0.2-avatar-ring1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A linguagem visual é compartilhada entre Desktop e Mobile/PWA por `public/rebrand.css` e pelo contrato canônico `public/design-system.css`. O `manifest.json` abre a Home. O cache atual do Service Worker usa `v8.0.3-summary1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -70,6 +70,10 @@ O patch visual 7.3.1 mantém o schema e dependências da 7.3.0, integra controle
 A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS dinâmico e páginas independentes, incluindo os cinco painéis operacionais de `/detalhamento`. Sem alteração financeira ou de banco. Após aplicar o ZIP sobre a 7.3.1, reiniciar o processo e reabrir o PWA. Verificar os dois temas e os formulários de edição em Pre-Prod.
 
 
+
+## Consolidação do Resumo 8.0.3
+
+O `/summary` passa a apresentar um card consolidado com Faturas, Pago, Restante, Já reunido e Saldo em caixa, tanto em Desktop quanto em Mobile/PWA. O antigo card de caixa foi removido por redundância; a coluna Pagamento foi removida dos acertos e a coluna Já entrou passou a oferecer edição inline por lápis (o mesmo vale para pagamento e vencimento de faturas). Cores negativas no tema escuro foram ajustadas; logos Pluggy são obtidos pelo endpoint já autenticado, com fallback AcerttaPay para cartões locais. Sem alteração financeira, migration ou dependências; upgrade 8.0.2 → 8.0.3, reiniciar o aplicativo e reabrir o PWA (cache `v8.0.3-summary1`).
 
 ## Ajuste visual 8.0.2
 

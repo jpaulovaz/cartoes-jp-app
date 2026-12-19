@@ -40,16 +40,8 @@
       const summaryPeopleRemainingCents = visiblePersonPanel.reduce((acc, pp) => acc + Math.max(0, Number(pp?.total_cents || 0) - Number(pp?.paid_cents || 0)), 0);
       const nextDueCard = visibleCardsPanel[0] || null;
       const nextDueLabel = nextDueCard?.due_date ? new Date(`${nextDueCard.due_date}T12:00:00`).toLocaleDateString('pt-BR') : 'Sem data salva';
-      const cashBoxCardTotals = cardsPanelTotals;
-      const cashReserveCents = personPanelTotals.paid_cents - cashBoxCardTotals.paid_cents;
-      const cashReserveToneClass = cashReserveCents > 0
-        ? 'text-ap-positive-600 dark:text-ap-positive-300'
-        : (cashReserveCents < 0 ? 'text-red-500 dark:text-red-300' : 'text-ap-neutral-700 dark:text-ap-neutral-200');
-      const cashReserveHint = cashReserveCents > 0
-        ? 'Livre para próximos vencimentos.'
-        : (cashReserveCents < 0
-          ? 'Saiu mais do que entrou.'
-          : 'Entrou e saiu no mesmo valor.');
+      const cashReserveCents = personPanelTotals.paid_cents - cardsPanelTotals.paid_cents;
+      const cashReserveToneClass = cashReserveCents < 0 ? 'op-summary-negative' : (cashReserveCents > 0 ? 'op-summary-positive' : 'op-summary-neutral');
       const summaryPaidPct = cardsPanelTotals.total_cents > 0
         ? Math.max(0, Math.min(100, Math.round((cardsPanelTotals.paid_cents / cardsPanelTotals.total_cents) * 100)))
         : 0;
@@ -63,11 +55,15 @@
         <span class="op-mobile-pro-balance-card__label">Total nas faturas</span>
         <strong class="op-mobile-pro-balance-card__value"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></strong>
         <div class="op-mobile-pro-balance-card__split">
-          <div><span>Pago</span><strong><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></strong></div>
-          <div><span>Restante</span><strong><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></strong></div>
+          <div><span>Pago</span><strong data-summary-consolidated-paid><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></strong></div>
+          <div><span>Restante</span><strong data-summary-consolidated-remaining class="<%= cardsPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : (cardsPanelTotals.remaining_cents < 0 ? 'op-summary-negative' : '') %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></strong></div>
         </div>
-        <div class="op-mobile-pro-progress"><span style="width:<%= summaryPaidPct %>%"></span></div>
-        <div class="op-mobile-pro-progress-caption"><span><%= summaryPaidPct %>% pago</span><span><%= visiblePersonPanel.length %> <%= visiblePersonPanel.length === 1 ? 'participante' : 'participantes' %></span></div>
+        <div class="op-mobile-pro-balance-card__cash" data-summary-cash-section>
+          <div><span>Já reunido</span><strong data-summary-cash-inflow><%= formatBRLFromCents(personPanelTotals.paid_cents) %></strong></div>
+          <div><span>Saldo em caixa</span><strong data-summary-cash-balance-value class="<%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></strong></div>
+        </div>
+        <div class="op-mobile-pro-progress"><span data-summary-progress-bar style="width:<%= summaryPaidPct %>%"></span></div>
+        <div class="op-mobile-pro-progress-caption"><span data-summary-progress-caption><%= summaryPaidPct %>% pago</span><span><%= visiblePersonPanel.length %> <%= visiblePersonPanel.length === 1 ? 'participante' : 'participantes' %></span></div>
       </div>
       <div class="op-mobile-pro-summary-tabs">
         <a href="#summary-cards" class="is-active">Faturas</a>
@@ -150,7 +146,7 @@
                         <th class="px-3 py-4">Cartão</th>
                         <th class="px-2 py-4 text-center">Vencimento</th>
                         <th class="px-3 py-4 text-right">Fatura</th>
-                        <th class="px-3 py-4 text-right">Já saiu daqui</th>
+                        <th class="px-3 py-4 text-right">Valor pago</th>
                         <th class="px-3 py-4 text-right">Ainda falta</th>
                       </tr>
                     </thead>
@@ -160,27 +156,55 @@
                         %>
                         <tr class="hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/40 transition-colors" data-summary-card-row data-card-id="<%= cp.card_id %>" data-total-cents="<%= cp.total_cents || 0 %>">
                           <td class="px-3 py-3 align-middle font-bold text-ap-neutral-800 dark:text-white">
-                            <span class="op-summary-card-name" title="<%= cp.card_name %>"><%= cp.card_name %></span>
+                            <span class="op-summary-card-identity">
+                              <img class="op-summary-card-logo" src="<%= cp.logo_path %>" data-summary-card-logo alt="" loading="lazy" decoding="async">
+                              <span class="op-summary-card-name" title="<%= cp.card_name %>"><%= cp.card_name %></span>
+                            </span>
                           </td>
                           <td class="px-2 py-3 align-middle text-center">
-                            <div class="op-summary-date-hint ap-ui-caption font-bold text-ap-neutral-400 dark:text-ap-neutral-500 mb-1">Calculado: <%=
-                                formatDateBR(cp.computed_due_date) %>
+<div class="op-summary-inline-edit" data-summary-editor data-summary-kind="card-due" data-computed-due="<%= cp.computed_due_date || '' %>" data-override-due="<%= cp.override_due_date || '' %>">
+                              <div class="op-summary-edit-display" data-summary-edit-display>
+                                <span data-summary-edit-value><%= formatDateBR(cp.due_date) %></span>
+                                <% if (!isClosed) { %><button type="button" class="op-summary-edit-pencil" data-summary-edit-trigger aria-label="Editar vencimento" title="Editar vencimento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button><% } %>
+                              </div>
+                              <div class="op-summary-edit-controls" data-summary-edit-controls hidden>
+                                <input name="override_due" type="date" value="<%= cp.due_date || '' %>" <%= isClosed ? 'disabled' : '' %>
+                                  data-summary-card-due data-card-id="<%= cp.card_id %>" aria-label="Vencimento"
+                                  class="op-summary-date-input" />
+                                <div class="op-summary-edit-actions">
+                                  <button type="button" class="op-summary-edit-action op-summary-edit-save" data-summary-edit-save aria-label="Salvar vencimento" title="Salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+                                  <button type="button" class="op-summary-edit-action op-summary-edit-cancel" data-summary-edit-cancel aria-label="Cancelar edição de vencimento" title="Cancelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                                </div>
+                                <button type="button" class="op-summary-edit-reset" data-summary-edit-reset>Usar vencimento automático</button>
+                                <span class="op-summary-date-hint ap-ui-caption">Calculado: <%= formatDateBR(cp.computed_due_date) %></span>
+                              </div>
+                              <span class="op-summary-edit-feedback" role="status" data-summary-edit-feedback hidden></span>
                             </div>
-                            <input name="override_due" type="date" value="<%= (cp.due_date || '') %>" <%= isClosed ? 'disabled' : '' %>
-                              data-summary-card-due data-card-id="<%= cp.card_id %>"
-                              class="op-summary-date-input border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-lg px-2 py-1 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-sm font-medium text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none w-full min-w-[110px] text-center" />
                           </td>
                           <td class="px-3 py-3 align-middle text-right font-bold text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap op-summary-amount-cell">
                             <%= formatBRLFromCents(cp.total_cents) %>
                           </td>
                           <td class="px-3 py-3 align-middle text-right">
-                            <input name="paid" inputmode="numeric" type="text"
-                              value="<%= formatBRLFromCents(cp.paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
-                              data-money-mask data-summary-card-paid data-card-id="<%= cp.card_id %>"
-                              class="op-summary-money-input text-right border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-lg px-2 py-1 bg-ap-neutral-50 dark:bg-ap-neutral-900 font-bold text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none" />
+<div class="op-summary-inline-edit" data-summary-editor data-summary-kind="card-paid">
+                              <div class="op-summary-edit-display" data-summary-edit-display>
+                                <span data-summary-edit-value><%= formatBRLFromCents(cp.paid_cents || 0) %></span>
+                                <% if (!isClosed) { %><button type="button" class="op-summary-edit-pencil" data-summary-edit-trigger aria-label="Editar valor pago" title="Editar valor pago"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button><% } %>
+                              </div>
+                              <div class="op-summary-edit-controls" data-summary-edit-controls hidden>
+                                <input name="paid" inputmode="numeric" type="text"
+                                  value="<%= formatBRLFromCents(cp.paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
+                                  data-money-mask data-summary-card-paid data-card-id="<%= cp.card_id %>" aria-label="Valor pago"
+                                  class="op-summary-money-input" />
+                                <div class="op-summary-edit-actions">
+                                  <button type="button" class="op-summary-edit-action op-summary-edit-save" data-summary-edit-save aria-label="Salvar valor pago" title="Salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+                                  <button type="button" class="op-summary-edit-action op-summary-edit-cancel" data-summary-edit-cancel aria-label="Cancelar edição de valor pago" title="Cancelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                                </div>
+                              </div>
+                              <span class="op-summary-edit-feedback" role="status" data-summary-edit-feedback hidden></span>
+                            </div>
                           </td>
                           <td data-summary-card-remaining data-card-id="<%= cp.card_id %>"
-                            class="px-3 py-3 align-middle text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-ap-positive-500' %>">
+                            class="px-3 py-3 align-middle text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'op-summary-outstanding' : (falta < 0 ? 'op-summary-negative' : 'op-summary-settled') %>">
                             <%= formatBRLFromCents(falta) %>
                           </td>
                         </tr>
@@ -192,7 +216,7 @@
                         <td class="px-2 py-3 text-center text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Ordenado por vencimento</td>
                         <td class="px-3 py-3 text-right font-bold text-ap-neutral-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></td>
                         <td data-summary-cards-total-paid class="px-3 py-3 text-right font-bold text-ap-positive-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></td>
-                        <td data-summary-cards-total-remaining class="px-3 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= cardsPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-ap-positive-500' %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></td>
+                        <td data-summary-cards-total-remaining class="px-3 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= cardsPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : (cardsPanelTotals.remaining_cents < 0 ? 'op-summary-negative' : 'op-summary-settled') %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></td>
                       </tr>
                     </tfoot>
                   </table>
@@ -205,33 +229,6 @@
               </div>
             </div>
 
-            <div class="mt-4 op-surface-card ap-section-block bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 overflow-hidden" data-summary-cash-section>
-              <div class="ap-section-block__head border-b border-ap-neutral-200 bg-ap-neutral-50/80 px-5 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70">
-                <div><div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Caixa das faturas</div>
-                <h3 class="mt-1 text-lg font-bold text-ap-neutral-900 dark:text-white">Caixa disponível para faturas</h3></div>
-              </div>
-              <div class="ap-section-block__surface p-5">
-                <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 op-summary-cash-grid">
-                  <article class="rounded-xl border border-ap-neutral-200 bg-white px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 op-summary-cash-card ap-ui-card">
-                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Faturas próprias</div>
-                    <div data-summary-cash-total-bills class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-neutral-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.total_cents) %></div>
-                  </article>
-                  <article class="rounded-xl border border-ap-accent-200 bg-ap-accent-50/70 px-4 py-4 dark:border-ap-accent-800 dark:bg-ap-accent-950/20 op-summary-cash-card ap-ui-card">
-                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:text-ap-accent-200">Já reunido</div>
-                    <div data-summary-cash-inflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-accent-700 dark:text-ap-accent-200"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></div>
-                  </article>
-                  <article class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/80 op-summary-cash-card ap-ui-card">
-                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Já saiu nos cartões</div>
-                    <div data-summary-cash-outflow class="op-summary-kpi-value op-summary-cash-value mt-2 text-ap-neutral-900 dark:text-white"><%= formatBRLFromCents(cashBoxCardTotals.paid_cents) %></div>
-                  </article>
-                  <article class="rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-4 py-4 dark:border-ap-positive-800 dark:bg-ap-positive-950/20 op-summary-cash-card ap-ui-card">
-                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-200">Saldo em caixa</div>
-                    <div data-summary-cash-balance-value class="op-summary-kpi-value op-summary-cash-value mt-2 <%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></div>
-                    <p data-summary-cash-balance-caption class="op-summary-kpi-note mt-2 text-ap-neutral-600 dark:text-ap-neutral-300"><%= cashReserveHint %></p>
-                  </article>
-                </div>
-              </div>
-            </div>
           </div>
 
           <% if (visiblePersonPanel.length > 0) { %>
@@ -253,16 +250,14 @@
                       <col class="op-summary-people-col-name">
                       <col class="op-summary-people-col-total">
                       <col class="op-summary-people-col-paid">
-                      <col class="op-summary-people-col-manual">
                       <col class="op-summary-people-col-remaining">
                     </colgroup>
                     <thead
                       class="bg-ap-neutral-50 dark:bg-ap-neutral-900 border-b border-ap-neutral-200 dark:border-ap-neutral-700 text-ap-neutral-500 dark:text-ap-neutral-400 font-semibold text-xs tracking-normal">
                       <tr>
                         <th class="px-4 py-4">Pessoa</th>
-                        <th class="px-4 py-4 text-right">Total (Deve)</th>
+                        <th class="px-4 py-4 text-right">Total devido</th>
                         <th class="px-4 py-4 text-right">Já entrou</th>
-                        <th class="px-4 py-4 text-right">Pagamento</th>
                         <th class="px-4 py-4 text-right">Ainda falta</th>
                       </tr>
                     </thead>
@@ -278,16 +273,26 @@
                             <%= formatBRLFromCents(pp.total_cents) %>
                           </td>
                           <td class="px-4 py-3 text-right align-top">
-                            <div data-summary-person-combined data-person-id="<%= pp.person_id %>" class="font-bold text-ap-accent-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(pp.paid_cents || 0) %></div>
-                          </td>
-                          <td class="px-4 py-3 text-right align-top">
-                            <input name="paid" inputmode="numeric" type="text"
-                              value="<%= formatBRLFromCents(pp.manual_paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
-                              data-money-mask data-summary-person-paid data-person-id="<%= pp.person_id %>"
-                              class="op-summary-money-input text-right border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-lg px-2 py-1 bg-ap-neutral-50 dark:bg-ap-neutral-900 font-bold text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-accent-500 outline-none" />
+                            <div class="op-summary-inline-edit" data-summary-editor data-summary-kind="person-paid">
+                              <div class="op-summary-edit-display" data-summary-edit-display>
+                                <span data-summary-edit-value data-summary-person-combined data-person-id="<%= pp.person_id %>"><%= formatBRLFromCents(pp.paid_cents || 0) %></span>
+                                <% if (!isClosed) { %><button type="button" class="op-summary-edit-pencil" data-summary-edit-trigger aria-label="Editar valor recebido" title="Editar valor recebido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button><% } %>
+                              </div>
+                              <div class="op-summary-edit-controls" data-summary-edit-controls hidden>
+                                <input name="paid" inputmode="numeric" type="text"
+                                  value="<%= formatBRLFromCents(pp.manual_paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
+                                  data-money-mask data-summary-person-paid data-person-id="<%= pp.person_id %>" aria-label="Já entrou"
+                                  class="op-summary-money-input" />
+                                <div class="op-summary-edit-actions">
+                                  <button type="button" class="op-summary-edit-action op-summary-edit-save" data-summary-edit-save aria-label="Salvar valor recebido" title="Salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+                                  <button type="button" class="op-summary-edit-action op-summary-edit-cancel" data-summary-edit-cancel aria-label="Cancelar edição de valor recebido" title="Cancelar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                                </div>
+                              </div>
+                              <span class="op-summary-edit-feedback" role="status" data-summary-edit-feedback hidden></span>
+                            </div>
                           </td>
                           <td data-summary-person-remaining data-person-id="<%= pp.person_id %>"
-                            class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'text-red-500' : 'text-ap-positive-500' %>">
+                            class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= falta > 0 ? 'op-summary-outstanding' : (falta < 0 ? 'op-summary-negative' : 'op-summary-settled') %>">
                             <%= formatBRLFromCents(falta) %>
                           </td>
                         </tr>
@@ -298,11 +303,10 @@
                         <td class="px-4 py-3 font-bold text-ap-neutral-800 dark:text-white">Total</td>
                         <td class="px-4 py-3 text-right font-bold text-ap-neutral-900 dark:text-white whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.total_cents) %></td>
                         <td data-summary-people-total-paid class="px-4 py-3 text-right font-bold text-ap-accent-700 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.paid_cents) %></td>
-                        <td data-summary-people-total-manual class="px-4 py-3 text-right font-bold text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap op-summary-amount-cell"><%= formatBRLFromCents(personPanelTotals.manual_paid_cents) %></td>
-                        <td data-summary-people-total-remaining class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= personPanelTotals.remaining_cents > 0 ? 'text-red-500' : 'text-ap-positive-500' %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></td>
+                        <td data-summary-people-total-remaining class="px-4 py-3 text-right font-bold whitespace-nowrap op-summary-amount-cell <%= personPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : (personPanelTotals.remaining_cents < 0 ? 'op-summary-negative' : 'op-summary-settled') %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></td>
                       </tr>
                       <tr>
-                        <td colspan="5" class="px-4 pb-4 text-right ap-ui-meta font-semibold leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">
+                        <td colspan="4" class="px-4 pb-4 text-right ap-ui-meta font-semibold leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">
                           <span class="op-summary-people-footnote-line">
                             <span>Pago a mais vai para o caixa<span data-summary-people-overpaid-note <%= personPanelTotals.overpaid_cents > 0 ? '' : 'hidden' %>>: <span data-summary-people-overpaid class="font-bold text-ap-positive-600 dark:text-ap-positive-300"><%= formatBRLFromCents(personPanelTotals.overpaid_cents) %></span></span>.</span>
                           </span>

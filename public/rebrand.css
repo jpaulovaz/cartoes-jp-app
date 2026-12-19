@@ -959,45 +959,42 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4)::before { order: 0; }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-input,
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(4) .op-summary-money-input {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: none !important;
-    height: 44px !important;
-    min-height: 44px !important;
-    padding: .5rem .4rem !important;
-    border: 1px solid var(--ap-line) !important;
-    border-radius: 9px !important;
-    font-size: 16px !important;
-    line-height: 1.2 !important;
-    order: 1;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 44px;
+    min-height: 44px;
+    padding: .5rem .4rem;
+    border: 1px solid var(--ap-line);
+    border-radius: 9px;
+    font-size: 16px;
+    line-height: 1.2;
   }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-input {
     letter-spacing: -.025em;
   }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-hint {
-    order: 2;
-    margin: .32rem 0 0 !important;
+    margin: .15rem 0 0;
   }
   html.dark body.op-rebrand-v73 .op-summary-cards-table .op-summary-date-input {
     color-scheme: dark;
   }
   body.op-rebrand-v73 .op-summary-people-table tbody tr {
-    grid-template-areas: "person person" "total received" "payment remaining" !important;
+    grid-template-areas: "person person" "total received" ". remaining" !important;
     align-items: start;
   }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(1) { grid-area: person; }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(2) { grid-area: total; }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3) { grid-area: received; }
-  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4) { grid-area: payment; }
-  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(5) { grid-area: remaining; }
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4) { grid-area: remaining; }
   /* Coluna direita encosta na borda interna do card, sem alterar o desktop. */
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3),
-  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(5),
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4),
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3) [data-summary-person-combined] {
     text-align: right !important;
   }
-  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(4) .op-summary-money-input {
+  body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(3) .op-summary-money-input {
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
@@ -1011,6 +1008,15 @@ body.op-rebrand-v73 .ap-dashboard-finance-actions { display: none; }
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(2) .op-summary-date-hint {
     font-size: .68rem;
   }
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-inline-edit { align-items: flex-start; width: 100%; }
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-edit-display { justify-content: flex-start; width: 100%; min-height: 2rem; }
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-edit-controls:not([hidden]) { align-items: stretch; width: 100%; max-width: 100%; }
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-edit-actions { justify-content: flex-end; }
+  body.op-rebrand-v73 .op-summary-screen-v5 :is(.op-summary-edit-reset,.op-summary-edit-feedback,.op-summary-date-hint) { text-align: left; }
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-people-table tbody td:nth-child(3) .op-summary-inline-edit,
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-people-table tbody td:nth-child(3) .op-summary-edit-controls:not([hidden]) { align-items: flex-end; }
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-people-table tbody td:nth-child(3) .op-summary-edit-display { justify-content: flex-end; }
+  body.op-rebrand-v73 .op-summary-screen-v5 .op-summary-card-logo { width: 1.6rem; height: 1.6rem; flex-basis: 1.6rem; }
   body.op-rebrand-v73 .op-summary-people-table tbody td:nth-child(1),
   body.op-rebrand-v73 .op-summary-cards-table tbody td:nth-child(1) {
     padding-bottom: .35rem !important;

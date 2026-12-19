@@ -3282,6 +3282,77 @@ html.dark .op-surface-card table tbody th {
   padding-right: 0.45rem;
 }
 
+/* Resumo 8.0.3: edição compacta e tons financeiros compartilhados pelos dois temas. */
+.op-summary-screen-v5 { --ap-summary-red: #b91c1c; }
+html.dark .op-summary-screen-v5 { --ap-summary-red: #fda4af; }
+.op-summary-screen-v5 :is(.op-summary-negative,.op-summary-outstanding) { color: var(--ap-summary-red); }
+.op-summary-screen-v5 .op-summary-positive { color: var(--ap-teal-deep, #087c6c); }
+html.dark .op-summary-screen-v5 .op-summary-positive { color: #83dfc2; }
+.op-summary-screen-v5 .op-summary-settled { color: var(--ap-muted); }
+
+.op-summary-card-identity { display: inline-flex; align-items: center; gap: .52rem; max-width: 100%; min-width: 0; }
+.op-summary-card-logo { width: 1.7rem; height: 1.7rem; flex: 0 0 1.7rem; object-fit: contain; border-radius: .4rem; background: var(--ap-surface); }
+.op-summary-inline-edit { display: flex; flex-direction: column; align-items: flex-end; gap: .18rem; min-width: 0; }
+.op-summary-edit-display { display: flex; align-items: center; justify-content: flex-end; gap: .28rem; min-width: 0; max-width: 100%; min-height: 2rem; font-size: .85rem; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--ap-ink); }
+.op-summary-edit-display [data-summary-edit-value] { overflow-wrap: anywhere; }
+.op-summary-edit-display[hidden],.op-summary-edit-controls[hidden],.op-summary-edit-feedback[hidden] { display: none; }
+.op-summary-edit-pencil { width: 1.95rem; height: 1.95rem; min-width: 1.95rem; display: inline-grid; place-items: center; padding: .36rem; border: 0; border-radius: .48rem; color: var(--ap-teal-deep, #087c6c); background: transparent; cursor: pointer; }
+.op-summary-edit-pencil:hover,.op-summary-edit-pencil:focus-visible { background: var(--ap-soft); outline-color: var(--ap-teal); }
+.op-summary-edit-pencil:disabled { opacity: .45; cursor: not-allowed; }
+.op-summary-edit-pencil svg,.op-summary-edit-action svg { width: 1.1rem; height: 1.1rem; }
+.op-summary-edit-controls:not([hidden]) { display: flex; flex-direction: column; align-items: flex-end; gap: .32rem; min-width: 0; max-width: 100%; }
+.op-summary-edit-controls .op-summary-date-input,.op-summary-edit-controls .op-summary-money-input { min-height: 2.4rem; max-width: 9rem; border: 1px solid var(--ap-line); border-radius: .6rem; padding: .4rem .5rem; color: var(--ap-ink); background: var(--ap-surface); font-size: 1rem; }
+.op-summary-edit-controls .op-summary-date-input { width: 9rem; color-scheme: light; }
+html.dark .op-summary-edit-controls .op-summary-date-input { color-scheme: dark; }
+.op-summary-edit-controls .op-summary-money-input { width: 8rem; }
+.op-summary-edit-controls :is(input,button):focus-visible { outline: 2px solid var(--ap-teal); outline-offset: 2px; }
+.op-summary-edit-actions { display: inline-flex; align-items: center; gap: .35rem; }
+.op-summary-edit-action { width: 2.2rem; height: 2.2rem; display: inline-grid; place-items: center; border: 1px solid var(--ap-line); border-radius: .55rem; color: var(--ap-ink); background: var(--ap-surface); cursor: pointer; }
+.op-summary-edit-save { color: var(--ap-teal-deep, #087c6c); }
+.op-summary-edit-action:hover { background: var(--ap-soft); }
+.op-summary-edit-action:disabled { opacity: .45; cursor: progress; }
+.op-summary-edit-reset { padding: .24rem .1rem; border: 0; background: transparent; color: var(--ap-teal-deep, #087c6c); font-size: .7rem; font-weight: 700; text-align: right; cursor: pointer; }
+.op-summary-edit-controls .op-summary-date-hint { margin: 0; font-size: .66rem; color: var(--ap-muted); text-align: right; }
+.op-summary-edit-feedback { font-size: .71rem; color: var(--ap-muted); text-align: right; line-height: 1.4; }
+.op-summary-edit-feedback.is-error { color: var(--ap-summary-red); }
+
+/* O card mobile homologado é reutilizado no desktop, sem introduzir outro tema. */
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-summary { display: block; margin-bottom: 1.3rem; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-pagehead,
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-summary-tabs { display: none; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card {
+  padding: 1.45rem 1.65rem; border: 1px solid var(--ap-line); border-radius: 1.15rem;
+  background: var(--ap-surface); color: var(--ap-ink); box-shadow: 0 5px 20px rgba(20, 33, 40, .035);
+}
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__label { display: block; color: var(--ap-muted); font-size: .82rem; font-weight: 650; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__value { display: block; color: var(--ap-ink); font-size: clamp(1.9rem,2.2vw,2.65rem); font-weight: 850; line-height: 1.15; letter-spacing: -.05em; margin: .25rem 0 0; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__split,
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem 1rem; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__split { margin-top: .85rem; }
+body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) > div { display: flex; flex-direction: column; min-width: 0; gap: .14rem; }
+body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) span { color: var(--ap-muted); font-size: .72rem; }
+body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) strong { color: var(--ap-ink); font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress { height: .44rem; background: var(--ap-line); border-radius: 2rem; overflow: hidden; margin-top: 1.05rem; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress > span { display: block; height: 100%; background: var(--ap-teal, #0f9f86); border-radius: inherit; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress-caption { display: flex; justify-content: space-between; gap: .6rem; margin-top: .4rem; font-size: .72rem; color: var(--ap-muted); }
+.op-summary-screen-v5 .op-mobile-pro-balance-card__cash { margin-top: .85rem; padding-top: .8rem; border-top: 1px solid var(--ap-line); }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { margin-top: .95rem; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card :is(.op-summary-negative,.op-summary-outstanding),
+body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card :is(.op-summary-negative,.op-summary-outstanding) { color: var(--ap-summary-red); }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive,
+body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive { color: var(--ap-teal-deep, #087c6c); }
+html.dark body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive,
+html.dark body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive { color: #83dfc2; }
+@media (min-width: 900px) {
+  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card { display: grid; grid-template-columns: minmax(12rem,1.3fr) minmax(11rem,1fr) minmax(11rem,1fr); gap: .45rem 1.5rem; align-items: center; }
+  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__label { grid-column: 1; grid-row: 1; }
+  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__value { grid-column: 1; grid-row: 2; }
+  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__split { grid-column: 2; grid-row: 1/3; margin: 0; }
+  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { grid-column: 3; grid-row: 1/3; margin: 0; padding: 0 0 0 1.2rem; border-top: 0; border-left: 1px solid var(--ap-line); }
+  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress { grid-column: 1/4; grid-row: 3; margin-top: 1rem; }
+  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress-caption { grid-column: 1/4; grid-row: 4; }
+}
+
 .op-summary-card-name {
   display: block;
   max-width: 100%;
@@ -13088,11 +13159,10 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-paid { width: 16%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-remaining { width: 19%; }
 
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name { width: 20%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-total { width: 16%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid { width: 20%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-manual { width: 25%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining { width: 19%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name { width: 25%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-total { width: 23%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid { width: 26%; }
+  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining { width: 26%; }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-date-input,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-date-input {
@@ -13174,15 +13244,13 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-remaining { width: 19%; }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-name { width: 20%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-name { width: 25%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-total,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-total { width: 16%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-total { width: 23%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-paid { width: 20%; }
-  html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-manual,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-manual { width: 25%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-paid { width: 26%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-remaining { width: 19%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-remaining { width: 26%; }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .ap-summary-distribution-table,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .ap-summary-distribution-table {
@@ -13415,6 +13483,11 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-mobile-pro-home__split span { font-size: .7rem; color: var(--op-mobile-pro-muted); }
   body.op-mobile-pro-v72 .op-mobile-pro-balance-card__split strong,
   body.op-mobile-pro-v72 .op-mobile-pro-home__split strong { font-size: .94rem; color: var(--op-mobile-pro-ink); white-space: nowrap; }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; margin-top: .92rem; padding-top: .85rem; border-top: 1px solid var(--op-mobile-pro-line); }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div { display: flex; flex-direction: column; gap: .12rem; min-width: 0; }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div + div { padding-left: 1rem; border-left: 1px solid var(--op-mobile-pro-line); }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash span { color: var(--op-mobile-pro-muted); font-size: .7rem; }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash strong { color: var(--op-mobile-pro-ink); font-size: .94rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   body.op-mobile-pro-v72 .op-mobile-pro-progress { height: .46rem; overflow: hidden; margin-top: .9rem; border-radius: 999px; background: #e5e9e8; }
   html.dark body.op-mobile-pro-v72 .op-mobile-pro-progress { background: #263540; }
   body.op-mobile-pro-v72 .op-mobile-pro-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0f9f86, #21b899); }
@@ -13592,8 +13665,7 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-summary-cards-table tbody td:nth-child(5)::before { content: 'Restante'; }
   body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(2)::before { content: 'Total'; }
   body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(3)::before { content: 'Já entrou'; }
-  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(4)::before { content: 'Pagamento'; }
-  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(5)::before { content: 'Restante'; }
+  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(4)::before { content: 'Restante'; }
   body.op-mobile-pro-v72 .op-summary-cards-table :is(input,.op-summary-date-input,.op-summary-money-input),
   body.op-mobile-pro-v72 .op-summary-people-table :is(input,.op-summary-date-input,.op-summary-money-input) { width: 100% !important; max-width: none !important; min-width: 0 !important; min-height: 2.35rem; font-size: 16px !important; text-align: left !important; }
   body.op-mobile-pro-v72 :is(.op-summary-cards-table,.op-summary-people-table) tfoot { display: none; }

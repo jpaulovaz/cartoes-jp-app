@@ -13600,6 +13600,21 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
   `).all(userId, month, year);
   const stmtByCard = new Map(stmtRows.map(row => [row.card_id, row]));
 
+  // Os logos usam o mesmo endpoint autenticado da instituição já usado em /cards.
+  // Uma consulta por usuário evita acessar Pluggy individualmente para cada cartão da tabela.
+  const logoItemByCard = new Map();
+  db.prepare(`
+    SELECT l.card_id, l.item_id
+    FROM pluggy_account_links l
+    JOIN pluggy_items i ON i.user_id = l.user_id AND i.item_id = l.item_id
+    WHERE l.user_id = ?
+    ORDER BY COALESCE(l.updated_at, '') DESC, l.item_id, l.account_id
+  `).all(userId).forEach((link) => {
+    if (!logoItemByCard.has(Number(link.card_id))) {
+      logoItemByCard.set(Number(link.card_id), String(link.item_id));
+    }
+  });
+
   const cardsPanel = cards
     .map(card => {
       const stmt = stmtByCard.get(card.id);
@@ -13608,6 +13623,9 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
       return {
         card_id: card.id,
         card_name: card.name,
+        logo_path: !card.is_synthetic && logoItemByCard.has(Number(card.id))
+          ? `/pluggy/items/${encodeURIComponent(logoItemByCard.get(Number(card.id)))}/logo`
+          : '/brand-mark.svg',
         computed_due_date: computed,
         override_due_date: stmt?.override_due_date || null,
         due_date,

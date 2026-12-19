@@ -31,6 +31,8 @@ const db = {
       rows = [{ card_id: 10, total_cents: 10000 }];
     } else if (sql.includes('SELECT card_id, computed_due_date, override_due_date, paid_cents')) {
       rows = [{ card_id: 10, computed_due_date: '2026-12-15', override_due_date: null, paid_cents: 2500 }];
+    } else if (sql.includes('FROM pluggy_account_links l') && sql.includes('JOIN pluggy_items i')) {
+      rows = [{ card_id: 10, item_id: 'qa-test-item' }];
     } else {
       throw new Error(`Unrecognized database query in summary smoke test: ${sql.slice(0, 100)}`);
     }
@@ -76,6 +78,7 @@ assert.equal(model.month, 12);
 assert.equal(model.year, 2026);
 assert.equal(model.cardsPanel.length, 1);
 assert.equal(model.cardsPanel[0].total_cents, 10000);
+assert.equal(model.cardsPanel[0].logo_path, '/pluggy/items/qa-test-item/logo');
 assert.equal(model.personPanel.length, 2);
 assert.equal(model.personPanel[0].total_cents, 6000);
 assert.equal(model.personPanel[0].manual_paid_cents, 1500);

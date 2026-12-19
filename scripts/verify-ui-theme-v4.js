@@ -1,5 +1,5 @@
 'use strict';
-// AcerttaPay 8.0.2: validate the effective Executive palette contract instead
+// AcerttaPay 8.0.3: validate the effective Executive palette contract instead
 // of merely checking the presence of legacy UI-v4 classes.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -26,7 +26,7 @@ const detail = read('views/detalhamento.ejs');
 const bankView = read('views/bank-account.ejs');
 const sw = read('public/sw.js');
 const pkg = JSON.parse(read('package.json'));
-check(pkg.version === '8.0.2', 'Versão inesperada');
+check(pkg.version === '8.0.3', 'Versão inesperada');
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
   check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
 }
@@ -62,9 +62,9 @@ check(appCss.includes('html.dark .op-rich-select-menu { border-color: var(--ap-l
 check(appCss.includes('html.dark .op-rich-select-toggle { border-color: var(--ap-line); background: var(--ap-surface);'), 'Botão da picklist escura não usa superfície semântica');
 check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela de Compras sem estilo integrado');
 check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due paid"'), 'Faturas mobile sem grade de dois campos alinhados');
-check(themeCss.includes('height: 44px !important;') && themeCss.includes('min-height: 44px !important;'), 'Inputs de vencimento e pagamento sem altura igual');
+check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;') && read('public/app.css').includes('.op-summary-edit-controls .op-summary-date-input'), 'Inputs de vencimento e pagamento perderam a altura minima da edicao inline');
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
-check(sw.includes('v8.0.2-avatar-ring1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
+check(sw.includes('v8.0.3-summary1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 check(!bankView.includes('ap-ui-screen') && !bankView.includes('ap-ui-card'), 'Conta Bancaria deixou de ser a referencia visual isolada');
 check(detail.includes('Contas hoje') && themeCss.includes('ap-bank-today__mobile'), 'Contas hoje nao tem composicao responsiva');
@@ -83,4 +83,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK - tema Executivo 8.0.2: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 8.0.3: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);

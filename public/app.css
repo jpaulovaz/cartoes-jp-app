@@ -13754,14 +13754,7 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-mobile-pro-invoice__amount { font-size: .8rem; white-space: nowrap; }
   body.op-mobile-pro-v72 .op-mobile-pro-invoice__footer { display: flex; justify-content: space-between; gap: .6rem; margin-top: .42rem; color: var(--op-mobile-pro-muted); font-size: .64rem; }
   body.op-mobile-pro-v72 .op-mobile-pro-invoice__footer strong { color: var(--op-mobile-pro-ink); }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-card { margin-top: 1rem; padding: .9rem; border: 1px solid var(--op-mobile-pro-line); border-radius: 1rem; background: var(--op-mobile-pro-surface); }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-card h2 { margin: 0; font-size: .95rem; font-weight: 800; }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: .75rem; }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-grid > div { min-width: 0; text-align: center; }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-grid > div + div { border-left: 1px solid var(--op-mobile-pro-line); }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-grid strong { display: block; color: var(--op-mobile-pro-accent-strong); font-size: 1.05rem; }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-grid span { display: block; margin-top: .1rem; color: var(--op-mobile-pro-muted); font-size: .62rem; }
-  body.op-mobile-pro-v72 .op-mobile-pro-analytics-card > a { min-height: 2.6rem; display: flex; justify-content: space-between; align-items: center; margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--op-mobile-pro-line); color: var(--op-mobile-pro-accent-strong); font-size: .72rem; font-weight: 800; text-decoration: none; }
+
 }
 
 @media (min-width: 768px) {
@@ -13769,8 +13762,7 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   .op-screen--cards-overview .op-mobile-pro-pagehead,
   .op-screen--cards-overview .op-mobile-pro-periodbar,
   .op-screen--cards-overview .op-mobile-pro-balance-card,
-  .op-screen--cards-overview .op-mobile-pro-section,
-  .op-screen--cards-overview .op-mobile-pro-analytics-card { margin-left: auto; margin-right: auto; max-width: 48rem; }
+  .op-screen--cards-overview .op-mobile-pro-section { margin-left: auto; margin-right: auto; max-width: 48rem; }
 }
 
 @media (max-width: 767px) {
@@ -14340,25 +14332,12 @@ body.op-month-recurring-modal-open .op-bottom-nav { opacity: 0; pointer-events: 
 @media (min-width: 768px) {
   html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-actions--grid {
     display: grid;
-    grid-template-columns: auto auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
     justify-content: end;
-    gap: .85rem;
-    width: auto;
+    gap: 0;
+    width: 14rem;
     max-width: 100%;
-  }
-  html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-primary { display: flex; align-items: start; justify-content: end; }
-  html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-primary > .op-btn {
-    min-height: 2.6rem;
-    width: auto;
-    margin: 0;
-    white-space: nowrap;
-  }
-  html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-primary > .op-btn svg {
-    width: 1.15rem;
-    height: 1.15rem;
-    flex: 0 0 auto;
-    margin-right: .35rem;
   }
   html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-quick-grid {
     display: grid;
@@ -14461,3 +14440,84 @@ body.op-mobile-pro-v72 .op-month-mobile-shortcuts nav a {
 }
 body.op-mobile-pro-v72 .op-month-mobile-shortcuts nav a:active,
 body.op-mobile-pro-v72 .op-month-mobile-shortcuts nav a:hover { background: var(--op-mobile-pro-soft); }
+
+/* v8.0.22 | Navegacao compacta de Cartoes, com tokens existentes de /geral. */
+.op-screen--cards-overview .op-cards-overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .9rem;
+}
+.op-screen--cards-overview .op-cards-overview-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .48rem;
+  width: 14rem;
+  max-width: 100%;
+  flex: 0 0 14rem;
+}
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-screen--cards-overview .op-cards-overview-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
+  min-width: 0;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: .4rem .35rem;
+  background: var(--ap-soft);
+  color: var(--ap-ink);
+  border: 1px solid var(--ap-line);
+  border-radius: 10px;
+  box-shadow: none;
+  font-size: .7rem;
+  line-height: 1.15;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+}
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-screen--cards-overview .op-cards-overview-link:hover,
+html[data-op-ui="v4"] body.op-rebrand-v73 .op-screen--cards-overview .op-cards-overview-link:focus-visible {
+  color: var(--ap-teal-deep);
+  background: var(--ap-teal-soft);
+  border-color: color-mix(in srgb, var(--ap-teal-deep) 24%, var(--ap-line));
+}
+html[data-op-ui="v4"] .op-screen--cards-overview .op-cards-overview-link svg {
+  width: 1.12rem;
+  height: 1.12rem;
+  flex: 0 0 auto;
+  margin: 0;
+}
+/* Compras: a acao fica ao lado da selecao, imediatamente acima dos lancamentos. */
+.op-month-screen-v5 .op-month-ledger-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+.op-month-screen-v5 .op-month-ledger-new-purchase {
+  min-height: 2.65rem;
+}
+.op-month-screen-v5 .op-month-ledger-new-purchase svg {
+  width: 1.12rem;
+  height: 1.12rem;
+  flex: 0 0 auto;
+}
+@media (max-width: 767px) {
+  body.op-mobile-pro-v72 .op-screen--cards-overview .op-cards-overview-head { flex-wrap: wrap; }
+  body.op-mobile-pro-v72 .op-screen--cards-overview .op-cards-overview-quick-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .35rem;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+  html[data-op-ui="v4"] body.op-mobile-pro-v72.op-rebrand-v73 .op-screen--cards-overview .op-cards-overview-link {
+    min-height: 3.8rem;
+    padding: .35rem .15rem;
+    font-size: .65rem;
+  }
+  body.op-mobile-pro-v72 .op-month-screen-v5 .op-month-ledger-new-purchase { display: none; }
+}

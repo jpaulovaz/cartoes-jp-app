@@ -22,7 +22,8 @@ test('8.0.20: navigation adopts /geral icon buttons without modifying Nova compr
   assert.match(nav, /op-hero-link--summary[\s\S]*?<svg[\s\S]*?<span>Resumo<\/span>/);
   assert.match(nav, /op-hero-link--analytics[\s\S]*?<svg[\s\S]*?<span>Análises<\/span>/);
   assert.doesNotMatch(nav, />Insights<\/a>/);
-  assert.match(nav, /data-manual-modal-open[\s\S]*?op-btn-success/);
+  assert.doesNotMatch(nav, /data-manual-modal-open/);
+  assert.match(month, /op-month-ledger-actions[\s\S]*?data-manual-modal-open[\s\S]*?op-btn-success/);
   assert.match(nav, /href="\/import"[\s\S]*?op-month-quick-link/);
   assert.match(nav, /href="\/month\/<%= year %>\/<%= month %>\/export\.csv"/);
   assert.match(nav, /op-month-quick-link[\s\S]*?<span>Exportar<\/span>/);
@@ -110,9 +111,9 @@ test('8.0.20: modal opens and closes with focus restoration and Esc', () => {
 test('8.0.20: lockfile, version, cache and release documentation are consistent', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.21');
-  assert.equal(lock.version,'8.0.21');
-  assert.equal(lock.packages[''].version,'8.0.21');
-  assert.match(read('public/sw.js'), /v8\.0\.21-month-compact-batch1/);
+  assert.equal(pkg.version,'8.0.22');
+  assert.equal(lock.version,'8.0.22');
+  assert.equal(lock.packages[''].version,'8.0.22');
+  assert.match(read('public/sw.js'), /v8\.0\.22-cards-overview1/);
   assert.match(read('docs/releases/8.0.20.md'), /npm run migrate.*não/);
 });

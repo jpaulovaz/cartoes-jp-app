@@ -14,9 +14,9 @@ test('7.2.0 establishes the professional five-destination Mobile/PWA shell', () 
   const css = read('public/app.css');
   const app = read('public/app.js');
 
-  assert.equal(pkg.version, '8.0.21');
-  assert.match(sw, /acerttapay-static-v8\.0\.21-month-compact-batch1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.21-month-compact-batch1/);
+  assert.equal(pkg.version, '8.0.22');
+  assert.match(sw, /acerttapay-static-v8\.0\.22-cards-overview1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.22-cards-overview1/);
   assert.match(header, /op-mobile-pro-v72/);
   assert.match(header, /op-mobile-pro-wordmark/);
   assert.match(header, /op-mobile-pro-avatar/);
@@ -64,5 +64,6 @@ test('7.2.0 provides purpose-built mobile Home, Purchases, Cards and Summary sur
   assert.match(controller, /renderCardsOverviewPage/);
   assert.match(cards, /Total nas faturas/);
   assert.match(cards, /Faturas do período/);
-  assert.match(cards, /Resumo do período/);
+  assert.doesNotMatch(cards, /Resumo do período/);
+  assert.match(cards, /Gerenciar Cartões/);
 });

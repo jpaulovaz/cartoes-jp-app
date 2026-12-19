@@ -79,26 +79,6 @@
         <div id="allocMsg" class="mt-3 h-5 text-sm font-bold text-ap-positive-600 transition-all duration-300"></div>
       </div>
       <div class="op-page-hero__actions op-page-hero__actions--compact op-month-hero-actions op-month-hero-actions--grid">
-        <div class="op-month-hero-primary">
-          <% if (isClosed) { %>
-            <button type="button" disabled
-              class="op-btn op-btn-muted op-btn--compact whitespace-nowrap">
-              <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c.828 0 1.5.672 1.5 1.5S12.828 14 12 14s-1.5-.672-1.5-1.5S11.172 11 12 11zm6-2h-1V7a5 5 0 10-10 0v2H6a2 2 0 00-2 2v7a2 2 0 002 2h12a2 2 0 002-2v-7a2 2 0 00-2-2zm-8-2a3 3 0 116 0v2h-6V7z"></path>
-              </svg>
-              Nova compra
-            </button>
-          <% } else { %>
-            <button type="button" data-manual-modal-open
-              class="op-btn op-btn-success op-btn--compact whitespace-nowrap">
-              <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-              </svg>
-              Nova compra
-            </button>
-          <% } %>
-
-        </div>
         <nav class="op-month-hero-quick-grid" aria-label="Atalhos de compras">
           <a href="/summary/<%= year %>/<%= month %>" class="op-btn op-btn--compact op-hero-link op-hero-link--summary op-month-quick-link">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
@@ -522,8 +502,26 @@
               <% } %>
             </p>
           </div>
-          <% if (!isClosed) { %>
-            <div class="flex flex-col sm:flex-row gap-2">
+          <div class="op-month-ledger-actions">
+            <% if (isClosed) { %>
+              <button type="button" disabled
+                class="op-btn op-btn-muted op-btn--compact whitespace-nowrap op-month-ledger-new-purchase">
+                <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c.828 0 1.5.672 1.5 1.5S12.828 14 12 14s-1.5-.672-1.5-1.5S11.172 11 12 11zm6-2h-1V7a5 5 0 10-10 0v2H6a2 2 0 00-2 2v7a2 2 0 002 2h12a2 2 0 002-2v-7a2 2 0 00-2-2zm-8-2a3 3 0 116 0v2h-6V7z"></path>
+                </svg>
+                Nova compra
+              </button>
+            <% } else { %>
+              <button type="button" data-manual-modal-open
+                class="op-btn op-btn-success op-btn--compact whitespace-nowrap op-month-ledger-new-purchase">
+                <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Nova compra
+              </button>
+            <% } %>
+  
+            <% if (!isClosed) { %>
               <button type="button" id="monthEnterSelectionBtn" data-op-batch-trigger
                 class="op-btn op-btn-info op-btn--compact">
                 Selecionar em lote
@@ -532,8 +530,8 @@
                 class="hidden inline-flex items-center justify-center rounded-xl border border-ap-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">
                 Sair da seleção
               </button>
-            </div>
-          <% } %>
+            <% } %>
+          </div>
         </div>
       </div>
 

@@ -8,13 +8,13 @@ const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const page = read('views/month.ejs');
 const css = read('public/app.css');
 
-test('8.0.21: desktop has exactly four compact navigational shortcuts and a separate Nova compra action', () => {
+test('8.0.21: desktop retains four compact navigational shortcuts; Nova compra moves to ledger (8.0.22)', () => {
   const start = page.indexOf('op-month-hero-actions--grid');
   const end = page.indexOf('<section class="op-mobile-pro-purchases"', start);
   const nav = page.slice(start,end);
   assert.ok(start >= 0 && end > start);
-  assert.match(nav,/op-month-hero-primary/);
-  assert.match(nav,/data-manual-modal-open/);
+  assert.doesNotMatch(nav,/op-month-hero-primary|data-manual-modal-open/);
+  assert.match(page,/op-month-ledger-actions[\s\S]*?data-manual-modal-open/);
   assert.match(nav,/op-month-hero-quick-grid/);
   assert.equal((nav.match(/class="op-btn op-btn--compact op-hero-link op-month-quick-link/g)||[]).length,2);
   assert.equal((nav.match(/<a href="[^"]+" class="[^"]*op-month-quick-link/g)||[]).length,4);

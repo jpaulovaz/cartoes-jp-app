@@ -2475,7 +2475,7 @@ body.op-rebrand-v73 .op-people-card-menu[open] { z-index:90; }
 
 /* AcerttaPay 8.0.9 — Detalhamento: financial editors and bank identities */
 body.op-rebrand-v73 .ap-dashboard-institution-logo {
-  display: block; width: 27px; height: 27px; min-width: 27px;
+  display: block; width: 32px; height: 32px; min-width: 32px;
   border-radius: 8px; object-fit: contain; padding: 3px;
   background: var(--ap-surface); border: 1px solid var(--ap-line);
 }
@@ -2485,8 +2485,23 @@ body.op-rebrand-v73 .op-mobile-pro-purchase-row__icon .ap-dashboard-institution-
   border-radius: 9px; background: var(--ap-surface);
 }
 body.op-rebrand-v73 .ap-dashboard-bank-row { display: flex; align-items: center; gap: 10px; }
-body.op-rebrand-v73 .ap-dashboard-bank-logo-group { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
-body.op-rebrand-v73 .ap-dashboard-bank-logo-group .ap-dashboard-institution-logo { width: 22px; height: 22px; min-width: 22px; }
+body.op-rebrand-v73 .ap-dashboard-bank-logo-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+body.op-rebrand-v73 .ap-dashboard-bank-logo-group .ap-dashboard-institution-logo { width: 28px; height: 28px; min-width: 28px; }
+/* The main row name is a proper input, not text on a transparent underline. */
+body.op-rebrand-v73 .ap-finance-panel .ap-dashboard-finance-description {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0;
+  height: 44px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--ap-line); border-radius: 9px;
+  background: var(--ap-surface); color: var(--ap-ink);
+  font-family: inherit; font-size: .88rem; line-height: normal; font-weight: 650;
+}
+body.op-rebrand-v73 .ap-finance-panel .ap-dashboard-finance-description:focus-visible {
+  border-color: var(--ap-teal); outline: 2px solid color-mix(in srgb, var(--ap-teal) 20%, transparent);
+  outline-offset: 1px;
+}
+body.op-rebrand-v73 .ap-finance-panel .ap-dashboard-finance-description:disabled { opacity: .65; }
+/* Alert banner keeps its original anchor and the standard desktop section rhythm. */
+body.op-rebrand-v73.op-device-large #op-dashboard-alerts { margin-block-start: 2rem; }
 body.op-rebrand-v73 .ap-dashboard-fixed-value {
   display: flex; align-items: center; justify-content: flex-end; gap: 8px;
   min-height: 43px; padding: 6px 8px;
@@ -2502,6 +2517,7 @@ body.op-rebrand-v73 .ap-dashboard-pencil {
   border: 1px solid transparent; color: var(--ap-teal-deep);
   background: transparent; font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1; cursor: pointer;
 }
+body.op-rebrand-v73 .ap-dashboard-pencil svg { display: block; width: 18px; height: 18px; }
 body.op-rebrand-v73 .ap-dashboard-pencil:hover,
 body.op-rebrand-v73 .ap-dashboard-pencil:focus-visible { border-color: var(--ap-line); background: var(--ap-soft); outline: none; }
 body.op-rebrand-v73 .ap-dashboard-fixed-editor,
@@ -2516,8 +2532,9 @@ body.op-rebrand-v73 .ap-dashboard-fixed-editor small { font-size: .68rem; color:
 body.op-rebrand-v73 .ap-dashboard-fixed-editor input,
 body.op-rebrand-v73 .ap-dashboard-variable-inline input,
 body.op-rebrand-v73 .ap-dashboard-finance-modal input:is([type="date"],[type="text"],[type="number"]) {
-  width: 100%; min-width: 0; min-height: 40px; line-height: 1.3;
-  padding: 9px 11px; border: 1px solid var(--ap-line); border-radius: 9px;
+  display: block; box-sizing: border-box; width: 100%; min-width: 0;
+  height: 44px; min-height: 44px; line-height: normal; padding: 0 11px;
+  border: 1px solid var(--ap-line); border-radius: 9px;
   background: var(--ap-surface); color: var(--ap-ink);
   font-family: inherit; font-size: .88rem; font-weight: 650;
 }
@@ -2532,7 +2549,22 @@ body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-
 }
 body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button:first-child { color: var(--ap-positive-strong,#08765f); }
 body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button:hover { background: var(--ap-soft); }
+body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button svg {
+  display: block; width: 18px; height: 18px;
+}
+body.op-rebrand-v73 .ap-dashboard-fixed-actions button:is([data-fixed-action="add"],[data-fixed-action="replace"]) { color: var(--ap-teal-deep); }
+body.op-rebrand-v73 .ap-dashboard-fixed-actions button[data-fixed-action="zero"] { color: var(--ap-danger,#b91c1c); }
 body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button:disabled { opacity: .5; }
+/* Date/amount fields never share a row with their confirm/cancel buttons. */
+body.op-rebrand-v73 .ap-dashboard-variable-inline { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; width: 100%; }
+body.op-rebrand-v73 .ap-dashboard-variable-inline > input { width: 100%; min-width: 0; }
+body.op-rebrand-v73 .ap-dashboard-variable-inline input[type="date"] { color-scheme: light; }
+html.dark body.op-rebrand-v73 .ap-dashboard-variable-inline input[type="date"] { color-scheme: dark; }
+body.op-rebrand-v73 .ap-dashboard-variable-edit-actions { justify-content: flex-start; gap: 8px; }
+body.op-rebrand-v73 .ap-dashboard-variable-edit-actions button { min-width: 36px; min-height: 36px; display: inline-grid; place-items: center; }
+body.op-rebrand-v73 .ap-dashboard-finance-modal input:is([type="date"],[type="text"],[type="number"]) { line-height: normal; }
+body.op-rebrand-v73 .ap-dashboard-finance-modal input[type="date"] { color-scheme: light; }
+html.dark body.op-rebrand-v73 .ap-dashboard-finance-modal input[type="date"] { color-scheme: dark; }
 body.op-rebrand-v73 .ap-dashboard-variable-view { display: flex; align-items: center; gap: 6px; min-height: 40px; }
 body.op-rebrand-v73 .ap-dashboard-variable-view strong { font-size: .88rem; color: var(--ap-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 body.op-rebrand-v73 .ap-dashboard-finance-modal { background: var(--ap-surface); color: var(--ap-ink); }

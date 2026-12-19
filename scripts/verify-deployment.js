@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '8.0.9', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.10', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -28,7 +28,7 @@ const required = [
   'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/ui/v7-12-4-mobile-purchase-filters.test.js', 'tests/ui/v7-12-5-mobile-pluggy-alignment.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.13.1.md',
   'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js', 'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs', 'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
   'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md',
-  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'docs/releases/8.0.1.md', 'docs/releases/8.0.2.md', 'docs/releases/8.0.3.md', 'docs/releases/8.0.4.md', 'docs/releases/8.0.5.md', 'docs/releases/8.0.6.md', 'docs/releases/8.0.7.md', 'docs/releases/8.0.8.md', 'docs/releases/8.0.9.md', 'src/financeExpression.js', 'src/financeCarryDeletion.js', 'tests/ui/v8-0-9-detail-finance.test.js', 'tests/ui/v8-0-8-summary-payment-actions.test.js', 'tests/ui/v8-0-7-summary-mobile-vertical-center.test.js', 'tests/ui/v8-0-6-summary-mobile-visual.test.js', 'tests/ui/v8-0-5-summary-pending.test.js', 'tests/ui/v8-0-4-summary-desktop-polish.test.js', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js', 'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js',
+  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'docs/releases/8.0.1.md', 'docs/releases/8.0.2.md', 'docs/releases/8.0.3.md', 'docs/releases/8.0.4.md', 'docs/releases/8.0.5.md', 'docs/releases/8.0.6.md', 'docs/releases/8.0.7.md', 'docs/releases/8.0.8.md', 'docs/releases/8.0.9.md', 'docs/releases/8.0.10.md', 'tests/ui/v8-0-10-detail-polish.test.js', 'src/financeExpression.js', 'src/financeCarryDeletion.js', 'tests/ui/v8-0-9-detail-finance.test.js', 'tests/ui/v8-0-8-summary-payment-actions.test.js', 'tests/ui/v8-0-7-summary-mobile-vertical-center.test.js', 'tests/ui/v8-0-6-summary-mobile-visual.test.js', 'tests/ui/v8-0-5-summary-pending.test.js', 'tests/ui/v8-0-4-summary-desktop-polish.test.js', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js', 'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js',
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
   'views/pluggy.ejs', 'views/pluggy-shares.ejs',
   'src/sharing/schema-v800.js', 'src/sharing/repository.js', 'src/sharing/service.js', 'src/controllers/purchaseSharing.controller.js', 'src/routes/purchaseSharing.routes.js',
@@ -88,7 +88,7 @@ fail(read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && 
 const bankAccountView = read('views/bank-account.ejs');
 fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2'), 'Conta Bancaria nao corresponde a referencia visual aprovada');
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
-fail(read('public/sw.js').includes('v8.0.9-detail-finance1'), 'cache PWA 8.0.9 nao foi atualizado');
+fail(read('public/sw.js').includes('v8.0.10-detail-polish1'), 'cache PWA 8.0.10 nao foi atualizado');
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
@@ -183,4 +183,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote 8.0.9 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.10 e schema de deploy coerentes.');

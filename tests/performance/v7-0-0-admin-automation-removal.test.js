@@ -20,7 +20,7 @@ test('7.0.0 removes N8N/conversational WhatsApp automation but preserves direct 
   const legacyCleanup = read('src/db/legacyIntegrationCleanup.js');
   const env = read('.env.example');
 
-  assert.equal(pkg.version, '8.0.3');
+  assert.equal(pkg.version, '8.0.4');
   assert.equal(exists('n8n'), false);
   assert.equal(exists('views/admin-automation.ejs'), false);
   assert.equal(exists('src/routes/automationApi.routes.js'), false);

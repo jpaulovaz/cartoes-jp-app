@@ -1984,6 +1984,15 @@
     }
     if (progressBar) progressBar.style.width = `${percentage}%`;
     if (progressCaption) progressCaption.textContent = `${percentage}% pago`;
+    const desktopProgressCaption = root.querySelector('[data-summary-progress-caption-desktop]');
+    const desktopPaid = root.querySelector('[data-summary-desktop-paid]');
+    const desktopRemaining = root.querySelector('[data-summary-desktop-remaining]');
+    if (desktopProgressCaption) desktopProgressCaption.textContent = `${percentage}% pago`;
+    if (desktopPaid) desktopPaid.textContent = formatCents(paid);
+    if (desktopRemaining) {
+      desktopRemaining.textContent = formatCents(remaining);
+      setFinancialTone(desktopRemaining, remaining, true);
+    }
     const overpaidNote = root.querySelector('[data-summary-people-overpaid-note]');
     const overpaidCell = root.querySelector('[data-summary-people-overpaid]');
     if (overpaidCell) overpaidCell.textContent = formatCents(peopleState.overpaidTotal || 0);

@@ -1,23 +1,22 @@
-# AcerttaPay 8.0.3 — upgrade de Pré-Produção
+# AcerttaPay 8.0.4 — upgrade de Pré-Produção
 
-## Incremental 8.0.2 → 8.0.3
+## Incremental 8.0.3 → 8.0.4
 
-1. Confirmar baseline completa 8.0.2 em Pré-Produção e manter backup operacional consistente do SQLite (WAL).
-2. Aplicar o incremental 8.0.3 somente sobre a versão 8.0.2, revisar diff e seguir o fluxo Git (commit/push → `git pull`).
-3. Reiniciar Node/PM2 e fechar/reabrir o PWA para renovar os caches `acerttapay-static-v8.0.3-summary1` e `acerttapay-runtime-v8.0.3-summary1`.
-4. Não executar migration específica, `npm install`/`npm ci`, mudar `.env` ou fazer rebuild — não houve alteração de schema ou dependências.
+1. Confirmar a instalação completa 8.0.3 e manter backup operacional consistente do SQLite (WAL) pela política de segurança habitual.
+2. Aplicar somente o incremental 8.0.4 sobre 8.0.3; conferir diff, seguir fluxo Git e `git pull` no servidor.
+3. Reiniciar Node/PM2 e fechar/reabrir o PWA para o cache `acerttapay-static-v8.0.4-summary-polish1` e `acerttapay-runtime-v8.0.4-summary-polish1`.
+4. Sem nova migration, alteração de `.env`, `npm install`/`npm ci` ou rebuild de dependências.
 
 ## Homologação dirigida
 
-- `/summary` Desktop: mesmo card consolidado do Mobile, novas informações Já reunido/Saldo em caixa, sem card redundante de caixa.
-- Mobile/PWA 320/360/390 px, retrato e paisagem: preservar as quatro informações das faturas, com vencimento e valor pago editáveis por lápis; acertos com Total à esquerda e Já entrou/Restante à direita.
-- Edição aberta: lápis → campo → Salvar/Cancelar; testar erro de rede, confirmação e competência fechada sem permitir edição.
-- Vencimento: alterar data, salvar e retornar à data automática; garantir preservação de pagamento existente.
-- Alterações de pagamento: verificar atualização imediata de totais, progresso e saldo do resumo após confirmação do servidor.
-- Valores negativos/pendentes: verificar vermelho legível em claro e escuro e após recálculo.
-- Cartões vinculados Pluggy: logo da instituição; cartões locais/sintéticos: símbolo AcerttaPay; verificar fallback.
-- Confirmar ausência de regressões em `/bank-account`, `/month`, Pluggy e compartilhamento.
+- `/summary` Desktop em larguras ≥1366 px, claro/escuro: resumo com quatro indicadores e linha separadora, cabeçalhos sem faixas vazias nas três tabelas.
+- Tabelas Desktop: valores longos alinhados e sem quebra em **Valor pago / Valor recebido**, lápis separado, datas e pagamentos editáveis, mês fechado protegido.
+- Distribuição: rótulo **Compartilhar**, WhatsApp para administradores com contato, ícone universal para os demais; links e permissões intactos.
+- Acertos por pessoa e Distribuição: miniatura local > foto vinculada somente com amizade ativa > iniciais; dois primeiros nomes na mesma linha na Distribuição, mantendo o título com o nome completo; confirmar com nomes longos em Desktop e rolagem horizontal no Mobile.
+- Mobile/PWA: composição preservada em 320/360/390 px, rótulos financeiros atualizados, sem overflow ou mudança de fluxo.
+- Atualização das métricas e progresso depois do salvamento confirmado, valor negativo com contraste em claro/escuro.
+- Regressão `/bank-account`, compras, compartilhamento e Pluggy.
 
 ## Rollback
 
-Restaurar os arquivos completos da 8.0.2, reiniciar Node/PM2 e fechar/reabrir o PWA. Não há downgrade de banco.
+Restaurar arquivos da 8.0.3 e reiniciar Node/PM2; fechar e reabrir PWA. Banco não exige downgrade.

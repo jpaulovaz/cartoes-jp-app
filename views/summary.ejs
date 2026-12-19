@@ -14,6 +14,17 @@
       const visibleCardsPanel = (cardsPanel || []).filter((cp) => Number(cp?.total_cents || 0) > 0);
       const visiblePersonPanel = (personPanel || []).filter((pp) => Number(pp?.total_cents || 0) > 0);
       const summaryPersonDisplayName = (value) => String(value || 'Pessoa').trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
+      // Reutiliza as fotos já autorizadas pelo modelo de pessoas do próprio usuário.
+      // Prioridade: foto local -> foto da conta vinculada (amizade ativa) -> iniciais.
+      const summaryPeopleById = new Map((people || []).filter(Boolean).map((person) => [Number(person.id), person]));
+      const summaryPersonAvatar = (personId, fallbackName) => {
+        const person = summaryPeopleById.get(Number(personId)) || {};
+        const name = String(person.name || fallbackName || 'Pessoa');
+        const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
+          .map((part) => part.charAt(0).toUpperCase()).join('') || 'AP';
+        const photoUrl = person.photo_url || (person.friendship_active ? person.linked_user_photo_url : '') || '';
+        return { initials, photoUrl: String(photoUrl) };
+      };
       const detailRowsWithValue = (rows || []).filter((row) => Number(row?.total_cents || 0) > 0);
       const visibleDetailCardIds = new Set(detailRowsWithValue.map((row) => Number(row?.card_id || 0)).filter(Boolean));
       const visibleDetailCards = (cards || []).filter((card) => visibleDetailCardIds.has(Number(card?.id || 0)));
@@ -52,18 +63,26 @@
         <div><div class="op-mobile-pro-eyebrow">Visão consolidada</div><h1>Resumo</h1></div>
       </div>
       <div class="op-mobile-pro-balance-card ap-ui-card">
+        <span class="op-summary-desktop-eyebrow">Visão consolidada</span>
         <span class="op-mobile-pro-balance-card__label">Total nas faturas</span>
         <strong class="op-mobile-pro-balance-card__value"><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></strong>
-        <div class="op-mobile-pro-balance-card__split">
+        <div class="op-summary-metrics">
+          <div class="op-mobile-pro-balance-card__split">
           <div><span>Pago</span><strong data-summary-consolidated-paid><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></strong></div>
           <div><span>Restante</span><strong data-summary-consolidated-remaining class="<%= cardsPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : (cardsPanelTotals.remaining_cents < 0 ? 'op-summary-negative' : '') %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></strong></div>
         </div>
-        <div class="op-mobile-pro-balance-card__cash" data-summary-cash-section>
+          <div class="op-mobile-pro-balance-card__cash" data-summary-cash-section>
           <div><span>Já reunido</span><strong data-summary-cash-inflow><%= formatBRLFromCents(personPanelTotals.paid_cents) %></strong></div>
           <div><span>Saldo em caixa</span><strong data-summary-cash-balance-value class="<%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></strong></div>
+          </div>
         </div>
+        <div class="op-summary-desktop-progress-head" aria-hidden="true"><strong>Cartões · acompanhamento</strong><span data-summary-progress-caption-desktop><%= summaryPaidPct %>% pago</span></div>
         <div class="op-mobile-pro-progress"><span data-summary-progress-bar style="width:<%= summaryPaidPct %>%"></span></div>
         <div class="op-mobile-pro-progress-caption"><span data-summary-progress-caption><%= summaryPaidPct %>% pago</span><span><%= visiblePersonPanel.length %> <%= visiblePersonPanel.length === 1 ? 'participante' : 'participantes' %></span></div>
+        <div class="op-summary-desktop-progress-values" aria-hidden="true">
+          <span>Pago: <strong data-summary-desktop-paid><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></strong></span>
+          <span>Restante: <strong data-summary-desktop-remaining class="<%= cardsPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : (cardsPanelTotals.remaining_cents < 0 ? 'op-summary-negative' : '') %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></strong></span>
+        </div>
       </div>
       <div class="op-mobile-pro-summary-tabs">
         <a href="#summary-cards" class="is-active">Faturas</a>
@@ -257,17 +276,24 @@
                       <tr>
                         <th class="px-4 py-4">Pessoa</th>
                         <th class="px-4 py-4 text-right">Total devido</th>
-                        <th class="px-4 py-4 text-right">Já entrou</th>
-                        <th class="px-4 py-4 text-right">Ainda falta</th>
+                        <th class="px-4 py-4 text-right">Valor recebido</th>
+                        <th class="px-4 py-4 text-right">Saldo pendente</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700">
                       <% visiblePersonPanel.forEach(pp=> {
                         const falta = Math.max(0, (pp.total_cents || 0) - (pp.paid_cents || 0));
+                        const personAvatar = summaryPersonAvatar(pp.person_id, pp.person_name);
                         %>
                         <tr class="hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700/40 transition-colors" data-summary-person-row data-person-id="<%= pp.person_id %>" data-total-cents="<%= pp.total_cents || 0 %>">
                           <td class="px-4 py-3 font-bold text-ap-neutral-800 dark:text-white op-summary-person-name" title="<%= pp.person_name %>">
-                            <%= summaryPersonDisplayName(pp.person_name) %>
+                            <span class="op-summary-person-identity">
+                              <span class="op-summary-person-avatar" aria-hidden="true">
+                                <span><%= personAvatar.initials %></span>
+                                <% if (personAvatar.photoUrl) { %><img src="<%= personAvatar.photoUrl %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %>
+                              </span>
+                              <span class="op-summary-person-identity__name"><%= summaryPersonDisplayName(pp.person_name) %></span>
+                            </span>
                           </td>
                           <td class="px-4 py-3 text-right font-bold text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap op-summary-amount-cell">
                             <%= formatBRLFromCents(pp.total_cents) %>
@@ -345,7 +371,7 @@
                     </th>
                     <% }) %>
                       <th class="px-5 py-4 text-right border-l border-ap-neutral-700 dark:border-ap-neutral-600">Total Geral</th>
-                      <th class="px-5 py-4 text-center rounded-tr-2xl">Próximo passo</th>
+                      <th class="px-5 py-4 text-center rounded-tr-2xl">Compartilhar</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700">
@@ -354,10 +380,17 @@
                   const byCard = {};
                   perRow.forEach(r => byCard[r.card_id] = r.total_cents);
                   const total = Object.values(byCard).reduce((a,b)=>a+b,0);
+                  const personAvatar = summaryPersonAvatar(p.id, p.name);
                   %>
                   <tr class="hover:bg-ap-accent-50/50 dark:hover:bg-ap-neutral-700/40 transition-colors group">
-                    <td class="px-5 py-4 font-bold text-ap-neutral-800 dark:text-white whitespace-nowrap">
-                      <%= p.name %>
+                    <td class="px-5 py-4 font-bold text-ap-neutral-800 dark:text-white whitespace-nowrap op-summary-distribution-person" title="<%= p.name %>">
+                      <span class="op-summary-person-identity">
+                        <span class="op-summary-person-avatar" aria-hidden="true">
+                          <span><%= personAvatar.initials %></span>
+                          <% if (personAvatar.photoUrl) { %><img src="<%= personAvatar.photoUrl %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %>
+                        </span>
+                        <span class="op-summary-person-identity__name"><%= summaryPersonDisplayName(p.name) %></span>
+                      </span>
                     </td>
                     <% visibleDetailCards.forEach(c=> { %>
                       <td class="px-5 py-4 text-right font-medium text-ap-neutral-600 dark:text-ap-neutral-300 whitespace-nowrap op-summary-amount-cell">
@@ -369,22 +402,20 @@
                           <%= formatBRLFromCents(total) %>
                         </td>
                         <td class="px-5 py-4 text-center">
-                          <% if (isAdmin) { %>
-                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-ap-positive-700 bg-ap-positive-100 hover:bg-ap-positive-200 transition-colors shadow-sm"
+                          <% if (isAdmin && String(p.phone || '').trim()) { %>
+                            <a class="op-summary-share-action op-summary-share-action--whatsapp" aria-label="Abrir envio pelo WhatsApp para <%= p.name %>" title="Enviar pelo WhatsApp para <%= p.name %>"
                               href="/whatsapp/<%= year %>/<%= month %>/<%= p.id %>">
-                              <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 24 24">
+                              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                 <path
                                   d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
                               </svg>
-                              Enviar no WhatsApp
                             </a>
                           <% } else { %>
-                            <a class="inline-flex items-center px-4 py-2 text-xs font-bold rounded-xl text-ap-accent-700 bg-ap-accent-100 hover:bg-ap-accent-200 transition-colors shadow-sm"
+                            <a class="op-summary-share-action op-summary-share-action--general" aria-label="Abrir compartilhamento do resumo de <%= p.name %>" title="Compartilhar resumo de <%= p.name %>"
                               href="/share/<%= year %>/<%= month %>/<%= p.id %>">
-                              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C9.886 12.64 11.278 12.25 12.75 12.25c1.472 0 2.864.39 4.066 1.092M8.684 13.342 5.5 15.25m3.184-1.908a3 3 0 10-1.368-2.53m9.5 2.53L19.5 15.25m-2.684-1.908a3 3 0 11 1.368-2.53M12 6v7" />
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+                                <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.1m-6.6 8.9 6.6 4.1"/>
                               </svg>
-                              Gerar resumo
                             </a>
                           <% } %>
                         </td>

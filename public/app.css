@@ -3292,6 +3292,15 @@ html.dark .op-summary-screen-v5 .op-summary-positive { color: #83dfc2; }
 
 .op-summary-card-identity { display: inline-flex; align-items: center; gap: .52rem; max-width: 100%; min-width: 0; }
 .op-summary-card-logo { width: 1.7rem; height: 1.7rem; flex: 0 0 1.7rem; object-fit: contain; border-radius: .4rem; background: var(--ap-surface); }
+/* Miniaturas das pessoas: mesmo dado da Minha Rede, sem novas consultas. */
+.op-summary-person-identity { display: inline-flex; align-items: center; gap: .55rem; min-width: 0; max-width: 100%; vertical-align: middle; }
+.op-summary-person-avatar { position: relative; display: inline-grid; place-items: center; flex: 0 0 1.75rem; width: 1.75rem; height: 1.75rem; overflow: hidden; border: 1px solid var(--ap-line); border-radius: 50%; background: var(--ap-soft); color: var(--ap-teal-deep, #087c6c); font-size: .65rem; font-weight: 800; line-height: 1; }
+.op-summary-person-avatar img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.op-summary-person-identity__name { display: inline-block; min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.op-summary-distribution-person .op-summary-person-identity { max-width: none; white-space: nowrap; }
+.op-summary-distribution-person .op-summary-person-identity__name { max-width: none; overflow: visible; text-overflow: clip; white-space: nowrap; }
+.op-summary-screen-v5 .ap-summary-distribution-table :is(th,td):first-child { min-width: 12rem; }
+html.dark .op-summary-person-avatar { color: #83dfc2; }
 .op-summary-inline-edit { display: flex; flex-direction: column; align-items: flex-end; gap: .18rem; min-width: 0; }
 .op-summary-edit-display { display: flex; align-items: center; justify-content: flex-end; gap: .28rem; min-width: 0; max-width: 100%; min-height: 2rem; font-size: .85rem; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--ap-ink); }
 .op-summary-edit-display [data-summary-edit-value] { overflow-wrap: anywhere; }
@@ -3321,37 +3330,69 @@ body.op-device-large .op-summary-screen-v5 .op-mobile-pro-summary { display: blo
 body.op-device-large .op-summary-screen-v5 .op-mobile-pro-pagehead,
 body.op-device-large .op-summary-screen-v5 .op-mobile-pro-summary-tabs { display: none; }
 body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card {
-  padding: 1.45rem 1.65rem; border: 1px solid var(--ap-line); border-radius: 1.15rem;
-  background: var(--ap-surface); color: var(--ap-ink); box-shadow: 0 5px 20px rgba(20, 33, 40, .035);
+  padding: 23px 26px; border: 1px solid var(--ap-line); border-radius: 17px;
+  background: var(--ap-surface); color: var(--ap-ink); box-shadow: var(--ap-shadow);
 }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__label { display: block; color: var(--ap-muted); font-size: .82rem; font-weight: 650; }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__value { display: block; color: var(--ap-ink); font-size: clamp(1.9rem,2.2vw,2.65rem); font-weight: 850; line-height: 1.15; letter-spacing: -.05em; margin: .25rem 0 0; }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__split,
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem 1rem; }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__split { margin-top: .85rem; }
-body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) > div { display: flex; flex-direction: column; min-width: 0; gap: .14rem; }
-body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) span { color: var(--ap-muted); font-size: .72rem; }
-body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) strong { color: var(--ap-ink); font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress { height: .44rem; background: var(--ap-line); border-radius: 2rem; overflow: hidden; margin-top: 1.05rem; }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress > span { display: block; height: 100%; background: var(--ap-teal, #0f9f86); border-radius: inherit; }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress-caption { display: flex; justify-content: space-between; gap: .6rem; margin-top: .4rem; font-size: .72rem; color: var(--ap-muted); }
-.op-summary-screen-v5 .op-mobile-pro-balance-card__cash { margin-top: .85rem; padding-top: .8rem; border-top: 1px solid var(--ap-line); }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { margin-top: .95rem; }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card :is(.op-summary-negative,.op-summary-outstanding),
-body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card :is(.op-summary-negative,.op-summary-outstanding) { color: var(--ap-summary-red); }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive,
-body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive { color: var(--ap-teal-deep, #087c6c); }
-html.dark body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive,
-html.dark body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive { color: #83dfc2; }
-@media (min-width: 900px) {
-  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card { display: grid; grid-template-columns: minmax(12rem,1.3fr) minmax(11rem,1fr) minmax(11rem,1fr); gap: .45rem 1.5rem; align-items: center; }
-  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__label { grid-column: 1; grid-row: 1; }
-  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__value { grid-column: 1; grid-row: 2; }
-  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__split { grid-column: 2; grid-row: 1/3; margin: 0; }
-  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { grid-column: 3; grid-row: 1/3; margin: 0; padding: 0 0 0 1.2rem; border-top: 0; border-left: 1px solid var(--ap-line); }
-  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress { grid-column: 1/4; grid-row: 3; margin-top: 1rem; }
-  body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress-caption { grid-column: 1/4; grid-row: 4; }
+.op-summary-desktop-eyebrow,.op-summary-desktop-progress-head,.op-summary-desktop-progress-values { display: none; }
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-eyebrow {
+  display: block; color: var(--ap-teal-deep); font-size: .69rem; font-weight: 850;
+  letter-spacing: .075em; text-transform: uppercase; margin-bottom: .72rem;
 }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__label { display: block; color: var(--ap-muted); font-size: .82rem; font-weight: 650; margin-top: .25rem; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__value { display: block; color: var(--ap-ink); font-size: clamp(2.2rem,3.1vw,3.05rem); font-weight: 850; line-height: 1.08; letter-spacing: -.06em; margin: .25rem 0 0; }
+body.op-device-large .op-summary-screen-v5 .op-summary-metrics {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0;
+  margin: 17px 0 0; padding: 18px 0; border-top: 1px solid var(--ap-line); border-bottom: 1px solid var(--ap-line);
+}
+body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px;
+  margin: 0; padding: 0; border: 0;
+}
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { border-left: 1px solid var(--ap-line); padding-left: 18px; }
+body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) > div { display: flex; flex-direction: column; min-width: 0; gap: .3rem; }
+body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) span { color: var(--ap-muted); font-size: .7rem; }
+body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) strong {
+  color: var(--ap-ink); font-size: clamp(.9rem,1.25vw,1.15rem); font-weight: 800;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-progress-head,
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-progress-values { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-progress-head { margin-top: 15px; color: var(--ap-ink); font-size: .74rem; }
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-progress-head span,
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-progress-values { color: var(--ap-muted); font-size: .7rem; }
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-progress-values { margin-top: .55rem; }
+body.op-device-large .op-summary-screen-v5 .op-summary-desktop-progress-values strong { color: var(--ap-ink); }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress { height: 7px; margin-top: .6rem; background: var(--ap-line); border-radius: 999px; overflow: hidden; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress > span { display: block; height: 100%; background: var(--ap-teal,#0f9f86); border-radius: inherit; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-progress-caption { display: none; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card :is(.op-summary-negative,.op-summary-outstanding) { color: var(--ap-summary-red); }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive { color: var(--ap-teal-deep,#087c6c); }
+html.dark body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card .op-summary-positive { color: #83dfc2; }
+/* Desktop tables: never reserve an unused scrollbar stripe, or wrap currency to accommodate the pencil. */
+body.op-device-large .op-summary-screen-v5 .op-summary-scroll-shell { scrollbar-gutter: auto; }
+body.op-device-large .op-summary-screen-v5 :is(.op-summary-cards-table,.op-summary-people-table) { table-layout: fixed; width: 100%; }
+body.op-device-large .op-summary-screen-v5 :is(.op-summary-cards-table,.op-summary-people-table) td.op-summary-amount-cell { white-space: nowrap; }
+body.op-device-large .op-summary-screen-v5 :is(.op-summary-cards-table tbody td:nth-child(4),.op-summary-people-table tbody td:nth-child(3)) .op-summary-edit-display {
+  width: 100%; position: relative; padding-right: 2.25rem; box-sizing: border-box; justify-content: flex-end;
+}
+body.op-device-large .op-summary-screen-v5 :is(.op-summary-cards-table tbody td:nth-child(4),.op-summary-people-table tbody td:nth-child(3)) .op-summary-edit-display [data-summary-edit-value] {
+  white-space: nowrap; overflow-wrap: normal; flex-shrink: 0; text-align: right;
+}
+body.op-device-large .op-summary-screen-v5 :is(.op-summary-cards-table tbody td:nth-child(4),.op-summary-people-table tbody td:nth-child(3)) .op-summary-edit-pencil {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+}
+body.op-device-large .op-summary-screen-v5 .op-summary-cards-table th:nth-child(4) { padding-right: calc(.65rem + 2.25rem); }
+body.op-device-large .op-summary-screen-v5 .op-summary-people-table th:nth-child(3) { padding-right: calc(1rem + 2.25rem); }
+body.op-device-large .op-summary-screen-v5 .ap-summary-distribution-table th:last-child,
+body.op-device-large .op-summary-screen-v5 .ap-summary-distribution-table td:last-child { text-align: center; white-space: nowrap; }
+.op-summary-share-action { display: inline-flex; align-items: center; justify-content: center; width: 2.7rem; height: 2.7rem;
+  border: 1px solid var(--ap-line); border-radius: .75rem; background: var(--ap-soft); color: var(--ap-teal-deep,#087c6c);
+  text-decoration: none; transition: background-color .16s ease, border-color .16s ease; }
+.op-summary-share-action svg { display: block; width: 1.55rem; height: 1.55rem; flex: none; }
+.op-summary-share-action:hover { border-color: var(--ap-teal); background: var(--ap-surface); }
+.op-summary-share-action:focus-visible { outline: 2px solid var(--ap-teal); outline-offset: 2px; }
+.op-summary-share-action--whatsapp { color: #168455; }
+html.dark .op-summary-share-action--whatsapp { color: #79dca9; }
 
 .op-summary-card-name {
   display: block;
@@ -13233,24 +13274,24 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-card,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-card { width: 31%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-card { width: 27%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-due,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-due { width: 18%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-total,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-total { width: 16%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-paid,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-paid { width: 16%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-paid { width: 23%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-cards-table .op-summary-cards-col-remaining,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-remaining { width: 19%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-cards-table .op-summary-cards-col-remaining { width: 16%; }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-name,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-name { width: 25%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-name { width: 24%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-total,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-total { width: 23%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-total { width: 22%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-paid,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-paid { width: 26%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-paid { width: 30%; }
   html[data-op-ui="v4"] .op-summary-screen-v4 .op-summary-people-table .op-summary-people-col-remaining,
-  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-remaining { width: 26%; }
+  html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .op-summary-people-table .op-summary-people-col-remaining { width: 24%; }
 
   html[data-op-ui="v4"] .op-summary-screen-v4 .ap-summary-distribution-table,
   html[data-op-ui-stage="preprod"] .op-summary-screen-v5 .ap-summary-distribution-table {
@@ -13664,8 +13705,8 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-summary-cards-table tbody td:nth-child(4)::before { content: 'Pago'; }
   body.op-mobile-pro-v72 .op-summary-cards-table tbody td:nth-child(5)::before { content: 'Restante'; }
   body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(2)::before { content: 'Total'; }
-  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(3)::before { content: 'Já entrou'; }
-  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(4)::before { content: 'Restante'; }
+  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(3)::before { content: 'Valor recebido'; }
+  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(4)::before { content: 'Saldo pendente'; }
   body.op-mobile-pro-v72 .op-summary-cards-table :is(input,.op-summary-date-input,.op-summary-money-input),
   body.op-mobile-pro-v72 .op-summary-people-table :is(input,.op-summary-date-input,.op-summary-money-input) { width: 100% !important; max-width: none !important; min-width: 0 !important; min-height: 2.35rem; font-size: 16px !important; text-align: left !important; }
   body.op-mobile-pro-v72 :is(.op-summary-cards-table,.op-summary-people-table) tfoot { display: none; }

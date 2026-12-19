@@ -1,6 +1,6 @@
-# AcerttaPay 8.0.3 — instalação completa
+# AcerttaPay 8.0.4 — instalação completa
 
-Este repositório é a versão 8.0.3 sobre a baseline completa 8.0.2, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a versão 8.0.4 sobre a baseline completa 8.0.3, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A linguagem visual é compartilhada entre Desktop e Mobile/PWA por `public/rebrand.css` e pelo contrato canônico `public/design-system.css`. O `manifest.json` abre a Home. O cache atual do Service Worker usa `v8.0.3-summary1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A linguagem visual é compartilhada entre Desktop e Mobile/PWA por `public/rebrand.css` e pelo contrato canônico `public/design-system.css`. O `manifest.json` abre a Home. O cache atual do Service Worker usa `v8.0.4-summary-polish1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -74,6 +74,10 @@ A paleta única Executivo Claro/Escuro foi aplicada a todos os templates, JS din
 ## Consolidação do Resumo 8.0.3
 
 O `/summary` passa a apresentar um card consolidado com Faturas, Pago, Restante, Já reunido e Saldo em caixa, tanto em Desktop quanto em Mobile/PWA. O antigo card de caixa foi removido por redundância; a coluna Pagamento foi removida dos acertos e a coluna Já entrou passou a oferecer edição inline por lápis (o mesmo vale para pagamento e vencimento de faturas). Cores negativas no tema escuro foram ajustadas; logos Pluggy são obtidos pelo endpoint já autenticado, com fallback AcerttaPay para cartões locais. Sem alteração financeira, migration ou dependências; upgrade 8.0.2 → 8.0.3, reiniciar o aplicativo e reabrir o PWA (cache `v8.0.3-summary1`).
+
+## Polimento de `/summary` 8.0.4
+
+Desktop: cabeçalhos das tabelas completos, alinhamento e largura de valores pagos, resumo consolidado na organização de `/detalhamento` com divisor entre Pago/Restante e Já reunido/Saldo em caixa. Acertos por pessoa mostra **Valor recebido** e **Saldo pendente**; a distribuição usa **Compartilhar**, com ícones WhatsApp ou compartilhamento geral conforme as permissões. Acertos e distribuição exibem miniaturas de pessoas, usando foto local, foto vinculada somente em amizade ativa ou iniciais. Na distribuição, os dois primeiros nomes ficam em uma linha, com rolagem horizontal disponível quando necessário. Mobile mantém sua disposição. Sem migration, dependências ou mudança financeira; reiniciar e reabrir o PWA (`v8.0.4-summary-polish1`).
 
 ## Ajuste visual 8.0.2
 
@@ -260,3 +264,7 @@ A tela `/whatsapp` apresenta os botões Resumo, Baixar imagem e Enviar no WhatsA
 ## Refinamento multiconta Conta Bancária 7.14.3
 
 O módulo Conta Bancária possui seletor multiconta no próprio cabeçalho. Sem parâmetro, todas as contas ativas são consideradas; com seleção parcial, os agregados bancários, distribuição, fluxo, categorias, maiores gastos, despesas futuras e extrato utilizam somente as contas selecionadas. A seleção é transportada entre abas e no seletor de competência por query string e é naturalmente descartada ao sair do módulo. Nomes de instituições são normalizados apenas para exibição e o horário da Pluggy aparece como **Atualizado até DD/MM às HH:MM**. Não há migration ou dependência nova.
+
+### Versão 8.0.4 — refinos do resumo
+
+A instalação consolidada apresenta o resumo Desktop com quatro indicadores alinhados, divisor entre grupos, três tabelas sem faixa de scrollbar, edição por lápis alinhada e compartilhamento por ícones acessíveis. O Mobile/PWA mantém sua composição. Aplicar incremental 8.0.4 somente sobre 8.0.3; reiniciar Node/PM2 e atualizar PWA. Sem migration, dependências ou `.env`.

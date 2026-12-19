@@ -26,7 +26,7 @@ const model={
   unassigned: [],
   cardsPanel:[{card_id:5,card_name:'Cartão QA',due_date:'2026-12-20',computed_due_date:'2026-12-20',total_cents:10000,paid_cents:2500}],
   personPanel:[{person_id:6,person_name:'Pessoa QA',total_cents:4500,manual_paid_cents:1250,paid_cents:1250,auto_paid_cents:0}],
-  people:[{id:6,name:'Pessoa QA'}],
+  people:[{id:6,name:'Pessoa QA',phone:'5511999999999'}],
   cards:[{id:5,name:'Cartão QA'}],
   rows:[{person_id:6,card_id:5,total_cents:4500}],
   previousSummaryRef:{month:11,year:2026},
@@ -34,7 +34,7 @@ const model={
 };
 for(const closed of [false,true]){
   const html=render({...model,isClosed:closed});
-  for(const text of ['Faturas do período','Acertos por pessoa','Distribuição por pessoa e cartão','Pessoa QA','Cartão QA','data-summary-cash-balance-value','data-summary-person-paid','data-summary-person-remaining','data-summary-person-combined','data-summary-edit-save','data-summary-edit-cancel','data-summary-autosave-root','/whatsapp/2026/12/6']){
+  for(const text of ['Faturas do período','Acertos por pessoa','Distribuição por pessoa e cartão','Pessoa QA','Cartão QA','data-summary-cash-balance-value','data-summary-person-paid','data-summary-person-remaining','data-summary-person-combined','data-summary-edit-save','data-summary-edit-cancel','data-summary-autosave-root','/whatsapp/2026/12/6','Valor recebido','Saldo pendente']){
     assert.ok(html.includes(text), `Missing original UI element: ${text}`);
   }
   for(const obsolete of ['data-summary-person-auto','/shared-debts','Recebidas de amigos','Acertos a receber']){
@@ -43,4 +43,7 @@ for(const closed of [false,true]){
   assert.match(html, /data-summary-person-paid[^>]+value=|value="R\$ 12\.50"[^>]+data-summary-person-paid/, 'Manual paid input is missing a value');
   if(closed) assert.ok(html.includes('disabled'), 'Closed month must disable editing');
 }
+const withoutPhone=render({...model, people:[{id:6,name:'Pessoa QA',phone:''}]});
+assert.ok(withoutPhone.includes('/share/2026/12/6'), 'Administrator without a phone must keep general sharing available');
+assert.ok(!withoutPhone.includes('/whatsapp/2026/12/6'), 'WhatsApp must not be advertised when there is no number');
 console.log('OK: summary consolidado, edições de pagamentos e proteções de mês fechado renderizadas.');

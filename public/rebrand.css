@@ -1101,8 +1101,8 @@ body.op-rebrand-v73 .ap-summary-distribution-hint { display: none; }
     position: sticky;
     left: 0;
     z-index: 1;
-    min-width: 128px;
-    max-width: 155px;
+    min-width: 12rem;
+    max-width: none;
     background: var(--ap-surface);
     box-shadow: 1px 0 0 var(--ap-line);
   }

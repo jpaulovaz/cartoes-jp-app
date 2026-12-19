@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.3-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.4-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.3 (resumo financeiro consolidado e edição inline, sobre a baseline completa 8.0.2)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.4 (refinamentos da visão Desktop de /summary, sobre a baseline completa 8.0.3)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,14 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 8.0.4 — polimento da apresentação de `/summary`
+
+O resumo consolidado no Desktop assume a hierarquia visual de `/detalhamento`: título principal, linha de quatro indicadores, divisor central entre **Pago / Restante** e **Já reunido / Saldo em caixa**, e acompanhamento financeiro com valores atualizados após salvamento. O Mobile/PWA mantém sua estrutura homologada.
+
+Nos três painéis do Desktop, a área de scroll deixa de reservar uma faixa vazia nos cabeçalhos. **Valor pago** tem mais espaço; tanto ele quanto **Valor recebido** ficam em uma única linha, alinhados aos cabeçalhos com área independente para o lápis. Em *Acertos por pessoa*, **Já entrou** passa a **Valor recebido** e **Ainda falta** passa a **Saldo pendente**, inclusive nos rótulos mobile. A coluna **Próximo passo** passa a **Compartilhar**, com ícone compacto WhatsApp apenas para administradores com telefone no cadastro, e compartilhamento geral para usuários sem essa possibilidade. **Pessoa** permanece; as duas tabelas por pessoa passam a mostrar miniatura da foto do cadastro (ou da conta vinculada com amizade ativa) e iniciais quando não houver foto. Na distribuição, os dois primeiros nomes ficam na mesma linha, com rolagem horizontal disponível. Nenhuma alteração de regras financeiras, rotas, permissões, banco ou dependências.
+
+**Upgrade 8.0.3 → 8.0.4:** incremental exclusivamente sobre 8.0.3 completa; reiniciar Node/PM2 e reabrir PWA, cache `v8.0.4-summary-polish1`. Sem `npm ci`, migration, `.env` ou rebuild.
 
 ### AcerttaPay 8.0.3 — resumo financeiro consolidado em `/summary`
 

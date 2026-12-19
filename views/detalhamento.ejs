@@ -822,7 +822,8 @@
                     financeType: 'income',
                     amountMode: 'fixed',
                     financeId: null,
-                    readOnly: false
+                    readOnly: false,
+                    originalDescription: ''
                 };
                 const financeDeleteState = {
                     financeId: null,
@@ -1567,6 +1568,7 @@
                     financeModalState.amountMode = 'fixed';
                     financeModalState.financeId = null;
                     financeModalState.readOnly = false;
+                    financeModalState.originalDescription = '';
                     resetFixedFinanceFields();
                 }
 
@@ -1586,10 +1588,45 @@
                     }
 
                     if (!response.ok) {
-                        throw new Error(data.error || 'Não consegui concluir essa parte agora.');
+                        const error = new Error(data.error || 'Não consegui concluir essa parte agora.');
+                        error.status = response.status;
+                        error.reason = data.reason;
+                        error.signature = data.signature;
+                        error.periods = data.periods;
+                        throw error;
                     }
 
                     return data;
+                }
+
+                async function confirmFinanceFutureNameOverride(error) {
+                    if (error?.reason !== 'future_description_conflict' || !error.signature) throw error;
+                    if (typeof window.showActionDialog !== 'function') {
+                        throw new Error('Há nomes diferentes em meses futuros. Reabra a edição e confirme em um navegador com suporte ao diálogo de revisão.');
+                    }
+                    const periods = Array.isArray(error.periods) ? error.periods : [];
+                    const choice = await window.showActionDialog({
+                        title: 'Atualizar nomes dos meses futuros?',
+                        subtitle: 'Existem descrições diferentes na mesma recorrência.',
+                        message: `A alteração substituirá as descrições dos meses ${periods.slice(0, 6).join(', ')}${periods.length > 6 ? ' e outros' : ''}. Valores, pagamentos e datas serão preservados.`,
+                        tone: 'warning',
+                        options: [
+                            { label: 'Padronizar nomes futuros', value: true, tone: 'primary' },
+                            { label: 'Cancelar', value: false, tone: 'cancel' }
+                        ],
+                        dismissValue: false
+                    });
+                    return choice === true ? error.signature : null;
+                }
+
+                async function submitFinanceWithNameReview(url, payload) {
+                    const send = (body) => fetchJson(url, { method: 'POST', body: JSON.stringify(body) });
+                    try { return await send(payload); }
+                    catch (error) {
+                        const signature = await confirmFinanceFutureNameOverride(error);
+                        if (!signature) return null;
+                        return send({ ...payload, override_future_description: true, expected_future_signature: signature });
+                    }
                 }
 
                 function detailToast(message, tone = 'info', options = {}) {
@@ -1708,28 +1745,26 @@
                                 : null;
                         }
 
+                        if (financeModalState.action !== 'create') {
+                            payload.expected_description = financeModalState.originalDescription;
+                        }
+                        let saved;
                         if (financeModalState.action === 'create') {
                             payload.month = detailMonth;
                             payload.year = detailYear;
                             payload.type = financeModalState.financeType;
                             payload.amount_mode = financeModalState.amountMode;
-                            await fetchJson('/finances/add-row', {
+                            saved = await fetchJson('/finances/add-row', {
                                 method: 'POST',
                                 body: JSON.stringify(payload)
                             });
                         } else if (financeModalState.action === 'edit-fixed') {
-                            await fetchJson(`/finances/fixed/${financeModalState.financeId}`, {
-                                method: 'POST',
-                                body: JSON.stringify(payload)
-                            });
+                            saved = await submitFinanceWithNameReview(`/finances/fixed/${financeModalState.financeId}`, payload);
                         } else {
-                            await fetchJson(`/finances/variable/${financeModalState.financeId}`, {
-                                method: 'POST',
-                                body: JSON.stringify(payload)
-                            });
+                            saved = await submitFinanceWithNameReview(`/finances/variable/${financeModalState.financeId}`, payload);
                         }
 
-                        location.reload();
+                        if (saved) location.reload();
                     } catch (error) {
                         await detailAlert(error.message || 'Não consegui salvar esse item agora.', { title: 'Não consegui salvar', tone: 'error' });
                     }
@@ -1748,11 +1783,8 @@
                     }
                 }
 
-                async function updateRow(id, field, value) {
-                    return fetchJson(`/finances/update/${id}`, {
-                        method: 'POST',
-                        body: JSON.stringify({ field, value })
-                    });
+                async function updateRow(id, field, value, extra = {}) {
+                    return submitFinanceWithNameReview(`/finances/update/${id}`, { field, value, ...extra });
                 }
 
                 function bindFinanceDescriptionEditors() {
@@ -1797,7 +1829,8 @@
                                 busy = true;
                                 confirm.disabled = true;
                                 cancel.disabled = true;
-                                const data = await updateRow(root.dataset.financeId, 'description', nextValue);
+                                const data = await updateRow(root.dataset.financeId, 'description', nextValue, { expected_description: original });
+                                if (!data) return;
                                 const saved = String(data.finance?.description || nextValue);
                                 label.textContent = saved;
                                 input.value = saved;
@@ -2015,6 +2048,7 @@
                         financeModalState.amountMode = 'variable';
                         financeModalState.financeId = finance.id;
                         financeModalState.readOnly = !!data.isClosed;
+                        financeModalState.originalDescription = finance.description || '';
                         financeRefs.descriptionInput.value = finance.description || '';
                         resetFixedFinanceFields();
                         renderVariableItems(Array.isArray(finance.items) ? finance.items : []);
@@ -2037,6 +2071,7 @@
                         financeModalState.amountMode = 'fixed';
                         financeModalState.financeId = finance.id;
                         financeModalState.readOnly = !!data.isClosed;
+                        financeModalState.originalDescription = finance.description || '';
                         financeRefs.descriptionInput.value = finance.description || '';
                         renderVariableItems([]);
                         populateFixedFinanceFields(finance);

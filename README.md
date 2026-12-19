@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.13-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.14-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.13 (edição por lápis de descrições em Entradas e Saídas, na lista e no modal, preservando os limites e a priorização financeira da 8.0.12)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.14 (regularização controlada de chaves legadas, propagação mensal segura e edição prospectiva do nome principal de Entradas e Saídas, na lista e no modal)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,18 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 8.0.14 — Continuidade de Entradas e Saídas e regularização sem perdas
+
+**Upgrade 8.0.13 → 8.0.14:** os dois fluxos de edição de nome principal (✓ na lista e **Salvar lançamentos** no modal, em Entradas e Saídas) passam a gravar a descrição do mês atual e de todas as competências futuras **da mesma recorrência**, sem atingir meses anteriores, outras pessoas ou lançamentos individuais de múltiplos itens. O ✓ interno ao modal continua sendo apenas confirmação local; o salvamento geral permanece o único comando que persiste as alterações do modal. Nomes futuros personalizados exigem confirmação explícita com assinatura que impede sobrescrita concorrente. Competências fechadas impedem toda a alteração, sem gravação parcial.
+
+A rotina legada `ensureMonthlyFinanceScaffold()` não clona mais lançamentos sem `carry_key`; a rotina canônica só replica recorrências identificadas. Os valores futuros continuam começando em **R$ 0,00** e a interrupção prospectiva pela interface continua preservando valores anteriores.
+
+**Regularização de dados existentes (etapa separada, aprovada):** o script `scripts/repair-finance-carry-keys-v8-0-14.py` e o manifesto `scripts/repair-finance-carry-keys-v8-0-14-manifest.json` reconhecem os **49 registros** dos usuários 1 e 3 do relatório fornecido. O script **não executa automaticamente ao iniciar ou migrar**: o padrão é apenas leitura, com validação por ID, usuário, descrição e competência, identificação de colisões/interrupções, e assinatura do estado financeiro. Com `--apply` exige aprovação da prévia, backup consistente SQLite/WAL, integridade, assinatura idêntica e transação. **Nenhuma compra, pagamento, valor, data ou descrição é alterada e não existe DELETE.**
+
+**Atenção — Academia, usuário 3, abril/2026:** o relatório contém só essa ocorrência histórica. Para não decidir por conta própria se deve voltar a se repetir, o padrão `--academy-mode review` **bloqueia o apply**; após verificar a intenção, use `--academy-mode continue` se ainda recorrente, ou `--academy-mode historical` se deve parar a partir de maio/2026. O segundo caso grava somente uma exceção de propagação, sem apagar o histórico. Essa escolha exige conferência da pessoa responsável antes da aplicação.
+
+**Procedimento:** instale a atualização sobre a 8.0.13 e reinicie Node/PM2; para o reparo dos dados, faça primeiro `python3 scripts/repair-finance-carry-keys-v8-0-14.py --db /opt/cartoes-jp-app/data/app.db --academy-mode review` e confira a prévia. A aplicação no banco real usa parâmetros de confirmação descritos em `docs/releases/8.0.14.md`, após backup e autorização do relatório específico. **Sem `npm install`, `npm run migrate`, alteração `.env` ou rebuild.** PWA: fechar/reabrir após instalar (cache `v8.0.14-finance-carry1`). Rollback de arquivos para 8.0.13 não reverte chaves aplicadas; use o backup SQLite anterior se for necessário reverter também os dados (com serviço parado). Homologar em Pré-Produção antes de Produção.
 
 ### AcerttaPay 8.0.13 — Descrições com lápis em Entradas e Saídas
 

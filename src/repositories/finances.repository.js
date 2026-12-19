@@ -1,5 +1,6 @@
 const { expressionToCents } = require('../financeExpression');
 const { computeFinanceDeletionPreview } = require('../financeCarryDeletion');
+const { renameFinanceAndFuture } = require('../financeCarryRename');
 
 function createFinancesRepository(deps = {}) {
   const {
@@ -50,7 +51,7 @@ function createFinancesRepository(deps = {}) {
     })();
   }
 
-  function updateVariableFinanceItems({ userId, id, description, items, totalCents, nowIsoValue, currentItems }) {
+  function updateVariableFinanceItems({ userId, id, description, items, totalCents, nowIsoValue, currentItems, renameOptions = {} }) {
     const currentItemsById = new Map(currentItems.map((item) => [Number(item.id || 0), item]));
     const updateFinance = db.prepare(`
       UPDATE monthly_finances
@@ -72,6 +73,15 @@ function createFinancesRepository(deps = {}) {
     `);
 
     return db.transaction(() => {
+      const fresh = getFinanceByIdForUser(userId, id);
+      if (!fresh) throw new Error('Lançamento não encontrado.');
+      if (String(fresh.description || '') !== description) {
+        renameFinanceAndFuture(db, isMonthClosed, userId, id, description, renameOptions);
+      } else if (typeof renameOptions.expected_description === 'string'
+          && String(fresh.description || '') !== renameOptions.expected_description) {
+        // Stale modal: prevent overwriting a description changed by another session.
+        renameFinanceAndFuture(db, isMonthClosed, userId, id, description, renameOptions);
+      }
       updateFinance.run(description, totalCents, id, userId);
       const retainedIds = new Set();
       for (const item of items) {
@@ -95,15 +105,25 @@ function createFinancesRepository(deps = {}) {
     })();
   }
 
-  function updateFixedFinanceRow({ userId, id, description, dayOfMonth, scheduleKind, nextCarryKey }) {
-    return db.prepare(`
-      UPDATE monthly_finances
-      SET description = ?, day_of_month = ?, schedule_kind = ?, carry_key = CASE
-        WHEN ? IS NOT NULL AND TRIM(?) <> '' AND (carry_key IS NULL OR TRIM(carry_key) = '') THEN ?
-        ELSE carry_key
-      END
-      WHERE id = ? AND user_id = ?
-    `).run(description, dayOfMonth, scheduleKind, nextCarryKey || null, nextCarryKey || '', nextCarryKey || null, id, userId);
+  function updateFixedFinanceRow({ userId, id, description, dayOfMonth, scheduleKind, nextCarryKey, renameOptions = {} }) {
+    return db.transaction(() => {
+      const fresh = getFinanceByIdForUser(userId, id);
+      if (!fresh) throw new Error('Lançamento não encontrado.');
+      if (String(fresh.description || '') !== description) {
+        renameFinanceAndFuture(db, isMonthClosed, userId, id, description, renameOptions);
+      } else if (typeof renameOptions.expected_description === 'string'
+          && String(fresh.description || '') !== renameOptions.expected_description) {
+        renameFinanceAndFuture(db, isMonthClosed, userId, id, description, renameOptions);
+      }
+      return db.prepare(`
+        UPDATE monthly_finances
+        SET description = ?, day_of_month = ?, schedule_kind = ?, carry_key = CASE
+          WHEN ? IS NOT NULL AND TRIM(?) <> '' AND (carry_key IS NULL OR TRIM(carry_key) = '') THEN ?
+          ELSE carry_key
+        END
+        WHERE id = ? AND user_id = ?
+      `).run(description, dayOfMonth, scheduleKind, nextCarryKey || null, nextCarryKey || '', nextCarryKey || null, id, userId);
+    })();
   }
 
   function updateFinancePaymentToggle(userId, id, nextPaid, paidAt) {
@@ -133,8 +153,8 @@ function createFinancesRepository(deps = {}) {
     `).run(nextPaid, paidAt, nowIso(), itemId, userId);
   }
 
-  function updateFinanceDescription(userId, id, value) {
-    return db.prepare('UPDATE monthly_finances SET description = ? WHERE id = ? AND user_id = ?').run(value, id, userId);
+  function updateFinanceDescription(userId, id, value, renameOptions = {}) {
+    return db.transaction(() => renameFinanceAndFuture(db, isMonthClosed, userId, id, value, renameOptions))();
   }
 
   function updateFinanceFormulaAndValue(userId, id, formula, parsedAmountCents) {

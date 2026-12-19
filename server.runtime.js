@@ -5847,6 +5847,7 @@ function ensureMonthlyFinanceScaffold(userId, month, year) {
     SELECT type, category_id, description, amount_mode, carry_key, day_of_month, schedule_kind
     FROM monthly_finances
     WHERE user_id = ? AND month = ? AND year = ? AND type = ?
+      AND carry_key IS NOT NULL AND TRIM(carry_key) <> ''
     ORDER BY id ASC
   `);
 
@@ -5861,8 +5862,11 @@ function ensureMonthlyFinanceScaffold(userId, month, year) {
     for (const type of FINANCE_TYPES) {
       if ((currentCounts.get(type) || 0) > 0) continue;
 
+      // Legacy month initialization must never clone keyless rows: without a
+      // carry_key there is no persisted identity to honor an earlier deletion.
       const previousRows = selectPrevious.all(userId, prevMonth, prevYear, type);
       for (const row of previousRows) {
+        if (!normalizeMonthlyFinanceCarryKey(row.carry_key)) continue;
         if (discontinuedCarryKeys.has(normalizeMonthlyFinanceCarryKey(row.carry_key))) continue;
         insertClone.run(
           userId,

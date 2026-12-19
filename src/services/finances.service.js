@@ -1,5 +1,18 @@
 const { createFinancesRepository } = require('../repositories/finances.repository');
 
+function financeRenameOptions(body = {}) {
+  return {
+    expected_description: body.expected_description,
+    override_future_description: body.override_future_description === true,
+    expected_future_signature: body.expected_future_signature
+  };
+}
+
+function financeRenameErrorResponse(error) {
+  if (error?.code !== 'FINANCE_CARRY_RENAME') return null;
+  return { status: error.status, body: { error: error.message, ...(error.details || {}) } };
+}
+
 function createFinancesService(deps = {}) {
   const repository = deps.repository || createFinancesRepository(deps);
 
@@ -93,7 +106,8 @@ function createFinancesService(deps = {}) {
         items,
         totalCents,
         nowIsoValue,
-        currentItems
+        currentItems,
+        renameOptions: financeRenameOptions(body)
       });
 
       return {
@@ -105,6 +119,8 @@ function createFinancesService(deps = {}) {
         }
       };
     } catch (e) {
+      const renameError = financeRenameErrorResponse(e);
+      if (renameError) return renameError;
       const status = /certinhos|nome para esse item/i.test(String(e.message || '')) ? 400 : 500;
       return { status, body: { error: repository.getFriendlyErrorMessage(e, { defaultMessage: 'Não consegui salvar esses lançamentos agora.' }) } };
     }
@@ -130,7 +146,8 @@ function createFinancesService(deps = {}) {
       const currentCarryKey = repository.normalizeMonthlyFinanceCarryKey(finance.carry_key);
       const nextCarryKey = dayOfMonth && !currentCarryKey ? repository.createMonthlyFinanceCarryKey() : currentCarryKey;
 
-      repository.updateFixedFinanceRow({ userId, id, description, dayOfMonth, scheduleKind, nextCarryKey });
+      repository.updateFixedFinanceRow({ userId, id, description, dayOfMonth, scheduleKind, nextCarryKey,
+        renameOptions: financeRenameOptions(body) });
 
       if (dayOfMonth) {
         repository.syncFutureLegacyFixedFinanceScheduleFromRow(userId, finance, {
@@ -149,6 +166,8 @@ function createFinancesService(deps = {}) {
         }
       };
     } catch (e) {
+      const renameError = financeRenameErrorResponse(e);
+      if (renameError) return renameError;
       const status = /nome para esse item/i.test(String(e.message || '')) ? 400 : 500;
       return { status, body: { error: repository.getFriendlyErrorMessage(e, { defaultMessage: 'Não consegui salvar a data desse item agora.' }) } };
     }
@@ -231,7 +250,7 @@ function createFinancesService(deps = {}) {
       }
 
       if (field === 'description') {
-        repository.updateFinanceDescription(userId, id, repository.sanitizeFinanceDescription(value));
+        repository.updateFinanceDescription(userId, id, repository.sanitizeFinanceDescription(value), financeRenameOptions(body));
       } else if (field === 'formula_and_value') {
         if (row.amount_mode !== 'fixed') {
           return { status: 400, body: { error: 'Esse item usa vários lançamentos. Abra a lista dele para editar os lançamentos.' } };
@@ -244,6 +263,8 @@ function createFinancesService(deps = {}) {
 
       return { status: 200, body: { success: true, finance: repository.serializeFinanceForApi(userId, id) } };
     } catch (e) {
+      const renameError = financeRenameErrorResponse(e);
+      if (renameError) return renameError;
       const status = /nome para esse item/i.test(String(e.message || '')) ? 400 : 500;
       return { status, body: { error: repository.getFriendlyErrorMessage(e, { defaultMessage: 'Não consegui atualizar esse item agora.' }) } };
     }

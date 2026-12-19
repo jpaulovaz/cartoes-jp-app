@@ -281,8 +281,8 @@ test('8.0.13: salvamento do modal bloqueia descrição pendente, preserva backen
   await context.saveFinanceModal();
   assert.equal(nameInput.focused, true);
   assert.match(alerts[0], /confirme ou cancele/i);
-  assert.match(detail, /fetchJson\(`\/finances\/variable\/\$\{financeModalState\.financeId\}`/);
-  assert.match(detail, /fetchJson\(`\/finances\/update\/\$\{id\}`/);
+  assert.match(detail, /submitFinanceWithNameReview\(`\/finances\/variable\/\$\{financeModalState\.financeId\}`/);
+  assert.match(detail, /submitFinanceWithNameReview\(`\/finances\/update\/\$\{id\}`/);
   assert.match(detail, /financeModalState\.readOnly = !!data\.isClosed/);
 });
 
@@ -290,7 +290,7 @@ test('8.0.13: sintaxe EJS/JS, versão e cache coerentes', () => {
   const script = detail.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(script);
   assert.doesNotThrow(() => new vm.Script(script[1].replace(/<%[-=]?[\s\S]*?%>/g,'0')));
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.13');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.13');
-  assert.match(read('public/sw.js'), /v8\.0\.13-detail-text-pencil1/);
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.14');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.14');
+  assert.match(read('public/sw.js'), /v8\.0\.14-finance-carry1/);
 });

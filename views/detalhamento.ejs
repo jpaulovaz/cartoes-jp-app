@@ -439,7 +439,21 @@
                                             <% incomeFinances.forEach((fin) => { const variable = isVariable(fin); const itemCount = getItemCount(fin); const scheduleMeta = getFinanceScheduleMeta(fin); %>
                                                 <div class="ap-finance-row py-3">
                                                     <div class="min-w-0 space-y-2">
-                                                        <input type="text" <%= isClosed ? 'disabled' : '' %> class="ap-dashboard-finance-description" value="<%= getDesc(fin) %>" onchange="updateRow(<%= fin.id %>, 'description', this.value)">
+                                                        <div class="ap-dashboard-finance-name" data-finance-description-inline data-finance-id="<%= fin.id %>">
+                                                            <div class="ap-dashboard-finance-name__view" data-finance-description-view>
+                                                                <strong data-finance-description-text><%= getDesc(fin) %></strong>
+                                                                <% if (!isClosed) { %><button type="button" class="ap-dashboard-pencil" data-finance-description-edit title="Editar descrição" aria-label="Editar descrição de <%= getDesc(fin) %>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button><% } %>
+                                                            </div>
+                                                            <% if (!isClosed) { %>
+                                                                <div class="ap-dashboard-finance-name__editor" data-finance-description-editor hidden>
+                                                                    <input type="text" class="ap-dashboard-finance-description" data-finance-description-input value="<%= getDesc(fin) %>" maxlength="120" aria-label="Descrição da entrada ou saída">
+                                                                    <div class="ap-dashboard-finance-name__actions">
+                                                                        <button type="button" data-finance-description-confirm title="Confirmar descrição" aria-label="Confirmar descrição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+                                                                        <button type="button" data-finance-description-cancel title="Cancelar edição" aria-label="Cancelar edição da descrição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                                                                    </div>
+                                                                </div>
+                                                            <% } %>
+                                                        </div>
                                                         <% if (variable) { %>
                                                             <div class="ap-finance-meta-row">
                                                                 <span class="ap-finance-meta-item is-accent">
@@ -522,7 +536,21 @@
                                             <% expenseFinances.forEach((fin) => { const variable = isVariable(fin); const itemCount = getItemCount(fin); const paymentState = buildFinancePaymentState(fin); const scheduleMeta = getFinanceScheduleMeta(fin); %>
                                                 <div class="ap-finance-row py-3">
                                                     <div class="min-w-0 space-y-2">
-                                                        <input type="text" <%= isClosed ? 'disabled' : '' %> class="ap-dashboard-finance-description" value="<%= getDesc(fin) %>" onchange="updateRow(<%= fin.id %>, 'description', this.value)">
+                                                        <div class="ap-dashboard-finance-name" data-finance-description-inline data-finance-id="<%= fin.id %>">
+                                                            <div class="ap-dashboard-finance-name__view" data-finance-description-view>
+                                                                <strong data-finance-description-text><%= getDesc(fin) %></strong>
+                                                                <% if (!isClosed) { %><button type="button" class="ap-dashboard-pencil" data-finance-description-edit title="Editar descrição" aria-label="Editar descrição de <%= getDesc(fin) %>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button><% } %>
+                                                            </div>
+                                                            <% if (!isClosed) { %>
+                                                                <div class="ap-dashboard-finance-name__editor" data-finance-description-editor hidden>
+                                                                    <input type="text" class="ap-dashboard-finance-description" data-finance-description-input value="<%= getDesc(fin) %>" maxlength="120" aria-label="Descrição da entrada ou saída">
+                                                                    <div class="ap-dashboard-finance-name__actions">
+                                                                        <button type="button" data-finance-description-confirm title="Confirmar descrição" aria-label="Confirmar descrição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+                                                                        <button type="button" data-finance-description-cancel title="Cancelar edição" aria-label="Cancelar edição da descrição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                                                                    </div>
+                                                                </div>
+                                                            <% } %>
+                                                        </div>
                                                         <% if (variable) { %>
                                                             <div class="ap-finance-meta-row">
                                                                 <span class="ap-finance-meta-item is-accent">
@@ -652,7 +680,19 @@
                                             </div>
                                             <div id="finance-description-shell">
                                                 <label for="finance-description-input" id="finance-description-label" class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Nome da entrada</label>
-                                                <input id="finance-description-input" type="text" class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-4 py-3 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-900 dark:text-white dark:focus:bg-ap-neutral-950" placeholder="Ex: Shows, Salário, Freelas">
+                                                <div class="ap-dashboard-finance-name ap-dashboard-finance-name--modal" data-finance-modal-description data-finance-description-editing="0">
+                                                    <div class="ap-dashboard-finance-name__view" data-finance-modal-description-view hidden>
+                                                        <strong data-finance-modal-description-text></strong>
+                                                        <button type="button" class="ap-dashboard-pencil" data-finance-modal-description-edit title="Editar nome principal" aria-label="Editar nome principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button>
+                                                    </div>
+                                                    <div class="ap-dashboard-finance-name__editor" data-finance-modal-description-editor>
+                                                        <input id="finance-description-input" type="text" maxlength="120" class="w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-4 py-3 text-sm font-semibold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-900 dark:text-white dark:focus:bg-ap-neutral-950" placeholder="Ex: Shows, Salário, Freelas">
+                                                        <div class="ap-dashboard-finance-name__actions" data-finance-modal-description-actions hidden>
+                                                            <button type="button" data-finance-modal-description-confirm title="Confirmar descrição" aria-label="Confirmar descrição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>
+                                                            <button type="button" data-finance-modal-description-cancel title="Cancelar edição" aria-label="Cancelar edição"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -801,6 +841,12 @@
                     descriptionLabel: document.getElementById('finance-description-label'),
                     descriptionInput: document.getElementById('finance-description-input'),
                     descriptionShell: document.getElementById('finance-description-shell'),
+                    descriptionView: document.querySelector('[data-finance-modal-description-view]'),
+                    descriptionViewText: document.querySelector('[data-finance-modal-description-text]'),
+                    descriptionEditButton: document.querySelector('[data-finance-modal-description-edit]'),
+                    descriptionEditor: document.querySelector('[data-finance-modal-description-editor]'),
+                    descriptionActions: document.querySelector('[data-finance-modal-description-actions]'),
+                    descriptionRoot: document.querySelector('[data-finance-modal-description]'),
                     fixedDayShell: document.getElementById('finance-fixed-day-shell'),
                     fixedHeaderGrid: document.getElementById('finance-fixed-header-grid'),
                     totalPreview: document.getElementById('finance-total-preview'),
@@ -1062,8 +1108,8 @@
                     row.classList.toggle('is-draft', isDraft);
                     const isExpenseVariable = financeModalState.financeType === 'expense';
                     const gridClasses = isExpenseVariable
-                        ? 'grid gap-3 md:grid-cols-[118px_168px_minmax(0,1fr)_152px_auto] md:items-end'
-                        : 'grid gap-3 md:grid-cols-[168px_minmax(0,1fr)_152px_auto] md:items-end';
+                        ? 'grid gap-3 lg:grid-cols-[118px_168px_minmax(0,1fr)_152px_auto] lg:items-end'
+                        : 'grid gap-3 lg:grid-cols-[168px_minmax(0,1fr)_152px_auto] lg:items-end';
                     const paidColumnMarkup = isExpenseVariable ? `
                             <div>
                                 <label class="block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Já paguei</label>
@@ -1093,8 +1139,8 @@
                                 <label class="block ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400 mb-2">Valor</label>
                                 <input type="text" data-variable-item-amount class="ap-dashboard-finance-input w-full rounded-xl border border-ap-neutral-300 bg-ap-neutral-50 px-3 py-2 text-right text-sm font-bold text-ap-neutral-900 outline-none transition focus:border-ap-accent-400 focus:bg-white focus:ring-2 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white dark:focus:bg-ap-neutral-900" inputmode="numeric" autocomplete="off" placeholder="0,00">
                             </div>
-                            <div class="md:pb-[1px]">
-                                <button type="button" data-variable-item-remove class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-300 dark:hover:bg-rose-900/20 md:w-auto">Remover</button>
+                            <div class="lg:pb-[1px]">
+                                <button type="button" data-variable-item-remove class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 px-3 py-2 text-sm font-bold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900/40 dark:text-rose-300 dark:hover:bg-rose-900/20 lg:w-auto">Remover</button>
                             </div>
                         </div>
                     `;
@@ -1174,7 +1220,7 @@
                     function decorateVariableField(input, kind) {
                         if (!input || isDraft) return;
                         const holder = document.createElement('div');
-                        holder.className = 'ap-dashboard-variable-inline';
+                        holder.className = `ap-dashboard-variable-inline${kind === 'source' ? ' ap-dashboard-variable-inline--source' : ''}`;
                         const view = document.createElement('div');
                         view.className = 'ap-dashboard-variable-view';
                         const text = document.createElement('strong');
@@ -1182,7 +1228,7 @@
                         pencil.type = 'button';
                         pencil.className = 'ap-dashboard-pencil';
                         pencil.innerHTML = financeFieldIcon('pencil');
-                        pencil.title = kind === 'date' ? 'Editar data' : 'Editar valor';
+                        pencil.title = kind === 'date' ? 'Editar data' : (kind === 'source' ? 'Editar descrição' : 'Editar valor');
                         pencil.setAttribute('aria-label', pencil.title);
                         pencil.hidden = financeModalState.readOnly;
                         view.append(text, pencil);
@@ -1205,26 +1251,30 @@
                         const refreshLabel = () => {
                             text.textContent = kind === 'date'
                                 ? formatFinanceItemDate(input.value)
-                                : formatCurrency(getMoneyMaskApi().toCents(input.value));
+                                : (kind === 'source' ? input.value.trim() : formatCurrency(getMoneyMaskApi().toCents(input.value)));
                         };
                         const display = () => {
                             refreshLabel();
                             input.hidden = true;
                             actions.hidden = true;
                             view.hidden = false;
+                            holder.dataset.financeDescriptionEditing = '0';
                         };
                         pencil.addEventListener('click', () => {
                             initialValue = input.value;
                             view.hidden = true;
                             input.hidden = false;
                             actions.hidden = false;
+                            holder.dataset.financeDescriptionEditing = kind === 'source' ? '1' : '0';
                             input.focus();
                         });
                         save.addEventListener('click', () => {
-                            if ((kind === 'date' && !input.value) || (kind === 'amount' && getMoneyMaskApi().toCents(input.value) <= 0)) {
-                                detailToast('Preencha um valor válido antes de aplicar.', 'warning');
+                            if ((kind === 'date' && !input.value) || (kind === 'amount' && getMoneyMaskApi().toCents(input.value) <= 0) || (kind === 'source' && !input.value.trim())) {
+                                detailToast(kind === 'source' ? 'Informe uma descrição antes de confirmar.' : 'Preencha um valor válido antes de aplicar.', 'warning');
+                                input.focus();
                                 return;
                             }
+                            if (kind === 'source') input.value = input.value.trim();
                             display();
                             refreshFinanceTotalPreview();
                         });
@@ -1233,9 +1283,20 @@
                             display();
                             refreshFinanceTotalPreview();
                         });
+                        if (kind === 'source') {
+                            input.addEventListener('keydown', (event) => {
+                                if (event.key === 'Enter' || event.key === 'Escape') {
+                                    event.preventDefault();
+                                    event.stopPropagation();
+                                    if (event.key === 'Enter') save.click();
+                                    else cancel.click();
+                                }
+                            });
+                        }
                         display();
                     }
                     decorateVariableField(dateInput, 'date');
+                    decorateVariableField(sourceInput, 'source');
                     decorateVariableField(amountInput, 'amount');
                     syncVariableItemRowState(row);
                     return row;
@@ -1337,6 +1398,64 @@
                     });
                 }
 
+                function syncFinanceModalDescriptionState() {
+                    if (!financeRefs.descriptionRoot || !financeRefs.descriptionInput) return;
+                    const isCreate = financeModalState.action === 'create';
+                    if (financeRefs.descriptionViewText) financeRefs.descriptionViewText.textContent = financeRefs.descriptionInput.value.trim();
+                    financeRefs.descriptionView.hidden = isCreate;
+                    financeRefs.descriptionEditor.hidden = !isCreate;
+                    financeRefs.descriptionActions.hidden = true;
+                    financeRefs.descriptionEditButton.hidden = financeModalState.readOnly;
+                    financeRefs.descriptionRoot.dataset.financeDescriptionEditing = '0';
+                }
+
+                function bindFinanceModalDescription() {
+                    const input = financeRefs.descriptionInput;
+                    if (!input || !financeRefs.descriptionRoot) return;
+                    let original = '';
+                    const showView = () => {
+                        financeRefs.descriptionViewText.textContent = input.value.trim();
+                        financeRefs.descriptionEditor.hidden = true;
+                        financeRefs.descriptionView.hidden = false;
+                        financeRefs.descriptionActions.hidden = true;
+                        financeRefs.descriptionRoot.dataset.financeDescriptionEditing = '0';
+                    };
+                    const cancel = () => {
+                        input.value = original;
+                        showView();
+                    };
+                    const confirm = () => {
+                        const value = input.value.trim();
+                        if (!value) {
+                            detailToast('Informe um nome para confirmar.', 'warning');
+                            input.focus();
+                            return;
+                        }
+                        input.value = value;
+                        showView();
+                    };
+                    financeRefs.descriptionEditButton?.addEventListener('click', () => {
+                        if (financeModalState.readOnly || financeModalState.action === 'create') return;
+                        original = input.value;
+                        financeRefs.descriptionView.hidden = true;
+                        financeRefs.descriptionEditor.hidden = false;
+                        financeRefs.descriptionActions.hidden = false;
+                        financeRefs.descriptionRoot.dataset.financeDescriptionEditing = '1';
+                        input.focus();
+                    });
+                    financeRefs.descriptionRoot.querySelector('[data-finance-modal-description-confirm]')?.addEventListener('click', confirm);
+                    financeRefs.descriptionRoot.querySelector('[data-finance-modal-description-cancel]')?.addEventListener('click', cancel);
+                    input.addEventListener('keydown', (event) => {
+                        if (financeRefs.descriptionRoot.dataset.financeDescriptionEditing !== '1') return;
+                        if (event.key === 'Enter' || event.key === 'Escape') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            if (event.key === 'Enter') confirm();
+                            else cancel();
+                        }
+                    });
+                }
+
                 function applyFinanceModalState() {
                     const isCreate = financeModalState.action === 'create';
                     const isVariableMode = financeModalState.amountMode === 'variable';
@@ -1380,6 +1499,7 @@
                     if (financeRefs.descriptionInput) {
                         financeRefs.descriptionInput.disabled = financeModalState.readOnly;
                     }
+                    syncFinanceModalDescriptionState();
                     if (financeRefs.fixedDayInput) {
                         financeRefs.fixedDayInput.disabled = financeModalState.readOnly || isVariableMode;
                     }
@@ -1559,6 +1679,12 @@
 
                 async function saveFinanceModal() {
                     if (financeModalState.readOnly) return;
+                    const pendingDescription = financeRefs.modal?.querySelector('[data-finance-description-editing="1"]');
+                    if (pendingDescription) {
+                        detailToast('Confirme ou cancele a edição da descrição antes de salvar os lançamentos.', 'warning');
+                        pendingDescription.querySelector('input:not([type="hidden"])')?.focus();
+                        return;
+                    }
                     const description = (financeRefs.descriptionInput?.value || '').trim();
                     if (!description) {
                         detailToast('Informe uma descrição para salvar o item.', 'warning', { title: 'Item sem nome' });
@@ -1623,15 +1749,76 @@
                 }
 
                 async function updateRow(id, field, value) {
-                    try {
-                        await fetchJson(`/finances/update/${id}`, {
-                            method: 'POST',
-                            body: JSON.stringify({ field, value })
+                    return fetchJson(`/finances/update/${id}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ field, value })
+                    });
+                }
+
+                function bindFinanceDescriptionEditors() {
+                    document.querySelectorAll('[data-finance-description-inline]').forEach((root) => {
+                        const input = root.querySelector('[data-finance-description-input]');
+                        const view = root.querySelector('[data-finance-description-view]');
+                        const editor = root.querySelector('[data-finance-description-editor]');
+                        const label = root.querySelector('[data-finance-description-text]');
+                        const pencil = root.querySelector('[data-finance-description-edit]');
+                        const confirm = root.querySelector('[data-finance-description-confirm]');
+                        const cancel = root.querySelector('[data-finance-description-cancel]');
+                        if (!input || !view || !editor || !pencil || !confirm || !cancel || !label) return;
+                        let original = input.value;
+                        let busy = false;
+                        const showView = () => {
+                            view.hidden = false;
+                            editor.hidden = true;
+                        };
+                        pencil.addEventListener('click', () => {
+                            if (busy) return;
+                            original = label.textContent;
+                            input.value = original;
+                            view.hidden = true;
+                            editor.hidden = false;
+                            input.focus();
                         });
-                    } catch (error) {
-                        await detailAlert(error.message || 'Não consegui atualizar esse item agora.', { title: 'Não consegui atualizar', tone: 'error' });
-                        location.reload();
-                    }
+                        const cancelEdit = () => {
+                            if (busy) return;
+                            input.value = original;
+                            showView();
+                        };
+                        const confirmEdit = async () => {
+                            if (busy) return;
+                            const nextValue = input.value.trim();
+                            if (!nextValue) {
+                                detailToast('Informe uma descrição antes de confirmar.', 'warning');
+                                input.focus();
+                                return;
+                            }
+                            if (nextValue === original) { showView(); return; }
+                            try {
+                                busy = true;
+                                confirm.disabled = true;
+                                cancel.disabled = true;
+                                const data = await updateRow(root.dataset.financeId, 'description', nextValue);
+                                const saved = String(data.finance?.description || nextValue);
+                                label.textContent = saved;
+                                input.value = saved;
+                                original = saved;
+                                pencil.setAttribute('aria-label', `Editar descrição de ${saved}`);
+                                showView();
+                            } catch (error) {
+                                detailToast(error.message || 'Não consegui atualizar a descrição.', 'error', { title: 'Não consegui atualizar' });
+                            } finally {
+                                busy = false;
+                                confirm.disabled = false;
+                                cancel.disabled = false;
+                            }
+                        };
+                        confirm.addEventListener('click', confirmEdit);
+                        cancel.addEventListener('click', cancelEdit);
+                        input.addEventListener('keydown', (event) => {
+                            if (event.key === 'Enter') { event.preventDefault(); confirmEdit(); }
+                            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelEdit(); }
+                        });
+                    });
                 }
 
                 async function openFixedValueEditor(button) {
@@ -1834,7 +2021,7 @@
                         applyFinanceModalState();
                         showFinanceModal();
                         if (!financeModalState.readOnly) {
-                            requestAnimationFrame(() => financeRefs.descriptionInput?.focus());
+                            requestAnimationFrame(() => financeRefs.descriptionEditButton?.focus());
                         }
                     } catch (error) {
                         detailToast(error.message || 'Não consegui abrir os lançamentos agora.', 'error', { title: 'Não consegui concluir' });
@@ -2078,6 +2265,8 @@
                     applyProgressCardState('expense', <%- JSON.stringify(expenseProgress || {}) %>);
                     applyProgressCardState('cards', <%- JSON.stringify(cardProgress || {}) %>);
                     bindFixedPaymentToggles();
+                    bindFinanceDescriptionEditors();
+                    bindFinanceModalDescription();
                     initSensitiveValuesToggle();
                 });
             </script>

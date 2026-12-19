@@ -2500,6 +2500,39 @@ body.op-rebrand-v73 .ap-finance-panel .ap-dashboard-finance-description:focus-vi
   outline-offset: 1px;
 }
 body.op-rebrand-v73 .ap-finance-panel .ap-dashboard-finance-description:disabled { opacity: .65; }
+/* Shared description editor: the display and the input are mutually exclusive. */
+body.op-rebrand-v73 .ap-dashboard-finance-name { min-width: 0; width: 100%; }
+body.op-rebrand-v73 .ap-dashboard-finance-name__view {
+  display: flex; align-items: center; gap: 6px; min-height: 44px; min-width: 0;
+}
+body.op-rebrand-v73 .ap-dashboard-finance-name__view strong {
+  min-width: 0; overflow-wrap: anywhere; color: var(--ap-ink);
+  font-family: inherit; font-size: .88rem; font-weight: 700; line-height: 1.35;
+}
+body.op-rebrand-v73 .ap-dashboard-finance-name__editor {
+  display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%;
+}
+body.op-rebrand-v73 .ap-dashboard-finance-name__editor > input { flex: 1 1 auto; min-width: 0; }
+body.op-rebrand-v73 .ap-dashboard-finance-name__actions { display: flex; gap: 5px; flex: 0 0 auto; }
+body.op-rebrand-v73 .ap-dashboard-finance-name__actions button {
+  display: inline-grid; place-items: center; min-width: 34px; height: 36px;
+  border: 1px solid var(--ap-line); border-radius: 8px;
+  background: var(--ap-surface); color: var(--ap-ink);
+}
+body.op-rebrand-v73 .ap-dashboard-finance-name__actions button:first-child { color: var(--ap-positive-strong,#08765f); }
+body.op-rebrand-v73 .ap-dashboard-finance-name__actions button:hover { background: var(--ap-soft); }
+body.op-rebrand-v73 .ap-dashboard-finance-name__actions button:disabled { opacity: .55; }
+body.op-rebrand-v73 .ap-dashboard-finance-name__actions button svg { width: 18px; height: 18px; display: block; }
+body.op-rebrand-v73 .ap-dashboard-finance-name__view[hidden],
+body.op-rebrand-v73 .ap-dashboard-finance-name__editor[hidden],
+body.op-rebrand-v73 .ap-dashboard-finance-name__actions[hidden],
+body.op-rebrand-v73 .ap-dashboard-finance-name .ap-dashboard-pencil[hidden] { display: none; }
+body.op-rebrand-v73 .ap-dashboard-finance-modal .ap-dashboard-finance-name__editor > input { width: 100%; }
+@media (max-width: 389px) {
+  body.op-rebrand-v73 .ap-dashboard-finance-name__editor { gap: 5px; }
+  body.op-rebrand-v73 .ap-dashboard-finance-name__actions { gap: 3px; }
+  body.op-rebrand-v73 .ap-dashboard-finance-name__actions button { min-width: 30px; }
+}
 /* Alert banner keeps its original anchor and the standard desktop section rhythm. */
 body.op-rebrand-v73.op-device-large #op-dashboard-alerts { margin-block-start: 2rem; }
 body.op-rebrand-v73 .ap-dashboard-fixed-value {
@@ -2558,6 +2591,14 @@ body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-
 /* Date/amount fields never share a row with their confirm/cancel buttons. */
 body.op-rebrand-v73 .ap-dashboard-variable-inline { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; width: 100%; }
 body.op-rebrand-v73 .ap-dashboard-variable-inline > input { width: 100%; min-width: 0; }
+/* Text descriptions confirm/cancel beside their own field; dates keep their separate action row. */
+body.op-rebrand-v73 .ap-dashboard-variable-inline--source { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+body.op-rebrand-v73 .ap-dashboard-variable-inline--source .ap-dashboard-variable-view { grid-column: 1 / -1; }
+body.op-rebrand-v73 .ap-dashboard-variable-inline--source .ap-dashboard-variable-edit-actions { flex-wrap: nowrap; }
+@media (max-width: 389px) {
+  body.op-rebrand-v73 .ap-dashboard-variable-inline--source .ap-dashboard-variable-edit-actions { gap: 4px; }
+  body.op-rebrand-v73 .ap-dashboard-variable-inline--source .ap-dashboard-variable-edit-actions button { min-width: 32px; }
+}
 body.op-rebrand-v73 .ap-dashboard-variable-inline input[type="date"] { color-scheme: light; }
 html.dark body.op-rebrand-v73 .ap-dashboard-variable-inline input[type="date"] { color-scheme: dark; }
 body.op-rebrand-v73 .ap-dashboard-variable-edit-actions { justify-content: flex-start; gap: 8px; }

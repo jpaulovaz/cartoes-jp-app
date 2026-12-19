@@ -46,6 +46,10 @@
   const selectedOrderLabel = listOrder === 'oldest' ? 'Mais antigos primeiro' : 'Mais recentes primeiro';
   const monthLedgerRowsForView = (Array.isArray(monthLedgerRows) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn })));
   const ledgerItemCount = monthLedgerRowsForView.length;
+  const recurringItemsForView = Array.isArray(recurringRules) ? recurringRules : [];
+  const activeRecurringCount = recurringItemsForView.filter(rule => rule.status === 'active').length;
+  const pausedRecurringCount = recurringItemsForView.filter(rule => rule.status === 'paused').length;
+  const endedRecurringCount = recurringItemsForView.filter(rule => rule.status === 'ended').length;
   const activeMobileFilterCount = Object.entries(filters || {}).filter(([key, value]) => key !== 'f_desc' && String(value || '').trim()).length;
   const mobileClearFilterQuery = [
     (filters && filters.f_desc) ? `f_desc=${encodeURIComponent(filters.f_desc)}` : '',
@@ -78,11 +82,13 @@
         <div class="op-month-hero-actions__row op-month-hero-actions__row--dual">
           <a href="/summary/<%= year %>/<%= month %>"
             class="op-btn op-btn--compact op-hero-link op-hero-link--summary whitespace-nowrap">
-            Resumo</a>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+            <span>Resumo</span></a>
 
           <a href="/analytics/<%= year %>/<%= month %>"
             class="op-btn op-btn--compact op-hero-link op-hero-link--analytics whitespace-nowrap">
-            Insights</a>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20V8"/></svg>
+            <span>Análises</span></a>
         </div>
 
         <div class="op-month-hero-actions__row op-month-hero-actions__row--triple">
@@ -106,19 +112,15 @@
 
           <% if (canImport) { %>
             <a href="/import"
-              class="op-btn op-btn-primary op-btn--compact op-month-import-btn whitespace-nowrap">
-              <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-              </svg>
-              Importar</a>
+              class="op-btn op-btn--compact op-hero-link op-month-hero-link--utility op-month-import-btn whitespace-nowrap">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+              <span>Importar</span></a>
           <% } %>
 
           <a href="/month/<%= year %>/<%= month %>/export.csv"
-            class="op-btn op-btn-export op-btn--compact op-month-export-btn whitespace-nowrap">
-            <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v10m0 0l-4-4m4 4l4-4M5 19h14"></path>
-            </svg>
-            Exportar</a>
+            class="op-btn op-btn--compact op-hero-link op-month-hero-link--utility op-month-export-btn whitespace-nowrap">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m-5-5 5 5 5-5M4 18v2h16v-2"/></svg>
+            <span>Exportar</span></a>
         </div>
       </div>
     </section>
@@ -153,79 +155,94 @@
       </div>
     <% } %>
 
-    <div class="mb-6 op-surface-card op-month-recurring-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5">
-      <details class="group op-month-recurring-toggle">
-        <summary class="flex cursor-pointer list-none items-start justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold text-ap-neutral-800 dark:text-white">Lançamentos recorrentes</h2>
-          </div>
-          <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 text-xs font-bold text-ap-neutral-600 transition group-open:rotate-180 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300">⌄</span>
-        </summary>
+    <!-- Componente compacto: o gerenciamento ocorre no modal, mantendo as ações originais. -->
+    <section class="mb-6 op-surface-card op-month-recurring-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5" aria-labelledby="monthRecurringOverviewTitle">
+      <div class="op-month-recurring-overview">
+        <span class="op-month-recurring-overview__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.8 9A7 7 0 0 1 18.7 7L20 12M4 12l1.3 5A7 7 0 0 0 18.2 15"/></svg>
+        </span>
+        <div class="op-month-recurring-overview__copy">
+          <h2 id="monthRecurringOverviewTitle">Recorrências programadas</h2>
+          <p><%= activeRecurringCount %> <%= activeRecurringCount === 1 ? 'ativa' : 'ativas' %> · <%= pausedRecurringCount %> <%= pausedRecurringCount === 1 ? 'pausada' : 'pausadas' %><% if (endedRecurringCount) { %> · <%= endedRecurringCount %> <%= endedRecurringCount === 1 ? 'encerrada' : 'encerradas' %><% } %></p>
+        </div>
+        <button type="button" class="op-month-recurring-overview__manage" data-month-recurring-open aria-haspopup="dialog" aria-controls="monthRecurringDialog">
+          Gerenciar
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+    </section>
 
-        <div class="mt-4">
-      <% if (recurringRules && recurringRules.length) { %>
-        <div class="op-month-recurring-grid grid gap-4 lg:grid-cols-2">
-          <% recurringRules.forEach(rule => { %>
-            <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900/70 p-4 ap-ui-card">
-              <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                <div>
-                  <div class="text-base font-bold text-ap-neutral-800 dark:text-white"><%= rule.description %></div>
-                  <div class="mt-1 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400"><%= rule.card_name %> · <%= formatBRLFromCents(rule.amount_cents) %></div>
-                </div>
+    <div id="monthRecurringDialog" class="op-month-recurring-modal" data-month-recurring-modal aria-hidden="true" hidden>
+      <div class="op-month-recurring-modal__backdrop" data-month-recurring-backdrop aria-hidden="true"></div>
+      <section class="op-month-recurring-modal__surface" role="dialog" aria-modal="true" aria-labelledby="monthRecurringDialogTitle" tabindex="-1">
+        <header class="op-month-recurring-modal__header">
+          <span class="op-month-recurring-overview__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.8 9A7 7 0 0 1 18.7 7L20 12M4 12l1.3 5A7 7 0 0 0 18.2 15"/></svg>
+          </span>
+          <h2 id="monthRecurringDialogTitle">Gerenciar recorrências</h2>
+          <button type="button" class="op-month-recurring-modal__close" data-month-recurring-close aria-label="Fechar gerenciamento de recorrências">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 5 19 19M19 5 5 19"/></svg>
+          </button>
+        </header>
+        <div class="op-month-recurring-modal__body">
+        <% if (recurringItemsForView.length) { %>
+          <div class="op-month-recurring-list__head" aria-hidden="true">
+            <span>Descrição</span><span>Cartão</span><span>Valor</span><span>Próxima comp.</span><span>Status</span><span>Ações</span>
+          </div>
+          <div class="op-month-recurring-list">
+          <% recurringItemsForView.forEach(rule => { %>
+            <article class="op-month-recurring-item">
+              <div class="op-month-recurring-item__description"><strong><%= rule.description %></strong></div>
+              <div class="op-month-recurring-item__card" title="<%= rule.card_name %>"><%= rule.card_name %></div>
+              <div class="op-month-recurring-item__value"><%= formatBRLFromCents(rule.amount_cents) %></div>
+              <div class="op-month-recurring-item__next"><span class="op-month-recurring-item__mobile-label">Próxima comp. </span><%= rule.preview_label || '—' %></div>
+              <div class="op-month-recurring-item__status">
                 <% if (rule.status === 'active') { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-wide text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-300">Ativo</span>
+                  <span class="op-month-recurring-state op-month-recurring-state--active">Ativa</span>
                 <% } else if (rule.status === 'paused') { %>
-                  <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-wide text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">Pausado</span>
+                  <span class="op-month-recurring-state op-month-recurring-state--paused">Pausada</span>
                 <% } else { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-100 px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300">Encerrado</span>
+                  <span class="op-month-recurring-state op-month-recurring-state--ended">Encerrada</span>
                 <% } %>
               </div>
-
-              <div class="mt-3 grid gap-2 text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400 sm:grid-cols-2">
-                <div>Compra recorrente no dia <span class="font-bold text-ap-neutral-700 dark:text-ap-neutral-200"><%= rule.purchase_day || '-' %></span></div>
-                <div>Primeiro vencimento <span class="font-bold text-ap-neutral-700 dark:text-ap-neutral-200"><%= rule.start_due_label %></span></div>
-                <div>Ativo a partir de <span class="font-bold text-ap-neutral-700 dark:text-ap-neutral-200"><%= rule.active_from_label %></span></div>
-                <div><span class="md:hidden">Próximo mês</span><span class="hidden md:inline">Próxima competência</span> <span class="font-bold text-ap-neutral-700 dark:text-ap-neutral-200"><%= rule.preview_label || '—' %></span></div>
-              </div>
-
-              <div class="mt-4 flex flex-wrap gap-2">
+              <div class="op-month-recurring-item__actions">
                 <% if (rule.status === 'active') { %>
                   <form method="post" action="/recurring/<%= rule.id %>/state"
                     data-confirm-prompt="Pausar a compra recorrente <%= rule.description %>? Se o lançamento deste mês ainda não aconteceu, ele sai junto com os próximos. Se já aconteceu, o período atual permanece registrado."
                     data-confirm-phrase="Eu confirmo">
                     <input type="hidden" name="action" value="pause">
-                    <button class="px-4 py-2 rounded-xl text-sm font-bold border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-800 text-ap-neutral-700 dark:text-ap-neutral-200 hover:bg-ap-neutral-50 dark:hover:bg-ap-neutral-700">Pausar</button>
+                    <button class="op-btn op-btn--compact op-btn-ghost" type="submit">Pausar</button>
                   </form>
                 <% } else if (rule.status === 'paused') { %>
                   <form method="post" action="/recurring/<%= rule.id %>/state">
                     <input type="hidden" name="action" value="resume">
-                    <button class="px-4 py-2 rounded-xl text-sm font-bold bg-ap-positive-600 text-white hover:bg-ap-positive-700">Retomar</button>
+                    <button class="op-btn op-btn--compact op-btn-success" type="submit">Retomar</button>
                   </form>
                 <% } %>
-
                 <% if (rule.status !== 'ended') { %>
                   <form method="post" action="/recurring/<%= rule.id %>/state"
                     data-confirm-prompt="Encerrar a compra recorrente <%= rule.description %>? Se o lançamento deste mês ainda não aconteceu, ele sai junto com os próximos. O que já aconteceu permanece no histórico."
                     data-confirm-phrase="Eu confirmo">
                     <input type="hidden" name="action" value="end">
-                    <button class="px-4 py-2 rounded-xl text-sm font-bold border border-red-200 bg-red-50 text-red-700 hover:bg-red-100">Encerrar</button>
+                    <button class="op-btn op-btn--compact op-btn-danger-soft" type="submit">Encerrar</button>
                   </form>
                 <% } %>
               </div>
-            </div>
+              <div class="op-month-recurring-item__meta">Dia <%= rule.purchase_day || '—' %> · Primeiro vencimento <%= rule.start_due_label %> · Ativa desde <%= rule.active_from_label %></div>
+            </article>
           <% }) %>
-        </div>
-      <% } else { %>
-        <div class="op-empty-state op-empty-state--compact">
-          <div class="op-empty-state__icon">
-            <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z"></path></svg>
           </div>
-          <div class="op-empty-state__title">Nenhum lançamento recorrente</div>
-          <p class="op-empty-state__text">Ao criar uma compra, marque <strong class="text-ap-neutral-700 dark:text-ap-neutral-200">Repetir mensalmente</strong> para manter esse fluxo automatizado.</p>
+        <% } else { %>
+          <div class="op-empty-state op-empty-state--compact">
+            <div class="op-empty-state__icon">
+              <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10m-11 9h12a2 2 0 002-2V7a2 2 0 00-2-2H6a2 2 0 00-2 2v11a2 2 0 002 2z"></path></svg>
+            </div>
+            <div class="op-empty-state__title">Nenhum lançamento recorrente</div>
+            <p class="op-empty-state__text">Ao criar uma compra, marque <strong>Repetir mensalmente</strong>.</p>
+          </div>
+        <% } %>
         </div>
-      <% } %>
-        </div>
-      </details>
+      </section>
     </div>
 
     <div id="modalManual" data-manual-modal aria-hidden="true"
@@ -340,7 +357,6 @@
     <div id="op-mobile-month-filters" data-mobile-month-filters class="op-surface-card op-month-filter-card op-month-filter-card--v5 bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5 mb-6">
       <div class="op-month-filter-card__head">
         <div>
-          <div class="op-month-filter-card__eyebrow">Busca e filtros</div>
           <h2 class="op-month-filter-card__title">Filtrar lançamentos</h2>
         </div>
         <div class="op-month-filter-card__meta">
@@ -2831,6 +2847,54 @@ Tente novamente em instantes.`,
       updateSelectionUI();
     });
   </script>
+
+<script>
+  (() => {
+    const modal = document.querySelector('[data-month-recurring-modal]');
+    const opener = document.querySelector('[data-month-recurring-open]');
+    if (!(modal instanceof HTMLElement) || !(opener instanceof HTMLButtonElement)) return;
+    const dialog = modal.querySelector('[role="dialog"]');
+    const closer = modal.querySelector('[data-month-recurring-close]');
+    const backdrop = modal.querySelector('[data-month-recurring-backdrop]');
+    if (!(dialog instanceof HTMLElement) || !(closer instanceof HTMLButtonElement)) return;
+
+    // Fixed overlay belongs to the document layer, not a transformed responsive panel.
+    document.body.appendChild(modal);
+    let returnFocus = null;
+    function closeRecurring() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('op-month-recurring-modal-open');
+      if (returnFocus && document.contains(returnFocus)) returnFocus.focus({ preventScroll: true });
+      returnFocus = null;
+    }
+    opener.addEventListener('click', () => {
+      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : opener;
+      modal.hidden = false;
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('op-month-recurring-modal-open');
+      closer.focus({ preventScroll: true });
+    });
+    closer.addEventListener('click', closeRecurring);
+    backdrop?.addEventListener('click', closeRecurring);
+    document.addEventListener('keydown', (event) => {
+      if (modal.hidden || !dialog.contains(document.activeElement)) return;
+      // Native app confirmations have a higher layer and own their keyboard handling.
+      if (document.querySelector('[data-app-action-dialog]:not(.hidden)')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeRecurring();
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(dialog.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+      if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+  })();
+</script>
 
 <script>
   (() => {

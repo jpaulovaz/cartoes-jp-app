@@ -14191,3 +14191,146 @@ body.op-category-manager-open{overflow:hidden}
 .op-historical-person-marker { display:inline-flex;align-items:center; margin-inline-start:.35rem; font-size:.68rem; font-weight:600; line-height:1.35; color:var(--op-muted,#667781); vertical-align:middle; white-space:nowrap; }
 
 .op-historical-person-marker--chip { margin-inline-start:0; font-size:.625rem; line-height:1; }
+
+/* v8.0.20 | /month: small visual refinements, no change to financial actions. */
+html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-actions__row .op-hero-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+}
+html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-actions__row .op-hero-link svg {
+  width: 1.08rem;
+  height: 1.08rem;
+  flex: 0 0 auto;
+  margin: 0;
+}
+html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-link--utility {
+  color: #fff;
+  background: var(--op-primary, #078c78);
+  border-color: rgba(7, 140, 120, .35);
+  box-shadow: 0 2px 10px rgba(20, 33, 40, .12);
+}
+html[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-link--utility:hover {
+  background: var(--op-primary-strong, #066c5d);
+  border-color: rgba(6, 108, 93, .4);
+}
+html.dark[data-op-ui="v4"] .op-month-screen-v5 .op-month-hero-link--utility { color: #e9f8f3; }
+@media (min-width: 768px) {
+  /* The reserved scrollbar gutter left the last header cell visually unfilled. */
+  html[data-op-ui-stage="preprod"] .op-month-screen-v5 .op-month-table-shell {
+    scrollbar-gutter: auto;
+  }
+}
+
+/* Recurrence management: concise entry, full controls inside a focused dialog. */
+.op-month-recurring-overview { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.op-month-recurring-overview__icon {
+  display: inline-grid;
+  flex: 0 0 2.55rem;
+  width: 2.55rem;
+  height: 2.55rem;
+  place-items: center;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ap-teal) 10%, var(--ap-surface));
+  color: var(--ap-teal-deep);
+}
+.op-month-recurring-overview__icon svg { width: 1.25rem; height: 1.25rem; }
+.op-month-recurring-overview__copy { flex: 1 1 auto; min-width: 0; }
+.op-month-recurring-overview__copy h2 { font-size: .95rem; line-height: 1.35; font-weight: 800; color: var(--ap-ink); }
+.op-month-recurring-overview__copy p { margin-top: .17rem; color: var(--ap-muted); font-size: .78rem; font-weight: 600; }
+.op-month-recurring-overview__manage {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  min-height: 44px;
+  padding: .5rem .65rem;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ap-teal-deep);
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.op-month-recurring-overview__manage:hover { background: color-mix(in srgb, var(--ap-teal) 8%, transparent); }
+.op-month-recurring-overview__manage:focus-visible,
+.op-month-recurring-modal__close:focus-visible { outline: 2px solid var(--ap-teal); outline-offset: 2px; }
+.op-month-recurring-overview__manage svg { width: 1.05rem; height: 1.05rem; }
+
+.op-month-recurring-modal[hidden] { display: none; }
+.op-month-recurring-modal { position: fixed; inset: 0; z-index: 10060; display: grid; place-items: center; padding: 1rem; }
+.op-month-recurring-modal__backdrop { position: absolute; inset: 0; background: rgba(12, 23, 27, .58); backdrop-filter: blur(3px); }
+.op-month-recurring-modal__surface {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100%);
+  max-height: calc(100dvh - 2rem);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ap-line);
+  border-radius: var(--ap-ui-radius, 12px);
+  background: var(--ap-surface);
+  color: var(--ap-ink);
+  box-shadow: 0 24px 64px rgba(14, 34, 38, .2);
+}
+.op-month-recurring-modal__header { display: flex; flex: 0 0 auto; align-items: center; gap: .8rem; padding: 1rem 1.15rem; border-bottom: 1px solid var(--ap-line); }
+.op-month-recurring-modal__header h2 { flex: 1 1 auto; min-width: 0; font-size: 1.02rem; font-weight: 800; }
+.op-month-recurring-modal__close { display: inline-grid; flex: 0 0 2.5rem; width: 2.5rem; height: 2.5rem; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--ap-muted); cursor: pointer; }
+.op-month-recurring-modal__close:hover { color: var(--ap-ink); background: var(--ap-soft); }
+.op-month-recurring-modal__close svg { width: 1.1rem; height: 1.1rem; }
+.op-month-recurring-modal__body { overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 1rem 1.15rem 1.15rem; }
+.op-month-recurring-list__head,
+.op-month-recurring-item { display: grid; grid-template-columns: minmax(0,1.75fr) minmax(0,1.1fr) minmax(6rem,.75fr) minmax(6rem,.85fr) minmax(5.6rem,.65fr) minmax(10.5rem,1.1fr); gap: .7rem; align-items: center; }
+.op-month-recurring-list__head { padding: .65rem .75rem; border-radius: 9px 9px 0 0; background: var(--ap-soft); color: var(--ap-muted); font-size: .67rem; font-weight: 750; text-transform: uppercase; letter-spacing: .025em; }
+.op-month-recurring-list { border: 1px solid var(--ap-line); border-top: 0; border-radius: 0 0 10px 10px; overflow: hidden; }
+.op-month-recurring-item { padding: .84rem .75rem; border-top: 1px solid var(--ap-line); font-size: .78rem; }
+.op-month-recurring-item:first-child { border-top: 0; }
+.op-month-recurring-item > div { min-width: 0; }
+.op-month-recurring-item__description { overflow-wrap: anywhere; font-weight: 800; font-size: .82rem; color: var(--ap-ink); }
+.op-month-recurring-item__card { min-width: 0; overflow-wrap: anywhere; color: var(--ap-muted); font-weight: 650; }
+.op-month-recurring-item__value { color: var(--ap-ink); font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
+.op-month-recurring-item__next { color: var(--ap-muted); font-variant-numeric: tabular-nums; font-weight: 650; white-space: nowrap; }
+.op-month-recurring-item__mobile-label { display: none; }
+.op-month-recurring-item__status { white-space: nowrap; }
+.op-month-recurring-state { display: inline-flex; align-items: center; gap: .3rem; font-weight: 700; font-size: .7rem; }
+.op-month-recurring-state::before { content: ''; flex: 0 0 .39rem; width: .39rem; height: .39rem; border-radius: 50%; background: currentColor; }
+.op-month-recurring-state--active { color: var(--ap-teal-deep); }
+.op-month-recurring-state--paused { color: #ac7514; }
+.op-month-recurring-state--ended { color: var(--ap-muted); }
+html.dark .op-month-recurring-state--paused { color: #edbb59; }
+.op-month-recurring-item__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.op-month-recurring-item__actions form { margin: 0; }
+.op-month-recurring-item__actions .op-btn { min-height: 35px; padding: .4rem .6rem; font-size: .72rem; box-shadow: none; }
+.op-month-recurring-item__meta { grid-column: 1 / -1; color: var(--ap-muted); font-size: .7rem; font-weight: 600; line-height: 1.4; }
+body.op-month-recurring-modal-open { overflow: hidden; }
+body.op-month-recurring-modal-open .op-bottom-nav { opacity: 0; pointer-events: none; }
+
+@media (max-width: 899px) {
+  .op-month-recurring-list__head { display: none; }
+  .op-month-recurring-list { border-top: 1px solid var(--ap-line); border-radius: 10px; }
+  .op-month-recurring-item { grid-template-columns: minmax(0,1fr) auto; gap: .5rem .8rem; }
+  .op-month-recurring-item__description { grid-column: 1; grid-row: 1; }
+  .op-month-recurring-item__status { grid-column: 2; grid-row: 1; }
+  .op-month-recurring-item__card { grid-column: 1; grid-row: 2; }
+  .op-month-recurring-item__value { grid-column: 2; grid-row: 2; text-align: right; }
+  .op-month-recurring-item__next { grid-column: 1 / -1; grid-row: 3; }
+  .op-month-recurring-item__mobile-label { display: inline; }
+  .op-month-recurring-item__actions { grid-column: 1 / -1; grid-row: 4; }
+  .op-month-recurring-item__meta { grid-row: 5; }
+}
+@media (max-width: 640px) {
+  .op-month-recurring-overview { gap: .6rem; }
+  .op-month-recurring-overview__icon { flex-basis: 2.25rem; width: 2.25rem; height: 2.25rem; }
+  .op-month-recurring-overview__copy h2 { font-size: .84rem; }
+  .op-month-recurring-overview__copy p { font-size: .71rem; }
+  .op-month-recurring-overview__manage { padding: .45rem .3rem; font-size: .76rem; }
+  .op-month-recurring-modal { padding: .5rem; padding-top: max(.5rem, env(safe-area-inset-top)); padding-bottom: max(.5rem, env(safe-area-inset-bottom)); }
+  .op-month-recurring-modal__surface { max-height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .op-month-recurring-modal__header { padding: .85rem .75rem; gap: .55rem; }
+  .op-month-recurring-modal__header h2 { font-size: .9rem; }
+  .op-month-recurring-modal__body { padding: .75rem; }
+}

@@ -1055,6 +1055,9 @@
                     const row = document.createElement('div');
                     row.className = 'op-variable-item-row rounded-xl border border-ap-neutral-200 bg-white px-4 py-4 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900';
                     row.dataset.variableItemRow = '1';
+                    const isDraft = !(item.id || item.item_id);
+                    row.dataset.variableItemNew = isDraft ? '1' : '0';
+                    row.classList.toggle('is-draft', isDraft);
                     const isExpenseVariable = financeModalState.financeType === 'expense';
                     const gridClasses = isExpenseVariable
                         ? 'grid gap-3 md:grid-cols-[118px_168px_minmax(0,1fr)_152px_auto] md:items-end'
@@ -1093,6 +1096,12 @@
                             </div>
                         </div>
                     `;
+                    if (isDraft) {
+                        const draftTitle = document.createElement('div');
+                        draftTitle.className = 'ap-dashboard-variable-draft-title';
+                        draftTitle.textContent = 'Novo lan\u00e7amento \u00b7 em edi\u00e7\u00e3o';
+                        row.insertBefore(draftTitle, row.querySelector('.grid'));
+                    }
 
                     const idInput = row.querySelector('[data-variable-item-id]');
                     const dateInput = row.querySelector('[data-variable-item-date]');
@@ -1139,6 +1148,8 @@
                     }
                     if (removeButton) {
                         removeButton.hidden = financeModalState.readOnly;
+                        removeButton.textContent = isDraft ? 'Descartar' : 'Remover';
+                        removeButton.setAttribute('aria-label', isDraft ? 'Descartar novo lan\u00e7amento' : 'Remover lan\u00e7amento');
                         removeButton.addEventListener('click', () => {
                             row.remove();
                             syncVariableEmptyState();
@@ -1156,10 +1167,10 @@
                         return paths[action] || '';
                     }
 
-                    // Existing variable lines are read-only summaries until the pencil is selected.
-                    // New lines remain editable so they can be filled before the modal is saved.
+                    // Saved rows show only one state: summary with pencil OR inline editor.
+                    // Drafts begin directly editable in the same list row, without a second form.
                     function decorateVariableField(input, kind) {
-                        if (!input || !item.id) return;
+                        if (!input || isDraft) return;
                         const holder = document.createElement('div');
                         holder.className = 'ap-dashboard-variable-inline';
                         const view = document.createElement('div');
@@ -1880,9 +1891,28 @@
                 });
 
                 financeRefs.addItemButton?.addEventListener('click', () => {
-                    financeRefs.itemsList.appendChild(createVariableItemRow());
+                    if (financeModalState.readOnly || !financeRefs.itemsList) return;
+                    const mask = getMoneyMaskApi();
+                    const unfinishedDraft = Array.from(financeRefs.itemsList.querySelectorAll('[data-variable-item-row][data-variable-item-new="1"]'))
+                        .find((row) => !row.querySelector('[data-variable-item-source]')?.value.trim()
+                            || !row.querySelector('[data-variable-item-date]')?.value
+                            || mask.toCents(row.querySelector('[data-variable-item-amount]')?.value || '') <= 0);
+                    if (unfinishedDraft) {
+                        const source = unfinishedDraft.querySelector('[data-variable-item-source]');
+                        const date = unfinishedDraft.querySelector('[data-variable-item-date]');
+                        const amount = unfinishedDraft.querySelector('[data-variable-item-amount]');
+                        const next = !source.value.trim() ? source : (!date.value ? date : amount);
+                        unfinishedDraft.scrollIntoView({ block: 'nearest' });
+                        next.focus();
+                        detailToast('Complete ou descarte o novo lan\u00e7amento antes de adicionar outro.', 'warning');
+                        return;
+                    }
+                    const row = createVariableItemRow();
+                    financeRefs.itemsList.appendChild(row);
                     syncVariableEmptyState();
                     refreshFinanceTotalPreview();
+                    row.scrollIntoView({ block: 'nearest' });
+                    row.querySelector('[data-variable-item-source]')?.focus();
                 });
 
                 financeRefs.saveButton?.addEventListener('click', saveFinanceModal);

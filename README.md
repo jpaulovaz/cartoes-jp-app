@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.10-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.11-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.10 (acabamento visual dos editores financeiros e do modal em `/detalhamento`, espaçamento dos alertas e logos de contas)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.11 (edição unificada dos lançamentos múltiplos em `/detalhamento`, sem campos duplicados e com rascunho de nova linha)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,12 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 8.0.11 — Modal de lançamentos múltiplos
+
+**Upgrade 8.0.10 → 8.0.11:** em `/detalhamento`, os campos de data e valor de lançamentos existentes alternam corretamente entre texto com lápis e edição com confirmar/cancelar, eliminando a duplicação visual causada por CSS. Adicionar linha cria um rascunho na própria lista, com data padrão, valor R$ 0,00 e descrição vazia; o foco vai direto para a descrição. Um rascunho incompleto impede que outro seja criado antes de sua conclusão ou descarte. Somente **Salvar lançamentos** grava os dados. Linhas incompletas/zeradas não são persistidas. O mesmo comportamento se aplica a Entradas e Saídas em Desktop/Mobile/PWA e respeita meses fechados. Sem migration, novas dependências ou alteração de `.env`. Cache: `v8.0.11-detail-modal1`.
+
+**Instalação:** somente sobre 8.0.10. Reiniciar Node/PM2 e fechar/reabrir o PWA. **Rollback:** restaurar arquivos 8.0.10, reiniciar e reabrir PWA; nenhuma migration para reverter. Dados financeiros previamente editados permanecem no banco.
 
 ### AcerttaPay 8.0.10 — Polimento de `/detalhamento`
 

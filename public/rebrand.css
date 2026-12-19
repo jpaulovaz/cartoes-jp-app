@@ -2573,6 +2573,23 @@ body.op-rebrand-v73 .ap-dashboard-finance-modal .op-variable-item-row {
   padding: 12px 14px; border-radius: 10px; box-shadow: none;
   background: var(--ap-surface); border-color: var(--ap-line);
 }
+/* Hidden must win over authored input/view/button display rules in the inline editor. */
+body.op-rebrand-v73 .ap-dashboard-finance-modal .ap-dashboard-variable-inline > input[hidden],
+body.op-rebrand-v73 .ap-dashboard-finance-modal .ap-dashboard-variable-view[hidden],
+body.op-rebrand-v73 .ap-dashboard-finance-modal .ap-dashboard-variable-edit-actions[hidden],
+body.op-rebrand-v73 .ap-dashboard-finance-modal .ap-dashboard-pencil[hidden],
+body.op-rebrand-v73 .ap-dashboard-finance-modal [data-variable-item-remove][hidden] { display: none; }
+/* A new item is a draft in the same list, not a separate form or modal. */
+body.op-rebrand-v73 .ap-dashboard-finance-modal .op-variable-item-row.is-draft {
+  background: var(--ap-soft); border-color: var(--ap-line);
+}
+body.op-rebrand-v73 .ap-dashboard-finance-modal .ap-dashboard-variable-draft-title {
+  margin-bottom: 8px; color: var(--ap-teal-deep); font-family: inherit;
+  font-size: .68rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase;
+}
+body.op-rebrand-v73 .ap-dashboard-finance-modal .op-variable-item-row.is-draft [data-variable-item-remove] {
+  border-color: var(--ap-line); color: var(--ap-muted); background: transparent;
+}
 body.op-rebrand-v73 .ap-dashboard-finance-modal [data-finance-mode-btn] { padding: 10px 12px; border-radius: 9px; }
 body.op-rebrand-v73 .ap-dashboard-delete-future { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--ap-line); background: var(--ap-soft); color: var(--ap-ink); font-size: .82rem; line-height: 1.45; }
 body.op-rebrand-v73 .ap-dashboard-delete-future label { display: flex; gap: 8px; align-items: flex-start; padding-top: 8px; font-weight: 650; }

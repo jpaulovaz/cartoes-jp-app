@@ -90,7 +90,7 @@ test('8.0.10: apenas patch visual; contratos financeiros e temas mantidos', () =
   assert.match(css, /var\(--ap-surface\)/);
   assert.match(css, /var\(--ap-line\)/);
   assert.match(baseCss, /\.op-summary-edit-action svg/);
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.18');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.18');
-  assert.match(read('public/sw.js'), /v8\.0\.18-historical-contacts-finance1/);
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.19');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.19');
+  assert.match(read('public/sw.js'), /v8\.0\.19-geral-historic-finance1/);
 });

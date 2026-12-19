@@ -43,13 +43,13 @@ function fixture() {
   people.run(9,2,1,'active');
   const alloc=db.prepare('INSERT INTO allocations VALUES(?,?,?,?)');
   alloc.run(1,1,1,5000); alloc.run(1,2,2,6000);
-  alloc.run(1,1,3,1000); // Deleted contact must not contribute to summary visible person totals.
+  alloc.run(1,1,3,1000); // Deleted contact retains historical financial attribution.
   alloc.run(2,9,9,999999);
   const personPayments=db.prepare('INSERT INTO person_payments VALUES(?,?,?,?,?)');
   personPayments.run(1,1,2026,12,1000);
   personPayments.run(1,2,2026,12,7000); // person 2 overpaid by 1000.
   personPayments.run(1,3,2026,12,800);
-  personPayments.run(1,4,2026,12,1200); // person 4 has no share, so /summary excludes.
+  personPayments.run(1,4,2026,12,1200); // /summary includes payments even without shares.
   personPayments.run(2,9,2026,12,999999);
   let heavyMonths=[];
   const tracking = { prepare(sql) {
@@ -76,11 +76,11 @@ test('8.0.16: cinco indicadores e progresso reproduzem as regras consolidadas de
     assert.equal(s.total_cents,15000);
     assert.equal(s.paid_cents,9500);
     assert.equal(s.remaining_cents,5500);
-    assert.equal(s.gathered_cents,8000);
-    assert.equal(s.receivable_cents,4000);
-    assert.equal(s.cash_cents,-1500);
+    assert.equal(s.gathered_cents,10000);
+    assert.equal(s.receivable_cents,4200);
+    assert.equal(s.cash_cents,500);
     assert.equal(s.percent_paid,63);
-    assert.equal(s.participant_count,2);
+    assert.equal(s.participant_count,4);
     assert.equal(s.card_count,3);
     // Legacy totals remain unchanged for cards expansion/other use.
     assert.equal(current.total_cents,14500);

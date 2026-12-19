@@ -67,8 +67,14 @@ function createGeralRadarService({ db, getClosedMonthsSet, getPreferredDashboard
       if (!sharesByPeriod.has(key)) sharesByPeriod.set(key, new Map());
       sharesByPeriod.get(key).set(Number(row.person_id), Number(row.total_cents || 0));
     }
-    const personPayments = new Map(repository.listPersonPayments(userId, periods)
-      .map(row => [`${row.year}-${row.month}-${row.person_id}`, Math.max(0, Number(row.paid_cents || 0))]));
+    // /summary includes payments even when the person has no allocations in
+    // that competency (including deleted contacts with historical receipts).
+    const paymentsByPeriod = new Map();
+    for (const row of repository.listPersonPayments(userId, periods)) {
+      const key = `${row.year}-${row.month}`;
+      if (!paymentsByPeriod.has(key)) paymentsByPeriod.set(key, new Map());
+      paymentsByPeriod.get(key).set(Number(row.person_id), Math.max(0, Number(row.paid_cents || 0)));
+    }
 
     for (const group of groupedMap.values()) {
       group.cards.sort((a, b) => a.card_name.localeCompare(b.card_name, 'pt-BR', { sensitivity: 'base' }));
@@ -85,14 +91,19 @@ function createGeralRadarService({ db, getClosedMonthsSet, getPreferredDashboard
       const cardsTotal = visibleCards.reduce((sum, card) => sum + Number(card.import_total || 0), 0);
       const cardsPaid = visibleCards.reduce((sum, card) => sum +
         (payments.get(`${group.year}-${group.month}-${card.card_id}`) || 0), 0);
-      const shares = sharesByPeriod.get(`${group.year}-${group.month}`) || new Map();
+      const periodKey = `${group.year}-${group.month}`;
+      const shares = sharesByPeriod.get(periodKey) || new Map();
+      const received = paymentsByPeriod.get(periodKey) || new Map();
       let gathered = 0;
       let toReceive = 0;
       let participantCount = 0;
-      for (const [personId, total] of shares) {
-        if (total <= 0) continue;
+      // Same inclusion criteria as /summary's visiblePersonPanel: nonzero
+      // allocations OR a positive receipt, regardless of deleted/inactive status.
+      for (const personId of new Set([...shares.keys(), ...received.keys()])) {
+        const total = shares.get(personId) || 0;
+        const paid = received.get(personId) || 0;
+        if (total === 0 && paid <= 0) continue;
         participantCount += 1;
-        const paid = personPayments.get(`${group.year}-${group.month}-${personId}`) || 0;
         gathered += paid;
         toReceive += Math.max(0, total - paid);
       }

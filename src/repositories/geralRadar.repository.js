@@ -60,8 +60,8 @@ function createGeralRadarRepository(db) {
       `).all(userId, ...filter.params);
     },
 
-    // Same source used by /summary (allocations): one query for the selected
-    // competencies only, rather than a full review model per month.
+    // /summary includes historical allocations for deleted people too.
+    // Read only the selected competencies, without showing deleted people in new-rateio picklists.
     listPersonShares(userId, periods) {
       const filter = periodWhere(periods, effectiveYear, effectiveMonth);
       if (!filter.clause) return [];
@@ -73,19 +73,19 @@ function createGeralRadarRepository(db) {
         JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id
         LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
         WHERE a.user_id = ? AND (${filter.clause})
-          AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
         GROUP BY ${effectiveYear}, ${effectiveMonth}, a.person_id
       `).all(userId, ...filter.params);
     },
 
     // Payments are per person/competency; do not conflate with card payments.
     listPersonPayments(userId, periods) {
-      const filter = periodWhere(periods, 'year', 'month');
+      const filter = periodWhere(periods, 'pp.year', 'pp.month');
       if (!filter.clause) return [];
       return db.prepare(`
-        SELECT person_id, year, month, paid_cents
-        FROM person_payments
-        WHERE user_id = ? AND (${filter.clause})
+        SELECT pp.person_id, pp.year, pp.month, pp.paid_cents
+        FROM person_payments pp
+        JOIN people p ON p.id = pp.person_id AND p.user_id = pp.user_id
+        WHERE pp.user_id = ? AND (${filter.clause})
       `).all(userId, ...filter.params);
     }
   };

@@ -51,6 +51,13 @@ function createSummaryController(deps = {}) {
       return res.redirect(result.redirectTo);
     },
 
+    saveCardPaymentActionAsync(req, res) {
+      const result = service.saveCardPaymentActionAsync(req.user.id, req.params, req.body);
+      if (result.badRequest) return sendBadRequest(res, result.badRequest, true);
+      if (result.status && result.status !== 200) return res.status(result.status).json(result.body);
+      return res.json(result.body);
+    },
+
     saveCardStatementsAsync(req, res) {
       const result = service.saveCardStatementsAsync(req.user.id, req.params, req.body);
       if (result.badRequest) return sendBadRequest(res, result.badRequest, true);
@@ -65,6 +72,13 @@ function createSummaryController(deps = {}) {
       if (result.badRequest) return sendBadRequest(res, result.badRequest);
       applyFlash(req, result.flash);
       return res.redirect(result.redirectTo);
+    },
+
+    savePersonPaymentActionAsync(req, res) {
+      const result = service.savePersonPaymentActionAsync(req.user.id, req.params, req.body);
+      if (result.badRequest) return sendBadRequest(res, result.badRequest, true);
+      if (result.status && result.status !== 200) return res.status(result.status).json(result.body);
+      return res.json(result.body);
     },
 
     savePersonPaymentsAsync(req, res) {

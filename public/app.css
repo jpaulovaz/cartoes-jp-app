@@ -3322,6 +3322,18 @@ html.dark .op-summary-edit-controls .op-summary-date-input { color-scheme: dark;
 .op-summary-edit-action:disabled { opacity: .45; cursor: progress; }
 .op-summary-edit-reset { padding: .24rem .1rem; border: 0; background: transparent; color: var(--ap-teal-deep, #087c6c); font-size: .7rem; font-weight: 700; text-align: right; cursor: pointer; }
 .op-summary-edit-controls .op-summary-date-hint { margin: 0; font-size: .66rem; color: var(--ap-muted); text-align: right; }
+/* Pagamentos parciais: manter o valor registrado visivel e quatro comandos compactos. */
+.op-summary-edit-current { display: block; max-width: 100%; font-size: .7rem; color: var(--ap-muted); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.op-summary-edit-current strong { color: var(--ap-ink); }
+.op-summary-edit-actions--payment { display: grid; grid-template-columns: repeat(2, minmax(0, 2.2rem)); gap: .25rem; justify-content: end; max-width: 100%; }
+.op-summary-edit-actions--payment .op-summary-edit-action { width: 2.2rem; height: 2.2rem; min-width: 0; }
+.op-summary-edit-add { color: var(--ap-teal-deep, #087c6c); }
+.op-summary-edit-replace { color: var(--ap-teal-deep, #087c6c); }
+.op-summary-edit-zero { color: var(--ap-summary-red, #b91c1c); }
+@media (min-width: 360px) and (max-width: 767px) {
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-summary-edit-actions--payment { grid-template-columns: repeat(4, minmax(0, 2rem)); gap: .18rem; }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-summary-edit-actions--payment .op-summary-edit-action { width: 2rem; height: 2.2rem; }
+}
 .op-summary-edit-feedback { font-size: .71rem; color: var(--ap-muted); text-align: right; line-height: 1.4; }
 .op-summary-edit-feedback.is-error { color: var(--ap-summary-red); }
 

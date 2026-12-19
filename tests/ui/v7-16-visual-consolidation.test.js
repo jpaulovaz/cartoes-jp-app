@@ -19,9 +19,9 @@ const sw = read('public/sw.js');
 test('7.16.1 installs one canonical design system after the historical rebrand layer', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.0.7');
-  assert.equal(lock.version, '8.0.7');
-  assert.equal(lock.packages[''].version, '8.0.7');
+  assert.equal(pkg.version, '8.0.8');
+  assert.equal(lock.version, '8.0.8');
+  assert.equal(lock.packages[''].version, '8.0.8');
   assert.match(header, /class="op-rebrand-v73 op-design-v716 /);
   assert.match(header, /data-ap-design="v7\.16"/);
   const rebrandIndex = header.indexOf('href="/rebrand.css"');
@@ -91,7 +91,7 @@ test('7.16.1 keeps semantic overlays elevated and rotates the PWA caches', () =>
   assert.match(design, /Purpose-specific elevation remains semantic/);
   assert.match(design, /\[role="dialog"\]/);
   assert.match(design, /\.op-rich-select-menu/);
-  assert.match(sw, /acerttapay-static-v8\.0\.7-summary-cash-align1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.7-summary-cash-align1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.8-summary-payment-actions1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.8-summary-payment-actions1/);
   assert.match(sw, /'\/design-system\.css'/);
 });

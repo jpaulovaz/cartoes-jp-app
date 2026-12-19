@@ -1,6 +1,6 @@
-# AcerttaPay 8.0.4 — instalação completa
+# AcerttaPay 8.0.8 — instalação completa
 
-Este repositório é a versão 8.0.4 sobre a baseline completa 8.0.3, com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
+Este repositório é a versão consolidada 8.0.8 (atualização compatível sobre 8.0.7), com duas interfaces ativas (Mobile/PWA para celulares e Desktop para tablets/2 em 1/notebooks/desktops), Pluggy/Open Finance com categorização e sobrescrita auditável de duplicidades, Admin seccionado, contexto mensal persistente, notificações de compartilhamento e a suíte de regressão atual.
 Ele não contém `.env`, banco real, `node_modules`, sessões, uploads, backups ou arquivos de staging.
 
 ## Pré-requisitos
@@ -59,7 +59,7 @@ pm2 logs acerttapay --lines 60
 
 ## Interface 7.3.0
 
-A linguagem visual é compartilhada entre Desktop e Mobile/PWA por `public/rebrand.css` e pelo contrato canônico `public/design-system.css`. O `manifest.json` abre a Home. O cache atual do Service Worker usa `v8.0.4-summary-polish1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
+A linguagem visual é compartilhada entre Desktop e Mobile/PWA por `public/rebrand.css` e pelo contrato canônico `public/design-system.css`. O `manifest.json` abre a Home. O cache atual do Service Worker usa `v8.0.8-summary-payment-actions1`; feche e reabra o PWA apos a implantacao. Nao ha migration especifica para 7.3.0.
 
 ## Refinamentos 7.3.1
 
@@ -281,3 +281,7 @@ Correção visual pontual em `/summary`: **Restante** negativo é apresentado em
 ### Versão 8.0.7 — Centralização de Já reunido no resumo Mobile/PWA
 
 Em `/summary`, o indicador **Já reunido** continua na coluna esquerda, mas ocupa verticalmente o espaço das duas linhas da coluna direita e fica centralizado entre **Falta receber** e **Saldo em caixa**. Sem alteração da geometria horizontal, conteúdo, cálculo, tema ou visualização Desktop. Atualizar sobre a 8.0.6, reiniciar e reabrir PWA para o cache `v8.0.7-summary-cash-align1`. Sem migration, `npm install`, `.env` ou rebuild.
+
+### Versão 8.0.8 — Somar/Substituir/Zerar pagamentos
+
+No `/summary`, o lápis de **Valor pago** (faturas) e **Valor recebido** (pessoas) abre um lançamento vazio. Somar acrescenta aos centavos registrados, Substituir informa o total definitivo, Zerar limpa o total e Cancelar descarta a edição. O backend compara o valor anterior dentro da transação; solicita atualizar a página em caso de alteração concorrente. O vencimento mantém sua edição anterior. **Sem migration, `.env`, dependências ou rebuild.** Aplicar apenas sobre 8.0.7, reiniciar e reabrir o PWA para `v8.0.8-summary-payment-actions1`.

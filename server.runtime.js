@@ -13822,7 +13822,12 @@ registerSummaryRoutes(app, {
   isMonthClosed,
   getMonthLockMessage,
   upsertCardStatementsForMonth,
-  upsertPersonPaymentsForMonth
+  upsertPersonPaymentsForMonth,
+  db,
+  getCards,
+  getPeopleAll,
+  computeDueDate,
+  nowIso
 });
 
 registerMonthlyEmailSummaryRoutes(app, {

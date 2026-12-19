@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.7-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.8-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.7 (alinhamento vertical pontual do indicador Já reunido no resumo Mobile/PWA sobre a versão 8.0.6)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.8 (pagamentos parciais com Somar/Substituir/Zerar nos valores de faturas e pessoas em `/summary`, mantendo os controles de vencimento)**. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -403,6 +403,13 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
+
+
+### AcerttaPay 8.0.8 — Pagamentos parciais em `/summary`
+
+A edição inline do **Valor pago** em Faturas e **Valor recebido** em Acertos inicia com a caixa vazia e mantém visível o montante já registrado. As ações são **Somar (+)**, **Substituir (=)**, **Zerar (borracha)** e **Cancelar (X)**. O servidor recebe valores em centavos inteiros, verifica a competência aberta e confirma atomicamente o valor anterior antes de gravar para impedir lançamentos aditivos duplicados e alterações silenciosas de outra aba. A tela recalcula os indicadores somente após resposta confirmada. A edição de vencimento permanece inalterada; nenhum cálculo de competência, rateio ou pagamento automático foi modificado.
+
+**Upgrade 8.0.7 → 8.0.8:** aplicar o incremental sobre 8.0.7 completa, reiniciar o processo Node/PM2 e reabrir o PWA para carregar `v8.0.8-summary-payment-actions1`. Sem migration, `npm install`, rebuild ou mudança de `.env`.
 
 
 ### AcerttaPay 8.0.7 — Alinhamento vertical de Já reunido no Mobile/PWA

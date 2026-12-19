@@ -73,7 +73,8 @@ test('8.0.3: person paid fields remain single-sourced and edit in place', () => 
   assert.match(app, /paidCents = centsFromValue\(paidInput \? paidInput\.value/);
   assert.match(app, /window\.OPMoneyMask = \{/);
   assert.match(app, /querySelectorAll\('\[data-money-mask\]'\)\.forEach\(bindMoneyMask\)/);
-  assert.match(app, /\/people\/async/);
+  assert.match(app, /isCard \? 'cards' : 'people'/);
+  assert.match(app, /payment_action: action/);
 });
 
 test('8.0.3: invoices preserve mobile 4 fields and show financial values with pencil', () => {
@@ -87,7 +88,7 @@ test('8.0.3: invoices preserve mobile 4 fields and show financial values with pe
   assert.match(html, /data-summary-card-due/);
   assert.match(html, /data-summary-card-paid/);
   assert.match(html, /data-summary-edit-reset>Usar vencimento automático/);
-  assert.match(app, /override_due: dueValue/);
+  assert.match(app, /override_due: editor.dataset.resetAutomatic === '1' \? '' : input.value/);
   assert.match(app, /await postForm\(submission\.url, submission\.payload\)/);
   assert.match(app, /finish\(editor\);\s*} catch/);
 });

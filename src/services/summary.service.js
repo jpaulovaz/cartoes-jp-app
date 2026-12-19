@@ -55,6 +55,47 @@ function createSummaryService(deps = {}) {
     return { redirectTo: `/summary/${year}/${month}` };
   }
 
+  // O pagamento e feito em centavos inteiros; o valor anterior obrigatorio
+  // impede reaplicacoes e detecta alteracoes realizadas em outra aba.
+  function applyPaymentActionAsync(kind, userId, params = {}, body = {}) {
+    const parsed = parseParams(params);
+    if (parsed.badRequest) return parsed;
+    const { month, year } = parsed;
+    if (repository.isMonthClosed(userId, month, year)) {
+      return { status: 423, body: { ok: false, error: repository.getMonthLockMessage(month, year) } };
+    }
+
+    const action = String(body.payment_action || '').trim();
+    const parseCents = (value) => {
+      const str = String(value ?? '').trim();
+      if (!/^(0|[1-9][0-9]*)$/.test(str)) return null;
+      const n = Number(str);
+      return Number.isSafeInteger(n) ? n : null;
+    };
+    const expectedCents = parseCents(body.expected_cents);
+    const amountCents = action === 'zero' ? 0 : parseCents(body.amount_cents);
+    const entryId = Number(kind === 'card' ? body.card_id : body.person_id);
+    if (!['add', 'replace', 'zero'].includes(action)
+        || expectedCents === null || amountCents === null
+        || !Number.isSafeInteger(entryId) || entryId <= 0
+        || (action === 'add' && amountCents <= 0)) {
+      return { status: 400, body: { ok: false, error: 'Informe uma operacao e um valor validos.' } };
+    }
+    const nextCents = action === 'add' ? expectedCents + amountCents
+      : (action === 'zero' ? 0 : amountCents);
+    if (!Number.isSafeInteger(nextCents) || nextCents < 0) {
+      return { status: 400, body: { ok: false, error: 'Valor fora do limite permitido.' } };
+    }
+
+    const result = repository.applyPaymentIfUnchanged(userId, month, year, {
+      kind, entryId, expectedCents, nextCents
+    });
+    if (!result.ok) {
+      return { status: result.status || 409, body: { ok: false, error: result.error || 'Pagamento nao atualizado.' } };
+    }
+    return { body: { ok: true, paid_cents: result.paid_cents } };
+  }
+
   function saveCardStatementsAsync(userId, params = {}, body = {}) {
     const parsed = parseParams(params);
     if (parsed.badRequest) return parsed;
@@ -115,8 +156,10 @@ function createSummaryService(deps = {}) {
     getSummaryPage,
     saveCardStatements,
     saveCardStatementsAsync,
+    saveCardPaymentActionAsync: (userId, params, body) => applyPaymentActionAsync('card', userId, params, body),
     savePersonPayments,
-    savePersonPaymentsAsync
+    savePersonPaymentsAsync,
+    savePersonPaymentActionAsync: (userId, params, body) => applyPaymentActionAsync('person', userId, params, body)
   };
 }
 

@@ -2024,10 +2024,13 @@
     });
     if (!response.ok) {
       const result = await response.json().catch(() => null);
-      throw new Error(result?.error || (response.status === 423 ? 'Competência fechada.' : 'Não foi possível salvar.'));
+      const error = new Error(result?.error || (response.status === 423 ? 'Competência fechada.' : 'Não foi possível salvar.'));
+      error.status = response.status;
+      throw error;
     }
     const result = await response.json().catch(() => null);
     if (!result || result.ok !== true) throw new Error('O servidor não confirmou a gravação.');
+    return result;
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -2060,12 +2063,18 @@
 
     function syncButtons() {
       editors.forEach((editor) => {
+        const input = inputOf(editor);
+        const isPayment = editor.dataset.summaryKind !== 'card-due';
+        const digits = isPayment ? String(input?.value || '').replace(/\D/g, '') : '';
+        const amountCents = digits ? Number(digits) : null;
+        const validAmount = amountCents !== null && Number.isSafeInteger(amountCents);
         const pencil = editor.querySelector('[data-summary-edit-trigger]');
         if (pencil) pencil.disabled = saving || (activeEditor && activeEditor !== editor);
-        editor.querySelectorAll('[data-summary-edit-save],[data-summary-edit-cancel],[data-summary-edit-reset]').forEach((button) => {
-          button.disabled = saving;
+        editor.querySelectorAll('[data-summary-edit-save],[data-summary-edit-cancel],[data-summary-edit-reset],[data-summary-payment-action]').forEach((button) => {
+          const action = button.dataset.summaryPaymentAction;
+          button.disabled = saving || (action === 'replace' && !validAmount)
+            || (action === 'add' && (!validAmount || amountCents === 0));
         });
-        const input = inputOf(editor);
         if (input) input.readOnly = saving;
       });
     }
@@ -2086,68 +2095,106 @@
       const input = inputOf(editor);
       if (!input || input.disabled) return;
       activeEditor = editor;
-      input.value = editor.dataset.committedValue || '';
+      // O campo de pagamento e um novo lancamento: nunca preenche automaticamente
+      // o valor registrado, evitando a soma acidental do valor anterior.
+      input.value = editor.dataset.summaryKind === 'card-due' ? (editor.dataset.committedValue || '') : '';
       editor.dataset.resetAutomatic = '';
       editor.querySelector('[data-summary-edit-display]').hidden = true;
       editor.querySelector('[data-summary-edit-controls]').hidden = false;
       feedback(editor, '');
       syncButtons();
       input.focus();
-      if (input.type === 'text') input.select();
     }
 
-    function cardPayload(editor, input) {
+    function cardDuePayload(editor, input) {
       const row = editor.closest('[data-summary-card-row]');
-      const dueEditor = row.querySelector('[data-summary-kind="card-due"]');
       const paidEditor = row.querySelector('[data-summary-kind="card-paid"]');
-      const paidInput = inputOf(paidEditor);
-      const paidValue = editor === paidEditor ? input.value : paidEditor.dataset.committedValue;
-      const dueValue = editor === dueEditor
-        ? (editor.dataset.resetAutomatic === '1' ? '' : input.value)
-        : (dueEditor.dataset.overrideDue || '');
       return {
         url: `/summary/${year}/${month}/cards/async`,
-        payload: { card_id: row.dataset.cardId, paid: paidValue, override_due: dueValue }
+        payload: {
+          card_id: row.dataset.cardId,
+          paid: paidEditor.dataset.committedValue || 'R$ 0,00',
+          override_due: editor.dataset.resetAutomatic === '1' ? '' : input.value
+        }
       };
     }
 
-    async function save(editor) {
+    async function save(editor, action = 'replace') {
       if (activeEditor !== editor || saving) return;
       const input = inputOf(editor);
       const kind = editor.dataset.summaryKind;
-      if (kind === 'card-due' && editor.dataset.resetAutomatic !== '1' && !/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
+      const isDue = kind === 'card-due';
+      if (isDue && editor.dataset.resetAutomatic !== '1' && !/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
         feedback(editor, 'Informe uma data válida.');
         return;
       }
       const previous = editor.dataset.committedValue || '';
-      const resetAutomatic = kind === 'card-due' && editor.dataset.resetAutomatic === '1';
-      const changed = resetAutomatic ? !!editor.dataset.overrideDue
-        : (kind === 'card-due' ? input.value !== previous : centsFromValue(input.value) !== centsFromValue(previous));
-      if (!changed) { finish(editor); return; }
-      const submission = kind === 'person-paid'
-        ? { url: `/summary/${year}/${month}/people/async`, payload: { person_id: editor.closest('[data-summary-person-row]').dataset.personId, paid: input.value } }
-        : cardPayload(editor, input);
+      const resetAutomatic = isDue && editor.dataset.resetAutomatic === '1';
+      let submission;
+      if (isDue) {
+        const changed = resetAutomatic ? !!editor.dataset.overrideDue : input.value !== previous;
+        if (!changed) { finish(editor); return; }
+        submission = cardDuePayload(editor, input);
+      } else {
+        const raw = String(input.value || '').trim();
+        const digits = raw.replace(/\D/g, '');
+        const amountCents = action === 'zero' ? 0 : (digits ? Number(digits) : null);
+        if (!['add', 'replace', 'zero'].includes(action)
+            || amountCents === null || !Number.isSafeInteger(amountCents)
+            || (action === 'add' && amountCents <= 0)) {
+          feedback(editor, 'Informe um valor antes de somar ou substituir.');
+          return;
+        }
+        const expectedCents = centsFromValue(previous);
+        const nextCents = action === 'add' ? expectedCents + amountCents
+          : (action === 'zero' ? 0 : amountCents);
+        if (!Number.isSafeInteger(nextCents)) {
+          feedback(editor, 'Valor fora do limite permitido.');
+          return;
+        }
+        const isCard = kind === 'card-paid';
+        submission = {
+          url: `/summary/${year}/${month}/${isCard ? 'cards' : 'people'}/payment-action`,
+          payload: {
+            ...(isCard
+              ? { card_id: editor.closest('[data-summary-card-row]').dataset.cardId }
+              : { person_id: editor.closest('[data-summary-person-row]').dataset.personId }),
+            payment_action: action,
+            amount_cents: amountCents,
+            expected_cents: expectedCents
+          }
+        };
+      }
+
       saving = true;
       feedback(editor, 'Salvando…');
       syncButtons();
       try {
-        await postForm(submission.url, submission.payload);
-        if (kind === 'card-due') {
+        const result = await postForm(submission.url, submission.payload);
+        if (isDue) {
           editor.dataset.overrideDue = resetAutomatic ? '' : input.value;
           input.value = resetAutomatic ? (editor.dataset.computedDue || '') : input.value;
           editor.querySelector('[data-summary-edit-value]').textContent = formatDueDate(input.value);
           editor.dataset.committedValue = input.value;
         } else {
-          const numeric = centsFromValue(input.value);
+          const numeric = Number(result.paid_cents);
+          if (!Number.isSafeInteger(numeric) || numeric < 0) {
+            throw new Error('O servidor não devolveu o valor atualizado. Recarregue para conferir.');
+          }
           const formatted = formatCents(numeric);
           editor.querySelector('[data-summary-edit-value]').textContent = formatted;
+          editor.querySelector('[data-summary-current-value]').textContent = formatted;
           editor.dataset.committedValue = formatted;
           input.value = formatted;
         }
         syncSummaryPanels(root);
         finish(editor);
       } catch (error) {
-        feedback(editor, error instanceof TypeError ? 'Sem conexão. Tente novamente.' : (error.message || 'Não foi possível salvar.'));
+        feedback(editor, error?.status === 409
+          ? (error.message || 'O valor mudou. Atualize a página antes de tentar novamente.')
+          : (error instanceof TypeError
+            ? 'Sem confirmação da gravação. Recarregue antes de repetir o lançamento.'
+            : (error.message || 'Não foi possível salvar.')));
       } finally {
         saving = false;
         syncButtons();
@@ -2160,6 +2207,9 @@
       editor.dataset.committedValue = input.value;
       editor.querySelector('[data-summary-edit-trigger]')?.addEventListener('click', () => open(editor));
       editor.querySelector('[data-summary-edit-save]')?.addEventListener('click', () => save(editor));
+      editor.querySelectorAll('[data-summary-payment-action]').forEach((button) => {
+        button.addEventListener('click', () => save(editor, button.dataset.summaryPaymentAction));
+      });
       editor.querySelector('[data-summary-edit-cancel]')?.addEventListener('click', () => {
         if (!saving) finish(editor);
       });
@@ -2173,6 +2223,7 @@
       input.addEventListener('input', () => {
         if (editor.dataset.summaryKind === 'card-due') editor.dataset.resetAutomatic = '';
         feedback(editor, '');
+        syncButtons();
       });
       input.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && !saving) {
@@ -2180,7 +2231,7 @@
           finish(editor);
         } else if (event.key === 'Enter' && !saving) {
           event.preventDefault();
-          save(editor);
+          save(editor, 'replace');
         }
       });
     });

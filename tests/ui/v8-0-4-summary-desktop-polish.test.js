@@ -86,9 +86,9 @@ test('8.0.4: sharing preserves permissions and offers neutral fallback when What
 });
 
 test('8.0.4/8.0.5: release and PWA cache updated; reference financial view untouched by CSS changes',()=>{
- assert.equal(JSON.parse(read('package.json')).version,'8.0.7');
- assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.7');
- assert.match(sw,/v8\.0\.7-summary-cash-align1/);
+ assert.equal(JSON.parse(read('package.json')).version,'8.0.8');
+ assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.8');
+ assert.match(sw,/v8\.0\.8-summary-payment-actions1/);
  assert.ok(oldBank.length>1000);
 });
 

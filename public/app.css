@@ -13534,6 +13534,12 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; margin-top: .92rem; padding-top: .85rem; border-top: 1px solid var(--op-mobile-pro-line); }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div { display: flex; flex-direction: column; gap: .12rem; min-width: 0; }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div + div { padding-left: 1rem; border-left: 1px solid var(--op-mobile-pro-line); }
+  /* Apenas Mobile/PWA: Já reunido permanece na coluna esquerda, centralizado na altura das duas linhas à direita. */
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div:first-child {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
   /* Caixa abaixo de Falta receber, no mesmo eixo da segunda coluna e sem deslocar o conteudo ate a borda do card. */
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > .op-summary-cash-balance {
     grid-column: 2; margin-top: .7rem; padding-top: .7rem; border-top: 1px solid var(--op-mobile-pro-line);

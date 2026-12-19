@@ -32,14 +32,14 @@ function renderSummary(cardPaidCents) {
   return render(model);
 }
 
-test('8.0.6: Restante negativo recebe classe de perigo e positivo nao recebe classe negativa',()=>{
+test('8.0.7: Restante negativo recebe classe de perigo e positivo nao recebe classe negativa',()=>{
   const negative=renderSummary(15000);
   assert.match(negative, /data-summary-consolidated-remaining class="op-summary-negative">R\$ -50\.00/);
   const positive=renderSummary(3000);
   assert.match(positive,/data-summary-consolidated-remaining class="op-summary-outstanding">R\$ 70\.00/);
 });
 
-test('8.0.6: cor do negativo prevalece sobre cor generica do resumo mobile, incluindo tema escuro',()=>{
+test('8.0.7: cor do negativo prevalece sobre cor generica do resumo mobile, incluindo tema escuro',()=>{
   const defaultRule=css.indexOf('body.op-mobile-pro-v72 .op-mobile-pro-balance-card__split strong,');
   const negativeRule=css.indexOf('body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__split strong.op-summary-negative { color: var(--ap-summary-red); }');
   assert.ok(defaultRule > 0 && negativeRule > defaultRule,'negative override must follow generic mobile strong declaration');
@@ -49,7 +49,7 @@ test('8.0.6: cor do negativo prevalece sobre cor generica do resumo mobile, incl
   assert.match(css,/body\.op-device-large \.op-summary-screen-v5 \.op-mobile-pro-balance-card :is\(\.op-summary-negative,\.op-summary-outstanding\) \{ color: var\(--ap-summary-red\); \}/);
 });
 
-test('8.0.6: saldo em caixa usa segunda coluna e mesmo recuo de Falta receber, sem ir para canto direito',()=>{
+test('8.0.7: saldo em caixa usa segunda coluna e mesmo recuo de Falta receber, sem ir para canto direito',()=>{
   assert.match(css,/body\.op-mobile-pro-v72 \.op-summary-screen-v5 \.op-mobile-pro-balance-card__cash \{[^}]*grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/body\.op-mobile-pro-v72 \.op-summary-screen-v5 \.op-mobile-pro-balance-card__cash > div \+ div \{ padding-left: 1rem; border-left: 1px solid var\(--op-mobile-pro-line\); \}/);
   const balanceRule=css.match(/body\.op-mobile-pro-v72 \.op-summary-screen-v5 \.op-mobile-pro-balance-card__cash > \.op-summary-cash-balance \{([^}]*)\}/);
@@ -65,9 +65,9 @@ test('8.0.6: saldo em caixa usa segunda coluna e mesmo recuo de Falta receber, s
   assert.ok(cash < pending && pending < balance,'component remains after Falta receber');
 });
 
-test('8.0.6: metadata, cache e documentacao coerentes',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.6');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.6');
-  assert.match(read('public/sw.js'),/v8\.0\.6-summary-mobile1/);
+test('8.0.7: metadata, cache e documentacao coerentes',()=>{
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.7');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.7');
+  assert.match(read('public/sw.js'),/v8\.0\.7-summary-cash-align1/);
   assert.match(read('docs/releases/8.0.6.md'),/Saldo em caixa/);
 });

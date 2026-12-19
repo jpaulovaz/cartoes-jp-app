@@ -163,21 +163,27 @@ function createImportService(deps = {}) {
         throw new Error('O mesmo lancamento manual foi escolhido mais de uma vez. Cada sobrescrita precisa de um alvo proprio.');
       }
 
-      const persistResult = repository.persistImportConfirmation(userId, preview, {
-        importedItems,
-        overwriteActions: preparedOverwriteActions
-      });
+      // Keep the import, its overwrite audit, and rateio integrity checks atomic.
+      // The original amount is captured before the database is changed.
+      const persistResult = repository.db.transaction(() => {
+        const originalRows = targetIds.length
+          ? repository.getTransactionScopeRowsByIds(userId, targetIds)
+          : [];
+        const result = repository.persistImportConfirmation(userId, preview, {
+          importedItems,
+          overwriteActions: preparedOverwriteActions
+        });
+        const overwrittenRows = result.overwrittenIds.length
+          ? repository.getTransactionScopeRowsByIds(userId, result.overwrittenIds)
+          : [];
+        if (overwrittenRows.length) {
+          repository.syncEqualAllocationsForEditedTransactions(userId, overwrittenRows, originalRows);
+        }
+        return result;
+      })();
 
       if (typeof deps.onTransactionsPersisted === 'function') {
         deps.onTransactionsPersisted({ userId, preview, persistResult });
-      }
-
-      const overwrittenRows = persistResult.overwrittenIds.length
-        ? repository.getTransactionScopeRowsByIds(userId, persistResult.overwrittenIds)
-        : [];
-
-      if (overwrittenRows.length) {
-        repository.syncEqualAllocationsForEditedTransactions(userId, overwrittenRows);
       }
       const feedback = repository.buildImportConfirmationMessage(preview, {
         importedLineCount: importedItems.length,

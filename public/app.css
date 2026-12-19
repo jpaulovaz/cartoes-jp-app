@@ -14186,3 +14186,8 @@ body.op-category-manager-open{overflow:hidden}
   .op-settings-pix-toolbar{align-items:flex-start;flex-direction:column}
   .op-settings-pix-actions .op-btn{width:100%}
 }
+
+/* v8.0.18: neutral historical contact identity; no interactive affordance. */
+.op-historical-person-marker { display:inline-flex;align-items:center; margin-inline-start:.35rem; font-size:.68rem; font-weight:600; line-height:1.35; color:var(--op-muted,#667781); vertical-align:middle; white-space:nowrap; }
+
+.op-historical-person-marker--chip { margin-inline-start:0; font-size:.625rem; line-height:1; }

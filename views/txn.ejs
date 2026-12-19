@@ -9,6 +9,8 @@
     if (!person) return "";
     return isSelfParticipant(person) ? "Eu" : String(person.name || "").trim();
   }
+  const hasHistoricalDeletedParticipant = (people || []).some(person =>
+    String(person.status || '') === 'deleted' && (selected || []).includes(Number(person.id)));
 %>
 
 <div class="op-screen op-screen--txn op-txn-screen-v4 mx-auto max-w-5xl space-y-6 pb-24 ap-ui-screen ap-ui-screen--txn" data-op-mobile-safe-area="bottom-nav">
@@ -36,7 +38,7 @@
       <% if (sendCapability && sendCapability.canSend) { %>
         <button type="button" class="op-btn op-btn-primary op-btn--compact" data-share-history-txn data-can-future="<%= sendCapability.canIncludeFuture ? '1' : '0' %>">Enviar compra</button>
       <% } %>
-      <% if (!isClosed) { %>
+      <% if (!isClosed && !hasHistoricalDeletedParticipant) { %>
         <div class="flex flex-wrap gap-2 sm:justify-end">
           <button type="submit" form="txn-alloc-form" data-txn-save-button data-delivery-mode-button data-delivery-mode="draft" class="op-btn op-btn-success disabled:cursor-not-allowed disabled:opacity-50">
             <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -49,6 +51,9 @@
     </div>
   </section>
 
+  <% if (hasHistoricalDeletedParticipant) { %>
+    <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-3 text-sm font-medium text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300">A divisão inclui um contato excluído. Ela continua visível para consulta, mas não permite novos rateios nem alteração da distribuição.</div>
+  <% } %>
   <% if (isClosed) { %>
     <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 ap-ui-card">
       Este mês está fechado. Esta divisão fica disponível apenas para consulta.
@@ -82,10 +87,10 @@
                   value="<%= p.id %>"
                   data-person-checkbox
                   <%= selected.includes(p.id) ? 'checked' : '' %>
-                  <%= isClosed ? 'disabled' : '' %>
+                  <%= (isClosed || String(p.status || '') === 'deleted') ? 'disabled' : '' %>
                 />
                 <span class="flex min-h-[74px] items-center gap-3 rounded-xl border border-ap-neutral-200/80 bg-white/80 px-4 py-3 shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:border-ap-accent-300 group-hover:shadow-md peer-checked:border-ap-accent-400 peer-checked:bg-ap-accent-50 peer-checked:shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 dark:group-hover:border-ap-accent-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-950/40 <%= isClosed ? 'opacity-70' : '' %>">
-                  <span class="flex-1 text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100"><%= getParticipantDisplayName(p) %></span>
+                  <span class="flex-1 text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100"><%= getParticipantDisplayName(p) %><% if (String(p.status || '') === 'deleted') { %> <span class="op-historical-person-marker">Excluído</span><% } %></span>
                   <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-400 transition-all peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-600 peer-checked:text-white dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-500 dark:peer-checked:text-white">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
@@ -144,7 +149,7 @@
             </div>
           <% } %>
 
-          <% if (!isClosed) { %>
+          <% if (!isClosed && !hasHistoricalDeletedParticipant) { %>
             <div class="rounded-xl border border-ap-accent-200 bg-ap-accent-50/90 px-4 py-3 text-sm font-medium text-ap-accent-900 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200 ap-ui-card">
             </div>
             <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:flex-wrap">
@@ -312,7 +317,7 @@
 
     const amountCents = Number(form.dataset.txnAmountCents || 0);
     const isClosed = form.dataset.isClosed === '1';
-    const people = <%- JSON.stringify((people || []).map(p => ({ id: Number(p.id), name: p.name, is_self: !!p.is_self, is_owner: !!p.is_owner, profile_kind: p.profile_kind || '' }))).replace(/</g, '\\u003c') %>;
+    const people = <%- JSON.stringify((people || []).map(p => ({ id: Number(p.id), name: p.name, is_self: !!p.is_self, is_owner: !!p.is_owner, profile_kind: p.profile_kind || '', status: p.status || 'active' }))).replace(/</g, '\\u003c') %>;
     const selectedIdsSeed = <%- JSON.stringify((selected || []).map(Number)).replace(/</g, '\\u003c') %>;
     const selectedSharesSeed = <%- JSON.stringify(selectedShares || {}).replace(/</g, '\\u003c') %>;
 

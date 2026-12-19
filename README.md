@@ -13,7 +13,7 @@
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.17-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.18-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -37,7 +37,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.17 (cards compactos em /geral: cinco indicadores e acompanhamento financeiro, ações laterais em Desktop, responsividade preservada e paginação real da 8.0.15)**. A base mantém as correções financeiras da 8.0.14 e a apresentação consolidada da 8.0.16. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.18 (histórico financeiro de contatos excluídos preservado e integridade da edição de rateios reforçada)**. As melhorias visuais e de carregamento progressivo de `/geral` da 8.0.17 permanecem preservadas. A base mantém as correções financeiras da 8.0.14 e a apresentação consolidada da 8.0.16. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 
@@ -404,6 +404,12 @@ O antigo PDF da Central Admin foi removido na 7.0.0 porque descrevia a estrutura
 <a id="pwa-e-offline"></a>
 ## 📱 PWA e offline
 
+
+### AcerttaPay 8.0.18 — Histórico de contatos excluídos e integridade de rateios
+
+**Upgrade 8.0.17 → 8.0.18:** contatos excluídos continuam fora de novos rateios e compartilhamentos, mas reaparecem nos históricos das competências onde houver valores atribuídos ou recebimentos (inclusive quando houver só recebimento). Seus valores voltam a integrar `/summary` e `/geral`. A identificação visual é discreta (**Excluído**). Excluir um contato agora preserva o nome original com sufixo técnico exclusivo por ID, liberando um novo cadastro com o mesmo nome sem alterar `UNIQUE(user_id,name)` nem reativar o contato antigo. Contatos já excluídos (ex.: **Contato removido 40**) permanecem com a identificação atual; não são restaurados automaticamente. O histórico excluído é somente leitura, e novas distribuições para excluídos permanecem bloqueadas.
+
+Também corrige a classificação dos rateios **antes** da edição de valor e salva compra + divisão em uma transação SQLite, com validação em centavos e rollback. Importações com sobrescrita passam por verificação atômica. **Nenhum registro financeiro histórico é alterado pela instalação**, inclusive divergências antigas das compras 3012 e 97, que exigem regularização separada com aprovação. Sem migrations estruturais, novas dependências ou alterações de `.env`. Reinicie Node/PM2 e feche/reabra o PWA após atualizar (cache `v8.0.18-historical-contacts-finance1`). Ver `docs/releases/8.0.18.md`.
 
 ### AcerttaPay 8.0.17 — Cards compactos na Visão Mensal (/geral)
 

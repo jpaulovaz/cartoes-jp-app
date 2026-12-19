@@ -425,7 +425,7 @@
                 <% if(selectedFilterPerson){ const selectedPhoto=getParticipantPhotoUrl(selectedFilterPerson); %>
                   <span class="op-rich-select-avatar"><% if(selectedPhoto){ %><img src="<%= selectedPhoto %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer"><% } else { %><%= getParticipantInitials(selectedFilterPerson) %><% } %></span>
                   <span class="min-w-0 flex-1 truncate text-left font-semibold"><%= getParticipantDisplayName(selectedFilterPerson) %></span>
-                  <% if(isSelfParticipant(selectedFilterPerson)){ %><span class="op-rich-select-badge">Você</span><% } else if(selectedFilterPerson.friendship_active){ %><span class="op-rich-select-badge op-rich-select-badge--network">Minha Rede</span><% } %>
+                  <% if(String(selectedFilterPerson.status || '') === 'deleted'){ %><span class="op-rich-select-badge">Excluído</span><% } else if(isSelfParticipant(selectedFilterPerson)){ %><span class="op-rich-select-badge">Você</span><% } else if(selectedFilterPerson.friendship_active){ %><span class="op-rich-select-badge op-rich-select-badge--network">Minha Rede</span><% } %>
                 <% } else { %>
                   <span class="op-rich-select-avatar" aria-hidden="true">•</span><span class="min-w-0 flex-1 truncate text-left font-semibold">Todas</span>
                 <% } %>
@@ -441,7 +441,7 @@
                   <span data-month-person-option-content class="flex min-w-0 flex-1 items-center gap-3">
                     <span class="op-rich-select-avatar"><% if(photo){ %><img src="<%= photo %>" alt="" class="h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer"><% } else { %><%= getParticipantInitials(p) %><% } %></span>
                     <span class="min-w-0 flex-1 truncate font-semibold"><%= getParticipantDisplayName(p) %></span>
-                    <% if(isSelfParticipant(p)){ %><span class="op-rich-select-badge">Você</span><% } else if(p.friendship_active){ %><span class="op-rich-select-badge op-rich-select-badge--network">Minha Rede</span><% } %>
+                    <% if(String(p.status || '') === 'deleted'){ %><span class="op-rich-select-badge">Excluído</span><% } else if(isSelfParticipant(p)){ %><span class="op-rich-select-badge">Você</span><% } else if(p.friendship_active){ %><span class="op-rich-select-badge op-rich-select-badge--network">Minha Rede</span><% } %>
                   </span>
                 </button>
               <% }) %>
@@ -633,7 +633,7 @@
                                const deliveryLabels = { neutral: '', red: 'Não enviada', yellow: 'Aguardando', green: 'Recebida', purple: 'Contestada / bloqueada' };
                                const deliveryBorders = { red: 'border-red-500 dark:border-red-400', yellow: 'border-amber-400 dark:border-amber-400', green: 'border-ap-positive-500 dark:border-ap-positive-400', purple: 'border-violet-500 dark:border-violet-400', neutral: 'border-ap-neutral-200 dark:border-ap-neutral-600' };
                                const deliveryBorderWidth = deliveryStatus === 'neutral' ? 'border-2' : 'border-4';
-                               const participantTitle = participantFullName + (deliveryLabels[deliveryStatus] ? ' · ' + deliveryLabels[deliveryStatus] : '');
+                               const participantTitle = participantFullName + (String(person.status || '') === 'deleted' ? ' · Excluído' : '') + (deliveryLabels[deliveryStatus] ? ' · ' + deliveryLabels[deliveryStatus] : '');
                           %>
                             <span class="inline-flex w-11 flex-col items-center gap-1" title="<%= participantTitle %>" aria-label="<%= participantTitle %>">
                               <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full <%= deliveryBorderWidth %> <%= deliveryBorders[deliveryStatus] %> bg-ap-neutral-100 ap-ui-caption font-bold text-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-100">
@@ -643,7 +643,7 @@
                                   <%= getParticipantInitials(person) %>
                                 <% } %>
                               </span>
-                              <span class="max-w-[3.25rem] truncate text-center ap-ui-caption font-bold leading-none text-ap-neutral-500 dark:text-ap-neutral-400"><%= participantLabel %></span>
+                              <span class="max-w-[3.25rem] truncate text-center ap-ui-caption font-bold leading-none text-ap-neutral-500 dark:text-ap-neutral-400"><%= participantLabel %></span><% if (String(person.status || '') === 'deleted') { %><span class="op-historical-person-marker op-historical-person-marker--chip">Excluído</span><% } %>
                             </span>
                           <% }) %>
                           <% if (participantPeople.length > 4) { %>
@@ -926,7 +926,7 @@
       month: <%= month %>,
       year: <%= year %>,
       isClosed: <%- JSON.stringify(!!isClosed) %>,
-      people: <%- JSON.stringify(sortedPeopleForSelection.map(p => ({ id: Number(p.id), name: p.name, is_owner: !!p.is_owner, is_self: !!p.is_self, profile_kind: p.profile_kind || '', photo_url: p.photo_url || '', linked_user_photo_url: p.linked_user_photo_url || '', friendship_active: !!p.friendship_active }))).replace(/</g, '\u003c') %>,
+      people: <%- JSON.stringify(sortedPeopleForSelection.map(p => ({ id: Number(p.id), name: p.name, is_owner: !!p.is_owner, is_self: !!p.is_self, profile_kind: p.profile_kind || '', photo_url: p.photo_url || '', linked_user_photo_url: p.linked_user_photo_url || '', friendship_active: !!p.friendship_active, status: p.status || 'active' }))).replace(/</g, '\u003c') %>,
       cards: <%- JSON.stringify((cards || []).map(card => ({ id: Number(card.id), name: card.name, close_day: card.close_day || '', due_day: card.due_day || '', brand: card.brand || '', last4: card.last4 || '', brandMeta: getCardBrandMeta(card.brand) }))).replace(/</g, '\\u003c') %>,
       purchaseCategories: <%- JSON.stringify(sortedActivePurchaseCategories.map(category => ({ id: Number(category.id), name: category.name }))).replace(/</g, '\u003c') %>,
       txns: <%- JSON.stringify((txns || []).map(t => ({
@@ -974,7 +974,8 @@
       const people = Array.isArray(bootstrap.people) ? bootstrap.people : [];
       const cards = Array.isArray(bootstrap.cards) ? bootstrap.cards : [];
       const purchaseCategories = Array.isArray(bootstrap.purchaseCategories) ? bootstrap.purchaseCategories : [];
-      const sortedPeople = people.slice().sort((a, b) => {
+      // Deleted contacts are kept for historical lookups, not for new allocation pickers.
+      const sortedPeople = people.filter(person => String(person.status || '') !== 'deleted').sort((a, b) => {
         const aSelf = (a && (a.is_self || String(a.profile_kind || '').toLowerCase() === 'self' || a.is_owner)) ? 1 : 0;
         const bSelf = (b && (b.is_self || String(b.profile_kind || '').toLowerCase() === 'self' || b.is_owner)) ? 1 : 0;
         if (aSelf !== bSelf) return bSelf - aSelf;

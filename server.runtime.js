@@ -267,7 +267,11 @@ function getProfileSignatureVibeMeta(value) {
 function normalizeAllocationPersonIds(rawPersonIds, validPeople) {
   let personIds = rawPersonIds || [];
   if (!Array.isArray(personIds)) personIds = [personIds];
-  return Array.from(new Set(personIds.map(Number).filter(pid => validPeople.has(pid))));
+  const normalized = Array.from(new Set(personIds.map(Number).filter(Number.isInteger).filter(pid => pid > 0)));
+  if (normalized.some(pid => !validPeople.has(pid))) {
+    throw new Error('Uma das pessoas selecionadas não está disponível para novos rateios. Atualize a lista antes de salvar.');
+  }
+  return normalized;
 }
 
 function buildEqualShareMap(totalCents, personIds) {
@@ -2557,8 +2561,25 @@ function buildDeletedPersonLabel(personId) {
   return `Contato removido ${safeId}`;
 }
 
-function buildDeletedPersonTechnicalName(userId, personId) {
-  return `__deleted_person_${Number(userId || 0)}_${Number(personId || 0)}__`;
+// A suffix frees the original name while keeping the existing UNIQUE(user_id, name).
+// Only the technical name changes; the display name is the original historical name.
+function getDeletedPersonDisplayName(person) {
+  const raw = String(person?.name || '').trim();
+  const match = raw.match(/\s+\[excluído #(\d+)(?:-\d+)?\]$/i);
+  return match && Number(match[1]) === Number(person?.id)
+    ? raw.slice(0, match.index).trim()
+    : raw;
+}
+
+function buildDeletedPersonTechnicalName(userId, personId, currentName) {
+  const base = String(currentName || '').trim() || buildDeletedPersonLabel(personId);
+  const exists = db.prepare('SELECT id FROM people WHERE user_id = ? AND name = ? AND id <> ? LIMIT 1');
+  for (let counter = 0; counter < 1000; counter += 1) {
+    const suffix = `[excluído #${Number(personId)}${counter ? `-${counter}` : ''}]`;
+    const candidate = `${base} ${suffix}`;
+    if (!exists.get(userId, candidate, personId)) return candidate;
+  }
+  throw new Error('Não foi possível reservar um identificador histórico para este contato.');
 }
 
 function buildDeletedUserLabel(userId) {
@@ -6748,6 +6769,32 @@ function getPeopleByIds(userId, ids) {
   `).all(userId, ...uniqueIds);
 }
 
+function resolvePeopleWithHistory(userId, visibleIds) {
+  // Keep the operational directory filtered; include excluded contacts only when
+  // their ID occurs in this particular financial context.
+  const activePeople = getPeopleAll(userId).filter((person) => visibleIds.has(Number(person.id || 0)));
+  const presentIds = new Set(activePeople.map((person) => Number(person.id)));
+  const missingIds = Array.from(visibleIds).map(Number).filter((id) => id > 0 && !presentIds.has(id));
+  const deletedPeople = getPeopleByIds(userId, missingIds)
+    .filter((person) => isDeletedPersonRow(person))
+    .map((person) => ({
+      ...person,
+      name: getDeletedPersonDisplayName(person),
+      is_historical_deleted: true,
+      is_self: false,
+      is_owner: 0,
+      profile_kind: 'contact',
+      photo_url: null,
+      linked_user_photo_url: null,
+      friendship_active: false
+    }));
+  const currentUser = getUserRecord(userId, { includeDeleted: false });
+  return [...activePeople, ...deletedPeople]
+    .map((person) => person && person.is_self
+      ? { ...person, photo_url: getEffectiveProfilePhoto(currentUser) }
+      : person);
+}
+
 function getVisiblePeopleForMonth(userId, month, year, { includePayments = false } = {}) {
   const visibleIds = new Set(getPeopleActive(userId).map(person => person.id));
 
@@ -6771,11 +6818,7 @@ function getVisiblePeopleForMonth(userId, month, year, { includePayments = false
       .forEach((row) => visibleIds.add(row.person_id));
   }
 
-  const allPeople = getPeopleAll(userId);
-  const currentUser = getUserRecord(userId, { includeDeleted: false });
-  return allPeople
-    .filter((person) => visibleIds.has(Number(person.id || 0)))
-    .map((person) => person && person.is_self ? { ...person, photo_url: getEffectiveProfilePhoto(currentUser) } : person);
+  return resolvePeopleWithHistory(userId, visibleIds);
 }
 
 function getLocalPersonPaymentMap(userId, month, year) {
@@ -6802,11 +6845,7 @@ function getVisiblePeopleForTransaction(userId, txnId) {
 
   selectedRows.forEach(row => visibleIds.add(row.person_id));
 
-  const allPeople = getPeopleAll(userId);
-  const currentUser = getUserRecord(userId, { includeDeleted: false });
-  return allPeople
-    .filter((person) => visibleIds.has(Number(person.id || 0)))
-    .map((person) => person && person.is_self ? { ...person, photo_url: getEffectiveProfilePhoto(currentUser) } : person);
+  return resolvePeopleWithHistory(userId, visibleIds);
 }
 
 function getVisibleCardsForMonth(userId, month, year) {
@@ -8482,6 +8521,20 @@ function getEditableTransactionScopeRows(userId, txnRow, scope = 'single') {
   return getInstallmentScopeRows(userId, txnRow, scope);
 }
 
+function assertNoExcludedAllocationParticipants(userId, txnRows) {
+  const ids = dedupeTxnRows(txnRows).map((row) => Number(row.id || 0)).filter(Boolean);
+  if (!ids.length) return;
+  const placeholders = ids.map(() => '?').join(',');
+  const found = db.prepare(`
+    SELECT a.person_id FROM allocations a
+    JOIN people p ON p.id = a.person_id AND p.user_id = a.user_id
+    WHERE a.user_id = ? AND a.transaction_id IN (${placeholders})
+      AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) = 'deleted'
+    LIMIT 1
+  `).get(userId, ...ids);
+  if (found) throw new Error('Esta compra possui rateio histórico de contato excluído. A distribuição está preservada somente para consulta.');
+}
+
 function getAllocationRowsByTransactionIds(userId, txnIds) {
   const ids = normalizeTxnIds(txnIds);
   if (!ids.length) return new Map();
@@ -8509,25 +8562,36 @@ function ensureAmountEditDoesNotBreakAllocations(userId, originalRows, nextAmoun
   if (!rows.length) return;
 
   const allocationsByTxnId = getAllocationRowsByTransactionIds(userId, rows.map((row) => row.id));
+  const personRows = db.prepare(`
+    SELECT id FROM people WHERE user_id = ? AND id = ?
+      AND COALESCE(status, CASE WHEN COALESCE(active, 1) = 0 THEN 'inactive' ELSE 'active' END) = 'deleted'
+  `);
   rows.forEach((row) => {
     const allocationRows = allocationsByTxnId.get(Number(row.id || 0)) || [];
     if (!allocationRows.length) return;
     if (Number(row.amount_cents || 0) === Number(nextAmountCents || 0)) return;
 
-    const participantIds = allocationRows.map((allocation) => Number(allocation.person_id || 0)).filter(Boolean);
-    if (!participantIds.length) return;
-
-    const allocationMode = inferAllocationMode(Number(row.amount_cents || 0), allocationRows);
-    if (allocationMode === 'exact' && participantIds.length > 1) {
+    if (allocationRows.some((a) => personRows.get(userId, Number(a.person_id || 0)))) {
+      throw new Error('A compra possui valores históricos de contato excluído. Não é possível mudar o valor sem uma regularização específica.');
+    }
+    const previousCents = Number(row.amount_cents || 0);
+    const allocatedCents = allocationRows.reduce((sum, a) => sum + Number(a.share_cents || 0), 0);
+    if (allocatedCents !== previousCents) {
+      throw new Error('Esta compra já possui uma diferença nos rateios. Revise essa divergência antes de alterar o valor.');
+    }
+    if (inferAllocationMode(previousCents, allocationRows) === 'exact' && allocationRows.length > 1) {
       throw new Error('Essa compra já tem divisão com valores definidos entre pessoas. Para trocar o valor com segurança, ajuste a divisão primeiro.');
     }
   });
 }
 
-function syncEqualAllocationsForEditedTransactions(userId, updatedRows) {
+// Must run in the same SQLite transaction that changes transactions.amount_cents.
+// The old amount is the only trustworthy source for classifying an equal split.
+function syncEqualAllocationsForEditedTransactions(userId, updatedRows, originalRows = []) {
   const rows = dedupeTxnRows(updatedRows);
   if (!rows.length) return;
 
+  const originalById = new Map(dedupeTxnRows(originalRows).map((row) => [Number(row.id), row]));
   const allocationsByTxnId = getAllocationRowsByTransactionIds(userId, rows.map((row) => row.id));
   const updateAllocation = db.prepare(`
     UPDATE allocations
@@ -8535,23 +8599,39 @@ function syncEqualAllocationsForEditedTransactions(userId, updatedRows) {
     WHERE user_id = ? AND transaction_id = ? AND person_id = ?
   `);
 
-  db.transaction(() => {
-    rows.forEach((row) => {
-      const allocationRows = allocationsByTxnId.get(Number(row.id || 0)) || [];
-      if (!allocationRows.length) return;
+  rows.forEach((row) => {
+    const allocationRows = allocationsByTxnId.get(Number(row.id || 0)) || [];
+    if (!allocationRows.length) return;
+    const previousRow = originalById.get(Number(row.id || 0));
+    if (!previousRow) {
+      // Legacy callers must not silently reinterpret an exact split using a new total.
+      if (allocationRows.reduce((sum, a) => sum + Number(a.share_cents || 0), 0) !== Number(row.amount_cents || 0)) {
+        throw new Error('Não foi possível conferir a distribuição antes de alterar o valor desta compra.');
+      }
+      return;
+    }
+    const beforeCents = Number(previousRow.amount_cents || 0);
+    const afterCents = Number(row.amount_cents || 0);
+    if (beforeCents === afterCents) return;
 
-      const participantIds = allocationRows.map((allocation) => Number(allocation.person_id || 0)).filter(Boolean);
-      if (!participantIds.length) return;
-
-      const allocationMode = inferAllocationMode(Number(row.amount_cents || 0), allocationRows);
-      if (allocationMode === 'exact' && participantIds.length > 1) return;
-
-      const shareMap = buildEqualShareMap(Number(row.amount_cents || 0), participantIds);
-      participantIds.forEach((personId) => {
-        updateAllocation.run(Number(shareMap[personId] || 0), userId, row.id, personId);
-      });
+    const previousTotal = allocationRows.reduce((sum, a) => sum + Number(a.share_cents || 0), 0);
+    if (previousTotal !== beforeCents) {
+      throw new Error('O rateio anterior já estava divergente. Nenhum valor foi alterado.');
+    }
+    const participantIds = allocationRows.map((allocation) => Number(allocation.person_id || 0)).filter(Boolean);
+    if (inferAllocationMode(beforeCents, allocationRows) === 'exact' && participantIds.length > 1) {
+      throw new Error('Divisão com valores definidos precisa ser revisada antes da alteração do total.');
+    }
+    const shareMap = buildEqualShareMap(afterCents, participantIds);
+    participantIds.forEach((personId) => {
+      updateAllocation.run(Number(shareMap[personId] || 0), userId, row.id, personId);
     });
-  })();
+    const saved = db.prepare(`SELECT COALESCE(SUM(share_cents), 0) AS total FROM allocations WHERE user_id = ? AND transaction_id = ?`)
+      .get(userId, row.id);
+    if (Number(saved.total || 0) !== afterCents) {
+      throw new Error('O novo rateio não corresponde ao valor da compra. Todas as alterações foram canceladas.');
+    }
+  });
 }
 
 function getMonthDelta(fromYear, fromMonth, toYear, toMonth) {
@@ -8983,7 +9063,10 @@ function endActiveFriendshipBetweenUsers(userAId, userBId, endedByUserId = userA
 }
 
 function tombstonePersonRecord(userId, personId) {
-  const deletedLabel = buildDeletedPersonLabel(personId);
+  const row = db.prepare('SELECT id, name, status FROM people WHERE id = ? AND user_id = ?').get(personId, userId);
+  if (!row || isDeletedPersonRow(row)) return null;
+  const displayName = String(row.name || '').trim() || buildDeletedPersonLabel(personId);
+  const technicalName = buildDeletedPersonTechnicalName(userId, personId, displayName);
   db.prepare(`
     UPDATE people
     SET active = 0,
@@ -8994,9 +9077,8 @@ function tombstonePersonRecord(userId, personId) {
         phone = NULL,
         email = NULL
     WHERE id = ? AND user_id = ?
-  `).run(nowIso(), deletedLabel, deletedLabel, personId, userId);
-
-  return deletedLabel;
+  `).run(nowIso(), 'Excluído', technicalName, personId, userId);
+  return displayName;
 }
 
 function tombstoneUserRecord(targetUserId) {
@@ -12229,6 +12311,7 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
   const sharingBeforeAllocations = new Map(targetRows.map((row) => [Number(row.id), purchaseSharingService.repo.listAllocations(userId, row.id)]));
 
   try {
+    assertNoExcludedAllocationParticipants(userId, targetRows);
     const allocationPlan = parseAllocationPlan({
       rawPersonIds: req.body.person_ids,
       validPeople,
@@ -12540,7 +12623,9 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     WHERE id = ? AND user_id = ?
   `);
 
-  db.transaction(() => {
+  let refreshedRows = [];
+  try {
+    db.transaction(() => {
     targetRows.forEach((row) => {
       let nextDueMonth = targetDueMonth;
       let nextDueYear = targetDueYear;
@@ -12589,11 +12674,12 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
         userId
       );
     }
-  })();
-
-  const refreshedRows = getTransactionScopeRowsByIds(userId, targetRows.map((row) => row.id));
-  syncEqualAllocationsForEditedTransactions(userId, refreshedRows);
-
+    refreshedRows = getTransactionScopeRowsByIds(userId, targetRows.map((row) => row.id));
+    syncEqualAllocationsForEditedTransactions(userId, refreshedRows, targetRows);
+    })();
+  } catch (error) {
+    return respondError(409, error.message || 'A compra e seus rateios não puderam ser atualizados com segurança.');
+  }
 
   const movedMonth = futureScope && dueShiftDelta !== 0;
   const message = futureScope
@@ -12679,6 +12765,7 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
   const sharingBeforeAllocations = new Map(targetRows.map((row) => [Number(row.id), purchaseSharingService.repo.listAllocations(userId, row.id)]));
 
   try {
+    assertNoExcludedAllocationParticipants(userId, targetRows);
     const allocationPlan = parseAllocationPlan({
       rawPersonIds: req.body.person_ids,
       validPeople,
@@ -12780,6 +12867,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
   const sharingBeforeAllocations = new Map(targetRows.map((row) => [Number(row.id), purchaseSharingService.repo.listAllocations(userId, row.id)]));
 
   try {
+    assertNoExcludedAllocationParticipants(userId, targetRows);
     const allocationPlan = parseAllocationPlan({
       rawPersonIds: req.body.person_ids,
       validPeople,
@@ -13541,7 +13629,8 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
       paid_cents: paidCents,
       manual_paid_cents: paidCents,
       auto_paid_cents: 0,
-      active: person.active
+      active: person.active,
+      is_deleted: String(person.status || '') === 'deleted'
     };
   });
 

@@ -12,7 +12,8 @@
     <%
 
       const visibleCardsPanel = (cardsPanel || []).filter((cp) => Number(cp?.total_cents || 0) > 0);
-      const visiblePersonPanel = (personPanel || []).filter((pp) => Number(pp?.total_cents || 0) > 0);
+      // A historical payment can exist even when the contact has no allocations this month.
+      const visiblePersonPanel = (personPanel || []).filter((pp) => Number(pp?.total_cents || 0) !== 0 || Number(pp?.paid_cents || 0) > 0);
       const summaryPersonDisplayName = (value) => String(value || 'Pessoa').trim().split(/\s+/).filter(Boolean).slice(0, 2).join(' ');
       // Reutiliza as fotos já autorizadas pelo modelo de pessoas do próprio usuário.
       // Prioridade: foto local -> foto da conta vinculada (amizade ativa) -> iniciais.
@@ -296,7 +297,8 @@
                                 <span><%= personAvatar.initials %></span>
                                 <% if (personAvatar.photoUrl) { %><img src="<%= personAvatar.photoUrl %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %>
                               </span>
-                              <span class="op-summary-person-identity__name"><%= summaryPersonDisplayName(pp.person_name) %></span>
+                              <span class="op-summary-person-identity__name"><%= pp.is_deleted ? pp.person_name : summaryPersonDisplayName(pp.person_name) %></span>
+                              <% if (pp.is_deleted) { %><span class="op-historical-person-marker" aria-label="Contato excluído">Excluído</span><% } %>
                             </span>
                           </td>
                           <td class="px-4 py-3 text-right font-bold text-ap-neutral-700 dark:text-ap-neutral-200 whitespace-nowrap op-summary-amount-cell">
@@ -306,12 +308,12 @@
                             <div class="op-summary-inline-edit" data-summary-editor data-summary-kind="person-paid">
                               <div class="op-summary-edit-display" data-summary-edit-display>
                                 <span data-summary-edit-value data-summary-person-combined data-person-id="<%= pp.person_id %>"><%= formatBRLFromCents(pp.paid_cents || 0) %></span>
-                                <% if (!isClosed) { %><button type="button" class="op-summary-edit-pencil" data-summary-edit-trigger aria-label="Editar valor recebido" title="Editar valor recebido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button><% } %>
+                                <% if (!isClosed && !pp.is_deleted) { %><button type="button" class="op-summary-edit-pencil" data-summary-edit-trigger aria-label="Editar valor recebido" title="Editar valor recebido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg></button><% } %>
                               </div>
                               <div class="op-summary-edit-controls" data-summary-edit-controls hidden>
                                 <span class="op-summary-edit-current">Registrado: <strong data-summary-current-value><%= formatBRLFromCents(pp.paid_cents || 0) %></strong></span>
                                 <input name="paid" inputmode="numeric" type="text"
-                                  value="<%= formatBRLFromCents(pp.manual_paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
+                                  value="<%= formatBRLFromCents(pp.manual_paid_cents || 0) %>" <%= (isClosed || pp.is_deleted) ? 'disabled' : '' %>
                                   data-money-mask data-summary-person-paid data-person-id="<%= pp.person_id %>" aria-label="Valor recebido"
                                   class="op-summary-money-input" placeholder="Informe o valor" />
                                 <div class="op-summary-edit-actions op-summary-edit-actions--payment">
@@ -396,7 +398,8 @@
                           <span><%= personAvatar.initials %></span>
                           <% if (personAvatar.photoUrl) { %><img src="<%= personAvatar.photoUrl %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %>
                         </span>
-                        <span class="op-summary-person-identity__name"><%= summaryPersonDisplayName(p.name) %></span>
+                        <span class="op-summary-person-identity__name"><%= String(p.status || '') === 'deleted' ? p.name : summaryPersonDisplayName(p.name) %></span>
+                        <% if (String(p.status || '') === 'deleted') { %><span class="op-historical-person-marker" aria-label="Contato excluído">Excluído</span><% } %>
                       </span>
                     </td>
                     <% visibleDetailCards.forEach(c=> { %>
@@ -409,7 +412,9 @@
                           <%= formatBRLFromCents(total) %>
                         </td>
                         <td class="px-5 py-4 text-center">
-                          <% if (isAdmin && String(p.phone || '').trim()) { %>
+                          <% if (String(p.status || '') === 'deleted') { %>
+                            <span class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400" title="Contato excluído: não disponível para novos envios">Histórico</span>
+                          <% } else if (isAdmin && String(p.phone || '').trim()) { %>
                             <a class="op-summary-share-action op-summary-share-action--whatsapp" aria-label="Abrir envio pelo WhatsApp para <%= p.name %>" title="Enviar pelo WhatsApp para <%= p.name %>"
                               href="/whatsapp/<%= year %>/<%= month %>/<%= p.id %>">
                               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

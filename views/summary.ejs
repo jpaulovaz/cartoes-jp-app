@@ -73,7 +73,8 @@
         </div>
           <div class="op-mobile-pro-balance-card__cash" data-summary-cash-section>
           <div><span>Já reunido</span><strong data-summary-cash-inflow><%= formatBRLFromCents(personPanelTotals.paid_cents) %></strong></div>
-          <div><span>Saldo em caixa</span><strong data-summary-cash-balance-value class="<%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></strong></div>
+          <div><span>Falta receber</span><strong data-summary-cash-pending class="<%= personPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : 'op-summary-settled' %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></strong></div>
+          <div class="op-summary-cash-balance"><span>Saldo em caixa</span><strong data-summary-cash-balance-value class="<%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></strong></div>
           </div>
         </div>
         <div class="op-summary-desktop-progress-head" aria-hidden="true"><strong>Cartões · acompanhamento</strong><span data-summary-progress-caption-desktop><%= summaryPaidPct %>% pago</span></div>
@@ -277,7 +278,7 @@
                         <th class="px-4 py-4">Pessoa</th>
                         <th class="px-4 py-4 text-right">Total devido</th>
                         <th class="px-4 py-4 text-right">Valor recebido</th>
-                        <th class="px-4 py-4 text-right">Saldo pendente</th>
+                        <th class="px-4 py-4 text-right">Falta receber</th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700">
@@ -307,7 +308,7 @@
                               <div class="op-summary-edit-controls" data-summary-edit-controls hidden>
                                 <input name="paid" inputmode="numeric" type="text"
                                   value="<%= formatBRLFromCents(pp.manual_paid_cents || 0) %>" <%= isClosed ? 'disabled' : '' %>
-                                  data-money-mask data-summary-person-paid data-person-id="<%= pp.person_id %>" aria-label="Já entrou"
+                                  data-money-mask data-summary-person-paid data-person-id="<%= pp.person_id %>" aria-label="Valor recebido"
                                   class="op-summary-money-input" />
                                 <div class="op-summary-edit-actions">
                                   <button type="button" class="op-summary-edit-action op-summary-edit-save" data-summary-edit-save aria-label="Salvar valor recebido" title="Salvar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></button>

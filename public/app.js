@@ -1969,6 +1969,7 @@
     const paidCell = root.querySelector('[data-summary-consolidated-paid]');
     const remainingCell = root.querySelector('[data-summary-consolidated-remaining]');
     const incomingCell = root.querySelector('[data-summary-cash-inflow]');
+    const pendingCell = root.querySelector('[data-summary-cash-pending]');
     const balanceCell = root.querySelector('[data-summary-cash-balance-value]');
     const progressBar = root.querySelector('[data-summary-progress-bar]');
     const progressCaption = root.querySelector('[data-summary-progress-caption]');
@@ -1978,6 +1979,8 @@
       setFinancialTone(remainingCell, remaining, true);
     }
     if (incomingCell) incomingCell.textContent = formatCents(incoming);
+    // Mesmo total já exibido na tabela Acertos por pessoa; não compensar saldos entre pessoas.
+    syncRemainingCell(pendingCell, Number(peopleState.remainingTotal || 0));
     if (balanceCell) {
       balanceCell.textContent = formatCents(balance);
       setFinancialTone(balanceCell, balance);

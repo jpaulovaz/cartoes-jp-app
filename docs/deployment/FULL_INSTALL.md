@@ -268,3 +268,7 @@ O módulo Conta Bancária possui seletor multiconta no próprio cabeçalho. Sem 
 ### Versão 8.0.4 — refinos do resumo
 
 A instalação consolidada apresenta o resumo Desktop com quatro indicadores alinhados, divisor entre grupos, três tabelas sem faixa de scrollbar, edição por lápis alinhada e compartilhamento por ícones acessíveis. O Mobile/PWA mantém sua composição. Aplicar incremental 8.0.4 somente sobre 8.0.3; reiniciar Node/PM2 e atualizar PWA. Sem migration, dependências ou `.env`.
+
+### Versão 8.0.5 — Falta receber no resumo consolidado
+
+Acrescentado indicador **Falta receber** em `/summary`, no mesmo grupo de Já reunido e Saldo em caixa, reutilizando a soma dos saldos pendentes por pessoa (sem compensar pagamentos excedentes). O indicador é atualizado após confirmação de pagamento. Renomeado **Saldo pendente** para **Falta receber** na tabela de Acertos por pessoa e no Mobile. Atualizar 8.0.4 → 8.0.5 pelo incremental, reiniciar e reabrir PWA. Não requer npm install, migration ou mudança de `.env`.

@@ -63,7 +63,7 @@ test('8.0.3: person paid fields remain single-sourced and edit in place', () => 
   const head = html.match(/<table class="[^"]+op-summary-people-table">[\s\S]*?<\/thead>/);
   assert.ok(head);
   assert.equal((head[0].match(/<th /g) || []).length, 4);
-  for (const label of ['Total devido', 'Valor recebido', 'Saldo pendente']) assert.ok(head[0].includes(label));
+  for (const label of ['Total devido', 'Valor recebido', 'Falta receber']) assert.ok(head[0].includes(label));
   assert.doesNotMatch(head[0], />Pagamento</);
   assert.equal((html.match(/data-summary-person-combined/g) || []).length, 2);
   assert.equal((html.match(/data-summary-person-paid/g) || []).length, 2);

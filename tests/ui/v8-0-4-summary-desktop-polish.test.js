@@ -37,8 +37,8 @@ test('8.0.4: Desktop follows financial hierarchy and updates all duplicated prog
  assert.match(html,/data-summary-progress-caption-desktop/);
  assert.match(html,/data-summary-desktop-paid/);
  assert.match(html,/data-summary-desktop-remaining/);
- assert.match(css,/body\.op-device-large \.op-summary-screen-v5 \.op-summary-metrics \{[\s\S]*?grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
- assert.match(css,/\.op-mobile-pro-balance-card__cash \{ border-left: 1px solid var\(--ap-line\)/);
+ assert.match(css,/body\.op-device-large \.op-summary-screen-v5 \.op-summary-metrics \{[\s\S]*?grid-template-columns: minmax\(0,2fr\) minmax\(0,3fr\)/);
+ assert.match(css,/\.op-mobile-pro-balance-card__cash \{[\s\S]*?border-left: 1px solid var\(--ap-line\)/);
  for(const ref of ['data-summary-desktop-paid','data-summary-desktop-remaining','data-summary-progress-caption-desktop']) assert.ok(appJs.includes(ref));
 });
 
@@ -54,11 +54,11 @@ test('8.0.4: corrected desktop table sizes, scrollbar, numeric alignment and no 
 
 test('8.0.4: labels updated without changing mobile grid, schema, or edit protocol',()=>{
  const html=render(model);
- for(const label of ['Total devido','Valor recebido','Saldo pendente','Compartilhar','Pessoa']) assert.ok(html.includes(label));
+ for(const label of ['Total devido','Valor recebido','Falta receber','Compartilhar','Pessoa']) assert.ok(html.includes(label));
  const tableHeader = html.match(/op-summary-people-table[\s\S]*?<\/thead>/)[0];
  for (const removed of ['Já entrou','Ainda falta','Pagamento']) assert.ok(!tableHeader.includes(`>${removed}</th>`));
  assert.ok(css.includes("content: 'Valor recebido'"));
- assert.ok(css.includes("content: 'Saldo pendente'"));
+ assert.ok(css.includes("content: 'Falta receber'"));
  assert.match(mobileCss,/grid-template-areas: "card card" "bill remaining" "due paid" !important/);
  assert.match(mobileCss,/grid-template-areas: "person person" "total received" "\. remaining" !important/);
  assert.match(html,/data-summary-card-paid/);
@@ -85,10 +85,10 @@ test('8.0.4: sharing preserves permissions and offers neutral fallback when What
  assert.doesNotMatch(normal,/Próximo passo|Gerar resumo/);
 });
 
-test('8.0.4: release and PWA cache updated; reference financial view untouched by CSS changes',()=>{
- assert.equal(JSON.parse(read('package.json')).version,'8.0.4');
- assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.4');
- assert.match(sw,/v8\.0\.4-summary-polish1/);
+test('8.0.4/8.0.5: release and PWA cache updated; reference financial view untouched by CSS changes',()=>{
+ assert.equal(JSON.parse(read('package.json')).version,'8.0.5');
+ assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.5');
+ assert.match(sw,/v8\.0\.5-summary-pending1/);
  assert.ok(oldBank.length>1000);
 });
 

@@ -3341,14 +3341,19 @@ body.op-device-large .op-summary-screen-v5 .op-summary-desktop-eyebrow {
 body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__label { display: block; color: var(--ap-muted); font-size: .82rem; font-weight: 650; margin-top: .25rem; }
 body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__value { display: block; color: var(--ap-ink); font-size: clamp(2.2rem,3.1vw,3.05rem); font-weight: 850; line-height: 1.08; letter-spacing: -.06em; margin: .25rem 0 0; }
 body.op-device-large .op-summary-screen-v5 .op-summary-metrics {
-  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0;
+  display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap: 0;
   margin: 17px 0 0; padding: 18px 0; border-top: 1px solid var(--ap-line); border-bottom: 1px solid var(--ap-line);
 }
 body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) {
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px;
   margin: 0; padding: 0; border: 0;
 }
-body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { border-left: 1px solid var(--ap-line); padding-left: 18px; }
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash {
+  grid-template-columns: repeat(3,minmax(0,1fr)); border-left: 1px solid var(--ap-line); padding-left: 18px;
+}
+body.op-device-large .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > .op-summary-cash-balance {
+  grid-column: auto; margin: 0; padding: 0; border: 0;
+}
 body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) > div { display: flex; flex-direction: column; min-width: 0; gap: .3rem; }
 body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) span { color: var(--ap-muted); font-size: .7rem; }
 body.op-device-large .op-summary-screen-v5 :is(.op-mobile-pro-balance-card__split,.op-mobile-pro-balance-card__cash) strong {
@@ -13527,8 +13532,15 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; margin-top: .92rem; padding-top: .85rem; border-top: 1px solid var(--op-mobile-pro-line); }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div { display: flex; flex-direction: column; gap: .12rem; min-width: 0; }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > div + div { padding-left: 1rem; border-left: 1px solid var(--op-mobile-pro-line); }
+  /* Caixa em linha própria: preserva os dois indicadores lado a lado na primeira linha do Mobile/PWA. */
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash > .op-summary-cash-balance {
+    grid-column: 1 / -1; margin-top: .85rem; padding: .8rem 0 0; border-left: 0; border-top: 1px solid var(--op-mobile-pro-line);
+  }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash span { color: var(--op-mobile-pro-muted); font-size: .7rem; }
   body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash strong { color: var(--op-mobile-pro-ink); font-size: .94rem; font-weight: 800; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash strong:is(.op-summary-outstanding,.op-summary-negative) { color: var(--ap-summary-red); }
+  body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash strong.op-summary-positive { color: var(--op-mobile-pro-accent-strong); }
+  html.dark body.op-mobile-pro-v72 .op-summary-screen-v5 .op-mobile-pro-balance-card__cash strong.op-summary-positive { color: #83dfc2; }
   body.op-mobile-pro-v72 .op-mobile-pro-progress { height: .46rem; overflow: hidden; margin-top: .9rem; border-radius: 999px; background: #e5e9e8; }
   html.dark body.op-mobile-pro-v72 .op-mobile-pro-progress { background: #263540; }
   body.op-mobile-pro-v72 .op-mobile-pro-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #0f9f86, #21b899); }
@@ -13706,7 +13718,7 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .op-summary-cards-table tbody td:nth-child(5)::before { content: 'Restante'; }
   body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(2)::before { content: 'Total'; }
   body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(3)::before { content: 'Valor recebido'; }
-  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(4)::before { content: 'Saldo pendente'; }
+  body.op-mobile-pro-v72 .op-summary-people-table tbody td:nth-child(4)::before { content: 'Falta receber'; }
   body.op-mobile-pro-v72 .op-summary-cards-table :is(input,.op-summary-date-input,.op-summary-money-input),
   body.op-mobile-pro-v72 .op-summary-people-table :is(input,.op-summary-date-input,.op-summary-money-input) { width: 100% !important; max-width: none !important; min-width: 0 !important; min-height: 2.35rem; font-size: 16px !important; text-align: left !important; }
   body.op-mobile-pro-v72 :is(.op-summary-cards-table,.op-summary-people-table) tfoot { display: none; }

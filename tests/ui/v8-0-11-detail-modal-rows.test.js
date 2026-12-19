@@ -142,9 +142,9 @@ test('8.0.11: month lock and endpoint paths remain intact under forward-name rev
   assert.match(detail, /submitFinanceWithNameReview\(`\/finances\/variable\/\$\{financeModalState\.financeId\}`/);
   assert.match(detail, /location\.reload\(\);/);
   assert.match(detail, /data-variable-item-paid/);
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.20');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.20');
-  assert.match(read('public/sw.js'), /v8\.0\.20-month-ux-recurring1/);
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.21');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.21');
+  assert.match(read('public/sw.js'), /v8\.0\.21-month-compact-batch1/);
 });
 
 test('8.0.11: embedded JavaScript still parses after server-side expressions are substituted', () => {

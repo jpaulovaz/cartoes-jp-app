@@ -26,7 +26,7 @@ const detail = read('views/detalhamento.ejs');
 const bankView = read('views/bank-account.ejs');
 const sw = read('public/sw.js');
 const pkg = JSON.parse(read('package.json'));
-check(pkg.version === '8.0.20', 'Versão inesperada');
+check(pkg.version === '8.0.21', 'Versão inesperada');
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
   check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
 }
@@ -64,7 +64,7 @@ check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela 
 check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due paid"'), 'Faturas mobile sem grade de dois campos alinhados');
 check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;') && read('public/app.css').includes('.op-summary-edit-controls .op-summary-date-input'), 'Inputs de vencimento e pagamento perderam a altura minima da edicao inline');
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
-check(sw.includes('v8.0.20-month-ux-recurring1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
+check(sw.includes('v8.0.21-month-compact-batch1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 check(!bankView.includes('ap-ui-screen') && !bankView.includes('ap-ui-card'), 'Conta Bancaria deixou de ser a referencia visual isolada');
 check(detail.includes('Contas hoje') && themeCss.includes('ap-bank-today__mobile'), 'Contas hoje nao tem composicao responsiva');
@@ -83,4 +83,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK - tema Executivo 8.0.20: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 8.0.21: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);

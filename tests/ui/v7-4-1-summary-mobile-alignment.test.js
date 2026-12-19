@@ -43,7 +43,7 @@ test('7.6.3: novas larguras desktop preservam autosave; PWA recebe cache novo', 
   assert.match(summary, /data-summary-autosave-root/);
   assert.match(summary, /data-summary-card-row/);
   assert.match(summary, /data-summary-person-row/);
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.20');
-  assert.match(read('public/sw.js'), /acerttapay-static-v8\.0\.20-month-ux-recurring1/);
-  assert.match(read('public/sw.js'), /acerttapay-runtime-v8\.0\.20-month-ux-recurring1/);
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.21');
+  assert.match(read('public/sw.js'), /acerttapay-static-v8\.0\.21-month-compact-batch1/);
+  assert.match(read('public/sw.js'), /acerttapay-runtime-v8\.0\.21-month-compact-batch1/);
 });

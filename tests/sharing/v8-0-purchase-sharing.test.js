@@ -415,3 +415,84 @@ test('8.0.0 reconciliação Pluggy preserva rateio histórico parcial existente'
   assert.deepEqual(splits,[[10,6000],[11,4000]]);
   assert.equal(f.service.repo.getProjection(1,sourceId,2).shared_amount_cents,4000);
 });
+
+
+test('8.0.21: /month batch capabilities preserves pending, resend, friendship and user scope', () => {
+  const f = createFixture();
+  const first = f.addSource({ amount: 3990 });
+  const second = f.addSource({ amount: 4500, recurringRuleId: 5 });
+  const third = f.addSource({ amount: 1200 });
+  const original = f.service.getSendCapabilities(1, [first, second, third]);
+  assert.equal(original[first].canSend, true);
+  assert.equal(original[first].canPreviewSend, true);
+  assert.equal(original[first].pendingRecipients, 1);
+  assert.equal(original[first].canIncludeFuture, false);
+  assert.equal(original[second].canIncludeFuture, true);
+  assert.deepEqual(original[first].resendGroups, []);
+  assert.equal(f.service.getSendCapabilities(2, [first])[first].canSend, false, 'foreign user cannot send the purchase');
+
+  const fRepo = f.service.repo;
+  const created = fRepo.ensureProjection({ownerUserId:1,ownerTxnId:first,recipientUserId:2,
+    ownerPersonId:11,ownerCardId:f.ownerCard,state:'contest_rejected'});
+  const blocked = f.service.getSendCapabilities(1, [first, second]);
+  assert.equal(blocked[first].canSend, false);
+  assert.equal(blocked[first].canPreviewSend, false);
+  assert.deepEqual(blocked[first].resendGroups, [{
+    projectionId:created.id, groupId:null, recipientUserId:2, recipientName:'Maria'
+  }]);
+  f.db.prepare("UPDATE users SET status='deleted' WHERE id=2").run();
+  assert.equal(f.service.getSendCapabilities(1, [first])[first].resendGroups[0].recipientName, '',
+    'deleted linked user name must not leak');
+  f.db.prepare("UPDATE friendships SET status='inactive' WHERE user_low_id=1 AND user_high_id=2").run();
+  assert.deepEqual(f.service.getSendCapabilities(1, [first])[first].resendGroups, [],
+    'resend requires an active friendship');
+  assert.equal(f.service.getSendCapabilities(1, [third])[third].canSend, false);
+  assert.equal(f.service.getSendCapabilities(1, [third])[third].canPreviewSend, true);
+});
+
+test('8.0.21: /month batch uses fewer read queries and supports more than one SQLite chunk', () => {
+  const f = createFixture();
+  const ids = Array.from({length: 270}, (_, i) => f.addSource({amount: 1000 + i}));
+  const repo = f.service.repo;
+  const originalPrepare = f.db.prepare.bind(f.db);
+  let reads = 0;
+  f.db.prepare = (...args) => { reads++; return originalPrepare(...args); };
+  try {
+    // Reproduce the read operations of the old loop without performing writes.
+    for (const id of ids) {
+      repo.getSourceTransaction(1, id);
+      repo.getProjectionByRecipientTxn(1, id);
+      for (const a of repo.listAllocations(1, id)) {
+        if (a.share_cents === 0 || Number(a.linked_user_id || 0) <= 0) continue;
+        repo.getProjection(1, id, a.linked_user_id);
+        repo.activeFriendship(1, a.linked_user_id);
+      }
+    }
+    const legacyReads = reads;
+    reads = 0;
+    const output = f.service.getSendCapabilities(1, ids);
+    const batchReads = reads;
+    assert.equal(Object.keys(output).length, ids.length);
+    assert.ok(ids.every((id) => output[id].canSend && output[id].canPreviewSend));
+    assert.ok(batchReads < legacyReads / 2, `batch ${batchReads} vs legacy ${legacyReads} prepares`);
+    console.log(`v8.0.21 consultas preparadas: antigo=${legacyReads}, lote=${batchReads} (${((1-batchReads/legacyReads)*100).toFixed(1)}% menos na fixture)`);
+  } finally {
+    f.db.prepare = originalPrepare;
+  }
+});
+
+
+test('8.0.21: share family eligibility includes local installments and Pluggy group without changing allocations', () => {
+  const f = createFixture();
+  const localRoot = f.addSource({ description:'Pai local' });
+  const localChild = f.addSource({ description:'Filho local' });
+  f.db.prepare('UPDATE transactions SET parent_txn_id=? WHERE id=? AND user_id=1').run(localRoot, localChild);
+  const pluggy = f.addSource({ description:'Pluggy' });
+  f.db.prepare("INSERT INTO pluggy_financial_links(user_id,item_id,account_id,transaction_id,local_txn_id,state) VALUES(1,'i','a','t',?,'active')").run(pluggy);
+  f.db.prepare("INSERT INTO pluggy_installment_members(user_id,item_id,account_id,transaction_id,group_id) VALUES(1,'i','a','t',123)").run();
+  const caps = f.service.getSendCapabilities(1,[localRoot,localChild,pluggy]);
+  assert.equal(caps[localRoot].canIncludeFuture,true,'root has future installment');
+  assert.equal(caps[localChild].canIncludeFuture,true,'child knows parent');
+  assert.equal(caps[pluggy].canIncludeFuture,true,'Pluggy installment family');
+  assert.ok([localRoot,localChild,pluggy].every(id=>caps[id].pendingRecipients===1));
+});

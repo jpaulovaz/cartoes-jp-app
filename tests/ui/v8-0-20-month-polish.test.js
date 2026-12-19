@@ -18,14 +18,14 @@ function between(a, b) {
 }
 
 test('8.0.20: navigation adopts /geral icon buttons without modifying Nova compra, export or filters', () => {
-  const nav = between('op-month-hero-actions__row--dual', '<section class="op-mobile-pro-purchases"');
+  const nav = between('op-month-hero-actions--grid', '<section class="op-mobile-pro-purchases"');
   assert.match(nav, /op-hero-link--summary[\s\S]*?<svg[\s\S]*?<span>Resumo<\/span>/);
   assert.match(nav, /op-hero-link--analytics[\s\S]*?<svg[\s\S]*?<span>Análises<\/span>/);
   assert.doesNotMatch(nav, />Insights<\/a>/);
   assert.match(nav, /data-manual-modal-open[\s\S]*?op-btn-success/);
-  assert.match(nav, /href="\/import"[\s\S]*?op-month-hero-link--utility/);
+  assert.match(nav, /href="\/import"[\s\S]*?op-month-quick-link/);
   assert.match(nav, /href="\/month\/<%= year %>\/<%= month %>\/export\.csv"/);
-  assert.match(nav, /op-month-hero-link--utility[\s\S]*?<span>Exportar<\/span>/);
+  assert.match(nav, /op-month-quick-link[\s\S]*?<span>Exportar<\/span>/);
   assert.doesNotMatch(month, /Busca e filtros/);
   assert.match(month, /Filtrar lançamentos/);
   assert.match(month, /data-mobile-pro-purchases/);
@@ -73,6 +73,7 @@ test('8.0.20: modal opens and closes with focus restoration and Esc', () => {
   }
   class FakeButton extends FakeElement {}
   const opener = new FakeButton();
+  const mobileOpener = new FakeButton();
   const closer = new FakeButton();
   const backdrop = new FakeElement();
   const dialog = new FakeElement();
@@ -85,6 +86,7 @@ test('8.0.20: modal opens and closes with focus restoration and Esc', () => {
   const body = {appendChild(el){appended.push(el)},classList:{flags:new Set(),add(x){this.flags.add(x)},remove(x){this.flags.delete(x)}}};
   const document = {
     querySelector: selector => ({'[data-month-recurring-modal]':modal,'[data-month-recurring-open]':opener})[selector] || null,
+    querySelectorAll: selector => selector === '[data-month-recurring-open]' ? [opener,mobileOpener] : [],
     body,
     activeElement:opener,
     contains: () => true,
@@ -100,7 +102,7 @@ test('8.0.20: modal opens and closes with focus restoration and Esc', () => {
   docListeners.keydown({key:'Escape',preventDefault(){}});
   assert.equal(modal.hidden,true);
   assert.equal(document.activeElement,opener, 'focus restored to opener');
-  opener.handlers.click();
+  mobileOpener.handlers.click();
   backdrop.handlers.click();
   assert.equal(modal.hidden,true, 'backdrop dismisses');
 });
@@ -108,9 +110,9 @@ test('8.0.20: modal opens and closes with focus restoration and Esc', () => {
 test('8.0.20: lockfile, version, cache and release documentation are consistent', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.20');
-  assert.equal(lock.version,'8.0.20');
-  assert.equal(lock.packages[''].version,'8.0.20');
-  assert.match(read('public/sw.js'), /v8\.0\.20-month-ux-recurring1/);
+  assert.equal(pkg.version,'8.0.21');
+  assert.equal(lock.version,'8.0.21');
+  assert.equal(lock.packages[''].version,'8.0.21');
+  assert.match(read('public/sw.js'), /v8\.0\.21-month-compact-batch1/);
   assert.match(read('docs/releases/8.0.20.md'), /npm run migrate.*não/);
 });

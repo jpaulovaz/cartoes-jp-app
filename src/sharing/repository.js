@@ -197,6 +197,96 @@ function createPurchaseSharingRepository({ db }) {
       WHERE a.user_id=? AND a.transaction_id=? ORDER BY a.id`).all(ownerUserId, txnId);
   }
 
+  // /month: prefetch the same read-only data used by getSendCapabilities.
+  // Small IN batches avoid SQLite variable limits on months with many purchases.
+  // Authorization rules remain in the service, not in the repository.
+  function getSendCapabilityInputs(ownerUserId, txnIds) {
+    const ids = [...new Set((Array.isArray(txnIds) ? txnIds : []).map(Number)
+      .filter((id) => Number.isInteger(id) && id > 0))];
+    const sources = new Map();
+    const receivedTxnIds = new Set();
+    const allocations = new Map();
+    const projections = new Map();
+    const linkedIds = new Set();
+    const futureFamilyIds = new Set();
+    if (!ids.length) return { sources, receivedTxnIds, allocations, projections, activeFriendIds: new Set(), userNames: new Map(), futureFamilyIds };
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 250) chunks.push(ids.slice(i, i + 250));
+    for (const chunk of chunks) {
+      for (const row of listSourceTransactions(ownerUserId, chunk)) sources.set(Number(row.id), row);
+      const placeholders = chunk.map(() => '?').join(',');
+      for (const row of db.prepare(`SELECT DISTINCT recipient_txn_id FROM purchase_share_projections
+          WHERE recipient_user_id=? AND recipient_txn_id IN (${placeholders})`).all(ownerUserId, ...chunk)) {
+        receivedTxnIds.add(Number(row.recipient_txn_id));
+      }
+      for (const row of db.prepare(`SELECT a.transaction_id,a.person_id,a.share_cents,
+            p.name AS person_name,pal.linked_user_id
+          FROM allocations a
+          JOIN people p ON p.id=a.person_id AND p.user_id=a.user_id
+          LEFT JOIN person_app_links pal ON pal.owner_user_id=a.user_id AND pal.person_id=a.person_id
+          WHERE a.user_id=? AND a.transaction_id IN (${placeholders}) ORDER BY a.id`).all(ownerUserId, ...chunk)) {
+        const id = Number(row.transaction_id);
+        if (!allocations.has(id)) allocations.set(id, []);
+        allocations.get(id).push(row);
+        if (Number(row.share_cents || 0) !== 0 && Number(row.linked_user_id || 0) > 0) linkedIds.add(Number(row.linked_user_id));
+      }
+      for (const row of db.prepare(`SELECT id,owner_txn_id,recipient_user_id,state,contest_group_id
+          FROM purchase_share_projections
+          WHERE owner_user_id=? AND owner_txn_id IN (${placeholders}) ORDER BY id`).all(ownerUserId, ...chunk)) {
+        const key = `${row.owner_txn_id}:${row.recipient_user_id}`;
+        if (!projections.has(key)) projections.set(key, row);
+      }
+    }
+    // Batch the two existence checks performed by familyInfo for each source.
+    // Keep its precedence: recurring rule -> first Pluggy installment group ->
+    // parent/child family. The correlated LIMIT 1 preserves the legacy choice
+    // even if multiple Pluggy financial links exist for one local purchase.
+    const familyCandidates = [...sources.values()].filter((source) => {
+      const id = Number(source.id);
+      if (Number(source.recurring_rule_id || 0) > 0 || source.parent_txn_id) {
+        futureFamilyIds.add(id);
+        return false;
+      }
+      return true;
+    });
+    const candidateIds = familyCandidates.map((source) => Number(source.id));
+    for (let offset = 0; offset < candidateIds.length; offset += 250) {
+      const chunk = candidateIds.slice(offset, offset + 250);
+      const places = chunk.map(() => '?').join(',');
+      for (const row of db.prepare(`SELECT t.id,
+          (SELECT pim.group_id FROM pluggy_financial_links pfl
+            JOIN pluggy_installment_members pim ON pim.user_id=pfl.user_id
+              AND pim.item_id=pfl.item_id AND pim.account_id=pfl.account_id
+              AND pim.transaction_id=pfl.transaction_id
+            WHERE pfl.user_id=? AND pfl.local_txn_id=t.id AND pfl.state='active' LIMIT 1) AS group_id
+          FROM transactions t WHERE t.user_id=? AND t.id IN (${places})`).all(ownerUserId, ownerUserId, ...chunk)) {
+        if (row.group_id) futureFamilyIds.add(Number(row.id));
+      }
+      for (const row of db.prepare(`SELECT DISTINCT parent_txn_id FROM transactions
+          WHERE user_id=? AND parent_txn_id IN (${places})`).all(ownerUserId, ...chunk)) {
+        futureFamilyIds.add(Number(row.parent_txn_id));
+      }
+    }
+    // The previous activeFriendship checked only the friendship row, irrespective
+    // of the linked user's status. Preserve that exact semantics.
+    const activeFriendIds = new Set();
+    for (const row of db.prepare(`SELECT user_low_id,user_high_id FROM friendships
+        WHERE status='active' AND (user_low_id=? OR user_high_id=?)`).all(ownerUserId, ownerUserId)) {
+      const other = Number(row.user_low_id) === Number(ownerUserId) ? Number(row.user_high_id) : Number(row.user_low_id);
+      if (other !== Number(ownerUserId) && linkedIds.has(other)) activeFriendIds.add(other);
+    }
+    const userNames = new Map();
+    const linked = [...linkedIds];
+    for (let i = 0; i < linked.length; i += 250) {
+      const chunk = linked.slice(i, i + 250);
+      for (const row of db.prepare(`SELECT id,name FROM users WHERE id IN (${chunk.map(() => '?').join(',')})
+          AND COALESCE(status,'active')<>'deleted'`).all(...chunk)) {
+        userNames.set(Number(row.id), row.name);
+      }
+    }
+    return { sources, receivedTxnIds, allocations, projections, activeFriendIds, userNames, futureFamilyIds };
+  }
+
   function getPersonLink(ownerUserId, personId) {
     return db.prepare(`SELECT pal.*,p.name AS person_name,u.name AS recipient_name,u.email AS recipient_email
       FROM person_app_links pal
@@ -409,7 +499,7 @@ function createPurchaseSharingRepository({ db }) {
     db, now, parseJson, stringify,
     getSetting, setSetting, getEffectiveFrom, getProjection, getProjectionById, getProjectionByRecipientTxn, ensureProjection, updateProjection,
     listOwnerProjections, listRecipientProjections, listOwnerDeliveryRows, listExistingRecipientTransactions, listContestGroup, addEvent,
-    getSourceTransaction, listSourceTransactions, listAllocations, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
+    getSourceTransaction, listSourceTransactions, listAllocations, getSendCapabilityInputs, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
     getSyntheticCard, getSyntheticByCard, insertSyntheticCard, listSyntheticCardsForRecipient,
     getMapping, setMapping, listMappingsByRecipientCard, clearMappingsForFriendship, listOwnerCardsForSynthetic, listRecipientLocalCards,
     upsertPluggyRule, deactivatePluggyRule, deactivatePluggyRulesForItem, getPluggyRule, listPluggyRules, listPluggyRulesForAccount, getPluggyIdentityForLocalTxn,

@@ -1154,20 +1154,32 @@ function createPurchaseSharingService(deps = {}) {
 
   function getSendCapabilities(ownerUserId, txnIds) {
     const out = {};
-    for (const id of uniqueIds(txnIds)) {
-      const source = repo.getSourceTransaction(ownerUserId, id);
-      if (!source || repo.getProjectionByRecipientTxn(ownerUserId, id)) { out[id] = { canSend: false, canPreviewSend: false, canIncludeFuture: false, pendingRecipients: 0, resendGroups: [] }; continue; }
-      const allocs = repo.listAllocations(ownerUserId, id).filter((a) => Number(a.share_cents || 0) !== 0 && Number(a.linked_user_id || 0) > 0);
+    const ids = uniqueIds(txnIds);
+    if (!ids.length) return out;
+    const context = repo.getSendCapabilityInputs(ownerUserId, ids);
+    for (const id of ids) {
+      const source = context.sources.get(id);
+      if (!source || context.receivedTxnIds.has(id)) {
+        out[id] = { canSend: false, canPreviewSend: false, canIncludeFuture: false, pendingRecipients: 0, resendGroups: [] };
+        continue;
+      }
+      const allocs = (context.allocations.get(id) || [])
+        .filter((a) => Number(a.share_cents || 0) !== 0 && Number(a.linked_user_id || 0) > 0);
       let pending = 0; let previewTargets = 0; const resendGroups = [];
       for (const a of allocs) {
-        const p = repo.getProjection(ownerUserId, id, a.linked_user_id);
+        const recipientId = Number(a.linked_user_id);
+        const p = context.projections.get(`${id}:${recipientId}`);
         if (!p) {
           previewTargets += 1;
-          if (repo.activeFriendship(ownerUserId, a.linked_user_id)) pending += 1;
+          if (context.activeFriendIds.has(recipientId)) pending += 1;
         }
-        if (p && ['contest_rejected','resend_rejected'].includes(p.state) && repo.activeFriendship(ownerUserId, a.linked_user_id)) resendGroups.push({ projectionId: p.id, groupId: p.contest_group_id, recipientUserId: p.recipient_user_id, recipientName: repo.getUser(p.recipient_user_id)?.name || '' });
+        if (p && ['contest_rejected','resend_rejected'].includes(p.state) && context.activeFriendIds.has(recipientId)) {
+          resendGroups.push({ projectionId: p.id, groupId: p.contest_group_id,
+            recipientUserId: p.recipient_user_id, recipientName: context.userNames.get(Number(p.recipient_user_id)) || '' });
+        }
       }
-      out[id] = { canSend: pending > 0, canPreviewSend: previewTargets > 0, canIncludeFuture: !!familyInfo(ownerUserId, source), pendingRecipients: pending, resendGroups };
+      out[id] = { canSend: pending > 0, canPreviewSend: previewTargets > 0,
+        canIncludeFuture: context.futureFamilyIds.has(id), pendingRecipients: pending, resendGroups };
     }
     return out;
   }

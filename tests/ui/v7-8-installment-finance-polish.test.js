@@ -24,5 +24,5 @@ test('7.8.0 deployment includes additive installment identity migration and cach
   assert.match(migration,/schema-v780/);
   assert.match(schema,/card_last4/);
   assert.match(schema,/purchase_datetime/);
-  assert.match(sw,/v8\.0\.16-geral-summary-cards1/);
+  assert.match(sw,/v8\.0\.17-geral-compact1/);
 });

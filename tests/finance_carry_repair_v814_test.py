@@ -77,12 +77,12 @@ class RepairTests(unittest.TestCase):
         self.assertEqual(before,after)
 
     def test_apply_uses_backup_keeps_financials_and_reuses_anchors(self):
-        result=run(self.db_path,'--academy-mode','continue')
+        result=run(self.db_path,'--academy-mode','historical')
         self.assertEqual(result.returncode,0,result.stderr)
         h=re.search(r'EXPECTED_HASH=([0-9a-f]{64})',result.stdout).group(1)
         finances=self.db.execute('SELECT id,amount_cents,is_paid,paid_at,description FROM monthly_finances ORDER BY id').fetchall()
         backups=self.base/'backups';backups.mkdir()
-        applied=run(self.db_path,'--academy-mode','continue','--apply','--expected-count','49','--expected-hash',h,
+        applied=run(self.db_path,'--academy-mode','historical','--apply','--expected-count','49','--expected-hash',h,
                     '--confirm','REGULARIZAR_49_CHAVES_SEM_APAGAR','--backup-dir',str(backups))
         self.assertEqual(applied.returncode,0,applied.stderr)
         self.assertIn('APLICADO: 49',applied.stdout)
@@ -95,12 +95,32 @@ class RepairTests(unittest.TestCase):
         salary=self.db.execute("SELECT DISTINCT carry_key FROM monthly_finances WHERE user_id=1 AND type='income'").fetchall()
         self.assertEqual(len(salary),1)
         tim=self.db.execute("SELECT DISTINCT carry_key FROM monthly_finances WHERE user_id=1 AND description='Conta Tim'").fetchall()
-        self.assertEqual(len(tim),1)
+        self.assertEqual(len(tim),2)
+        tim_oct=self.db.execute('SELECT carry_key FROM monthly_finances WHERE id=21').fetchone()[0]
+        tim_future=self.db.execute('SELECT carry_key FROM monthly_finances WHERE id=305').fetchone()[0]
+        self.assertNotEqual(tim_oct,tim_future)
+        for ident in (310,315,320,325,330,338,343):
+            self.assertEqual(self.db.execute('SELECT carry_key FROM monthly_finances WHERE id=?',(ident,)).fetchone()[0],tim_future)
+        exception=self.db.execute('SELECT year,month FROM monthly_finance_carry_exceptions WHERE user_id=1 AND carry_key=?',(tim_oct,)).fetchone()
+        self.assertEqual(exception,(2026,11))
+        self.assertIsNone(self.db.execute('SELECT 1 FROM monthly_finance_carry_exceptions WHERE user_id=1 AND carry_key=?',(tim_future,)).fetchone())
+        academy=self.db.execute('SELECT carry_key FROM monthly_finances WHERE id=35').fetchone()[0]
+        self.assertIsNotNone(academy)
+        self.assertEqual(self.db.execute('SELECT year,month FROM monthly_finance_carry_exceptions WHERE user_id=3 AND carry_key=?',(academy,)).fetchone(),(2026,5))
         backup=list(backups.glob('*.sqlite3'))
         self.assertEqual(len(backup),1)
         with sqlite3.connect(backup[0]) as old:
             self.assertEqual(old.execute("SELECT count(*) FROM monthly_finances WHERE carry_key IS NULL").fetchone()[0],49)
             self.assertEqual(old.execute('PRAGMA integrity_check').fetchone()[0],'ok')
+
+    def test_dry_run_shows_distinct_tim_series_and_stop_without_touching_bank(self):
+        before=self.db.execute('SELECT id,carry_key FROM monthly_finances ORDER BY id').fetchall()
+        result=run(self.db_path,'--academy-mode','historical')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('1:expense:Conta Tim:historico-2026-10: 1 registro(s)',result.stdout)
+        self.assertIn('1:expense:Conta Tim:desde-2027-08: 8 registro(s)',result.stdout)
+        self.assertIn("'year': 2026, 'month': 11",result.stdout)
+        self.assertEqual(self.db.execute('SELECT id,carry_key FROM monthly_finances ORDER BY id').fetchall(),before)
 
     def test_historical_academia_can_be_stopped_only_after_explicit_option(self):
         result=run(self.db_path,'--academy-mode','historical')
@@ -113,19 +133,25 @@ class RepairTests(unittest.TestCase):
         row=self.db.execute("SELECT year,month FROM monthly_finance_carry_exceptions WHERE user_id=3 AND carry_key=(SELECT carry_key FROM monthly_finances WHERE id=35)").fetchone()
         self.assertEqual(row,(2026,5))
 
+    def test_continue_mode_is_rejected_after_academia_historical_decision(self):
+        result = run(self.db_path, '--academy-mode', 'continue')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('invalid choice', result.stderr)
+        self.assertIsNone(self.db.execute('SELECT carry_key FROM monthly_finances WHERE id=35').fetchone()[0])
+
     def test_changes_in_db_block_stale_hash_and_leave_rows_unmodified(self):
-        prior=run(self.db_path,'--academy-mode','continue')
+        prior=run(self.db_path,'--academy-mode','historical')
         h=re.search(r'EXPECTED_HASH=([0-9a-f]{64})',prior.stdout).group(1)
         self.db.execute('UPDATE monthly_finances SET amount_cents=12500 WHERE id=21'); self.db.commit()
         dest=self.base/'backup';dest.mkdir()
-        result=run(self.db_path,'--academy-mode','continue','--apply','--expected-count','49','--expected-hash',h,
+        result=run(self.db_path,'--academy-mode','historical','--apply','--expected-count','49','--expected-hash',h,
                    '--confirm','REGULARIZAR_49_CHAVES_SEM_APAGAR','--backup-dir',str(dest))
         self.assertEqual(result.returncode,2)
         self.assertEqual(self.db.execute('SELECT carry_key FROM monthly_finances WHERE id=21').fetchone()[0],None)
 
     def test_closed_month_blocks_changes_even_when_other_months_are_open(self):
         self.db.execute('INSERT INTO closed_months VALUES (1,2027,8)'); self.db.commit()
-        result=run(self.db_path,'--academy-mode','continue')
+        result=run(self.db_path,'--academy-mode','historical')
         self.assertEqual(result.returncode,2)
         self.assertIn('Competencia fechada',result.stderr)
         self.assertIsNone(self.db.execute('SELECT carry_key FROM monthly_finances WHERE id=305').fetchone()[0])
@@ -133,7 +159,7 @@ class RepairTests(unittest.TestCase):
     def test_additional_user_keyless_row_blocks_unreviewed_cross_user_change(self):
         self.db.execute("INSERT INTO monthly_finances(id,user_id,year,month,type,description,amount_mode,amount_cents) VALUES(999,99,2026,12,'expense','Nao autorizado','fixed',0)")
         self.db.commit()
-        result=run(self.db_path,'--academy-mode','continue')
+        result=run(self.db_path,'--academy-mode','historical')
         self.assertEqual(result.returncode,2)
         self.assertIn('Conjunto sem chave divergiu',result.stderr)
 

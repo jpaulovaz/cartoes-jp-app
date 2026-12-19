@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "description": "Plano de reparo baseado no relatório somente leitura fornecido para a 8.0.13; não contém valores financeiros.",
+  "description": "Reparo revisado: Conta Tim 10/2026 historico isolado, com corte em 11/2026; nova recorrencia 08/2027 em diante. Academia e historica, com interrupcao de propagacao a partir de 05/2026 via --academy-mode historical. Valores inalterados.",
   "rows": [
     {
       "user_id": 1,
@@ -9,7 +9,7 @@
       "month": 10,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:historico-2026-10",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -20,7 +20,7 @@
       "month": 8,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -31,7 +31,7 @@
       "month": 9,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -42,7 +42,7 @@
       "month": 10,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -53,7 +53,7 @@
       "month": 11,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -64,7 +64,7 @@
       "month": 12,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -75,7 +75,7 @@
       "month": 1,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -86,7 +86,7 @@
       "month": 2,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },
@@ -97,7 +97,7 @@
       "month": 3,
       "type": "expense",
       "description": "Conta Tim",
-      "group": "1:expense:Conta Tim",
+      "group": "1:expense:Conta Tim:desde-2027-08",
       "amount_mode": "fixed",
       "category_id": null
     },

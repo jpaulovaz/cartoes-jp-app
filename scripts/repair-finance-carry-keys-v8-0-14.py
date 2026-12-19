@@ -46,7 +46,7 @@ def snapshot(db, manifest, academy_mode):
     missing = required - tables
     if missing:
         raise PlanError(f'Tabelas obrigatorias nao encontradas: {sorted(missing)}')
-    if academy_mode not in ('review', 'continue', 'historical'):
+    if academy_mode not in ('review', 'historical'):
         raise PlanError('Modo Academia invalido.')
     if len(manifest['rows']) != 49:
         raise PlanError('O manifesto nao possui os 49 registros aprovados.')
@@ -137,12 +137,26 @@ def snapshot(db, manifest, academy_mode):
                     raise PlanError(f'Outra recorrencia ocupa o mesmo nome/mes do grupo {group}, id {existing["id"]}.')
 
     planned_exceptions = []
+    historical_tim_group = '1:expense:Conta Tim:historico-2026-10'
+    future_tim_group = '1:expense:Conta Tim:desde-2027-08'
+    # Nunca reativar o registro historico de outubro/2026 ao consultar novembro.
+    # A cadeia de agosto/2027 e posterior recebe OUTRA chave, sem interrupcao.
+    if historical_tim_group in by_group:
+        historical = by_group[historical_tim_group]
+        if (len(historical) != 1 or int(historical[0]['id']) != 21
+                or int(historical[0]['year']) != 2026 or int(historical[0]['month']) != 10
+                or future_tim_group not in by_group or len(by_group[future_tim_group]) != 8):
+            raise PlanError('Separacao historica da Conta Tim divergente. Nao aplicar.')
+        planned_exceptions.append({
+            'user_id': 1, 'group': historical_tim_group, 'year': 2026, 'month': 11,
+            'explanation': 'Bloquear propagacao do registro historico de 10/2026 a partir de 11/2026; preservar recorrencia futura iniciada em 08/2027.'
+        })
     if '3:expense:Academia' in by_group:
         if academy_mode == 'historical':
             planned_exceptions.append({'user_id': 3, 'group': '3:expense:Academia', 'year': 2026, 'month': 5,
                                        'explanation': 'Interrupcao historica confirmada pelo operador; nao propagar a partir de maio/2026.'})
         elif academy_mode == 'review':
-            print('ATENCAO: Academia (usuario 3, abril/2026) e um registro isolado em mes passado. Escolha --academy-mode continue ou historical depois da revisao.')
+            print('ATENCAO: Academia (usuario 3, abril/2026) e historica. Refaca a previa com --academy-mode historical antes do apply.')
 
     # A assinatura inclui valores/pagamentos para detectar mudancas entre dry-run e apply,
     # mas esses dados nunca entram no manifesto entregue ao usuario.
@@ -214,8 +228,8 @@ def apply(db, plan, manifest):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--db', required=True, type=Path)
-    ap.add_argument('--academy-mode', choices=['review', 'continue', 'historical'], default='review',
-                    help='review = somente diagnostico; continue = recorrencia; historical = encerrar a partir de 05/2026')
+    ap.add_argument('--academy-mode', choices=['review', 'historical'], default='review',
+                    help='review = diagnostico bloqueado; historical = preservar 04/2026 e interromper a partir de 05/2026 (decisao confirmada)')
     ap.add_argument('--apply', action='store_true', help='Executar o reparo depois da validacao do dry-run.')
     ap.add_argument('--expected-count', type=int)
     ap.add_argument('--expected-hash')
@@ -228,7 +242,7 @@ def main():
             show_plan(snapshot(db, manifest, args.academy_mode), manifest)
         return 0
     if args.academy_mode == 'review':
-        raise PlanError('Escolha explicita para Academia antes da aplicacao: --academy-mode continue ou historical.')
+        raise PlanError('Academia foi confirmada historica: use --academy-mode historical para aplicar.')
     if args.expected_count != 49 or not args.expected_hash or args.confirm != CONFIRM or args.backup_dir is None:
         raise PlanError('Aplicacao bloqueada: exige --expected-count 49, --expected-hash da previa, --confirm e --backup-dir.')
     if not args.backup_dir.exists() or not args.backup_dir.is_dir():

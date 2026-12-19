@@ -249,17 +249,24 @@ function createFinancesService(deps = {}) {
     }
   }
 
-  function deleteFinance(userId, financeIdRaw) {
+  function previewFinanceDeletion(userId, financeIdRaw) {
     const row = repository.getFinanceByIdForUser(userId, financeIdRaw);
-    if (!row) {
-      return { status: 404, body: { error: 'Linha não encontrada.' } };
-    }
-    if (repository.isMonthClosed(userId, Number(row.month), Number(row.year))) {
-      return { status: 423, body: { error: repository.getMonthLockMessage(Number(row.month), Number(row.year)) } };
-    }
+    if (!row) return { status: 404, body: { error: 'Lançamento não encontrado.' } };
+    return { status: 200, body: { success: true, preview: repository.previewFinanceDeletion(userId, row) } };
+  }
 
-    repository.deleteFinanceRow(userId, financeIdRaw, row);
-    return { status: 200, body: { success: true } };
+  function deleteFinance(userId, financeIdRaw, body = {}) {
+    const row = repository.getFinanceByIdForUser(userId, financeIdRaw);
+    if (!row) return { status: 404, body: { error: 'Lançamento não encontrado.' } };
+    const result = repository.deleteFinanceRow(userId, financeIdRaw, row, body);
+    if (result.error) return { status: result.status, body: { error: result.error, preview: result.preview } };
+    return { status: 200, body: { success: true, deleted_total: result.deleted_total, future_count: result.future_count } };
+  }
+
+  function fixedFinanceAmountAction(userId, financeIdRaw, body = {}) {
+    const result = repository.applyFixedFinanceAmountAction(userId, Number(financeIdRaw), body);
+    if (result.error) return { status: result.status, body: { error: result.error } };
+    return { status: 200, body: { success: true, amount_cents: result.amount_cents, formula: result.formula } };
   }
 
   function saveFinanceNotes(userId, yearRaw, monthRaw, body = {}) {
@@ -301,6 +308,8 @@ function createFinancesService(deps = {}) {
     toggleFinanceItemPayment,
     updateFinance,
     deleteFinance,
+    previewFinanceDeletion,
+    fixedFinanceAmountAction,
     saveFinanceNotes,
     toggleMonthClose
   };

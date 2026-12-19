@@ -29,8 +29,14 @@ function createFinancesController(deps = {}) {
     updateFinance(req, res) {
       return renderJson(res, service.updateFinance(req.user.id, req.params.id, req.body));
     },
+    previewFinanceDeletion(req, res) {
+      return renderJson(res, service.previewFinanceDeletion(req.user.id, req.params.id));
+    },
+    fixedFinanceAmountAction(req, res) {
+      return renderJson(res, service.fixedFinanceAmountAction(req.user.id, req.params.id, req.body));
+    },
     deleteFinance(req, res) {
-      return renderJson(res, service.deleteFinance(req.user.id, req.params.id));
+      return renderJson(res, service.deleteFinance(req.user.id, req.params.id, req.body));
     },
     saveFinanceNotes(req, res) {
       return renderJson(res, service.saveFinanceNotes(req.user.id, req.params.year, req.params.month, req.body));

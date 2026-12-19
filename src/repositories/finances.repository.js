@@ -1,3 +1,6 @@
+const { expressionToCents } = require('../financeExpression');
+const { computeFinanceDeletionPreview } = require('../financeCarryDeletion');
+
 function createFinancesRepository(deps = {}) {
   const {
     db,
@@ -138,18 +141,84 @@ function createFinancesRepository(deps = {}) {
     return db.prepare('UPDATE monthly_finances SET formula = ?, amount_cents = ? WHERE id = ? AND user_id = ?').run(formula, parsedAmountCents, id, userId);
   }
 
-  function deleteFinanceRow(userId, financeIdRaw, row) {
-    const carryKey = normalizeMonthlyFinanceCarryKey(row.carry_key);
-    const deletedAt = nowIso();
+  function previewFinanceDeletion(userId, row) {
+    return computeFinanceDeletionPreview(db, isMonthClosed, userId, row);
+  }
+
+  function deleteFinanceRow(userId, financeIdRaw, row, body = {}) {
     return db.transaction(() => {
-      if (carryKey) {
+      const fresh = getFinanceByIdForUser(userId, financeIdRaw);
+      if (!fresh) return { status: 404, error: 'Lançamento não encontrado.' };
+      const preview = previewFinanceDeletion(userId, fresh);
+      if (!preview) return { status: 404, error: 'Lançamento não encontrado.' };
+      if (preview.blocked_months.length) {
+        return { status: 423, error: `Reabra primeiro as competências protegidas: ${preview.blocked_months.join(', ')}. Nenhum lançamento foi apagado.`, preview };
+      }
+      if (preview.future_count && String(body.expected_signature || '') !== preview.signature) {
+        return { status: 409, error: 'O alcance mudou desde a prévia. Revise novamente antes de apagar.', preview };
+      }
+      if (preview.populated_count && body.confirm_populated_future !== true) {
+        return { status: 409, error: 'Existem lançamentos futuros com valores ou pagamentos. Confirme a remoção do período em diante.', preview };
+      }
+      if (fresh.carry_key) {
         db.prepare(`
           INSERT OR IGNORE INTO monthly_finance_carry_exceptions (user_id, carry_key, month, year, created_at)
           VALUES (?, ?, ?, ?, ?)
-        `).run(userId, carryKey, Number(row.month), Number(row.year), deletedAt);
+        `).run(userId, String(fresh.carry_key).trim(), Number(fresh.month), Number(fresh.year), nowIso());
+        db.prepare(`
+          DELETE FROM monthly_finance_items
+          WHERE user_id = ? AND finance_id IN (
+            SELECT id FROM monthly_finances
+            WHERE user_id = ? AND carry_key = ? AND (year > ? OR (year = ? AND month >= ?))
+          )
+        `).run(userId, userId, String(fresh.carry_key).trim(), Number(fresh.year), Number(fresh.year), Number(fresh.month));
+        db.prepare(`
+          DELETE FROM monthly_finances
+          WHERE user_id = ? AND carry_key = ? AND (year > ? OR (year = ? AND month >= ?))
+        `).run(userId, String(fresh.carry_key).trim(), Number(fresh.year), Number(fresh.year), Number(fresh.month));
+      } else {
+        db.prepare('DELETE FROM monthly_finance_items WHERE finance_id = ? AND user_id = ?').run(financeIdRaw, userId);
+        db.prepare('DELETE FROM monthly_finances WHERE id = ? AND user_id = ?').run(financeIdRaw, userId);
       }
-      db.prepare('DELETE FROM monthly_finance_items WHERE finance_id = ? AND user_id = ?').run(financeIdRaw, userId);
-      db.prepare('DELETE FROM monthly_finances WHERE id = ? AND user_id = ?').run(financeIdRaw, userId);
+      return { status: 200, future_count: preview.future_count, deleted_total: preview.future_count + 1 };
+    })();
+  }
+
+  function applyFixedFinanceAmountAction(userId, id, body = {}) {
+    const action = String(body.action || '');
+    if (!['add', 'replace', 'zero'].includes(action)) return { status: 400, error: 'Ação inválida.' };
+    if (!Number.isSafeInteger(body.expected_cents) || typeof body.expected_formula !== 'string') {
+      return { status: 400, error: 'Reabra a edição para atualizar o valor registrado.' };
+    }
+    return db.transaction(() => {
+      const row = getFinanceByIdForUser(userId, id);
+      if (!row) return { status: 404, error: 'Lançamento não encontrado.' };
+      if (row.amount_mode !== 'fixed') return { status: 400, error: 'Abra os lançamentos individuais para editar este item.' };
+      if (isMonthClosed(userId, Number(row.month), Number(row.year))) {
+        return { status: 423, error: getMonthLockMessage(Number(row.month), Number(row.year)) };
+      }
+      const previousCents = Number(row.amount_cents || 0);
+      const previousFormula = String(row.formula || '');
+      if (previousCents !== body.expected_cents || previousFormula !== body.expected_formula) {
+        return { status: 409, error: 'O valor foi alterado em outra sessão. Atualize a página antes de continuar.' };
+      }
+      let nextCents = 0;
+      let nextFormula = '';
+      if (action !== 'zero') {
+        nextFormula = String(body.value || '').trim();
+        try { nextCents = expressionToCents(nextFormula); }
+        catch (error) { return { status: 400, error: error.message }; }
+        if (action === 'add') {
+          if (nextCents <= 0) return { status: 400, error: 'Informe um valor positivo para somar.' };
+          nextCents += previousCents;
+          if (!Number.isSafeInteger(nextCents)) return { status: 400, error: 'Valor ultrapassa o limite permitido.' };
+          nextFormula = previousFormula
+            ? `(${previousFormula}) + (${nextFormula})`
+            : `${(previousCents / 100).toFixed(2)} + (${nextFormula})`;
+        }
+      }
+      updateFinanceFormulaAndValue(userId, id, nextFormula, nextCents);
+      return { status: 200, amount_cents: nextCents, formula: nextFormula };
     })();
   }
 
@@ -204,6 +273,8 @@ function createFinancesRepository(deps = {}) {
     updateFinanceDescription,
     updateFinanceFormulaAndValue,
     deleteFinanceRow,
+    previewFinanceDeletion,
+    applyFixedFinanceAmountAction,
     saveFinanceNotes,
     toggleMonthClose
   };

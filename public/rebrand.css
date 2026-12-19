@@ -2472,3 +2472,80 @@ html.op-device-phone body.op-rebrand-v73 .op-people-card-menu > .op-network-card
 body.op-rebrand-v73 .op-network-list-section .op-network-card { position:relative; z-index:0; }
 body.op-rebrand-v73 .op-network-list-section .op-network-card:has(.op-people-card-menu[open]) { z-index:80; }
 body.op-rebrand-v73 .op-people-card-menu[open] { z-index:90; }
+
+/* AcerttaPay 8.0.9 — Detalhamento: financial editors and bank identities */
+body.op-rebrand-v73 .ap-dashboard-institution-logo {
+  display: block; width: 27px; height: 27px; min-width: 27px;
+  border-radius: 8px; object-fit: contain; padding: 3px;
+  background: var(--ap-surface); border: 1px solid var(--ap-line);
+}
+body.op-rebrand-v73 .op-mobile-pro-cardmark .ap-dashboard-institution-logo,
+body.op-rebrand-v73 .op-mobile-pro-purchase-row__icon .ap-dashboard-institution-logo {
+  width: 32px; height: 32px; max-width: 100%; min-width: 0;
+  border-radius: 9px; background: var(--ap-surface);
+}
+body.op-rebrand-v73 .ap-dashboard-bank-row { display: flex; align-items: center; gap: 10px; }
+body.op-rebrand-v73 .ap-dashboard-bank-logo-group { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+body.op-rebrand-v73 .ap-dashboard-bank-logo-group .ap-dashboard-institution-logo { width: 22px; height: 22px; min-width: 22px; }
+body.op-rebrand-v73 .ap-dashboard-fixed-value {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+  min-height: 43px; padding: 6px 8px;
+  color: var(--ap-ink); font-weight: 750; font-size: .91rem;
+  font-family: inherit; font-variant-numeric: tabular-nums;
+}
+body.op-rebrand-v73 .ap-dashboard-fixed-value strong { white-space: nowrap; text-align: right; }
+body.op-rebrand-v73 .ap-dashboard-fixed-value--income .ap-dashboard-fixed-value { color: var(--ap-positive-strong,#08765f); }
+body.op-rebrand-v73 .ap-dashboard-fixed-value--expense .ap-dashboard-fixed-value { color: var(--ap-danger,#b91c1c); }
+body.op-rebrand-v73 .ap-dashboard-pencil {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 8px;
+  border: 1px solid transparent; color: var(--ap-teal-deep);
+  background: transparent; font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1; cursor: pointer;
+}
+body.op-rebrand-v73 .ap-dashboard-pencil:hover,
+body.op-rebrand-v73 .ap-dashboard-pencil:focus-visible { border-color: var(--ap-line); background: var(--ap-soft); outline: none; }
+body.op-rebrand-v73 .ap-dashboard-fixed-editor,
+body.op-rebrand-v73 .ap-dashboard-variable-inline { min-width: 0; }
+body.op-rebrand-v73 :is(.ap-dashboard-fixed-editor,.ap-dashboard-variable-inline) [hidden],
+body.op-rebrand-v73 :is(.ap-dashboard-fixed-amount,.ap-dashboard-delete-future) [hidden],
+body.op-rebrand-v73 [data-fixed-finance-display][hidden],
+body.op-rebrand-v73 [data-fixed-finance-editor][hidden],
+body.op-rebrand-v73 [data-finance-delete-future][hidden] { display: none; }
+body.op-rebrand-v73 .ap-dashboard-fixed-editor { display: grid; gap: 6px; padding: 6px; border: 1px solid var(--ap-line); border-radius: 10px; background: var(--ap-soft); }
+body.op-rebrand-v73 .ap-dashboard-fixed-editor small { font-size: .68rem; color: var(--ap-muted); font-weight: 650; }
+body.op-rebrand-v73 .ap-dashboard-fixed-editor input,
+body.op-rebrand-v73 .ap-dashboard-variable-inline input,
+body.op-rebrand-v73 .ap-dashboard-finance-modal input:is([type="date"],[type="text"],[type="number"]) {
+  width: 100%; min-width: 0; min-height: 40px; line-height: 1.3;
+  padding: 9px 11px; border: 1px solid var(--ap-line); border-radius: 9px;
+  background: var(--ap-surface); color: var(--ap-ink);
+  font-family: inherit; font-size: .88rem; font-weight: 650;
+}
+body.op-rebrand-v73 .ap-dashboard-fixed-editor input:focus-visible,
+body.op-rebrand-v73 .ap-dashboard-variable-inline input:focus-visible { border-color: var(--ap-teal); outline: 2px solid color-mix(in srgb,var(--ap-teal) 20%,transparent); }
+body.op-rebrand-v73 .ap-dashboard-fixed-actions,
+body.op-rebrand-v73 .ap-dashboard-variable-edit-actions { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button {
+  min-width: 32px; min-height: 32px; padding: 3px 7px; border: 1px solid var(--ap-line);
+  border-radius: 8px; background: var(--ap-surface); color: var(--ap-ink);
+  font-family: inherit; font-size: 1rem; font-weight: 800;
+}
+body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button:first-child { color: var(--ap-positive-strong,#08765f); }
+body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button:hover { background: var(--ap-soft); }
+body.op-rebrand-v73 :is(.ap-dashboard-fixed-actions,.ap-dashboard-variable-edit-actions) button:disabled { opacity: .5; }
+body.op-rebrand-v73 .ap-dashboard-variable-view { display: flex; align-items: center; gap: 6px; min-height: 40px; }
+body.op-rebrand-v73 .ap-dashboard-variable-view strong { font-size: .88rem; color: var(--ap-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+body.op-rebrand-v73 .ap-dashboard-finance-modal { background: var(--ap-surface); color: var(--ap-ink); }
+body.op-rebrand-v73 .ap-dashboard-finance-modal__body { scrollbar-gutter: auto; }
+body.op-rebrand-v73 .ap-dashboard-finance-modal .op-variable-item-row {
+  padding: 12px 14px; border-radius: 10px; box-shadow: none;
+  background: var(--ap-surface); border-color: var(--ap-line);
+}
+body.op-rebrand-v73 .ap-dashboard-finance-modal [data-finance-mode-btn] { padding: 10px 12px; border-radius: 9px; }
+body.op-rebrand-v73 .ap-dashboard-delete-future { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--ap-line); background: var(--ap-soft); color: var(--ap-ink); font-size: .82rem; line-height: 1.45; }
+body.op-rebrand-v73 .ap-dashboard-delete-future label { display: flex; gap: 8px; align-items: flex-start; padding-top: 8px; font-weight: 650; }
+body.op-rebrand-v73 .ap-dashboard-delete-future input { margin-top: 2px; flex: 0 0 auto; }
+@media (max-width: 639px) {
+  body.op-rebrand-v73 .ap-finance-row__value .ap-dashboard-fixed-value { justify-content: flex-start; }
+  body.op-rebrand-v73 .ap-dashboard-fixed-editor { max-width: 100%; }
+}

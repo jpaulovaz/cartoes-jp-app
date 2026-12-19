@@ -13,7 +13,9 @@ function createFinancesRouter(deps = {}) {
   router.post('/finances/payment-toggle/:id', deps.ensureAuthenticated, json, controller.toggleFinancePayment);
   router.post('/finance-items/payment-toggle/:id', deps.ensureAuthenticated, json, controller.toggleFinanceItemPayment);
   router.post('/finances/update/:id', deps.ensureAuthenticated, json, controller.updateFinance);
-  router.post('/finances/delete/:id', deps.ensureAuthenticated, controller.deleteFinance);
+  router.get('/finances/delete-preview/:id', deps.ensureAuthenticated, controller.previewFinanceDeletion);
+  router.post('/finances/value-action/:id', deps.ensureAuthenticated, json, controller.fixedFinanceAmountAction);
+  router.post('/finances/delete/:id', deps.ensureAuthenticated, json, controller.deleteFinance);
   router.post('/finances/notes/:year/:month', deps.ensureAuthenticated, json, controller.saveFinanceNotes);
   router.post('/finances/toggle-close', deps.ensureAuthenticated, json, controller.toggleMonthClose);
 

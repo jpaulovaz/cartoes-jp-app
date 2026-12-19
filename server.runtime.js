@@ -5728,8 +5728,8 @@ function syncMonthlyFinanceCarryForward(userId, month, year) {
     db.prepare(`
       SELECT carry_key
       FROM monthly_finance_carry_exceptions
-      WHERE user_id = ? AND month = ? AND year = ?
-    `).all(userId, month, year)
+      WHERE user_id = ? AND (year < ? OR (year = ? AND month <= ?))
+    `).all(userId, year, year, month)
       .map((row) => normalizeMonthlyFinanceCarryKey(row.carry_key))
       .filter(Boolean)
   );
@@ -5837,6 +5837,11 @@ function ensureMonthlyFinanceScaffold(userId, month, year) {
     `).all(userId, month, year).map((row) => [row.type, Number(row.total || 0)])
   );
 
+  const discontinuedCarryKeys = new Set(db.prepare(`
+    SELECT carry_key FROM monthly_finance_carry_exceptions
+    WHERE user_id = ? AND (year < ? OR (year = ? AND month <= ?))
+  `).all(userId, year, year, month).map((row) => normalizeMonthlyFinanceCarryKey(row.carry_key)));
+
   const selectPrevious = db.prepare(`
     SELECT type, category_id, description, amount_mode, carry_key, day_of_month, schedule_kind
     FROM monthly_finances
@@ -5857,6 +5862,7 @@ function ensureMonthlyFinanceScaffold(userId, month, year) {
 
       const previousRows = selectPrevious.all(userId, prevMonth, prevYear, type);
       for (const row of previousRows) {
+        if (discontinuedCarryKeys.has(normalizeMonthlyFinanceCarryKey(row.carry_key))) continue;
         insertClone.run(
           userId,
           month,
@@ -11769,6 +11775,21 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     LIMIT 4
   `).all(owner.id, userId, currentMonth, currentYear, currentMonth, currentYear);
   applyCardDisplayNames(userId, dashboardRecentPurchases);
+  // Identidade técnica da instituição por cartão: uma única leitura, sem inferir pelo final.
+  const dashboardLogoByCard = new Map();
+  db.prepare(`
+    SELECT l.card_id, l.item_id
+    FROM pluggy_account_links l
+    JOIN pluggy_items i ON i.user_id = l.user_id AND i.item_id = l.item_id
+    WHERE l.user_id = ?
+    ORDER BY COALESCE(l.updated_at, '') DESC, l.item_id, l.account_id
+  `).all(userId).forEach((link) => {
+    const id = Number(link.card_id || 0);
+    if (!dashboardLogoByCard.has(id)) dashboardLogoByCard.set(id, `/pluggy/items/${encodeURIComponent(String(link.item_id))}/logo`);
+  });
+  const logoForDashboardCard = (cardId) => dashboardLogoByCard.get(Number(cardId || 0)) || '/brand-mark.svg';
+  cardHealthDetailModuleSummary.current.cards.forEach((card) => { card.logo_path = logoForDashboardCard(card.card_id); });
+  dashboardRecentPurchases.forEach((purchase) => { purchase.logo_path = logoForDashboardCard(purchase.card_id); });
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 
   if (isCurrentReferenceMonth) {

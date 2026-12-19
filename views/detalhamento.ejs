@@ -243,7 +243,7 @@
                             <% if (!mobileCardRows.length) { %><div class="op-mobile-pro-empty">Nenhuma fatura com valor neste período.</div><% } %>
                             <% mobileCardRows.slice(0, 3).forEach((card) => { %>
                               <a href="/cards-overview/<%= year %>/<%= month %>" class="op-mobile-pro-card-row">
-                                <span class="op-mobile-pro-cardmark"><%= String(card.card_name || 'C').trim().charAt(0).toUpperCase() %></span>
+                                <span class="op-mobile-pro-cardmark"><img class="ap-dashboard-institution-logo" src="<%= card.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
                                 <span class="op-mobile-pro-card-row__copy"><strong><%= card.card_name %></strong><small><%= card.due_date ? `Vence ${formatMobileDate(card.due_date)}` : 'Sem vencimento definido' %></small></span>
                                 <span class="op-mobile-pro-card-row__value">
                                     <% const mobileCardRowTotal = formatBRLFromCents(card.total_cents || 0); %>
@@ -267,7 +267,7 @@
                             <% if (!mobileRecentRows.length) { %><div class="op-mobile-pro-empty">Nenhuma compra encontrada neste período.</div><% } %>
                             <% mobileRecentRows.forEach((row) => { %>
                               <a href="/txn/<%= row.id %>" class="op-mobile-pro-purchase-row">
-                                <span class="op-mobile-pro-purchase-row__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3.5h12v17l-2-1.25L14 20.5l-2-1.25-2 1.25-2-1.25-2 1.25v-17Z" stroke-linejoin="round" stroke-width="1.6"></path><path d="M9 8h6M9 12h6M9 16h3.5" stroke-linecap="round" stroke-width="1.6"></path></svg></span>
+                                <span class="op-mobile-pro-purchase-row__icon"><img class="ap-dashboard-institution-logo" src="<%= row.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
                                 <span class="op-mobile-pro-purchase-row__copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || row.card_name || 'Sem categoria' %> · Sua parte</small></span>
                                 <span class="op-mobile-pro-purchase-row__value">
                                     <% const mobilePurchaseAmount = `- ${formatBRLFromCents(row.amount_cents || 0)}`; %>
@@ -400,39 +400,16 @@
                         <div class="ap-section-block__surface p-4 sm:p-5">
                             <div class="ap-bank-today__mobile">
                                 <% const bankTodayTotalMobile = formatBRLFromCents(bankAccountsToday.totalBalanceCents || 0); %>
-                                <div class="flex items-center justify-between gap-4"><div><span class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Saldo consolidado</span><strong class="mt-1 block text-2xl font-black <%= Number(bankAccountsToday.totalBalanceCents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayTotalMobile %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayTotalMobile) %>"><%= bankTodayTotalMobile %></strong><small class="mt-1 block text-ap-neutral-500"><%= bankAccountsToday.count %> conta(s) ativa(s)</small></div><span class="text-2xl text-ap-neutral-300">›</span></div>
+                                <div class="flex items-center justify-between gap-4"><div><span class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Saldo consolidado</span><strong class="mt-1 block text-2xl font-black <%= Number(bankAccountsToday.totalBalanceCents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayTotalMobile %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayTotalMobile) %>"><%= bankTodayTotalMobile %></strong><small class="mt-1 block text-ap-neutral-500"><%= bankAccountsToday.count %> conta(s) ativa(s)</small><span class="ap-dashboard-bank-logo-group" aria-label="Instituições conectadas"><% (bankAccountsToday.accounts || []).slice(0,4).forEach((account)=>{ %><img class="ap-dashboard-institution-logo" src="<%= account.item_id ? `/pluggy/items/${encodeURIComponent(account.item_id)}/logo` : '/brand-mark.svg' %>" alt="<%= account.display_institution || 'Instituição' %>" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"><% }); %></span></div><span class="text-2xl text-ap-neutral-300">›</span></div>
                             </div>
                             <div class="ap-bank-today__desktop">
-                                <div class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700"><% (bankAccountsToday.accounts||[]).forEach((account)=>{ const bankTodayValue=formatBRLFromCents(account.balance_cents||0); %><div class="flex items-center justify-between gap-4 py-3 first:pt-0"><div class="min-w-0"><strong class="block truncate text-sm text-ap-neutral-900 dark:text-white"><%= account.display_institution %></strong><small class="mt-1 block text-ap-neutral-500"><%= account.marketing_name||account.name||'Conta bancária' %><% if(account.number_last4){ %> · •••• <%= account.number_last4 %><% } %></small></div><strong class="shrink-0 text-sm <%= Number(account.balance_cents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-900 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayValue %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayValue) %>"><%= bankTodayValue %></strong></div><% }) %></div>
+                                <div class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700"><% (bankAccountsToday.accounts||[]).forEach((account)=>{ const bankTodayValue=formatBRLFromCents(account.balance_cents||0); %><div class="flex items-center justify-between gap-4 py-3 first:pt-0"><div class="min-w-0 ap-dashboard-bank-row"><img class="ap-dashboard-institution-logo" src="<%= account.item_id ? `/pluggy/items/${encodeURIComponent(account.item_id)}/logo` : '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"><div class="min-w-0"><strong class="block truncate text-sm text-ap-neutral-900 dark:text-white"><%= account.display_institution %></strong><small class="mt-1 block text-ap-neutral-500"><%= account.marketing_name||account.name||'Conta bancária' %><% if(account.number_last4){ %> · •••• <%= account.number_last4 %><% } %></small></div></div><strong class="shrink-0 text-sm <%= Number(account.balance_cents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-900 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayValue %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayValue) %>"><%= bankTodayValue %></strong></div><% }) %></div>
                                 <% const bankTodayTotalDesktop = formatBRLFromCents(bankAccountsToday.totalBalanceCents || 0); %><div class="mt-3 flex items-center justify-between border-t border-ap-neutral-200 pt-3 dark:border-ap-neutral-700"><span class="text-sm font-bold text-ap-neutral-600 dark:text-ap-neutral-300">Total disponível</span><strong class="text-lg <%= Number(bankAccountsToday.totalBalanceCents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayTotalDesktop %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayTotalDesktop) %>"><%= bankTodayTotalDesktop %></strong></div>
                             </div>
                         </div>
                     </section>
                 <% } %>
 
-
-                <% if (alerts && alerts.length) { %>
-                    <div id="op-dashboard-alerts" class="mb-8 op-detalhamento-alerts ap-attention-card ap-section-block">
-                        <div class="ap-section-block__head">
-                            <h2 class="text-lg font-bold text-ap-neutral-800 dark:text-white">Pontos de atenção</h2>
-                        </div>
-                        <div class="ap-section-block__surface p-4 md:p-5 grid gap-3">
-                            <% alerts.forEach(alert => { %>
-                                <div class="op-detalhamento-alert-item ap-attention-item px-4 py-3" data-tone="<%= alert.type === 'warning' ? 'warning' : 'info' %>">
-                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                        <div>
-                                            <div class="font-bold text-ap-neutral-800 dark:text-white"><%= alert.title %></div>
-                                            <div class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300 mt-1"><%= alert.description %></div>
-                                        </div>
-                                        <% if (alert.href) { %>
-                                            <a href="<%= alert.href %>" class="op-btn op-btn-ghost px-4 py-2 text-sm">Abrir</a>
-                                        <% } %>
-                                    </div>
-                                </div>
-                            <% }) %>
-                        </div>
-                    </div>
-                <% } %>
 
 <div class="op-detalhamento-operational-grid grid grid-cols-1 lg:grid-cols-2 gap-8">
 
@@ -491,7 +468,22 @@
                                                                 <span class="mt-1 block ap-ui-caption font-semibold leading-tight text-ap-neutral-500 dark:text-ap-neutral-400 sm:ap-ui-meta"><%= itemCount ? `${itemCount} lançamento${itemCount === 1 ? '' : 's'}` : (isClosed ? 'Abrir detalhes' : 'Toque para informar') %></span>
                                                             </button>
                                                         <% } else { const incomeFixedValue = getDisplayValue(fin); %>
-                                                            <input type="text" data-money-mask inputmode="numeric" data-sensitive-input data-sensitive-masked-value="<%= buildMaskedMoneyLabel(incomeFixedValue, false) %>" <%= isClosed ? 'disabled' : '' %> class="w-full rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-3 py-2 font-mono ap-ui-body font-bold text-right text-ap-positive-700 outline-none transition hover:border-ap-positive-300 focus:border-ap-positive-400 focus:ring-2 focus:ring-ap-accent-500 disabled:opacity-60 dark:border-ap-positive-900/40 dark:bg-ap-positive-900/30 dark:text-ap-positive-400 sm:text-sm" value="<%= incomeFixedValue %>" onblur="saveMath(<%= fin.id %>, this.value)">
+                                                            <div class="ap-dashboard-fixed-amount ap-dashboard-fixed-value--income" data-fixed-finance-value="<%= fin.id %>">
+                                                                <div class="ap-dashboard-fixed-value" data-fixed-finance-display>
+                                                                  <strong data-sensitive-text data-sensitive-visible-value="<%= formatBRLFromCents(fin.amount_cents) %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(formatBRLFromCents(fin.amount_cents)) %>" title="<%= getDisplayValue(fin) %>"><%= formatBRLFromCents(fin.amount_cents) %></strong>
+                                                                  <% if (!isClosed) { %><button type="button" class="ap-dashboard-pencil" onclick="openFixedValueEditor(this)" aria-label="Editar valor de <%= getDesc(fin) %>" title="Editar valor">✎</button><% } %>
+                                                                </div>
+                                                                <div class="ap-dashboard-fixed-editor" data-fixed-finance-editor hidden>
+                                                                  <small data-fixed-finance-current>Registrado: <%= formatBRLFromCents(fin.amount_cents) %></small>
+                                                                  <input type="text" data-fixed-finance-entry inputmode="decimal" autocomplete="off" maxlength="240" placeholder="Valor ou fórmula" aria-label="Novo valor ou fórmula">
+                                                                  <div class="ap-dashboard-fixed-actions">
+                                                                    <button type="button" data-fixed-action="add" title="Somar" aria-label="Somar ao valor atual">+</button>
+                                                                    <button type="button" data-fixed-action="replace" title="Substituir" aria-label="Substituir valor atual">=</button>
+                                                                    <button type="button" data-fixed-action="zero" title="Zerar" aria-label="Zerar valor">⌫</button>
+                                                                    <button type="button" data-fixed-action="cancel" title="Cancelar" aria-label="Cancelar edição">×</button>
+                                                                  </div>
+                                                                </div>
+                                                            </div>
                                                         <% } %>
                                                     </div>
                                                     <div class="ap-finance-row__delete self-start pt-0.5 text-right sm:pt-1">
@@ -579,7 +571,22 @@
                                                                 <span class="mt-1 block ap-ui-caption font-semibold leading-tight text-ap-neutral-500 dark:text-ap-neutral-400 sm:ap-ui-meta"><%= itemCount ? `${paymentState.paidItemCount} de ${itemCount} pagos` : (isClosed ? 'Abrir detalhes' : 'Toque para informar') %></span>
                                                             </button>
                                                         <% } else { %>
-                                                            <input type="text" data-money-mask inputmode="numeric" <%= isClosed ? 'disabled' : '' %> class="w-full px-3 py-2 font-mono ap-ui-body font-bold text-right outline-none transition disabled:opacity-60 sm:text-sm" value="<%= getDisplayValue(fin) %>" onblur="saveMath(<%= fin.id %>, this.value)">
+                                                            <div class="ap-dashboard-fixed-amount ap-dashboard-fixed-value--expense" data-fixed-finance-value="<%= fin.id %>">
+                                                                <div class="ap-dashboard-fixed-value" data-fixed-finance-display>
+                                                                  <strong data-sensitive-text data-sensitive-visible-value="<%= formatBRLFromCents(fin.amount_cents) %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(formatBRLFromCents(fin.amount_cents)) %>" title="<%= getDisplayValue(fin) %>"><%= formatBRLFromCents(fin.amount_cents) %></strong>
+                                                                  <% if (!isClosed) { %><button type="button" class="ap-dashboard-pencil" onclick="openFixedValueEditor(this)" aria-label="Editar valor de <%= getDesc(fin) %>" title="Editar valor">✎</button><% } %>
+                                                                </div>
+                                                                <div class="ap-dashboard-fixed-editor" data-fixed-finance-editor hidden>
+                                                                  <small data-fixed-finance-current>Registrado: <%= formatBRLFromCents(fin.amount_cents) %></small>
+                                                                  <input type="text" data-fixed-finance-entry inputmode="decimal" autocomplete="off" maxlength="240" placeholder="Valor ou fórmula" aria-label="Novo valor ou fórmula">
+                                                                  <div class="ap-dashboard-fixed-actions">
+                                                                    <button type="button" data-fixed-action="add" title="Somar" aria-label="Somar ao valor atual">+</button>
+                                                                    <button type="button" data-fixed-action="replace" title="Substituir" aria-label="Substituir valor atual">=</button>
+                                                                    <button type="button" data-fixed-action="zero" title="Zerar" aria-label="Zerar valor">⌫</button>
+                                                                    <button type="button" data-fixed-action="cancel" title="Cancelar" aria-label="Cancelar edição">×</button>
+                                                                  </div>
+                                                                </div>
+                                                            </div>
                                                         <% } %>
                                                     </div>
                                                     <div class="ap-finance-row__delete self-start pt-0.5 text-right sm:pt-1">
@@ -618,7 +625,7 @@
 
                 <div id="financeModal" aria-hidden="true" class="hidden fixed inset-0 z-[10030] overflow-y-auto bg-ap-neutral-950/60 backdrop-blur-sm px-3 py-4 sm:px-4 sm:py-8">
                     <div class="pointer-events-none flex min-h-full items-start justify-center sm:items-center">
-                        <section data-finance-modal-surface class="pointer-events-auto w-full max-w-5xl overflow-hidden rounded-xl border border-ap-neutral-200 bg-white/95 shadow-lg ring-1 ring-ap-neutral-200 backdrop-blur-xl dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 dark:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="finance-modal-title">
+                        <section data-finance-modal-surface class="ap-dashboard-finance-modal pointer-events-auto w-full max-w-4xl overflow-hidden rounded-xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="finance-modal-title">
                             <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-5 py-5 dark:border-ap-neutral-800 sm:px-6">
                                 <div>
                                     <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300" id="finance-modal-eyebrow">Nova entrada</div>
@@ -628,7 +635,7 @@
                                 <button type="button" class="op-icon-btn shrink-0" data-finance-close aria-label="Fechar janela">✕</button>
                             </div>
 
-                            <div data-finance-modal-scroll class="max-h-[82vh] space-y-5 overflow-y-auto px-5 py-5 sm:px-6 lg:max-h-[44rem]">
+                            <div data-finance-modal-scroll class="ap-dashboard-finance-modal__body max-h-[76dvh] space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
                                 <div id="finance-mode-group" class="grid grid-cols-2 gap-2">
                                     <button type="button" data-finance-mode-btn data-finance-mode="fixed" class="rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors">Valor único</button>
                                     <button type="button" data-finance-mode-btn data-finance-mode="variable" class="rounded-xl border px-4 py-3 text-left text-sm font-bold transition-colors">Vários lançamentos</button>
@@ -670,8 +677,6 @@
                                                         <span class="op-paid-toggle__text text-sm">Pago nesse dia</span>
                                                     </label>
                                                 </div>
-                                            </div>
-                                            <div class="mt-4 rounded-xl border border-ap-accent-200 bg-ap-accent-50 px-4 py-3 ap-ui-meta font-medium leading-5 text-ap-accent-800 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-100 ap-ui-card">
                                             </div>
                                         </div>
                                     </div>
@@ -728,6 +733,10 @@
                                     <div id="finance-delete-total" class="mt-2 text-2xl font-bold text-rose-700 dark:text-rose-300">R$ 0,00</div>
                                 </div>
                                 <div id="finance-delete-items" class="space-y-3"></div>
+                                <div id="finance-delete-future" class="ap-dashboard-delete-future" hidden>
+                                  <p id="finance-delete-future-note"></p>
+                                  <label id="finance-delete-future-confirm-shell" hidden><input type="checkbox" id="finance-delete-future-confirm"> Confirmo que desejo excluir também os lançamentos futuros com valores ou pagamentos.</label>
+                                </div>
                             </div>
 
                             <div class="flex flex-col-reverse gap-3 border-t border-ap-neutral-200 px-5 py-4 dark:border-ap-neutral-800 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -737,6 +746,29 @@
                         </section>
                     </div>
                 </div>
+                <% if (alerts && alerts.length) { %>
+                    <div id="op-dashboard-alerts" class="mb-8 op-detalhamento-alerts ap-attention-card ap-section-block">
+                        <div class="ap-section-block__head">
+                            <h2 class="text-lg font-bold text-ap-neutral-800 dark:text-white">Pontos de atenção</h2>
+                        </div>
+                        <div class="ap-section-block__surface p-4 md:p-5 grid gap-3">
+                            <% alerts.forEach(alert => { %>
+                                <div class="op-detalhamento-alert-item ap-attention-item px-4 py-3" data-tone="<%= alert.type === 'warning' ? 'warning' : 'info' %>">
+                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                        <div>
+                                            <div class="font-bold text-ap-neutral-800 dark:text-white"><%= alert.title %></div>
+                                            <div class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300 mt-1"><%= alert.description %></div>
+                                        </div>
+                                        <% if (alert.href) { %>
+                                            <a href="<%= alert.href %>" class="op-btn op-btn-ghost px-4 py-2 text-sm">Abrir</a>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            <% }) %>
+                        </div>
+                    </div>
+                <% } %>
+
             </div>
 
             <script>
@@ -752,7 +784,8 @@
                 };
                 const financeDeleteState = {
                     financeId: null,
-                    amountMode: 'fixed'
+                    amountMode: 'fixed',
+                    preview: null
                 };
                 const financeRefs = {
                     modal: document.getElementById('financeModal'),
@@ -791,6 +824,10 @@
                     deleteItems: document.getElementById('finance-delete-items'),
                     deleteTotal: document.getElementById('finance-delete-total'),
                     deleteConfirm: document.getElementById('finance-delete-confirm'),
+                    deleteFuture: document.getElementById('finance-delete-future'),
+                    deleteFutureNote: document.getElementById('finance-delete-future-note'),
+                    deleteFutureConfirmShell: document.getElementById('finance-delete-future-confirm-shell'),
+                    deleteFutureConfirm: document.getElementById('finance-delete-future-confirm'),
                     deleteCloseButtons: Array.from(document.querySelectorAll('[data-finance-delete-close]'))
                 };
                 const brlFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -1109,6 +1146,74 @@
                         });
                     }
 
+                    // Existing variable lines are read-only summaries until the pencil is selected.
+                    // New lines remain editable so they can be filled before the modal is saved.
+                    function decorateVariableField(input, kind) {
+                        if (!input || !item.id) return;
+                        const holder = document.createElement('div');
+                        holder.className = 'ap-dashboard-variable-inline';
+                        const view = document.createElement('div');
+                        view.className = 'ap-dashboard-variable-view';
+                        const text = document.createElement('strong');
+                        const pencil = document.createElement('button');
+                        pencil.type = 'button';
+                        pencil.className = 'ap-dashboard-pencil';
+                        pencil.textContent = '✎';
+                        pencil.title = kind === 'date' ? 'Editar data' : 'Editar valor';
+                        pencil.setAttribute('aria-label', pencil.title);
+                        pencil.hidden = financeModalState.readOnly;
+                        view.append(text, pencil);
+                        const actions = document.createElement('div');
+                        actions.className = 'ap-dashboard-variable-edit-actions';
+                        const save = document.createElement('button');
+                        save.type = 'button';
+                        save.textContent = '✓';
+                        save.title = 'Aplicar no formulário';
+                        save.setAttribute('aria-label', save.title);
+                        const cancel = document.createElement('button');
+                        cancel.type = 'button';
+                        cancel.textContent = '×';
+                        cancel.title = 'Cancelar edição';
+                        cancel.setAttribute('aria-label', cancel.title);
+                        actions.append(save, cancel);
+                        input.before(holder);
+                        holder.append(view, input, actions);
+                        let initialValue = input.value;
+                        const refreshLabel = () => {
+                            text.textContent = kind === 'date'
+                                ? formatFinanceItemDate(input.value)
+                                : formatCurrency(getMoneyMaskApi().toCents(input.value));
+                        };
+                        const display = () => {
+                            refreshLabel();
+                            input.hidden = true;
+                            actions.hidden = true;
+                            view.hidden = false;
+                        };
+                        pencil.addEventListener('click', () => {
+                            initialValue = input.value;
+                            view.hidden = true;
+                            input.hidden = false;
+                            actions.hidden = false;
+                            input.focus();
+                        });
+                        save.addEventListener('click', () => {
+                            if ((kind === 'date' && !input.value) || (kind === 'amount' && getMoneyMaskApi().toCents(input.value) <= 0)) {
+                                detailToast('Preencha um valor válido antes de aplicar.', 'warning');
+                                return;
+                            }
+                            display();
+                            refreshFinanceTotalPreview();
+                        });
+                        cancel.addEventListener('click', () => {
+                            input.value = initialValue;
+                            display();
+                            refreshFinanceTotalPreview();
+                        });
+                        display();
+                    }
+                    decorateVariableField(dateInput, 'date');
+                    decorateVariableField(amountInput, 'amount');
                     syncVariableItemRowState(row);
                     return row;
                 }
@@ -1506,6 +1611,64 @@
                     }
                 }
 
+                async function openFixedValueEditor(button) {
+                    const shell = button?.closest('[data-fixed-finance-value]');
+                    if (!shell || shell.dataset.fixedBusy === '1') return;
+                    if (document.querySelector('[data-sensitive-scope="detalhamento"]')?.dataset.sensitiveState === 'hidden') {
+                        detailToast('Mostre os valores antes de editar.', 'warning');
+                        return;
+                    }
+                    const display = shell.querySelector('[data-fixed-finance-display]');
+                    const editor = shell.querySelector('[data-fixed-finance-editor]');
+                    const input = editor?.querySelector('[data-fixed-finance-entry]');
+                    if (!display || !editor || !input) return;
+                    try {
+                        shell.dataset.fixedBusy = '1';
+                        const data = await fetchJson(`/finances/details/${shell.dataset.fixedFinanceValue}`);
+                        if (data.isClosed || data.finance?.amount_mode !== 'fixed') throw new Error('Esse mês não está disponível para edição.');
+                        shell._fixedFinanceSnapshot = {
+                            expected_cents: Number(data.finance.amount_cents || 0),
+                            expected_formula: String(data.finance.formula || '')
+                        };
+                        editor.querySelector('[data-fixed-finance-current]').textContent = `Registrado: ${formatCurrency(data.finance.amount_cents)}`;
+                        input.value = '';
+                        display.hidden = true;
+                        editor.hidden = false;
+                        input.focus();
+                    } catch (error) {
+                        detailToast(error.message || 'Não consegui abrir a edição.', 'error');
+                    } finally { shell.dataset.fixedBusy = '0'; }
+                }
+
+                document.querySelectorAll('[data-fixed-finance-editor]').forEach((editor) => {
+                    editor.querySelectorAll('[data-fixed-action]').forEach((button) => button.addEventListener('click', async () => {
+                        const shell = editor.closest('[data-fixed-finance-value]');
+                        const action = button.dataset.fixedAction;
+                        if (action === 'cancel') {
+                            editor.hidden = true;
+                            shell.querySelector('[data-fixed-finance-display]').hidden = false;
+                            return;
+                        }
+                        if (shell.dataset.fixedBusy === '1') return;
+                        const input = editor.querySelector('[data-fixed-finance-entry]');
+                        const value = input?.value?.trim() || '';
+                        if (action !== 'zero' && !value) { detailToast('Informe um valor para continuar.', 'warning'); input?.focus(); return; }
+                        try {
+                            shell.dataset.fixedBusy = '1';
+                            editor.querySelectorAll('button').forEach((node) => { node.disabled = true; });
+                            await fetchJson(`/finances/value-action/${shell.dataset.fixedFinanceValue}`, {
+                                method: 'POST',
+                                body: JSON.stringify({ action, value, ...shell._fixedFinanceSnapshot })
+                            });
+                            location.reload();
+                        } catch (error) {
+                            detailToast(error.message || 'Não consegui atualizar esse valor.', 'error', { title: 'Não consegui salvar' });
+                            editor.querySelectorAll('button').forEach((node) => { node.disabled = false; });
+                            shell.dataset.fixedBusy = '0';
+                        }
+                    }));
+                });
+
                 async function saveMath(id, inputStr) {
                     const result = evaluateFormula(inputStr);
                     try {
@@ -1547,8 +1710,12 @@
 
                 async function deleteRow(id, amountMode) {
                     try {
-                        const data = await fetchJson(`/finances/details/${id}`);
+                        const [data, deletionData] = await Promise.all([
+                            fetchJson(`/finances/details/${id}`),
+                            fetchJson(`/finances/delete-preview/${id}`)
+                        ]);
                         const finance = data.finance || {};
+                        financeDeleteState.preview = deletionData.preview || null;
                         const resolvedAmountMode = (finance.amount_mode || amountMode || 'fixed') === 'variable' ? 'variable' : 'fixed';
                         const financeLabel = getFinanceTypeLabel(finance.type);
                         const items = Array.isArray(finance.items) ? finance.items : [];
@@ -1579,6 +1746,19 @@
                         }
                         if (financeRefs.deleteItems) {
                             financeRefs.deleteItems.innerHTML = '';
+                        }
+
+                        const preview = financeDeleteState.preview;
+                        if (financeRefs.deleteFuture) {
+                            financeRefs.deleteFuture.hidden = !preview || (!preview.future_count && !preview.blocked_months?.length);
+                            financeRefs.deleteFutureNote.textContent = preview?.blocked_months?.length
+                              ? `Não é possível excluir enquanto houver competências fechadas: ${preview.blocked_months.join(', ')}.`
+                              : `Excluir em ${preview.period} interrompe também ${preview.future_count} lançamento(s) já criado(s) nos meses seguintes.`;
+                            financeRefs.deleteFutureConfirmShell.hidden = !preview?.populated_count;
+                            financeRefs.deleteFutureConfirm.checked = false;
+                        }
+                        if (financeRefs.deleteConfirm) {
+                            financeRefs.deleteConfirm.disabled = !!preview?.blocked_months?.length;
                         }
 
                         if (!financeRefs.deleteItems) {
@@ -1705,7 +1885,18 @@
                 financeRefs.deleteConfirm?.addEventListener('click', async () => {
                     if (!financeDeleteState.financeId) return;
                     try {
-                        await fetchJson(`/finances/delete/${financeDeleteState.financeId}`, { method: 'POST' });
+                        const preview = financeDeleteState.preview;
+                        if (preview?.populated_count && !financeRefs.deleteFutureConfirm?.checked) {
+                            detailToast('Confirme a remoção dos meses futuros que possuem valores ou pagamentos.', 'warning');
+                            return;
+                        }
+                        await fetchJson(`/finances/delete/${financeDeleteState.financeId}`, {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                expected_signature: preview?.signature || '',
+                                confirm_populated_future: !!financeRefs.deleteFutureConfirm?.checked
+                            })
+                        });
                         location.reload();
                     } catch (error) {
                         detailToast(error.message || 'Não consegui apagar esse item agora.', 'error', { title: 'Não consegui concluir' });

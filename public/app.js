@@ -4735,7 +4735,7 @@
   onReady(bindPluggyCredentialRemoval);
 })();
 
-/* AcerttaPay 8.0.24 - Analytics presentation. Values remain owned by the server view-model. */
+/* AcerttaPay 8.0.25 - Analytics compact layout and comparison. Server owns all financial values. */
 (function () {
   const money = cents => new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' }).format((Number(cents) || 0) / 100);
   const compactMoney = cents => new Intl.NumberFormat('pt-BR', { notation:'compact', maximumFractionDigits:1 }).format((Number(cents) || 0) / 100);
@@ -4754,9 +4754,9 @@
     const key = options.valueKey || 'total_cents';
     const values = rows.map(point => numericValue(point,key));
     const max = Math.max(1,...values) * 1.12;
-    const width = Math.max(465,Math.min(980,rows.length * 72));
-    const height = 240;
-    const margin = {left:62,right:20,top:18,bottom:36};
+    const width = options.compact ? Math.max(500,Math.min(710,rows.length*56)) : Math.max(465,Math.min(980,rows.length*72));
+    const height = options.compact ? 195 : 240;
+    const margin = {left:57,right:25,top:14,bottom:33};
     const w = width-margin.left-margin.right,h=height-margin.top-margin.bottom;
     const xy = rows.map((point,i) => ({point,x:margin.left+(i*(w/Math.max(1,rows.length-1))),y:margin.top+h-(values[i]/max)*h,value:values[i]}));
     const line = xy.map(p=>`${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
@@ -4786,11 +4786,11 @@
 
   function renderFlow(node, points) {
     if (!node) return;
-    const rows=Array.isArray(points)?points.filter(Boolean).slice(-6):[];
+    const rows=Array.isArray(points)?points.filter(Boolean).slice(-12):[];
     if (!rows.length) return emptyChart(node,'Ainda não há entradas ou saídas suficientes para comparar.');
     const max=Math.max(1,...rows.flatMap(p=>[numericValue(p,'income_cents'),numericValue(p,'total_outflow_cents')])) * 1.1;
-    const width=650,height=244,left=62,right=20,top=17,bottom=41,chartH=height-top-bottom;
-    const barWidth=16,step=(width-left-right)/rows.length;
+    const width=Math.max(590,Math.min(730,rows.length*51+80)),height=205,left=54,right=12,top=13,bottom=34,chartH=height-top-bottom;
+    const barWidth=rows.length>=10?10:14,step=(width-left-right)/rows.length;
     const yVal=v=>(top+chartH-chartH*v/max);
     const grid=Array.from({length:4},(_,i)=>{const ratio=i/3,y=top+chartH*ratio;return `<line class="op-analytics-v7__graph-grid" x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text class="op-analytics-v7__graph-axis" text-anchor="end" x="${left-10}" y="${y+4}">${compactMoney(max*(1-ratio))}</text>`}).join('');
     const bars=rows.map((p,i)=>{
@@ -4808,6 +4808,47 @@
     });
   }
 
+  // Only the selected card series are compared. Without a selection, the existing
+  // consolidated chart remains the default (it never double-counts a selection).
+  function renderAnalyticsCardComparison(node, selectedCards, allCards) {
+    if (!node) return;
+    const cards=Array.isArray(selectedCards)?selectedCards:[];
+    const refs=cards[0]?.series?.filter(Boolean)||[];
+    if(!cards.length||!refs.length)return emptyChart(node,'Nenhuma fatura disponível para comparar.');
+    const width=Math.max(590,Math.min(720,refs.length*53+68)),height=202;
+    const margin={left:57,right:25,top:15,bottom:34};
+    const usableW=width-margin.left-margin.right,usableH=height-margin.top-margin.bottom;
+    const key=p=>`${Number(p.year)}-${String(Number(p.month)).padStart(2,'0')}`;
+    const series=cards.map(card=>({card,byRef:new Map((card.series||[]).map(point=>[key(point),Math.max(0,Number(point.total_cents||0))]))}));
+    const max=Math.max(1,...series.flatMap(entry=>refs.map(ref=>entry.byRef.get(key(ref))||0)))*1.13;
+    const yVal=value=>margin.top+usableH-(value/max)*usableH;
+    const xVal=index=>margin.left+index*usableW/Math.max(1,refs.length-1);
+    const ns='http://www.w3.org/2000/svg';
+    const make=(tag,parent,attrs={},content)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([name,value])=>el.setAttribute(name,String(value)));if(content!==undefined)el.textContent=String(content);parent.append(el);return el;};
+    node.replaceChildren();
+    const scroller=document.createElement('div');scroller.className='op-analytics-v7__graph-scroll';scroller.setAttribute('role','region');scroller.setAttribute('aria-label','Comparação mensal dos cartões selecionados');scroller.tabIndex=0;
+    const stage=document.createElement('div');stage.className='op-analytics-v7__graph-stage';stage.style.setProperty('--chart-natural-width',`${width}px`);
+    const svg=make('svg',stage,{viewBox:`0 0 ${width} ${height}`,class:'op-analytics-v7__graph-svg',role:'img','aria-label':`Comparação mensal de ${cards.length} cartão${cards.length===1?'':'ões'} nos últimos 12 meses`});
+    for(let i=0;i<4;i++){const ratio=i/3,y=margin.top+usableH*ratio;make('line',svg,{class:'op-analytics-v7__graph-grid',x1:margin.left,y1:y,x2:width-margin.right,y2:y});make('text',svg,{class:'op-analytics-v7__graph-axis','text-anchor':'end',x:margin.left-8,y:y+4},compactMoney(max*(1-ratio)));}
+    refs.forEach((point,i)=>make('text',svg,{class:'op-analytics-v7__graph-axis','text-anchor':'middle',x:xVal(i),y:height-9},monthLabel(point)));
+    series.forEach(({card,byRef},cardIndex)=>{
+      const colorIndex=Math.max(0,(Array.isArray(allCards)?allCards:[]).indexOf(card));
+      const color=`var(--ap-analytics-series-${colorIndex%8+1})`;
+      const vertices=refs.map((ref,i)=>({ref,i,x:xVal(i),y:yVal(byRef.get(key(ref))||0),value:byRef.get(key(ref))||0}));
+      make('polyline',svg,{points:vertices.map(v=>`${v.x.toFixed(1)},${v.y.toFixed(1)}`).join(' '),fill:'none',stroke:color,'stroke-width':'2.6','stroke-linecap':'round','stroke-linejoin':'round'});
+      vertices.forEach(v=>{
+        const group=make('g',svg,{class:'op-analytics-v7__graph-point',role:'link',tabindex:'0','aria-label':`${card.label}, ${monthLabel(v.ref)}: ${money(v.value)}. Abrir compras`});
+        make('title',group,{},`${card.label} · ${monthLabel(v.ref)} · ${money(v.value)}`);
+        make('circle',group,{cx:v.x,cy:v.y,r:3.35,fill:'var(--ap-surface)',stroke:color,'stroke-width':'2.1'});
+        const go=()=>{const year=Number(v.ref.year),month=Number(v.ref.month);if(year>=2000&&month>=1&&month<=12)window.location.assign(`/month/${year}/${month}?f_card=${encodeURIComponent(String(card.label||''))}`);};
+        group.addEventListener('click',go);
+        group.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();go();}});
+      });
+    });
+    scroller.append(stage);node.append(scroller);
+    if(window.matchMedia('(max-width:480px)').matches){requestAnimationFrame(()=>{scroller.scrollLeft=Math.max(0,scroller.scrollWidth-scroller.clientWidth);});}
+  }
+
   function aggregateCardSeries(cards){
     const data=new Map();
     (Array.isArray(cards)?cards:[]).forEach(card=>(Array.isArray(card.series)?card.series:[]).forEach(point=>{
@@ -4822,7 +4863,7 @@
     const root=document.querySelector('[data-analytics-v7]');if(!root)return;
     const payloadNode=root.querySelector('[data-analytics-payload]');
     let payload={};try{payload=JSON.parse(payloadNode?.textContent||'{}');}catch(_){payload={};}
-    let range = 12; const drawSpend = () => renderAnalyticsLine(root.querySelector('[data-analytics-spend-chart]'),(payload.monthlyTrend||[]).slice(-range),{ariaLabel:'Evolução dos gastos mês a mês'});
+    let range = 12; const drawSpend = () => renderAnalyticsLine(root.querySelector('[data-analytics-spend-chart]'),(payload.monthlyTrend||[]).slice(-range),{ariaLabel:'Evolução dos gastos mês a mês',compact:true});
     root.querySelectorAll('[data-analytics-range]').forEach(button=>button.addEventListener('click',()=>{
       range=Number(button.dataset.analyticsRange)||12;
       root.querySelectorAll('[data-analytics-range]').forEach(b=>{const active=b===button;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));});
@@ -4854,50 +4895,46 @@
     search?.addEventListener('input',filterCategories);sort?.addEventListener('change',filterCategories);filterCategories();
 
     const cards=Array.isArray(payload.cardTrendByCard)?payload.cardTrendByCard:[];
-    const picker=root.querySelector('[data-analytics-card-picker]'), toggle=picker?.querySelector('[data-analytics-card-toggle]'), menu=picker?.querySelector('[data-analytics-card-menu]');
-    const display=picker?.querySelector('[data-analytics-card-display]'), hidden=picker?.querySelector('[data-analytics-card-value]');
-    const cardList=root.querySelector('[data-analytics-card-list]'),breakdown=root.querySelector('[data-analytics-card-breakdown]');
+    const cardList=root.querySelector('[data-analytics-card-list]');
     const stats=root.querySelector('[data-analytics-card-stats]'),chart=root.querySelector('[data-analytics-card-chart]'),heading=root.querySelector('[data-analytics-card-heading]');
-    let activeCard='all';
+    const clear=root.querySelector('[data-analytics-card-clear]'),selectionNote=root.querySelector('[data-analytics-card-selection]');
+    const selectedCardIds=new Set();
     const latestPoint=card=>{const series=Array.isArray(card.series)?card.series:[];return series.find(p=>p.is_current)||series.at(-1)||null;};
     const totals=cards.map(card=>({card,value:Number(latestPoint(card)?.total_cents||0)})).sort((a,b)=>b.value-a.value);
-    const total=totals.reduce((sum,p)=>sum+p.value,0),max=Math.max(1,...totals.map(p=>p.value));
-    function closePicker(){if(menu)menu.classList.add('hidden');if(toggle)toggle.setAttribute('aria-expanded','false');}
-    function chooseCard(id){
-      activeCard=String(id||'all');
-      const item=cards.find(card=>String(card.card_id)===activeCard)||null;
-      const series=item?(Array.isArray(item.series)?item.series:[]):aggregateCardSeries(cards);
-      const latest=series.at(-1),current=Number(latest?.total_cents||0),lastSix=series.slice(-6);
+    const total=totals.reduce((sum,p)=>sum+p.value,0);
+    const seriesColors=['var(--ap-analytics-series-1)','var(--ap-analytics-series-2)','var(--ap-analytics-series-3)','var(--ap-analytics-series-4)','var(--ap-analytics-series-5)','var(--ap-analytics-series-6)','var(--ap-analytics-series-7)','var(--ap-analytics-series-8)'];
+    const cardButtons=new Map();
+    function drawCardReport(){
+      const chosen=cards.filter(card=>selectedCardIds.has(String(card.card_id)));
+      // Aggregation retains the preexisting monthly total semantics, including zero months.
+      const series=chosen.length===1?(chosen[0].series||[]):aggregateCardSeries(chosen.length?chosen:cards);
+      const latest=series.find(p=>p.is_current)||series.at(-1)||null;
+      const current=Number(latest?.total_cents||0),lastSix=series.slice(-6);
       const average=lastSix.length?Math.round(lastSix.reduce((sum,p)=>sum+Number(p.total_cents||0),0)/lastSix.length):0;
-      const peak=series.reduce((max,p)=>Math.max(max,Number(p.total_cents||0)),0);
-      if(heading)heading.textContent=item?`Evolução · ${item.label}`:'Evolução das faturas';
-      if(display)display.textContent=item?String(item.label||'Cartão'):'Todos os cartões';
-      if(hidden)hidden.value=activeCard;
+      const peak=series.reduce((acc,p)=>Math.max(acc,Number(p.total_cents||0)),0);
+      if(heading)heading.textContent=chosen.length>1?'Comparativo de cartões':chosen.length===1?`Evolução · ${chosen[0].label}`:'Evolução das faturas';
+      if(selectionNote)selectionNote.textContent=chosen.length===0?'Todos os cartões':chosen.length===1?'1 cartão selecionado':`${chosen.length} cartões selecionados`;
+      if(clear)clear.hidden=chosen.length===0;
       if(stats){stats.replaceChildren();[['Fatura atual',current],['Média 6 meses',average],['Maior fatura',peak]].forEach(([label,value])=>{const tile=document.createElement('div'),caption=document.createElement('span'),amount=document.createElement('strong');caption.textContent=label;amount.textContent=money(value);tile.append(caption,amount);stats.append(tile);});}
-      renderAnalyticsLine(chart,series,{ariaLabel:'Evolução mensal de faturas',cardId:item?.label});
-      cardList?.querySelectorAll('[data-analytics-card-choice]').forEach(button=>{const on=button.dataset.analyticsCardChoice===activeCard;button.classList.toggle('is-active',on);button.setAttribute('aria-pressed',String(on));});
-      closePicker();
+      if(chosen.length)renderAnalyticsCardComparison(chart,chosen,cards);
+      else renderAnalyticsLine(chart,series,{ariaLabel:'Evolução mensal de faturas',compact:true});
+      cardButtons.forEach((button,id)=>{const on=selectedCardIds.has(id);button.classList.toggle('is-active',on);button.setAttribute('aria-pressed',String(on));const check=button.querySelector('[data-analytics-card-check]');if(check)check.textContent=on?'✓':'';});
     }
-    function makeCardRow(container,card,value,mode){
-      if(!container)return;
-      const item=document.createElement(mode==='choice'?'button':'div');
-      if(mode==='choice'){item.type='button';item.className='op-analytics-v7__card-choice';item.dataset.analyticsCardChoice=String(card.card_id);item.setAttribute('aria-pressed','false');item.addEventListener('click',()=>chooseCard(card.card_id));}
-      const labels=document.createElement('span');const name=document.createElement('strong');name.textContent=String(card.label||'Cartão');labels.append(name);
-      const share=document.createElement(mode==='choice'?'small':'span');share.textContent=total>0?`${(value*100/total).toLocaleString('pt-BR',{maximumFractionDigits:1})}% das faturas`:'0% das faturas';
+    totals.forEach(({card,value})=>{
+      if(!cardList)return;
+      const button=document.createElement('button');button.type='button';button.className='op-analytics-v7__card-choice';button.dataset.analyticsCardChoice=String(card.card_id);button.setAttribute('aria-pressed','false');
+      const check=document.createElement('span');check.className='op-analytics-v7__card-checkbox';check.dataset.analyticsCardCheck='';check.setAttribute('aria-hidden','true');
+      const labels=document.createElement('span');const name=document.createElement('strong');name.textContent=String(card.label||'Cartão');
+      const share=document.createElement('small');share.textContent=total>0?`${(value*100/total).toLocaleString('pt-BR',{maximumFractionDigits:1})}% das faturas`:'0% das faturas';
       const amount=document.createElement('b');amount.textContent=money(value);
-      if(mode==='choice'){labels.append(share);item.append(labels,amount);}else{
-        const head=document.createElement('div');head.className='op-analytics-v7__category-top';head.append(labels,amount);
-        const meter=document.createElement('span');meter.className='op-analytics-v7__meter';const fill=document.createElement('span');fill.style.width=`${Math.max(0,value/max*100)}%`;meter.append(fill);item.append(head,meter);
-      }
-      container.append(item);
-    }
-    totals.forEach(({card,value})=>{makeCardRow(cardList,card,value,'choice');makeCardRow(breakdown,card,value,'breakdown');});
-    if(!totals.length){[cardList,breakdown].forEach(el=>{if(el){const p=document.createElement('div');p.className='op-analytics-v7__empty';p.textContent='Nenhum cartão com histórico neste período.';el.append(p);}});}
-    toggle?.addEventListener('click',()=>{const open=menu?.classList.contains('hidden');menu?.classList.toggle('hidden',!open);toggle.setAttribute('aria-expanded',String(!!open));});
-    menu?.querySelectorAll('[data-analytics-card-option]').forEach(option=>option.addEventListener('click',()=>chooseCard(option.dataset.value)));
-    document.addEventListener('click',e=>{if(picker&&!picker.contains(e.target))closePicker();});
-    picker?.addEventListener('keydown',e=>{if(e.key==='Escape'){closePicker();toggle?.focus();}});
-    chooseCard('all');
+      const swatch=document.createElement('span');swatch.className='op-analytics-v7__card-swatch';swatch.style.background=seriesColors[cards.indexOf(card)%seriesColors.length];swatch.setAttribute('aria-hidden','true');
+      labels.append(name,share);button.append(check,swatch,labels,amount);
+      button.addEventListener('click',()=>{const id=String(card.card_id);if(selectedCardIds.has(id))selectedCardIds.delete(id);else selectedCardIds.add(id);drawCardReport();});
+      cardList.append(button);cardButtons.set(String(card.card_id),button);
+    });
+    if(!totals.length&&cardList){const p=document.createElement('div');p.className='op-analytics-v7__empty';p.textContent='Nenhum cartão com histórico neste período.';cardList.append(p);}
+    clear?.addEventListener('click',()=>{selectedCardIds.clear();drawCardReport();});
+    drawCardReport();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initAnalytics,{once:true});else initAnalytics();
 })();

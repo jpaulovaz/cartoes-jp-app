@@ -10,51 +10,31 @@
     <div class="ap-people-social__profile-copy">
       <p class="ap-people-social__eyebrow">Meu perfil</p>
       <h2 id="people-profile-heading"><%= selfProfile.name %></h2>
-      <% if (selfSignatureText) { %>
-        <p id="profileSignatureCardText" class="ap-people-social__signature"><%= selfSignatureText %></p>
-      <% } else { %>
-        <p id="profileSignatureCardText" class="ap-people-social__signature ap-people-social__signature--empty">Adicione seu recado rápido.</p>
-      <% } %>
-    </div>
-  </div>
-  <button type="button" id="peopleProfileEditButton" class="ap-people-social__quiet-button" data-people-profile-open aria-label="Editar perfil" aria-haspopup="dialog" aria-controls="peopleProfileDialog">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m15 5 4 4M4 20h4l11-11a2.83 2.83 0 0 0-4-4L4 16v4Z" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>Editar perfil</span>
-  </button>
-</section>
-
-<div id="peopleProfileDialog" class="ap-people-social__dialog" aria-hidden="true" hidden>
-  <div class="ap-people-social__dialog-backdrop" data-people-profile-close></div>
-  <div class="ap-people-social__dialog-panel" role="dialog" aria-modal="true" aria-labelledby="peopleProfileDialogTitle" tabindex="-1">
-    <div class="ap-people-social__dialog-head">
-      <div>
-        <h2 id="peopleProfileDialogTitle">Editar perfil</h2>
-        <p>Seu recado aparece para amigos conectados.</p>
+      <div class="ap-people-social__signature-row" id="profileSignatureDisplay">
+        <p id="profileSignatureCardText" class="ap-people-social__signature <%= selfSignatureText ? '' : 'ap-people-social__signature--empty' %>"><%= selfSignatureText || 'Adicionar recado' %></p>
+        <button type="button" id="peopleProfileEditButton" class="ap-people-social__signature-pencil ap-dashboard-pencil" aria-label="<%= selfSignatureText ? 'Editar recado rápido' : 'Adicionar recado rápido' %>" title="<%= selfSignatureText ? 'Editar recado' : 'Adicionar recado' %>" aria-expanded="false" aria-controls="profileSignatureForm">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4 10.5-10.5Z"/></svg>
+        </button>
       </div>
-      <button type="button" class="ap-people-social__icon-button" data-people-profile-close aria-label="Fechar edição do perfil">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-    <form method="post" action="/people" id="profileSignatureForm" class="ap-people-social__signature-form">
-      <input type="hidden" name="id" value="<%= selfProfile.id %>">
-      <input type="hidden" name="profile_section" value="signature">
-      <input type="hidden" name="return_to" value="/people#my-profile">
-      <div id="profile-signature" class="ap-people-social__signature-field">
-        <label for="profileSignatureText">Recado rápido</label>
-        <div class="ap-people-social__input-wrap">
+      <form method="post" action="/people" id="profileSignatureForm" class="ap-people-social__signature-inline" hidden>
+        <input type="hidden" name="id" value="<%= selfProfile.id %>">
+        <input type="hidden" name="profile_section" value="signature">
+        <input type="hidden" name="return_to" value="/people#my-profile">
+        <label for="profileSignatureText" class="sr-only">Recado rápido</label>
+        <div class="ap-people-social__signature-edit-row">
           <input type="text" name="profile_signature_text" id="profileSignatureText" value="<%= selfSignatureText %>" maxlength="<%= signatureMaxLength %>" autocomplete="off" placeholder="Escreva seu recado...">
-          <span id="profileSignatureCount" aria-live="polite"><%= selfSignatureText.length %>/<%= signatureMaxLength %></span>
+          <button type="submit" class="ap-people-social__signature-action" id="profileSignatureSave" aria-label="Salvar recado" title="Salvar recado">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m5 12 4 4L19 6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="ap-people-social__signature-action" id="profileSignatureCancel" aria-label="Cancelar edição" title="Cancelar edição">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
         </div>
-        <p>Opcional · Até <%= signatureMaxLength %> caracteres.</p>
-      </div>
-      <div class="ap-people-social__signature-preview">
-        <span>Prévia</span>
-        <p id="profileSignaturePreviewText"><%= selfSignatureText || 'Seu recado aparecerá aqui.' %></p>
-      </div>
-      <div class="ap-people-social__dialog-actions">
-        <a href="/settings#profile" class="ap-people-social__text-link">Nome, dados e foto do perfil</a>
-        <button type="submit" class="op-btn op-btn-primary">Salvar recado</button>
-      </div>
-    </form>
+        <div class="ap-people-social__signature-meta">
+          <span id="profileSignatureCount" aria-live="polite"><%= selfSignatureText.length %>/<%= signatureMaxLength %></span>
+          <span id="profileSignatureError" role="alert" hidden></span>
+        </div>
+      </form>
+    </div>
   </div>
-</div>
+</section>

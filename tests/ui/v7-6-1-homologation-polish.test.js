@@ -45,7 +45,8 @@ test('Minha Rede retains global desktop/mobile navigation and uses compact filte
   assert.match(footer, /href="\/people"/);
   assert.match(list, /data-network-filter="all"/);
   assert.match(list, /data-network-filter="friend"/);
-  assert.match(peopleCss, /@media \(max-width:900px\)/);
+  assert.match(peopleCss, /@container \(min-width:310px\)/);
+  assert.match(peopleCss, /@container \(min-width:1100px\)/);
 });
 
 test('7.6.1 lets settings cards use the page width and reorganizes profile fields only on large screens', () => {
@@ -71,6 +72,6 @@ test('7.6.1 renders Pluggy endings with the same physical credit-card front and 
 });
 
 test('current release rotates PWA cache after homologation polish', () => {
-  assert.match(sw, /acerttapay-static-v8\.0\.28-people-social1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.28-people-social1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.29-people-inline-photo1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.29-people-inline-photo1/);
 });

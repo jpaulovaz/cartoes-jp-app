@@ -21,7 +21,8 @@ function createPeopleController(deps = {}) {
     return res.status(ok ? 200 : 422).json({
       ok,
       redirectTo: result?.redirectTo || fallback,
-      message: result?.flash?.message || (ok ? 'Foto salva.' : 'Não consegui salvar a foto.')
+      message: result?.flash?.message || (ok ? 'Foto salva.' : 'Não consegui salvar a foto.'),
+      ...(ok && Object.prototype.hasOwnProperty.call(result || {}, 'photoUrl') ? { photoUrl: result.photoUrl, personId: result.personId } : {})
     });
   }
 
@@ -65,7 +66,7 @@ function createPeopleController(deps = {}) {
 
     async removePersonPhoto(req, res) {
       const result = await service.removePersonPhoto({ userId: req.user.id, personId: Number(req.params.id) });
-      return redirectWithResult(req, res, result, '/people#network-list');
+      return respondToPhotoUpload(req, res, result, '/people#network-list');
     },
 
     async useDefaultProfilePhoto(req, res) {
@@ -107,6 +108,16 @@ function createPeopleController(deps = {}) {
 
     savePerson(req, res) {
       const result = service.savePerson({ userId: req.user.id, body: req.body, req, currentUser: req.user });
+      const isInlineSignature = String(req.get?.('x-acerttapay-async') || '') === '1'
+        && String(req.body?.profile_section || '') === 'signature';
+      if (isInlineSignature) {
+        const ok = result?.flash?.type !== 'error' && Object.prototype.hasOwnProperty.call(result || {}, 'signatureText');
+        return res.status(ok ? 200 : 422).json({
+          ok,
+          ...(ok ? { signatureText: result.signatureText } : {}),
+          message: ok ? 'Recado salvo.' : (result?.flash?.message || 'Não foi possível salvar o recado.')
+        });
+      }
       return redirectWithResult(req, res, result);
     },
 

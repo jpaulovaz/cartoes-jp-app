@@ -72,6 +72,6 @@ test('8.0.17: responsividade preserva valores e 4 ações sem scroll obrigatóri
   assert.match(css, /op-radar-summary-v816__metric > strong\s*\{[^}]*overflow-wrap: anywhere/);
   assert.match(css, /op-radar-summary-v816__actions \.op-radar-period__action-grid\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0,1fr\)\)/);
   const pwa=read('public/sw.js');
-  assert.match(pwa,/v8\.0\.28-people-social1/);
-  assert.equal(require('../../package.json').version, '8.0.28');
+  assert.match(pwa,/v8\.0\.29-people-inline-photo1/);
+  assert.equal(require('../../package.json').version, '8.0.29');
 });

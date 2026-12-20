@@ -51,7 +51,7 @@ function createPeopleService(deps = {}) {
       const previous = person.photo_url || '';
       repository.updatePersonPhoto(userId, personId, uploadedPath);
       if (previous) await deps.removeManagedProfilePhoto(previous);
-      return { redirectTo, flash: { type: 'success', message: `Foto de ${person.name} atualizada.` } };
+      return { redirectTo, personId, photoUrl: uploadedPath, flash: { type: 'success', message: `Foto de ${person.name} atualizada.` } };
     } catch (saveError) {
       await deps.removeManagedProfilePhoto(uploadedPath);
       return { redirectTo, flash: { type: 'error', message: 'Não consegui salvar a foto desse contato agora.' } };
@@ -66,7 +66,7 @@ function createPeopleService(deps = {}) {
       const previous = person.photo_url || '';
       repository.updatePersonPhoto(userId, personId, null);
       if (previous) await deps.removeManagedProfilePhoto(previous);
-      return { redirectTo, flash: { type: 'success', message: `Foto personalizada de ${person.name} removida.` } };
+      return { redirectTo, personId, photoUrl: null, flash: { type: 'success', message: `Foto personalizada de ${person.name} removida.` } };
     } catch (removeError) {
       return { redirectTo, flash: { type: 'error', message: 'Não consegui remover essa foto agora.' } };
     }
@@ -155,7 +155,7 @@ function createPeopleService(deps = {}) {
         currentUser.profile_signature_text = signatureText;
         currentUser.profile_signature_vibe = signatureVibe;
       }
-      return { redirectTo, flash: { type: 'success', message: 'Sua assinatura foi salva.' } };
+      return { redirectTo, signatureText, flash: { type: 'success', message: 'Sua assinatura foi salva.' } };
     }
 
     const name = String(body.name || '').trim();

@@ -19,7 +19,7 @@ test('8.0.28: social layout preserves native navigation and separates profile, i
   assert.match(view, /pendingRequests\.length\)[\s\S]*?partials\/people\/friend-requests-section/);
   assert.match(view, /partials\/people\/network-list-section/);
   assert.match(profile, /id="peopleProfileEditButton"/);
-  assert.match(profile, /data-people-profile-open/);
+  assert.match(profile, /aria-controls="profileSignatureForm"/);
   assert.match(invites, /\/friend-requests\/<%= request\.id %>\/respond/);
   assert.match(list, /data-person-card/);
   assert.match(list, /data-network-filter="all"/);
@@ -33,8 +33,8 @@ test('8.0.28: cards are compact, socially legible, photo-aware, and omit redunda
   const css = read('public/people-social.css');
   const list = read('views/partials/people/network-list-section.ejs');
   const profile = read('views/partials/people/my-profile-section.ejs');
-  assert.match(css, /\.ap-people-social__contacts\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(css, /@media \(max-width:900px\)[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /@container \(min-width:310px\)/);
+  assert.match(css, /@container \(min-width:1100px\)/);
   assert.match(css, /@media \(max-width:640px\)/);
   assert.match(list, /getAvatarUrl\(p\)/);
   assert.match(profile, /getAvatarUrl\(selfProfile\)/);
@@ -66,8 +66,8 @@ test('8.0.28: only Recado rapido is editable and old vibe choices are not displa
   assert.match(profile, /id="profileSignatureForm"/);
   assert.match(profile, /id="profileSignatureText"/);
   assert.match(profile, /id="profileSignatureCount"/);
-  assert.match(profile, /id="profileSignaturePreviewText"/);
-  assert.match(profile, /href="\/settings#profile"/);
+  assert.doesNotMatch(profile, /id="profileSignaturePreviewText"|id="peopleProfileDialog"/);
+  assert.match(profile, /Adicionar recado/);
   assert.doesNotMatch(profile+list+view, /data-signature-vibe-option|name="profile_signature_vibe"|Seu status por aqui|profileSignaturePreviewVibe/);
   assert.match(read('server.runtime.js'), /const visibleSignatureVibe = '';/);
   assert.match(view, /const selfSignatureVisible = !!selfSignatureText/);
@@ -95,11 +95,11 @@ test('8.0.28: new CSS is isolated and precached; version lockfile and release ar
   const p=require('../../package.json');
   const lock=require('../../package-lock.json');
   const sw=read('public/sw.js');
-  assert.equal(p.version,'8.0.28');
-  assert.equal(lock.version,'8.0.28');
-  assert.equal(lock.packages[''].version,'8.0.28');
-  assert.match(sw,/v8\.0\.28-people-social1/);
+  assert.equal(p.version,'8.0.29');
+  assert.equal(lock.version,'8.0.29');
+  assert.equal(lock.packages[''].version,'8.0.29');
+  assert.match(sw,/v8\.0\.29-people-inline-photo1/);
   assert.match(sw,/'\/people-social\.css'/);
-  assert.match(read('views/people.ejs'),/people-social\.css\?v=8\.0\.28/);
+  assert.match(read('views/people.ejs'),/people-social\.css\?v=8\.0\.29/);
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.28.md')));
 });

@@ -1,4 +1,4 @@
-/* AcerttaPay 8.0.28 - Minha Rede: social compact layout.
+/* AcerttaPay 8.0.29 - Minha Rede: denser social layout and inline editing.
  * Isolated to /people: other pages retain the current design system. */
 .ap-people-social {
   --people-surface: var(--ap-surface, #fff);
@@ -100,7 +100,7 @@ body.op-rebrand-v73 .ap-people-social__input-wrap input { flex:1; width:100%; mi
 .ap-people-social__text-link { color:var(--people-brand-deep); font-size:.73rem; font-weight:650; text-decoration:none; }
 .ap-people-social__text-link:hover { text-decoration:underline; }
 body.ap-people-social-modal-open { overflow:hidden; }
-@media (max-width:900px) { .ap-people-social__contacts { grid-template-columns:minmax(0,1fr); } }
+
 @media (max-width:640px) {
   .ap-people-social__hero h1 { font-size:1.38rem; }
   .ap-people-social__profile { padding:.9rem; gap:.5rem; }
@@ -128,3 +128,61 @@ body.ap-people-social-modal-open { overflow:hidden; }
   .ap-people-social__invite-actions .op-btn { width:100%; }
 }
 @media (prefers-reduced-motion:reduce) { .ap-people-social__contact { transition:none; } }
+
+
+/* 8.0.29 - Inline recado editing: same small pencil pattern as /detalhamento. */
+.ap-people-social__signature-row { display:flex; align-items:center; flex-wrap:wrap; gap:.2rem; min-width:0; }
+.ap-people-social__signature-row[hidden],
+.ap-people-social__signature-inline[hidden],
+.ap-people-social__signature-meta [hidden] { display:none; }
+.ap-people-social__signature-row .ap-people-social__signature { margin:0; }
+.ap-people-social__signature-pencil { width:32px; height:32px; min-height:32px; flex:none; border:0; background:transparent; color:var(--people-brand-deep); }
+.ap-people-social__signature-pencil svg { width:17px; height:17px; }
+.ap-people-social__signature-inline { width:min(100%,420px); margin-top:.35rem; }
+.ap-people-social__signature-edit-row { display:flex; align-items:center; gap:.35rem; min-width:0; }
+body.op-rebrand-v73 .ap-people-social .ap-people-social__signature-edit-row input {
+  flex:1; min-width:0; min-height:38px; padding:.45rem .65rem; color:var(--people-ink);
+  background:var(--people-surface); border:1px solid var(--people-line); border-radius:var(--ap-radius-control,10px);
+  box-shadow:none; font:inherit; font-size:.8rem;
+}
+body.op-rebrand-v73 .ap-people-social .ap-people-social__signature-edit-row input:focus-visible { outline:2px solid var(--people-brand-soft); border-color:var(--people-brand); }
+.ap-people-social__signature-action { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:9px; background:transparent; color:var(--people-brand-deep); border:1px solid var(--people-line); cursor:pointer; }
+.ap-people-social__signature-action:hover, .ap-people-social__signature-action:focus-visible { background:var(--people-soft); border-color:var(--people-brand); }
+.ap-people-social__signature-action:disabled { opacity:.5; cursor:wait; }
+.ap-people-social__signature-action svg { width:18px; height:18px; }
+.ap-people-social__signature-meta { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.35rem; margin-top:.15rem; font-size:.68rem; color:var(--people-muted); }
+.ap-people-social__signature-meta [role=alert] { color:var(--ap-danger,#b53d42); }
+
+/* Responsive content columns: up to 6 on wide desktop and up to 2 on phones. */
+.ap-people-social__network { container-type:inline-size; }
+.ap-people-social__contacts { grid-template-columns:minmax(0,1fr); gap:.5rem; }
+.ap-people-social__contact { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:.38rem; min-width:0; min-height:150px; padding:.7rem; }
+.ap-people-social__avatar--contact { width:44px; height:44px; font-size:.88rem; }
+.ap-people-social__contact-body { flex:none; width:100%; min-width:0; }
+.ap-people-social__contact-body h3 { width:100%; font-size:.82rem; line-height:1.25; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.ap-people-social__connection { font-size:.69rem; }
+.ap-people-social__contact-recado { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:.69rem; }
+body.op-rebrand-v73 .ap-people-social .ap-people-social__contact-menu { position:absolute; top:.4rem; right:.4rem; margin:0; align-self:auto; }
+.ap-people-social__avatar img[hidden], .ap-people-social__avatar span[hidden] { display:none; }
+@container (min-width:310px) { .ap-people-social__contacts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container (min-width:565px) { .ap-people-social__contacts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container (min-width:760px) { .ap-people-social__contacts { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@container (min-width:945px) { .ap-people-social__contacts { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+@container (min-width:1100px) { .ap-people-social__contacts { grid-template-columns:repeat(6,minmax(0,1fr)); } }
+
+/* Contact edit modal: clean hierarchy using existing app tokens; no new UX framework. */
+.ap-people-contact-modal { color:var(--people-ink); }
+.ap-people-contact-modal__title { margin:.18rem 0 0; font-size:1.08rem; font-weight:780; line-height:1.25; }
+.ap-people-contact-modal__subtitle { margin:.2rem 0 0; color:var(--people-muted); font-size:.74rem; line-height:1.45; }
+.ap-people-contact-modal__photo-label { font-size:.78rem; font-weight:760; color:var(--people-ink); }
+.ap-people-contact-modal__field>label { display:block; margin-bottom:.38rem; font-weight:670; font-size:.74rem; color:var(--people-ink); }
+.ap-people-contact-modal__feedback { margin:.4rem 0 0; color:var(--people-brand-deep); font-size:.7rem; line-height:1.45; }
+.ap-people-contact-modal__feedback[hidden] { display:none; }
+.ap-people-contact-modal__feedback--error { color:var(--ap-danger,#b53d42); }
+.ap-people-contact-modal__field input, .ap-people-contact-modal__field select { min-height:42px; }
+@media (max-width:640px) {
+  .ap-people-social__contact { min-height:146px; padding:.6rem; }
+  .ap-people-social__avatar--contact { width:42px; height:42px; }
+  .ap-people-social__signature-inline { max-width:100%; }
+  .ap-people-contact-modal__title { font-size:1rem; }
+}

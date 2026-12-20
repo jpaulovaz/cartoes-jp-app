@@ -1,3 +1,13 @@
+## Atualização 8.0.29 — Perfis compactos, recado inline e fotos sem recarregar
+
+A tela `/people` mantém seu tema e navegação, mas exibe uma **grade responsiva de até seis contatos por linha** no Desktop e até dois no Mobile/PWA (em 320 px, uma coluna quando necessário). A foto, o vínculo, o Recado rápido autorizado e todos os controles de contato permanecem disponíveis.
+
+O **Recado rápido** passa a ser editado diretamente no card Meu perfil, por lápis discreto, com ações Salvar/Cancelar e contador de até 60 caracteres; quando vazio, mostra **Adicionar recado**. Não há modal nem prévia. Dados pessoais e foto de perfil próprio continuam em Configurações, sem atalho duplicado.
+
+O modal **Editar contato** utiliza cabeçalho e campos mais claros. A foto enviada com recorte é atualizada imediatamente no avatar do modal e no card do contato sem recarregar; a remoção também atualiza o fallback (foto da amizade quando disponível ou iniciais). Campos do formulário ainda não salvos não são descartados por ações de foto; falhas de envio mostram erro no próprio modal.
+
+Os endpoints existentes e as regras de amizade, segurança, rateio e finanças permanecem preservados. Sem migration, dependências ou mudanças em `.env`. Cache `v8.0.29-people-inline-photo1`. Testar e homologar em Pré-Produção. Veja `docs/releases/8.0.29.md`.
+
 ## Atualização 8.0.28 — Minha Rede, visual social compacto
 
 A página `/people` foi reorganizada em **Meu perfil**, **Convites** (somente quando houver) e **Pessoas da sua rede**. No Desktop, os contatos aparecem em duas colunas; no Mobile/PWA, em lista única, sem chips e descrições redundantes. Busca por nome, telefone e e-mail, filtros por relacionamento, avatares, foto de contato e menu com **todas as operações existentes** permanecem disponíveis.
@@ -33,7 +43,7 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.28-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.29-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -72,7 +82,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.27 (refinamento visual de Fluxo e Gastos em Análises)**. A 8.0.23 centralizou os detalhes de compras em /month e padronizou atalhos. A versão 8.0.22 atualizou os atalhos de Cartões e reposicionou Nova compra no Desktop. A versão 8.0.21 introduziu atalhos compactos em `/month` e consultas de compartilhamento em lote. A atualização 8.0.20 refinou o layout de Compras e introduziu o gerenciamento de recorrências em modal. A 8.0.19 corrigiu a paridade financeira entre /geral e /summary para contatos excluídos e recebimentos históricos. A 8.0.18 preserva o histórico de contatos excluídos e reforça a integridade da edição de rateios. As melhorias visuais e de carregamento progressivo de `/geral` da 8.0.17 permanecem preservadas. A base mantém as correções financeiras da 8.0.14 e a apresentação consolidada da 8.0.16. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.29 (refinamento de Minha Rede, edição inline do Recado rápido e atualização de fotos sem recarregar a página)**. A 8.0.28 modernizou a interface social de `/people`, preservando amizades e vínculos financeiros, e a 8.0.27 refinou a tabela de Fluxo e o alinhamento dos gráficos de Análises. A 8.0.23 centralizou os detalhes de compras em /month e padronizou atalhos. A versão 8.0.22 atualizou os atalhos de Cartões e reposicionou Nova compra no Desktop. A versão 8.0.21 introduziu atalhos compactos em `/month` e consultas de compartilhamento em lote. A atualização 8.0.20 refinou o layout de Compras e introduziu o gerenciamento de recorrências em modal. A 8.0.19 corrigiu a paridade financeira entre /geral e /summary para contatos excluídos e recebimentos históricos. A 8.0.18 preserva o histórico de contatos excluídos e reforça a integridade da edição de rateios. As melhorias visuais e de carregamento progressivo de `/geral` da 8.0.17 permanecem preservadas. A base mantém as correções financeiras da 8.0.14 e a apresentação consolidada da 8.0.16. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 

@@ -70,6 +70,7 @@
                 data-phone-country="<%= p.phone_ui_country || phoneDefaultCountryCode %>"
                 data-email="<%= p.email || '' %>"
                 data-avatar-url="<%= getAvatarUrl(p) || '' %>"
+                data-linked-avatar-url="<%= p.friendship_active ? (p.linked_user_photo_url || '') : '' %>"
                 data-local-photo="<%= p.photo_url ? '1' : '0' %>"
                 data-initials="<%= initialValue %>"
                 onclick="editContactFromButton(this)">Editar contato</button>

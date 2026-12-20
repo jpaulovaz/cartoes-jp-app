@@ -73,7 +73,7 @@
   };
 %>
 
-<link rel="stylesheet" href="/people-social.css?v=8.0.28">
+<link rel="stylesheet" href="/people-social.css?v=8.0.29">
 <div class="op-page-shell op-network-screen-v4 ap-ui-screen ap-ui-screen--people ap-people-social mx-auto max-w-7xl">
   <header class="ap-people-social__hero">
     <h1>Minha rede</h1>
@@ -286,6 +286,61 @@ function closeContactComposeModal(options = {}) {
   setContactModalVisibility(false, options);
 }
 
+function setContactPhotoFeedback(message, isError = false) {
+  const feedback = document.getElementById('contactPhotoFeedback');
+  if (!feedback) return;
+  feedback.textContent = message || '';
+  feedback.hidden = !message;
+  feedback.classList.toggle('ap-people-contact-modal__feedback--error', !!isError);
+}
+
+function syncContactPhotoInPlace(personId, localPhotoUrl) {
+  const contactButton = Array.from(document.querySelectorAll('[data-person-card] [data-id]'))
+    .find((button) => String(button.dataset.id || '') === String(personId));
+  if (!contactButton) return;
+  const linkedUrl = String(contactButton.dataset.linkedAvatarUrl || '');
+  const avatarUrl = localPhotoUrl || linkedUrl;
+  contactButton.dataset.avatarUrl = avatarUrl;
+  contactButton.dataset.localPhoto = localPhotoUrl ? '1' : '0';
+
+  const card = contactButton.closest('[data-person-card]');
+  const avatar = card?.querySelector('.ap-people-social__avatar--contact');
+  if (avatar) {
+    let image = avatar.querySelector('img');
+    let fallback = avatar.querySelector('span');
+    if (avatarUrl) {
+      if (!image) {
+        image = document.createElement('img');
+        image.alt = `Foto de ${contactButton.dataset.name || 'contato'}`;
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        avatar.appendChild(image);
+      }
+      image.src = avatarUrl;
+      image.hidden = false;
+      if (fallback) fallback.hidden = true;
+    } else {
+      if (image) image.remove();
+      if (!fallback) { fallback = document.createElement('span'); avatar.appendChild(fallback); }
+      fallback.textContent = String(contactButton.dataset.initials || '?');
+      fallback.hidden = false;
+    }
+  }
+  const modal = document.getElementById('contactModal');
+  if (String(modal?.dataset?.photoPersonId || '') !== String(personId)) return;
+  modal.dataset.photoHasLocal = localPhotoUrl ? '1' : '0';
+  const photoImage = document.getElementById('contactPhotoImage');
+  const photoFallback = document.getElementById('contactPhotoFallback');
+  if (photoImage) {
+    photoImage.src = avatarUrl;
+    photoImage.classList.toggle('hidden', !avatarUrl);
+  }
+  if (photoFallback) {
+    photoFallback.classList.toggle('hidden', !!avatarUrl);
+    photoFallback.textContent = String(contactButton.dataset.initials || '?');
+  }
+}
+
 async function manageContactPhoto(button) {
   const personId = Number(button?.dataset?.personId || 0);
   const personName = String(button?.dataset?.personName || 'contato');
@@ -296,7 +351,7 @@ async function manageContactPhoto(button) {
   if (hasLocalPhoto && window.showActionDialog) {
     choice = await window.showActionDialog({
       title: `Foto de ${personName}`,
-      message: 'A foto personalizada aparece apenas na sua conta. Ao remover, o app volta para a foto da rede ou para as iniciais.',
+      message: 'Ao remover a foto personalizada, o app volta para a foto da rede ou para as iniciais.',
       options: [
         { label: 'Trocar foto', value: 'change', tone: 'primary' },
         { label: 'Remover foto personalizada', value: 'remove', tone: 'danger' },
@@ -306,11 +361,20 @@ async function manageContactPhoto(button) {
   }
   if (!choice) return;
   if (choice === 'remove') {
-    const form = document.createElement('form');
-    form.method = 'post';
-    form.action = `/people/${personId}/photo/remove`;
-    document.body.appendChild(form);
-    form.submit();
+    setContactPhotoFeedback('Removendo foto...');
+    try {
+      const response = await fetch(`/people/${personId}/photo/remove`, {
+        method: 'POST', credentials: 'same-origin', headers: { 'X-AcerttaPay-Async': '1' }
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok || Number(result.personId) !== personId) {
+        throw new Error(result?.message || 'Não foi possível remover a foto.');
+      }
+      syncContactPhotoInPlace(personId, null);
+      setContactPhotoFeedback('Foto removida. Os outros campos continuam como estavam.');
+    } catch (error) {
+      setContactPhotoFeedback(error?.message || 'Não foi possível remover a foto.', true);
+    }
     return;
   }
 
@@ -319,9 +383,11 @@ async function manageContactPhoto(button) {
   if (!form || !input) return;
   form.action = `/people/${personId}/photo`;
   form.dataset.autoSubmit = 'contact';
+  form.dataset.personId = String(personId);
   const returnInput = form.querySelector('input[name="return_to"]');
   if (returnInput) returnInput.value = '/people#network-list';
   input.value = '';
+  setContactPhotoFeedback('');
   input.click();
 }
 
@@ -361,6 +427,7 @@ function editContactFromButton(button) {
     contactModal.dataset.photoHasLocal = button.dataset.localPhoto || '0';
   }
   if (photoEditor) photoEditor.classList.remove('hidden');
+  setContactPhotoFeedback('');
   const avatarUrl = String(button.dataset.avatarUrl || '');
   if (photoImage) { photoImage.src = avatarUrl; photoImage.classList.toggle('hidden', !avatarUrl); }
   if (photoFallback) { photoFallback.textContent = String(button.dataset.initials || '?'); photoFallback.classList.toggle('hidden', !!avatarUrl); }
@@ -379,9 +446,9 @@ function editContactFromButton(button) {
   }
 
   if (cancel) cancel.classList.remove('hidden');
-  if (eyebrow) eyebrow.textContent = 'Editar contato';
-  if (title) title.textContent = `Editar ${button.dataset.name || 'contato'}`;
-  if (hint) hint.textContent = 'Mude só o que precisar e salve. O resto continua como está.';
+  if (eyebrow) eyebrow.textContent = 'Minha rede';
+  if (title) title.textContent = `Editar contato`;
+  if (hint) hint.textContent = button.dataset.name || ''; 
   if (badge) badge.classList.remove('hidden');
 
   setContactModalVisibility(true, { returnFocus: false });
@@ -418,15 +485,16 @@ function resetContactForm() {
     submit.classList.add('bg-ap-accent-600', 'hover:bg-ap-accent-700');
   }
 
-  if (cancel) cancel.classList.add('hidden');
-  if (eyebrow) eyebrow.textContent = 'Novo contato';
-  if (title) title.textContent = 'Adicionar ou editar contato';
-  if (hint) hint.textContent = 'Salve nome, telefone e e-mail. Se ela também usa o app, você pode enviar um convite depois.';
+  if (cancel) cancel.classList.remove('hidden');
+  if (eyebrow) eyebrow.textContent = 'Minha rede';
+  if (title) title.textContent = 'Adicionar contato';
+  if (hint) hint.textContent = 'Nome, telefone e e-mail.';
   if (badge) badge.classList.add('hidden');
   const contactModal = document.getElementById('contactModal');
   const photoEditor = document.getElementById('contactPhotoEditor');
   if (contactModal) { delete contactModal.dataset.photoPersonId; delete contactModal.dataset.photoPersonName; delete contactModal.dataset.photoHasLocal; }
   if (photoEditor) photoEditor.classList.add('hidden');
+  setContactPhotoFeedback('');
 }
 
 function bindContactComposeModal() {
@@ -503,62 +571,98 @@ function bindNetworkDiscoveryControls() {
   render();
 }
 
-function bindProfileSignatureForm() {
+function bindProfileSignatureInline() {
+  const form = document.getElementById('profileSignatureForm');
   const input = document.getElementById('profileSignatureText');
   const counter = document.getElementById('profileSignatureCount');
-  const preview = document.getElementById('profileSignaturePreviewText');
-  if (!input || !preview) return;
-  const normalize = (value) => String(value || '')
-    .replace(/[\r\n]+/g, ' ')
-    .replace(/[ \t]{2,}/g, ' ')
-    .replace(/^\s+/g, '');
-  const render = () => {
+  const errorBox = document.getElementById('profileSignatureError');
+  const trigger = document.getElementById('peopleProfileEditButton');
+  const display = document.getElementById('profileSignatureDisplay');
+  const text = document.getElementById('profileSignatureCardText');
+  const cancel = document.getElementById('profileSignatureCancel');
+  const save = document.getElementById('profileSignatureSave');
+  if (!form || !input || !trigger || !display || !text || !cancel || !save) return;
+  let savedValue = String(input.value || '').trim();
+  let saving = false;
+  const normalize = (value) => String(value || '').replace(/[\r\n]+/g, ' ').replace(/[ \t]{2,}/g, ' ').trim();
+  const updateCounter = () => {
     input.value = normalize(input.value).slice(0, Number(input.maxLength || 60));
     if (counter) counter.textContent = `${input.value.length}/${input.maxLength || 60}`;
-    preview.textContent = input.value.trim() || 'Seu recado aparecerá aqui.';
   };
-  input.addEventListener('input', render);
-  document.getElementById('profileSignatureForm')?.addEventListener('submit', () => {
-    input.value = normalize(input.value).trim().slice(0, Number(input.maxLength || 60));
-  });
-  render();
-}
-
-function bindPeopleProfileDialog() {
-  const dialog = document.getElementById('peopleProfileDialog');
-  if (!dialog) return;
-  const panel = dialog.querySelector('[role="dialog"]');
-  const trigger = document.getElementById('peopleProfileEditButton');
-  const input = document.getElementById('profileSignatureText');
-  let returnFocus = null;
   const close = () => {
-    if (dialog.hidden) return;
-    dialog.hidden = true;
-    dialog.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('ap-people-social-modal-open');
-    if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus();
-    returnFocus = null;
+    if (saving) return;
+    input.value = savedValue;
+    form.hidden = true;
+    display.hidden = false;
+    trigger.setAttribute('aria-expanded', 'false');
+    if (errorBox) { errorBox.hidden = true; errorBox.textContent = ''; }
+    trigger.focus({ preventScroll: true });
   };
   const open = () => {
-    returnFocus = document.activeElement;
-    dialog.hidden = false;
-    dialog.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('ap-people-social-modal-open');
-    (input || panel)?.focus();
+    if (saving) return;
+    input.value = savedValue;
+    updateCounter();
+    form.hidden = false;
+    display.hidden = true;
+    trigger.setAttribute('aria-expanded', 'true');
+    if (errorBox) { errorBox.hidden = true; errorBox.textContent = ''; }
+    input.focus();
+    input.select();
   };
-  trigger?.addEventListener('click', open);
-  dialog.querySelectorAll('[data-people-profile-close]').forEach((button) => {
-    button.addEventListener('click', close);
+  trigger.addEventListener('click', open);
+  cancel.addEventListener('click', close);
+  input.addEventListener('input', updateCounter);
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); close(); }
   });
-  document.addEventListener('keydown', (event) => {
-    if (dialog.hidden) return;
-    if (event.key === 'Escape') { event.preventDefault(); close(); return; }
-    if (event.key !== 'Tab') return;
-    const focusables = Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')).filter(el => el.getClientRects().length);
-    if (!focusables.length) { event.preventDefault(); panel?.focus(); return; }
-    if (event.shiftKey && document.activeElement === focusables[0]) { event.preventDefault(); focusables.at(-1).focus(); }
-    if (!event.shiftKey && document.activeElement === focusables.at(-1)) { event.preventDefault(); focusables[0].focus(); }
+  form.addEventListener('submit', async (event) => {
+    if (typeof window.fetch !== 'function') return; // Native POST remains available as fallback.
+    event.preventDefault();
+    if (saving) return;
+    input.value = normalize(input.value).slice(0, Number(input.maxLength || 60));
+    saving = true;
+    save.disabled = true;
+    cancel.disabled = true;
+    input.disabled = true;
+    const payload = new URLSearchParams(new FormData(form));
+    // A disabled input is not included in FormData: ensure it is persisted explicitly.
+    payload.set('profile_signature_text', input.value);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'X-AcerttaPay-Async': '1' },
+        body: payload.toString(), signal: controller.signal
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok || typeof result.signatureText !== 'string') {
+        throw new Error(result?.message || 'Não foi possível salvar o recado.');
+      }
+      savedValue = result.signatureText;
+      text.textContent = savedValue || 'Adicionar recado';
+      text.classList.toggle('ap-people-social__signature--empty', !savedValue);
+      const label = savedValue ? 'Editar recado rápido' : 'Adicionar recado rápido';
+      trigger.setAttribute('aria-label', label);
+      trigger.title = label;
+      form.hidden = true;
+      display.hidden = false;
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.focus({ preventScroll: true });
+    } catch (error) {
+      if (errorBox) {
+        errorBox.textContent = error?.name === 'AbortError' ? 'O envio demorou demais. Tente novamente.' : (error?.message || 'Não foi possível salvar.');
+        errorBox.hidden = false;
+      }
+    } finally {
+      window.clearTimeout(timeout);
+      saving = false;
+      save.disabled = false;
+      cancel.disabled = false;
+      input.disabled = false;
+    }
   });
+  updateCounter();
   if (window.location.hash === '#profile-signature') open();
 }
 
@@ -863,6 +967,7 @@ function bindPeopleProfileDialog() {
       submit.disabled = true;
       submit.textContent = 'Enviando foto...';
       hint.textContent = 'Enviando a foto preparada...';
+      setContactPhotoFeedback('Enviando foto...');
 
       const payload = new FormData(form);
       payload.delete('profile_photo');
@@ -883,8 +988,18 @@ function bindPeopleProfileDialog() {
         if (!response.ok || !result || result.ok === false) {
           throw new Error(result?.message || 'Não consegui enviar a foto agora.');
         }
-        const redirectTo = result.redirectTo || '/people#network-list';
-        window.location.assign(redirectTo);
+        const personId = Number(form.dataset.personId || 0);
+        const photoUrl = typeof result.photoUrl === 'string' ? result.photoUrl : '';
+        if (!personId || Number(result.personId) !== personId || !photoUrl.startsWith('/uploads/profile-photos/')) {
+          throw new Error('A foto foi enviada, mas não recebi a confirmação do contato. Atualize a página antes de tentar novamente.');
+        }
+        syncContactPhotoInPlace(personId, photoUrl);
+        setContactPhotoFeedback('Foto atualizada. Os outros campos continuam disponíveis para salvar.');
+        preparedPhotoFile = null;
+        input.value = '';
+        submit.disabled = false;
+        submit.textContent = 'Salvar foto';
+        photoUploadInFlight = false;
       } catch (error) {
         const timedOut = error?.name === 'AbortError';
         hint.textContent = timedOut
@@ -893,6 +1008,7 @@ function bindPeopleProfileDialog() {
         submit.disabled = false;
         submit.textContent = 'Salvar foto';
         photoUploadInFlight = false;
+        setContactPhotoFeedback(hint.textContent, true);
       } finally {
         window.clearTimeout(timeoutId);
       }
@@ -1451,8 +1567,7 @@ function bindPeopleProfileDialog() {
     resetContactForm();
     bindNetworkDiscoveryControls();
     bindProfilePhotoForm();
-    bindProfileSignatureForm();
-    bindPeopleProfileDialog();
+    bindProfileSignatureInline();
     bindAppPinSecurityControls();
     bindAppPasskeySecurityControls();
 

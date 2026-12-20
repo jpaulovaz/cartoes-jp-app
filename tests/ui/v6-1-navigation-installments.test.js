@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'8.0.23');
+  assert.equal(pkg.version,'8.0.24');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs') + read('views/partials/geral-month-card.ejs');
@@ -33,7 +33,7 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   assert.match(home,/AcerttaPay \| Visão Mensal/);assert.match(home,/>Visão Mensal<\/h1>/);
   assert.match(month,/AcerttaPay \| Compras/);assert.match(month,/>Compras do mês —/);
   assert.match(summary,/AcerttaPay \| Resumo/);assert.match(summary,/>Resumo —/);
-  assert.match(analytics,/AcerttaPay \| Análises/);assert.match(analytics,/data-op-tab-target="overview"/);
+  assert.match(analytics,/AcerttaPay \| Análises/);assert.match(analytics,/\['overview','Visão geral'/);assert.match(analytics,/data-op-tab-target="<%= key %>"/);
   assert.match(app,/return 'Visão Mensal'/);assert.match(app,/return 'Compras'/);assert.match(app,/return 'Resumo'/);assert.match(app,/return 'Análises'/);
   assert.doesNotMatch([home,month,summary,analytics].join('\n'),/>\s*Ver m[eê]s\s*</i);
   assert.match(home,/>\s*Análises\s*</i);

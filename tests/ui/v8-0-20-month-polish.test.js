@@ -111,9 +111,9 @@ test('8.0.20: modal opens and closes with focus restoration and Esc', () => {
 test('8.0.20: lockfile, version, cache and release documentation are consistent', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.23');
-  assert.equal(lock.version,'8.0.23');
-  assert.equal(lock.packages[''].version,'8.0.23');
-  assert.match(read('public/sw.js'), /v8\.0\.23-txn-month-focus1/);
+  assert.equal(pkg.version,'8.0.24');
+  assert.equal(lock.version,'8.0.24');
+  assert.equal(lock.packages[''].version,'8.0.24');
+  assert.match(read('public/sw.js'), /v8\.0\.24-analytics-redesign1/);
   assert.match(read('docs/releases/8.0.20.md'), /npm run migrate.*não/);
 });

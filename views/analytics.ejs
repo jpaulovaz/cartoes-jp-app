@@ -1,164 +1,228 @@
-<%- include("partials/header", { title: `AcerttaPay | Análises ${String(month).padStart(2,'0')}/${year}` }) %>
+<%- include('partials/header', { title: `AcerttaPay | Análises ${String(month).padStart(2,'0')}/${year}` }) %>
 <%
+  // All financial values come from the canonical monthly view-model. The template
+  // only formats cents and presentation; it does not change financial rules.
   const analyticsSource = analyticsCharts || {};
   const graphKpis = analyticsSource.kpis || {};
   const graphInsights = analyticsSource.insights || {};
   const categories = Array.isArray(analyticsSource.categoryComparisons) ? analyticsSource.categoryComparisons : (Array.isArray(analyticsSource.categories) ? analyticsSource.categories : []);
+  const positiveCategories = categories.filter(item => Number(item.total_cents || 0) > 0);
   const monthlyTrend = Array.isArray(analyticsSource.monthlyTrend) ? analyticsSource.monthlyTrend : [];
   const cardTrendByCard = Array.isArray(analyticsSource.cardTrendByCard) ? analyticsSource.cardTrendByCard : [];
   const flowTrend = Array.isArray(analyticsSource.flowTrend) ? analyticsSource.flowTrend : [];
-  const financeTotals = financeAnalytics && financeAnalytics.totals ? financeAnalytics.totals : { incomeCents:0, expenseCents:0, netCents:0 };
+  const financeTotals = financeAnalytics && financeAnalytics.totals ? financeAnalytics.totals : { incomeCents: 0, expenseCents: 0, netCents: 0 };
   const currentSpendCents = Number(graphKpis.totalSpentCents || 0);
   const previousPoint = monthlyTrend.length > 1 ? monthlyTrend[monthlyTrend.length - 2] : null;
   const previousSpendCents = Number(previousPoint && previousPoint.total_cents || 0);
   const deltaCents = currentSpendCents - previousSpendCents;
-  const deltaPct = previousSpendCents > 0 ? Math.round((deltaCents / previousSpendCents) * 100) : null;
+  const deltaPct = previousSpendCents > 0 ? Math.round(deltaCents * 100 / previousSpendCents) : null;
   const averageSixCents = Number(graphInsights.averageSixMonthSpendCents || graphInsights.averageMonthlySpendCents || 0);
-  const outsideExpenseCents = Number(financeTotals.expenseCents || 0);
+  const categoryTotal = positiveCategories.reduce((sum, item) => sum + Number(item.total_cents || 0), 0);
+  const categoryMax = Math.max(1, ...positiveCategories.map(item => Number(item.total_cents || 0)));
+  const categoryTxnCount = categories.reduce((sum, item) => sum + Number(item.txn_count || 0), 0);
+  const largestChanges = [...categories].filter(item => Number(item.delta_cents || 0) !== 0).sort((a,b) => Math.abs(Number(b.delta_cents)) - Math.abs(Number(a.delta_cents))).slice(0, 3);
   const incomeCents = Number(financeTotals.incomeCents || 0);
-  const totalOutflowCents = outsideExpenseCents + currentSpendCents;
+  const outOfCardExpenseCents = Number(financeTotals.expenseCents || 0);
+  const totalOutflowCents = outOfCardExpenseCents + currentSpendCents;
   const netCents = incomeCents - totalOutflowCents;
-  const categoryTotal = categories.reduce((sum, item) => sum + Number(item.total_cents || 0), 0);
-  const categoryMax = Math.max(1, ...categories.map((item) => Number(item.total_cents || 0)));
-  const payload = {
-    monthlyTrend,
-    flowTrend,
-    cardTrendByCard,
-    current: { month:Number(month), year:Number(year) }
-  };
-  const payloadJson = JSON.stringify(payload).replace(/</g, '\\u003c');
-  const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
-  const currentLabel = `${monthNames[Number(month)-1] || String(month).padStart(2,'0')}/${String(year).slice(-2)}`;
-  const pctTone = (value) => Number(value || 0) > 0 ? 'is-up' : (Number(value || 0) < 0 ? 'is-down' : 'is-flat');
+  const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const selectedMonthName = monthNames[Number(month)-1] || String(month).padStart(2,'0');
+  const currentLabel = `${selectedMonthName} de ${year}`;
+  const compareLabel = previousPoint ? `${monthNames[Number(previousPoint.month)-1] || 'mês anterior'}`.toLowerCase() : 'mês anterior';
+  const flowLastSix = flowTrend.slice(-6);
+  const colorSlots = ['#078c78','#3f9c90','#80b5aa','#c0aa81','#9baeb2','#d3bf9c','#dee8e5'];
+  const donutSlices = positiveCategories.slice(0,6).map((item,i) => ({ label: item.label, cents: Number(item.total_cents || 0), color: colorSlots[i] }));
+  const tailCents = positiveCategories.slice(6).reduce((sum,item) => sum + Number(item.total_cents || 0), 0);
+  if (tailCents > 0) donutSlices.push({ label: 'Outras categorias', cents: tailCents, color: colorSlots[6] });
+  let donutOffset = 0;
+  const donutGradient = donutSlices.map(slice => {
+    const start = donutOffset;
+    donutOffset += categoryTotal > 0 ? (slice.cents / categoryTotal) * 100 : 0;
+    return `${slice.color} ${start.toFixed(3)}% ${donutOffset.toFixed(3)}%`;
+  }).join(', ');
+  const payloadJson = JSON.stringify({monthlyTrend, cardTrendByCard, flowTrend}).replace(/</g,'\\u003c');
+  const percentText = (amount, total) => total > 0 ? `${(Number(amount || 0) * 100 / total).toLocaleString('pt-BR',{ maximumFractionDigits: 1 })}%` : '0%';
+  const signedPercent = (value) => value === null ? 'Sem base de comparação' : `${value > 0 ? '+' : ''}${value}%`;
+  const deltaTone = (cents) => Number(cents) > 0 ? 'is-up' : (Number(cents) < 0 ? 'is-down' : 'is-flat');
+  const selectedPeriod = `${String(month).padStart(2,'0')}/${year}`;
+  const icon = (name) => ({
+    overview:'<path d="M3 17h18M4 14l5-5 4 3 6-7"/>',
+    spending:'<path d="M12 3v9h9"/><path d="M12 3a9 9 0 1 0 9 9h-9V3Z"/>',
+    cards:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 15h5"/>',
+    flow:'<path d="M3 18h18M5 15l5-5 4 2 5-7"/>',
+  })[name];
 %>
-
-<div class="op-screen op-screen--analytics op-analytics-v6 w-full max-w-7xl mx-auto pb-24 ap-ui-screen ap-ui-screen--analytics" data-analytics-v6 data-analytics-year="<%= year %>" data-analytics-month="<%= month %>">
-  <section class="op-page-hero op-analytics-v6__hero op-fade-up">
-    <div>
-      <span class="op-page-hero__eyebrow">Análises</span>
-      <h1 class="op-page-hero__title mt-3"><%= String(month).padStart(2,'0') %>/<%= year %></h1>
-      <p class="op-page-hero__subtitle mt-2">Gastos, cartões e fluxo financeiro sem excesso de indicadores.</p>
+<div class="op-screen op-screen--analytics op-analytics-v7 w-full max-w-7xl mx-auto pb-24 ap-ui-screen ap-ui-screen--analytics" data-analytics-v7 data-analytics-year="<%= year %>" data-analytics-month="<%= month %>">
+  <header class="op-page-hero op-analytics-v7__hero">
+    <div class="op-analytics-v7__title-block">
+      <span class="op-analytics-v7__eyebrow">SEUS NÚMEROS COM CLAREZA</span>
+      <h1 class="op-page-hero__title">Análises</h1>
+      <p class="op-page-hero__subtitle">Entenda seus gastos, acompanhe cartões e visualize seu fluxo financeiro.</p>
     </div>
-  </section>
-
-  <section class="op-analytics-v6__shell" data-op-tabs>
-    <div class="op-tab-strip op-analytics-v6__tabs" role="tablist" aria-label="Áreas das análises">
-      <button type="button" class="op-tab-btn is-active" role="tab" aria-selected="true" data-op-tab-target="overview">Visão geral</button>
-      <button type="button" class="op-tab-btn" role="tab" aria-selected="false" data-op-tab-target="spending">Gastos</button>
-      <button type="button" class="op-tab-btn" role="tab" aria-selected="false" data-op-tab-target="cards">Cartões</button>
-      <button type="button" class="op-tab-btn" role="tab" aria-selected="false" data-op-tab-target="flow">Fluxo</button>
+    <div class="op-analytics-v7__period" aria-label="Competência analisada: <%= currentLabel %>">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7 3v4M17 3v4M3.5 10h17"/></svg>
+      <span><%= currentLabel %></span>
     </div>
+  </header>
 
-    <div class="op-analytics-v6__panels">
-      <div data-op-tab-panel="overview">
-        <div class="op-analytics-v6__kpis">
-          <article class="op-analytics-v6__kpi ap-ui-card">
-            <span>Gastos no mês</span>
+  <section data-op-tabs class="op-analytics-v7__workspace" aria-label="Relatórios financeiros">
+    <nav class="op-tab-strip op-analytics-v7__tabs" role="tablist" aria-label="Visões das análises">
+      <% [['overview','Visão geral','overview'],['spending','Gastos','spending'],['cards','Cartões','cards'],['flow','Fluxo','flow']].forEach(([key,label,iconName],index) => { %>
+      <button type="button" id="analytics-tab-<%= key %>" class="op-analytics-v7__tab <%= index === 0 ? 'is-active' : '' %>" data-op-tab-target="<%= key %>" role="tab" aria-selected="<%= index === 0 ? 'true' : 'false' %>" aria-controls="analytics-panel-<%= key %>" tabindex="<%= index === 0 ? '0' : '-1' %>">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- icon(iconName) %></svg>
+        <span><%= label %></span>
+      </button>
+      <% }) %>
+    </nav>
+
+    <div class="op-analytics-v7__panels">
+      <section id="analytics-panel-overview" data-op-tab-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview">
+        <div class="op-analytics-v7__kpis">
+          <article class="op-analytics-v7__kpi op-analytics-v7__kpi--main">
+            <span class="op-analytics-v7__kpi-label">Gastos no mês</span>
             <strong><%= formatBRLFromCents(currentSpendCents) %></strong>
-            <small><%= currentLabel %></small>
+            <small><%= currentLabel %> · Sua parte nos cartões</small>
           </article>
-          <article class="op-analytics-v6__kpi ap-ui-card">
-            <span>Vs. mês anterior</span>
-            <strong class="op-analytics-v6__delta <%= pctTone(deltaCents) %>"><%= deltaCents > 0 ? '+' : '' %><%= formatBRLFromCents(deltaCents) %></strong>
-            <small><%= deltaPct === null ? 'Sem base de comparação' : `${deltaPct > 0 ? '+' : ''}${deltaPct}%` %></small>
+          <article class="op-analytics-v7__kpi">
+            <span class="op-analytics-v7__kpi-label">Em relação a <%= compareLabel %></span>
+            <strong><%= deltaCents > 0 ? '+' : deltaCents < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(deltaCents)) %></strong>
+            <small class="op-analytics-v7__variation <%= deltaTone(deltaCents) %>"><%= signedPercent(deltaPct) %></small>
           </article>
-          <article class="op-analytics-v6__kpi ap-ui-card">
-            <span>Média de 6 meses</span>
+          <article class="op-analytics-v7__kpi">
+            <span class="op-analytics-v7__kpi-label">Média dos últimos 6 meses</span>
             <strong><%= formatBRLFromCents(averageSixCents) %></strong>
-            <small>Referência recente</small>
+            <small>Referência para comparar seus gastos</small>
           </article>
         </div>
 
-        <div class="op-analytics-v6__grid op-analytics-v6__grid--overview">
-          <article class="op-analytics-v6__card op-analytics-v6__card--chart ap-ui-card">
-            <header class="op-analytics-v6__card-head">
-              <div><span class="op-analytics-v6__eyebrow">Evolução</span><h2>Gastos mês a mês</h2></div>
-              <div class="op-analytics-v6__range" aria-label="Período do gráfico de gastos">
+        <div class="op-analytics-v7__two-column op-analytics-v7__two-column--overview">
+          <article class="op-analytics-v7__panel op-analytics-v7__panel--trend">
+            <header class="op-analytics-v7__panel-head">
+              <div><span class="op-analytics-v7__eyebrow">TENDÊNCIA</span><h2>Evolução dos gastos</h2><p>Histórico mensal da sua parte nas faturas</p></div>
+              <div class="op-analytics-v7__range" aria-label="Período do gráfico de gastos">
                 <button type="button" data-analytics-range="3">3m</button>
                 <button type="button" data-analytics-range="6">6m</button>
-                <button type="button" data-analytics-range="12" class="is-active">12m</button>
+                <button type="button" data-analytics-range="12" class="is-active" aria-pressed="true">12m</button>
               </div>
             </header>
-            <div class="op-analytics-v6__chart" data-analytics-spend-chart></div>
+            <div class="op-analytics-v7__graph" data-analytics-spend-chart></div>
           </article>
-
-          <article class="op-analytics-v6__card ap-ui-card">
-            <header class="op-analytics-v6__card-head">
-              <div><span class="op-analytics-v6__eyebrow">Distribuição</span><h2>Por categoria</h2></div>
-              <span class="op-analytics-v6__muted"><%= categories.length %> categoria(s)</span>
-            </header>
-            <% if(categories.length){ %>
-              <div class="op-analytics-v6__category-list op-analytics-v6__category-list--compact">
-                <% categories.slice(0,6).forEach((item) => { const share = categoryTotal > 0 ? Math.round((Number(item.total_cents||0)/categoryTotal)*100) : 0; const width = Math.max(4, Math.round((Number(item.total_cents||0)/categoryMax)*100)); const href = item.id ? `/month/${year}/${month}?f_category=${encodeURIComponent(item.id)}` : `/month/${year}/${month}?f_category=none`; %>
-                  <a href="<%= href %>" class="op-analytics-v6__category-row">
-                    <span class="op-analytics-v6__category-copy"><strong><%= item.label %></strong><small><%= share %>% · <%= item.txn_count || 0 %> compra(s)</small></span>
-                    <span class="op-analytics-v6__category-value"><%= formatBRLFromCents(item.total_cents || 0) %></span>
-                    <span class="op-analytics-v6__bar"><span style="width:<%= width %>%"></span></span>
-                  </a>
-                <% }); %>
-              </div>
-            <% } else { %>
-              <div class="op-analytics-v6__empty">Ainda não há gastos categorizados neste mês.</div>
-            <% } %>
-          </article>
-        </div>
-      </div>
-
-      <div data-op-tab-panel="spending" hidden>
-        <article class="op-analytics-v6__card ap-ui-card">
-          <header class="op-analytics-v6__card-head">
-            <div><span class="op-analytics-v6__eyebrow">Gastos</span><h2>Onde o dinheiro foi</h2></div>
-            <span class="op-analytics-v6__muted">Comparação com o mês anterior</span>
-          </header>
-          <% if(categories.length){ %>
-            <div class="op-analytics-v6__category-list">
-              <% categories.forEach((item) => { const share = categoryTotal > 0 ? Math.round((Number(item.total_cents||0)/categoryTotal)*100) : 0; const width = Math.max(3, Math.round((Number(item.total_cents||0)/categoryMax)*100)); const href = item.id ? `/month/${year}/${month}?f_category=${encodeURIComponent(item.id)}` : `/month/${year}/${month}?f_category=none`; const d=Number(item.delta_cents||0); %>
-                <a href="<%= href %>" class="op-analytics-v6__category-row op-analytics-v6__category-row--full">
-                  <span class="op-analytics-v6__category-copy"><strong><%= item.label %></strong><small><%= share %>% do mês · <%= item.txn_count || 0 %> compra(s)</small></span>
-                  <span class="op-analytics-v6__category-value"><%= formatBRLFromCents(item.total_cents || 0) %><small class="op-analytics-v6__delta <%= pctTone(d) %>"><%= d > 0 ? '+' : '' %><%= formatBRLFromCents(d) %><%= item.delta_pct === null ? '' : ` · ${item.delta_pct > 0 ? '+' : ''}${item.delta_pct}%` %></small></span>
-                  <span class="op-analytics-v6__bar"><span style="width:<%= width %>%"></span></span>
+          <article class="op-analytics-v7__panel op-analytics-v7__panel--categories">
+            <header class="op-analytics-v7__panel-head"><div><span class="op-analytics-v7__eyebrow">DISTRIBUIÇÃO</span><h2>Principais categorias</h2><p>Participação nos gastos de <%= selectedMonthName.toLowerCase() %></p></div></header>
+            <% if(positiveCategories.length){ %>
+            <div class="op-analytics-v7__top-categories">
+              <% positiveCategories.slice(0,5).forEach((item) => { const amount = Number(item.total_cents || 0); %>
+                <a class="op-analytics-v7__category-mini" href="/month/<%= year %>/<%= month %>?f_category=<%= encodeURIComponent(item.id == null ? 'none' : item.id) %>">
+                  <span class="op-analytics-v7__category-top"><strong><%= item.label %></strong><b><%= formatBRLFromCents(amount) %></b></span>
+                  <small><%= percentText(amount,categoryTotal) %> do total</small>
+                  <span class="op-analytics-v7__meter"><span style="width:<%= Math.max(0,Math.min(100,100*amount/categoryMax)) %>%"></span></span>
                 </a>
               <% }); %>
             </div>
-          <% } else { %>
-            <div class="op-analytics-v6__empty">Ainda não há gastos suficientes para comparar categorias.</div>
-          <% } %>
-        </article>
-      </div>
-
-      <div data-op-tab-panel="cards" hidden>
-        <article class="op-analytics-v6__card op-analytics-v6__card--chart ap-ui-card">
-          <header class="op-analytics-v6__card-head op-analytics-v6__card-head--wrap">
-            <div><span class="op-analytics-v6__eyebrow">Cartões</span><h2>Evolução das faturas</h2></div>
-            <div class="op-analytics-v6__card-filter" data-analytics-card-picker>
-              <input type="hidden" value="all" data-analytics-card-value>
-              <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-analytics-card-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-analytics-card-display>Todos os cartões</span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
-              <div class="op-rich-select-menu hidden" data-analytics-card-menu role="listbox" aria-label="Cartão">
-                <button type="button" class="op-rich-select-option" data-analytics-card-option data-value="all" data-label="Todos os cartões"><span class="font-semibold">Todos os cartões</span></button>
-                <% cardTrendByCard.forEach((card) => { %><button type="button" class="op-rich-select-option" data-analytics-card-option data-value="<%= card.card_id %>" data-label="<%= card.label %>"><span class="min-w-0 flex-1 truncate font-semibold"><%= card.label %></span></button><% }); %>
-              </div>
-            </div>
-          </header>
-          <div class="op-analytics-v6__card-stats" data-analytics-card-stats></div>
-          <div class="op-analytics-v6__chart" data-analytics-card-chart></div>
-        </article>
-      </div>
-
-      <div data-op-tab-panel="flow" hidden>
-        <div class="op-analytics-v6__kpis op-analytics-v6__kpis--flow">
-          <article class="op-analytics-v6__kpi ap-ui-card"><span>Entradas</span><strong><%= formatBRLFromCents(incomeCents) %></strong><small>Caixa do mês</small></article>
-          <article class="op-analytics-v6__kpi ap-ui-card"><span>Saídas</span><strong><%= formatBRLFromCents(totalOutflowCents) %></strong><small>Cartões + despesas fora do cartão</small></article>
-          <article class="op-analytics-v6__kpi ap-ui-card"><span>Resultado</span><strong class="op-analytics-v6__delta <%= pctTone(netCents * -1) %>"><%= formatBRLFromCents(netCents) %></strong><small>Entradas menos saídas</small></article>
+            <% } else { %><div class="op-analytics-v7__empty">Ainda não há gastos categorizados neste período.</div><% } %>
+            <footer class="op-analytics-v7__panel-footer"><span><%= categories.length %> categorias no período</span><button type="button" data-analytics-go="spending">Ver todas <span aria-hidden="true">→</span></button></footer>
+          </article>
         </div>
-        <article class="op-analytics-v6__card op-analytics-v6__card--chart ap-ui-card">
-          <header class="op-analytics-v6__card-head"><div><span class="op-analytics-v6__eyebrow">Fluxo</span><h2>Entradas x saídas</h2></div><a href="/detalhamento/<%= year %>/<%= month %>" class="op-btn op-btn-secondary op-btn--compact">Abrir painel do mês</a></header>
-          <div class="op-analytics-v6__chart" data-analytics-flow-chart></div>
+        <% if (graphKpis.topCategory && Number(graphKpis.topCategory.total_cents || 0) > 0) { %>
+          <div class="op-analytics-v7__insight"><span class="op-analytics-v7__insight-icon" aria-hidden="true">↗</span><p><strong><%= graphKpis.topCategory.label %></strong> foi a principal categoria do mês (<%= graphKpis.topCategory.share_pct %>%). Consulte a comparação por categoria em <button type="button" data-analytics-go="spending">Gastos</button>.</p></div>
+        <% } %>
+      </section>
+
+      <section id="analytics-panel-spending" data-op-tab-panel="spending" role="tabpanel" aria-labelledby="analytics-tab-spending" hidden>
+        <header class="op-analytics-v7__section-intro"><div><h2>Onde você gastou</h2><p>Distribuição por categoria e comparação com o mês anterior.</p></div><small><%= categoryTxnCount %> compras categorizadas · <%= categories.length %> categorias</small></header>
+        <div class="op-analytics-v7__two-column op-analytics-v7__two-column--spending">
+          <article class="op-analytics-v7__panel">
+            <header class="op-analytics-v7__panel-head"><div><span class="op-analytics-v7__eyebrow">COMPOSIÇÃO</span><h3>Gastos por categoria</h3></div></header>
+            <% if(donutSlices.length){ %>
+            <div class="op-analytics-v7__composition">
+              <div class="op-analytics-v7__donut" role="img" aria-label="Distribuição dos gastos entre <%= donutSlices.length %> categorias" style="--ap-analytics-donut:conic-gradient(<%= donutGradient %>)"><div class="op-analytics-v7__donut-center"><small>Total nas categorias</small><strong><%= formatBRLFromCents(categoryTotal) %></strong><small><%= selectedPeriod %></small></div></div>
+              <ul class="op-analytics-v7__legend">
+                <% donutSlices.forEach(slice => { %><li><span class="op-analytics-v7__legend-name"><i style="background:<%= slice.color %>"></i><%= slice.label %></span><strong><%= percentText(slice.cents,categoryTotal) %></strong></li><% }); %>
+              </ul>
+            </div>
+            <% } else { %><div class="op-analytics-v7__empty">Sem gastos por categoria neste período.</div><% } %>
+          </article>
+          <article class="op-analytics-v7__panel">
+            <header class="op-analytics-v7__panel-head"><div><span class="op-analytics-v7__eyebrow">COMPARATIVO</span><h3>O que mudou no mês</h3><p>Principais variações em relação a <%= compareLabel %></p></div></header>
+            <% if(largestChanges.length){ %>
+            <div class="op-analytics-v7__changes">
+              <% const deltaMax = Math.max(1, ...largestChanges.map(item => Math.abs(Number(item.delta_cents || 0)))); %>
+              <% largestChanges.forEach(item => { const difference = Number(item.delta_cents || 0); %>
+                <div class="op-analytics-v7__change">
+                  <div class="op-analytics-v7__change-head"><strong><%= item.label %></strong><span class="op-analytics-v7__variation <%= deltaTone(difference) %>"><%= difference > 0 ? '+' : '−' %><%= formatBRLFromCents(Math.abs(difference)) %></span></div>
+                  <small><%= difference > 0 ? 'Aumento no período' : 'Redução no período' %></small>
+                  <span class="op-analytics-v7__meter"><span style="width:<%= Math.max(0,100*Math.abs(difference)/deltaMax) %>%"></span></span>
+                </div>
+              <% }) %>
+            </div>
+            <% } else { %><div class="op-analytics-v7__empty">Não há variações entre as categorias para comparar.</div><% } %>
+          </article>
+        </div>
+        <div class="op-analytics-v7__table-actions">
+          <label class="op-analytics-v7__search"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input type="search" data-analytics-category-search placeholder="Buscar categoria" aria-label="Buscar categoria" autocomplete="off"></label>
+          <label class="op-analytics-v7__sort-label"><span class="sr-only">Ordenar categorias</span><select data-analytics-category-sort aria-label="Ordenar categorias"><option value="amount">Maior gasto primeiro</option><option value="name">Nome A–Z</option><option value="increase">Maior aumento</option></select></label>
+        </div>
+        <div class="op-analytics-v7__table-shell">
+          <div class="op-analytics-v7__table-scroll" role="region" aria-label="Categorias e comparação mensal" tabindex="0">
+            <table class="op-analytics-v7__table"><thead><tr><th>Categoria</th><th class="is-numeric">Compras</th><th class="is-numeric">Participação</th><th class="is-numeric">Total</th><th class="is-numeric">Vs. <%= compareLabel %></th></tr></thead>
+              <tbody data-analytics-category-rows>
+                <% categories.forEach((item,i) => { const amount=Number(item.total_cents||0);const delta=Number(item.delta_cents||0); %>
+                  <tr data-analytics-category-item data-category-name="<%= String(item.label||'').toLowerCase() %>" data-category-amount="<%= amount %>" data-category-delta="<%= delta %>" data-category-index="<%= i %>"><td><a class="op-analytics-v7__table-category" href="/month/<%= year %>/<%= month %>?f_category=<%= encodeURIComponent(item.id == null ? 'none' : item.id) %>"><span class="op-analytics-v7__swatch" style="background:<%= colorSlots[i % colorSlots.length] %>"></span><span><strong><%= item.label %></strong><span class="op-analytics-v7__row-meter"><span style="width:<%= Math.max(0,Math.min(100,amount*100/categoryMax)) %>%"></span></span></span></a></td><td class="is-numeric"><%= Number(item.txn_count||0) %></td><td class="is-numeric"><%= percentText(amount,categoryTotal) %></td><td class="is-numeric op-analytics-v7__table-strong"><%= formatBRLFromCents(amount) %></td><td class="is-numeric op-analytics-v7__variation <%= deltaTone(delta) %>"><%= delta > 0 ? '+' : delta < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(delta)) %></td></tr>
+                <% }); %>
+              </tbody>
+            </table>
+          </div>
+          <div class="op-analytics-v7__mobile-category-list" data-analytics-category-mobile>
+            <% categories.forEach((item,i) => { const amount=Number(item.total_cents||0); const delta=Number(item.delta_cents||0); %>
+              <a href="/month/<%= year %>/<%= month %>?f_category=<%= encodeURIComponent(item.id == null ? 'none' : item.id) %>" data-analytics-category-item data-category-name="<%= String(item.label||'').toLowerCase() %>" data-category-amount="<%= amount %>" data-category-delta="<%= delta %>" data-category-index="<%= i %>">
+                <span><strong><%= item.label %></strong><small><%= Number(item.txn_count||0) %> compras · <%= percentText(amount,categoryTotal) %></small></span><span class="op-analytics-v7__mobile-category-value"><b><%= formatBRLFromCents(amount) %></b><small class="op-analytics-v7__variation <%= deltaTone(delta) %>"><%= delta > 0 ? '+' : delta < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(delta)) %></small></span>
+              </a>
+            <% }); %>
+          </div>
+          <p class="op-analytics-v7__filter-empty" data-analytics-category-empty hidden>Nenhuma categoria encontrada.</p>
+          <% if (!categories.length) { %><p class="op-analytics-v7__empty">Ainda não há categorias com gastos neste mês.</p><% } %>
+        </div>
+      </section>
+
+      <section id="analytics-panel-cards" data-op-tab-panel="cards" role="tabpanel" aria-labelledby="analytics-tab-cards" hidden>
+        <header class="op-analytics-v7__section-intro"><div><h2>Gastos por cartão</h2><p>Acompanhe a evolução e a participação dos seus cartões.</p></div></header>
+        <div class="op-analytics-v7__panel op-analytics-v7__panel--card-trend">
+          <header class="op-analytics-v7__panel-head"><div><span class="op-analytics-v7__eyebrow">HISTÓRICO</span><h3 data-analytics-card-heading>Evolução das faturas</h3></div><div class="op-analytics-v7__card-filter" data-analytics-card-picker>
+            <input type="hidden" value="all" data-analytics-card-value>
+            <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-analytics-card-toggle aria-haspopup="listbox" aria-expanded="false"><span data-analytics-card-display>Todos os cartões</span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
+            <div class="op-rich-select-menu hidden" data-analytics-card-menu role="listbox" aria-label="Cartão">
+              <button type="button" class="op-rich-select-option" data-analytics-card-option data-value="all" data-label="Todos os cartões">Todos os cartões</button>
+              <% cardTrendByCard.forEach(card => { %><button type="button" class="op-rich-select-option" data-analytics-card-option data-value="<%= card.card_id %>" data-label="<%= card.label %>"><%= card.label %></button><% }); %>
+            </div>
+          </div></header>
+          <div class="op-analytics-v7__card-kpis" data-analytics-card-stats></div>
+          <div class="op-analytics-v7__graph" data-analytics-card-chart></div>
+        </div>
+        <div class="op-analytics-v7__two-column op-analytics-v7__two-column--card-details">
+          <article class="op-analytics-v7__panel"><header class="op-analytics-v7__panel-head"><div><span class="op-analytics-v7__eyebrow">PARTICIPAÇÃO</span><h3>Cartões no período</h3></div></header><div class="op-analytics-v7__card-breakdown" data-analytics-card-breakdown></div></article>
+          <article class="op-analytics-v7__panel"><header class="op-analytics-v7__panel-head"><div><span class="op-analytics-v7__eyebrow">CONSULTA</span><h3>Selecionar cartão</h3><p>Veja a evolução de cada cartão no gráfico.</p></div></header><div class="op-analytics-v7__card-list" data-analytics-card-list></div></article>
+        </div>
+      </section>
+
+      <section id="analytics-panel-flow" data-op-tab-panel="flow" role="tabpanel" aria-labelledby="analytics-tab-flow" hidden>
+        <header class="op-analytics-v7__section-intro"><div><h2>Fluxo financeiro</h2><p>Entradas e saídas do período, incluindo sua parte nos cartões.</p></div></header>
+        <div class="op-analytics-v7__kpis op-analytics-v7__kpis--flow">
+          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label">Entradas</span><strong><%= formatBRLFromCents(incomeCents) %></strong><small>Caixa do mês</small></article>
+          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label">Saídas</span><strong><%= formatBRLFromCents(totalOutflowCents) %></strong><small>Cartões + despesas fora do cartão</small></article>
+          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label">Resultado</span><strong class="op-analytics-v7__result <%= netCents < 0 ? 'is-negative' : '' %>"><%= formatBRLFromCents(netCents) %></strong><small>Entradas menos saídas</small></article>
+        </div>
+        <article class="op-analytics-v7__panel"><header class="op-analytics-v7__panel-head"><div><span class="op-analytics-v7__eyebrow">COMPARATIVO</span><h3>Entradas × saídas</h3><p>Histórico recente do fluxo financeiro</p></div><a href="/detalhamento/<%= year %>/<%= month %>" class="op-btn op-btn-secondary op-btn--compact">Abrir painel do mês</a></header><div class="op-analytics-v7__graph" data-analytics-flow-chart></div></article>
+        <article class="op-analytics-v7__panel op-analytics-v7__flow-history"><header class="op-analytics-v7__panel-head"><div><h3>Evolução do fluxo</h3></div><span class="op-analytics-v7__small-note">Últimos seis meses</span></header>
+          <div class="op-analytics-v7__table-scroll" role="region" aria-label="Histórico do fluxo financeiro" tabindex="0"><table class="op-analytics-v7__table"><thead><tr><th>Mês</th><th class="is-numeric">Entradas</th><th class="is-numeric">Saídas</th><th class="is-numeric">Resultado</th></tr></thead><tbody>
+            <% flowLastSix.slice().reverse().forEach(point => { const i=Number(point.income_cents||0); const o=Number(point.total_outflow_cents||0); const result=i-o; %>
+              <tr><td><a class="op-analytics-v7__history-link" href="/detalhamento/<%= point.year %>/<%= point.month %>"><%= (monthNames[Number(point.month)-1] || point.month) %>/<%= point.year %></a></td><td class="is-numeric"><%= formatBRLFromCents(i) %></td><td class="is-numeric"><%= formatBRLFromCents(o) %></td><td class="is-numeric op-analytics-v7__table-strong <%= result < 0 ? 'op-analytics-v7__result is-negative' : '' %>"><%= formatBRLFromCents(result) %></td></tr>
+            <% }); %>
+          </tbody></table></div>
+          <% if (!flowLastSix.length) { %><div class="op-analytics-v7__empty">Ainda não existem dados de fluxo para comparar.</div><% } %>
         </article>
-      </div>
+      </section>
     </div>
   </section>
-
   <script type="application/json" data-analytics-payload><%- payloadJson %></script>
 </div>
-
-<%- include("partials/footer") %>
+<%- include('partials/footer') %>

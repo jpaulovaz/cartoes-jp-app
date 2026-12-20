@@ -137,9 +137,9 @@ test('8.0.8: a interface preserva edicao de vencimento e exibe os quatro comando
 });
 
 test('8.0.8: release e cache PWA combinam', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.23');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.23');
-  assert.match(read('public/sw.js'), /v8\.0\.23-txn-month-focus1/);
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.24');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.24');
+  assert.match(read('public/sw.js'), /v8\.0\.24-analytics-redesign1/);
   assert.match(read('docs/releases/8.0.8.md'), /Somar/);
 });
 

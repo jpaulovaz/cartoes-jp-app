@@ -29,8 +29,8 @@ test('UI-07BCD exposes the pre-PreProd visual contract',()=>{
   assert.match(js,/UI-07B\/C\/D - acessibilidade, foco modal e acoes avancadas/);
   assert.match(js,/aria-modal="true"/);
   assert.match(js,/Remover credenciais Pluggy\?/);
-  assert.match(sw,/acerttapay-static-v8\.0\.23-txn-month-focus1/);
-  assert.match(sw,/acerttapay-runtime-v8\.0\.23-txn-month-focus1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.24-analytics-redesign1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.24-analytics-redesign1/);
 });
 
 test('UI-07BCD keeps destructive credential removal behind explicit confirmation',()=>{

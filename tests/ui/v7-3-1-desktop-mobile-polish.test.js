@@ -86,9 +86,9 @@ test('7.4 share uses distribution links on both desktop and mobile', () => {
 test('7.3.1 analytics opens 12-month evolution but keeps all range controls', () => {
   assert.match(analytics, /data-analytics-range="3"/);
   assert.match(analytics, /data-analytics-range="6">6m/);
-  assert.match(analytics, /data-analytics-range="12" class="is-active">12m/);
+  assert.match(analytics, /data-analytics-range="12" class="is-active" aria-pressed="true">12m/);
   assert.match(app, /let range = 12;\s*const drawSpend/);
-  assert.match(analytics, /Média de 6 meses/);
+  assert.match(analytics, /Média dos últimos 6 meses/);
 });
 
 test('7.3.1 mobile tables do not leak intrinsic widths and distribution can scroll', () => {
@@ -107,8 +107,8 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const pkg = JSON.parse(read('package.json'));
   const sw = read('public/sw.js');
   const header = read('views/partials/header.ejs');
-  assert.equal(pkg.version,'8.0.23');
-  assert.match(sw,/acerttapay-static-v8\.0\.23-txn-month-focus1/);
+  assert.equal(pkg.version,'8.0.24');
+  assert.match(sw,/acerttapay-static-v8\.0\.24-analytics-redesign1/);
   assert.match(sw,/brand-wallet\.png/);
   assert.match(header,/data-op-rebrand="v7\.14\.6"/);
   const svg = read('public/brand-mark.svg');

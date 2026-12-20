@@ -4189,12 +4189,6 @@
   }
 
   function getThemeColor(appearance) {
-    // On installed Android phones, match the OS bars to our bottom navigation.
-    // Outside this context retain the existing app-canvas theme colors.
-    const isAndroidPhonePwa = root.classList.contains('op-standalone')
-      && root.classList.contains('op-device-phone')
-      && /Android/i.test(navigator.userAgent || '');
-    if (isAndroidPhonePwa) return appearance === 'dark' ? '#142128' : '#ffffff';
     return appearance === 'dark' ? '#0b1519' : '#f6f8f7';
   }
 

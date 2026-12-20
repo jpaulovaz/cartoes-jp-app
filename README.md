@@ -1,11 +1,3 @@
-## Atualização 8.0.32 — Cor da área de gestos no PWA Android
-
-No **PWA instalado em telefones Android**, a barra inferior conserva o contorno recortado do botão + e usa `#FFFFFF` (claro) ou `#142128` (escuro) para harmonizar a cor solicitada pelo aplicativo ao sistema. O manifesto passa a declarar o branco como `theme_color` padrão, mas **preserva `background_color` e a tela de abertura**. A alternância de tema sincroniza a meta `theme-color` no mesmo padrão, apenas em PWA instalado no telefone Android. Navegadores comuns, iOS, tablets e Desktop mantêm seu comportamento anterior.
-
-A barra do PWA Android foi compactada em cerca de 12 px e seus quatro atalhos aproximados do rodapé, **sem reduzir áreas de toque abaixo de 49 px**, mantendo recorte circular e botão + de 58 px e respeitando `safe-area-inset-bottom`. O resultado da cor nativa depende do Chrome/Android; o indicador de gestos continua sendo do sistema. Não existe garantia de que toda versão do navegador respeitará `theme_color` para a barra inferior. Portanto a homologação exige PWA instalado no aparelho real (gestos ou botões, claro/escuro) antes de considerar a integração visual concluída.
-
-Sem alterações financeiras, migrations ou dependências. Reiniciar Node/PM2 e fechar/reabrir o PWA para receber `v8.0.32-android-pwa-gesture-color1`; mudanças no manifesto podem ser aplicadas pelo WebAPK com atualização posterior. Rollback: restaurar 8.0.31 e reabrir o PWA. Detalhes em `docs/releases/8.0.32.md`.
-
 ## Atualização 8.0.31 — Encaixe inferior da barra Mobile/PWA
 
 Corrige apenas o acabamento da barra de navegação Mobile/PWA: remove a folga inferior que deixava conteúdo das páginas visível sob a barra e estende a superfície até o limite inferior da área segura. A borda superior arredondada e o recorte circular central, os cinco controles, a cor, o botão + e os comportamentos de navegação/cadastro permanecem intactos. A área do gesto do sistema operacional é respeitada com preenchimento `safe-area-inset-bottom` interno. Corrige a faixa estreita nos cantos laterais inferiores sem afetar Desktop/tablet.

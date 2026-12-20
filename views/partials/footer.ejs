@@ -13,13 +13,15 @@
      const bottomBankAccountsEnabled = typeof bankAccountsEnabled !== 'undefined' ? !!bankAccountsEnabled : false;
   %>
 
+  <% if (safeFooterUser) { %><%- include("mobile-global-purchase") %><% } %>
+
   <nav class="op-bottom-nav op-bottom-nav--pro" aria-label="Navegação principal" data-op-bottom-nav>
     <div class="op-bottom-nav__inner op-bottom-nav__surface" data-op-bottom-nav-surface>
       <a href="<%= bottomDashboardHref %>" data-nav-key="painel" class="op-bottom-nav__link" aria-label="Início">
         <span class="op-bottom-nav__icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10.75 12 3l9 7.75V20a1 1 0 0 1-1 1h-5.25v-6.25h-5.5V21H4a1 1 0 0 1-1-1v-9.25Z"></path></svg>
         </span>
-        <span class="op-bottom-nav__label">Início</span>
+        <span class="op-bottom-nav__label">Painel</span>
       </a>
       <a href="/month/<%= yFoot %>/<%= mFoot %>" data-nav-key="month" class="op-bottom-nav__link" aria-label="Compras">
         <span class="op-bottom-nav__icon">
@@ -27,28 +29,20 @@
         </span>
         <span class="op-bottom-nav__label">Compras</span>
       </a>
+      <% if (safeFooterUser) { %>
+      <button type="button" class="op-bottom-nav__quick-add" data-global-purchase-open aria-label="Nova compra" aria-haspopup="dialog" aria-controls="op-global-purchase-modal" title="Nova compra">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+      </button>
+      <% } %>
       <a href="/cards-overview/<%= yFoot %>/<%= mFoot %>" data-nav-key="cards-overview" class="op-bottom-nav__link" aria-label="Cartões">
         <span class="op-bottom-nav__icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" stroke-width="1.8"></rect><path stroke-width="1.8" d="M3 9h18"></path><path stroke-linecap="round" stroke-width="1.8" d="M7 15h4"></path></svg>
         </span>
         <span class="op-bottom-nav__label">Cartões</span>
       </a>
-      <% if (bottomBankAccountsEnabled) { %>
-      <a href="/bank-account/<%= yFoot %>/<%= mFoot %>" data-nav-key="bank-account" class="op-bottom-nav__link" aria-label="Conta Bancária">
-        <span class="op-bottom-nav__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9h18M5 9v10m4-10v10m6-10v10m4-10v10M3 19h18M12 3 3 7h18l-9-4Z"></path></svg></span>
-        <span class="op-bottom-nav__label op-bottom-nav__label--bank">Conta Bancária</span>
-      </a>
-      <% } else { %>
-      <a href="/summary/<%= yFoot %>/<%= mFoot %>" data-nav-key="summary" class="op-bottom-nav__link" aria-label="Resumo">
-        <span class="op-bottom-nav__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="M5 20V12m4 8V7m4 13v-5m4 5V4"></path></svg>
-        </span>
-        <span class="op-bottom-nav__label">Resumo</span>
-      </a>
-      <% } %>
       <button type="button" class="op-bottom-nav__link op-bottom-nav__more" data-mobile-more-open data-mobile-more-nav aria-haspopup="dialog" aria-controls="op-mobile-more-sheet" aria-expanded="false" aria-label="Mais opções">
         <span class="op-bottom-nav__icon">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"></circle><circle cx="12" cy="12" r="1.6"></circle><circle cx="19" cy="12" r="1.6"></circle></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.65"></circle><circle cx="12" cy="12" r="1.65"></circle><circle cx="12" cy="19" r="1.65"></circle></svg>
         </span>
         <span class="op-bottom-nav__label">Mais</span>
       </button>
@@ -69,7 +63,8 @@
         </button>
       </div>
       <div class="op-mobile-more__grid">
-        <% if (bottomBankAccountsEnabled) { %><a href="/summary/<%= yFoot %>/<%= mFoot %>" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="M5 20V12m4 8V7m4 13v-5m4 5V4"></path></svg></span><span><strong>Resumo</strong><small>Faturas, pessoas e distribuição</small></span></a><% } %>
+        <% if (bottomBankAccountsEnabled) { %><a href="/bank-account/<%= yFoot %>/<%= mFoot %>" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 9h18M5 9v10m4-10v10m6-10v10m4-10v10M3 19h18M12 3 3 7h18l-9-4Z" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg></span><span><strong>Conta Bancária</strong><small>Saldos e movimentações</small></span></a><% } %>
+        <a href="/summary/<%= yFoot %>/<%= mFoot %>" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-width="1.8" d="M5 20V12m4 8V7m4 13v-5m4 5V4"></path></svg></span><span><strong>Resumo</strong><small>Faturas, pessoas e distribuição</small></span></a>
         <a href="/geral" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2" stroke-width="1.7"></rect><path d="M8 2.75v3M16 2.75v3M4 8.5h16M8 12h3M8 16h3M14 12h2M14 16h2" stroke-linecap="round" stroke-width="1.7"></path></svg></span><span><strong>Visão Mensal</strong><small>Competências e períodos</small></span></a>
         <a href="/people" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3" stroke-width="1.7"></circle><path d="M3.75 19c.45-3.4 2.25-5.1 5.25-5.1s4.8 1.7 5.25 5.1M15 6.25a3 3 0 0 1 0 5.5M16.25 14c2.35.45 3.65 2.1 4 5" stroke-linecap="round" stroke-width="1.7"></path></svg></span><span><strong>Minha Rede</strong><small>Pessoas e compartilhamentos</small></span></a>
         <a href="/summary/<%= yFoot %>/<%= mFoot %>#summary-distribution" class="op-mobile-more__item"><span class="op-mobile-more__item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 4h16v16H4zM7 15l3-3 3 2 3-5 2 3" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"/></svg></span><span><strong>Compartilhar resumo</strong><small>Imagem e resumo por pessoa</small></span></a>

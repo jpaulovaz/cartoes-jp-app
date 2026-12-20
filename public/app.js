@@ -1556,6 +1556,191 @@
     syncManualPurchaseDefaults(modal);
   }
 
+  // The single Mobile/PWA purchase modal lives in the shared footer, not in each page.
+  // All fields and recurrence/due-date validations use the existing manual purchase route.
+  function setupGlobalManualPurchaseModal() {
+    const modal = document.querySelector('[data-global-purchase-modal]');
+    const opener = document.querySelector('[data-global-purchase-open]');
+    if (!(modal instanceof HTMLElement) || !(opener instanceof HTMLButtonElement)) return;
+    const form = modal.querySelector('[data-global-purchase-form]');
+    const sheet = modal.querySelector('.op-global-purchase__sheet');
+    const cardSelect = modal.querySelector('[data-manual-card-select]');
+    const categorySelect = modal.querySelector('[data-purchase-category-select]');
+    const errorNode = modal.querySelector('[data-global-purchase-error]');
+    const submitButton = modal.querySelector('[data-global-purchase-submit]');
+    const amountInput = modal.querySelector('[data-manual-amount-input]');
+    if (!(form instanceof HTMLFormElement) || !(sheet instanceof HTMLElement) ||
+        !(cardSelect instanceof HTMLSelectElement) || !(categorySelect instanceof HTMLSelectElement)) return;
+
+    form.dataset.noSubmitState = '1'; // async response manages the button itself
+    let loaded = false;
+    let opening = false;
+    let submitting = false;
+    let previousFocus = null;
+    const setError = (message) => {
+      if (!(errorNode instanceof HTMLElement)) return;
+      errorNode.textContent = String(message || '').trim();
+      errorNode.hidden = !message;
+    };
+
+    const populateOptions = (items, select, emptyLabel, lastValue) => {
+      select.replaceChildren();
+      if (!items.length && select === cardSelect) {
+        select.add(new Option(emptyLabel, ''));
+        return;
+      }
+      items.forEach((item) => {
+        const option = new Option(item.name, String(item.id));
+        if (select === cardSelect) {
+          option.dataset.closeDay = String(item.close_day || '');
+          option.dataset.dueDay = String(item.due_day || '');
+        }
+        select.add(option);
+      });
+      if (select === categorySelect) {
+        select.add(new Option('+ Nova categoria', '__new__'));
+        select.add(new Option('Sem categoria', ''), 0);
+      }
+      if (lastValue && Array.from(select.options).some(o => o.value === lastValue)) {
+        select.value = lastValue;
+      } else if (select === categorySelect) {
+        select.value = '';
+      }
+    };
+
+    async function loadOptions() {
+      const previousCard = cardSelect.value;
+      const previousCategory = categorySelect.value;
+      const response = await fetch('/txn/manual/options', {
+        credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }
+      });
+      if (!response.ok || response.redirected) throw new Error('Não consegui carregar seus cartões. Confira sua conexão.');
+      const result = await response.json();
+      if (!result || result.ok !== true || !Array.isArray(result.cards) || !Array.isArray(result.categories)) {
+        throw new Error('Não consegui carregar as opções de compra.');
+      }
+      populateOptions(result.cards, cardSelect, 'Nenhum cartão disponível', previousCard);
+      populateOptions(result.categories, categorySelect, 'Sem categoria', previousCategory);
+      // Category changes update the existing free-text category control.
+      categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
+      cardSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      loaded = true;
+      if (!result.cards.length) {
+        setError('Você precisa cadastrar um cartão ativo antes de adicionar compras.');
+        if (submitButton instanceof HTMLButtonElement) submitButton.disabled = true;
+      } else if (submitButton instanceof HTMLButtonElement) {
+        submitButton.disabled = false;
+      }
+    }
+
+    const closeModal = () => {
+      if (submitting) return;
+      if (isManualPurchaseDraftPersistenceEnabled(form)) persistManualPurchaseDraftFromForm(form, { force: true });
+      modal.hidden = true;
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('op-global-purchase-open');
+      delete form.dataset.manualDraftPromptOpen;
+      resetManualPurchaseForm(modal, form);
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+    };
+
+    const openModal = async () => {
+      if (opening || submitting || !modal.hidden) return;
+      opening = true;
+      previousFocus = document.activeElement;
+      modal.hidden = false;
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('op-global-purchase-open');
+      setError('');
+      sheet.focus({ preventScroll: true });
+      try {
+        // Load only on demand; refresh on later opens to honor disabled cards/categories.
+        if (navigator.onLine || !loaded) await loadOptions();
+        if (!loaded) throw new Error('Conecte-se à internet para carregar os cartões.');
+        syncManualPurchaseDefaults(modal);
+        await maybeRestoreManualPurchaseDraft(modal, form);
+        if (amountInput instanceof HTMLInputElement) focusManualAmount(amountInput);
+      } catch (error) {
+        setError(error?.message || 'Não consegui abrir Nova compra.');
+      } finally {
+        opening = false;
+      }
+    };
+
+    opener.addEventListener('click', openModal);
+    modal.querySelectorAll('[data-global-purchase-close]').forEach(button => button.addEventListener('click', closeModal));
+    document.addEventListener('keydown', (event) => {
+      if (modal.hidden) return;
+      if (event.key === 'Escape') { event.preventDefault(); closeModal(); }
+      if (event.key !== 'Tab') return;
+      const focusables = Array.from(modal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])'))
+        .filter(node => node instanceof HTMLElement && !node.closest('[hidden]'));
+      if (!focusables.length) return;
+      const first = focusables[0], last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    });
+
+    bindManualPurchaseDraftLifecycle(modal, form);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (submitting) return;
+      if (!navigator.onLine) {
+        setError('Sem internet. Guarde o lançamento como rascunho e envie quando a conexão voltar.');
+        return;
+      }
+      if (!loaded) {
+        setError('Não consegui carregar as opções de cadastro. Abra novamente Nova compra.');
+        return;
+      }
+      submitting = true;
+      setError('');
+      if (submitButton instanceof HTMLButtonElement) {
+        submitButton.disabled = true;
+        submitButton.textContent = 'Salvando…';
+      }
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', credentials: 'same-origin', redirect: 'manual',
+          headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: new URLSearchParams(new FormData(form))
+        });
+        if (response.redirected || response.status >= 300 && response.status < 400) {
+          throw new Error('Sua sessão pode ter expirado. Entre novamente para continuar.');
+        }
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data || data.ok !== true) {
+          throw new Error(data?.message || 'Não consegui salvar a compra. Verifique os campos e tente novamente.');
+        }
+        await clearManualPurchaseDraftRecord();
+        delete form.dataset.manualDraftMode;
+        window.dispatchEvent(new CustomEvent('op:manual-purchase-created', { detail: { competence: data.competence || null } }));
+        // Never redirect, so the user keeps the same page and scroll position.
+        modal.hidden = true;
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('op-global-purchase-open');
+        resetManualPurchaseForm(modal, form);
+        if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
+        if (typeof window.showAppToast === 'function') {
+          window.showAppToast(data.message || 'Compra cadastrada com sucesso.', { tone: 'success', duration: 3900 });
+        }
+      } catch (error) {
+        const failureMessage = String(error?.message || '').trim();
+        const uncertainResponse = error instanceof TypeError || /failed to fetch|networkerror|fetch failed/i.test(failureMessage);
+        setError(uncertainResponse
+          ? 'Não foi possível confirmar o salvamento. Consulte Compras antes de tentar novamente.'
+          : (failureMessage || 'Não consegui salvar a compra. Confira os campos e tente novamente.'));
+        // A lost response might mean the server already committed. Never auto-retry.
+      } finally {
+        submitting = false;
+        if (submitButton instanceof HTMLButtonElement) {
+          submitButton.textContent = 'Salvar compra';
+          submitButton.disabled = !cardSelect.value;
+        }
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     await consumeLocalDraftPurgeRequest();
     if (window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT) {
@@ -1563,6 +1748,7 @@
     }
     bindManualPurchaseDraftCleanup();
     setupManualPurchaseModal();
+    setupGlobalManualPurchaseModal();
   });
 })();
 

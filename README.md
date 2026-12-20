@@ -1,3 +1,13 @@
+## Atualização 8.0.30 — Nova compra global no Mobile/PWA
+
+A barra inferior do **Mobile/PWA** agora reproduz o conceito aprovado: **Painel · Compras · + · Cartões · Mais**, com botão verde elevado no centro, encaixado em recorte circular, e menu Mais com reticências verticais. Resumo e Conta Bancária permanecem acessíveis pelo menu Mais quando disponíveis. Tablet e Desktop mantêm a navegação existente.
+
+O botão central abre **um único formulário global**, em qualquer tela autenticada, sem replicar o modal em cada página. Os cartões e categorias ativos são carregados apenas quando o formulário é aberto. Preserva data, valor, descrição, competência sugerida por fechamento/vencimento, parcelas, recorrências, categoria e atribuição ao próprio usuário. O backend continua aplicando todas as validações de cartão, competência fechada e permissões.
+
+O cadastro global é enviado por **POST assíncrono** à mesma rota `/txn/manual`, com resposta JSON para este fluxo. Ao salvar, o usuário permanece na página e recebe uma confirmação discreta. O cadastro Desktop continua com seu redirecionamento tradicional. Os outros botões locais de Nova compra são ocultados somente no Mobile/PWA. Rascunhos offline são preservados; não há reenvio automático em situação de resposta incerta.
+
+Sem migration, dependências ou alterações de `.env`; cache PWA `v8.0.30-mobile-global-purchase1`. Reiniciar Node/PM2 e fechar/reabrir PWA na instalação. Veja `docs/releases/8.0.30.md`.
+
 ## Atualização 8.0.29 — Perfis compactos, recado inline e fotos sem recarregar
 
 A tela `/people` mantém seu tema e navegação, mas exibe uma **grade responsiva de até seis contatos por linha** no Desktop e até dois no Mobile/PWA (em 320 px, uma coluna quando necessário). A foto, o vínculo, o Recado rápido autorizado e todos os controles de contato permanecem disponíveis.
@@ -43,7 +53,7 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.29-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.30-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>

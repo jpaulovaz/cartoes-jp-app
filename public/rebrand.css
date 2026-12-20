@@ -3242,3 +3242,208 @@ body.op-rebrand-v73 .op-analytics-v7__card-choice:hover { background:var(--ap-so
   .op-analytics-v7__flow-history tbody td:nth-child(3)::before { content:'Saídas'; }
   .op-analytics-v7__flow-history tbody td:last-child::before { content:'Resultado'; }
 }
+
+
+/* AcerttaPay 8.0.30 - single Mobile/PWA quick-purchase entry and notched nav.
+   The desktop shell, four existing destinations, and the More sheet remain intact. */
+body.op-rebrand-v73.op-device-phone [data-manual-modal-open],
+body.op-rebrand-v73.op-device-phone .op-month-ledger-new-purchase {
+  display: none !important;
+}
+
+body.op-rebrand-v73.op-device-phone > .op-bottom-nav {
+  left: max(8px, env(safe-area-inset-left, 0px)) !important;
+  right: max(8px, env(safe-area-inset-right, 0px)) !important;
+  bottom: max(7px, env(safe-area-inset-bottom, 0px)) !important;
+  width: auto !important;
+  border: 0 !important;
+  border-radius: 24px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  isolation: isolate;
+  overflow: visible !important;
+}
+body.op-rebrand-v73.op-device-phone > .op-bottom-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 24px;
+  background: var(--ap-surface);
+  box-shadow: 0 -3px 22px rgba(17, 40, 34, .095), 0 2px 7px rgba(17,40,34,.045);
+  -webkit-mask: radial-gradient(circle 36px at 50% -6px, transparent 35px, #000 36px);
+  mask: radial-gradient(circle 36px at 50% -6px, transparent 35px, #000 36px);
+}
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__inner {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  position: relative;
+  z-index: 1;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 4px 7px !important;
+  min-height: 67px;
+  border: 0 !important;
+  border-radius: 24px;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__link {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px !important;
+  min-height: 53px !important;
+  width: 100%;
+  padding: 3px 1px !important;
+  border: 0 !important;
+  border-radius: 12px;
+  background: transparent !important;
+  color: var(--ap-muted) !important;
+  font-size: .66rem;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+}
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__link.is-active {
+  color: var(--ap-teal-deep) !important;
+  background: transparent !important;
+}
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__link.is-active::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 28px;
+  height: 2px;
+  background: var(--ap-teal-deep);
+  border-radius: 100px;
+}
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__link.is-active { position: relative; }
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__icon svg { width: 21px; height: 21px; }
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add {
+  grid-column: 3;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  justify-self: center;
+  align-self: start;
+  margin-top: -29px;
+  border: 4px solid var(--ap-canvas, #f6f8f8);
+  border-radius: 999px;
+  background: var(--ap-teal-deep, #078c78);
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(5,79,70,.15);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add svg { width: 27px; height: 27px; }
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add:active { transform: scale(.95); }
+body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add:focus-visible {
+  outline: 3px solid var(--ap-teal-deep);
+  outline-offset: 3px;
+}
+html.dark body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add { border-color: var(--ap-canvas, #111f23); color: #fff; }
+html.dark body.op-rebrand-v73.op-device-phone > .op-bottom-nav::before { box-shadow: 0 -5px 22px rgba(0,0,0,.35); }
+body.op-rebrand-v73.op-device-phone .op-app-main {
+  padding-bottom: max(106px, var(--op-mobile-bottom-clearance)) !important;
+}
+@media (max-width: 355px) {
+  body.op-rebrand-v73.op-device-phone .op-bottom-nav__inner { padding-inline: 2px !important; }
+  body.op-rebrand-v73.op-device-phone .op-bottom-nav__link { font-size: .61rem; }
+  body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add { width: 54px; height: 54px; margin-top: -26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add { transition: none; }
+}
+
+/* Global purchase modal is rendered once by footer and never appears on Desktop. */
+.op-global-purchase[hidden] { display: none !important; }
+body:not(.op-device-phone) .op-global-purchase { display: none !important; }
+body:not(.op-device-phone) .op-bottom-nav__quick-add { display: none !important; }
+body.op-global-purchase-open { overflow: hidden; }
+body.op-device-phone .op-global-purchase {
+  position: fixed;
+  inset: 0;
+  z-index: 10045;
+  display: grid;
+  place-items: end center;
+}
+.op-global-purchase__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(12,30,28,.58);
+  backdrop-filter: blur(3px);
+}
+.op-global-purchase__sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 570px);
+  max-height: calc(100dvh - max(10px, env(safe-area-inset-top, 0px)));
+  margin: 0 auto;
+  border: 1px solid var(--ap-line);
+  border-radius: 24px 24px 0 0;
+  background: var(--ap-surface);
+  color: var(--ap-ink);
+  box-shadow: 0 -10px 42px rgba(0,0,0,.14);
+  overflow: hidden;
+  outline: none;
+}
+.op-global-purchase__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--ap-line);
+}
+.op-global-purchase__header h2 { font-size: 1.15rem; font-weight: 780; letter-spacing: -.025em; }
+.op-global-purchase__close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ap-line);
+  border-radius: 10px;
+  background: var(--ap-surface);
+  color: var(--ap-ink);
+}
+.op-global-purchase__close svg { width: 19px; height: 19px; fill: none; }
+.op-global-purchase__body { overflow-y: auto; min-height: 0; padding: 15px 17px calc(20px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
+.op-global-purchase__form { display: grid; gap: 13px; }
+.op-global-purchase__form label { display: grid; gap: 5px; font-weight: 670; font-size: .76rem; color: var(--ap-ink); }
+.op-global-purchase__form input:not([type="checkbox"]),
+.op-global-purchase__form select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 9px 11px;
+  background: var(--ap-surface);
+  border: 1px solid var(--ap-line);
+  border-radius: 11px;
+  color: var(--ap-ink);
+  font: inherit;
+  font-weight: 480;
+  font-size: .85rem;
+  color-scheme: light;
+}
+html.dark .op-global-purchase__form input:not([type="checkbox"]),
+html.dark .op-global-purchase__form select { color-scheme: dark; }
+.op-global-purchase__form :is(input, select):focus-visible { outline: 2px solid var(--ap-teal-deep); outline-offset: 1px; }
+.op-global-purchase__two { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.op-global-purchase__hint { margin-top: -8px; color: var(--ap-muted); font-size: .71rem; line-height: 1.35; }
+.op-global-purchase__form .op-global-purchase__check { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--ap-line); border-radius: 12px; }
+.op-global-purchase__check input { width: 17px; height: 17px; flex-shrink: 0; accent-color: var(--ap-teal-deep); }
+.op-global-purchase__check span { display: grid; gap: 2px; }
+.op-global-purchase__check small { font-size: .68rem; color: var(--ap-muted); font-weight: 470; }
+.op-global-purchase__submit { width: 100%; min-height: 46px; }
+.op-global-purchase__submit:disabled { opacity: .55; cursor: not-allowed; }
+.op-global-purchase__error { margin: 0 0 10px; padding: 10px 12px; border: 1px solid #eab2ad; border-radius: 11px; color: #a52827; background: #fff4f3; font-size: .8rem; }
+html.dark .op-global-purchase__error { background: #371e21; color: #ffd5cc; border-color: #7b4347; }
+@media (max-width: 355px) { .op-global-purchase__two { gap: 9px; } .op-global-purchase__body { padding-inline: 13px; } }

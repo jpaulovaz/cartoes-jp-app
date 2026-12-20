@@ -105,9 +105,9 @@ test('8.0.5: actual recalculation updates pending and preserves excess payments 
 });
 
 test('8.0.7: release metadata and cache are coherent', () => {
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.29');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.29');
-  assert.match(read('public/sw.js'),/v8\.0\.29-people-inline-photo1/);
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.30');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.30');
+  assert.match(read('public/sw.js'),/v8\.0\.30-mobile-global-purchase1/);
   assert.match(read('docs/releases/8.0.5.md'),/Falta receber/);
   assert.match(read('docs/releases/8.0.7.md'),/Saldo em caixa/);
 });

@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'8.0.29');
+  assert.equal(pkg.version,'8.0.30');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs') + read('views/partials/geral-month-card.ejs');
@@ -24,10 +24,11 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   const mainNavOrder = ["label: 'Painel'", "label: 'Visão Mensal'", "label: 'Resumo'", "label: 'Compras'"].map((label) => header.indexOf(label));
   assert.ok(mainNavOrder.every((value) => value >= 0));
   assert.deepEqual([...mainNavOrder].sort((a,b)=>a-b), mainNavOrder, 'desktop primary order preserved');
-  assert.match(footer,/data-nav-key="painel"[\s\S]*>Início<\/span>/);
+  assert.match(footer,/data-nav-key="painel"[\s\S]*>Painel<\/span>/);
   assert.match(footer,/data-nav-key="month"[\s\S]*>Compras<\/span>/);
   assert.match(footer,/data-nav-key="cards-overview"[\s\S]*>Cartões<\/span>/);
-  assert.match(footer,/data-nav-key="summary"[\s\S]*>Resumo<\/span>/);
+  assert.match(footer,/data-global-purchase-open[\s\S]*data-nav-key="cards-overview"/);
+  assert.match(footer,/href="\/summary\/<%= yFoot %>\/<%= mFoot %>"/);
   assert.match(footer,/data-mobile-more-open[\s\S]*>Mais<\/span>/);
   assert.match(footer,/href="\/geral"[\s\S]*<strong>Visão Mensal<\/strong>/);
   assert.match(home,/AcerttaPay \| Visão Mensal/);assert.match(home,/>Visão Mensal<\/h1>/);

@@ -111,9 +111,9 @@ test('8.0.20: modal opens and closes with focus restoration and Esc', () => {
 test('8.0.20: lockfile, version, cache and release documentation are consistent', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.29');
-  assert.equal(lock.version,'8.0.29');
-  assert.equal(lock.packages[''].version,'8.0.29');
-  assert.match(read('public/sw.js'), /v8\.0\.29-people-inline-photo1/);
+  assert.equal(pkg.version,'8.0.30');
+  assert.equal(lock.version,'8.0.30');
+  assert.equal(lock.packages[''].version,'8.0.30');
+  assert.match(read('public/sw.js'), /v8\.0\.30-mobile-global-purchase1/);
   assert.match(read('docs/releases/8.0.20.md'), /npm run migrate.*não/);
 });

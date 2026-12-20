@@ -12138,37 +12138,55 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
   });
 });
 
+// Options are loaded only when the global Mobile/PWA purchase modal opens.
+// The same backend validation as the existing desktop form remains authoritative.
+app.get("/txn/manual/options", ensureAuthenticated, (req, res) => {
+  setNoStoreHeaders(res);
+  const userId = req.user.id;
+  const cards = getActiveCards(userId).map(card => ({
+    id: card.id, name: card.name, close_day: card.close_day, due_day: card.due_day
+  }));
+  const categories = getPurchaseCategories(userId).map(category => ({
+    id: category.id, name: category.name
+  }));
+  return res.json({ ok: true, cards, categories });
+});
+
 app.post("/txn/manual", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const { date, description, amount, card_id, first_due, installments } = req.body;
   const isRecurring = ["1", "true", "on", "sim"].includes(String(req.body.is_recurring || "").toLowerCase());
   const assignToOwner = ["1", "true", "on", "sim"].includes(String(req.body.assign_to_owner || "").toLowerCase());
+  const jsonMode = wantsJsonErrorResponse(req);
+  const rejectManualPurchase = (message, redirectUrl, status = 400) => {
+    if (jsonMode) return res.status(status).json({ ok: false, message });
+    setFlash(req, "error", message);
+    return res.redirect(redirectUrl);
+  };
 
   try {
     const purchaseCategoryId = resolvePurchaseCategorySelection(userId, req.body.purchase_category_id, req.body.purchase_category_custom);
     const cardIdNum = Number(card_id);
     if (!cardIdNum || isNaN(cardIdNum)) {
-      return res.status(400).send("Cartao invalido. Selecione um cartao valido.");
+      return jsonMode ? rejectManualPurchase("Selecione um cartão válido.", "/geral") : res.status(400).send("Cartao invalido. Selecione um cartao valido.");
     }
 
     const cardExists = db.prepare(`SELECT c.id,c.close_day,c.due_day FROM cards c
       LEFT JOIN purchase_share_synthetic_cards s ON s.card_id=c.id
       WHERE c.id=? AND c.user_id=? AND COALESCE(c.active,1)=1 AND s.card_id IS NULL`).get(cardIdNum, userId);
     if (!cardExists) {
-      return res.status(400).send("Cartao nao encontrado no sistema ou esta desativado.");
+      return jsonMode ? rejectManualPurchase("Cartão não encontrado ou desativado.", "/geral") : res.status(400).send("Cartao nao encontrado no sistema ou esta desativado.");
     }
 
     const totalCents = centsFromPtBrMoney(amount);
     const numInstallments = parseInt(installments) || 1;
     if (isRecurring && numInstallments !== 1) {
-      setFlash(req, "error", "Lançamentos recorrentes mensais funcionam apenas com 1 parcela.");
-      return res.redirect(redirectBackOr(req, "/geral"));
+      return rejectManualPurchase("Lançamentos recorrentes mensais funcionam apenas com 1 parcela.", redirectBackOr(req, "/geral"));
     }
 
     const ownerPerson = assignToOwner ? getOwnerPerson(userId) : null;
     if (assignToOwner && !ownerPerson) {
-      setFlash(req, "error", "Ajuste seu perfil em Minha Rede antes de usar 'Atribuir esse item a mim'.");
-      return res.redirect(redirectBackOr(req, "/geral"));
+      return rejectManualPurchase("Ajuste seu perfil em Minha Rede antes de usar 'Atribuir esse item a mim'.", redirectBackOr(req, "/geral"));
     }
 
     const installmentValue = Math.floor(totalCents / numInstallments);
@@ -12190,8 +12208,7 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
     const lockedInstallment = installmentMonths.find(item => isMonthClosed(userId, item.month, item.year));
 
     if (lockedInstallment) {
-      setFlash(req, "error", `Não é possível criar este lançamento porque ${monthLabel(lockedInstallment.month, lockedInstallment.year)} está fechado.`);
-      return res.redirect(redirectBackOr(req, `/month/${lockedInstallment.year}/${lockedInstallment.month}`));
+      return rejectManualPurchase(`Não é possível criar este lançamento porque ${monthLabel(lockedInstallment.month, lockedInstallment.year)} está fechado.`, redirectBackOr(req, `/month/${lockedInstallment.year}/${lockedInstallment.month}`));
     }
 
     let recurringRuleId = null;
@@ -12249,13 +12266,19 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
     queueUnassignedPurchaseDiscovery(userId);
 
 
-    req.session.manualPurchaseDraftClearRequested = '1';
+    if (jsonMode) {
+      return res.json({
+        ok: true,
+        message: isRecurring ? "Lançamento recorrente criado com sucesso." : "Compra cadastrada com sucesso.",
+        competence: { year: startYear, month: startMonth }
+      });
+    }
 
+    req.session.manualPurchaseDraftClearRequested = '1';
     if (isRecurring) {
       setFlash(req, "success", "Lançamento recorrente mensal criado com sucesso.");
     }
-
-    res.redirect(`/month/${startYear}/${startMonth}`);
+    return res.redirect(`/month/${startYear}/${startMonth}`);
   } catch (err) {
     return handleFriendlyErrorResponse(req, res, err, {
       defaultMessage: 'Não consegui salvar esse lançamento manual agora.',

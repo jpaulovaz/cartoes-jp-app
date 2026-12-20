@@ -14,17 +14,21 @@ test('7.2.0 establishes the professional five-destination Mobile/PWA shell', () 
   const css = read('public/app.css');
   const app = read('public/app.js');
 
-  assert.equal(pkg.version, '8.0.29');
-  assert.match(sw, /acerttapay-static-v8\.0\.29-people-inline-photo1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.29-people-inline-photo1/);
+  assert.equal(pkg.version, '8.0.30');
+  assert.match(sw, /acerttapay-static-v8\.0\.30-mobile-global-purchase1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.30-mobile-global-purchase1/);
   assert.match(header, /op-mobile-pro-v72/);
   assert.match(header, /op-mobile-pro-wordmark/);
   assert.match(header, /op-mobile-pro-avatar/);
 
-  const primaryLabels = ['Início', 'Compras', 'Cartões', 'Resumo', 'Mais'];
-  const positions = primaryLabels.map((label) => footer.indexOf(`>${label}</span>`));
-  assert.ok(positions.every((value) => value >= 0));
-  assert.deepEqual([...positions].sort((a, b) => a - b), positions);
+  // The approved 8.0.30 shell retains four destinations around the central action.
+  const nav = footer.slice(footer.indexOf('<nav class="op-bottom-nav'), footer.indexOf('</nav>'));
+  const positions = ['>Painel</span>', '>Compras</span>', 'data-global-purchase-open', '>Cartões</span>', '>Mais</span>']
+    .map(label => nav.indexOf(label));
+  assert.ok(positions.every(value => value >= 0));
+  assert.deepEqual([...positions].sort((a,b)=>a-b), positions);
+  assert.match(footer, /<strong>Resumo<\/strong>/);
+  assert.match(footer, /<strong>Conta Bancária<\/strong>/);
   assert.match(footer, /data-mobile-more-open/);
   for (const label of ['Visão Mensal', 'Minha Rede', 'Análises', 'Gerenciar cartões', 'Pluggy', 'Configurações']) {
     assert.match(footer, new RegExp(label));

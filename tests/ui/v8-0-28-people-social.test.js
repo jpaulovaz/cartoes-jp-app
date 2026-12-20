@@ -95,10 +95,10 @@ test('8.0.28: new CSS is isolated and precached; version lockfile and release ar
   const p=require('../../package.json');
   const lock=require('../../package-lock.json');
   const sw=read('public/sw.js');
-  assert.equal(p.version,'8.0.29');
-  assert.equal(lock.version,'8.0.29');
-  assert.equal(lock.packages[''].version,'8.0.29');
-  assert.match(sw,/v8\.0\.29-people-inline-photo1/);
+  assert.equal(p.version,'8.0.30');
+  assert.equal(lock.version,'8.0.30');
+  assert.equal(lock.packages[''].version,'8.0.30');
+  assert.match(sw,/v8\.0\.30-mobile-global-purchase1/);
   assert.match(sw,/'\/people-social\.css'/);
   assert.match(read('views/people.ejs'),/people-social\.css\?v=8\.0\.29/);
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.28.md')));

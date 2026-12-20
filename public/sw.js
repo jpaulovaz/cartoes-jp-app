@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.35-global-rich-select1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.35-global-rich-select1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.36-listbox-portrait1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.36-listbox-portrait1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   '/brand-mark.svg',
   '/brand-wallet.png',
   '/app.js',
+  '/pwa-portrait.js',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',

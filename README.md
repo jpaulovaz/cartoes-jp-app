@@ -1,3 +1,11 @@
+## Atualização 8.0.36 — Pesquisa de categorias e retrato no PWA de smartphones
+
+No `op-rich-select`, o campo de pesquisa fica em uma área fixa, separada da lista rolável. As opções não podem mais aparecer por cima ou por trás da busca, inclusive no menu flutuante de Categoria do formulário global **Nova compra**. O comportamento de seleção, pesquisa, criação de categorias e os demais controles permanece intacto.
+
+No **PWA instalado em smartphones compatíveis**, o aplicativo solicita orientação retrato por meio da Screen Orientation API. **Tablets e dispositivos 2-em-1 mantêm orientação livre**, inclusive horizontal, assim como abas do navegador e Desktop. O `manifest.json` continua sem orientação fixa, pois ela afetaria todos os dispositivos; no iOS ou em navegadores sem suporte, a tentativa falha sem bloquear a navegação. Exige homologação real em Android e iOS. Não há mudanças em dados financeiros ou backend.
+
+PATCH **8.0.35 → 8.0.36**, sem migration nem dependências novas. Cache PWA `v8.0.36-listbox-portrait1`; reiniciar Node/PM2 e fechar/reabrir o PWA. Veja `docs/releases/8.0.36.md`.
+
 ## Atualização 8.0.35 — Listboxes do formulário global Nova compra
 
 O cadastro Mobile/PWA aberto pelo botão `+` reutiliza agora o **mesmo componente `op-rich-select`** usado em `/month` e `/detalhamento` nos campos **Cartão** e **Categoria**. Preserva os campos HTML originais, o salvamento assíncrono, botões, demais inputs, tema, navegação e regras financeiras. O seletor de categoria oferece pesquisa quando há mais de seis opções, mantém "Sem categoria" e "Nova categoria" e atualiza a seleção visível após carregamento da API ou restauração do rascunho. Menus flutuantes fecham junto com o modal; a apresentação dos listboxes não depende de resets fornecidos pelo Tailwind CDN.
@@ -81,7 +89,7 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.30-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.36-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>

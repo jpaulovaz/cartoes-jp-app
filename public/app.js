@@ -5298,7 +5298,9 @@
       menu.innerHTML='';
       searchInput=null;
       const options=Array.from(select.options||[]);
-      if(select.dataset.richSearchable==='1'&&options.length>6){
+      const searchable=select.dataset.richSearchable==='1'&&options.length>6;
+      menu.classList.toggle('op-rich-select-menu--searchable', searchable);
+      if(searchable){
         const search=document.createElement('div');
         search.className='op-rich-select-search';
         search.innerHTML='<input type="search" autocomplete="off" placeholder="Buscar categoria" aria-label="Buscar opção">';
@@ -5306,6 +5308,15 @@
         searchInput.addEventListener('input',()=>filter(searchInput.value));
         searchInput.addEventListener('click',(event)=>event.stopPropagation());
         menu.appendChild(search);
+      }
+      // Search and options use separate surfaces: entries must never scroll
+      // behind the search input (not even inside floating purchase dialogs).
+      const optionsHost = searchable ? document.createElement('div') : menu;
+      if(searchable){
+        optionsHost.className='op-rich-select-options';
+        optionsHost.setAttribute('role','group');
+        optionsHost.setAttribute('aria-label','Opções');
+        menu.appendChild(optionsHost);
       }
       options.forEach((option)=>{
         const meta=optionMeta(option);
@@ -5324,7 +5335,7 @@
           syncDisplay();
           close();
         });
-        menu.appendChild(button);
+        optionsHost.appendChild(button);
       });
       syncDisplay();
     }

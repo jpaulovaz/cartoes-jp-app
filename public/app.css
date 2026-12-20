@@ -13828,7 +13828,10 @@ html.dark .op-settings-categories-panel,html.dark .op-settings-category-list{bor
 .op-rich-select-option__copy{display:flex;min-width:0;flex:1;flex-direction:column;text-align:left;line-height:1.2}
 .op-rich-select-option__label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
 .op-rich-select-option__meta{margin-top:.12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.68rem;font-weight:650;color:var(--ap-muted)}
-.op-rich-select-search{position:sticky;top:0;z-index:1;padding:.55rem;background:inherit;border-bottom:1px solid var(--ap-line)}
+/* The search stays above the options, outside the options' own scroll area. */
+.op-rich-select-menu--searchable{display:flex;flex-direction:column;overflow:hidden}
+.op-rich-select-search{position:relative;z-index:1;flex:0 0 auto;padding:.55rem;background:var(--ap-surface);border-bottom:1px solid var(--ap-line)}
+.op-rich-select-options{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
 .op-rich-select-search input{width:100%;min-height:2.25rem;border:1px solid var(--ap-line);border-radius:.7rem;background:var(--ap-surface);padding:.45rem .7rem;font-size:.78rem;font-weight:650;color:var(--ap-ink);outline:none}
 .op-rich-select-search input:focus{border-color:var(--ap-teal);box-shadow:0 0 0 3px rgba(13,148,136,.12)}
 .op-rich-select-option[hidden]{display:none!important}
@@ -13870,6 +13873,7 @@ html.dark .op-settings-categories-panel,html.dark .op-settings-category-list{bor
   box-shadow:0 22px 54px rgba(14,43,37,.18)!important;
 }
 html.dark .op-rich-select-menu--floating{box-shadow:0 22px 54px rgba(0,0,0,.38)!important}
+.op-rich-select-menu--floating.op-rich-select-menu--searchable{overflow:hidden!important}
 
 /* Modal field labels follow sentence case. Acronyms written in the source, like PIN, stay intact. */
 body.op-rebrand-v73 :is([data-manual-modal],[aria-modal="true"],[id$="Modal"],[data-monthly-email-modal]) :is(label,.op-modal-field-label),

@@ -25,6 +25,6 @@ test('8.0.31: safe area is painted below buttons while + notch and paths remain'
 test('8.0.31: version and PWA cache agree', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.31');assert.equal(lock.version,'8.0.31');assert.equal(lock.packages[''].version,'8.0.31');
-  assert.match(read('public/sw.js'),/v8\.0\.31-bottom-nav-safe-area1/);
+  assert.equal(pkg.version,'8.0.32');assert.equal(lock.version,'8.0.32');assert.equal(lock.packages[''].version,'8.0.32');
+  assert.match(read('public/sw.js'),/v8\.0\.32-android-pwa-gesture-color1/);
 });

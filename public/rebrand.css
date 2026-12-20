@@ -3374,6 +3374,25 @@ body.op-rebrand-v73.op-device-phone .op-app-main {
   body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add { transition: none; }
 }
 
+/* v8.0.32 | Android installed PWA: merge the OS gesture strip with the bar.
+   Keep gestures and tap targets separate; only tighten the visible navigation.
+   Browser tabs, iOS, desktop and tablet retain the homologated dimensions. */
+html.op-standalone:not(.op-ios) body.op-rebrand-v73.op-device-phone .op-bottom-nav__inner {
+  padding: 5px 4px calc(4px + env(safe-area-inset-bottom, 0px)) !important;
+  min-height: 58px;
+}
+html.op-standalone:not(.op-ios) body.op-rebrand-v73.op-device-phone .op-bottom-nav__link {
+  min-height: 49px !important;
+  gap: 2px !important;
+  padding: 2px 1px !important;
+}
+html.op-standalone:not(.op-ios) body.op-rebrand-v73.op-device-phone .op-bottom-nav__quick-add {
+  margin-top: -27px;
+}
+html.op-standalone:not(.op-ios) body.op-rebrand-v73.op-device-phone .op-app-main {
+  padding-bottom: max(96px, var(--op-mobile-bottom-clearance)) !important;
+}
+
 /* Global purchase modal is rendered once by footer and never appears on Desktop. */
 .op-global-purchase[hidden] { display: none !important; }
 body:not(.op-device-phone) .op-global-purchase { display: none !important; }

@@ -111,7 +111,14 @@
 
       const themeColorMeta = document.querySelector('meta[name="theme-color"]');
       if (themeColorMeta) {
-        themeColorMeta.setAttribute('content', nextTheme === 'dark' ? '#0b1519' : '#f6f8f7');
+        // An installed Android phone PWA shares its OS chrome with the bottom nav.
+        // Other browsers, desktop/tablets and iOS keep the existing canvas color.
+        const isAndroidPhonePwa = root.classList.contains('op-standalone')
+          && root.classList.contains('op-device-phone')
+          && /Android/i.test(navigator.userAgent || '');
+        themeColorMeta.setAttribute('content', isAndroidPhonePwa
+          ? (nextTheme === 'dark' ? '#142128' : '#ffffff')
+          : (nextTheme === 'dark' ? '#0b1519' : '#f6f8f7'));
       }
     })();
 

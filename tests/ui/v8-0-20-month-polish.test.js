@@ -337,16 +337,16 @@ test('8.0.20: lockfile, version, cache and release documentation are consistent'
   const lock = JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.37');
+  assert.equal(pkg.version,'8.0.38');
 
 
-  assert.equal(lock.version,'8.0.37');
+  assert.equal(lock.version,'8.0.38');
 
 
-  assert.equal(lock.packages[''].version,'8.0.37');
+  assert.equal(lock.packages[''].version,'8.0.38');
 
 
-  assert.match(read('public/sw.js'), /v8\.0\.37-card-logos2x1/);
+  assert.match(read('public/sw.js'), /v8\.0\.38-card-chip-header1/);
 
 
   assert.match(read('docs/releases/8.0.20.md'), /npm run migrate.*não/);

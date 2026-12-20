@@ -220,10 +220,10 @@ test('8.0.17: responsividade preserva valores e 4 ações sem scroll obrigatóri
   const pwa=read('public/sw.js');
 
 
-  assert.match(pwa,/v8\.0\.37-card-logos2x1/);
+  assert.match(pwa,/v8\.0\.38-card-chip-header1/);
 
 
-  assert.equal(require('../../package.json').version, '8.0.37');
+  assert.equal(require('../../package.json').version, '8.0.38');
 
 
 });

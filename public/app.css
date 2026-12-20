@@ -12295,6 +12295,12 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1b2c3
 .op-credit-card-source__logo{width:.88rem;height:.88rem;object-fit:contain;border-radius:.18rem;background:#fff}
 .op-credit-card-brand{max-width:4.5rem;max-height:2.2rem;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.16))}
 .op-credit-card-front--enlarged-logos .op-credit-card-brand{max-width:9rem;max-height:4.4rem}
+/* Physical-card layout: center the chip on the card's horizontal midline and
+   anchor the number below it. Scope to the enlarged faces in /cards and /geral. */
+.op-credit-card-front--enlarged-logos .op-credit-card-chip{top:50%}
+.op-credit-card-front--enlarged-logos .op-credit-card-number{position:absolute;left:1.45rem;right:1.45rem;top:calc(50% + 1.175rem + .55rem);margin:0;padding:0;line-height:1.2}
+.op-credit-card-front--enlarged-logos .op-credit-card-bottomline{margin-top:auto}
+
 .op-credit-card-back{transform:rotateY(180deg);padding:1rem 1.05rem;background:linear-gradient(145deg,#142128,#1b2c32 58%,#142128)}
 .op-credit-card-back-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
 .op-credit-card-back-head strong{font-size:1rem}
@@ -12339,6 +12345,8 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1b2c3
   .op-credit-card-source{gap:.24rem;margin-top:.25rem;padding:.16rem .4rem;font-size:.6rem}
   .op-credit-card-brand{max-width:3.65rem;max-height:1.75rem}
   .op-credit-card-front--enlarged-logos .op-credit-card-brand{max-width:7.3rem;max-height:3.5rem}
+  .op-credit-card-front--enlarged-logos .op-credit-card-number{left:1rem;right:1rem;top:calc(50% + .96rem + .5rem);padding:0}
+
   .op-credit-card-back{padding:.7rem .76rem}
   .op-credit-card-back-head{gap:.6rem;margin-bottom:.38rem}
   .op-credit-card-back-head strong{font-size:.88rem}
@@ -12366,6 +12374,23 @@ html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta
   .op-credit-card-front--enlarged-logos .op-credit-card-institution-logo{width:3.3rem;height:3.3rem;flex-basis:3.3rem}
   .op-credit-card-front--enlarged-logos .op-credit-card-bottomline{gap:.4rem}
   .op-credit-card-front--enlarged-logos .op-credit-card-holder{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+  .op-credit-card-front--enlarged-logos .op-credit-card-number{left:1rem;right:1rem;top:calc(50% + .96rem + .45rem);padding:0;line-height:1.1}
+
+}
+/* Let holder/source and brand sit below the number on intermediate-width cards,
+   without reducing the larger institution and network artwork. */
+@media (min-width:481px) and (max-width:1179px){
+  .op-credit-card-front--enlarged-logos .op-credit-card-number{font-size:1.15rem}
+  .op-credit-card-front--enlarged-logos .op-credit-card-bottomline > .min-w-0{transform:translateY(.875rem)}
+  .op-credit-card-front--enlarged-logos .op-credit-card-brand{transform:translateY(1rem)}
+}
+/* A 320px card has a smaller text budget; keep its full cardholder content
+   without laying it across the number or moving the centrally placed chip. */
+@media (max-width:340px){
+  .op-credit-card-front--enlarged-logos .op-credit-card-bottomline{transform:translateY(.4rem)}
+  .op-credit-card-front--enlarged-logos .op-credit-card-holder{font-size:.67rem;letter-spacing:.03em;line-height:1.1}
+  .op-credit-card-front--enlarged-logos .op-credit-card-source{margin-top:.13rem;padding:.08rem .25rem;font-size:.58rem;gap:.15rem}
+  .op-credit-card-front--enlarged-logos .op-credit-card-source__logo{width:.68rem;height:.68rem}
 }
 @media(prefers-reduced-motion:reduce){.op-credit-card-inner{transition:none}.op-credit-card-edit{transition:none}}
 
@@ -12805,6 +12830,10 @@ html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta
   body[data-op-desktop-ui="v2"] .op-credit-card-source { margin-top:.28rem;padding:.15rem .4rem;font-size:.57rem; }
   body[data-op-desktop-ui="v2"] .op-credit-card-brand { max-width:3.6rem;max-height:1.75rem; }
   body[data-op-desktop-ui="v2"] .op-credit-card-front--enlarged-logos .op-credit-card-brand {max-width:7.2rem;max-height:3.5rem}
+  body[data-op-desktop-ui="v2"] .op-credit-card-front--enlarged-logos .op-credit-card-chip {top:50%}
+  body[data-op-desktop-ui="v2"] .op-credit-card-front--enlarged-logos .op-credit-card-number {left:1.05rem;right:1.05rem;top:calc(50% + .95rem + .5rem);padding:0}
+  body[data-op-desktop-ui="v2"] .op-credit-card-front--enlarged-logos .op-credit-card-bottomline {margin-top:auto}
+
 
   body[data-op-desktop-ui="v2"] .op-credit-card-back {
     padding:.72rem .78rem;

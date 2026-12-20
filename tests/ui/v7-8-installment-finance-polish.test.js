@@ -76,7 +76,7 @@ test('7.8.0 deployment includes additive installment identity migration and cach
   assert.match(schema,/purchase_datetime/);
 
 
-  assert.match(sw,/v8\.0\.37-card-logos2x1/);
+  assert.match(sw,/v8\.0\.38-card-chip-header1/);
 
 
 });

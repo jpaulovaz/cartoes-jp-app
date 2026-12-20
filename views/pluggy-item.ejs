@@ -2,7 +2,7 @@
 <% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'não informado'; const remoteDeleted=String(item?.remote_status||'').toUpperCase()==='DELETED'; %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-item mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-item">
   <a href="/pluggy" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Todas as instituições</a>
-  <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
+  <header class="op-page-hero op-fade-up op-pluggy-hero-v6 ap-of-item-hero">
     <div class="flex items-start gap-4 ap-of-detail-heading">
       <div class="ap-of-detail-logo">
         <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
@@ -23,13 +23,13 @@
         </div>
       </div>
     </div>
-  </section>
+  </header>
   <%- include('partials/pluggy/page-nav',{item,active:'overview'}) %>
-  <section class="op-surface-card op-pluggy-panel-v6 ap-of-item-sync rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-item-sync rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap justify-between gap-3 items-center">
       <div>
         <h2 class="font-bold text-ap-neutral-900 dark:text-white">Atualização da conexão</h2>
-        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Última atualização: <%= readable(item.last_success_at) %> · Próxima: <%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'não agendada' %></p>
+        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Controle como esta instituição é consultada.</p>
       </div>
       <div class="flex flex-wrap gap-2 items-center">
         <% if(!remoteDeleted){ %>
@@ -51,6 +51,7 @@
         </form>
       </div>
     </div>
+    <dl class="ap-of-kv ap-of-sync-kv"><div><dt>Última coleta completa</dt><dd><%= readable(item.last_success_at) %></dd></div><div><dt>Próxima consulta</dt><dd><%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'Não agendada' %></dd></div><div><dt>Consulta automática</dt><dd><%= item.auto_sync_enabled ? 'Ativada' : 'Pausada ou manual' %></dd></div></dl>
     <% if (remoteDeleted) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">Esta conexão foi desativada na Pluggy. As sincronizações foram interrompidas, mas o histórico, os vínculos e os dados já importados permanecem preservados.</p><% } else if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
   </section>
   <% if ((bankAccountModule?.accounts || []).length) { %>
@@ -105,15 +106,15 @@
     </div>
   <% } %>
 
-  <section class="space-y-3 ap-of-item-links">
-    <h2 id="cartoes-e-vinculos" class="text-lg font-bold text-ap-neutral-900 dark:text-white">Contas e cartões financeiros</h2>
+  <section class="ap-of-panel ap-of-item-links">
+    <div class="ap-of-section-head"><div><h2 id="cartoes-e-vinculos">Contas e cartões financeiros</h2><p>Vínculos com cartões locais e finais bancários identificados.</p></div></div>
     <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-6 text-sm text-ap-neutral-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
     <% accounts.forEach(function(a) { %>
-      <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
+      <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 ap-of-account-line block rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div class="flex items-center gap-3 min-w-0">
             <% const accountBrandMeta=getCardBrandMeta(a.brand); %>
-            <div class="op-card-brand-face shrink-0"><% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" class="op-card-brand-face__logo" loading="lazy"><% } %></div>
+            <div class="ap-of-card-line-logos"><img src="<%= item.institution_effective_logo_url ? '/pluggy/items/'+item.item_id+'/logo' : (item.connector_image_url || '/institutions/default.svg') %>" alt="" loading="lazy"><% if(accountBrandMeta){ %><img src="<%= accountBrandMeta.asset %>" alt="<%= accountBrandMeta.label %>" loading="lazy"><% } %></div>
             <div>
             <h3 class="font-bold text-ap-neutral-900 dark:text-white"><%= a.display_name || 'Cartão de crédito' %></h3>
             <% if(a.display_level){ %><p class="mt-0.5 ap-ui-meta font-semibold text-ap-neutral-400 dark:text-ap-neutral-500"><%= a.display_level %></p><% } %>
@@ -129,10 +130,10 @@
       </a>
     <% }); %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 ap-of-item-import rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-item-import rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-bold text-ap-neutral-900 dark:text-white">Importação e revisão</h2>
+        <h2 class="font-bold text-ap-neutral-900 dark:text-white">Importação</h2><p class="ap-of-panel-note">Política de importação desta conexão e transações a revisar.</p>
       </div>
       <div class="flex flex-wrap gap-2"><a href="/pluggy/items/<%= item.item_id %>/transacoes" class="op-btn op-btn-ghost op-btn--compact">Ver transações</a><a href="/pluggy/items/<%= item.item_id %>/importacao" class="op-btn op-btn-primary op-btn--compact">Configurar importação</a></div>
     </div>
@@ -143,9 +144,23 @@
       <p class="text-xs text-amber-700 dark:text-amber-300">A importação ainda não foi configurada.</p>
     <% } %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 ap-of-item-history rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
-    <details id="historico">
-      <summary class="cursor-pointer font-semibold text-ap-neutral-900 dark:text-white">Diagnóstico e histórico de consultas</summary>
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-item-history rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
+    <div class="ap-of-section-head"><div><h2 id="historico">Histórico de consultas</h2><p>Última atividade da instituição; diagnósticos técnicos ficam em uma tela separada.</p></div></div>
+    <% if(runs.length) { %>
+      <div class="ap-of-history-scroll">
+        <table class="ap-of-history-table">
+          <thead><tr><th>Data e hora</th><th>Origem</th><th>Status</th><th>Importadas</th><th>Atualizadas</th></tr></thead>
+          <tbody><% runs.slice(0,15).forEach(function(run) { %><tr>
+            <td><%= readable(run.started_at) %></td>
+            <td><%= run.trigger_kind || 'Consulta' %></td>
+            <td><span class="ap-of-history-status"><%= run.status || 'Não informado' %></span></td>
+            <td><%= run.imported_count || 0 %></td><td><%= run.updated_count || 0 %></td>
+          </tr><% }); %></tbody>
+        </table>
+      </div>
+    <% } else { %><p class="ap-of-panel-note">Ainda não há consultas registradas para esta instituição.</p><% } %>
+    <details class="ap-of-history-technical">
+      <summary class="cursor-pointer font-semibold text-ap-neutral-900 dark:text-white">Diagnóstico e detalhes técnicos</summary>
       <a href="/pluggy/items/<%= item.item_id %>/diagnostico" class="mt-3 inline-block text-sm font-bold text-ap-accent-700 dark:text-ap-accent-300">Abrir diagnóstico</a>
       <% if (runs.length) { const run=runs[0]; %><p class="mt-3 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Última tentativa: <%= readable(run.started_at) %> • <%= run.status %><%= run.trigger_kind ? ' • '+run.trigger_kind : '' %><%= Number(run.imported_count||0)+Number(run.updated_count||0)+Number(run.confirmed_count||0)+Number(run.removed_count||0) ? ' • '+(run.imported_count||0)+' novas / '+(run.updated_count||0)+' atualizadas / '+(run.confirmed_count||0)+' confirmadas / '+(run.removed_count||0)+' removidas' : '' %></p><% } %>
     </details>

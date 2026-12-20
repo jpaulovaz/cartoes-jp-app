@@ -52,13 +52,13 @@ const sw = read('public/sw.js');
 test('7.6.3 identifies the patch version and cache generation', () => {
 
 
-  assert.equal(pkg.version, '8.0.39');
+  assert.equal(pkg.version, '8.0.40');
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
 
 
 });
@@ -97,13 +97,13 @@ test('7.6.3 keeps month heading/action structurally outside the ledger card', ()
 test('7.6.3 uses the same credit-card grid for Pluggy endings as the wallet', () => {
 
 
-  assert.match(pluggyAccount, /class="op-credit-card-grid op-pluggy-ending-grid"/);
+  assert.match(pluggyAccount, /class="op-credit-card-grid op-pluggy-ending-grid ap-of-account-preview-grid"/);
 
 
   assert.doesNotMatch(pluggyAccount, /op-wallet-grid grid gap-4 sm:grid-cols-2/);
 
 
-  assert.match(pluggyAccount, /include\("partials\/credit-card-front", \{ c: pluggyVisualCard, editable: false \}\)/);
+  assert.match(pluggyAccount, /include\("partials\/credit-card-front", \{ c: pluggyVisualCard, editable: false, enlargedLogos: true \}\)/);
 
 
 });

@@ -37,7 +37,7 @@ const pkg = JSON.parse(read('package.json'));
 
 
 
-assert.equal(pkg.version, '8.0.39');
+assert.equal(pkg.version, '8.0.40');
 
 
 assert(header.includes('data-op-desktop-experience="v2"'), 'desktop experience marker missing');

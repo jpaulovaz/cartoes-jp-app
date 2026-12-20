@@ -55,7 +55,7 @@ test('5.4 institution page puts card/link setup before import policy',()=>{
   const cards=view.indexOf('Contas e cartões financeiros');
 
 
-  const policy=view.indexOf('Importação e revisão');
+  const policy=view.indexOf('ap-of-item-import');
 
 
   assert.ok(cards>=0&&policy>=0&&cards<policy,'cartões/vínculos devem aparecer antes da configuração de importação');
@@ -115,16 +115,16 @@ test('5.4 import policy progressively discloses month fields',()=>{
 test('5.4 version and PWA cache are aligned',()=>{
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.39');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.40');
 
 
   const sw=read('public/sw.js');
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
 
 
-  assert.match(sw,/acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
 
 
 });

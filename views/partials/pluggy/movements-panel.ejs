@@ -29,7 +29,7 @@
   const selectedRun = (runs || []).find(run => String(run.id) === currentFilters.run);
   const runLabel = selectedRun ? `#${selectedRun.id} · ${dateTime(selectedRun.started_at)}` : 'Todas';
 %>
-<section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6">
+<section class="op-surface-card ap-of-panel ap-of-movements-panel rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div>
       <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white"><%= movementsTitle || 'Transações' %></h2>
@@ -38,7 +38,7 @@
     <% if (currentFilters.run && basePath.indexOf('/transacoes') !== -1) { %><a href="<%= basePath %>" class="op-btn op-btn-ghost op-btn--compact">Ver todos</a><% } %>
   </div>
 
-  <details class="mt-4 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/60 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40" <%= Object.values(currentFilters).some(Boolean) ? 'open' : '' %>>
+  <details class="mt-4 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/60 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 ap-of-movement-filters" <%= Object.values(currentFilters).some(Boolean) ? 'open' : '' %>>
     <summary class="cursor-pointer px-4 py-3 text-sm font-bold text-ap-neutral-700 dark:text-ap-neutral-200">Filtros</summary>
     <form method="get" class="grid gap-3 border-t border-ap-neutral-200 p-4 dark:border-ap-neutral-700 sm:grid-cols-2 lg:grid-cols-4">
       <label class="text-xs font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">Buscar

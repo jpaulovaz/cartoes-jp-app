@@ -1,9 +1,9 @@
-<% /* Navegacao de interface: rotas existentes e ancoras locais, sem novos endpoints. */ %>
+<% /* Navegação do protótipo com rotas reais: sem novos endpoints. */ %>
 <% const ofBase='/pluggy/items/'+item.item_id; const ofTab=typeof active==='string'?active:'overview'; %>
 <nav class="ap-of-page-nav" aria-label="Seções da instituição">
-  <a href="<%= ofBase %>" class="<%= ofTab==='overview'?'is-active':'' %>" <%- ofTab==='overview'?'aria-current="page"':'' %>>Visão geral</a>
-  <a href="<%= ofBase %>#cartoes-e-vinculos" class="<%= ofTab==='links'?'is-active':'' %>" <%- ofTab==='links'?'aria-current="page"':'' %>>Cartões e vínculos</a>
-  <a href="<%= ofBase %>/importacao" class="<%= ofTab==='import'?'is-active':'' %>" <%- ofTab==='import'?'aria-current="page"':'' %>>Importação</a>
-  <a href="<%= ofBase %>/transacoes" class="<%= ofTab==='transactions'?'is-active':'' %>" <%- ofTab==='transactions'?'aria-current="page"':'' %>>Transações</a>
-  <a href="<%= ofBase %>#historico" class="<%= ofTab==='history'?'is-active':'' %>" <%- ofTab==='history'?'aria-current="page"':'' %>>Histórico</a>
+  <a href="<%= ofBase %>" class="<%= ofTab==='overview'?'is-active':'' %>" <%- ofTab==='overview'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">⌂</span> Visão geral</a>
+  <a href="<%= ofBase %>#cartoes-e-vinculos" class="<%= ofTab==='links'?'is-active':'' %>" <%- ofTab==='links'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">▤</span> Cartões e vínculos</a>
+  <a href="<%= ofBase %>/importacao" class="<%= ofTab==='import'?'is-active':'' %>" <%- ofTab==='import'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">⇧</span> Importação</a>
+  <a href="<%= ofBase %>/transacoes" class="<%= ofTab==='transactions'?'is-active':'' %>" <%- ofTab==='transactions'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">☷</span> Transações</a>
+  <a href="<%= ofBase %>#historico" class="<%= ofTab==='history'?'is-active':'' %>" <%- ofTab==='history'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">◷</span> Histórico</a>
 </nav>

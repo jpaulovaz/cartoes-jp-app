@@ -25,7 +25,7 @@ const cardFront = fs.readFileSync(path.join(root, 'views/partials/credit-card-fr
 
 
 
-assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '8.0.39');
+assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version, '8.0.40');
 
 
 

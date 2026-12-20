@@ -61,13 +61,13 @@ test('7.16.1 installs one canonical design system after the historical rebrand l
   const lock = JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version, '8.0.39');
+  assert.equal(pkg.version, '8.0.40');
 
 
-  assert.equal(lock.version, '8.0.39');
+  assert.equal(lock.version, '8.0.40');
 
 
-  assert.equal(lock.packages[''].version, '8.0.39');
+  assert.equal(lock.packages[''].version, '8.0.40');
 
 
   assert.match(header, /class="op-rebrand-v73 op-design-v716 /);
@@ -277,10 +277,10 @@ test('7.16.1 keeps semantic overlays elevated and rotates the PWA caches', () =>
   assert.match(design, /\.op-rich-select-menu/);
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
 
 
   assert.match(sw, /'\/design-system\.css'/);

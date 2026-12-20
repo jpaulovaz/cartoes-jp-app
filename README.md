@@ -1,3 +1,13 @@
+## Atualização 8.0.40 — Integração fiel do protótipo Open Finance (todas as rotas `/pluggy`)
+
+Corrige as lacunas de fidelidade da versão 8.0.39: a experiência aprovada foi aplicada em **todo** o fluxo Open Finance, não apenas na lista de instituições. Entrada, detalhe de instituição, cartões/vínculos por conta, política e revisão de importação, transações, histórico, compartilhamentos, reconciliação e revisão de duplicidades usam agora a mesma hierarquia e o design system responsivo, com temas claro/escuro. As telas técnicas de diagnóstico permanecem acessíveis separadamente, com acabamento visual consistente.
+
+O gerenciamento de vínculos passa a usar os logotipos originais das instituições, transparentes, e bandeiras **ampliadas**, inclusive nas frentes dos cartões dos finais detectados. O chip e a numeração utilizam o modo de cartão já aprovado em `/cards` e `/geral`. Na área de compartilhamentos, as regras são contextualizadas e há uma explicação das proteções de autorizações; o modal de reconciliação mantém a operação em duas etapas (prévia, confirmação) e todos os tratamentos de erro e bloqueio já existentes. No histórico, as consultas recentes podem ser lidas diretamente, sem abrir o diagnóstico técnico.
+
+**Contrato de estabilidade:** nenhuma rota, serviço, repository, migration, política financeira, regra de compartilhamento, ação destrutiva, token ou dados do Pluggy foi alterado. Sem novas dependências e sem alterações no `.env`. PATCH **8.0.39 → 8.0.40**, instalar exclusivamente sobre a 8.0.39 consolidada; revisar o diff, commit/push, `git pull`, reiniciar Node/PM2 e fechar/reabrir o PWA. Cache `v8.0.40-pluggy-full-prototype1`. Testes e limites estão detalhados em `docs/releases/8.0.40.md`. A homologação visual/funcional com dados reais em Pré-Produção continua indispensável.
+
+---
+
 ## Atualização 8.0.39 — Open Finance renovado (`/pluggy`)
 
 Reformulação visual da área Pluggy/Open Finance conforme o protótipo aprovado. Removida a faixa de três contadores globais. Cards de instituições com logotipo original, sem fundo artificial, busca e filtros locais (conectadas, atenção e desativadas). Visão de saúde da integração e atalhos de compartilhamentos/configurações preservados. Inclusão de navegação contextual para os fluxos existentes de cartões/vínculos, importação, transações e histórico, nos temas claro/escuro e em Desktop/Mobile/PWA. Formulários, rotas, CSRF, autorizações, sincronização, banco e regras financeiras permanecem intactos. O visual do protótipo é integrado ao shell do aplicativo, sem simulações de dados. **PATCH 8.0.38 → 8.0.39**. Cache `v8.0.39-pluggy-openfinance1`. Reiniciar Node/PM2 e reabrir PWA. Ver `docs/releases/8.0.39.md`.

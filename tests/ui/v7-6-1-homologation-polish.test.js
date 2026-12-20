@@ -187,7 +187,7 @@ test('7.6.1 renders Pluggy endings with the same physical credit-card front and 
   assert.match(pluggyAccount, /const pluggyVisualCard=\{/);
 
 
-  assert.match(pluggyAccount, /include\("partials\/credit-card-front", \{ c: pluggyVisualCard, editable: false \}\)/);
+  assert.match(pluggyAccount, /include\("partials\/credit-card-front", \{ c: pluggyVisualCard, editable: false, enlargedLogos: true \}\)/);
 
 
   assert.match(pluggyAccount, /masked_number:'XXXX XXXX XXXX '\+e\.last4/);
@@ -220,10 +220,10 @@ test('7.6.1 renders Pluggy endings with the same physical credit-card front and 
 test('current release rotates PWA cache after homologation polish', () => {
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
 
 
 });

@@ -43,23 +43,23 @@ test('8.0.38: mobile/intermediate number, holder and card network have dedicated
   assert.match(css, /\.op-credit-card-front--enlarged-logos \.op-credit-card-source\{margin-top:\.13rem/);
 });
 
-test('8.0.38: only /cards and /geral opt in to physical-card adjustment', () => {
+test('8.0.40: physical card geometry is also used in Pluggy account management', () => {
   const front = read('views/partials/credit-card-front.ejs');
   assert.match(front, /op-credit-card-front--enlarged-logos/);
   assert.match(front, /class="op-credit-card-chip"/);
   assert.match(front, /class="op-credit-card-number"/);
   assert.match(read('views/cards.ejs'), /enlargedLogos: true/);
   assert.match(read('views/partials/geral-month-card.ejs'), /enlargedLogos: true/);
-  assert.doesNotMatch(read('views/pluggy-account.ejs'), /enlargedLogos/);
+  assert.match(read('views/pluggy-account.ejs'), /enlargedLogos: true/);
 });
 
 test('8.0.38: version and cache keys are in sync', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.0.39');
-  assert.equal(lock.version, '8.0.39');
-  assert.equal(lock.packages[''].version, '8.0.39');
-  assert.match(sw, /acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
+  assert.equal(pkg.version, '8.0.40');
+  assert.equal(lock.version, '8.0.40');
+  assert.equal(lock.packages[''].version, '8.0.40');
+  assert.match(sw, /acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
 });

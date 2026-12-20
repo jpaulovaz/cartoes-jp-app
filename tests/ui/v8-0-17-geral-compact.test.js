@@ -220,10 +220,10 @@ test('8.0.17: responsividade preserva valores e 4 ações sem scroll obrigatóri
   const pwa=read('public/sw.js');
 
 
-  assert.match(pwa,/v8\.0\.39-pluggy-openfinance1/);
+  assert.match(pwa,/v8\.0\.40-pluggy-full-prototype1/);
 
 
-  assert.equal(require('../../package.json').version, '8.0.39');
+  assert.equal(require('../../package.json').version, '8.0.40');
 
 
 });

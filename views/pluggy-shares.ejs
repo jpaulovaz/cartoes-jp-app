@@ -1,35 +1,47 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Compartilhamentos Pluggy' }) %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail mx-auto max-w-5xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-shares">
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-shares mx-auto max-w-7xl pb-24 ap-ui-screen ap-ui-screen--pluggy-shares">
   <a href="/pluggy" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Open Finance</a>
-  <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
-    <div><span class="op-page-hero__eyebrow">Pluggy</span><h1 class="op-page-hero__title mt-3">Compartilhamentos</h1></div>
-  </section>
-
-  <% if (!(rules || []).length) { %>
-    <section class="op-surface-card rounded-xl p-5 sm:p-6">
-      <div class="op-empty-state"><strong>Nenhum final compartilhado</strong></div>
-    </section>
-  <% } else { %>
-    <section class="space-y-3">
-      <% (rules || []).forEach(function(rule){ %>
-        <article class="op-surface-card ap-of-share-rule rounded-xl p-4 sm:p-5 ap-ui-card" data-share-rule="<%= rule.id %>">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2"><strong><%= rule.item_label || 'Instituição' %></strong><span class="badge">Final <%= rule.last4 %></span></div>
-              <div class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400"><%= rule.account_name || 'Cartão' %> · <%= rule.person_name || rule.recipient_name %></div>
+  <header class="ap-of-editorial-head">
+    <div class="ap-of-eyebrow">Pluggy · Compartilhamentos</div>
+    <h1>Compartilhamentos</h1>
+    <p>Gerencie as regras associadas aos finais dos cartões e reconcilie somente as compras autorizadas.</p>
+  </header>
+  <section class="ap-of-panel ap-of-share-center" aria-labelledby="ap-of-share-heading">
+    <div class="ap-of-section-head">
+      <div>
+        <h2 id="ap-of-share-heading">Regras de compartilhamento</h2>
+        <p><%= (rules || []).length %> regra(s) vinculada(s) a finais de cartão.</p>
+      </div>
+    </div>
+    <% if (!(rules || []).length) { %>
+      <div class="ap-of-empty-state"><strong>Nenhum final compartilhado</strong><p>As regras aparecem aqui quando são definidas no gerenciamento dos finais de uma instituição.</p><a class="op-btn op-btn-secondary op-btn--compact" href="/pluggy">Ver instituições</a></div>
+    <% } else { %>
+      <div class="ap-of-share-list">
+        <% (rules || []).forEach(function(rule){ %>
+          <article class="ap-of-share-row" data-share-rule="<%= rule.id %>">
+            <div class="ap-of-share-symbol" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v2M18 10a3 3 0 0 0 0-6M19 20v-2a5 5 0 0 0-3-4.6"/></svg></div>
+            <div class="ap-of-share-copy">
+              <h3><%= rule.item_label || 'Instituição' %> <span class="ap-of-share-last4">· Final <%= rule.last4 %></span></h3>
+              <p><%= rule.account_name || 'Cartão' %> · Destinatário: <strong><%= rule.person_name || rule.recipient_name || 'Não informado' %></strong></p>
+              <small>Compartilhamento configurado por final; decisões de duplicidade continuam individuais.</small>
             </div>
-            <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-reconcile-open data-rule-id="<%= rule.id %>">Reconciliar compras</button>
-          </div>
-        </article>
-      <% }); %>
-    </section>
-  <% } %>
+            <button type="button" class="op-btn op-btn-secondary op-btn--compact ap-of-share-action" data-reconcile-open data-rule-id="<%= rule.id %>">Reconciliar compras</button>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
+  <section class="ap-of-panel ap-of-share-safeguards" aria-labelledby="ap-of-share-protections">
+    <div class="ap-of-section-head"><div><h2 id="ap-of-share-protections">Proteções mantidas</h2><p>Uma reformulação visual não altera autorizações nem regras financeiras.</p></div></div>
+    <div class="ap-of-protection-note"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 6v6c0 5 3.2 8.2 8 10 4.8-1.8 8-5 8-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><p>O destinatário recebe apenas sua parte autorizada. Meses fechados, rateios e escolhas individuais de duplicidade permanecem protegidos.</p></div>
+    <p class="ap-of-panel-note">Para alterar o vínculo de uma pessoa com um final, abra o gerenciamento de cartões da instituição correspondente. A reconciliação acima utiliza o processo de prévia e confirmação existente.</p>
+    <a href="/pluggy" class="ap-of-text-link">Gerenciar instituições <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+  </section>
 </div>
-
-<div class="hidden fixed inset-0 z-[10040] bg-ap-neutral-950/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6" data-reconcile-modal aria-hidden="true">
+<div class="hidden fixed inset-0 z-[10040] bg-ap-neutral-950/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6 ap-of-modal-overlay" data-reconcile-modal aria-hidden="true">
   <div class="flex min-h-full items-end justify-center sm:items-center">
-    <section class="w-full max-w-lg rounded-xl border border-ap-neutral-200 bg-white p-4 shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-5" role="dialog" aria-modal="true">
-      <div class="flex items-center justify-between gap-3"><h2 class="text-lg font-bold">Reconciliar compras</h2><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-reconcile-close>Fechar</button></div>
+    <section class="w-full max-w-lg rounded-xl border border-ap-neutral-200 bg-white p-4 shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-5 ap-of-dialog" role="dialog" aria-modal="true" aria-label="Reconciliar compras">
+      <div class="flex items-center justify-between gap-3 ap-of-dialog-heading"><div><h2 class="text-lg font-bold">Reconciliar compras</h2><p>Confira os resultados antes de aplicar qualquer mudança.</p></div><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-reconcile-close>Fechar</button></div>
       <form class="mt-4 space-y-4" data-reconcile-form>
         <input type="hidden" name="rule_id" value="">
         <label class="block text-sm font-semibold">Período
@@ -43,12 +55,12 @@
         <label class="hidden text-sm font-semibold" data-reconcile-month-wrap>Mês
           <input type="month" name="month_value" class="op-input mt-1 w-full">
         </label>
-        <div class="hidden rounded-xl border border-ap-neutral-200 p-3 text-sm dark:border-ap-neutral-700" data-reconcile-preview aria-live="polite"></div>
+        <div class="hidden rounded-xl border border-ap-neutral-200 p-3 text-sm dark:border-ap-neutral-700 ap-of-reconcile-preview" data-reconcile-preview aria-live="polite"></div>
         <div class="hidden items-center gap-3 text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300" data-reconcile-progress role="status" aria-live="polite">
           <span class="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-ap-accent-500 border-t-transparent" aria-hidden="true"></span>
           <span data-reconcile-progress-text>Processando…</span>
         </div>
-        <div class="flex flex-wrap justify-end gap-2"><button type="button" class="op-btn op-btn-secondary" data-reconcile-preview-button>Verificar</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-confirm>Confirmar</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-retry>Tentar novamente</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-done>OK</button></div>
+        <div class="ap-of-dialog-actions"><button type="button" class="op-btn op-btn-secondary" data-reconcile-preview-button>Verificar</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-confirm>Confirmar</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-retry>Tentar novamente</button><button type="button" class="op-btn op-btn-primary hidden" data-reconcile-done>OK</button></div>
       </form>
     </section>
   </div>

@@ -32,7 +32,7 @@ test('L6 Pluggy UI uses the AcerttaPay component hierarchy and hides milestone j
   for(const rel of pluggyViews){
     const text=read(rel);
     assert.match(text,/op-pluggy-screen-v6/,`${rel} sem shell L6`);
-    assert.match(text,/op-pluggy-hero-v6/,`${rel} sem hero L6`);
+    assert.match(text,/(?:op-pluggy-hero-v6|ap-of-editorial-head)/,`${rel} sem cabecalho visual padronizado`);
     assert.doesNotMatch(text,/\bL[1-5](?:\.|\b)/,`${rel} exibe marco tecnico`);
     for(const m of text.matchAll(/<button\b[^>]*class="([^"]*)"[^>]*>/g)){
       if(/data-pluggy-(?:person|classification|card)-(?:toggle|option)|data-import-policy-(?:toggle|option)/.test(m[0])) continue; // listbox internals are controls, not action buttons

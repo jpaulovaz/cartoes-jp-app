@@ -12,13 +12,13 @@ const geral = read('views/partials/geral-month-card.ejs');
 const account = read('views/pluggy-account.ejs');
 const css = read('public/app.css');
 
-test('8.0.37: shared card face opts in only for /cards and /geral', () => {
+test('8.0.40: Pluggy account management also opts in to the approved enlarged card-face logos', () => {
   assert.match(front, /typeof enlargedLogos !== 'undefined' && !!enlargedLogos/);
   assert.match(front, /cardFaceEnlargedLogos \? 'op-credit-card-front--enlarged-logos' : ''/);
   assert.match(cards, /include\("partials\/credit-card-front", \{ c, editable: true, enlargedLogos: true \}\)/);
   assert.match(geral, /include\("credit-card-front", \{ c: card, editable: false, enlargedLogos: true \}\)/);
-  assert.match(account, /include\("partials\/credit-card-front", \{ c: pluggyVisualCard, editable: false \}\)/);
-  assert.doesNotMatch(account, /enlargedLogos/);
+  assert.match(account, /include\("partials\/credit-card-front", \{ c: pluggyVisualCard, editable: false, enlargedLogos: true \}\)/);
+  assert.match(account, /ap-of-account-head-logos/);
 });
 
 test('8.0.37: Pluggy institution logo has transparent backdrop and no white plate only when opted-in', () => {
@@ -50,10 +50,10 @@ test('8.0.37: package, lock and PWA cache are synchronized without new runtime d
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.0.39');
-  assert.equal(lock.version, '8.0.39');
-  assert.equal(lock.packages[''].version, '8.0.39');
+  assert.equal(pkg.version, '8.0.40');
+  assert.equal(lock.version, '8.0.40');
+  assert.equal(lock.packages[''].version, '8.0.40');
   assert.equal(pkg.dependencies.ejs, '^3.1.10');
-  assert.match(sw, /acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
 });

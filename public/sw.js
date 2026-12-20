@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.39-pluggy-openfinance1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.39-pluggy-openfinance1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.40-pluggy-full-prototype1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.40-pluggy-full-prototype1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

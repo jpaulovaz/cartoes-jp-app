@@ -16,22 +16,22 @@
 <% const plusOneMonth=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return value; let [y,m]=String(value).split('-').map(Number); m+=1; if(m>12){m=1;y+=1;} return String(y)+'-'+String(m).padStart(2,'0'); }; %>
 <% const firstConsideredMonth=selectedScope==='next'?plusOneMonth(effectiveReferenceMonth):effectiveReferenceMonth; %>
 
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail mx-auto max-w-7xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-import">
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-import mx-auto max-w-7xl pb-24 ap-ui-screen ap-ui-screen--pluggy-import">
   <a href="/pluggy/items/<%= item.item_id %>" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> <%= item.institution_display_name %></a>
-  <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
-    <div>
-      <span class="op-page-hero__eyebrow">Transações do cartão</span>
-      <h1 class="op-page-hero__title mt-3">Importação</h1>
-      <div class="op-page-hero__meta mt-4"><span class="badge"><%= item.connector_name || 'Instituição bancária' %></span><span class="badge">Última coleta: <%= readable(item.last_success_at) %></span></div>
-    </div>
-  </section>
+  <header class="ap-of-editorial-head">
+    <div class="ap-of-eyebrow"><%= item.institution_display_name %> · Pluggy</div>
+    <h1>Importação de transações</h1>
+    <p>Defina a abrangência e a forma de importação. Revise as transações antes de confirmar alterações financeiras.</p>
+    <div class="ap-of-meta-row"><span class="ap-of-pill"><%= item.connector_name || 'Instituição bancária' %></span><span class="ap-of-pill">Última coleta: <%= readable(item.last_success_at) %></span></div>
+  </header>
   <%- include('partials/pluggy/page-nav',{item,active:'import'}) %>
   <%- include('partials/pluggy-duplicate-review', { duplicateCases, openDuplicateReview, duplicateCloseHref:base, duplicateOpenHref:base+'?duplicidades=1' }) %>
 
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
-    <div>
-      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Como trazer as transações</h2>
-    </div>
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-policy rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
+    <div class="ap-of-section-head"><div>
+      <h2>Como trazer as transações</h2>
+      <p>Escolha quais faturas considerar e quando as compras entram no AcerttaPay.</p>
+    </div></div>
     <form method="post" action="<%= base %>/politica" class="space-y-4">
       <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
       <div class="grid gap-4 sm:grid-cols-2">
@@ -89,13 +89,11 @@
     </form>
   </section>
   <% if(policy && !preview){ %>
-    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-6"><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as transações disponíveis.</p></section>
+    <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-summary bg-white dark:bg-ap-neutral-800 rounded-xl p-6"><div class="ap-of-section-head"><div><h2>Resumo encontrado</h2><p>Aguardando uma consulta.</p></div></div><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as transações disponíveis.</p></section>
   <% }else if(preview){ %>
-    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
-      <div>
-        <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Resumo encontrado</h2>
-      </div>
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-summary bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
+      <div class="ap-of-section-head"><div><h2>Resumo encontrado</h2><p>Prévia da última consulta, sem importar automaticamente as decisões pendentes.</p></div></div>
+      <div class="grid grid-cols-2 gap-3 ap-of-import-metrics">
         <% [['Transações encontradas',preview.count.total],['Prontas para importar',preview.count.ready+preview.count.selected],['A revisar / bloqueados',preview.count.review+preview.count.blocked],['Fora do período',preview.count.outside]].forEach(function(k){ %>
           <div class="rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 p-3 ap-ui-card"><div class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= k[0] %></div><div class="mt-1 text-xl font-bold"><%= k[1] %></div></div>
         <% }); %>

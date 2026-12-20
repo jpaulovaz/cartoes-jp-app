@@ -18,7 +18,7 @@ const blocks=[
   ['analytics-flow-chart-title','data-analytics-flow-chart'],
   ['analytics-flow-history-title','flowHistory.slice().reverse()'],
 ];
-test('8.0.26: every analytics chart and data panel has its title outside the card surface',()=>{
+test('8.0.27: every analytics chart and data panel has its title outside the card surface',()=>{
   assert.equal((view.match(/<section class="op-analytics-v7__chart-block">/g)||[]).length,8);
   assert.equal((view.match(/op-analytics-v7__chart-heading/g)||[]).length,8);
   for (const [heading, content] of blocks){
@@ -33,7 +33,7 @@ test('8.0.26: every analytics chart and data panel has its title outside the car
   assert.match(css,/\.op-analytics-v7__chart-block \{ min-width:0;/);
   assert.doesNotMatch(view,/<article class="op-analytics-v7__panel[^>]*>\s*<header class="op-analytics-v7__panel-head"/);
 });
-test('8.0.26: navigation and data interactions remain connected to the same view-model',()=>{
+test('8.0.27: navigation and data interactions remain connected to the same view-model',()=>{
   for(const marker of ['data-analytics-range="3"','data-analytics-range="6"','data-analytics-range="12"','data-analytics-card-clear hidden','data-analytics-card-stats','data-analytics-card-list','data-analytics-category-search','data-analytics-category-sort','data-analytics-flow-chart']){
     assert.ok(view.includes(marker),marker);
   }
@@ -41,16 +41,16 @@ test('8.0.26: navigation and data interactions remain connected to the same view
   assert.match(view,/financeAnalytics\.totals/);
   assert.match(js,/renderAnalyticsCardComparison\(chart,chosen,cards\)/);
 });
-test('8.0.26: financial views, historical flow and theme remain intact',()=>{
+test('8.0.27: financial views, historical flow and theme remain intact',()=>{
   for(const key of ['overview','spending','cards','flow'])assert.ok(view.includes(`analytics-panel-${key}`));
   assert.match(view,/flowHistory = flowTrend\.slice\(-12\)/);
   assert.match(view,/op-analytics-v7__flow-workspace/);
   for(const token of ['var(--ap-ink)','var(--ap-muted)','var(--ap-surface)','var(--ap-line)'])assert.ok(css.includes(token));
   assert.match(css,/@media \(max-width:1000px\)/);
 });
-test('8.0.26: package, lockfile and cache are synchronized',()=>{
+test('8.0.27: package, lockfile and cache are synchronized',()=>{
   const p=JSON.parse(read('package.json')),l=JSON.parse(read('package-lock.json'));
-  assert.equal(p.version,'8.0.26');assert.equal(l.version,'8.0.26');assert.equal(l.packages[''].version,'8.0.26');
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.26-analytics-titles-outside1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.26-analytics-titles-outside1/);
+  assert.equal(p.version,'8.0.27');assert.equal(l.version,'8.0.27');assert.equal(l.packages[''].version,'8.0.27');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.27-analytics-table-alignment1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.27-analytics-table-alignment1/);
 });

@@ -1,3 +1,7 @@
+## Atualização 8.0.27 — Tabela de Fluxo e alinhamento de Gastos
+
+Em `/analytics`, o histórico da aba **Fluxo** segue o padrão visual da tabela de lançamentos de `/month` (cabeçalho suave, divisórias, tipografia e valores alinhados). Na aba **Gastos**, o espaçamento entre títulos e painéis foi compactado e as duas superfícies permanecem alinhadas no Desktop. O Mobile/PWA conserva os cartões adaptados para valores completos. Não altera dados, filtros, cálculos ou rotas; sem migration. Veja `docs/releases/8.0.27.md`.
+
 ## Atualização 8.0.26 — Cabeçalhos externos nos gráficos de Análises
 
 Em `/analytics`, os títulos e subtítulos dos gráficos e painéis analíticos das quatro abas passam a ficar **fora dos contêineres de fundo**, seguindo o padrão existente em Conta bancária. Os controles de período, seleção de cartões e links foram preservados, assim como os dados, a navegação Desktop/Mobile/PWA e os cálculos. Não há migrations ou alterações de dependências. Mais detalhes em `docs/releases/8.0.26.md`.
@@ -21,7 +25,7 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.24-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.27-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -60,7 +64,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.24 (nova experiência visual de Análises nas quatro abas)**. A 8.0.23 centralizou os detalhes de compras em /month e padronizou atalhos. A versão 8.0.22 atualizou os atalhos de Cartões e reposicionou Nova compra no Desktop. A versão 8.0.21 introduziu atalhos compactos em `/month` e consultas de compartilhamento em lote. A atualização 8.0.20 refinou o layout de Compras e introduziu o gerenciamento de recorrências em modal. A 8.0.19 corrigiu a paridade financeira entre /geral e /summary para contatos excluídos e recebimentos históricos. A 8.0.18 preserva o histórico de contatos excluídos e reforça a integridade da edição de rateios. As melhorias visuais e de carregamento progressivo de `/geral` da 8.0.17 permanecem preservadas. A base mantém as correções financeiras da 8.0.14 e a apresentação consolidada da 8.0.16. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.27 (refinamento visual de Fluxo e Gastos em Análises)**. A 8.0.23 centralizou os detalhes de compras em /month e padronizou atalhos. A versão 8.0.22 atualizou os atalhos de Cartões e reposicionou Nova compra no Desktop. A versão 8.0.21 introduziu atalhos compactos em `/month` e consultas de compartilhamento em lote. A atualização 8.0.20 refinou o layout de Compras e introduziu o gerenciamento de recorrências em modal. A 8.0.19 corrigiu a paridade financeira entre /geral e /summary para contatos excluídos e recebimentos históricos. A 8.0.18 preserva o histórico de contatos excluídos e reforça a integridade da edição de rateios. As melhorias visuais e de carregamento progressivo de `/geral` da 8.0.17 permanecem preservadas. A base mantém as correções financeiras da 8.0.14 e a apresentação consolidada da 8.0.16. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
 
 ---
 

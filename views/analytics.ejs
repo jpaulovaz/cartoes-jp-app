@@ -220,7 +220,7 @@
           <section class="op-analytics-v7__chart-block">
             <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-history-title">Evolução do fluxo</h3></div><span class="op-analytics-v7__small-note">12 meses</span></header>
             <article class="op-analytics-v7__panel op-analytics-v7__flow-history" aria-labelledby="analytics-flow-history-title">
-            <div class="op-analytics-v7__table-scroll" role="region" aria-label="Histórico do fluxo financeiro" tabindex="0"><table class="op-analytics-v7__table"><thead><tr><th>Mês</th><th class="is-numeric">Entradas</th><th class="is-numeric">Saídas</th><th class="is-numeric">Resultado</th></tr></thead><tbody>
+            <div class="op-analytics-v7__table-scroll" role="region" aria-label="Histórico do fluxo financeiro" tabindex="0"><table class="op-analytics-v7__table op-analytics-v7__table--flow-ledger"><thead><tr><th>Mês</th><th class="is-numeric">Entradas</th><th class="is-numeric">Saídas</th><th class="is-numeric">Resultado</th></tr></thead><tbody>
               <% flowHistory.slice().reverse().forEach(point => { const i=Number(point.income_cents||0); const o=Number(point.total_outflow_cents||0); const result=i-o; %>
                 <tr><td><a class="op-analytics-v7__history-link" href="/detalhamento/<%= point.year %>/<%= point.month %>"><%= (monthNames[Number(point.month)-1] || point.month) %>/<%= point.year %></a></td><td class="is-numeric"><%= formatBRLFromCents(i) %></td><td class="is-numeric"><%= formatBRLFromCents(o) %></td><td class="is-numeric op-analytics-v7__table-strong <%= result < 0 ? 'op-analytics-v7__result is-negative' : '' %>"><%= formatBRLFromCents(result) %></td></tr>
               <% }); %>

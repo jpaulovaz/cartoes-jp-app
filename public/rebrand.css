@@ -3016,7 +3016,14 @@ body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__actions svg {
 .op-analytics-v7__two-column--spending { grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr); }
 .op-analytics-v7__two-column--card-details { margin-top:1rem; grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
 .op-analytics-v7__two-column--overview { align-items:start; gap:.75rem; }
-@media (min-width:1001px) { .op-analytics-v7__two-column--spending > .op-analytics-v7__chart-block > .op-analytics-v7__chart-heading, .op-analytics-v7__flow-workspace > .op-analytics-v7__chart-block > .op-analytics-v7__chart-heading { min-height:2.85rem; } }
+/* Keep both spending panels aligned, with less unused space below their titles. */
+@media (min-width:1001px) {
+  .op-analytics-v7__two-column--spending > .op-analytics-v7__chart-block > .op-analytics-v7__chart-heading {
+    min-height:2.65rem;
+    margin-bottom:.24rem;
+  }
+  .op-analytics-v7__flow-workspace > .op-analytics-v7__chart-block > .op-analytics-v7__chart-heading { min-height:2.85rem; }
+}
 
 .op-analytics-v7__two-column--overview .op-analytics-v7__top-categories { gap:.42rem; }
 .op-analytics-v7__two-column--overview .op-analytics-v7__category-mini>small { margin:.08rem 0 .22rem; }
@@ -3131,12 +3138,22 @@ body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__actions svg {
 .op-analytics-v7__flow-workspace { display:grid; grid-template-columns:minmax(0,1.24fr) minmax(0,1fr); gap:.8rem; align-items:start; }
 
 .op-analytics-v7__flow-workspace .op-analytics-v7__graph-svg { min-height:0; }
-.op-analytics-v7__flow-history { min-width:0; }
+/* Flow history reuses the monthly ledger's visual language: full-width pale
+   header, clear horizontal dividers and aligned tabular amounts. The compact
+   internal scroll preserves the 12-month history without growing the page. */
+.op-analytics-v7__flow-history { min-width:0; padding:0; overflow:hidden; }
 .op-analytics-v7__flow-history .op-analytics-v7__table-scroll { max-height:19rem; overflow-y:auto; overflow-x:auto; scrollbar-width:thin; }
-.op-analytics-v7__flow-history .op-analytics-v7__table { min-width:0; font-size:.69rem; }
-.op-analytics-v7__flow-history .op-analytics-v7__table th { padding:.55rem .32rem; }
-.op-analytics-v7__flow-history .op-analytics-v7__table td { padding:.54rem .32rem; }
-.op-analytics-v7__flow-history .op-analytics-v7__table thead { position:sticky; top:0; z-index:1; }
+.op-analytics-v7__flow-history .op-analytics-v7__table { width:100%; min-width:0; border-collapse:collapse; background:var(--ap-surface); font-size:.74rem; }
+.op-analytics-v7__flow-history .op-analytics-v7__table thead { position:sticky; top:0; z-index:1; background:var(--ap-soft); }
+.op-analytics-v7__flow-history .op-analytics-v7__table th {
+  padding:.76rem .52rem; border-bottom:1px solid var(--ap-line);
+  color:var(--ap-muted); font-size:.64rem; font-weight:730; letter-spacing:.025em; text-transform:uppercase;
+}
+.op-analytics-v7__flow-history .op-analytics-v7__table td {
+  padding:.7rem .52rem; border-top:1px solid var(--ap-line); vertical-align:middle; font-size:.74rem;
+}
+.op-analytics-v7__flow-history .op-analytics-v7__table tbody tr:hover { background:var(--ap-soft); }
+.op-analytics-v7__flow-history .op-analytics-v7__table tbody tr:first-child td { border-top:0; }
 .op-analytics-v7__small-note { font-size:.72rem; color:var(--ap-muted); }
 .op-analytics-v7__history-link { color:var(--ap-ink); font-weight:730; text-decoration:none; }.op-analytics-v7__history-link:hover { color:var(--ap-teal-deep); text-decoration:underline; }
 @media (max-width:1000px) { .op-analytics-v7__two-column,.op-analytics-v7__card-workspace,.op-analytics-v7__flow-workspace { grid-template-columns:minmax(0,1fr); } }
@@ -3206,6 +3223,8 @@ body.op-rebrand-v73 .op-analytics-v7__card-choice { color:var(--ap-ink); backgro
 body.op-rebrand-v73 .op-analytics-v7__card-choice.is-active,
 body.op-rebrand-v73 .op-analytics-v7__card-choice:hover { background:var(--ap-soft); border-color:var(--ap-teal); }
 @media (max-width:480px) {
+  /* Keep the existing readable mobile flow cards instead of forcing a narrow table. */
+  .op-analytics-v7__flow-history { padding:.85rem; overflow:visible; }
   .op-analytics-v7__flow-history .op-analytics-v7__table-scroll { overflow:visible; max-height:none; }
   .op-analytics-v7__flow-history .op-analytics-v7__table { min-width:0; width:100%; }
   .op-analytics-v7__flow-history thead { display:none; }

@@ -9,7 +9,7 @@ const view = read('views/analytics.ejs');
 const js = read('public/app.js');
 const css = read('public/rebrand.css');
 
-test('8.0.26: only approved Analytics views change, Gastos retains its original view-model', () => {
+test('8.0.27: only approved Analytics views change, Gastos retains its original view-model', () => {
   for (const label of ['overview','spending','cards','flow']) assert.match(view,new RegExp(`id="analytics-panel-${label}"`));
   assert.match(view,/id="analytics-panel-spending"[\s\S]*?data-analytics-category-search/);
   assert.match(view,/data-analytics-category-sort/);
@@ -17,7 +17,7 @@ test('8.0.26: only approved Analytics views change, Gastos retains its original 
   assert.match(view,/financeAnalytics\.totals/);
 });
 
-test('8.0.26: compact overview retains all twelve months and removes duplicate period UI', () => {
+test('8.0.27: compact overview retains all twelve months and removes duplicate period UI', () => {
   assert.doesNotMatch(view,/class="op-analytics-v7__period"/);
   assert.match(view,/data-analytics-range="12"/);
   assert.match(js,/let range = 12; const drawSpend/);
@@ -28,7 +28,7 @@ test('8.0.26: compact overview retains all twelve months and removes duplicate p
   assert.match(view,/data-analytics-go="spending"/);
 });
 
-test('8.0.26: unified card list supports independent multi-selection and clear without changing data', () => {
+test('8.0.27: unified card list supports independent multi-selection and clear without changing data', () => {
   assert.match(view,/data-analytics-card-list/);
   assert.match(view,/data-analytics-card-clear hidden/);
   assert.match(view,/data-analytics-card-stats/);
@@ -45,7 +45,7 @@ test('8.0.26: unified card list supports independent multi-selection and clear w
   assert.match(css,/\.op-analytics-v7__card-clear\[hidden\] \{ display:none/);
 });
 
-test('8.0.26: card chart uses DOM-based text and original card identifiers, not unsanitized HTML', () => {
+test('8.0.27: card chart uses DOM-based text and original card identifiers, not unsanitized HTML', () => {
   assert.match(js,/function renderAnalyticsCardComparison\(node, selectedCards, allCards\)/);
   assert.match(js,/document\.createElementNS/);
   assert.match(js,/el\.textContent=String\(content\)/);
@@ -53,7 +53,7 @@ test('8.0.26: card chart uses DOM-based text and original card identifiers, not 
   assert.match(js,/setAttribute\(\'aria-pressed\',String\(on\)\)/);
 });
 
-test('8.0.26: Flow retains all 12 months and moves history alongside chart with mobile stack', () => {
+test('8.0.27: Flow retains all 12 months and moves history alongside chart with mobile stack', () => {
   assert.match(view,/flowHistory = flowTrend\.slice\(-12\)/);
   assert.match(js,/filter\(Boolean\)\.slice\(-12\)/);
   assert.match(view,/flowHistory\.slice\(\)\.reverse\(\)/);
@@ -63,9 +63,9 @@ test('8.0.26: Flow retains all 12 months and moves history alongside chart with 
   assert.match(css,/max-height:none/);
 });
 
-test('8.0.26: package, lockfile and PWA cache are aligned', () => {
+test('8.0.27: package, lockfile and PWA cache are aligned', () => {
   const pkg=JSON.parse(read('package.json')),lock=JSON.parse(read('package-lock.json'));
-  for(const v of [pkg.version,lock.version,lock.packages[''].version])assert.equal(v,'8.0.26');
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.26-analytics-titles-outside1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.26-analytics-titles-outside1/);
+  for(const v of [pkg.version,lock.version,lock.packages[''].version])assert.equal(v,'8.0.27');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.27-analytics-table-alignment1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.27-analytics-table-alignment1/);
 });

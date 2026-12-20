@@ -3251,14 +3251,14 @@ body.op-rebrand-v73.op-device-phone .op-month-ledger-new-purchase {
   display: none !important;
 }
 
+/* 8.0.33: edge-to-edge bar; only its backdrop is translucent (icons stay opaque). */
 body.op-rebrand-v73.op-device-phone > .op-bottom-nav {
-  left: max(8px, env(safe-area-inset-left, 0px)) !important;
-  right: max(8px, env(safe-area-inset-right, 0px)) !important;
-  /* No floating gap: the bar itself extends to the bottom safe area. */
+  left: 0 !important;
+  right: 0 !important;
   bottom: 0 !important;
   width: auto !important;
   border: 0 !important;
-  border-radius: 24px 24px 0 0 !important;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   isolation: isolate;
@@ -3269,23 +3269,14 @@ body.op-rebrand-v73.op-device-phone > .op-bottom-nav::before {
   position: absolute;
   inset: 0;
   z-index: -1;
-  /* Keep the approved rounded top and central cutout; close the bottom edge. */
-  border-radius: 24px 24px 0 0;
-  background: var(--ap-surface);
+  /* 50% opacity, 5px backdrop blur; preserve the central cutout of the +. */
+  border-radius: 0;
+  background: color-mix(in srgb, var(--ap-surface) 50%, transparent);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
   box-shadow: 0 -3px 22px rgba(17, 40, 34, .095), 0 2px 7px rgba(17,40,34,.045);
   -webkit-mask: radial-gradient(circle 36px at 50% -6px, transparent 35px, #000 36px);
   mask: radial-gradient(circle 36px at 50% -6px, transparent 35px, #000 36px);
-}
-body.op-rebrand-v73.op-device-phone > .op-bottom-nav::after {
-  content: "";
-  position: absolute;
-  z-index: -2;
-  left: calc(-1 * max(8px, env(safe-area-inset-left, 0px)));
-  right: calc(-1 * max(8px, env(safe-area-inset-right, 0px)));
-  bottom: 0;
-  height: calc(10px + env(safe-area-inset-bottom, 0px));
-  background: var(--ap-surface);
-  pointer-events: none;
 }
 body.op-rebrand-v73.op-device-phone .op-bottom-nav__inner {
   display: grid !important;
@@ -3296,12 +3287,14 @@ body.op-rebrand-v73.op-device-phone .op-bottom-nav__inner {
   max-width: 640px;
   margin: 0 auto;
   /* In PWA, paint behind the OS gesture inset without moving the tap targets into it. */
-  padding: 10px 4px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 10px max(4px, env(safe-area-inset-right, 0px)) calc(7px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)) !important;
   min-height: 67px;
   border: 0 !important;
-  border-radius: 24px 24px 0 0;
+  border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   overflow: visible !important;
 }
 body.op-rebrand-v73.op-device-phone .op-bottom-nav__link {
@@ -3329,7 +3322,8 @@ body.op-rebrand-v73.op-device-phone .op-bottom-nav__link.is-active {
 body.op-rebrand-v73.op-device-phone .op-bottom-nav__link.is-active::after {
   content: "";
   position: absolute;
-  bottom: 5px;
+  /* Mais 8px entre o texto selecionado e o indicador, sem mover os icones. */
+  bottom: -3px;
   width: 28px;
   height: 2px;
   background: var(--ap-teal-deep);

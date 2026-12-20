@@ -50,7 +50,7 @@ test('8.0.27: financial views, historical flow and theme remain intact',()=>{
 });
 test('8.0.27: package, lockfile and cache are synchronized',()=>{
   const p=JSON.parse(read('package.json')),l=JSON.parse(read('package-lock.json'));
-  assert.equal(p.version,'8.0.31');assert.equal(l.version,'8.0.31');assert.equal(l.packages[''].version,'8.0.31');
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.31-bottom-nav-safe-area1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.31-bottom-nav-safe-area1/);
+  assert.equal(p.version,'8.0.33');assert.equal(l.version,'8.0.33');assert.equal(l.packages[''].version,'8.0.33');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.33-fixed-black-glass-nav1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.33-fixed-black-glass-nav1/);
 });

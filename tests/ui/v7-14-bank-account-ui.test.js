@@ -62,6 +62,6 @@ test('7.14.3 UI: phone e large device tem composicao distinta de Contas hoje', (
 });
 
 test('7.14.3 UI: cache PWA e marker de shell foram atualizados', () => {
-  assert.match(read('public/sw.js'), /v8\.0\.22-cards-overview1/);
+  assert.match(read('public/sw.js'), /v8\.0\.23-txn-month-focus1/);
   assert.match(read('views/partials/header.ejs'), /data-op-rebrand="v7\.14\.6"/);
 });

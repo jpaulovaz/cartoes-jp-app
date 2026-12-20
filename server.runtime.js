@@ -43,6 +43,7 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const { createSessionStore } = require('./src/app/sessionStore');
 const db = require("./src/db");
 const { version: APP_VERSION } = require('./package.json');
+const { buildMonthTransactionHref, parseFocusedTransactionId } = require('./src/services/transactionNavigation.service');
 const {
   BACKUP_FILE_PREFIX,
   BACKUP_MANIFEST_FILENAME,
@@ -8111,6 +8112,14 @@ function getTransactionScopeRow(userId, txnId) {
 }
 
 
+// Resolve a transaction from its owner, not from a bank ID, guessed month or a shared name.
+// Notifications created while the local transaction is not yet committed use their existing fallback.
+function getOwnedTransactionMonthHref(userId, txnId, fallback = null) {
+  const id = Number(txnId);
+  if (!Number.isSafeInteger(id) || id < 1) return fallback;
+  return buildMonthTransactionHref(getTransactionScopeRow(userId, id)) || fallback;
+}
+
 function getImportOverwriteTargetRow(userId, txnId) {
   return db.prepare(`
     SELECT t.id, t.user_id, t.import_id, t.card_id, t.txn_date, t.description, t.amount_cents, t.card_number, t.raw_json,
@@ -9407,7 +9416,7 @@ function notifyPluggySharedTransactionEvents({ share, events = [], source = 'syn
         title: rows.length === 1 ? `Nova ${typeLower} atribuída a você` : 'Novas transações atribuídas a você',
         body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, foi atribuída a você no cartão ${card}.`
           : `${rows.length} transações do cartão ${card} foram atribuídas a você, totalizando ${formatBRLFromCents(total)}.`,
-        href: rows.length === 1 && first.localId ? `/txn/${first.localId}` : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
+        href: rows.length === 1 && first.localId ? getOwnedTransactionMonthHref(recipient.id, first.localId, monthHref) : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
     } else if (kind === 'removed') {
       notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_removed',
         messageKey: rows.length === 1 ? 'notification.pluggy.share.removed.single' : 'notification.pluggy.share.removed.multi',
@@ -9426,7 +9435,7 @@ function notifyPluggySharedTransactionEvents({ share, events = [], source = 'syn
         title: rows.length === 1 ? `${type} atribuída novamente a você` : 'Transações atribuídas novamente a você',
         body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, voltou a ser atribuída a você no cartão ${card}.`
           : `${rows.length} transações do cartão ${card} voltaram a ser atribuídas a você, totalizando ${formatBRLFromCents(total)}.`,
-        href: rows.length === 1 && first.localId ? `/txn/${first.localId}` : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
+        href: rows.length === 1 && first.localId ? getOwnedTransactionMonthHref(recipient.id, first.localId, monthHref) : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
     } else if (kind === 'updated') {
       notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_bank_update',
         messageKey: rows.length === 1 ? 'notification.pluggy.update.shared.single' : 'notification.pluggy.update.shared.multi',
@@ -9435,7 +9444,7 @@ function notifyPluggySharedTransactionEvents({ share, events = [], source = 'syn
         title: rows.length === 1 ? `${type} compartilhada atualizada` : 'Transações compartilhadas atualizadas',
         body: rows.length === 1 ? `Uma ${typeLower} atribuída a você no cartão ${card} foi atualizada pelo banco. ${describePluggyChanges(first, { shared: true })}`
           : `${rows.length} transações atribuídas a você no cartão ${card} foram atualizadas pelo banco.`,
-        href: rows.length === 1 && first.localId ? `/txn/${first.localId}` : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
+        href: rows.length === 1 && first.localId ? getOwnedTransactionMonthHref(recipient.id, first.localId, monthHref) : monthHref, relatedType: 'pluggy_share', relatedId: Number(share.id || 0) || null }));
     }
   }
   return notifications.filter(Boolean);
@@ -9450,7 +9459,7 @@ function notifyPluggyTransactionChanges({ userId, itemId, changes = [], protecte
   }
   for (const [card, rows] of byCard) {
     const first = rows[0]; const type = pluggyUserFacingType(first.kind);
-    const href = rows.length === 1 && first.localTxnId ? `/txn/${first.localTxnId}` : pluggyMonthHref(first.after?.year, first.after?.month);
+    const href = rows.length === 1 && first.localTxnId ? getOwnedTransactionMonthHref(userId, first.localTxnId, pluggyMonthHref(first.after?.year, first.after?.month)) : pluggyMonthHref(first.after?.year, first.after?.month);
     notifications.push(createNotification({ userId, type: 'pluggy_bank_update',
       messageKey: rows.length === 1 ? 'notification.pluggy.update.owner.single' : 'notification.pluggy.update.owner.multi',
       messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, cartao: card, alteracoes: describePluggyChanges(first) }
@@ -9488,7 +9497,7 @@ function notifyLocalCardShareEvent({kind,share,entry,localId,beforeAmountCents,a
     review:`Há uma compra de ${card} aguardando sua decisão.`};
   return createNotification({userId:targetUserId,type:'local_card_share_'+kind,title:titles[kind]||'Compartilhamento atualizado',
     body:bodies[kind]||'Confira o compartilhamento do cartão.',
-    href:kind==='assigned'&&localId?`/txn/${localId}`:'/pluggy/compartilhamentos',
+    href:kind==='assigned'&&localId?getOwnedTransactionMonthHref(targetUserId,localId,'/pluggy/compartilhamentos'):'/pluggy/compartilhamentos',
     relatedType:'local_card_share',relatedId:Number(share.id)});
 }
 const pluggyDuplicateService = createDuplicateService(db, { onNewCases: notifyPluggyDuplicateCases });
@@ -11914,6 +11923,18 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
   if (!parsed) return res.status(400).send("Esse mês/ano veio estranho por aqui.");
   const { month, year } = parsed;
 
+  const focusRaw = req.query.focus_txn;
+  const focusTxnId = focusRaw == null ? null : parseFocusedTransactionId(focusRaw);
+  if (focusRaw != null && focusTxnId === null) return res.status(400).send('Identificador de compra inválido.');
+  if (focusTxnId !== null) {
+    const scoped = getTransactionScopeRow(userId, focusTxnId);
+    const canonicalHref = buildMonthTransactionHref(scoped);
+    if (!canonicalHref) return res.status(404).send('Compra não encontrada.');
+    if (Number(scoped.month) !== month || Number(scoped.year) !== year || Object.keys(req.query).some(key => key !== 'focus_txn')) {
+      return res.redirect(302, canonicalHref);
+    }
+  }
+
   const requestedChronologicalOrder = parseChronologicalOrder(req.query.order);
   let sort = (req.query.sort || "date").toString();
   let dir = (req.query.dir || (sort === "date" ? "desc" : "asc")).toString();
@@ -12111,7 +12132,8 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     sortLink,
     filters,
     isClosed,
-    listOrder
+    listOrder,
+    focusTxnId
   });
 });
 
@@ -12334,83 +12356,13 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
   }
 });
 
-// Detail page
+// Legacy links/bookmarks remain valid but can no longer render the obsolete detail screen.
+// Strict owner scope avoids leaking another account's transaction or its competence.
 app.get("/txn/:id", ensureAuthenticated, (req, res) => {
-  const userId = req.user.id;
   const id = Number(req.params.id);
-  const txn = db.prepare(`
-    SELECT t.id, t.txn_date, t.description, t.amount_cents, t.card_id, t.import_id, t.card_number, t.parent_txn_id, t.recurring_rule_id, t.purchase_category_id,
-           c.name AS card_name, pc.name AS purchase_category_name, COALESCE(pc.active, 0) AS purchase_category_active,
-           COALESCE(pfl.bank_status,psfl.bank_status) AS pluggy_status, pfl.kind AS pluggy_kind,
-           CASE WHEN psfl.id IS NULL THEN 0 ELSE 1 END AS shared_pluggy,
-           psfl.share_id AS shared_share_id,COALESCE(ps_owner.name,ps_new_owner.name) AS shared_owner_name,
-           CASE WHEN psp.id IS NULL THEN 0 ELSE 1 END AS received_share,
-           psp.id AS share_projection_id,psp.state AS share_projection_state,
-           COALESCE(t.due_month, i.month) as month,
-           COALESCE(t.due_year, i.year) as year
-    FROM transactions t
-    LEFT JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
-    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
-    LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
-    LEFT JOIN pluggy_financial_links pfl ON pfl.user_id=t.user_id AND pfl.local_txn_id=t.id AND pfl.state='active'
-    LEFT JOIN pluggy_shared_financial_links psfl ON psfl.recipient_user_id=t.user_id AND psfl.recipient_local_txn_id=t.id AND psfl.state='active'
-    LEFT JOIN users ps_owner ON ps_owner.id=psfl.owner_user_id
-    LEFT JOIN purchase_share_projections psp ON psp.recipient_user_id=t.user_id AND psp.recipient_txn_id=t.id
-    LEFT JOIN users ps_new_owner ON ps_new_owner.id=psp.owner_user_id
-    WHERE t.id = ? AND t.user_id = ?
-  `).get(id, userId);
-
-  if (!txn) return res.status(404).send("Transação não encontrada.");
-  applyCardDisplayNames(userId, txn);
-
-  const people = getVisiblePeopleForTransaction(userId, id);
-  const allocationRows = db.prepare("SELECT person_id, share_cents FROM allocations WHERE transaction_id = ? AND user_id = ? ORDER BY id ASC")
-    .all(id, userId);
-  const selected = allocationRows.map(r => Number(r.person_id)).filter(Boolean);
-  const selectedShares = {};
-  allocationRows.forEach((row) => {
-    const personId = Number(row.person_id || 0);
-    if (personId) selectedShares[personId] = Number(row.share_cents || 0);
-  });
-  const isClosed = isMonthClosed(userId, txn.month, txn.year);
-  const hasFutureInstallmentsForTxn = hasFutureInstallments(userId, txn);
-  const hasFutureAllocationScopeForTxn = hasFutureAllocationScope(userId, txn);
-  const receivedShare = purchaseSharingService.getReceivedMeta(userId, id);
-  const sendCapability = purchaseSharingService.getSendCapabilities(userId, [id])[id] || { canSend: false, canIncludeFuture: false, pendingRecipients: 0, resendGroups: [] };
-  if (receivedShare) {
-    txn.received_share = 1;
-    txn.share_projection_id = receivedShare.projectionId;
-    txn.share_projection_state = receivedShare.state;
-    txn.shared_owner_name = receivedShare.ownerName || txn.shared_owner_name || '';
-  }
-  const canEditPurchase = !txn.pluggy_status && !receivedShare;
-  const canDeletePurchase = !txn.shared_pluggy && !receivedShare;
-  const initialSplitMode = inferAllocationMode(Number(txn.amount_cents || 0), allocationRows);
-  const purchaseCategories = getPurchaseCategories(userId, {
-    includeIds: txn.purchase_category_id ? [txn.purchase_category_id] : []
-  });
-  const cards = getCardsByIds(userId, [
-    ...(getActiveCards(userId) || []).map((card) => Number(card.id || 0)),
-    Number(txn.card_id || 0)
-  ]);
-
-  return safeRenderView(res, "txn", {
-    txn,
-    people,
-    selected,
-    selectedShares,
-    initialSplitMode,
-    purchaseCategories,
-    cards,
-    formatBRLFromCents,
-    isClosed,
-    hasFutureInstallments: hasFutureInstallmentsForTxn,
-    hasFutureAllocationScope: hasFutureAllocationScopeForTxn,
-    canEditPurchase,
-    canDeletePurchase,
-    receivedShare,
-    sendCapability
-  });
+  const href = getOwnedTransactionMonthHref(req.user.id, id);
+  if (!href) return res.status(404).send('Compra não encontrada.');
+  return res.redirect(302, href);
 });
 
 app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {

@@ -26,7 +26,7 @@ test('7.12.1 redistribui a grade desktop da nova compra sem alterar o mobile', (
 test('7.12.1 rich-select em modal flutua fora da area rolavel e nao empurra o rodape', () => {
   const app = read('public/app.js');
   const css = read('public/app.css');
-  const txn = read('views/txn.ejs');
+  const month = read('views/month.ejs');
 
   assert.match(app, /function positionFloating\(\)/);
   assert.match(app, /document\.body\.appendChild\(menu\)/);
@@ -35,7 +35,9 @@ test('7.12.1 rich-select em modal flutua fora da area rolavel e nao empurra o ro
   assert.match(app, /window\.addEventListener\('scroll',positionFloating,true\)/);
   assert.match(css, /\.op-rich-select-menu--floating\{/);
   assert.match(css, /position:fixed!important/);
-  assert.match(txn, /id="txn-edit-modal"[^>]*role="dialog"[^>]*aria-modal="true"/);
+  assert.match(month, /data-month-sheet-root/);
+  assert.match(month, /data-month-sheet-surface/);
+  assert.match(month, /function openMonthSheet\(/);
 });
 
 test('7.12.1 labels de campos em modais seguem caixa de sentenca', () => {

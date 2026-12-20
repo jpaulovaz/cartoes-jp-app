@@ -89,7 +89,7 @@ for (const rel of [
   'views/sharing-duplicate.ejs',
   'views/sharing-contest.ejs',
   'views/sharing-resend.ejs',
-  'views/txn.ejs',
+  'views/month.ejs',
   'views/cards.ejs',
   'views/pluggy-account.ejs'
 ]) {

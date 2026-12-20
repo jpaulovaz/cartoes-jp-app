@@ -69,7 +69,7 @@ test('8.0.12: recent purchases query returns five ordered by date and retains ow
   assert.match(fragment, /EFFECTIVE_DUE_MONTH_SQL/);
   assert.match(fragment, /ORDER BY t\.txn_date IS NULL ASC, t\.txn_date DESC, t\.id DESC\s+LIMIT 5/);
   assert.match(read('views/detalhamento.ejs'), /mobileRecentRows\.forEach\(\(row\) =>/);
-  assert.match(read('views/detalhamento.ejs'), /href="\/txn\/<%= row\.id %>"/);
+  assert.match(read('views/detalhamento.ejs'), /href="\/month\/<%= year %>\/<%= month %>\?focus_txn=<%= row\.id %>"/);
 });
 
 test('8.0.12: the real mobile EJS renders five cards and five purchases with existing links', () => {
@@ -111,6 +111,6 @@ test('8.0.12: the real mobile EJS renders five cards and five purchases with exi
   });
   assert.equal((html.match(/class="op-mobile-pro-card-row"/g) || []).length, 5);
   assert.equal((html.match(/class="op-mobile-pro-purchase-row"/g) || []).length, 5);
-  assert.match(html, /href="\/txn\/505"/);
+  assert.match(html, /href="\/month\/2026\/12\?focus_txn=505"/);
   assert.match(html, /href="\/cards-overview\/2026\/12"/);
 });

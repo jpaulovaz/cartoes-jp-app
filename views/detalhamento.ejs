@@ -268,7 +268,7 @@
                         <div class="op-mobile-pro-purchase-list">
                             <% if (!mobileRecentRows.length) { %><div class="op-mobile-pro-empty">Nenhuma compra encontrada neste período.</div><% } %>
                             <% mobileRecentRows.forEach((row) => { %>
-                              <a href="/txn/<%= row.id %>" class="op-mobile-pro-purchase-row">
+                              <a href="/month/<%= year %>/<%= month %>?focus_txn=<%= row.id %>" class="op-mobile-pro-purchase-row">
                                 <span class="op-mobile-pro-purchase-row__icon"><img class="ap-dashboard-institution-logo" src="<%= row.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
                                 <span class="op-mobile-pro-purchase-row__copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || row.card_name || 'Sem categoria' %> · Sua parte</small></span>
                                 <span class="op-mobile-pro-purchase-row__value">

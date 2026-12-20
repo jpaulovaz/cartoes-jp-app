@@ -87,11 +87,11 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20V8"/></svg>
             <span>Análises</span></a>
           <% if (canImport) { %>
-            <a href="/import" class="op-btn op-btn--compact op-hero-link op-month-quick-link op-month-import-btn">
+            <a href="/import" class="op-btn op-btn--compact op-hero-link op-month-quick-link">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
               <span>Importar</span></a>
           <% } %>
-          <a href="/month/<%= year %>/<%= month %>/export.csv" class="op-btn op-btn--compact op-hero-link op-month-quick-link op-month-export-btn">
+          <a href="/month/<%= year %>/<%= month %>/export.csv" class="op-btn op-btn--compact op-hero-link op-month-quick-link">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12m-5-5 5 5 5-5M4 18v2h16v-2"/></svg>
             <span>Exportar</span></a>
         </nav>
@@ -579,7 +579,7 @@
                    const participantPeople = isSharedRow ? [] : (t.selected_ids || []).map(pid => people.find(p => Number(p.id) === Number(pid))).filter(Boolean);
               %>
               <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-xl border border-ap-neutral-200 bg-white/95 p-4 shadow-sm shadow-ap-neutral-900/5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-ap-neutral-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-ap-neutral-700 hover:bg-ap-neutral-50/60 dark:hover:bg-ap-neutral-700/30 transition-colors align-middle space-y-1 md:space-y-0 <%= isSharedRow ? 'cursor-default' : 'cursor-pointer' %>"
-                <% if (!isSharedRow) { %>data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="Abrir ações para <%= t.description %>"<% } %>>
+                <% if (!isSharedRow) { %>data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="<%= isClosed ? 'Consultar detalhes de' : 'Abrir ações para' %> <%= t.description %>"<% } %>>
                 <td class="op-month-cell-date block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-medium text-ap-neutral-600 dark:text-ap-neutral-300 whitespace-nowrap">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Data</span>
@@ -961,6 +961,7 @@
       month: <%= month %>,
       year: <%= year %>,
       isClosed: <%- JSON.stringify(!!isClosed) %>,
+      focusTxnId: <%- JSON.stringify(focusTxnId || null) %>,
       people: <%- JSON.stringify(sortedPeopleForSelection.map(p => ({ id: Number(p.id), name: p.name, is_owner: !!p.is_owner, is_self: !!p.is_self, profile_kind: p.profile_kind || '', photo_url: p.photo_url || '', linked_user_photo_url: p.linked_user_photo_url || '', friendship_active: !!p.friendship_active, status: p.status || 'active' }))).replace(/</g, '\u003c') %>,
       cards: <%- JSON.stringify((cards || []).map(card => ({ id: Number(card.id), name: card.name, close_day: card.close_day || '', due_day: card.due_day || '', brand: card.brand || '', last4: card.last4 || '', brandMeta: getCardBrandMeta(card.brand) }))).replace(/</g, '\\u003c') %>,
       purchaseCategories: <%- JSON.stringify(sortedActivePurchaseCategories.map(category => ({ id: Number(category.id), name: category.name }))).replace(/</g, '\u003c') %>,
@@ -984,6 +985,7 @@
         txn_date: t.txn_date || '',
         card_id: t.card_id ? Number(t.card_id) : null,
         card_name: t.card_name || '',
+        card_number: t.card_number || '',
         description: t.description,
         amount_cents: Number(t.amount_cents || 0),
         alloc_count: Number(t.alloc_count || 0),
@@ -1040,6 +1042,7 @@
         alloc_count: Number(item.alloc_count || 0),
         card_id: item.card_id ? Number(item.card_id) : null,
         card_name: item.card_name || '',
+        card_number: item.card_number || '',
         month: Number(item.month || currentMonth),
         year: Number(item.year || currentYear),
         selected_ids: Array.isArray(item.selected_ids) ? item.selected_ids.map(Number) : [],
@@ -2691,6 +2694,46 @@ Tente novamente em instantes.`,
         const form=document.createElement('form'); form.method='post'; form.action=`/sharing/projections/${item.share_projection_id}/contest`; form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="scope" value="${scope}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`; document.body.appendChild(form); form.submit();
       }
 
+      function openReadOnlyPurchaseDetails(txnId) {
+        if (!isClosed) return;
+        const item = getTxnItem(txnId);
+        if (!item) return;
+        const peopleById = new Map(people.map(person => [Number(person.id), person]));
+        const participants = (item.selected_ids || []).map(id => {
+          const person = peopleById.get(Number(id));
+          const self = person && (person.is_owner || person.is_self || String(person.profile_kind || '') === 'self');
+          const name = self ? 'Eu' : (person?.name || `Participante #${Number(id)}`);
+          const deleted = String(person?.status || '') === 'deleted';
+          const amount = item.selected_shares?.[id];
+          return `<div class="op-month-historical-detail__person">
+            <span>${escapeHtml(name)}${deleted ? ' <span class="op-historical-person-marker">Excluído</span>' : ''}</span>
+            <strong>${amount == null ? '—' : formatMoney(amount)}</strong>
+          </div>`;
+        });
+        const details = [
+          ['Data', item.txn_date ? item.txn_date.split('-').reverse().join('/') : '—'],
+          ['Cartão', item.card_name || '—'],
+          ['Final', item.card_number || '—'],
+          ['Categoria', item.purchase_category_name || 'Sem categoria'],
+          ['Competência', `${String(item.month).padStart(2, '0')}/${item.year}`]
+        ].map(([label, value]) => `<div class="op-month-historical-detail__field"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
+        const origin = item.received_share && item.share_owner_name
+          ? `<p class="op-month-historical-detail__origin">Recebida de: ${escapeHtml(item.share_owner_name)}</p>`
+          : (item.pluggy_status ? `<p class="op-month-historical-detail__origin">Via Pluggy · ${escapeHtml(item.pluggy_status === 'PENDING' ? 'Fatura Aberta' : 'Fatura Fechada')}</p>` : '');
+        openMonthSheet({
+          title: item.description || 'Detalhes da compra',
+          subtitle: 'Período fechado · somente leitura',
+          body: `<section class="op-month-historical-detail" aria-label="Detalhes da compra">
+            <div class="op-month-historical-detail__total"><span>Valor da compra</span><strong>${formatMoney(item.amount_cents)}</strong></div>
+            ${origin}
+            <div class="op-month-historical-detail__grid">${details}</div>
+            <h4>Participantes e rateios</h4>
+            <div class="op-month-historical-detail__participants">${participants.join('') || '<p class="op-month-historical-detail__empty">Sem distribuição</p>'}</div>
+          </section>`,
+          actions: [{ label: 'Fechar', tone: 'secondary' }]
+        });
+      }
+
       async function openSingleActionMenu(txnId) {
         const item = getTxnItem(txnId);
         if (!item) return;
@@ -2780,7 +2823,7 @@ Tente novamente em instantes.`,
         }
 
         if (isClosed) {
-          window.location.href = `/txn/${txnId}`;
+          openReadOnlyPurchaseDetails(txnId);
           return;
         }
 
@@ -2864,6 +2907,18 @@ Tente novamente em instantes.`,
       bulkDeleteBtn?.addEventListener('click', () => executeDelete(getSelectedTxnIds()));
 
       updateSelectionUI();
+
+      // Focus comes from an authenticated transaction lookup, not from the visible row text.
+      const focusedId = bootstrap.focusTxnId == null ? '' : String(bootstrap.focusTxnId);
+      const focusedRow = focusedId ? rowById.get(focusedId) : null;
+      if (focusedRow) {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+          focusedRow.classList.add('op-month-row--focused');
+          focusedRow.scrollIntoView({ block: 'center', behavior: 'auto' });
+          if (isClosed) openReadOnlyPurchaseDetails(focusedId);
+          window.setTimeout(() => focusedRow.classList.remove('op-month-row--focused'), 5000);
+        }));
+      }
     });
   </script>
 

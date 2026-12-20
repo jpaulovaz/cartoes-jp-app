@@ -8,7 +8,7 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
 test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'8.0.22');
+  assert.equal(pkg.version,'8.0.23');
   const header=read('views/partials/header.ejs');
   const footer=read('views/partials/footer.ejs');
   const home=read('views/home.ejs') + read('views/partials/geral-month-card.ejs');
@@ -42,7 +42,7 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   assert.match(footer,/href="\/analytics\/<%= yFoot %>\/<%= mFoot %>"/);
   const navigationCorpus = [
     header, footer, home, month, summary, analytics,
-    read('views/detalhamento.ejs'), read('views/share.ejs'), read('views/whatsapp.ejs'), read('views/txn.ejs'),
+    read('views/detalhamento.ejs'), read('views/share.ejs'), read('views/whatsapp.ejs'),
     read('server.runtime.js'), read('public/offline.html')
   ].join('\n');
   for (const obsolete of ['Meu Radar','Ver mês','Ver mes','Abrir fechamento','Revisar fechamento','Ver próximos meses','Ver proximos meses','Ver pessoas do mês','Ver pessoas do mes']) {
@@ -65,13 +65,13 @@ test('6.2 duplicate review shows installment suffix and marks inferred numbers',
 test('6.1 allocation scope is separate from destructive manual installment scope',()=>{
   const server=read('server.runtime.js');
   const month=read('views/month.ejs');
-  const txn=read('views/txn.ejs');
   assert.match(server,/function getAllocationScopeRows/);
   assert.match(server,/function savePluggyInstallmentRuleFromPlan/);
   assert.match(server,/m\.installment_number < COALESCE\(g\.total_installments, m\.total_installments, 0\)/);
   assert.match(server,/allowProportionalExactAcrossDifferentAmounts/);
   assert.match(month,/has_future_allocation_scope/);
   assert.match(month,/allocationScope: true/);
-  assert.match(txn,/data-has-future-installments="<%= hasFutureAllocationScope/);
-  assert.match(txn,/data-installment-scope-form="delete"[\s\S]*hasFutureInstallments/);
+  assert.match(month,/has_future_allocation_scope/);
+  assert.match(month,/resolveSelectionScope\(items, /);
+  assert.match(server,/getInstallmentScopeRows/);
 });

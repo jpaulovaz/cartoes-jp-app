@@ -14521,3 +14521,28 @@ html[data-op-ui="v4"] .op-screen--cards-overview .op-cards-overview-link svg {
   }
   body.op-mobile-pro-v72 .op-month-screen-v5 .op-month-ledger-new-purchase { display: none; }
 }
+
+/* v8.0.23: focused transaction deep-link and read-only closed-month details. */
+.op-month-screen-v5 .op-month-row--focused,
+html.dark .op-month-screen-v5 .op-month-row--focused {
+  outline: 2px solid var(--ap-teal-deep);
+  outline-offset: -2px;
+  background: var(--ap-teal-soft);
+  scroll-margin-top: 6.5rem;
+}
+.op-month-historical-detail { display: grid; gap: 1rem; color: var(--ap-ink); }
+.op-month-historical-detail__total { display: grid; gap: .2rem; padding-bottom: .8rem; border-bottom: 1px solid var(--ap-line); }
+.op-month-historical-detail__total span,
+.op-month-historical-detail__field span { font-size: .75rem; color: var(--ap-muted); }
+.op-month-historical-detail__total strong { font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.op-month-historical-detail__grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem 1.1rem; }
+.op-month-historical-detail__field { display: grid; align-content: start; gap: .16rem; min-width: 0; }
+.op-month-historical-detail__field strong { overflow-wrap: anywhere; font-size: .85rem; font-weight: 650; }
+.op-month-historical-detail__origin { color: var(--ap-muted); font-size: .78rem; }
+.op-month-historical-detail h4 { margin: .25rem 0 -.4rem; font-size: .85rem; font-weight: 750; }
+.op-month-historical-detail__participants { border: 1px solid var(--ap-line); border-radius: 10px; overflow: hidden; }
+.op-month-historical-detail__person { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem .8rem; font-size: .82rem; }
+.op-month-historical-detail__person + .op-month-historical-detail__person { border-top: 1px solid var(--ap-line); }
+.op-month-historical-detail__person strong { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+.op-month-historical-detail__empty { padding: .85rem; color: var(--ap-muted); font-size: .8rem; }
+@media(max-width: 360px) { .op-month-historical-detail__grid { grid-template-columns: 1fr; } }

@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../..');
 const read=(rel)=>fs.readFileSync(path.join(root,rel),'utf8');
 
 test('5.6.0 aligns version and PWA cache',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.22');
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.22-cards-overview1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.22-cards-overview1/);
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.23');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.23-txn-month-focus1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.23-txn-month-focus1/);
 });
 
 test('5.6.0 removes tutorial copy from Pluggy import while preserving controls',()=>{
@@ -23,14 +23,14 @@ test('5.6.0 removes tutorial copy from Pluggy import while preserving controls',
 });
 
 test('5.6.0 removes explanatory-only cards without hiding real features',()=>{
-  const txn=read('views/txn.ejs');
+  const month=read('views/month.ejs');
   const analytics=read('views/analytics.ejs');
   const security=read('views/partials/settings/security-section.ejs');
   const admin=read('views/admin.ejs');
   const importView=read('views/import.ejs');
-  assert.doesNotMatch(txn,/Jeito mais fácil de fazer/);
-  assert.match(txn,/Partes iguais/);
-  assert.match(txn,/Valor definido/);
+  assert.doesNotMatch(month,/Jeito mais fácil de fazer/);
+  assert.match(month,/Partes iguais/);
+  assert.match(month,/Valor definido/);
   assert.doesNotMatch(analytics,/Ajuda com nomes|Como os nomes são consolidados|Como isso ajuda|Memória que você ensinou pro app/);
   assert.doesNotMatch(analytics,/Regras já aprendidas|Sugestões para validar|Estabelecimentos|Maior pressão/);
   assert.match(analytics,/Visão geral/);

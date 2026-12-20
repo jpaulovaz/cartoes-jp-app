@@ -12,7 +12,7 @@ const fail = (condition, message) => { if (!condition) errors.push(message); };
 const pkg = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
-fail(pkg.version === '8.0.22', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.23', `versao inesperada: ${pkg.version}`);
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 fail(lock?.packages?.['']?.dependencies?.nodemailer === pkg.dependencies.nodemailer, 'nodemailer diverge entre package.json e package-lock');
 fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock final deve usar nodemailer 6.10.1');
@@ -88,7 +88,7 @@ fail(read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && 
 const bankAccountView = read('views/bank-account.ejs');
 fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2'), 'Conta Bancaria nao corresponde a referencia visual aprovada');
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
-fail(read('public/sw.js').includes('v8.0.22-cards-overview1'), 'cache PWA 8.0.21 nao foi atualizado');
+fail(read('public/sw.js').includes('v8.0.23-txn-month-focus1'), 'cache PWA 8.0.23 nao foi atualizado');
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
@@ -183,4 +183,4 @@ if (errors.length) {
   errors.forEach((error) => console.error(`- ${error}`));
   process.exit(1);
 }
-console.log('OK - pacote 8.0.22 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.23 e schema de deploy coerentes.');

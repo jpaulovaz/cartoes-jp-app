@@ -41,13 +41,13 @@ test('7.1 user-facing /geral naming is Visão Mensal and desktop primary order i
 
 test('7.1 category remains editable for Pluggy while full purchase edit stays protected', () => {
   const month = read('views/month.ejs');
-  const txn = read('views/txn.ejs');
   const server = read('server.runtime.js');
   const migration = read('src/pluggy/schema-v71.js');
 
   assert.match(month, /const allAllowCategory = selectedCount > 0;/);
   assert.match(month, /\{ label: 'Trocar categoria', value: 'category', tone: 'secondary' \}/);
-  assert.match(txn, /<% if \(!isClosed\) \{ %>[\s\S]*action="\/txn\/<%= txn\.id %>\/category"/);
+  assert.match(month, /function openCategorySheet\(/);
+  assert.match(server, /app\.post\("\/month\/:year\/:month\/bulk\/category"/);
   assert.doesNotMatch(server, /Categoria bancária bloqueada/);
   assert.match(server, /app\.post\("\/txn\/:id\/edit"[\s\S]*isPluggyFinancialTxn/);
   const triggerBlock = migration.match(/CREATE TRIGGER trg_pluggy_l4_no_finance_edit[\s\S]*?BEGIN SELECT RAISE\(ABORT,'PLUGGY_FINANCIAL_IMMUTABLE'\); END;/)?.[0] || '';

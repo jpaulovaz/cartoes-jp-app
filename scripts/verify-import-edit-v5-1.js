@@ -9,7 +9,6 @@ const identity = require('../src/importEditIdentity');
 const root = path.join(__dirname, '..');
 const runtime = fs.readFileSync(path.join(root, 'server.runtime.js'), 'utf8');
 const month = fs.readFileSync(path.join(root, 'views/month.ejs'), 'utf8');
-const details = fs.readFileSync(path.join(root, 'views/txn.ejs'), 'utf8');
 
 function extractFunction(name) {
   const marker = `function ${name}(`;
@@ -100,16 +99,13 @@ assert.equal(scopeContext.buildMoveTargets(1,[imported],1,2027,'future').length,
 assert.equal(scopeContext.buildMoveTargets(1,[manual],1,2027,'future').length,2);
 assert.match(month, /resolveSelectionScope\(items\.filter\(\(item\) => !item\.import_id\), \{ actionLabel: 'mudar a categoria'/);
 assert.match(month, /resolveSelectionScope\(items\.filter\(\(item\) => !item\.import_id\), \{ actionLabel: 'mover para outra fatura'/);
-assert.match(details, /!txn\.import_id && \(hasFutureInstallments \|\| txn\.recurring_rule_id\)\) \? '1' : '0'/);
 assert.match(runtime, /const applyScope = Number\(txn\.import_id \|\| 0\) > 0\s*\? 'single'/);
 assert.match(runtime, /raw_json = COALESCE\(\?, raw_json\)/);
 assert.match(runtime, /validateEditedImportedReimport,/);
 assert.ok(!runtime.includes('Compras importadas ainda não entram na edição completa'));
 assert.match(month, /if \(!item\.import_id && \(item\.has_future_installments \|\| item\.recurring_rule_id\)\)/);
-assert.match(details, /!txn\.import_id && \(hasFutureInstallments \|\| txn\.recurring_rule_id\)/);
-assert.match(details, /data-installment-scope-form="delete"/);
-assert.match(details, /data-txn-save-button/);
 assert.match(runtime, /const targetRows = getInstallmentScopeRows\(userId, txn, applyScope\);/);
 assert.match(runtime, /replaceAllocationsForTransactions\(userId, targetRows, allocationPlan\)/);
 assert.match(runtime, /isMonthClosed\(userId, txn\.month, txn\.year\)/);
+assert.ok(!fs.existsSync(path.join(root, 'views/txn.ejs')));
 console.log('OK - edição de importadas por mês, identidade de origem, revisão de centavos e escopo de atribuição preservado.');

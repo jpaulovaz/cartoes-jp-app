@@ -260,8 +260,8 @@ test('shared projection emits assigned, removed and reassigned events without du
 });
 
 test('8.0.0 UI uses received-purchase wording and keeps recipient financial protection',()=>{
-  const root=path.join(__dirname,'../..');const month=fs.readFileSync(path.join(root,'views/month.ejs'),'utf8');const txn=fs.readFileSync(path.join(root,'views/txn.ejs'),'utf8');const runtime=fs.readFileSync(path.join(root,'server.runtime.js'),'utf8');const shares=fs.readFileSync(path.join(root,'views/pluggy-shares.ejs'),'utf8');
-  assert.match(month,/Recebida de:/);assert.match(txn,/Recebida de:/);assert.doesNotMatch(month,/Compartilhada via Pluggy|Esta compra foi atribuída a você por/);
+  const root=path.join(__dirname,'../..');const month=fs.readFileSync(path.join(root,'views/month.ejs'),'utf8');const runtime=fs.readFileSync(path.join(root,'server.runtime.js'),'utf8');const shares=fs.readFileSync(path.join(root,'views/pluggy-shares.ejs'),'utf8');
+  assert.match(month,/Recebida de:/);assert.match(month,/item\.received_share/);assert.doesNotMatch(month,/Compartilhada via Pluggy|Esta compra foi atribuída a você por/);
   assert.match(shares,/Reconciliar compras/);assert.doesNotMatch(shares,/Criar um cartão novo|recipient_card_id/);
   assert.match(runtime,/isSharedPluggyFinancialTxn/);assert.match(runtime,/Compras recebidas não podem ser apagadas diretamente\. Use Contestar compra\./);assert.match(runtime,/replaceAllocationsForTransactions/);
   assert.match(runtime,/pluggyFinanceL4\.deleteIndividual\(userId,id\)/);assert.match(runtime,/pluggyFinanceL4\.deleteIndividual\(userId, row\.id\)/);

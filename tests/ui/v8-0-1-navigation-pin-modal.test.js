@@ -123,10 +123,9 @@ test('8.0.1: falha de envio mantém diálogo aberto para tentar novamente ou fec
 
 test('8.0.1: diálogos específicos mantêm confirmação, progresso, resultado e controle de reentrada', () => {
   const month = read('views/month.ejs');
-  const txn = read('views/txn.ejs');
   const pluggy = read('views/pluggy-shares.ejs');
   assert.match(month, /window\.showSharingExecutionDialog/);
-  assert.match(txn, /window\.showSharingExecutionDialog/);
+  assert.match(month, /window\.showSharingExecutionDialog/);
   assert.match(pluggy, /data-reconcile-progress/);
   assert.match(pluggy, /data-reconcile-done/);
   assert.match(pluggy, /data-reconcile-retry/);

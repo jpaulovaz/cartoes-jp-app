@@ -53,7 +53,7 @@ test('7.12 categoria padrao renomeada conserva identidade interna e nao renasce 
 });
 
 test('7.12 padroniza picklists de compra e exibe bandeira/final do cartao', () => {
-  const files = ['views/home.ejs', 'views/detalhamento.ejs', 'views/month.ejs', 'views/txn.ejs'];
+  const files = ['views/home.ejs', 'views/detalhamento.ejs', 'views/month.ejs'];
   for (const file of files) {
     const view = read(file);
     assert.match(view, /name="card_id"[^>]*data-op-rich-select/);

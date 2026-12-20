@@ -180,9 +180,9 @@ test('8.0.30: async purchase rejects disabled card, closed month and recurring i
 test('8.0.30: release metadata, PWA cache and documentation are consistent', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.31');
-  assert.equal(lock.version,'8.0.31');
-  assert.equal(lock.packages[''].version,'8.0.31');
-  assert.match(read('public/sw.js'),/v8\.0\.31-bottom-nav-safe-area1/);
+  assert.equal(pkg.version,'8.0.32');
+  assert.equal(lock.version,'8.0.32');
+  assert.equal(lock.packages[''].version,'8.0.32');
+  assert.match(read('public/sw.js'),/v8\.0\.32-android-pwa-gesture-color1/);
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.30.md')));
 });

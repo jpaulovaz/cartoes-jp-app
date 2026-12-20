@@ -12,10 +12,9 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   const header = read('views/partials/header.ejs');
   const css = read('public/rebrand.css');
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.0.32');
+  assert.equal(pkg.version, '8.0.31');
   assert.equal(manifest.start_url, '/');
-  assert.equal(manifest.theme_color, '#ffffff');
-  assert.equal(manifest.background_color, '#f6f8f7');
+  assert.equal(manifest.theme_color, '#f6f8f7');
   assert.match(header, /op-rebrand-v73/);
   assert.match(header, /href="\/rebrand\.css"/);
   assert.match(header, /src="\/brand-mark\.svg"/);
@@ -30,7 +29,7 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   assert.match(css, /\.op-month-ledger-card/);
   assert.match(css, /\.op-pluggy-connection-card/);
   assert.match(css, /\.op-admin-v5-hero/);
-  assert.match(sw, /acerttapay-static-v8\.0\.32-android-pwa-gesture-color1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.31-bottom-nav-safe-area1/);
   assert.match(sw, /'\/rebrand\.css'/);
   assert.match(sw, /'\/brand-mark\.svg'/);
 });

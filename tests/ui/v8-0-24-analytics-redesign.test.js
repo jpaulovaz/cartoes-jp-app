@@ -265,13 +265,13 @@ test('8.0.27: release metadata and PWA cache are synchronized without a migratio
   const pkg=JSON.parse(read('package.json'));const lock=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.38');assert.equal(lock.version,'8.0.38');assert.equal(lock.packages[''].version,'8.0.38');
+  assert.equal(pkg.version,'8.0.39');assert.equal(lock.version,'8.0.39');assert.equal(lock.packages[''].version,'8.0.39');
 
 
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.38-card-chip-header1/);
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
 
 
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.38-card-chip-header1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
 
 
   assert.match(read('README.md'),/Atualização 8\.0\.25 — Refinamento compacto de Análises/);

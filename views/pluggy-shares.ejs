@@ -1,6 +1,6 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Compartilhamentos Pluggy' }) %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-5xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-shares">
-  <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail mx-auto max-w-5xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-shares">
+  <a href="/pluggy" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Open Finance</a>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div><span class="op-page-hero__eyebrow">Pluggy</span><h1 class="op-page-hero__title mt-3">Compartilhamentos</h1></div>
   </section>
@@ -12,7 +12,7 @@
   <% } else { %>
     <section class="space-y-3">
       <% (rules || []).forEach(function(rule){ %>
-        <article class="op-surface-card rounded-xl p-4 sm:p-5 ap-ui-card" data-share-rule="<%= rule.id %>">
+        <article class="op-surface-card ap-of-share-rule rounded-xl p-4 sm:p-5 ap-ui-card" data-share-rule="<%= rule.id %>">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2"><strong><%= rule.item_label || 'Instituição' %></strong><span class="badge">Final <%= rule.last4 %></span></div>

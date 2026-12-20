@@ -40,7 +40,7 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   const sw = read('public/sw.js');
 
 
-  assert.equal(pkg.version, '8.0.38');
+  assert.equal(pkg.version, '8.0.39');
 
 
   assert.equal(manifest.start_url, '/');
@@ -91,7 +91,7 @@ test('7.3.1 unifies Desktop and Mobile/PWA with the Executive visual language', 
   assert.match(css, /\.op-admin-v5-hero/);
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.38-card-chip-header1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
 
 
   assert.match(sw, /'\/rebrand\.css'/);

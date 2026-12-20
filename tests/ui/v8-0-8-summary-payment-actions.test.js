@@ -415,13 +415,13 @@ test('8.0.8: a interface preserva edicao de vencimento e exibe os quatro comando
 test('8.0.8: release e cache PWA combinam', () => {
 
 
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.38');
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.39');
 
 
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.38');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.39');
 
 
-  assert.match(read('public/sw.js'), /v8\.0\.38-card-chip-header1/);
+  assert.match(read('public/sw.js'), /v8\.0\.39-pluggy-openfinance1/);
 
 
   assert.match(read('docs/releases/8.0.8.md'), /Somar/);

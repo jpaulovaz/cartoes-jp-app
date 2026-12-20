@@ -52,13 +52,13 @@ const sw = read('public/sw.js');
 test('7.6.3 identifies the patch version and cache generation', () => {
 
 
-  assert.equal(pkg.version, '8.0.38');
+  assert.equal(pkg.version, '8.0.39');
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.38-card-chip-header1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.38-card-chip-header1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
 
 
 });

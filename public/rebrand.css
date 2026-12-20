@@ -658,7 +658,7 @@ body.op-rebrand-v73 :is(.op-settings-pix-summary-card,.op-settings-pix-switch-ca
   background: var(--ap-soft) !important;
   box-shadow: none !important;
 }
-body.op-rebrand-v73 :is(.op-settings-screen-v4,.op-network-screen-v4,.op-pluggy-screen-v6,.op-import-screen-v5) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),select,textarea) {
+body.op-rebrand-v73 :is(.op-settings-screen-v4,.op-network-screen-v4,.op-pluggy-screen-v6,.op-import-screen-v5) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([data-ap-of-search]),select,textarea) {
   border-color: var(--ap-line) !important;
   border-radius: 10px !important;
   background: var(--ap-surface) !important;

@@ -1,3 +1,9 @@
+## Atualização 8.0.39 — Open Finance renovado (`/pluggy`)
+
+Reformulação visual da área Pluggy/Open Finance conforme o protótipo aprovado. Removida a faixa de três contadores globais. Cards de instituições com logotipo original, sem fundo artificial, busca e filtros locais (conectadas, atenção e desativadas). Visão de saúde da integração e atalhos de compartilhamentos/configurações preservados. Inclusão de navegação contextual para os fluxos existentes de cartões/vínculos, importação, transações e histórico, nos temas claro/escuro e em Desktop/Mobile/PWA. Formulários, rotas, CSRF, autorizações, sincronização, banco e regras financeiras permanecem intactos. O visual do protótipo é integrado ao shell do aplicativo, sem simulações de dados. **PATCH 8.0.38 → 8.0.39**. Cache `v8.0.39-pluggy-openfinance1`. Reiniciar Node/PM2 e reabrir PWA. Ver `docs/releases/8.0.39.md`.
+
+---
+
 ## Atualização 8.0.38 — Geometria do chip e limpeza do cabeçalho
 
 Nas frentes de cartão de `/cards` e na seção **Cartões do mês** de `/geral`, o chip voltou a ocupar o eixo horizontal central do cartão (50% de sua altura), com os números posicionados abaixo e espaçamento positivo antes do titular. A correção usa o modo `op-credit-card-front--enlarged-logos` já aprovado, mantendo a transparência e o tamanho das imagens institucionais e das bandeiras. Ajustes responsivos protegem o texto do titular e a marca Pluggy em 320–390 px, tablets e Desktop; a tela técnica Pluggy permanece com a apresentação anterior.

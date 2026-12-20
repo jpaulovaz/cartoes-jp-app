@@ -274,13 +274,13 @@ test('8.0.10: apenas patch visual; contratos financeiros e temas mantidos', () =
   assert.match(baseCss, /\.op-summary-edit-action svg/);
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.38');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.39');
 
 
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.38');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.39');
 
 
-  assert.match(read('public/sw.js'), /v8\.0\.38-card-chip-header1/);
+  assert.match(read('public/sw.js'), /v8\.0\.39-pluggy-openfinance1/);
 
 
 });

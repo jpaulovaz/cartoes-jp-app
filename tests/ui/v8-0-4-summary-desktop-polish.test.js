@@ -262,13 +262,13 @@ test('8.0.4: sharing preserves permissions and offers neutral fallback when What
 test('8.0.4/8.0.5: release and PWA cache updated; reference financial view untouched by CSS changes',()=>{
 
 
- assert.equal(JSON.parse(read('package.json')).version,'8.0.38');
+ assert.equal(JSON.parse(read('package.json')).version,'8.0.39');
 
 
- assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.38');
+ assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.39');
 
 
- assert.match(sw,/v8\.0\.38-card-chip-header1/);
+ assert.match(sw,/v8\.0\.39-pluggy-openfinance1/);
 
 
  assert.ok(oldBank.length>1000);

@@ -4,8 +4,8 @@
 <% const match=(a,b)=>String(a)===String(b); %>
 <% const accountBrandMeta=getCardBrandMeta(account.brand); %>
 <% const personInitials=p=>String((p&&p.name)||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join('')||'OP'; %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-account">
-  <div><a href="<%= itemBase %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-account">
+  <a href="<%= itemBase %>#cartoes-e-vinculos" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Cartões e vínculos</a>
 
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
     <div class="flex items-center gap-4">
@@ -21,6 +21,7 @@
     </div>
   </section>
 
+  <%- include('partials/pluggy/page-nav',{item,active:'links'}) %>
   <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
     <div>
       <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Cartão no AcerttaPay</h2>

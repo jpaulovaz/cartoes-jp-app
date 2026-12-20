@@ -1,10 +1,10 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %>
 <% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'não informado'; const remoteDeleted=String(item?.remote_status||'').toUpperCase()==='DELETED'; %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-item">
-  <div><a href="/pluggy" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-item mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-item">
+  <a href="/pluggy" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Todas as instituições</a>
   <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
-    <div class="flex items-start gap-4">
-      <div class="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ap-neutral-200 bg-white p-2 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 ap-ui-card">
+    <div class="flex items-start gap-4 ap-of-detail-heading">
+      <div class="ap-of-detail-logo">
         <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
       </div>
       <div class="min-w-0 flex-1">
@@ -24,7 +24,8 @@
       </div>
     </div>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+  <%- include('partials/pluggy/page-nav',{item,active:'overview'}) %>
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-item-sync rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap justify-between gap-3 items-center">
       <div>
         <h2 class="font-bold text-ap-neutral-900 dark:text-white">Atualização da conexão</h2>
@@ -53,7 +54,7 @@
     <% if (remoteDeleted) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">Esta conexão foi desativada na Pluggy. As sincronizações foram interrompidas, mas o histórico, os vínculos e os dados já importados permanecem preservados.</p><% } else if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
   </section>
   <% if ((bankAccountModule?.accounts || []).length) { %>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6" data-bank-discovery>
+  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6" data-bank-discovery data-ap-of-bank>
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h2 class="font-bold text-ap-neutral-900 dark:text-white">Conta bancária</h2>
       <% if ((bankAccountModule.accounts || []).some(a => Number(a.enabled) === 1)) { %><a href="/bank-account/<%= navigationMonth.year %>/<%= navigationMonth.month %>?tab=accounts" class="op-btn op-btn-info op-btn--compact">Abrir Conta Bancária</a><% } %>
@@ -104,8 +105,8 @@
     </div>
   <% } %>
 
-  <section class="space-y-3">
-    <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Contas e cartões financeiros</h2>
+  <section class="space-y-3 ap-of-item-links">
+    <h2 id="cartoes-e-vinculos" class="text-lg font-bold text-ap-neutral-900 dark:text-white">Contas e cartões financeiros</h2>
     <% if (!accounts.length) { %><div class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-6 text-sm text-ap-neutral-500">Nenhuma conta de cartão de crédito foi identificada na última coleta. Use Verificar agora para tentar atualizar os dados da fonte.</div><% } %>
     <% accounts.forEach(function(a) { %>
       <a href="/pluggy/items/<%= item.item_id %>/accounts/<%= a.account_id %>" class="op-surface-card op-pluggy-panel-v6 block rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
@@ -128,7 +129,7 @@
       </a>
     <% }); %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-item-import rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-bold text-ap-neutral-900 dark:text-white">Importação e revisão</h2>
@@ -142,8 +143,8 @@
       <p class="text-xs text-amber-700 dark:text-amber-300">A importação ainda não foi configurada.</p>
     <% } %>
   </section>
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
-    <details>
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-item-history rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
+    <details id="historico">
       <summary class="cursor-pointer font-semibold text-ap-neutral-900 dark:text-white">Diagnóstico e histórico de consultas</summary>
       <a href="/pluggy/items/<%= item.item_id %>/diagnostico" class="mt-3 inline-block text-sm font-bold text-ap-accent-700 dark:text-ap-accent-300">Abrir diagnóstico</a>
       <% if (runs.length) { const run=runs[0]; %><p class="mt-3 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Última tentativa: <%= readable(run.started_at) %> • <%= run.status %><%= run.trigger_kind ? ' • '+run.trigger_kind : '' %><%= Number(run.imported_count||0)+Number(run.updated_count||0)+Number(run.confirmed_count||0)+Number(run.removed_count||0) ? ' • '+(run.imported_count||0)+' novas / '+(run.updated_count||0)+' atualizadas / '+(run.confirmed_count||0)+' confirmadas / '+(run.removed_count||0)+' removidas' : '' %></p><% } %>

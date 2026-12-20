@@ -52,10 +52,10 @@ assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.op-btn\s*\{[\s\S]*?min-h
 assert.match(css, /\.op-surface-card[\s\S]*?box-shadow:\s*var\(--op-panel-shadow\)/);
 
 
-assert.match(sw,/acerttapay-static-v8\.0\.38-card-chip-header1/);
+assert.match(sw,/acerttapay-static-v8\.0\.39-pluggy-openfinance1/);
 
 
-assert.match(sw,/acerttapay-runtime-v8\.0\.38-card-chip-header1/);
+assert.match(sw,/acerttapay-runtime-v8\.0\.39-pluggy-openfinance1/);
 
 
 

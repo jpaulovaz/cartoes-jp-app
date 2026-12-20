@@ -1,6 +1,6 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Transações Pluggy' }) %>
-<div class="op-screen op-screen--pluggy mx-auto max-w-7xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-movements">
-  <div><a href="/pluggy/items/<%= item.item_id %>" class="op-btn op-btn-info op-btn--compact">Voltar</a></div>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail mx-auto max-w-7xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-movements">
+  <a href="/pluggy/items/<%= item.item_id %>" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> <%= item.institution_display_name %></a>
   <section class="op-page-hero op-fade-up">
     <div>
       <span class="op-page-hero__eyebrow">Pluggy</span>
@@ -9,6 +9,7 @@
       <% if(filters && filters.run){ %><div class="op-page-hero__meta mt-3"><span class="badge">Sincronização #<%= filters.run %></span><span class="badge"><%= movements.count %> transação(ões)</span></div><% } %>
     </div>
   </section>
+  <%- include('partials/pluggy/page-nav',{item,active:'transactions'}) %>
   <%- include('partials/pluggy/movements-panel', { item, movements, accounts, runs, filters, movementsTitle: filters && filters.run ? 'Transações encontradas' : 'Todas as transações', movementsBasePath: '/pluggy/items/' + item.item_id + '/transacoes' }) %>
 </div>
 <%- include('partials/footer') %>

@@ -28,7 +28,7 @@ test('6.2 desktop keeps financial shortcuts while analytics naming is coherent',
   const pkg=JSON.parse(read('package.json'));
 
 
-  assert.equal(pkg.version,'8.0.38');
+  assert.equal(pkg.version,'8.0.39');
 
 
   const header=read('views/partials/header.ejs');

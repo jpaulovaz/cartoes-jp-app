@@ -544,16 +544,16 @@ test('8.0.30: release metadata, PWA cache and documentation are consistent', () 
   const lock=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.38');
+  assert.equal(pkg.version,'8.0.39');
 
 
-  assert.equal(lock.version,'8.0.38');
+  assert.equal(lock.version,'8.0.39');
 
 
-  assert.equal(lock.packages[''].version,'8.0.38');
+  assert.equal(lock.packages[''].version,'8.0.39');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.38-card-chip-header1/);
+  assert.match(read('public/sw.js'),/v8\.0\.39-pluggy-openfinance1/);
 
 
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.30.md')));

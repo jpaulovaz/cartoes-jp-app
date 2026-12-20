@@ -10967,7 +10967,7 @@ html.dark .op-pluggy-back-link:hover {
   color: #79d5c1;
 }
 
-html[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+html[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([data-ap-of-search]),
 html[data-op-ui="v4"] .op-pluggy-screen-v6 select,
 html[data-op-ui="v4"] .op-pluggy-screen-v6 textarea,
 html[data-op-ui="v4"] .op-settings-pluggy-panel .op-input {
@@ -10981,7 +10981,7 @@ html[data-op-ui="v4"] .op-settings-pluggy-panel .op-input {
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
-html[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):focus,
+html[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([data-ap-of-search]):focus,
 html[data-op-ui="v4"] .op-pluggy-screen-v6 select:focus,
 html[data-op-ui="v4"] .op-pluggy-screen-v6 textarea:focus,
 html[data-op-ui="v4"] .op-settings-pluggy-panel .op-input:focus {
@@ -10991,7 +10991,7 @@ html[data-op-ui="v4"] .op-settings-pluggy-panel .op-input:focus {
   box-shadow: 0 0 0 3px rgba(21, 156, 132, 0.08);
 }
 
-html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([data-ap-of-search]),
 html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 select,
 html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 textarea,
 html.dark[data-op-ui="v4"] .op-settings-pluggy-panel .op-input {
@@ -11000,7 +11000,7 @@ html.dark[data-op-ui="v4"] .op-settings-pluggy-panel .op-input {
   color: #f6f8f7;
 }
 
-html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):focus,
+html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([data-ap-of-search]):focus,
 html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 select:focus,
 html.dark[data-op-ui="v4"] .op-pluggy-screen-v6 textarea:focus,
 html.dark[data-op-ui="v4"] .op-settings-pluggy-panel .op-input:focus {

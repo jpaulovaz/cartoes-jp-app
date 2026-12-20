@@ -1,74 +1,124 @@
 <%- include('partials/header', { title: title || 'AcerttaPay | Pluggy' }) %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy">
-  <section class="op-page-hero op-fade-up op-pluggy-hero-v6">
-    <div>
-      <span class="op-page-hero__eyebrow">Open Finance • conexões e vínculos</span>
-      <h1 class="op-page-hero__title mt-3">Pluggy</h1>
-      <div class="op-page-hero__meta mt-4">
-        <span class="badge"><%= pluggyItems.length %> conexão(ões)</span>
-      </div>
+<% const canAddInstitution = pluggyCredentials.configured && pluggyCredentials.enabled && keyReady; %>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-home ap-ui-screen ap-ui-screen--pluggy mx-auto max-w-7xl pb-24">
+  <header class="op-pluggy-hero-v6 ap-of-pagehead">
+    <div class="ap-of-heading-copy">
+      <div class="ap-of-eyebrow">Pluggy · Open Finance</div>
+      <h1>Suas conexões, com mais clareza</h1>
+      <p>Acompanhe instituições, gerencie vínculos e revise o que precisa de sua atenção.</p>
     </div>
-  </section>
-  <%- include('partials/pluggy-duplicate-review', { duplicateCases, openDuplicateReview, duplicateCloseHref:'/pluggy', duplicateOpenHref:'/pluggy?duplicidades=1' }) %>
-
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="text-base font-bold text-ap-neutral-900 dark:text-white">Estado da integração</h2>
-        <p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Credenciais: <strong><%= pluggyCredentials.configured ? (pluggyCredentials.enabled ? 'ativas' : 'pausadas') : 'não cadastradas' %></strong> • Chave: <strong><%= keyReady ? 'configurada' : 'ausente' %></strong></p>
-      </div>
-      <a href="/settings#pluggy" class="op-btn op-btn-info op-btn--compact">Configurações</a>
-    </div>
-  </section>
-
-
-  <section class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="text-base font-bold text-ap-neutral-900 dark:text-white">Compartilhamentos</h2>
-        <% if (Number(purchaseShareRuleCount||0) > 0) { %><p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><strong><%= purchaseShareRuleCount %></strong> regra(s) por final</p><% } %>
-      </div>
-      <a href="/pluggy/compartilhamentos" class="op-btn op-btn-info op-btn--compact">Gerenciar</a>
-    </div>
-  </section>
-
-  <section class="space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Instituições conectadas</h2>
-      <% if (pluggyCredentials.configured && pluggyCredentials.enabled && keyReady) { %>
-        <button type="button" class="op-btn op-btn-primary op-btn--compact" data-pluggy-add-open>+ Adicionar instituição</button>
-      <% } %>
-    </div>
-    <% if (!pluggyItems.length) { %>
-      <div class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-6 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Nenhuma conexão cadastrada. Configure as credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</div>
+    <% if (canAddInstitution) { %>
+      <button type="button" class="op-btn op-btn-primary ap-of-add-btn" data-pluggy-add-open>
+        <span class="ap-of-plus" aria-hidden="true">+</span> Adicionar instituição
+      </button>
     <% } %>
-    <% pluggyItems.forEach(function(item) { const o = overviews[item.item_id] || {}; const remoteDeleted=String(item.remote_status||'').toUpperCase()==='DELETED'; const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg'); %>
-      <a href="/pluggy/items/<%= item.item_id %>" aria-label="Gerenciar instituição <%= item.institution_display_name %>" class="op-surface-card op-pluggy-panel-v6 op-pluggy-connection-card block rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 hover:border-ap-accent-400 transition-colors">
-        <div class="ap-pluggy-connection-head">
-          <div class="ap-pluggy-connection-identity flex min-w-0 items-center gap-3">
-            <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ap-neutral-200 bg-white p-1.5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 ap-ui-card">
-              <img src="<%= institutionImage %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="<%= item.institution_display_name %>" class="h-full w-full object-contain" loading="lazy">
-            </div>
-            <div class="min-w-0">
-              <h3 class="font-bold text-ap-neutral-900 dark:text-white"><%= item.institution_display_name %></h3>
-              <% if(item.owner_display_name){ %><p class="mt-0.5 truncate text-sm text-ap-neutral-600 dark:text-ap-neutral-300"><%= item.owner_display_name %></p><% } %>
-              <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= item.connector_display_name || 'Pluggy' %> • <%= remoteDeleted ? 'Desativada na Pluggy' : (item.remote_status || 'sem consulta') %></p>
-            </div>
-          </div>
-          <span class="ap-pluggy-connection-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
-        </div>
-        <div class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ap-neutral-700 dark:text-ap-neutral-300">
-          <span><strong><%= o.accounts || 0 %></strong> conta(s)</span>
-          <span><strong><%= o.linkedAccounts || 0 %></strong> vinculada(s)</span>
-          <span><strong><%= o.endings || 0 %></strong> finais detectados</span>
-          <% if (o.pending) { %><span class="text-amber-700 dark:text-amber-300"><strong><%= o.pending %></strong> a revisar</span><% } %>
-        </div>
-        <% if (remoteDeleted) { %><p class="mt-2 text-xs text-amber-700 dark:text-amber-300">Conexão desativada na Pluggy. O histórico permanece preservado no AcerttaPay.</p><% } else if (item.last_error) { %><p class="mt-2 text-xs text-amber-700 dark:text-amber-300">Última consulta falhou; os dados já armazenados foram preservados.</p><% } %>
-        <% if (item.last_success_at) { %><p class="mt-2 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Última coleta completa: <%= new Date(item.last_success_at).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}) %></p><% } %>
-      </a>
-    <% }); %>
+  </header>
+
+  <section class="ap-of-health" aria-label="Estado da integração">
+    <span class="ap-of-health-symbol" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg>
+    </span>
+    <div class="ap-of-health-copy">
+      <strong><%= canAddInstitution ? 'Integração pronta' : (pluggyCredentials.configured && !pluggyCredentials.enabled ? 'Integração pausada' : 'Integração precisa de atenção') %></strong>
+      <p>Credenciais: <%= pluggyCredentials.configured ? (pluggyCredentials.enabled ? 'ativas' : 'pausadas') : 'não cadastradas' %> · Chave: <%= keyReady ? 'configurada' : 'ausente' %></p>
+    </div>
+    <a href="/settings#pluggy" class="op-btn op-btn-secondary op-btn--compact ap-of-health-settings">Configurações</a>
   </section>
 
+  <div class="ap-of-review-banner">
+    <%- include('partials/pluggy-duplicate-review', { duplicateCases, openDuplicateReview, duplicateCloseHref:'/pluggy', duplicateOpenHref:'/pluggy?duplicidades=1' }) %>
+  </div>
+
+  <section class="ap-of-section" aria-labelledby="ap-of-institutions-heading">
+    <div class="ap-of-section-head">
+      <div>
+        <h2 id="ap-of-institutions-heading">Instituições conectadas</h2>
+        <p>Escolha uma instituição para gerenciar contas, vínculos e importação.</p>
+      </div>
+    </div>
+    <div class="ap-of-search-row">
+      <label class="ap-of-search-wrap">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+        <span class="sr-only">Buscar instituição</span>
+        <input type="search" data-ap-of-search placeholder="Buscar instituição..." autocomplete="off" aria-label="Buscar instituição" />
+      </label>
+      <span class="ap-of-result-count" data-ap-of-count aria-live="polite"></span>
+    </div>
+    <div class="op-btn ap-of-filters" role="group" aria-label="Filtrar instituições">
+      <button type="button" data-ap-of-filter="all" class="op-btn ap-of-filter is-active" aria-pressed="true">Todas</button>
+      <button type="button" data-ap-of-filter="connected" class="op-btn ap-of-filter" aria-pressed="false">Conectadas</button>
+      <button type="button" data-ap-of-filter="attention" class="op-btn ap-of-filter" aria-pressed="false">Precisam atenção</button>
+      <button type="button" data-ap-of-filter="deleted" class="op-btn ap-of-filter" aria-pressed="false">Desativadas</button>
+    </div>
+
+    <% if (!pluggyItems.length) { %>
+      <div class="ap-of-empty-state">
+        <strong>Nenhuma conexão cadastrada.</strong>
+        <p>Configure suas credenciais e adicione o Item ID de uma instituição do Meu Pluggy.</p>
+        <% if (!canAddInstitution) { %><a href="/settings#pluggy" class="op-btn op-btn-secondary op-btn--compact">Configurar integração</a><% } %>
+      </div>
+    <% } else { %>
+      <div class="ap-of-institution-grid">
+        <% pluggyItems.forEach(function(item) {
+          const o=overviews[item.item_id] || {};
+          const remoteStatus=String(item.remote_status||'').trim().toUpperCase();
+          const remoteDeleted=remoteStatus==='DELETED';
+          const attention=!remoteDeleted && (Boolean(item.last_error) || ['LOGIN_ERROR','OUTDATED','WAITING_USER_INPUT'].includes(remoteStatus));
+          const currentStatus=remoteDeleted ? 'deleted' : (attention ? 'attention' : 'connected');
+          const currentStatusLabel=remoteDeleted ? 'Desativada' : (attention ? 'Precisa de atenção' : 'Conectada');
+          const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg');
+        %>
+          <a href="/pluggy/items/<%= item.item_id %>" class="op-pluggy-connection-card ap-of-institution" data-ap-of-institution data-ap-of-status="<%= currentStatus %>" data-ap-of-search-haystack="<%= [item.institution_display_name,item.connector_display_name,item.owner_display_name,item.remote_status].filter(Boolean).join(' ') %>" aria-label="Gerenciar instituição <%= item.institution_display_name %>">
+            <div class="ap-pluggy-connection-head ap-of-institution-top">
+              <img class="ap-of-logo" src="<%= institutionImage %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" loading="lazy" />
+              <div class="ap-of-institution-identity">
+                <h3><%= item.institution_display_name %></h3>
+                <p><%= item.connector_display_name || 'Pluggy' %> · <%= remoteDeleted ? 'Desativada na Pluggy' : (item.remote_status || 'sem consulta') %><% if (item.owner_display_name) { %> · <%= item.owner_display_name %><% } %></p>
+              </div>
+              <svg class="ap-pluggy-connection-arrow ap-of-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+            <div class="ap-of-institution-state">
+              <span class="ap-of-status ap-of-status--<%= currentStatus %>"><span class="ap-of-dot"></span> <%= currentStatusLabel %></span>
+              <% if(remoteDeleted){ %><p>Conexão desativada na Pluggy. Histórico preservado.</p><% }
+                 else if(attention){ %><p>A última consulta falhou. Os dados anteriores foram preservados.</p><% } %>
+            </div>
+            <div class="ap-of-mini-stats">
+              <span><strong><%= o.accounts || 0 %></strong><small>contas</small></span>
+              <span><strong><%= o.linkedAccounts || 0 %></strong><small>vinculadas</small></span>
+              <span><strong><%= o.endings || 0 %></strong><small>finais</small></span>
+              <% if(o.pending){ %><span><strong class="ap-of-warning-text"><%= o.pending %></strong><small>a revisar</small></span><% } %>
+            </div>
+            <div class="ap-of-institution-bottom">
+              <span>Última coleta: <%= item.last_success_at ? new Date(item.last_success_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}) : 'não informada' %></span>
+              <span class="ap-of-open-label">Gerenciar <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span>
+            </div>
+          </a>
+        <% }); %>
+      </div>
+      <div class="ap-of-empty-state" data-ap-of-no-results hidden>
+        <strong>Nenhuma instituição encontrada.</strong>
+        <p>Altere a busca ou escolha outro filtro.</p>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="ap-of-section" aria-labelledby="ap-of-management-heading">
+    <div class="ap-of-section-head">
+      <div><h2 id="ap-of-management-heading">Gerenciamento</h2><p>Ações complementares da integração.</p></div>
+    </div>
+    <div class="ap-of-tools">
+      <a href="/pluggy/compartilhamentos" class="ap-of-tool">
+        <span class="ap-of-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="ap-of-tool-copy"><strong>Compartilhamentos</strong><small><%= purchaseShareRuleCount || 0 %> regra(s) por final · conciliação de compras</small></span>
+        <span class="ap-of-tool-arrow" aria-hidden="true">›</span>
+      </a>
+      <a href="/settings#pluggy" class="ap-of-tool">
+        <span class="ap-of-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2.12 2.12-.06-.06A1.65 1.65 0 0 0 15 19.4V21H9v-1.6a1.65 1.65 0 0 0-1.83-.33l-.06.06-2.12-2.12.06-.06A1.65 1.65 0 0 0 4.6 15H3V9h1.6a1.65 1.65 0 0 0 .33-1.83l-.06-.06 2.12-2.12.06.06A1.65 1.65 0 0 0 9 4.6V3h6v1.6a1.65 1.65 0 0 0 1.83.33l.06-.06 2.12 2.12-.06.06A1.65 1.65 0 0 0 19.4 9H21v6z"/></svg></span>
+        <span class="ap-of-tool-copy"><strong>Configurações da integração</strong><small>Credenciais, estado da chave e permissões.</small></span>
+        <span class="ap-of-tool-arrow" aria-hidden="true">›</span>
+      </a>
+    </div>
+  </section>
   <% if (pluggyCredentials.configured && pluggyCredentials.enabled && keyReady) { %>
     <div data-pluggy-add-modal data-initial-open="<%= openAddInstitution ? '1' : '0' %>" aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
       <div class="flex min-h-full items-end justify-center sm:items-center">
@@ -109,6 +159,36 @@
   modal.addEventListener('click',function(event){if(event.target===modal)setOpen(false);});
   document.addEventListener('keydown',function(event){if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
   if(modal.dataset.initialOpen==='1')setOpen(true);
+})();
+(function(){
+  const search=document.querySelector('[data-ap-of-search]');
+  const chips=Array.from(document.querySelectorAll('[data-ap-of-filter]'));
+  const cards=Array.from(document.querySelectorAll('[data-ap-of-institution]'));
+  const none=document.querySelector('[data-ap-of-no-results]');
+  const count=document.querySelector('[data-ap-of-count]');
+  if(!search||!chips.length)return;
+  let selected='all';
+  const normalized=(value)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const refresh=()=>{
+    const term=normalized(search.value.trim());
+    let visible=0;
+    cards.forEach(card=>{
+      const matched=(selected==='all'||card.dataset.apOfStatus===selected)
+        &&normalized(card.dataset.apOfSearchHaystack).includes(term);
+      card.hidden=!matched;
+      if(matched)visible++;
+    });
+    chips.forEach(chip=>{
+      const on=chip.dataset.apOfFilter===selected;
+      chip.classList.toggle('is-active',on);
+      chip.setAttribute('aria-pressed',on?'true':'false');
+    });
+    if(count)count.textContent=visible===1?'1 instituição exibida':`${visible} instituições exibidas`;
+    if(none)none.hidden=visible!==0;
+  };
+  chips.forEach(chip=>chip.addEventListener('click',()=>{selected=chip.dataset.apOfFilter||'all';refresh();}));
+  search.addEventListener('input',refresh);
+  refresh();
 })();
 document.querySelectorAll('[data-institution-logo]').forEach(function(image){
   image.addEventListener('error',function(){

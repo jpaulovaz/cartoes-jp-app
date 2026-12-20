@@ -54,7 +54,7 @@ const sw = read('public/sw.js');
 
 const pkg = JSON.parse(read('package.json'));
 
-check(pkg.version === '8.0.38', 'Versão inesperada');
+check(pkg.version === '8.0.39', 'Versão inesperada');
 
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
 
@@ -130,7 +130,7 @@ check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;
 
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
 
-check(sw.includes('v8.0.38-card-chip-header1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
+check(sw.includes('v8.0.39-pluggy-openfinance1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
 
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 
@@ -168,5 +168,5 @@ if (errors.length) {
 
 }
 
-console.log(`OK - tema Executivo 8.0.38: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 8.0.39: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
 

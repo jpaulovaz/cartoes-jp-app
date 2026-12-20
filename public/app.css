@@ -12047,6 +12047,7 @@ html.dark[data-op-ui-stage="preprod"] select:not([multiple]):focus {
 }
 .op-rich-select-toggle--filter { min-height: 42px; padding-block: .35rem; }
 .op-rich-select-chevron { margin-left: auto; flex: 0 0 auto; color: var(--ap-muted); font-size: 1rem; line-height: 1; }
+.op-rich-select-menu.hidden { display: none !important; }
 .op-rich-select-menu {
   position: absolute;
   z-index: 80;
@@ -12064,6 +12065,10 @@ html.dark[data-op-ui-stage="preprod"] select:not([multiple]):focus {
 .op-rich-select-option {
   display: flex;
   width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
   min-height: 44px;
   align-items: center;
   gap: .7rem;

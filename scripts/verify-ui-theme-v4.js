@@ -1,86 +1,86 @@
-'use strict';
-// AcerttaPay 8.0.7: validate the effective Executive palette contract instead
-// of merely checking the presence of legacy UI-v4 classes.
-const fs = require('node:fs');
-const path = require('node:path');
-const assert = require('node:assert/strict');
-const root = path.resolve(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const errors = [];
-const check = (ok, message) => { if (!ok) errors.push(message); };
-const files = [];
-function walk(dir) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full);
-    else if (entry.name.endsWith('.ejs')) files.push(full);
-  }
-}
-walk(path.join(root, 'views'));
-const palette = read('views/partials/theme-palette.ejs');
-const appCss = read('public/app.css');
-const themeCss = read('public/rebrand.css');
-const designCss = read('public/design-system.css');
-const header = read('views/partials/header.ejs');
-const detail = read('views/detalhamento.ejs');
-const bankView = read('views/bank-account.ejs');
-const sw = read('public/sw.js');
-const pkg = JSON.parse(read('package.json'));
-check(pkg.version === '8.0.34', 'Versão inesperada');
-for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
-  check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
-}
-for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
-  const html = read(file);
-  check(/include\(['"](?:partials\/)?theme-palette['"]\)/.test(html), `Paleta não compartilhada: ${file}`);
-  check(html.includes('href="/rebrand.css"'), `Tema base ausente: ${file}`);
-  check(html.includes('href="/design-system.css"'), `Design system ausente: ${file}`);
-}
-const legacyUtility = /(?:^|[\s"'`])(?:[\w-]+:)*(?:bg|text|border|ring|divide|from|to|via|shadow)-(?:slate|gray|zinc|cyan|blue|sky|indigo|emerald|green|teal)-\d{2,3}\b/g;
-for (const file of [...files, path.join(root, 'public/app.js')]) {
-  const source = fs.readFileSync(file, 'utf8');
-  const matches = [...source.matchAll(legacyUtility)];
-  check(!matches.length, `Classe visual antiga em ${path.relative(root,file)}: ${matches.slice(0,3).map(m=>m[0].trim()).join(', ')}`);
-}
-for (const forbidden of ['#0b1220', '#0f172a', '#132c4a', '#0e7490', 'rgba(15, 23, 42']) {
-  check(!appCss.includes(forbidden), `Cor legada no CSS base: ${forbidden}`);
-}
-check(appCss.includes('--op-preprod-surface: var(--ap-surface);'), 'Pre-Prod não utiliza a superfície semântica');
-check(appCss.includes('--op-panel-bg-dark: var(--ap-surface'), 'Painel escuro não utiliza a superfície semântica');
-check(designCss.includes('AcerttaPay 7.16.0 — canonical visual system'), 'Design system 7.16.0 ausente');
-check(themeCss.includes('--ap-bg: #0b1519;') && themeCss.includes('--ap-surface: #142128;'), 'Cores do tema escuro divergentes');
-for (const component of ['ap-attention-card', 'ap-finance-panel', 'ap-finance-head', 'ap-finance-head__action', 'ap-finance-row']) {
-  check(detail.includes(component) && themeCss.includes(component), `Componente não consolidado: ${component}`);
-}
-for (const action of ["openFinanceCreator('income')", "openFinanceCreator('expense')", "saveNotes('math'", "saveNotes('text'", "saveMath(", "openVariableEditor(", "deleteRow("]) {
-  check(detail.includes(action), `Ação financeira perdida: ${action}`);
-}
-check(!/op-detalhamento-finance-card--(?:income|expense|calc|notes) \.op-detalhamento-panel-head\s*\{[^}]*gradient/s.test(appCss), 'Cabeçalho financeiro ainda usa gradiente');
-check(/body\.op-rebrand-v73 \.ap-finance-head__action/.test(themeCss), 'Botões financeiros não padronizados');
-check(themeCss.includes('focus-visible') && themeCss.includes(':disabled'), 'Estados de foco/disabled não preservados');
-check(appCss.includes('html.dark .op-rich-select-menu { border-color: var(--ap-line); background: var(--ap-surface);'), 'Picklist escura ainda usa fundo legado');
-check(appCss.includes('html.dark .op-rich-select-toggle { border-color: var(--ap-line); background: var(--ap-surface);'), 'Botão da picklist escura não usa superfície semântica');
-check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela de Compras sem estilo integrado');
-check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due paid"'), 'Faturas mobile sem grade de dois campos alinhados');
-check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;') && read('public/app.css').includes('.op-summary-edit-controls .op-summary-date-input'), 'Inputs de vencimento e pagamento perderam a altura minima da edicao inline');
-check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
-check(sw.includes('v8.0.34-mobile-nav-header-polish1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
-check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
-check(!bankView.includes('ap-ui-screen') && !bankView.includes('ap-ui-card'), 'Conta Bancaria deixou de ser a referencia visual isolada');
-check(detail.includes('Contas hoje') && themeCss.includes('ap-bank-today__mobile'), 'Contas hoje nao tem composicao responsiva');
-// Parse the shared Tailwind configuration in all five render contexts. This
-// catches malformed EJS injection without requiring a browser or native deps.
-for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
-  const source = read(file);
-  const match = source.match(/tailwind\.config\s*=\s*\{[\s\S]*?\};/);
-  check(!!match, `Configuração Tailwind não encontrada: ${file}`);
-  if (!match) continue;
-  const config = match[0].replace(/<%-\s*include\(['"](?:partials\/)?theme-palette['"]\)\s*%>/g, palette.trim());
-  try { new Function('tailwind', config)({}); }
-  catch (error) { errors.push(`Configuração Tailwind inválida em ${file}: ${error.message}`); }
-}
-if (errors.length) {
-  console.error(errors.join('\n'));
-  process.exit(1);
-}
-console.log(`OK - tema Executivo 8.0.34: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
+'use strict';
+// AcerttaPay 8.0.7: validate the effective Executive palette contract instead
+// of merely checking the presence of legacy UI-v4 classes.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const root = path.resolve(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const errors = [];
+const check = (ok, message) => { if (!ok) errors.push(message); };
+const files = [];
+function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else if (entry.name.endsWith('.ejs')) files.push(full);
+  }
+}
+walk(path.join(root, 'views'));
+const palette = read('views/partials/theme-palette.ejs');
+const appCss = read('public/app.css');
+const themeCss = read('public/rebrand.css');
+const designCss = read('public/design-system.css');
+const header = read('views/partials/header.ejs');
+const detail = read('views/detalhamento.ejs');
+const bankView = read('views/bank-account.ejs');
+const sw = read('public/sw.js');
+const pkg = JSON.parse(read('package.json'));
+check(pkg.version === '8.0.35', 'Versão inesperada');
+for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
+  check(palette.includes(`'${family}'`), `Paleta semântica ausente: ${family}`);
+}
+for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
+  const html = read(file);
+  check(/include\(['"](?:partials\/)?theme-palette['"]\)/.test(html), `Paleta não compartilhada: ${file}`);
+  check(html.includes('href="/rebrand.css"'), `Tema base ausente: ${file}`);
+  check(html.includes('href="/design-system.css"'), `Design system ausente: ${file}`);
+}
+const legacyUtility = /(?:^|[\s"'`])(?:[\w-]+:)*(?:bg|text|border|ring|divide|from|to|via|shadow)-(?:slate|gray|zinc|cyan|blue|sky|indigo|emerald|green|teal)-\d{2,3}\b/g;
+for (const file of [...files, path.join(root, 'public/app.js')]) {
+  const source = fs.readFileSync(file, 'utf8');
+  const matches = [...source.matchAll(legacyUtility)];
+  check(!matches.length, `Classe visual antiga em ${path.relative(root,file)}: ${matches.slice(0,3).map(m=>m[0].trim()).join(', ')}`);
+}
+for (const forbidden of ['#0b1220', '#0f172a', '#132c4a', '#0e7490', 'rgba(15, 23, 42']) {
+  check(!appCss.includes(forbidden), `Cor legada no CSS base: ${forbidden}`);
+}
+check(appCss.includes('--op-preprod-surface: var(--ap-surface);'), 'Pre-Prod não utiliza a superfície semântica');
+check(appCss.includes('--op-panel-bg-dark: var(--ap-surface'), 'Painel escuro não utiliza a superfície semântica');
+check(designCss.includes('AcerttaPay 7.16.0 — canonical visual system'), 'Design system 7.16.0 ausente');
+check(themeCss.includes('--ap-bg: #0b1519;') && themeCss.includes('--ap-surface: #142128;'), 'Cores do tema escuro divergentes');
+for (const component of ['ap-attention-card', 'ap-finance-panel', 'ap-finance-head', 'ap-finance-head__action', 'ap-finance-row']) {
+  check(detail.includes(component) && themeCss.includes(component), `Componente não consolidado: ${component}`);
+}
+for (const action of ["openFinanceCreator('income')", "openFinanceCreator('expense')", "saveNotes('math'", "saveNotes('text'", "saveMath(", "openVariableEditor(", "deleteRow("]) {
+  check(detail.includes(action), `Ação financeira perdida: ${action}`);
+}
+check(!/op-detalhamento-finance-card--(?:income|expense|calc|notes) \.op-detalhamento-panel-head\s*\{[^}]*gradient/s.test(appCss), 'Cabeçalho financeiro ainda usa gradiente');
+check(/body\.op-rebrand-v73 \.ap-finance-head__action/.test(themeCss), 'Botões financeiros não padronizados');
+check(themeCss.includes('focus-visible') && themeCss.includes(':disabled'), 'Estados de foco/disabled não preservados');
+check(appCss.includes('html.dark .op-rich-select-menu { border-color: var(--ap-line); background: var(--ap-surface);'), 'Picklist escura ainda usa fundo legado');
+check(appCss.includes('html.dark .op-rich-select-toggle { border-color: var(--ap-line); background: var(--ap-surface);'), 'Botão da picklist escura não usa superfície semântica');
+check(themeCss.includes('.op-month-screen-v5 .op-month-table-shell {'), 'Tabela de Compras sem estilo integrado');
+check(themeCss.includes('grid-template-areas: "card card" "bill remaining" "due paid"'), 'Faturas mobile sem grade de dois campos alinhados');
+check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;') && read('public/app.css').includes('.op-summary-edit-controls .op-summary-date-input'), 'Inputs de vencimento e pagamento perderam a altura minima da edicao inline');
+check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
+check(sw.includes('v8.0.35-global-rich-select1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
+check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
+check(!bankView.includes('ap-ui-screen') && !bankView.includes('ap-ui-card'), 'Conta Bancaria deixou de ser a referencia visual isolada');
+check(detail.includes('Contas hoje') && themeCss.includes('ap-bank-today__mobile'), 'Contas hoje nao tem composicao responsiva');
+// Parse the shared Tailwind configuration in all five render contexts. This
+// catches malformed EJS injection without requiring a browser or native deps.
+for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
+  const source = read(file);
+  const match = source.match(/tailwind\.config\s*=\s*\{[\s\S]*?\};/);
+  check(!!match, `Configuração Tailwind não encontrada: ${file}`);
+  if (!match) continue;
+  const config = match[0].replace(/<%-\s*include\(['"](?:partials\/)?theme-palette['"]\)\s*%>/g, palette.trim());
+  try { new Function('tailwind', config)({}); }
+  catch (error) { errors.push(`Configuração Tailwind inválida em ${file}: ${error.message}`); }
+}
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exit(1);
+}
+console.log(`OK - tema Executivo 8.0.35: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);

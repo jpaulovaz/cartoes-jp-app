@@ -1,3 +1,9 @@
+## Atualização 8.0.35 — Listboxes do formulário global Nova compra
+
+O cadastro Mobile/PWA aberto pelo botão `+` reutiliza agora o **mesmo componente `op-rich-select`** usado em `/month` e `/detalhamento` nos campos **Cartão** e **Categoria**. Preserva os campos HTML originais, o salvamento assíncrono, botões, demais inputs, tema, navegação e regras financeiras. O seletor de categoria oferece pesquisa quando há mais de seis opções, mantém "Sem categoria" e "Nova categoria" e atualiza a seleção visível após carregamento da API ou restauração do rascunho. Menus flutuantes fecham junto com o modal; a apresentação dos listboxes não depende de resets fornecidos pelo Tailwind CDN.
+
+PATCH sobre **8.0.34**. Não há migrations, novas dependências, alteração em `.env`, no manifesto PWA, no banco ou no backend financeiro. Cache PWA: `v8.0.35-global-rich-select1`. Reiniciar Node/PM2 e fechar/reabrir o PWA para atualizar CSS e JS. Mais detalhes em `docs/releases/8.0.35.md`.
+
 ## Atualização 8.0.34 — Acabamento de navegação Mobile e cabeçalho de ponta a ponta
 
 PATCH visual sobre a **baseline consolidada 8.0.33**, sem reabrir as nove telas de UI/UX já concluídas. No Mobile/PWA, o fundo translúcido (50%, blur 5px) da barra inferior começa 4 px abaixo, sem mover o botão + ou os quatro destinos. O recorte circular agora está centrado no botão e tem raio de 39 px para melhorar o respiro.

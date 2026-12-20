@@ -12,7 +12,7 @@
       <form action="/txn/manual" method="POST" data-auto-first-due-form data-local-draft-flow="manual_purchase" data-global-purchase-form class="op-global-purchase__form">
         <div class="op-global-purchase__two">
           <label>Data da compra<input type="date" name="date" required data-manual-date-input></label>
-          <label>Cartão<select name="card_id" required data-manual-card-select><option value="">Carregando cartões…</option></select></label>
+          <div class="op-global-purchase__select-field"><label for="op-global-purchase-card">Cartão</label><select id="op-global-purchase-card" name="card_id" required data-manual-card-select data-op-rich-select aria-label="Cartão"><option value="">Carregando cartões…</option></select></div>
           <label>Valor total (R$)<input type="text" name="amount" required placeholder="0,00" data-money-mask data-manual-amount-input inputmode="decimal" autocomplete="off"></label>
           <label>Parcelas<input type="number" name="installments" min="1" max="99" value="1" required data-installments-input></label>
         </div>
@@ -20,7 +20,7 @@
         <p class="op-global-purchase__hint">Sugerido a partir do cartão e da data. Você pode ajustar.</p>
         <label>Descrição<input type="text" name="description" required maxlength="240" placeholder="Ex: Mercado"></label>
         <div data-purchase-category-control>
-          <label>Categoria (opcional)<select name="purchase_category_id" data-purchase-category-select><option value="">Sem categoria</option><option value="__new__">+ Nova categoria</option></select></label>
+          <div class="op-global-purchase__select-field"><label for="op-global-purchase-category">Categoria (opcional)</label><select id="op-global-purchase-category" name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" aria-label="Categoria"><option value="">Sem categoria</option><option value="__new__" data-rich-kind="create">+ Nova categoria</option></select></div>
           <div data-purchase-category-custom-shell hidden><label>Nome da nova categoria<input name="purchase_category_custom" maxlength="60" data-purchase-category-custom-input disabled placeholder="Ex: Lazer"></label></div>
         </div>
         <label class="op-global-purchase__check"><input type="checkbox" name="assign_to_owner" value="1"><span><strong>Lançamento só meu</strong><small>Sem divisão entre pessoas</small></span></label>

@@ -1598,7 +1598,9 @@
         select.add(option);
       });
       if (select === categorySelect) {
-        select.add(new Option('+ Nova categoria', '__new__'));
+        const createOption = new Option('+ Nova categoria', '__new__');
+        createOption.dataset.richKind = 'create';
+        select.add(createOption);
         select.add(new Option('Sem categoria', ''), 0);
       }
       if (lastValue && Array.from(select.options).some(o => o.value === lastValue)) {
@@ -1621,6 +1623,12 @@
       }
       populateOptions(result.cards, cardSelect, 'Nenhum cartão disponível', previousCard);
       populateOptions(result.categories, categorySelect, 'Sem categoria', previousCategory);
+      // The existing rich-select widget does not observe option mutations by itself.
+      // Rebuild after each API refresh, including when there are no active cards.
+      if (typeof window.enhanceOpRichSelects === 'function') window.enhanceOpRichSelects(modal);
+      [cardSelect, categorySelect].forEach((select) => {
+        if (typeof select.__opRichRebuild === 'function') select.__opRichRebuild();
+      });
       // Category changes update the existing free-text category control.
       categorySelect.dispatchEvent(new Event('change', { bubbles: true }));
       cardSelect.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1635,6 +1643,8 @@
 
     const closeModal = () => {
       if (submitting) return;
+      // Menus in dialogs float under document.body; close them before hiding the sheet.
+      if (typeof window.closeOpRichSelectMenus === 'function') window.closeOpRichSelectMenus();
       if (isManualPurchaseDraftPersistenceEnabled(form)) persistManualPurchaseDraftFromForm(form, { force: true });
       modal.hidden = true;
       modal.setAttribute('aria-hidden', 'true');
@@ -1659,6 +1669,10 @@
         if (!loaded) throw new Error('Conecte-se à internet para carregar os cartões.');
         syncManualPurchaseDefaults(modal);
         await maybeRestoreManualPurchaseDraft(modal, form);
+        // Last-used card / recovered draft may change select.value without firing change.
+        [cardSelect, categorySelect].forEach((select) => {
+          if (typeof select.__opRichSync === 'function') select.__opRichSync();
+        });
         if (amountInput instanceof HTMLInputElement) focusManualAmount(amountInput);
       } catch (error) {
         setError(error?.message || 'Não consegui abrir Nova compra.');
@@ -1674,7 +1688,7 @@
       if (event.key === 'Escape') { event.preventDefault(); closeModal(); }
       if (event.key !== 'Tab') return;
       const focusables = Array.from(modal.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])'))
-        .filter(node => node instanceof HTMLElement && !node.closest('[hidden]'));
+        .filter(node => node instanceof HTMLElement && !node.closest('[hidden]') && !node.classList.contains('op-rich-select-native'));
       if (!focusables.length) return;
       const first = focusables[0], last = focusables[focusables.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
@@ -1716,6 +1730,7 @@
         delete form.dataset.manualDraftMode;
         window.dispatchEvent(new CustomEvent('op:manual-purchase-created', { detail: { competence: data.competence || null } }));
         // Never redirect, so the user keeps the same page and scroll position.
+        if (typeof window.closeOpRichSelectMenus === 'function') window.closeOpRichSelectMenus();
         modal.hidden = true;
         modal.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('op-global-purchase-open');

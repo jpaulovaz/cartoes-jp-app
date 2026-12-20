@@ -3425,8 +3425,10 @@ body.op-device-phone .op-global-purchase {
 .op-global-purchase__body { overflow-y: auto; min-height: 0; padding: 15px 17px calc(20px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
 .op-global-purchase__form { display: grid; gap: 13px; }
 .op-global-purchase__form label { display: grid; gap: 5px; font-weight: 670; font-size: .76rem; color: var(--ap-ink); }
+/* The global purchase listboxes use the shared rich-select; keep its native select visually hidden. */
+.op-global-purchase__select-field { display: grid; gap: 5px; min-width: 0; }
 .op-global-purchase__form input:not([type="checkbox"]),
-.op-global-purchase__form select {
+.op-global-purchase__form select:not([data-op-rich-select]) {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -3443,8 +3445,8 @@ body.op-device-phone .op-global-purchase {
   color-scheme: light;
 }
 html.dark .op-global-purchase__form input:not([type="checkbox"]),
-html.dark .op-global-purchase__form select { color-scheme: dark; }
-.op-global-purchase__form :is(input, select):focus-visible { outline: 2px solid var(--ap-teal-deep); outline-offset: 1px; }
+html.dark .op-global-purchase__form select:not([data-op-rich-select]) { color-scheme: dark; }
+.op-global-purchase__form :is(input, select:not([data-op-rich-select])):focus-visible { outline: 2px solid var(--ap-teal-deep); outline-offset: 1px; }
 .op-global-purchase__two { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
 .op-global-purchase__hint { margin-top: -8px; color: var(--ap-muted); font-size: .71rem; line-height: 1.35; }
 .op-global-purchase__form .op-global-purchase__check { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid var(--ap-line); border-radius: 12px; }

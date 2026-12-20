@@ -1,0 +1,130 @@
+/* AcerttaPay 8.0.28 - Minha Rede: social compact layout.
+ * Isolated to /people: other pages retain the current design system. */
+.ap-people-social {
+  --people-surface: var(--ap-surface, #fff);
+  --people-soft: var(--ap-soft, #f4f7f7);
+  --people-line: var(--ap-line, #e1e7e7);
+  --people-ink: var(--ap-ink, #163039);
+  --people-muted: var(--ap-muted, #627179);
+  --people-brand: var(--ap-teal, #078c78);
+  --people-brand-deep: var(--ap-teal-deep, #067b6a);
+  --people-brand-soft: var(--ap-teal-soft, #e7f5f0);
+  color: var(--people-ink);
+  max-width: 1240px;
+}
+.ap-people-social *, .ap-people-social *::before, .ap-people-social *::after { box-sizing:border-box; }
+.ap-people-social__hero { display:flex; flex-direction:column; gap:.3rem; padding:.2rem 0 .2rem; }
+.ap-people-social__hero h1 { margin:0; font-size:clamp(1.4rem,2.2vw,1.9rem); font-weight:780; letter-spacing:-.035em; line-height:1.18; color:var(--people-ink); }
+.ap-people-social__hero p { margin:0; font-size:.82rem; line-height:1.5; color:var(--people-muted); }
+.ap-people-social__profile { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:1.1rem 1.25rem; background:var(--people-surface); border:1px solid var(--people-line); border-radius:var(--ap-radius,14px); min-width:0; }
+.ap-people-social__profile-identity { display:flex; align-items:center; gap:1rem; min-width:0; flex:1; }
+.ap-people-social__avatar { flex:0 0 auto; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:50%; background:var(--people-brand-soft); color:var(--people-brand-deep); font-weight:750; letter-spacing:.02em; }
+.ap-people-social__avatar img { width:100%; height:100%; display:block; object-fit:cover; }
+.ap-people-social__avatar--self { width:68px; height:68px; font-size:1.15rem; }
+.ap-people-social__avatar--invite { width:46px; height:46px; font-size:.88rem; }
+.ap-people-social__avatar--contact { width:52px; height:52px; font-size:.94rem; }
+.ap-people-social__profile-copy { min-width:0; flex:1; }
+.ap-people-social__eyebrow { color:var(--people-brand-deep); text-transform:uppercase; font-size:.66rem; font-weight:800; letter-spacing:.06em; }
+.ap-people-social__profile-copy h2 { margin:.12rem 0 0; font-size:1.13rem; line-height:1.3; font-weight:780; overflow-wrap:anywhere; }
+.ap-people-social__signature { color:var(--people-muted); margin:.28rem 0 0; font-size:.81rem; font-weight:450; line-height:1.45; overflow-wrap:anywhere; }
+.ap-people-social__signature--empty { font-style:italic; }
+.ap-people-social__quiet-button { display:inline-flex; flex:none; align-items:center; justify-content:center; gap:.55rem; min-height:40px; padding:.55rem .85rem; border:1px solid var(--people-line); border-radius:var(--ap-radius-control,10px); background:var(--people-surface); color:var(--people-ink); font-size:.77rem; font-weight:700; cursor:pointer; }
+.ap-people-social__quiet-button:hover, .ap-people-social__quiet-button:focus-visible { border-color:var(--people-brand); background:var(--people-soft); }
+.ap-people-social__quiet-button svg, .ap-people-social__icon-button svg, .ap-people-social__add-contact svg { width:18px; height:18px; flex:none; }
+.ap-people-social__section-heading { display:flex; flex-direction:column; gap:.2rem; }
+.ap-people-social__section-heading h2 { margin:0; font-size:1.03rem; line-height:1.35; font-weight:790; letter-spacing:-.018em; color:var(--people-ink); }
+.ap-people-social__section-heading p { margin:0; color:var(--people-muted); font-size:.77rem; line-height:1.45; }
+.ap-people-social__count, .ap-people-social__filter-count { display:inline-grid; place-items:center; min-width:1.3rem; height:1.3rem; padding:0 .28rem; border-radius:999px; background:var(--people-brand); color:#fff; font-size:.65rem; line-height:1; font-weight:770; vertical-align:middle; }
+.ap-people-social__invites, .ap-people-social__network { display:flex; flex-direction:column; gap:.75rem; min-width:0; scroll-margin-top:100px; }
+.ap-people-social__invite-list { display:grid; gap:.5rem; }
+.ap-people-social__invite { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.8rem 1rem; min-width:0; border:1px solid var(--people-line); border-radius:var(--ap-radius,14px); background:var(--people-surface); }
+.ap-people-social__invite--highlight, .ap-people-social__contact--highlight { outline:2px solid var(--people-brand); outline-offset:2px; }
+.ap-people-social__invite-person { display:flex; align-items:center; gap:.75rem; min-width:0; flex:1; }
+.ap-people-social__invite-copy { min-width:0; }
+.ap-people-social__invite-copy h3 { margin:0; font-size:.86rem; font-weight:740; overflow-wrap:anywhere; }
+.ap-people-social__invite-copy p { margin:.1rem 0 0; font-size:.72rem; line-height:1.4; color:var(--people-muted); }
+.ap-people-social__invite-actions { display:flex; align-items:center; gap:.45rem; flex:none; }
+.ap-people-social__invite-actions form { margin:0; }
+.ap-people-social__invite-actions .op-btn { min-height:38px; font-size:.75rem; padding:.45rem .75rem; }
+.ap-people-social__toolbar { display:flex; gap:.7rem; justify-content:space-between; align-items:center; min-width:0; }
+.ap-people-social__search { display:flex; align-items:center; flex:1; max-width:440px; min-width:0; padding:0 .8rem; gap:.65rem; min-height:42px; border:1px solid var(--people-line); border-radius:var(--ap-radius-control,10px); background:var(--people-surface); }
+.ap-people-social__search:focus-within { outline:2px solid var(--people-brand-soft); border-color:var(--people-brand); }
+.ap-people-social__search svg { height:17px; width:17px; color:var(--people-muted); flex:none; }
+body.op-rebrand-v73 .ap-people-social .ap-people-social__search input { display:block; flex:1; min-width:0; width:100%; min-height:39px; padding:0; border:0; background:transparent; color:var(--people-ink); box-shadow:none; outline:0; font-size:.8rem; }
+.ap-people-social__search input::placeholder { color:var(--people-muted); }
+.ap-people-social__add-contact { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; font-size:.77rem; min-height:42px; white-space:nowrap; }
+.ap-people-social__filters { display:flex; align-items:center; gap:.3rem; min-width:0; overflow-x:auto; scrollbar-width:thin; scroll-padding-inline:.5rem; }
+.ap-people-social__filters button { display:inline-flex; align-items:center; justify-content:center; flex:none; gap:.4rem; min-height:36px; white-space:nowrap; padding:.42rem .7rem; border:1px solid transparent; border-radius:999px; background:transparent; color:var(--people-muted); cursor:pointer; font-size:.75rem; font-weight:650; transition:background .15s ease,color .15s ease; }
+.ap-people-social__filters button:hover { background:var(--people-soft); color:var(--people-ink); }
+.ap-people-social__filters button[aria-pressed="true"] { background:var(--people-brand-soft); color:var(--people-brand-deep); }
+.ap-people-social__contacts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; align-items:start; }
+.ap-people-social__contact { display:flex; align-items:center; gap:.85rem; min-height:94px; padding:.78rem .9rem; position:relative; min-width:0; border:1px solid var(--people-line); border-radius:var(--ap-radius,14px); background:var(--people-surface); transition:border-color .15s ease; }
+.ap-people-social__contact:hover, .ap-people-social__contact:focus-within { border-color:var(--people-brand); }
+.ap-people-social__contact.hidden, .ap-people-social__empty.hidden { display:none; }
+.ap-people-social__contact-body { display:flex; flex-direction:column; align-items:flex-start; gap:.15rem; min-width:0; flex:1; }
+.ap-people-social__contact-body h3 { margin:0; font-weight:760; font-size:.89rem; line-height:1.3; overflow-wrap:anywhere; }
+.ap-people-social__connection { display:flex; align-items:center; gap:.35rem; margin:0; color:var(--people-muted); font-size:.72rem; line-height:1.35; }
+.ap-people-social__connection--active { color:var(--people-brand-deep); }
+.ap-people-social__connection svg { width:14px; height:14px; flex:none; }
+.ap-people-social__contact-recado { margin:.1rem 0 0; font-size:.72rem; line-height:1.45; color:var(--people-muted); max-width:100%; overflow-wrap:anywhere; }
+body.op-rebrand-v73 .ap-people-social__contact-menu { margin-left:auto; flex:none; align-self:flex-start; }
+body.op-rebrand-v73 .ap-people-social__contact-menu > summary { width:36px; height:36px; border-radius:10px; font-size:.9rem; letter-spacing:0; border:0; background:transparent; }
+body.op-rebrand-v73 .ap-people-social__contact-menu > summary:hover { background:var(--people-soft); }
+body.op-rebrand-v73 .ap-people-social__contact-menu > .ap-people-social__contact-actions { width:min(235px,calc(100vw - 2rem)); display:grid; gap:0; padding:.35rem; border-radius:12px; }
+body.op-rebrand-v73 .ap-people-social__contact-actions button { width:100%; min-height:38px; padding:.55rem .7rem; border:0; text-align:left; border-radius:7px; background:transparent; color:var(--people-ink); font-size:.75rem; font-weight:600; cursor:pointer; }
+body.op-rebrand-v73 .ap-people-social__contact-actions button:hover, body.op-rebrand-v73 .ap-people-social__contact-actions button:focus-visible { background:var(--people-soft); }
+body.op-rebrand-v73 .ap-people-social__contact-actions button.ap-people-social__destructive { color:#b53d42; }
+.ap-people-social__contact:has(.ap-people-social__contact-menu[open]) { z-index:50; }
+.ap-people-social__empty { grid-column:1/-1; padding:2rem 1rem; text-align:center; font-size:.8rem; color:var(--people-muted); background:var(--people-surface); border:1px dashed var(--people-line); border-radius:var(--ap-radius,14px); }
+.ap-people-social__empty[hidden] { display:none; }
+.ap-people-social__dialog[hidden] { display:none; }
+.ap-people-social__dialog { position:fixed; inset:0; z-index:220; display:grid; place-items:center; padding:1rem; }
+.ap-people-social__dialog-backdrop { position:absolute; inset:0; background:rgba(12,28,34,.62); }
+.ap-people-social__dialog-panel { position:relative; width:min(100%,500px); max-height:calc(100dvh - 2rem); overflow-y:auto; border-radius:var(--ap-radius,14px); border:1px solid var(--people-line); background:var(--people-surface); color:var(--people-ink); box-shadow:0 22px 65px rgba(15,23,42,.22); }
+.ap-people-social__dialog-head { display:flex; align-items:flex-start; justify-content:space-between; gap:.8rem; padding:1.2rem 1.2rem .8rem; }
+.ap-people-social__dialog-head h2 { margin:0; font-size:1.1rem; font-weight:780; }
+.ap-people-social__dialog-head p { margin:.22rem 0 0; color:var(--people-muted); font-size:.76rem; line-height:1.5; }
+.ap-people-social__icon-button { display:grid; place-items:center; flex:none; width:34px; height:34px; border:1px solid var(--people-line); border-radius:9px; background:var(--people-surface); color:var(--people-muted); cursor:pointer; }
+.ap-people-social__signature-form { padding:0 1.2rem 1.2rem; }
+.ap-people-social__signature-field label { display:block; font-size:.79rem; font-weight:720; margin-bottom:.45rem; }
+.ap-people-social__input-wrap { display:flex; align-items:center; gap:.5rem; padding:0 .8rem; border:1px solid var(--people-line); border-radius:var(--ap-radius-control,10px); background:var(--people-surface); }
+.ap-people-social__input-wrap:focus-within { border-color:var(--people-brand); outline:2px solid var(--people-brand-soft); }
+body.op-rebrand-v73 .ap-people-social__input-wrap input { flex:1; width:100%; min-width:0; min-height:42px; padding:.45rem 0; border:0; border-radius:0; background:transparent; box-shadow:none; outline:0; color:var(--people-ink); font-size:.81rem; }
+.ap-people-social__input-wrap span { font-size:.68rem; color:var(--people-muted); font-variant-numeric:tabular-nums; }
+.ap-people-social__signature-field>p { color:var(--people-muted); font-size:.7rem; margin:.4rem 0 0; }
+.ap-people-social__signature-preview { margin-top:1rem; padding:.9rem; background:var(--people-soft); border-radius:var(--ap-radius-control,10px); }
+.ap-people-social__signature-preview span { display:block; font-size:.68rem; font-weight:720; color:var(--people-muted); }
+.ap-people-social__signature-preview p { margin:.3rem 0 0; font-size:.8rem; overflow-wrap:anywhere; }
+.ap-people-social__dialog-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-top:1rem; }
+.ap-people-social__dialog-actions .op-btn { min-height:40px; }
+.ap-people-social__text-link { color:var(--people-brand-deep); font-size:.73rem; font-weight:650; text-decoration:none; }
+.ap-people-social__text-link:hover { text-decoration:underline; }
+body.ap-people-social-modal-open { overflow:hidden; }
+@media (max-width:900px) { .ap-people-social__contacts { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:640px) {
+  .ap-people-social__hero h1 { font-size:1.38rem; }
+  .ap-people-social__profile { padding:.9rem; gap:.5rem; }
+  .ap-people-social__profile-identity { gap:.7rem; }
+  .ap-people-social__avatar--self { width:54px; height:54px; }
+  .ap-people-social__avatar--contact { width:46px; height:46px; }
+  .ap-people-social__profile-copy h2 { font-size:1rem; }
+  .ap-people-social__quiet-button { width:42px; min-height:42px; padding:.4rem; }
+  .ap-people-social__quiet-button span { display:none; }
+  .ap-people-social__toolbar { flex-direction:column; align-items:stretch; }
+  .ap-people-social__search { max-width:none; width:100%; }
+  .ap-people-social__add-contact { width:100%; }
+  .ap-people-social__filters { margin-inline:-.25rem; padding-inline:.25rem; }
+  .ap-people-social__invite { padding:.75rem; align-items:flex-start; }
+  .ap-people-social__invite-actions { flex-wrap:wrap; justify-content:flex-end; }
+  .ap-people-social__invite-actions .op-btn { padding:.45rem .58rem; }
+  .ap-people-social__contact { padding:.75rem; gap:.7rem; }
+  .ap-people-social__dialog { padding:.65rem; padding-bottom:calc(.65rem + env(safe-area-inset-bottom)); }
+  .ap-people-social__dialog-panel { max-height:calc(100dvh - 1.3rem - env(safe-area-inset-bottom)); }
+}
+@media (max-width:380px) {
+  .ap-people-social__invite { flex-direction:column; }
+  .ap-people-social__invite-actions { width:100%; justify-content:flex-end; }
+  .ap-people-social__invite-actions form { flex:1; }
+  .ap-people-social__invite-actions .op-btn { width:100%; }
+}
+@media (prefers-reduced-motion:reduce) { .ap-people-social__contact { transition:none; } }

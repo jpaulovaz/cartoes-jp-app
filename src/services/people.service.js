@@ -144,12 +144,13 @@ function createPeopleService(deps = {}) {
     const isSelf = deps.isSelfPersonRow(person);
     const section = isSelf ? String(body.profile_section || '').trim().toLowerCase() : '';
     const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req,
-      isSelf ? (section === 'signature' ? '/people#profile-signature' : '/settings#profile') : '/people#network-lounge');
+      isSelf ? (section === 'signature' ? '/people#my-profile' : '/settings#profile') : '/people#network-list');
 
     if (isSelf && section === 'signature') {
       const signatureText = deps.normalizeProfileSignatureText(body.profile_signature_text);
-      const signatureVibe = deps.normalizeProfileSignatureVibe(body.profile_signature_vibe);
-      repository.updateUserProfileSignature(userId, signatureText, signatureVibe, (signatureText || signatureVibe) ? deps.nowIso() : null);
+      // Campo 'Seu status por aqui' descontinuado: preservar o valor legado sem aceitar novas escolhas.
+      const signatureVibe = deps.normalizeProfileSignatureVibe(currentUser?.profile_signature_vibe || '');
+      repository.updateUserProfileSignature(userId, signatureText, signatureVibe, signatureText ? deps.nowIso() : null);
       if (currentUser) {
         currentUser.profile_signature_text = signatureText;
         currentUser.profile_signature_vibe = signatureVibe;

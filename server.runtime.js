@@ -7305,8 +7305,9 @@ function getPeopleAll(userId) {
     else if (hasAppUser) friendshipState = 'discoverable';
     const visibleSignatureText = isSelf || friendshipActive ?
       normalizeProfileSignatureText(person.stable_linked_user_profile_signature_text || person.email_matched_user_profile_signature_text || '') : '';
-    const visibleSignatureVibe = isSelf || friendshipActive ?
-      normalizeProfileSignatureVibe(person.stable_linked_user_profile_signature_vibe || person.email_matched_user_profile_signature_vibe || '') : '';
+    // Frases prontas descontinuadas (8.0.28): campo legado segue armazenado,
+    // mas nao e enviado como assinatura ou status na rede.
+    const visibleSignatureVibe = '';
     return {
       ...person,
       is_self: isSelf,
@@ -9161,7 +9162,7 @@ function buildPeoplePageViewModel(req) {
     selfPerson.profile_signature_text = normalizeProfileSignatureText(currentUser?.profile_signature_text || selfPerson.profile_signature_text || '');
     selfPerson.profile_signature_vibe = normalizeProfileSignatureVibe(currentUser?.profile_signature_vibe || selfPerson.profile_signature_vibe || '');
     selfPerson.profile_signature_vibe_label = getProfileSignatureVibeMeta(selfPerson.profile_signature_vibe)?.label || null;
-    selfPerson.has_profile_signature = !!(selfPerson.profile_signature_text || selfPerson.profile_signature_vibe);
+    selfPerson.has_profile_signature = !!selfPerson.profile_signature_text;
   }
   if (selfPerson) {
     const pixRow = db.prepare(`SELECT pix_enabled, pix_key_type, pix_key_value,

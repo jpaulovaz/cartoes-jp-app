@@ -65,8 +65,10 @@ test('7.14.6: import and people use the approved compact hierarchy', () => {
   const network = read('views/partials/people/network-list-section.ejs');
   assert.match(importView, /<section class="op-import-section-block">[\s\S]*?<h2[^>]*>Nova importa\u00e7\u00e3o<\/h2>[\s\S]*?<div class="op-surface-card op-import-upload-card/);
   assert.match(jobs, /data-import-pdf-jobs-panel[\s\S]*?Importa\u00e7\u00f5es recentes[\s\S]*?op-surface-card op-import-jobs-card/);
-  assert.match(profile, /xl:grid-cols-6/);
-  assert.match(network, /xl:grid-cols-4/);
+  assert.match(profile, /peopleProfileEditButton/);
+  assert.match(profile, /profileSignatureForm/);
+  assert.match(network, /ap-people-social__contacts/);
+  assert.match(read('public/people-social.css'), /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(network, /op-people-card-menu/);
 });
 

@@ -1,3 +1,11 @@
+## Atualização 8.0.28 — Minha Rede, visual social compacto
+
+A página `/people` foi reorganizada em **Meu perfil**, **Convites** (somente quando houver) e **Pessoas da sua rede**. No Desktop, os contatos aparecem em duas colunas; no Mobile/PWA, em lista única, sem chips e descrições redundantes. Busca por nome, telefone e e-mail, filtros por relacionamento, avatares, foto de contato e menu com **todas as operações existentes** permanecem disponíveis.
+
+O botão **Editar perfil** abre um modal com **Recado rápido**, opcional (até 60 caracteres), contagem e prévia; nome, dados e foto continuam editáveis em Configurações por link dedicado. O seletor legado **Seu status por aqui** foi descontinuado sem remover seu campo do SQLite; a visualização dos amigos usa somente o recado e respeita a amizade ativa. Nenhum relacionamento, permissão, compartilhamento ou dado financeiro foi alterado. Não há migrations nem novas dependências. Cache `v8.0.28-people-social1`.
+
+A versão exige validação funcional e visual em Pré-Produção antes de homologação. Veja `docs/releases/8.0.28.md`.
+
 ## Atualização 8.0.27 — Tabela de Fluxo e alinhamento de Gastos
 
 Em `/analytics`, o histórico da aba **Fluxo** segue o padrão visual da tabela de lançamentos de `/month` (cabeçalho suave, divisórias, tipografia e valores alinhados). Na aba **Gastos**, o espaçamento entre títulos e painéis foi compactado e as duas superfícies permanecem alinhadas no Desktop. O Mobile/PWA conserva os cartões adaptados para valores completos. Não altera dados, filtros, cálculos ou rotas; sem migration. Veja `docs/releases/8.0.27.md`.
@@ -25,7 +33,7 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.27-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.28-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>

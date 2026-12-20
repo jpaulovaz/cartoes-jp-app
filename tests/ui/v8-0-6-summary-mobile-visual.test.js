@@ -66,8 +66,8 @@ test('8.0.7: saldo em caixa usa segunda coluna e mesmo recuo de Falta receber, s
 });
 
 test('8.0.7: metadata, cache e documentacao coerentes',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.27');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.27');
-  assert.match(read('public/sw.js'),/v8\.0\.27-analytics-table-alignment1/);
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.28');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.28');
+  assert.match(read('public/sw.js'),/v8\.0\.28-people-social1/);
   assert.match(read('docs/releases/8.0.6.md'),/Saldo em caixa/);
 });

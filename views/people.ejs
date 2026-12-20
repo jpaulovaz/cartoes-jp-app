@@ -39,13 +39,8 @@
     finance_date_alerts: { title: 'Datas do mês', description: 'Lembretes de entradas e saídas.' },
     card_due_today: { title: 'Fatura vencendo', description: 'Aviso no dia do vencimento do cartão.' }
   };
-  const signatureVibeOptions = Array.isArray(profileSignatureVibeOptions) ? profileSignatureVibeOptions : [];
-  const signatureVibeMap = new Map(signatureVibeOptions.map((option) => [String(option?.code || '').trim(), option]));
-  const getSignatureVibeMeta = (value) => signatureVibeMap.get(String(value || '').trim()) || null;
   const selfSignatureText = String(selfProfile?.profile_signature_text || '').trim();
-  const selfSignatureVibe = String(selfProfile?.profile_signature_vibe || '').trim();
-  const selfSignatureMeta = getSignatureVibeMeta(selfSignatureVibe);
-  const selfSignatureVisible = !!(selfSignatureText || selfSignatureVibe);
+  const selfSignatureVisible = !!selfSignatureText;
   const getAvatarUrl = (person) => person && person.photo_url ? String(person.photo_url) : (person && person.linked_user_photo_url && person.friendship_active ? String(person.linked_user_photo_url) : '');
   const getAvatarInitials = (person) => {
     const source = String((person && person.name) || '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
@@ -54,87 +49,13 @@
   const personActionMatchComprasClass = 'inline-flex h-full min-h-[44px] w-full items-center justify-center rounded-xl border px-3 py-2 text-center text-sm font-bold leading-tight shadow-sm transition-colors sm:min-h-[40px]';
   const personActionMatchComprasLabelClass = 'block max-w-full whitespace-normal text-center leading-[1.05rem] sm:max-w-[7rem]';
 
-  const renderPersonStatusChips = (person) => {
-    const chips = [];
-    const addChip = (classes, label) => {
-      chips.push(`<span class="inline-flex w-fit shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 ap-ui-meta font-bold leading-4 ${classes}">${label}</span>`);
-    };
-
-    if (!person.is_self) {
-      if (person.active) {
-        addChip('border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200', 'Ativo');
-      } else {
-        addChip('border-ap-neutral-200 bg-ap-neutral-100 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300', 'Pausado');
-      }
-    }
-
-    if (!person.is_self && person.friendship_state === 'discoverable' && person.has_app_user) {
-      addChip('border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200', 'No app');
-    }
-
-    if (!person.email) {
-      addChip('border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-200', 'Sem e-mail');
-    }
-
-    if (!person.is_self && person.friendship_active) {
-      addChip('border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200', 'Minha Rede');
-    } else if (!person.is_self && person.friendship_state === 'pending_sent') {
-      addChip('border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200', 'Pedido enviado');
-    } else if (!person.is_self && person.friendship_state === 'pending_received') {
-      addChip('border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200', 'Te chamou');
-    }
-
-    return chips.join('');
-  };
-
   const getNetworkState = (person) => {
-    if (person && person.friendship_state === 'active') {
-      return {
-        key: 'friend',
-        label: 'Minha Rede',
-        summary: 'Amizade ativa no aplicativo.',
-        badgeClasses: 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200',
-        barClasses: 'from-ap-positive-400 via-ap-accent-400 to-ap-accent-500'
-      };
-    }
-
-    if (person && person.friendship_state === 'pending_received') {
-      return {
-        key: 'pending',
-        label: 'Te chamou',
-        summary: 'Aguardando sua resposta.',
-        badgeClasses: 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200',
-        barClasses: 'from-ap-positive-400 via-amber-300 to-amber-400'
-      };
-    }
-
-    if (person && person.friendship_state === 'pending_sent') {
-      return {
-        key: 'pending',
-        label: 'Convite enviado',
-        summary: 'Convite enviado. Falta retorno.',
-        badgeClasses: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200',
-        barClasses: 'from-amber-300 via-amber-400 to-rose-400'
-      };
-    }
-
-    if (person && person.friendship_state === 'discoverable') {
-      return {
-        key: 'discover',
-        label: 'No app',
-        summary: 'Contato disponível para convite.',
-        badgeClasses: 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/20 dark:text-ap-accent-200',
-        barClasses: 'from-ap-accent-400 via-ap-accent-400 to-ap-accent-400'
-      };
-    }
-
-    return {
-      key: 'local',
-      label: 'Na sua lista',
-      summary: 'Contato salvo apenas na sua lista.',
-      badgeClasses: 'border-ap-neutral-200 bg-white text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 dark:text-ap-neutral-300',
-      barClasses: 'from-ap-neutral-300 via-ap-neutral-200 to-ap-neutral-400 dark:from-ap-neutral-600 dark:via-ap-neutral-500 dark:to-ap-neutral-700'
-    };
+    const state = person && person.friendship_state;
+    if (state === 'active') return { key: 'friend', label: 'Conectado' };
+    if (state === 'pending_received') return { key: 'pending', label: 'Convite recebido' };
+    if (state === 'pending_sent') return { key: 'pending', label: 'Convite enviado' };
+    if (state === 'discoverable') return { key: 'discover', label: 'No aplicativo' };
+    return { key: 'local', label: 'Na sua lista' };
   };
 
 
@@ -146,39 +67,18 @@
     preferredPhoneCountryOptions, otherPhoneCountryOptions, phoneDefaultCountryCode, selfName, selfPhoneCountry, selfPhone, selfPhoneDisplay, selfPhoneStored, selfEmail,
     appPinEnabled, appPinIdleLabel, appPinIdleOptions, appPinMinLength, appPinMaxLength, appPasskeyState, appPasskeyItems, appPasskeyCount, appPasskeyMaxCount,
     signatureMaxLength, notificationPreferenceCopy,
-    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount, signatureVibeOptions, selfSignatureText, selfSignatureVibe,
-    selfSignatureMeta, selfSignatureVisible, getAvatarUrl, getAvatarInitials, renderPersonStatusChips, personActionMatchComprasClass, personActionMatchComprasLabelClass,
-    getNetworkState, getSignatureVibeMeta
+    notificationPreferenceEnabledCount, notificationPreferenceGroups, notificationPreferenceTotalCount,
+    selfSignatureText, selfSignatureVisible, getAvatarUrl, getAvatarInitials,
+    getNetworkState, highlightedFriendRequestId
   };
 %>
 
-<%
-  const peopleNavItems = [
-    { href: '#my-profile', label: 'Perfil' },
-    ...(pendingRequests.length ? [{ href: '#friend-requests', label: 'Convites recebidos' }] : []),
-    { href: '/settings', label: 'Configurações' },
-    { type: 'button', onclick: 'openContactComposeModal(this)', label: 'Adicionar contato', classes: 'op-chip-nav__item op-chip-nav__item--add-person' },
-    { href: '#network-list', label: 'Lista da rede' }
-  ];
-%>
-
-<%
-  const peopleHeroMetaHtml = [
-    `<span class="badge">${activeFriendCount} na rede</span>`,
-    `<span class="badge">${pendingContactCount} convite(s)</span>`,
-
-  ].join('');%>
-
-<div class="op-page-shell op-network-screen-v4 mx-auto max-w-7xl ap-ui-screen ap-ui-screen--people">
-  <%- include('partials/page-hero', {
-    eyebrow: 'Meu perfil',
-    title: 'Meu Perfil',
-    subtitle: 'Perfil, assinatura e relações reunidos de forma mais compacta.',
-    metaHtml: peopleHeroMetaHtml,
-    heroClass: 'op-network-hero-v4'
-  }) %>
-
-  <%- include('partials/page-chip-nav', { items: peopleNavItems, shellClass: 'op-chip-nav-shell--people-grid' }) %>
+<link rel="stylesheet" href="/people-social.css?v=8.0.28">
+<div class="op-page-shell op-network-screen-v4 ap-ui-screen ap-ui-screen--people ap-people-social mx-auto max-w-7xl">
+  <header class="ap-people-social__hero">
+    <h1>Minha rede</h1>
+    <p>Gerencie seus contatos, amizades e compartilhamentos no AcerttaPay.</p>
+  </header>
 
   <% if (selfProfile) { %>
     <%- include('partials/people/my-profile-section', peoplePartialLocals) %>
@@ -554,20 +454,6 @@ function bindContactComposeModal() {
 function updateNetworkFilterButtonState(button, isActive) {
   if (!button) return;
   button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-  button.classList.toggle('border-ap-neutral-900', isActive);
-  button.classList.toggle('bg-ap-neutral-900', isActive);
-  button.classList.toggle('text-white', isActive);
-  button.classList.toggle('shadow-lg', isActive);
-  button.classList.toggle('dark:border-ap-neutral-100', isActive);
-  button.classList.toggle('dark:bg-ap-neutral-100', isActive);
-  button.classList.toggle('dark:text-ap-neutral-950', isActive);
-
-  button.classList.toggle('border-ap-neutral-200', !isActive);
-  button.classList.toggle('bg-white', !isActive);
-  button.classList.toggle('text-ap-neutral-600', !isActive);
-  button.classList.toggle('dark:border-ap-neutral-700', !isActive);
-  button.classList.toggle('dark:bg-ap-neutral-900', !isActive);
-  button.classList.toggle('dark:text-ap-neutral-300', !isActive);
 }
 
 function bindNetworkDiscoveryControls() {
@@ -618,74 +504,62 @@ function bindNetworkDiscoveryControls() {
 }
 
 function bindProfileSignatureForm() {
-  const textInput = document.getElementById('profileSignatureText');
-  const vibeInput = document.getElementById('profileSignatureVibe');
+  const input = document.getElementById('profileSignatureText');
   const counter = document.getElementById('profileSignatureCount');
-  const previewText = document.getElementById('profileSignaturePreviewText');
-  const previewVibe = document.getElementById('profileSignaturePreviewVibe');
-  const vibeButtons = Array.from(document.querySelectorAll('[data-signature-vibe-option]'));
-  if (!textInput || !vibeInput || !previewText || !previewVibe || !vibeButtons.length) return;
-
-  const selectedClasses = ['border-ap-accent-600', 'bg-ap-accent-600', 'text-white', 'shadow-lg', 'shadow-ap-accent-500/15', 'dark:border-ap-accent-400', 'dark:bg-ap-accent-400', 'dark:text-ap-neutral-950'];
-  const idleClasses = ['border-ap-neutral-200', 'bg-white', 'text-ap-neutral-600', 'dark:border-ap-neutral-700', 'dark:bg-ap-neutral-900', 'dark:text-ap-neutral-300'];
-
-  const sanitizeTextLive = (value) => String(value || '')
+  const preview = document.getElementById('profileSignaturePreviewText');
+  if (!input || !preview) return;
+  const normalize = (value) => String(value || '')
     .replace(/[\r\n]+/g, ' ')
-    .replace(/[ 	]{2,}/g, ' ')
+    .replace(/[ \t]{2,}/g, ' ')
     .replace(/^\s+/g, '');
-  const sanitizeTextSubmit = (value) => sanitizeTextLive(value).trim();
-
   const render = () => {
-    textInput.value = sanitizeTextLive(textInput.value).slice(0, Number(textInput.maxLength || 60));
-    if (counter) {
-      counter.textContent = `${textInput.value.length}/${textInput.maxLength || 60}`;
-    }
-
-    const activeVibeCode = String(vibeInput.value || '').trim();
-    const activeButton = vibeButtons.find((button) => String(button.dataset.vibeCode || '') === activeVibeCode) || null;
-
-    vibeButtons.forEach((button) => {
-      const isActive = button === activeButton;
-      button.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-      button.classList.toggle('hover:border-ap-accent-200', !isActive);
-      button.classList.toggle('hover:bg-ap-accent-50', !isActive);
-      button.classList.toggle('hover:text-ap-accent-700', !isActive);
-      button.classList.toggle('dark:hover:border-ap-accent-800', !isActive);
-      button.classList.toggle('dark:hover:bg-ap-accent-900/20', !isActive);
-      button.classList.toggle('dark:hover:text-ap-accent-200', !isActive);
-      selectedClasses.forEach((className) => button.classList.toggle(className, isActive));
-      idleClasses.forEach((className) => button.classList.toggle(className, !isActive));
-    });
-
-    if (activeButton) {
-      previewVibe.textContent = activeButton.textContent.trim();
-      previewVibe.classList.remove('hidden');
-    } else {
-      previewVibe.textContent = '';
-      previewVibe.classList.add('hidden');
-    }
-
-    previewText.textContent = textInput.value || 'Quando você salvar uma assinatura, ela aparece para quem já está na sua rede.';
+    input.value = normalize(input.value).slice(0, Number(input.maxLength || 60));
+    if (counter) counter.textContent = `${input.value.length}/${input.maxLength || 60}`;
+    preview.textContent = input.value.trim() || 'Seu recado aparecerá aqui.';
   };
-
-  vibeButtons.forEach((button) => {
-    button.addEventListener('click', () => {
-      const nextCode = String(button.dataset.vibeCode || '').trim();
-      vibeInput.value = vibeInput.value === nextCode ? '' : nextCode;
-      render();
-    });
+  input.addEventListener('input', render);
+  document.getElementById('profileSignatureForm')?.addEventListener('submit', () => {
+    input.value = normalize(input.value).trim().slice(0, Number(input.maxLength || 60));
   });
-
-
-  textInput.addEventListener('input', render);
-  const form = document.getElementById('profileSignatureForm');
-  if (form) {
-    form.addEventListener('submit', () => {
-      textInput.value = sanitizeTextSubmit(textInput.value).slice(0, Number(textInput.maxLength || 60));
-    });
-  }
-
   render();
+}
+
+function bindPeopleProfileDialog() {
+  const dialog = document.getElementById('peopleProfileDialog');
+  if (!dialog) return;
+  const panel = dialog.querySelector('[role="dialog"]');
+  const trigger = document.getElementById('peopleProfileEditButton');
+  const input = document.getElementById('profileSignatureText');
+  let returnFocus = null;
+  const close = () => {
+    if (dialog.hidden) return;
+    dialog.hidden = true;
+    dialog.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('ap-people-social-modal-open');
+    if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus();
+    returnFocus = null;
+  };
+  const open = () => {
+    returnFocus = document.activeElement;
+    dialog.hidden = false;
+    dialog.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('ap-people-social-modal-open');
+    (input || panel)?.focus();
+  };
+  trigger?.addEventListener('click', open);
+  dialog.querySelectorAll('[data-people-profile-close]').forEach((button) => {
+    button.addEventListener('click', close);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (dialog.hidden) return;
+    if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+    if (event.key !== 'Tab') return;
+    const focusables = Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')).filter(el => el.getClientRects().length);
+    if (!focusables.length) { event.preventDefault(); panel?.focus(); return; }
+    if (event.shiftKey && document.activeElement === focusables[0]) { event.preventDefault(); focusables.at(-1).focus(); }
+    if (!event.shiftKey && document.activeElement === focusables.at(-1)) { event.preventDefault(); focusables[0].focus(); }
+  });
+  if (window.location.hash === '#profile-signature') open();
 }
 
   async function readFileAsDataUrl(sourceFile) {
@@ -1578,6 +1452,7 @@ function bindProfileSignatureForm() {
     bindNetworkDiscoveryControls();
     bindProfilePhotoForm();
     bindProfileSignatureForm();
+    bindPeopleProfileDialog();
     bindAppPinSecurityControls();
     bindAppPasskeySecurityControls();
 

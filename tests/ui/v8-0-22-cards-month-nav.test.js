@@ -46,8 +46,8 @@ test('8.0.22: only one desktop Nova compra in ledger, before batch; mobile plus 
 test('8.0.22: version/cache synced with no schema or financial change', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.31');
-  assert.equal(lock.version,'8.0.31');
-  assert.equal(lock.packages[''].version,'8.0.31');
-  assert.match(read('public/sw.js'),/v8\.0\.31-bottom-nav-safe-area1/);
+  assert.equal(pkg.version,'8.0.33');
+  assert.equal(lock.version,'8.0.33');
+  assert.equal(lock.packages[''].version,'8.0.33');
+  assert.match(read('public/sw.js'),/v8\.0\.33-fixed-black-glass-nav1/);
 });

@@ -13370,8 +13370,14 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
   body.op-mobile-pro-v72 .mobile-top-chrome-fix { background: var(--op-mobile-pro-canvas) !important; }
   body.op-mobile-pro-v72 [data-op-topbar] {
     padding: max(env(safe-area-inset-top, 0px), .2rem) .85rem 0 !important;
-    background: color-mix(in srgb, var(--op-mobile-pro-canvas) 92%, transparent);
+    /* The tint belongs to the full-width header, not its padded inner shell. */
+    background:
+      linear-gradient(90deg, rgba(7, 140, 120, .10), transparent 32%, transparent 72%, rgba(15, 118, 110, .08)),
+      color-mix(in srgb, var(--op-mobile-pro-canvas) 92%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--op-mobile-pro-line) 72%, transparent);
+    border-radius: 0;
+    margin-inline: 0;
+    width: 100%;
     backdrop-filter: blur(18px);
   }
   body.op-mobile-pro-v72 .op-topbar-shell {
@@ -13382,6 +13388,7 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
     background: transparent !important;
     box-shadow: none !important;
   }
+  body.op-mobile-pro-v72 .op-topbar-shell::after { content: none; }
   body.op-mobile-pro-v72 .op-mobile-pro-topbar__row {
     min-height: 3.35rem;
     display: flex;
@@ -13397,10 +13404,14 @@ html.dark .op-analytics-v6__flow-legend{color:#9bb0b5}
     color: var(--op-mobile-pro-ink);
     text-decoration: none;
   }
-  body.op-mobile-pro-v72 .op-mobile-pro-wordmark__logo { width: 2.15rem; height: 2.15rem; border-radius: .7rem; object-fit: cover; }
+  body.op-mobile-pro-v72 .op-mobile-pro-wordmark__logo { width: 2.5rem; height: 2.5rem; flex-shrink: 0; border-radius: .7rem; object-fit: contain; }
   body.op-mobile-pro-v72 .op-mobile-pro-wordmark__text { font-size: 1.35rem; line-height: 1; font-weight: 800; letter-spacing: -.045em; }
   body.op-mobile-pro-v72 .op-mobile-pro-wordmark__text span { color: var(--op-mobile-pro-accent-strong); }
-  body.op-mobile-pro-v72 .op-mobile-pro-topbar__actions { display: flex; align-items: center; gap: .45rem; }
+  body.op-mobile-pro-v72 .op-mobile-pro-topbar__actions { display: flex; align-items: center; gap: .875rem; }
+  @media (max-width: 355px) {
+    body.op-mobile-pro-v72 .op-mobile-pro-topbar__row { gap: .5rem; }
+    body.op-mobile-pro-v72 .op-mobile-pro-topbar__actions { gap: .7rem; }
+  }
   body.op-mobile-pro-v72 .op-mobile-pro-icon-btn,
   body.op-mobile-pro-v72 .op-mobile-pro-avatar {
     width: 2.65rem;

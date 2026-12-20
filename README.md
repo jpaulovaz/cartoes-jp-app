@@ -1,3 +1,11 @@
+## Atualização 8.0.34 — Acabamento de navegação Mobile e cabeçalho de ponta a ponta
+
+PATCH visual sobre a **baseline consolidada 8.0.33**, sem reabrir as nove telas de UI/UX já concluídas. No Mobile/PWA, o fundo translúcido (50%, blur 5px) da barra inferior começa 4 px abaixo, sem mover o botão + ou os quatro destinos. O recorte circular agora está centrado no botão e tem raio de 39 px para melhorar o respiro.
+
+O cabeçalho pinta a largura completa da tela (o efeito de cor deixa de estar no contêiner interno), com cantos retos, ícone do AcerttaPay ampliado para 40 px e espaçamento entre notificações e perfil ampliado para 14 px (compactado proporcionalmente nas telas de até 355 px). A interface Desktop/tablet, o cadastro de compras e as regras financeiras permanecem inalterados. A cor preta fixa do PWA Android foi preservada; a integração Edge-to-Edge continua dependendo do Chrome.
+
+Sem migrations, instalação de dependências, alterações no banco ou `.env`. Cache PWA: `v8.0.34-mobile-nav-header-polish1`. Aplicar sobre 8.0.33, reiniciar Node/PM2 e fechar/reabrir o PWA. Detalhes em `docs/releases/8.0.34.md`.
+
 ## Atualização 8.0.33 — Preto fixo no PWA Android e navegação Mobile translúcida
 
 Aplicada **diretamente à baseline 8.0.31**, sem incluir o patch 8.0.32 descartado. O manifesto solicita `theme_color: #000000` ao Android para que a faixa nativa do PWA permaneça preta; a metatag da página mantém essa solicitação apenas no PWA Android instalado, enquanto o Chrome normal e o iOS continuam atualizando a cor por tema. A aparência nativa depende do Chrome/WebAPK e exige homologação nos aparelhos reais.

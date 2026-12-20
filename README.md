@@ -1,11 +1,3 @@
-## Atualização 8.0.33 — Preto fixo no PWA Android e navegação Mobile translúcida
-
-Aplicada **diretamente à baseline 8.0.31**, sem incluir o patch 8.0.32 descartado. O manifesto solicita `theme_color: #000000` ao Android para que a faixa nativa do PWA permaneça preta; a metatag da página mantém essa solicitação apenas no PWA Android instalado, enquanto o Chrome normal e o iOS continuam atualizando a cor por tema. A aparência nativa depende do Chrome/WebAPK e exige homologação nos aparelhos reais.
-
-Na barra inferior do telefone, os cantos superiores ficam retos, a superfície cobre a largura inteira e recebe fundo de 50% de opacidade com desfoque de 5px, **sem reduzir a opacidade de ícones ou textos**. O indicador da opção ativa desce 8px sem deslocar os ícones, o botão global + ou os alvos de toque. Não altera tablet, Desktop, regras financeiras, compartilhamentos ou cadastro.
-
-Sem migrations, alteração no banco, dependências ou `.env`. Cache PWA `v8.0.33-fixed-black-glass-nav1`. Reiniciar Node/PM2 e fechar/reabrir o PWA; a cor nativa poderá depender da atualização do WebAPK. Detalhes em `docs/releases/8.0.33.md`.
-
 ## Atualização 8.0.31 — Encaixe inferior da barra Mobile/PWA
 
 Corrige apenas o acabamento da barra de navegação Mobile/PWA: remove a folga inferior que deixava conteúdo das páginas visível sob a barra e estende a superfície até o limite inferior da área segura. A borda superior arredondada e o recorte circular central, os cinco controles, a cor, o botão + e os comportamentos de navegação/cadastro permanecem intactos. A área do gesto do sistema operacional é respeitada com preenchimento `safe-area-inset-bottom` interno. Corrige a faixa estreita nos cantos laterais inferiores sem afetar Desktop/tablet.

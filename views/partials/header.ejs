@@ -111,11 +111,7 @@
 
       const themeColorMeta = document.querySelector('meta[name="theme-color"]');
       if (themeColorMeta) {
-        // Chrome/WebAPK pode fixar as barras do Android na cor declarada na instalação.
-        // No PWA instalado solicitamos preto estável; no navegador/iOS a cor acompanha o tema.
-        const fixedAndroidPwa = /Android/i.test(navigator.userAgent || '')
-          && root.dataset.opDisplayMode === 'standalone';
-        themeColorMeta.setAttribute('content', fixedAndroidPwa ? '#000000' : (nextTheme === 'dark' ? '#0b1519' : '#f6f8f7'));
+        themeColorMeta.setAttribute('content', nextTheme === 'dark' ? '#0b1519' : '#f6f8f7');
       }
     })();
 

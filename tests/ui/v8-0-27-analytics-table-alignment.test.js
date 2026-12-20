@@ -31,8 +31,8 @@ test('8.0.27: no financial calculation or chart payload changes',()=>{
   assert.match(view,/data-analytics-card-clear hidden/);
   assert.match(view,/flowHistory = flowTrend\.slice\(-12\)/);
   const p=JSON.parse(read('package.json')),l=JSON.parse(read('package-lock.json'));
-  assert.equal(p.version,'8.0.33');
-  assert.equal(l.version,'8.0.33');
-  assert.equal(l.packages[''].version,'8.0.33');
-  assert.match(read('public/sw.js'),/v8\.0\.33-fixed-black-glass-nav1/);
+  assert.equal(p.version,'8.0.31');
+  assert.equal(l.version,'8.0.31');
+  assert.equal(l.packages[''].version,'8.0.31');
+  assert.match(read('public/sw.js'),/v8\.0\.31-bottom-nav-safe-area1/);
 });

@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'../..');
 const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 
 test('5.4.1 aligns version and cache',()=>{
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.33');
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.33-fixed-black-glass-nav1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.33-fixed-black-glass-nav1/);
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.31');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.31-bottom-nav-safe-area1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.31-bottom-nav-safe-area1/);
 });
 
 test('month filter uses the rich picklist family for every listbox in the filter card',()=>{

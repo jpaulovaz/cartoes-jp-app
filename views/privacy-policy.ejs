@@ -6,14 +6,6 @@
   <title>Política de Privacidade - AcerttaPay</title>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#f6f8f7">
-  <script>
-    // Cor nativa fixa apenas no PWA Android instalado; abas do Chrome permanecem inalteradas.
-    if (/Android/i.test(navigator.userAgent || '')
-      && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
-      const pwaThemeMeta = document.querySelector('meta[name="theme-color"]');
-      if (pwaThemeMeta) pwaThemeMeta.setAttribute('content', '#000000');
-    }
-  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

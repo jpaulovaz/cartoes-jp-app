@@ -4189,10 +4189,6 @@
   }
 
   function getThemeColor(appearance) {
-    // Solicitar barra nativa preta apenas no Android/PWA instalado, sem alterar o Chrome comum.
-    if (/Android/i.test(navigator.userAgent || '') && root.dataset.opDisplayMode === 'standalone') {
-      return '#000000';
-    }
     return appearance === 'dark' ? '#0b1519' : '#f6f8f7';
   }
 

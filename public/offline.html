@@ -4,14 +4,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f8f7">
-  <script>
-    // Cor nativa fixa apenas no PWA Android instalado; abas do Chrome permanecem inalteradas.
-    if (/Android/i.test(navigator.userAgent || '')
-      && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
-      const pwaThemeMeta = document.querySelector('meta[name="theme-color"]');
-      if (pwaThemeMeta) pwaThemeMeta.setAttribute('content', '#000000');
-    }
-  </script>
   <title>AcerttaPay | Sem conexão</title>
   <style>
     :root { color-scheme: light; --bg:#f6f8f7; --surface:#fff; --ink:#18262b; --muted:#667781; --line:#e1e9e6; --accent:#087e6c; --soft:#e3f5ee; }

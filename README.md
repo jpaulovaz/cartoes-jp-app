@@ -1,3 +1,7 @@
+## Atualização 8.0.26 — Cabeçalhos externos nos gráficos de Análises
+
+Em `/analytics`, os títulos e subtítulos dos gráficos e painéis analíticos das quatro abas passam a ficar **fora dos contêineres de fundo**, seguindo o padrão existente em Conta bancária. Os controles de período, seleção de cartões e links foram preservados, assim como os dados, a navegação Desktop/Mobile/PWA e os cálculos. Não há migrations ou alterações de dependências. Mais detalhes em `docs/releases/8.0.26.md`.
+
 ## Atualização 8.0.25 — Refinamento compacto de Análises
 
 Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme conceito aprovado. Visão Geral mantém 12 meses sem rolagem lateral no Desktop e deixa de repetir a competência. Cartões combina participação, valores e seleção múltipla em uma única lista ao lado do gráfico; **Limpar** restaura o consolidado. Fluxo mostra 12 meses e histórico em coluna lateral no Desktop, com apresentação responsiva no Mobile. Aba Gastos, cálculos, banco e navegação global preservados. Documentação em `docs/releases/8.0.25.md`.

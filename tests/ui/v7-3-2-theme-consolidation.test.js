@@ -37,7 +37,7 @@ const palette = read('views/partials/theme-palette.ejs');
 test('7.3.2 shares one semantic palette across the shell and independent pages', () => {
 
 
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.36');
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.37');
 
 
   for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) assert.ok(palette.includes(`'${family}'`));
@@ -52,7 +52,7 @@ test('7.3.2 shares one semantic palette across the shell and independent pages',
   }
 
 
-  assert.match(read('public/sw.js'), /acerttapay-static-v8\.0\.36-listbox-portrait1/);
+  assert.match(read('public/sw.js'), /acerttapay-static-v8\.0\.37-card-logos2x1/);
 
 
 });

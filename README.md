@@ -1,3 +1,9 @@
+## Atualização 8.0.37 — Ícones de instituições e bandeiras dos cartões
+
+Em `/cards` e na seção **Cartões do mês** de `/geral`, o logotipo da instituição vinculada ao Pluggy deixa de receber fundo branco, padding e sombra da caixa. A imagem original permanece íntegra e é exibida sobre o gradiente do cartão. Os ícones da instituição e da bandeira passam a ocupar aproximadamente **o dobro de sua dimensão visual anterior**, com tamanhos ajustados por largura para preservar o cartão e seus dados. A bandeira continua com fundo transparente; nomes de titulares podem quebrar linha em celulares estreitos para não serem encobertos.
+
+O ajuste utiliza o mesmo componente EJS, mas é ativado somente nessas duas páginas. A tela técnica `/pluggy/items/.../accounts/...`, demais telas, edição de cartões, dados financeiros e vínculos Pluggy não foram alterados. Se o arquivo recebido da instituição tiver pixels brancos incorporados, o CSS não os remove. Não há migrations, alterações de `.env`, dependências novas ou mudança de banco. **PATCH 8.0.36 → 8.0.37**. Validação: 671/673 testes aprovados (1 falha preexistente e 1 ignorado), 16/16 testes focados, 5/6 verificadores oficiais, prévia Chromium em 10 cenários. Cache PWA `v8.0.37-card-logos2x1`; reiniciar Node/PM2 e reabrir o PWA. Ver `docs/releases/8.0.37.md`.
+
 ## Atualização 8.0.36 — Pesquisa de categorias e retrato no PWA de smartphones
 
 No `op-rich-select`, o campo de pesquisa fica em uma área fixa, separada da lista rolável. As opções não podem mais aparecer por cima ou por trás da busca, inclusive no menu flutuante de Categoria do formulário global **Nova compra**. O comportamento de seleção, pesquisa, criação de categorias e os demais controles permanece intacto.

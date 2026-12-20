@@ -79,10 +79,10 @@ test('8.0.33: version and PWA cache agree', () => {
   const lock = JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.36');assert.equal(lock.version,'8.0.36');assert.equal(lock.packages[''].version,'8.0.36');
+  assert.equal(pkg.version,'8.0.37');assert.equal(lock.version,'8.0.37');assert.equal(lock.packages[''].version,'8.0.37');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.36-listbox-portrait1/);
+  assert.match(read('public/sw.js'),/v8\.0\.37-card-logos2x1/);
 
 
 });

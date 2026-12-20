@@ -1,9 +1,10 @@
 <%
   const cardFace = c || card || {};
   const cardFaceEditable = typeof editable !== 'undefined' ? !!editable : false;
+  const cardFaceEnlargedLogos = typeof enlargedLogos !== 'undefined' && !!enlargedLogos;
   const cardFaceBrandMeta = getCardBrandMeta(cardFace.display_brand);
 %>
-<section class="op-credit-card-face op-credit-card-front" aria-label="<%= cardFace.name %>">
+<section class="op-credit-card-face op-credit-card-front <%= cardFaceEnlargedLogos ? 'op-credit-card-front--enlarged-logos' : '' %>" aria-label="<%= cardFace.name %>">
   <% if (cardFaceEditable) { %>
     <button type="button" class="op-credit-card-edit" data-card-flip-open aria-label="Editar <%= cardFace.name %>" title="Editar cartão">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20Zm12.3-13.5 1.2-1.2a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2l-1.2 1.2-2.2-2.2Z" fill="currentColor"/></svg>

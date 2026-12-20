@@ -91,13 +91,13 @@ test('8.0.7: itens da direita e divisores continuam iguais, desktop permanece em
 test('8.0.7: versão e cache PWA coerentes', () => {
 
 
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.36');
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.37');
 
 
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.36');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.37');
 
 
-  assert.match(read('public/sw.js'), /v8\.0\.36-listbox-portrait1/);
+  assert.match(read('public/sw.js'), /v8\.0\.37-card-logos2x1/);
 
 
   assert.match(read('docs/releases/8.0.7.md'), /Já reunido/);

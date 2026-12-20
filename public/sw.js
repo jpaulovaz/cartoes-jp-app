@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.36-listbox-portrait1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.36-listbox-portrait1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.37-card-logos2x1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.37-card-logos2x1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

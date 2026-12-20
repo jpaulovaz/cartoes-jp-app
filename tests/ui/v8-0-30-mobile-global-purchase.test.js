@@ -544,16 +544,16 @@ test('8.0.30: release metadata, PWA cache and documentation are consistent', () 
   const lock=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.36');
+  assert.equal(pkg.version,'8.0.37');
 
 
-  assert.equal(lock.version,'8.0.36');
+  assert.equal(lock.version,'8.0.37');
 
 
-  assert.equal(lock.packages[''].version,'8.0.36');
+  assert.equal(lock.packages[''].version,'8.0.37');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.36-listbox-portrait1/);
+  assert.match(read('public/sw.js'),/v8\.0\.37-card-logos2x1/);
 
 
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.30.md')));

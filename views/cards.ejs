@@ -63,7 +63,7 @@
       <article class="op-credit-card-entry <%= c.active ? '' : 'is-paused' %>" data-credit-card-entry>
         <div class="op-credit-card-scene" data-card-scene>
           <div class="op-credit-card-inner op-credit-card--tone-<%= c.visual_tone %>">
-            <%- include("partials/credit-card-front", { c, editable: true }) %>
+            <%- include("partials/credit-card-front", { c, editable: true, enlargedLogos: true }) %>
 
             <% if(c.synthetic_card){ const share=c.sharing_details||{}; %>
               <section class="op-credit-card-face op-credit-card-back" aria-label="Vincular cartões de <%= c.name %>">

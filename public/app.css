@@ -12281,6 +12281,9 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1b2c3
 .op-credit-card-topline{display:flex;align-items:center;gap:.85rem;padding-right:3.1rem;min-height:3.5rem}
 .op-credit-card-institution-logo{width:3.05rem;height:3.05rem;flex:0 0 3.05rem;display:grid;place-items:center;border-radius:.9rem;background:rgba(255,255,255,.95);padding:.4rem;box-shadow:0 8px 18px rgba(20, 33, 40,.12)}
 .op-credit-card-institution-logo img{width:100%;height:100%;object-fit:contain}
+/* Only /cards and the /geral card radar opt in. Keep /pluggy-account untouched. */
+.op-credit-card-front--enlarged-logos .op-credit-card-institution-logo{width:4.5rem;height:4.5rem;flex:0 0 4.5rem;border-radius:0;background:transparent;padding:0;box-shadow:none}
+.op-credit-card-front--enlarged-logos .op-credit-card-institution-logo img{display:block}
 .op-credit-card-institution{font-size:1.12rem;font-weight:850;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 10px rgba(0,0,0,.12)}
 .op-credit-card-subtitle{margin-top:.25rem;font-size:.78rem;color:rgba(255,255,255,.76);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .op-credit-card-chip{position:absolute;left:1.45rem;top:47%;transform:translateY(-50%);width:3.1rem;height:2.35rem;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:1px;padding:.25rem;border-radius:.6rem;background:linear-gradient(135deg,#f5e7b0,#bda86f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45),0 4px 10px rgba(0,0,0,.13)}
@@ -12291,6 +12294,7 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1b2c3
 .op-credit-card-source{display:inline-flex;align-items:center;gap:.32rem;margin-top:.4rem;padding:.22rem .5rem;border-radius:999px;background:rgba(20, 33, 40,.24);font-size:.68rem;font-weight:750;color:rgba(255,255,255,.88)}
 .op-credit-card-source__logo{width:.88rem;height:.88rem;object-fit:contain;border-radius:.18rem;background:#fff}
 .op-credit-card-brand{max-width:4.5rem;max-height:2.2rem;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.16))}
+.op-credit-card-front--enlarged-logos .op-credit-card-brand{max-width:9rem;max-height:4.4rem}
 .op-credit-card-back{transform:rotateY(180deg);padding:1rem 1.05rem;background:linear-gradient(145deg,#142128,#1b2c32 58%,#142128)}
 .op-credit-card-back-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.75rem}
 .op-credit-card-back-head strong{font-size:1rem}
@@ -12325,6 +12329,7 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1b2c3
   .op-credit-card-edit svg{width:1.05rem;height:1.05rem}
   .op-credit-card-topline{gap:.6rem;padding-right:2.55rem;min-height:2.65rem}
   .op-credit-card-institution-logo{width:2.45rem;height:2.45rem;flex-basis:2.45rem;border-radius:.72rem;padding:.32rem}
+  .op-credit-card-front--enlarged-logos .op-credit-card-institution-logo{width:3.62rem;height:3.62rem;flex-basis:3.62rem;border-radius:0;padding:0}
   .op-credit-card-institution{font-size:.98rem}
   .op-credit-card-subtitle{margin-top:.16rem;font-size:.68rem}
   .op-credit-card-chip{left:1rem;top:46%;width:2.55rem;height:1.92rem;padding:.2rem;border-radius:.5rem}
@@ -12333,6 +12338,7 @@ html.dark .op-directory-picker-logo{border-color:rgb(51 65 85);background:#1b2c3
   .op-credit-card-holder{font-size:.68rem;letter-spacing:.055em}
   .op-credit-card-source{gap:.24rem;margin-top:.25rem;padding:.16rem .4rem;font-size:.6rem}
   .op-credit-card-brand{max-width:3.65rem;max-height:1.75rem}
+  .op-credit-card-front--enlarged-logos .op-credit-card-brand{max-width:7.3rem;max-height:3.5rem}
   .op-credit-card-back{padding:.7rem .76rem}
   .op-credit-card-back-head{gap:.6rem;margin-bottom:.38rem}
   .op-credit-card-back-head strong{font-size:.88rem}
@@ -12355,6 +12361,12 @@ html.dark .op-credit-card-meta{border-color:rgba(43, 60, 66,.9);background:rgba(
 html.dark .op-credit-card-meta>div{border-color:rgba(43, 60, 66,.9)}
 html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta strong{color:#f6f8f7}html.dark .op-credit-card-meta strong.is-active{color:#6ee7b7}
 @media(max-width:480px){.op-credit-card-scene{height:auto}.op-credit-card-front{padding:.9rem 1rem}.op-credit-card-topline{min-height:2.6rem}.op-credit-card-institution-logo{width:2.45rem;height:2.45rem;flex-basis:2.45rem}.op-credit-card-institution{font-size:.96rem}.op-credit-card-chip{left:1rem;width:2.55rem;height:1.92rem}.op-credit-card-number{padding-top:1rem;font-size:1rem;letter-spacing:.07em}.op-credit-card-bottomline{margin-top:.75rem;min-height:2.2rem}.op-credit-card-back{overflow-y:auto;padding:.7rem .8rem}.op-credit-card-back-head{margin-bottom:.45rem}.op-credit-card-edit-form{gap:.38rem}.op-credit-card-edit-form input,.op-credit-card-edit-form select{height:1.9rem}.op-credit-card-readonly{min-height:2.65rem}.op-credit-card-back-actions{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:.45rem}.op-credit-card-action{min-height:1.9rem}}
+/* Preserve the cardholder alongside the enlarged flag on narrow phones. */
+@media(max-width:480px){
+  .op-credit-card-front--enlarged-logos .op-credit-card-institution-logo{width:3.3rem;height:3.3rem;flex-basis:3.3rem}
+  .op-credit-card-front--enlarged-logos .op-credit-card-bottomline{gap:.4rem}
+  .op-credit-card-front--enlarged-logos .op-credit-card-holder{white-space:normal;overflow-wrap:anywhere;line-height:1.15}
+}
 @media(prefers-reduced-motion:reduce){.op-credit-card-inner{transition:none}.op-credit-card-edit{transition:none}}
 
 /* ========================================================================== */
@@ -12781,6 +12793,7 @@ html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta
     padding:.3rem;
   }
 
+  body[data-op-desktop-ui="v2"] .op-credit-card-front--enlarged-logos .op-credit-card-institution-logo {width:3.62rem;height:3.62rem;flex-basis:3.62rem;border-radius:0;padding:0}
   body[data-op-desktop-ui="v2"] .op-credit-card-institution { font-size:.92rem; }
   body[data-op-desktop-ui="v2"] .op-credit-card-subtitle { margin-top:.12rem;font-size:.67rem; }
   body[data-op-desktop-ui="v2"] .op-credit-card-edit { top:.72rem;right:.72rem;width:2.2rem;height:2.2rem; }
@@ -12791,6 +12804,7 @@ html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta
   body[data-op-desktop-ui="v2"] .op-credit-card-holder { font-size:.64rem;max-width:13rem; }
   body[data-op-desktop-ui="v2"] .op-credit-card-source { margin-top:.28rem;padding:.15rem .4rem;font-size:.57rem; }
   body[data-op-desktop-ui="v2"] .op-credit-card-brand { max-width:3.6rem;max-height:1.75rem; }
+  body[data-op-desktop-ui="v2"] .op-credit-card-front--enlarged-logos .op-credit-card-brand {max-width:7.2rem;max-height:3.5rem}
 
   body[data-op-desktop-ui="v2"] .op-credit-card-back {
     padding:.72rem .78rem;

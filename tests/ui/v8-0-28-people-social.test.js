@@ -289,16 +289,16 @@ test('8.0.28: new CSS is isolated and precached; version lockfile and release ar
   const sw=read('public/sw.js');
 
 
-  assert.equal(p.version,'8.0.36');
+  assert.equal(p.version,'8.0.37');
 
 
-  assert.equal(lock.version,'8.0.36');
+  assert.equal(lock.version,'8.0.37');
 
 
-  assert.equal(lock.packages[''].version,'8.0.36');
+  assert.equal(lock.packages[''].version,'8.0.37');
 
 
-  assert.match(sw,/v8\.0\.36-listbox-portrait1/);
+  assert.match(sw,/v8\.0\.37-card-logos2x1/);
 
 
   assert.match(sw,/'\/people-social\.css'/);

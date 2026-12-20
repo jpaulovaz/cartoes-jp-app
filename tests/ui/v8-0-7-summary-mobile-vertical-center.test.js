@@ -29,8 +29,8 @@ test('8.0.7: itens da direita e divisores continuam iguais, desktop permanece em
 });
 
 test('8.0.7: versão e cache PWA coerentes', () => {
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.30');
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.30');
-  assert.match(read('public/sw.js'), /v8\.0\.30-mobile-global-purchase1/);
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.31');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.31');
+  assert.match(read('public/sw.js'), /v8\.0\.31-bottom-nav-safe-area1/);
   assert.match(read('docs/releases/8.0.7.md'), /Já reunido/);
 });

@@ -3244,7 +3244,7 @@ body.op-rebrand-v73 .op-analytics-v7__card-choice:hover { background:var(--ap-so
 }
 
 
-/* AcerttaPay 8.0.30 - single Mobile/PWA quick-purchase entry and notched nav.
+/* AcerttaPay 8.0.30-8.0.31 - Mobile/PWA quick-purchase and flush-bottom notched nav.
    The desktop shell, four existing destinations, and the More sheet remain intact. */
 body.op-rebrand-v73.op-device-phone [data-manual-modal-open],
 body.op-rebrand-v73.op-device-phone .op-month-ledger-new-purchase {
@@ -3254,10 +3254,11 @@ body.op-rebrand-v73.op-device-phone .op-month-ledger-new-purchase {
 body.op-rebrand-v73.op-device-phone > .op-bottom-nav {
   left: max(8px, env(safe-area-inset-left, 0px)) !important;
   right: max(8px, env(safe-area-inset-right, 0px)) !important;
-  bottom: max(7px, env(safe-area-inset-bottom, 0px)) !important;
+  /* No floating gap: the bar itself extends to the bottom safe area. */
+  bottom: 0 !important;
   width: auto !important;
   border: 0 !important;
-  border-radius: 24px !important;
+  border-radius: 24px 24px 0 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   isolation: isolate;
@@ -3268,11 +3269,23 @@ body.op-rebrand-v73.op-device-phone > .op-bottom-nav::before {
   position: absolute;
   inset: 0;
   z-index: -1;
-  border-radius: 24px;
+  /* Keep the approved rounded top and central cutout; close the bottom edge. */
+  border-radius: 24px 24px 0 0;
   background: var(--ap-surface);
   box-shadow: 0 -3px 22px rgba(17, 40, 34, .095), 0 2px 7px rgba(17,40,34,.045);
   -webkit-mask: radial-gradient(circle 36px at 50% -6px, transparent 35px, #000 36px);
   mask: radial-gradient(circle 36px at 50% -6px, transparent 35px, #000 36px);
+}
+body.op-rebrand-v73.op-device-phone > .op-bottom-nav::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  left: calc(-1 * max(8px, env(safe-area-inset-left, 0px)));
+  right: calc(-1 * max(8px, env(safe-area-inset-right, 0px)));
+  bottom: 0;
+  height: calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--ap-surface);
+  pointer-events: none;
 }
 body.op-rebrand-v73.op-device-phone .op-bottom-nav__inner {
   display: grid !important;
@@ -3282,10 +3295,11 @@ body.op-rebrand-v73.op-device-phone .op-bottom-nav__inner {
   z-index: 1;
   max-width: 640px;
   margin: 0 auto;
-  padding: 10px 4px 7px !important;
+  /* In PWA, paint behind the OS gesture inset without moving the tap targets into it. */
+  padding: 10px 4px calc(7px + env(safe-area-inset-bottom, 0px)) !important;
   min-height: 67px;
   border: 0 !important;
-  border-radius: 24px;
+  border-radius: 24px 24px 0 0;
   background: transparent !important;
   box-shadow: none !important;
   overflow: visible !important;

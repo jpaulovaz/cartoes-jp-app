@@ -87,9 +87,9 @@ test('8.0.27: card selection reset is initially hidden and dark theme choices st
 
 test('8.0.27: release metadata and PWA cache are synchronized without a migration',()=>{
   const pkg=JSON.parse(read('package.json'));const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.30');assert.equal(lock.version,'8.0.30');assert.equal(lock.packages[''].version,'8.0.30');
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.30-mobile-global-purchase1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.30-mobile-global-purchase1/);
+  assert.equal(pkg.version,'8.0.31');assert.equal(lock.version,'8.0.31');assert.equal(lock.packages[''].version,'8.0.31');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.31-bottom-nav-safe-area1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.31-bottom-nav-safe-area1/);
   assert.match(read('README.md'),/Atualização 8\.0\.25 — Refinamento compacto de Análises/);
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.27.md')));
 });

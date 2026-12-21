@@ -11673,6 +11673,23 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     });
   }
 
+  // Duplicidades recebidas de amigos exigem uma decisao individual e nao
+  // entram em Compras ate serem revisadas. Exibir em qualquer competencia.
+  const sharedDuplicateAttention = purchaseSharingService.getDuplicateAttentionSummary(userId);
+  if (sharedDuplicateAttention.pendingCount > 0 && sharedDuplicateAttention.firstProjectionId) {
+    const count = sharedDuplicateAttention.pendingCount;
+    alerts.push({
+      type: 'warning',
+      icon: '🔍',
+      title: 'Compras recebidas para revisar',
+      description: count === 1
+        ? '1 possível duplicidade aguardando sua decisão.'
+        : `${count} possíveis duplicidades aguardando sua decisão.`,
+      href: `/sharing/duplicates/${sharedDuplicateAttention.firstProjectionId}`,
+      actionLabel: 'Revisar'
+    });
+  }
+
   const pluggyDuplicateOpenCount = db.prepare(`
     SELECT COUNT(*) AS n FROM pluggy_duplicate_cases
     WHERE viewer_user_id = ? AND status = 'open'

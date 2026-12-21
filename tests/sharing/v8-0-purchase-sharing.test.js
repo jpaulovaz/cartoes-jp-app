@@ -578,3 +578,23 @@ test('8.0.61: controller processa uma compra por vez e continua nas demais pende
   controller.resolveDuplicate(req,res);
   assert.equal(redirected,'/month');
 });
+
+test('8.0.62 pontos de atencao conta duplicidades apenas do destinatario, em todas as competencias', () => {
+  const f = createFixture();
+  const firstSource = f.addSource({ description: 'Mercado dezembro', amount: 10000, month: 12, year: 2026 });
+  const secondSource = f.addSource({ description: 'Mercado janeiro', amount: 12000, month: 1, year: 2027 });
+  const otherSource = f.addSource({ description: 'Outro estado', amount: 2000, month: 2, year: 2027 });
+  const add = (ownerTxnId, state, recipientUserId = 2) => f.service.repo.ensureProjection({
+    ownerUserId: 1, ownerTxnId, recipientUserId, ownerPersonId: 11, ownerCardId: f.ownerCard,
+    sharedAmountCents: 10000, state
+  });
+  const first = add(firstSource, 'duplicate_pending');
+  const second = add(secondSource, 'duplicate_pending');
+  add(otherSource, 'active');
+  assert.deepEqual(f.service.getDuplicateAttentionSummary(2), { pendingCount: 2, firstProjectionId: first.id });
+  assert.deepEqual(f.service.getDuplicateAttentionSummary(1), { pendingCount: 0, firstProjectionId: null });
+  f.service.repo.updateProjection(first.id, { state: 'duplicate_kept_existing' });
+  assert.deepEqual(f.service.getDuplicateAttentionSummary(2), { pendingCount: 1, firstProjectionId: second.id });
+  f.service.repo.updateProjection(second.id, { state: 'active' });
+  assert.deepEqual(f.service.getDuplicateAttentionSummary(2), { pendingCount: 0, firstProjectionId: null });
+});

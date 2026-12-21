@@ -147,6 +147,20 @@ function createPurchaseSharingRepository({ db }) {
     return rows;
   }
 
+  // Apenas leitura: uma contagem independente da competencia, limitada ao destinatario autenticado.
+  const recipientDuplicateAttentionStmt = db.prepare(`
+    SELECT COUNT(*) AS pending_count, MIN(id) AS first_projection_id
+    FROM purchase_share_projections
+    WHERE recipient_user_id=? AND state='duplicate_pending'
+  `);
+  function getRecipientDuplicateAttentionSummary(recipientUserId) {
+    const row = recipientDuplicateAttentionStmt.get(Number(recipientUserId));
+    return {
+      pendingCount: Number(row?.pending_count || 0),
+      firstProjectionId: Number(row?.first_projection_id || 0) || null
+    };
+  }
+
   function listRecipientProjections(recipientUserId, states = null) {
     const list = Array.isArray(states) ? states.filter(Boolean) : [];
     const sql = list.length
@@ -528,7 +542,7 @@ function createPurchaseSharingRepository({ db }) {
     db, now, parseJson, stringify,
     getSetting, setSetting, getEffectiveFrom, getProjection, getProjectionById, getProjectionByRecipientTxn, ensureProjection, updateProjection,
     getSenderAvatarForRecipient,
-    listOwnerProjections, listRecipientProjections, listOwnerDeliveryRows, listExistingRecipientTransactions, listContestGroup, addEvent,
+    listOwnerProjections, listRecipientProjections, getRecipientDuplicateAttentionSummary, listOwnerDeliveryRows, listExistingRecipientTransactions, listContestGroup, addEvent,
     getSourceTransaction, listSourceTransactions, listAllocations, getSendCapabilityInputs, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
     getSyntheticCard, getSyntheticByCard, insertSyntheticCard, listSyntheticCardsForRecipient,
     getMapping, setMapping, listMappingsByRecipientCard, clearMappingsForFriendship, listOwnerCardsForSynthetic, listRecipientLocalCards,

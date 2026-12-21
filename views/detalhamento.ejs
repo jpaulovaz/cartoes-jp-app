@@ -231,7 +231,7 @@
                     <% if (detailAlertCount > 0) { %>
                       <a href="#op-dashboard-alerts" class="op-mobile-pro-review-banner">
                         <span class="op-mobile-pro-review-banner__icon">!</span>
-                        <span><strong><%= detailAlertCount %> <%= detailAlertCount === 1 ? 'ponto pede atenção' : 'pontos pedem atenção' %></strong><small>Veja alertas do período</small></span>
+                        <span><strong><%= detailAlertCount %> <%= detailAlertCount === 1 ? 'ponto pede atenção' : 'pontos pedem atenção' %></strong><small>Veja seus pontos de atenção</small></span>
                         <span class="op-mobile-pro-chevron">›</span>
                       </a>
                     <% } %>
@@ -802,7 +802,7 @@
                                             <div class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300 mt-1"><%= alert.description %></div>
                                         </div>
                                         <% if (alert.href) { %>
-                                            <a href="<%= alert.href %>" class="op-btn op-btn-ghost px-4 py-2 text-sm">Abrir</a>
+                                            <a href="<%= alert.href %>" class="op-btn <%= alert.actionLabel ? 'op-btn-primary' : 'op-btn-ghost' %> px-4 py-2 text-sm"><%= alert.actionLabel || 'Abrir' %></a>
                                         <% } %>
                                     </div>
                                 </div>

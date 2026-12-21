@@ -1205,6 +1205,9 @@ function createPurchaseSharingService(deps = {}) {
   function getNextDuplicateReviewId(recipientUserId) {
     return repo.listRecipientProjections(recipientUserId, ['duplicate_pending'])[0]?.id || null;
   }
+  function getDuplicateAttentionSummary(recipientUserId) {
+    return repo.getRecipientDuplicateAttentionSummary(recipientUserId);
+  }
   function getContestReview(ownerUserId, groupId) {
     const rows = repo.listContestGroup(groupId).filter((p) => Number(p.owner_user_id) === Number(ownerUserId) && p.state === 'contested');
     if (!rows.length) return null;
@@ -1244,6 +1247,7 @@ function createPurchaseSharingService(deps = {}) {
     getDuplicateReview,
     getPendingDuplicateReviews,
     getNextDuplicateReviewId,
+    getDuplicateAttentionSummary,
     getContestReview,
     getResendReview,
     getSendCapabilities,

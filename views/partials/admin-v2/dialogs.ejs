@@ -1,0 +1,60 @@
+<div class="au-dialog-overlay" id="auUserOverlay" hidden>
+ <section class="au-dialog" role="dialog" aria-modal="true" aria-labelledby="auUserTitle">
+  <div class="au-dialog-head"><div><h2 id="auUserTitle">Novo acesso</h2><p>Autorize o e-mail a entrar com a conta Google correspondente.</p></div><button type="button" class="icon-btn" data-au-modal-close aria-label="Fechar"><%-ico('x',17)%></button></div>
+  <form id="auUserForm" action="/admin/add-user" method="POST">
+   <div class="au-dialog-body">
+    <div class="au-row"><label>E-mail do Google<input type="email" name="email" id="auUserEmail" required autocomplete="email"></label><label>Nome<input type="text" name="name" id="auUserName" autocomplete="name"></label></div>
+    <div class="au-row"><label>Nível<select name="role" id="auUserRole"><option value="user">Usuário</option><option value="admin">Administrador</option></select></label><label class="au-checkline"><input type="checkbox" name="can_import" value="1" id="auUserCanImport" checked> Permitir importação de faturas</label></div>
+    <div data-au-welcome-group>
+      <label class="au-checkline"><input type="checkbox" name="send_welcome_email" id="auUserWelcome" value="1" <%=emailState?.active?'checked':'disabled'%>> Enviar e-mail de boas-vindas</label>
+      <% if(!emailState?.active){ %><p class="au-notice-line">O envio depende da configuração SMTP, mas o acesso pode ser autorizado normalmente.</p><% } %>
+      <label>Mensagem adicional (opcional)<textarea rows="2" name="welcome_admin_message" maxlength="280" placeholder="Recado no convite"></textarea></label>
+    </div>
+   </div>
+   <div class="au-dialog-foot"><button type="button" class="btn" data-au-modal-close>Cancelar</button><button type="submit" class="btn primary" id="auUserSubmit">Salvar acesso</button></div>
+  </form>
+ </section>
+</div>
+<div class="au-dialog-overlay" id="auConfirmOverlay" hidden>
+ <section class="au-dialog" role="dialog" aria-modal="true" aria-labelledby="auConfirmTitle">
+  <div class="au-dialog-head"><div><h2 id="auConfirmTitle">Confirmar operação</h2><p>Confira a ação antes de continuar.</p></div><button type="button" class="icon-btn" data-au-modal-close aria-label="Fechar"><%-ico('x',17)%></button></div>
+  <div class="au-dialog-body"><p id="auConfirmText"></p><label id="auConfirmWordLabel" hidden>Digite <strong id="auConfirmWordExpected"></strong> para confirmar<input id="auConfirmWord" type="text" autocomplete="off" spellcheck="false"></label></div>
+  <div class="au-dialog-foot"><button type="button" class="btn" data-au-modal-close>Cancelar</button><button type="button" class="btn danger" id="auConfirmSubmit">Confirmar</button></div>
+ </section>
+</div>
+<div class="au-dialog-overlay" id="auEmailOverlay" hidden>
+ <section class="au-dialog" role="dialog" aria-modal="true" aria-labelledby="auEmailTitle">
+  <div class="au-dialog-head"><div><h2 id="auEmailTitle">Enviar e-mail de teste</h2><p>O aplicativo enviará uma mensagem real ao destinatário informado.</p></div><button type="button" class="icon-btn" data-au-modal-close aria-label="Fechar"><%-ico('x',17)%></button></div>
+  <form action="/admin/email/send-test" method="POST">
+   <div class="au-dialog-body"><label>Destinatário<input type="email" name="test_recipient_email" value="<%=emailState?.testRecipient||''%>" required></label></div>
+   <div class="au-dialog-foot"><button type="button" class="btn" data-au-modal-close>Cancelar</button><button class="btn primary" type="submit">Enviar teste</button></div>
+  </form>
+ </section>
+</div>
+<div class="au-dialog-overlay" id="auRestoreOverlay" hidden>
+ <section class="au-dialog" role="dialog" aria-modal="true" aria-labelledby="auRestoreTitle">
+  <div class="au-dialog-head"><div><h2 id="auRestoreTitle">Restaurar backup</h2><p>Ação sensível que substitui o estado atual do aplicativo.</p></div><button type="button" class="icon-btn" data-au-modal-close aria-label="Fechar"><%-ico('x',17)%></button></div>
+  <form action="/admin/backup/restore" method="POST" enctype="multipart/form-data" id="auRestoreForm">
+    <div class="au-dialog-body">
+      <div class="info-box danger"><%-ico('warn')%><span>A restauração afeta todos os usuários. Confirme que possui backup de segurança e janela de manutenção. O servidor verificará o pacote antes de restaurar.</span></div>
+      <label>Arquivo de backup (.zip)<input type="file" name="backup_zip" accept=".zip,application/zip" required></label>
+      <label class="au-checkline"><input type="checkbox" id="auRestoreAck" required> Compreendo que os dados atuais serão substituídos.</label>
+      <label>Digite <strong>RESTAURAR</strong> para continuar<input type="text" id="auRestoreWord" required autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="au-dialog-foot"><button type="button" class="btn" data-au-modal-close>Cancelar</button><button type="submit" class="btn danger">Confirmar restauração</button></div>
+  </form>
+ </section>
+</div>
+<div class="au-dialog-overlay" id="auHelpOverlay" hidden>
+  <section class="au-dialog" role="dialog" aria-modal="true" aria-labelledby="auHelpTitle">
+    <div class="au-dialog-head"><div><h2 id="auHelpTitle">Informações da configuração</h2></div><button class="icon-btn" type="button" data-au-modal-close aria-label="Fechar"><%-ico('x',17)%></button></div>
+    <div class="au-dialog-body"><p id="auHelpText"></p></div>
+    <div class="au-dialog-foot"><button type="button" class="btn primary" data-au-modal-close>Entendi</button></div>
+  </section>
+</div>
+<div class="au-dialog-overlay" id="auSearchOverlay" hidden>
+  <section class="au-dialog" role="dialog" aria-modal="true" aria-labelledby="auSearchTitle">
+    <div class="au-dialog-head"><div><h2 id="auSearchTitle">Buscar configuração</h2><p>Localize uma seção ou um parâmetro.</p></div><button type="button" class="icon-btn" data-au-modal-close aria-label="Fechar"><%-ico('x',17)%></button></div>
+    <div class="au-dialog-body"><input data-au-global-search type="search" placeholder="Ex.: backup, VAPID, SMTP" aria-label="Buscar configuração"><div data-au-global-results></div></div>
+  </section>
+</div>

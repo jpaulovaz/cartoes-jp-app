@@ -1,0 +1,58 @@
+<%
+  const accessUsers=Array.isArray(users)?users:[];
+  const accessAdmins=accessUsers.filter(x=>String(x.role)==='admin').length;
+  const accessImports=accessUsers.filter(x=>Number(x.can_import??1)!==0).length;
+  const accessPending=accessUsers.filter(x=>x.welcomeEmailStatus?.tone!=='success').length;
+  const loginUrl=emailState?.loginUrl||'/login';
+  const dateLabel=(v,withTime=false)=>{if(!v)return 'Sem acesso';const d=new Date(v);if(Number.isNaN(d.getTime()))return '-';return d.toLocaleDateString('pt-BR')+(withTime?' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')};
+%>
+<div class="section-title"><div><h2>Gestão de acessos</h2><p>Usuários autorizados, convites e permissões de importação.</p></div>
+  <div class="au-actions"><button type="button" class="btn primary" data-au-user-new><%-ico('plus',16)%> Novo acesso</button></div>
+</div>
+<div class="stat-strip">
+  <div class="stat"><strong><%=accessUsers.length%></strong> acessos</div>
+  <div class="stat"><strong><%=accessAdmins%></strong> administradores</div>
+  <div class="stat"><strong><%=accessImports%></strong> com importação</div>
+  <div class="stat"><strong><%=accessPending%></strong> convites pendentes</div>
+</div>
+<section class="panel">
+  <div class="panel-head"><div><strong>Usuários e permissões</strong><p>Localize acessos e gerencie cada pessoa.</p></div>
+    <button type="button" class="btn small" data-au-copy="<%=loginUrl%>" aria-label="Copiar link de entrada"><%-ico('copy',15)%> Link de entrada</button>
+  </div>
+  <div class="panel-body">
+    <div class="au-access-filter">
+      <input class="input" type="search" data-au-user-search placeholder="Buscar nome ou e-mail" aria-label="Buscar usuário">
+      <select class="select" data-au-user-filter aria-label="Filtrar usuários"><option value="all">Todos</option><option value="admin">Administradores</option><option value="user">Usuários</option><option value="pending">Convites pendentes</option><option value="never">Sem acesso registrado</option></select>
+      <select class="select" data-au-user-sort aria-label="Ordenar usuários"><option value="name">Nome A-Z</option><option value="created">Cadastro recente</option><option value="last">Último acesso</option></select>
+    </div>
+    <div class="access-table-wrap">
+      <table class="access-table" aria-label="Usuários autorizados">
+        <thead><tr><th>Usuário</th><th>Nível</th><th>Importação</th><th>Convite</th><th>Último acesso</th><th>Ações</th></tr></thead>
+        <tbody>
+          <% accessUsers.forEach(u=>{const self=Number(u.id)===Number(user?.id), isAdmin=u.role==='admin',canImport=Number(u.can_import??1)!==0,pending=u.welcomeEmailStatus?.tone!=='success',when=Date.parse(u.created_at||'')||0,last=Date.parse(u.last_seen_at||u.last_login||'')||0; %>
+          <tr data-au-access-row data-au-user-id="<%=u.id%>" data-au-user-name="<%=u.name||''%>" data-au-user-email="<%=u.email||''%>" data-au-user-role="<%=isAdmin?'admin':'user'%>" data-au-user-import="<%=canImport?'1':'0'%>" data-au-user-pending="<%=pending?'1':'0'%>" data-au-user-never="<%=last?'0':'1'%>" data-au-user-created="<%=when%>" data-au-user-last="<%=last%>">
+            <td><div class="who"><%=u.name||'Sem nome'%><%if(self){%> <span class="chip">Você</span><%}%></div><div class="who-sub long"><%=u.email%></div></td>
+            <td><%=isAdmin?'Administrador':'Usuário'%></td>
+            <td><span class="pill <%=canImport?'teal':''%>"><%=canImport?'Liberada':'Bloqueada'%></span></td>
+            <td><span class="pill <%=pending?'amber':'teal'%>" title="<%=u.welcomeEmailStatus?.detail||''%>"><%=u.welcomeEmailStatus?.label||'Sem envio'%></span></td>
+            <td><%=last?dateLabel(u.last_seen_at||u.last_login,true):'Sem acesso'%></td>
+            <td><%- include('access-actions',{ u,self,canImport,loginUrl,ico }) %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <div class="mobile-users">
+      <%accessUsers.forEach(u=>{const self=Number(u.id)===Number(user?.id),canImport=Number(u.can_import??1)!==0,pending=u.welcomeEmailStatus?.tone!=='success',when=Date.parse(u.created_at||'')||0,last=Date.parse(u.last_seen_at||u.last_login||'')||0; %>
+        <article class="user-card" data-au-access-row data-au-user-id="<%=u.id%>" data-au-user-name="<%=u.name||''%>" data-au-user-email="<%=u.email||''%>" data-au-user-role="<%=u.role==='admin'?'admin':'user'%>" data-au-user-import="<%=canImport?'1':'0'%>" data-au-user-pending="<%=pending?'1':'0'%>" data-au-user-never="<%=last?'0':'1'%>" data-au-user-created="<%=when%>" data-au-user-last="<%=last%>">
+          <div class="who"><%=u.name||'Sem nome'%><% if(self){ %> <span class="chip">Você</span><% } %></div><div class="who-sub"><%=u.email%></div>
+          <div class="metadata"><span class="pill"><%=u.role==='admin'?'Administrador':'Usuário'%></span><span class="pill <%=canImport?'teal':''%>">Importação <%=canImport?'liberada':'bloqueada'%></span><span class="pill <%=pending?'amber':'teal'%>"><%=u.welcomeEmailStatus?.label||'Sem envio'%></span></div>
+          <div class="who-sub">Último acesso: <%=last?dateLabel(u.last_seen_at||u.last_login,true):'Sem acesso'%></div>
+          <div class="row-actions" style="margin-top:9px"><%- include('access-actions',{u,self,canImport,loginUrl,ico}) %></div>
+        </article>
+      <% }) %>
+    </div>
+    <p class="au-empty" data-au-access-empty hidden>Nenhum usuário corresponde aos filtros.</p>
+    <div class="counter-line"><span data-au-access-count><%=accessUsers.length%> acessos</span><div class="au-actions"><button class="btn small" type="button" data-au-access-prev>Anterior</button><span data-au-access-page>Página 1</span><button class="btn small" type="button" data-au-access-next>Próxima</button></div></div>
+  </div>
+</section>

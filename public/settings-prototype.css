@@ -482,3 +482,16 @@ body.asp-modal-open{overflow:hidden}
  .ap-settings-prototype .asp-editable-row.is-editing{grid-template-columns:minmax(82px,34%) minmax(0,1fr)}
  .ap-settings-prototype .asp-editable-row.is-editing .asp-inline-buttons{gap:3px}
 }
+
+/* 8.0.55: five Pix refinements queued after the 8.0.54 visual closeout. */
+.ap-settings-prototype .asp-pix-panel,
+.ap-settings-prototype .asp-pix-panel .panel-body,
+.ap-settings-prototype .asp-pix-grid,
+.ap-settings-prototype .asp-pix-field{overflow:visible}
+.ap-settings-prototype .asp-pix-field.is-editing{position:relative;z-index:32}
+.ap-settings-prototype .asp-pix-panel .op-rich-select-field>.op-rich-select-menu{z-index:300;max-height:min(45vh,260px)}
+.ap-settings-prototype .asp-pix-panel .asp-pix-field.full{grid-column:auto}
+.ap-settings-prototype .asp-pix-field.full .asp-pix-editor{max-width:100%}
+.ap-settings-prototype .asp-pix-field.full .asp-pix-editor>.form-control{min-width:0;max-width:100%}
+.ap-settings-prototype .asp-pix-editor .form-control:not(select){background-image:none}
+@media(max-width:740px){.ap-settings-prototype .asp-pix-field.full{grid-column:auto}}

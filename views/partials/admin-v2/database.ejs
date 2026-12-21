@@ -1,0 +1,16 @@
+<div class="section-title"><div><h2>Banco e manutenção</h2><p>Estado do SQLite e operações de otimização.</p></div></div>
+<div class="stat-strip">
+  <div class="stat"><strong><%=databasePanel.fileSizeLabel%></strong> arquivo</div>
+  <div class="stat"><strong><%=databasePanel.reusableLabel%></strong> reutilizável</div>
+</div>
+<section class="panel"><div class="panel-head"><div><strong>Manutenção do SQLite</strong><p>Operações devem respeitar a disponibilidade do aplicativo.</p></div></div>
+  <div class="panel-body">
+    <div class="dl-row"><span class="dl-key">Última otimização</span><span class="dl-value"><%=databasePanel.lastOptimizeLabel%></span></div>
+    <div class="dl-row"><span class="dl-key">Último VACUUM</span><span class="dl-value"><%=databasePanel.lastVacuumLabel%></span></div>
+    <div class="info-box warn"><%-ico('warn',18)%><span>A compactação pode bloquear temporariamente o banco. Faça backup consistente e use uma janela de manutenção.</span></div>
+    <div class="au-actions">
+      <form action="/admin/database/optimize" method="POST" data-au-confirm="db-optimize"><button type="submit" class="btn primary">Otimizar agora</button></form>
+      <form action="/admin/database/vacuum" method="POST" data-au-confirm="db-vacuum"><button type="submit" class="btn danger">Compactar banco (VACUUM)</button></form>
+    </div>
+  </div>
+</section>

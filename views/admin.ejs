@@ -1,207 +1,120 @@
-<%- include("partials/header", { title: "AcerttaPay | Administração" }) %>
+<%- include('partials/header', { title: 'AcerttaPay | Administração' }) %>
 <%
-  const activeSectionKey = activeSection || 'overview';
-  const navItems = Array.isArray(adminNavigation) ? adminNavigation : [];
-  const usersList = Array.isArray(users) ? users : [];
-  const settingsList = Array.isArray(settingsSections) ? settingsSections : [];
-  const serviceCards = Array.isArray(statusCards) ? statusCards : [];
-  const groups = [];
-  navItems.forEach((item) => {
-    let group = groups.find((entry) => entry.title === item.group);
-    if (!group) { group = { title: item.group, items: [] }; groups.push(group); }
-    group.items.push(item);
-  });
-  const toneBadgeClasses = {
-    success: 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-200',
-    warning: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200',
-    muted: 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-300'
+  const section = String(activeSection || 'overview');
+  const nav = [
+    { key:'overview',title:'Visão geral',group:'Operação',icon:'home',desc:'Serviços e indicadores' },
+    { key:'access',title:'Acessos',group:'Operação',icon:'users',desc:'Usuários e permissões' },
+    { key:'google',title:'Login com Google',group:'Acesso e segurança',icon:'google',desc:'OAuth e retorno' },
+    { key:'security',title:'Sessão e segurança',group:'Acesso e segurança',icon:'lock',desc:'Segredo e inatividade' },
+    { key:'whatsapp',title:'Envio por WhatsApp',group:'Comunicação',icon:'chat',desc:'Evolution API' },
+    { key:'email',title:'E-mail transacional',group:'Comunicação',icon:'mail',desc:'SMTP e convites' },
+    { key:'push',title:'Alertas e push',group:'Comunicação',icon:'bell',desc:'VAPID e agendas' },
+    { key:'messages',title:'Mensagens do app',group:'Comunicação',icon:'messages',desc:'Catálogo de mensagens' },
+    { key:'backup',title:'Backup e restauração',group:'Operação avançada',icon:'archive',desc:'Rotina e recuperação' },
+    { key:'statementPdf',title:'Fatura em PDF com IA',group:'Operação avançada',icon:'file',desc:'Provedores de leitura' },
+    { key:'database',title:'Banco e manutenção',group:'Sistema',icon:'database',desc:'SQLite e VACUUM' },
+    { key:'system',title:'Sistema',group:'Sistema',icon:'settings',desc:'Porta e desempenho' }
+  ];
+  const groupOrder = ['Operação','Acesso e segurança','Comunicação','Operação avançada','Sistema'];
+  const activeNav = nav.find(n => n.key === section) || nav[0];
+  const icons = {
+    home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
+    users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/>',
+    google:'<circle cx="12" cy="12" r="8"/><path d="M20 12h-8v4h6"/>',
+    lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+    chat:'<path d="M20 11.5A8.5 8.5 0 0 1 7.5 19l-4.5 2 1.7-4.5A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8 12h8m-8-3h5"/>',
+    mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    bell:'<path d="M18 8a6 6 0 0 0-12 0v5l-2 3h16l-2-3z"/><path d="M10 20h4"/>',
+    archive:'<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9m-9 5h4"/>',
+    file:'<path d="M6 2h9l4 4v16H6zM14 2v5h5"/><path d="M9 12h7m-7 4h7"/>',
+    database:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/>',
+    settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3m-17-7 2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
+    messages:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h7"/>',
+    search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+    check:'<path d="m4 12 5 5L20 6"/>',
+    edit:'<path d="m16 4 4 4-12 12H4v-4L16 4zM14 6l4 4"/>',
+    x:'<path d="M5 5 19 19M19 5 5 19"/>',
+    plus:'<path d="M12 4v16M4 12h16"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/>',
+    chevron:'<path d="m9 6 6 6-6 6"/>',
+    menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+    copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
+    download:'<path d="M12 3v13m0 0-5-5m5 5 5-5M4 20h16"/>',
+    warn:'<path d="M12 3 22 21H2zM12 10v5m0 3v.2"/>'
   };
+  const ico = (key, size=18) => `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key] || icons.info}</svg>`;
+  const fieldGroups = {
+    google:[['Autenticação Google','Credenciais e endereço de retorno',['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_CALLBACK_URL']]],
+    security:[['Política de sessão','Segredo e tempo de inatividade',['SESSION_SECRET','INACTIVITY_TIMEOUT_MINUTES']]],
+    whatsapp:[['Evolution API','Envio de resumos pelo WhatsApp',['EVOLUTION_API_URL','EVOLUTION_API_KEY','EVOLUTION_INSTANCE_NAME']]],
+    email:[['Ativação','Mensagens automáticas',['WELCOME_EMAIL_ENABLED']],['Conexão SMTP','Servidor, transporte e autenticação',['MAIL_SMTP_HOST','MAIL_SMTP_PORT','MAIL_SMTP_SECURE','MAIL_SMTP_REQUIRE_TLS','MAIL_SMTP_USER','MAIL_SMTP_PASS']],['Identidade de envio','Remetente e respostas',['MAIL_FROM_EMAIL','MAIL_FROM_NAME','MAIL_REPLY_TO']],['Convites','Mensagem de boas-vindas',['WELCOME_EMAIL_SUBJECT','WELCOME_EMAIL_LOGIN_URL']]],
+    push:[['Infraestrutura VAPID','Chaves para notificações push',['VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT']],['Agenda de notificações','Horários, limites e intervalos',['CARD_DUE_PUSH_ENABLED','CARD_DUE_PUSH_TIMEZONE','CARD_DUE_PUSH_HOUR','CARD_DUE_PUSH_MINUTE','CARD_DUE_PUSH_MAX_SENDS_PER_DAY','CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES','CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES']],['Outras rotinas','Lembretes de entradas e saídas',['MONTHLY_FINANCE_DATE_ALERT_ENABLED']]],
+    backup:[['Agendamento','Periodicidade e retenção',['BACKUP_ENABLED','BACKUP_FREQUENCY','BACKUP_TIMEZONE','BACKUP_HOUR','BACKUP_MINUTE','BACKUP_WEEKDAY','BACKUP_KEEP_COUNT']],['Destinos locais','Pastas independentes para as cópias',['BACKUP_LOCAL_PRIMARY_DIR','BACKUP_LOCAL_SECONDARY_DIR']],['Google Drive','Cópia adicional na nuvem',['BACKUP_GOOGLE_ENABLED','BACKUP_GOOGLE_FOLDER_NAME']]],
+    statementPdf:[['Disponibilidade','Provedores habilitados em /import',['STATEMENT_PDF_ENABLED','STATEMENT_PDF_GEMINI_ENABLED','STATEMENT_PDF_OPENAI_ENABLED']],['Provedores e modelos','Credenciais e processamento',['STATEMENT_PDF_GEMINI_API_KEY','STATEMENT_PDF_OPENAI_API_KEY','STATEMENT_PDF_GEMINI_MODEL','STATEMENT_PDF_OPENAI_MODEL']],['Diagnóstico e limites','Tempo, retenção e tentativas',['STATEMENT_PDF_PROVIDER_TIMEOUT_MS','STATEMENT_PDF_DEBUG_ENABLED','STATEMENT_PDF_RETENTION_DAYS','STATEMENT_PDF_MAX_RETRIES']]],
+    system:[['Desempenho e operação','Limites do servidor',['PERFORMANCE_SLOW_REQUEST_MS','PORT']]]
+  };
+  const adminSections = Array.isArray(settingsSections) ? settingsSections : [];
+  const activeSettings = adminSections.find(s => s.key === section) || null;
+  const activeGroups = activeSettings ? (fieldGroups[section] || [[activeSettings.title, activeSettings.description, activeSettings.fields.map(f=>f.key)]]) : [];
+  const flatten = activeGroups.flatMap(g=>g[2]);
+  const remainingFields = activeSettings ? activeSettings.fields.filter(f=>!flatten.includes(f.key)) : [];
+  if (remainingFields.length) activeGroups.push(['Outras configurações','Parâmetros adicionais preservados',remainingFields.map(f=>f.key)]);
+  const sectionLabel = (activeSettings && activeSettings.title) || activeNav.title;
+  const sectionDescription = {
+    overview:'Serviços, acessos e próximos cuidados operacionais.',access:'Usuários autorizados e permissões de acesso.',
+    google:'Credenciais e endereço de retorno da autenticação.',security:'Proteção de sessões e encerramento por inatividade.',
+    whatsapp:'Integração para envio de mensagens pelo WhatsApp.',email:'SMTP, remetente e convites por e-mail.',
+    push:'Notificações push, VAPID e rotinas automáticas.',backup:'Rotina, destinos e recuperação de backups.',
+    statementPdf:'Leitura de faturas PDF e limites dos provedores.',database:'Estado do SQLite e ações de manutenção.',
+    system:'Parâmetros do servidor e desempenho.'
+  }[section] || activeNav.desc;
 %>
-
-<div class="op-page-shell max-w-[1500px] mx-auto pb-24 ap-ui-screen ap-ui-screen--admin">
-  <header class="mb-5 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-    <div>
-      <div class="ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:text-ap-neutral-400">Administração</div>
-      <h1 class="mt-1 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white">Controle do aplicativo</h1>
-      <p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Cada seção carrega somente os dados necessários para a tarefa atual.</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <% if (activeSectionKey === 'access') { %><button type="button" onclick="openAddUserModal()" class="op-btn op-btn-primary op-btn--compact">Novo acesso</button><% } %>
-      <a href="/admin/messages" class="op-btn op-btn-ghost op-btn--compact">Mensagens do app</a>
-    </div>
+<link rel="stylesheet" href="/admin-prototype.css?v=8.0.55">
+<div id="adminV2" class="op-page-shell admin-v2 ap-ui-screen ap-ui-screen--admin" data-admin-ui="8.0.55" data-admin-section="<%= section %>">
+  <header class="intro">
+    <div><div class="overline">Área administrativa</div><h1>Controle do aplicativo</h1><p>Configurações e operação com a linguagem visual do AcerttaPay.</p></div>
+    <a class="btn quiet" href="/admin/messages"><%- ico('messages',16) %> Mensagens do app</a>
   </header>
-
-  <% if (error) { %><div class="op-inline-alert op-inline-alert--warning mb-5"><div><div class="op-inline-alert__title">Revise antes de continuar</div><div class="op-inline-alert__text"><%= error %></div></div></div><% } %>
-  <% if (success) { %><div class="op-inline-alert op-inline-alert--success mb-5"><div><div class="op-inline-alert__title">Atualizado</div><div class="op-inline-alert__text"><%= success %></div></div></div><% } %>
-
-  <div class="grid gap-5 xl:grid-cols-[280px,minmax(0,1fr)] xl:items-start">
-    <aside class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-4 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 xl:sticky xl:top-24">
-      <label class="block">
-        <span class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Buscar seção</span>
-        <input type="search" data-admin-nav-search placeholder="Ex.: backup, WhatsApp, banco" class="mt-2 w-full rounded-xl border border-ap-neutral-300 bg-white px-3 py-2.5 text-sm dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white">
-      </label>
-      <div class="mt-5 space-y-5">
-        <% groups.forEach((group) => { %>
-          <section data-admin-nav-group>
-            <div class="mb-2 px-1 ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-400"><%= group.title %></div>
-            <nav class="space-y-1.5">
-              <% group.items.forEach((item) => { const selected = item.key === activeSectionKey; %>
-                <a href="/admin?section=<%= item.key %>" data-admin-nav-item data-admin-search="<%= [item.title,item.description,item.group].join(' ') %>" class="block rounded-xl border px-3 py-2.5 transition <%= selected ? 'border-ap-neutral-900 bg-ap-neutral-900 text-white dark:border-ap-neutral-100 dark:bg-ap-neutral-100 dark:text-ap-neutral-900' : 'border-transparent text-ap-neutral-700 hover:border-ap-neutral-200 hover:bg-ap-neutral-50 dark:text-ap-neutral-200 dark:hover:border-ap-neutral-700 dark:hover:bg-ap-neutral-900/40' %>">
-                  <div class="text-sm font-semibold"><%= item.title %></div>
-                  <div class="mt-0.5 text-xs opacity-75"><%= item.description %></div>
-                </a>
-              <% }) %>
-            </nav>
-          </section>
-        <% }) %>
-      </div>
+  <% if (error) { %><div role="alert" class="au-alert error"><strong>Não foi possível concluir:</strong> <%= error %></div><% } %>
+  <% if (success) { %><div role="status" class="au-alert success"><strong>Operação concluída:</strong> <%= success %></div><% } %>
+  <button type="button" class="au-mobile-selector" data-au-drawer-open aria-controls="auDrawer" aria-expanded="false"><span><%- ico(activeNav.icon) %> <%= activeNav.title %></span><%- ico('menu') %></button>
+  <div class="admin-layout">
+    <aside class="admin-side" aria-label="Seções da administração">
+      <label class="admin-search"><%- ico('search',16) %><input type="search" data-au-nav-search placeholder="Buscar seção" aria-label="Buscar seção"></label>
+      <%- include('partials/admin-v2/navigation', { nav, groupOrder, section, ico }) %>
     </aside>
-
-    <main class="min-w-0 space-y-5">
-      <% if (activeSectionKey === 'overview') { %>
-        <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
-          <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div><div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Visão geral</div><h2 class="mt-2 text-2xl font-semibold text-ap-neutral-900 dark:text-white">Estado dos serviços</h2></div>
-            <% if (overviewStats) { %><div class="text-sm text-ap-neutral-500 dark:text-ap-neutral-400"><strong class="text-ap-neutral-900 dark:text-white"><%= overviewStats.activeUsers %></strong> acessos · <%= overviewStats.adminUsers %> admin(s)</div><% } %>
-          </div>
-          <div class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            <% serviceCards.forEach((card) => { %>
-              <article class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card">
-                <div class="flex items-center justify-between gap-3"><h3 class="font-semibold text-ap-neutral-900 dark:text-white"><%= card.title %></h3><span class="rounded-full border px-2.5 py-1 ap-ui-caption font-bold uppercase tracking-[0.12em] <%= toneBadgeClasses[card.tone || 'muted'] %>"><%= card.status %></span></div>
-                <p class="mt-2 text-sm leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= card.text %></p>
-              </article>
-            <% }) %>
-          </div>
-        </section>
+    <main class="main-view" id="auMain">
+      <% if (section === 'overview') { %><%- include('partials/admin-v2/overview', { statusCards, overviewStats, totalConfigItems, ico }) %><% } %>
+      <% if (section === 'access') { %><%- include('partials/admin-v2/access', { users, user, emailState, ico }) %><% } %>
+      <% if (activeSettings) { %>
+        <div class="section-title"><div><h2><%= activeNav.title %></h2><p><%= sectionDescription %></p></div></div>
+        <% if (section === 'backup' && backupPanel && (backupPanel.running || backupPanel.restoring)) { %><div class="info-box warn"><%- ico('warn') %><span><%= backupPanel.restoring ? 'Restauração em andamento. Evite ações concorrentes.' : 'Backup em andamento.' %></span></div><% } %>
+        <form id="auSettingsForm" action="/admin/settings/<%= section %>" method="POST" data-au-settings-form data-section="<%= section %>">
+          <% activeGroups.forEach((group) => { const entries = group[2].map(key=>activeSettings.fields.find(f=>f.key===key)).filter(Boolean); if(!entries.length) return; %>
+            <section class="panel" aria-label="<%= group[0] %>">
+              <div class="panel-head"><div><strong><%= group[0] %></strong><p><%= group[1] %></p></div></div>
+              <div class="panel-body"><div class="fields">
+                <% entries.forEach(field=>{ %><%- include('partials/admin-v2/field', { field, ico }) %><% }); %>
+              </div></div>
+            </section>
+          <% }) %>
+          <div class="panel au-settings-save"><span class="au-save-status" data-au-save-status>Sem alterações pendentes.</span><div class="au-actions"><button type="button" class="btn" data-au-reset-section>Descartar</button><button type="submit" class="btn primary">Salvar <%= activeNav.title %></button></div></div>
+        </form>
+        <% if (section === 'email' && emailState) { %><%- include('partials/admin-v2/email', { emailState, ico }) %><% } %>
+        <% if (section === 'push' && pushPanel) { %><%- include('partials/admin-v2/push', { pushPanel, ico }) %><% } %>
+        <% if (section === 'backup' && backupPanel) { %><%- include('partials/admin-v2/backup', { backupPanel, ico }) %><% } %>
       <% } %>
-
-      <% if (activeSectionKey === 'access') { %>
-        <%- include('partials/admin/access-section', { users: usersList, user, emailState, toneBadgeClasses }) %>
-      <% } %>
-
-      <% settingsList.forEach((section) => { %>
-        <section class="op-surface-card ap-section-block rounded-xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden">
-          <div class="ap-section-block__head border-b border-ap-neutral-100 p-6 dark:border-ap-neutral-700">
-            <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300"><%= section.eyebrow %></div>
-            <h2 class="mt-2 text-2xl font-semibold text-ap-neutral-900 dark:text-white"><%= section.title %></h2>
-            <p class="mt-2 max-w-3xl text-sm leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400"><%= section.description %></p>
-          </div>
-          <form action="/admin/settings/<%= section.key %>" method="POST" class="ap-section-block__surface p-6">
-            <div class="grid gap-4 md:grid-cols-2">
-              <% section.fields.forEach((field) => { %><%- include('partials/admin/setting-field', { field }) %><% }) %>
-            </div>
-            <div class="mt-6 flex justify-end"><button type="submit" class="op-btn op-btn-primary">Salvar <%= section.title %></button></div>
-          </form>
-        </section>
-
-        <% if (section.key === 'email' && emailState) { %>
-          <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
-            <div class="grid gap-4 lg:grid-cols-3">
-              <div><div class="text-xs font-bold uppercase text-ap-neutral-400">SMTP</div><div class="mt-2 font-semibold text-ap-neutral-900 dark:text-white"><%= emailState.hostLabel %></div><div class="mt-1 text-sm text-ap-neutral-500"><%= emailState.connectionLabel %></div></div>
-              <div><div class="text-xs font-bold uppercase text-ap-neutral-400">Remetente</div><div class="mt-2 break-all text-sm font-semibold text-ap-neutral-900 dark:text-white"><%= emailState.fromLabel %></div></div>
-              <div class="flex flex-wrap items-end gap-2"><form action="/admin/email/test-connection" method="POST"><button class="op-btn op-btn-ghost op-btn--compact">Testar conexão</button></form></div>
-            </div>
-            <form action="/admin/email/send-test" method="POST" class="mt-5 flex flex-col gap-2 sm:flex-row"><input type="email" name="test_recipient_email" value="<%= emailState.testRecipient || '' %>" required class="min-w-0 flex-1 rounded-xl border border-ap-neutral-300 px-3 py-2.5 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white"><button class="op-btn op-btn-secondary">Enviar teste</button></form>
-          </section>
-        <% } %>
-
-        <% if (section.key === 'push' && pushPanel) { %>
-          <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
-            <div class="grid gap-3 md:grid-cols-3">
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Push web</div><div class="mt-2 font-semibold"><%= pushPanel.infrastructure.status %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Agenda</div><div class="mt-2 font-semibold"><%= pushPanel.schedule.label %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Rotinas</div><div class="mt-2 font-semibold"><%= pushPanel.activeCount %> / <%= pushPanel.totalCount %> ativas</div></div>
-            </div>
-          </section>
-        <% } %>
-
-        <% if (section.key === 'backup' && backupPanel) { %>
-          <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 space-y-5">
-            <div class="grid gap-3 md:grid-cols-3">
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Agenda</div><div class="mt-2 font-semibold"><%= backupPanel.frequencyLabel %></div><div class="mt-1 text-xs text-ap-neutral-500"><%= backupPanel.nextRunAtLabel %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Google Drive</div><div class="mt-2 font-semibold"><%= backupPanel.googleConnected ? 'Conectado' : 'Não conectado' %></div><div class="mt-1 text-xs text-ap-neutral-500"><%= backupPanel.googleEmail || '' %></div></div>
-              <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Retenção</div><div class="mt-2 font-semibold"><%= backupPanel.keepCountLabel %></div></div>
-            </div>
-            <div class="flex flex-wrap gap-2"><form action="/admin/backup/run" method="POST"><button class="op-btn op-btn-primary op-btn--compact">Executar backup</button></form><a href="<%= backupPanel.guideUrl %>" class="op-btn op-btn-ghost op-btn--compact">Abrir guia</a><% if (backupPanel.googleConnected) { %><form action="/admin/backup/google/disconnect" method="POST"><button class="op-btn op-btn-ghost op-btn--compact">Desconectar Google</button></form><% } else if (backupPanel.googleReadyForAuth) { %><a href="/admin/backup/google/connect" class="op-btn op-btn-secondary op-btn--compact">Conectar Google</a><% } %></div>
-            <details class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><summary class="cursor-pointer font-semibold">Restaurar backup</summary><form action="/admin/backup/restore" method="POST" enctype="multipart/form-data" class="mt-4 flex flex-col gap-3 sm:flex-row"><input type="file" name="backup_zip" accept=".zip,application/zip" required class="min-w-0 flex-1 text-sm"><button class="op-btn op-btn-danger op-btn--compact" data-confirm-prompt="Restaurar este backup? O estado atual será substituído e um backup de segurança será criado antes.">Restaurar</button></form></details>
-            <% if (backupPanel.recentRuns?.length) { %><details class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><summary class="cursor-pointer font-semibold">Últimos backups (<%= backupPanel.recentRuns.length %>)</summary><div class="mt-3 space-y-2"><% backupPanel.recentRuns.forEach((run) => { %><div class="flex flex-wrap justify-between gap-2 border-t border-ap-neutral-100 py-2 text-sm dark:border-ap-neutral-700"><span><%= run.startedAtLabel %> · <%= run.triggerLabel %></span><span><%= run.sizeLabel %> · <%= run.status %></span></div><% }) %></div></details><% } %>
-          </section>
-        <% } %>
-      <% }) %>
-
-      <% if (activeSectionKey === 'database' && databasePanel) { %>
-        <section class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800">
-          <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">SQLite</div><h2 class="mt-2 text-2xl font-semibold text-ap-neutral-900 dark:text-white">Banco e manutenção</h2><p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Otimização leve pode rodar com o app ativo. A compactação (VACUUM) deve ser usada em janela de manutenção.</p>
-          <div class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Arquivo</div><div class="mt-2 text-xl font-semibold"><%= databasePanel.fileSizeLabel %></div></div>
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Reutilizável</div><div class="mt-2 text-xl font-semibold"><%= databasePanel.reusableLabel %></div></div>
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Última otimização</div><div class="mt-2 text-sm font-semibold"><%= databasePanel.lastOptimizeLabel %></div></div>
-            <div class="rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 ap-ui-card"><div class="text-xs font-bold uppercase text-ap-neutral-400">Último VACUUM</div><div class="mt-2 text-sm font-semibold"><%= databasePanel.lastVacuumLabel %></div></div>
-          </div>
-          <div class="mt-6 flex flex-wrap gap-2"><form action="/admin/database/optimize" method="POST"><button class="op-btn op-btn-primary">Otimizar agora</button></form><form action="/admin/database/vacuum" method="POST" data-confirm-prompt="Compactar o banco agora? Durante o VACUUM o SQLite pode ficar indisponível por alguns instantes."><button class="op-btn op-btn-ghost">Compactar banco (VACUUM)</button></form></div>
-        </section>
-      <% } %>
+      <% if (section === 'database' && databasePanel) { %><%- include('partials/admin-v2/database', { databasePanel, ico }) %><% } %>
     </main>
   </div>
+  <div class="au-drawer-cover" data-au-drawer-cover hidden></div>
+  <aside class="au-drawer" id="auDrawer" data-au-drawer hidden aria-label="Seções administrativas">
+    <div class="au-drawer-head"><strong>Administração</strong><button type="button" class="icon-btn" data-au-drawer-close aria-label="Fechar seções"><%- ico('x') %></button></div>
+    <label class="admin-search"><%- ico('search',16) %><input type="search" data-au-nav-search placeholder="Buscar seção" aria-label="Buscar seção"></label>
+    <%- include('partials/admin-v2/navigation', { nav, groupOrder, section, ico }) %>
+  </aside>
+  <%- include('partials/admin-v2/dialogs', { emailState, ico }) %>
 </div>
-
-<% if (activeSectionKey === 'access') { %>
-<div id="addUserModal" class="op-admin-access-modal hidden fixed inset-0 z-[72] bg-ap-neutral-900/60 backdrop-blur-sm p-3 sm:p-4 md:p-6" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
-  <div class="op-admin-access-modal__panel bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 w-full max-w-4xl shadow-lg border border-ap-neutral-200 dark:border-ap-neutral-700" data-dialog-surface onclick="event.stopPropagation()">
-    <div class="flex justify-between items-start gap-4 mb-6"><div><h2 id="userModalTitle" class="text-xl font-bold text-ap-neutral-800 dark:text-white">Novo acesso</h2><p id="userModalDescription" class="text-sm text-ap-neutral-500 mt-1">Este e-mail poderá acessar o aplicativo com a conta Google correspondente.</p></div><button type="button" onclick="closeAddUserModal()" class="op-icon-btn" aria-label="Fechar">✕</button></div>
-    <form id="userForm" action="/admin/add-user" method="POST" class="space-y-4">
-      <div class="grid gap-4 md:grid-cols-2"><label><span class="block text-xs font-bold uppercase text-ap-neutral-500 mb-1.5">E-mail do Google</span><input type="email" id="email" name="email" required class="w-full rounded-xl border border-ap-neutral-300 px-4 py-3 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white"></label><label><span class="block text-xs font-bold uppercase text-ap-neutral-500 mb-1.5">Nome</span><input type="text" id="name" name="name" class="w-full rounded-xl border border-ap-neutral-300 px-4 py-3 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white"></label></div>
-      <div class="grid gap-4 md:grid-cols-2"><label><span class="block text-xs font-bold uppercase text-ap-neutral-500 mb-1.5">Nível</span><select id="role" name="role" class="w-full rounded-xl border border-ap-neutral-300 px-4 py-3 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white"><option value="user">Usuário</option><option value="admin">Administrador</option></select></label><label class="flex items-center gap-3 rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700"><input type="checkbox" id="can_import" name="can_import" value="1" checked><span class="font-semibold">Permitir importação de fatura</span></label></div>
-      <div id="welcomeEmailControls" class="space-y-3"><label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 p-4 dark:border-ap-neutral-700 <%= emailState?.active ? '' : 'opacity-60' %>"><input type="checkbox" id="send_welcome_email" name="send_welcome_email" value="1" <%= emailState?.active ? 'checked' : 'disabled' %>><span><strong>Enviar e-mail de boas-vindas</strong><span class="mt-1 block text-sm text-ap-neutral-500">O login continua sendo feito pelo Google.</span></span></label><textarea id="welcome_admin_message" name="welcome_admin_message" rows="3" maxlength="280" placeholder="Mensagem adicional (opcional)" class="w-full rounded-xl border border-ap-neutral-300 px-4 py-3 dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-white"></textarea></div>
-      <div class="flex justify-end gap-2"><button type="button" onclick="closeAddUserModal()" class="op-btn op-btn-ghost">Cancelar</button><button type="submit" class="op-btn op-btn-primary"><span id="userModalSubmitLabel">Salvar acesso</span></button></div>
-    </form>
-  </div>
-</div>
-<% } %>
-
-<script>
-  const navSearch = document.querySelector('[data-admin-nav-search]');
-  navSearch?.addEventListener('input', () => { const q = String(navSearch.value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); document.querySelectorAll('[data-admin-nav-item]').forEach((el) => { const hay = String(el.dataset.adminSearch || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); el.hidden = !!q && !hay.includes(q); }); document.querySelectorAll('[data-admin-nav-group]').forEach((g) => { g.hidden = !Array.from(g.querySelectorAll('[data-admin-nav-item]')).some((x) => !x.hidden); }); });
-
-  const addUserModal = document.getElementById('addUserModal');
-  const userForm = document.getElementById('userForm');
-  const emailField = document.getElementById('email');
-  const nameField = document.getElementById('name');
-  const roleField = document.getElementById('role');
-  const canImportField = document.getElementById('can_import');
-  const welcomeControls = document.getElementById('welcomeEmailControls');
-  const sendWelcome = document.getElementById('send_welcome_email');
-  const adminMessage = document.getElementById('welcome_admin_message');
-  const modalTitle = document.getElementById('userModalTitle');
-  const modalDescription = document.getElementById('userModalDescription');
-  const submitLabel = document.getElementById('userModalSubmitLabel');
-  const emailWelcomeAvailable = <%- JSON.stringify(!!(emailState && emailState.active)) %>;
-  const defaultLoginUrl = <%- JSON.stringify(emailState && emailState.loginUrl ? emailState.loginUrl : '/login') %>;
-
-  function openAddUserModal() { if (!addUserModal || !userForm) return; userForm.action='/admin/add-user'; modalTitle.textContent='Novo acesso'; modalDescription.textContent='Este e-mail poderá acessar o aplicativo com a conta Google correspondente.'; submitLabel.textContent='Salvar acesso'; emailField.value=''; nameField.value=''; roleField.value='user'; canImportField.checked=true; welcomeControls?.classList.remove('hidden'); if(sendWelcome){sendWelcome.checked=emailWelcomeAvailable;sendWelcome.disabled=!emailWelcomeAvailable;} if(adminMessage) adminMessage.value=''; addUserModal.classList.remove('hidden'); }
-  function openEditUserModal(button) { if (!addUserModal || !userForm) return; userForm.action=`/admin/update-user/${button.dataset.userId}`; modalTitle.textContent='Editar acesso'; modalDescription.textContent='Atualize os dados e permissões.'; submitLabel.textContent='Salvar alterações'; emailField.value=button.dataset.userEmail||''; nameField.value=button.dataset.userName||''; roleField.value=button.dataset.userRole||'user'; canImportField.checked=button.dataset.userCanImport==='1'; welcomeControls?.classList.add('hidden'); addUserModal.classList.remove('hidden'); }
-  function closeAddUserModal(){ addUserModal?.classList.add('hidden'); }
-  addUserModal?.addEventListener('click',(e)=>{if(e.target===addUserModal)closeAddUserModal();});
-  document.addEventListener('keydown',(e)=>{if(e.key==='Escape')closeAddUserModal();});
-
-  document.querySelectorAll('[data-copy-login-url]').forEach((button)=>button.addEventListener('click', async()=>{ const value=button.dataset.loginUrl||defaultLoginUrl; const ok=typeof window.copyTextToClipboard==='function' ? await window.copyTextToClipboard(value) : false; if(ok){const old=button.textContent;button.textContent='Link copiado';setTimeout(()=>button.textContent=old,1500);} else if(typeof window.showCopyValueDialog==='function'){window.showCopyValueDialog({title:'Link de acesso',value,label:'Link',copyLabel:'Copiar',closeLabel:'Fechar'});} }));
-
-  const accessRows = Array.from(document.querySelectorAll('[data-access-row]'));
-  const accessSearchInput = document.querySelector('[data-access-search-input]');
-  const accessRoleFilter = document.querySelector('[data-access-role-filter]');
-  const accessSortSelect = document.querySelector('[data-access-sort]');
-  const accessPageSizeSelect = document.querySelector('[data-access-page-size]');
-  const accessPrevButton = document.querySelector('[data-access-prev]');
-  const accessNextButton = document.querySelector('[data-access-next]');
-  const accessPageIndicator = document.querySelector('[data-access-page-indicator]');
-  const accessPageSummary = document.querySelector('[data-access-page-summary]');
-  const accessResults = document.querySelector('[data-access-results]');
-  const accessTableBody = document.querySelector('[data-access-table-body]');
-  const accessEmptyRow = document.querySelector('[data-access-empty]');
-  let accessPage=1;
-  const norm=(v)=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  function applyAccessFilters(){ if(!accessRows.length)return; const q=norm(accessSearchInput?.value); const role=accessRoleFilter?.value||'all'; const size=Number(accessPageSizeSelect?.value||25)||25; const sort=accessSortSelect?.value||'name-asc'; let rows=accessRows.filter(r=>(!q||norm(r.dataset.accessSearch).includes(q))&&(role==='all'||(role==='pending'&&r.dataset.accessWelcome==='pending')||(role==='never'&&r.dataset.accessNever==='1')||r.dataset.accessRole===role)); rows.sort((a,b)=> sort==='created-desc'?Number(b.dataset.accessCreatedAt)-Number(a.dataset.accessCreatedAt):sort==='last-login-desc'?Number(b.dataset.accessLastLogin)-Number(a.dataset.accessLastLogin):norm(a.dataset.accessName).localeCompare(norm(b.dataset.accessName),'pt-BR')); rows.forEach(r=>accessTableBody?.appendChild(r)); if(accessEmptyRow)accessTableBody?.appendChild(accessEmptyRow); const pages=Math.max(1,Math.ceil(rows.length/size)); accessPage=Math.min(Math.max(1,accessPage),pages); const start=(accessPage-1)*size; const visible=rows.slice(start,start+size); accessRows.forEach(r=>r.hidden=!visible.includes(r)); if(accessEmptyRow)accessEmptyRow.hidden=rows.length!==0; if(accessResults)accessResults.textContent=`${rows.length} resultado(s)`; if(accessPageIndicator)accessPageIndicator.textContent=`Página ${accessPage} de ${pages}`; if(accessPageSummary)accessPageSummary.textContent=rows.length?`Exibindo ${start+1}-${Math.min(start+visible.length,rows.length)} de ${rows.length}.`:'Nenhum usuário corresponde aos filtros.'; if(accessPrevButton)accessPrevButton.disabled=accessPage<=1; if(accessNextButton)accessNextButton.disabled=accessPage>=pages; }
-  [accessSearchInput,accessRoleFilter,accessSortSelect,accessPageSizeSelect].forEach(el=>el?.addEventListener(el===accessSearchInput?'input':'change',()=>{accessPage=1;applyAccessFilters();})); accessPrevButton?.addEventListener('click',()=>{accessPage--;applyAccessFilters();}); accessNextButton?.addEventListener('click',()=>{accessPage++;applyAccessFilters();}); applyAccessFilters();
-</script>
-
-<%- include("partials/footer") %>
+<script defer src="/admin-prototype-catalog.js?v=8.0.55"></script>
+<script defer src="/admin-prototype.js?v=8.0.55"></script>
+<%- include('partials/footer') %>

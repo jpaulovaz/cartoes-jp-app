@@ -1,0 +1,45 @@
+<%
+  const key=String(field.key || '');
+  const isSwitch=field.input==='switch';
+  const secret=!!field.secret;
+  const selectedOption=(field.options||[]).find(o=>String((o&&typeof o==='object')?o.value:o)===String(field.value));
+  const optionLabel=selectedOption?String(selectedOption&&typeof selectedOption==='object'?selectedOption.label:selectedOption):String(field.value||'');
+  const valueLabel=isSwitch?(field.boolValue?'Ligado':'Desligado'):secret?(field.secretConfigured?'Configurado · protegido':'Não configurado'):(optionLabel || 'Não informado');
+  const isFull=!!field.fullWidth;
+%>
+<div class="field-row <%= isFull?'full':'' %> <%=isSwitch?'switch-row':''%>" data-au-field="<%=key%>" data-au-initial="<%= isSwitch ? (field.boolValue?'1':'0') : String(field.value || '') %>" data-au-secret="<%= secret?'1':'0' %>" data-au-secret-configured="<%= field.secretConfigured?'1':'0' %>">
+  <div class="field-main">
+    <div class="field-name"><span><%= field.label %></span>
+      <% if(field.restartRequired){ %><span class="chip restart">Requer reinício</span><% } %>
+      <% if(field.helper){ %><button type="button" class="au-help-button" data-au-help aria-label="Ajuda sobre <%= field.label %>" aria-expanded="false"><%- ico('info',15) %></button><% } %>
+    </div>
+    <% if(field.helper){ %><div class="au-tooltip" data-au-tooltip hidden><%= field.helper %></div><% } %>
+  </div>
+  <div class="field-value" data-au-field-value>
+    <% if(isSwitch){ %>
+      <span class="switch-label" data-au-switch-label><%= field.boolValue?'Ligado':'Desligado' %></span>
+      <input class="setting-switch" type="checkbox" name="<%=key%>" value="1" data-au-switch aria-label="<%= field.label %>" <%= field.boolValue?'checked':'' %>>
+    <% } else { %>
+      <span class="field-display <%= !field.value&&!field.secretConfigured?'hint':'' %>" data-au-display title="<%= secret?'Valor protegido':valueLabel %>"><%= valueLabel %></span>
+      <button type="button" class="icon-btn" data-au-edit aria-label="Editar <%= field.label %>" aria-expanded="false"><%- ico('edit',16) %></button>
+      <div class="editor" data-au-editor hidden>
+        <% if(field.input==='select'){ %>
+          <select data-au-control name="__editor_<%=key%>" aria-label="<%= field.label %>">
+            <% (field.options||[]).forEach(o=>{const v=String(o&&typeof o==='object'?o.value:o),t=String(o&&typeof o==='object'?o.label:o); %>
+              <option value="<%=v%>" <%= String(field.value)===v?'selected':'' %>><%=t%></option>
+            <% }) %>
+          </select>
+        <% } else if(field.input==='textarea'){ %>
+          <textarea data-au-control name="__editor_<%=key%>" rows="3" aria-label="<%=field.label%>" placeholder="<%=field.placeholder||''%>"><%=field.value||''%></textarea>
+        <% } else { %>
+          <input data-au-control type="<%=secret?'password':(field.input||'text')%>" name="__editor_<%=key%>" value="<%=secret?'':(field.value||'')%>" placeholder="<%=secret&&field.secretConfigured?'Deixe vazio para manter':(field.placeholder||'')%>" aria-label="<%= field.label %>" <%=typeof field.min!=='undefined'?'min="'+field.min+'"':''%> <%=typeof field.max!=='undefined'?'max="'+field.max+'"':''%> <%=typeof field.step!=='undefined'?'step="'+field.step+'"':''%>>
+        <% } %>
+        <% if(secret && field.secretConfigured){ %><button class="btn danger" type="button" data-au-clear-secret aria-label="Preparar limpeza de <%=field.label%>">Limpar</button><% } %>
+        <button class="btn" type="button" data-au-apply aria-label="Confirmar <%=field.label%>"><%- ico('check',16)%></button>
+        <button class="btn" type="button" data-au-cancel aria-label="Cancelar edição de <%=field.label%>"><%- ico('x',16)%></button>
+      </div>
+      <input type="hidden" name="<%=key%>" data-au-hidden-value value="<%=secret?'':String(field.value||'')%>">
+      <% if(secret && field.secretConfigured){ %><input type="hidden" name="__clear_<%=key%>" value="0" data-au-clear-value><% } %>
+    <% } %>
+  </div>
+</div>

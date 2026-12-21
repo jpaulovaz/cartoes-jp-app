@@ -95,6 +95,10 @@ const SETTING_DEFINITIONS = [
     defaultValue: '',
     placeholder: 'Cole o segredo do Google',
     secret: true,
+    // O painel Admin nunca devolve a credencial persistida ao navegador.
+    maskedInAdmin: true,
+    // Editor em branco significa manter a credencial; a limpeza exige ação explícita.
+    preserveWhenBlank: true,
     monospace: true,
     required: false,
     autoReload: true
@@ -132,6 +136,10 @@ const SETTING_DEFINITIONS = [
     defaultValue: '',
     placeholder: 'Cole a API key aqui',
     secret: true,
+    // O painel Admin nunca devolve a credencial persistida ao navegador.
+    maskedInAdmin: true,
+    // Editor em branco significa manter a credencial; a limpeza exige ação explícita.
+    preserveWhenBlank: true,
     monospace: true,
     required: false,
     autoReload: true
@@ -224,6 +232,10 @@ const SETTING_DEFINITIONS = [
     defaultValue: '',
     placeholder: 'Cole a senha da caixa SMTP',
     secret: true,
+    // O painel Admin nunca devolve a credencial persistida ao navegador.
+    maskedInAdmin: true,
+    // Editor em branco significa manter a credencial; a limpeza exige ação explícita.
+    preserveWhenBlank: true,
     monospace: true,
     required: false,
     autoReload: true
@@ -313,6 +325,10 @@ const SETTING_DEFINITIONS = [
     placeholder: 'Cole a private key aqui',
     monospace: true,
     secret: true,
+    // O painel Admin nunca devolve a credencial persistida ao navegador.
+    maskedInAdmin: true,
+    // Editor em branco significa manter a credencial; a limpeza exige ação explícita.
+    preserveWhenBlank: true,
     required: false,
     autoReload: true,
     fullWidth: true
@@ -435,6 +451,10 @@ const SETTING_DEFINITIONS = [
     defaultValue: 'chave-secreta-padrao',
     placeholder: 'Use uma chave longa e aleatória',
     secret: true,
+    // O painel Admin nunca devolve a credencial persistida ao navegador.
+    maskedInAdmin: true,
+    // Editor em branco significa manter a credencial; a limpeza exige ação explícita.
+    preserveWhenBlank: true,
     monospace: true,
     required: true,
     restartRequired: true
@@ -634,6 +654,10 @@ const SETTING_DEFINITIONS = [
     defaultValue: '',
     placeholder: 'Cole a chave da Gemini API',
     secret: true,
+    // O painel Admin nunca devolve a credencial persistida ao navegador.
+    maskedInAdmin: true,
+    // Editor em branco significa manter a credencial; a limpeza exige ação explícita.
+    preserveWhenBlank: true,
     monospace: true,
     required: false,
     autoReload: true,
@@ -648,6 +672,10 @@ const SETTING_DEFINITIONS = [
     defaultValue: '',
     placeholder: 'Cole a chave da OpenAI API',
     secret: true,
+    // O painel Admin nunca devolve a credencial persistida ao navegador.
+    maskedInAdmin: true,
+    // Editor em branco significa manter a credencial; a limpeza exige ação explícita.
+    preserveWhenBlank: true,
     monospace: true,
     required: false,
     autoReload: true,

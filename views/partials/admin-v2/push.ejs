@@ -1,0 +1,10 @@
+<section class="panel">
+ <div class="panel-head"><div><strong>Estado das notificações</strong><p>Diagnóstico das rotinas que operam no servidor.</p></div></div>
+ <div class="panel-body">
+   <div class="dl-row"><span class="dl-key">Push web</span><span class="dl-value"><%=pushPanel.infrastructure.status%></span></div>
+   <div class="dl-row"><span class="dl-key">Agenda</span><span class="dl-value"><%=pushPanel.schedule.label%></span></div>
+   <div class="dl-row"><span class="dl-key">Rotinas</span><span class="dl-value"><%=pushPanel.activeCount%> de <%=pushPanel.totalCount%> ativas</span></div>
+   <% (pushPanel.routines||[]).forEach(r=>{ %><div class="au-state-line"><div><strong><%=r.title%></strong><small><%=r.description%></small></div><span class="pill <%=r.tone==='success'?'teal':r.tone==='warning'?'amber':''%>"><%=r.status%></span></div><% }) %>
+   <div class="au-actions" style="margin-top:12px"><a class="btn" href="/admin/messages">Mensagens do app</a></div>
+ </div>
+</section>

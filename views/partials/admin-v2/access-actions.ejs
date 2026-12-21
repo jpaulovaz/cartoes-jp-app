@@ -1,0 +1,8 @@
+<div class="au-actions">
+  <button class="btn small" type="button" data-au-user-edit data-id="<%=u.id%>" data-email="<%=u.email||''%>" data-name="<%=u.name||''%>" data-role="<%=u.role==='admin'?'admin':'user'%>" data-import="<%=canImport?'1':'0'%>"><%- ico('edit',14) %> Editar</button>
+  <button class="btn small" type="button" data-au-copy="<%=loginUrl%>" title="Copiar link de entrada"><%- ico('copy',14) %> Link</button>
+  <form action="/admin/users/<%=u.id%>/resend-welcome" method="POST"><button class="btn small" type="submit">Reenviar</button></form>
+  <% if(!self){ %>
+    <form action="/admin/remove-user/<%=u.id%>" method="POST" data-au-confirm="remove-access" data-au-confirm-label="<%=u.name||u.email||'este usuário'%>"><button class="btn small danger" type="submit">Remover</button></form>
+  <% } %>
+</div>

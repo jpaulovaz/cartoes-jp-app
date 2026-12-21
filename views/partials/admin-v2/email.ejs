@@ -1,0 +1,11 @@
+<section class="panel">
+ <div class="panel-head"><div><strong>Teste de e-mail</strong><p>Valide a conexão antes de enviar convites.</p></div></div>
+ <div class="panel-body">
+  <div class="dl-row"><span class="dl-key">SMTP</span><span class="dl-value"><%=emailState.hostLabel%> · <%=emailState.connectionLabel%></span></div>
+  <div class="dl-row"><span class="dl-key">Remetente</span><span class="dl-value"><%=emailState.fromLabel%></span></div>
+  <div class="au-actions" style="margin-top:13px">
+    <form method="POST" action="/admin/email/test-connection"><button type="submit" class="btn"><%-ico('check',15)%> Testar conexão</button></form>
+    <button type="button" class="btn primary" data-au-email-test-open>Enviar e-mail de teste</button>
+  </div>
+ </div>
+</section>

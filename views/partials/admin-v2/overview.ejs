@@ -1,0 +1,25 @@
+<div class="section-title"><div><h2>Visão geral</h2><p>Serviços, acessos e próximos cuidados operacionais.</p></div></div>
+<div class="stat-strip">
+  <div class="stat"><strong><%=overviewStats?.activeUsers??0%></strong> acessos</div>
+  <div class="stat"><strong><%=overviewStats?.adminUsers??0%></strong> administradores</div>
+  <div class="stat"><strong><%=totalConfigItems||0%></strong> parâmetros</div>
+  <div class="stat"><strong>8</strong> grupos de configuração</div>
+</div>
+<div class="section-title"><div><h2 style="font-size:15px">Estado dos serviços</h2><p>Selecione um serviço para gerenciar sua configuração.</p></div></div>
+<div class="status-list">
+  <% (statusCards||[]).forEach((card)=>{const dest=card.key==='session'?'security':card.key; const iconsMap={google:'google',whatsapp:'chat',email:'mail',push:'bell',backup:'archive',session:'lock'};%>
+    <a class="status-cell" href="/admin?section=<%=dest%>">
+      <span class="iconbox"><%-ico(iconsMap[card.key]||'settings',18)%></span>
+      <span class="status-cell-copy"><span class="status-top"><strong><%=card.title%></strong><span class="pill <%=card.tone==='success'?'teal':card.tone==='warning'?'amber':''%>"><%=card.status%></span></span><small class="description"><%=card.text%></small></span>
+    </a>
+  <% }) %>
+</div>
+<section class="panel" style="margin-top:20px">
+  <div class="panel-head"><div><strong>Ações frequentes</strong><p>Acesso rápido às tarefas administrativas</p></div></div>
+  <div class="panel-body au-actions">
+    <a class="btn" href="/admin?section=access"><%-ico('users',16)%> Gerenciar acessos</a>
+    <a class="btn" href="/admin?section=backup"><%-ico('archive',16)%> Backups</a>
+    <a class="btn" href="/admin?section=database"><%-ico('database',16)%> Manutenção</a>
+    <a class="btn" href="/admin/messages"><%-ico('messages',16)%> Mensagens do app</a>
+  </div>
+</section>

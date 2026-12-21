@@ -5234,7 +5234,7 @@
       menu.style.right='auto';
       menu.style.width=`${Math.round(width)}px`;
       menu.style.maxHeight=`${Math.max(0,Math.round(maxHeight))}px`;
-      menu.style.zIndex='10080';
+      menu.style.zIndex=select.closest('.asp-pix-panel') ? '120000' : '10080';
       if(openAbove){
         menu.style.top='auto';
         menu.style.bottom=`${Math.round(viewportBottom-rect.top+gap)}px`;

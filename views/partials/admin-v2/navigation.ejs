@@ -1,0 +1,12 @@
+<nav class="au-nav-group-list">
+  <% groupOrder.forEach(group=>{const items=nav.filter(n=>n.group===group);if(!items.length)return; %>
+    <div class="admin-nav-group" data-au-nav-group>
+      <div class="admin-nav-caption"><%= group %></div>
+      <% items.forEach(item=>{ %>
+        <a class="admin-link <%= item.key===section?'active':'' %>" data-au-nav-item data-au-search="<%= item.title+' '+item.desc+' '+item.group %>" href="<%= item.key==='messages'?'/admin/messages':'/admin?section='+encodeURIComponent(item.key) %>"<% if(item.key===section){ %> aria-current="page"<% } %>>
+          <%- ico(item.icon,17) %><span><%= item.title %></span><%- ico('chevron',13) %>
+        </a>
+      <% }) %>
+    </div>
+  <% }) %>
+</nav>

@@ -1,0 +1,37 @@
+<section class="panel">
+ <div class="panel-head"><div><strong>Operações de backup</strong><p>Histórico, Google Drive e recuperação.</p></div></div>
+ <div class="panel-body">
+  <div class="dl-row"><span class="dl-key">Agendamento</span><span class="dl-value"><%=backupPanel.frequencyLabel%></span></div>
+  <div class="dl-row"><span class="dl-key">Próxima execução</span><span class="dl-value"><%=backupPanel.nextRunAtLabel%></span></div>
+  <div class="dl-row"><span class="dl-key">Google Drive</span><span class="dl-value"><%=backupPanel.googleConnected?'Conectado'+(backupPanel.googleEmail?' · '+backupPanel.googleEmail:''):'Não conectado'%></span></div>
+  <div class="dl-row"><span class="dl-key">Retenção</span><span class="dl-value"><%=backupPanel.keepCountLabel%></span></div>
+  <div class="dl-row"><span class="dl-key">Pastas locais</span><span class="dl-value"><%=backupPanel.localPrimaryDisplay%><br><%=backupPanel.localSecondaryDisplay%></span></div>
+  <div class="au-actions" style="margin-top:14px">
+    <form method="POST" action="/admin/backup/run"><button type="submit" class="btn primary" <%=backupPanel.running||backupPanel.restoring?'disabled':''%>>Executar backup</button></form>
+    <a class="btn" href="<%=backupPanel.guideUrl%>"><%-ico('download',15)%> Guia PDF</a>
+    <% if(backupPanel.googleConnected){ %><form action="/admin/backup/google/disconnect" method="POST" data-au-confirm="disconnect-drive"><button class="btn" type="submit">Desconectar Drive</button></form>
+    <% }else if(backupPanel.googleReadyForAuth){ %><a class="btn" href="/admin/backup/google/connect">Conectar Google Drive</a>
+    <% }else{ %><span class="au-notice-line">Configure o login Google antes de conectar o Drive.</span><% } %>
+    <button type="button" class="btn danger" data-au-restore-open <%=backupPanel.running||backupPanel.restoring?'disabled':''%>>Restaurar backup</button>
+  </div>
+ </div>
+</section>
+<section class="panel">
+ <div class="panel-head"><div><strong>Histórico de backups</strong><p>Cópias recentes e locais disponíveis para download.</p></div></div>
+ <div class="panel-body">
+  <% if(!backupPanel.recentRuns?.length){ %><p class="au-empty">Nenhum backup registrado.</p><% } %>
+  <% (backupPanel.recentRuns||[]).forEach(r=>{ %>
+    <div class="au-history-row"><div><strong><%=r.startedAtLabel%></strong><br><span><%=r.triggerLabel%> · <%=r.sizeLabel%> · <%=r.status%></span></div>
+      <div class="au-actions">
+        <% if(r.localPrimaryAvailable){ %><a class="btn small" href="/admin/backup/download/<%=r.id%>/primary" title="Baixar cópia principal">Principal</a><% } %>
+        <% if(r.localSecondaryAvailable){ %><a class="btn small" href="/admin/backup/download/<%=r.id%>/secondary" title="Baixar cópia espelho">Espelho</a><% } %>
+        <% if(r.googleAvailable && r.googleViewLink){ %><a class="btn small" href="<%=r.googleViewLink%>" target="_blank" rel="noopener noreferrer">Drive</a><% } %>
+      </div>
+    </div>
+  <% }) %>
+ </div>
+</section>
+<% if(backupPanel.recentRestores?.length){ %>
+<section class="panel"><div class="panel-head"><div><strong>Restaurações recentes</strong><p>Histórico de operações sobre o banco.</p></div></div><div class="panel-body">
+ <% backupPanel.recentRestores.forEach(r=>{ %><div class="au-history-row"><div><strong><%=r.startedAtLabel%></strong><br><span><%=r.status||''%></span></div><small><%=r.finishedAtLabel||''%></small></div><% }) %>
+</div></section><% } %>

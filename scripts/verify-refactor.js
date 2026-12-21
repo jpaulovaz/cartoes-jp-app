@@ -174,7 +174,7 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
 
-fail(pkg.version === '8.0.55', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.0.56', `Versão incorreta: ${pkg.version}`);
 
 const runtime = read('server.runtime.js');
 
@@ -472,7 +472,7 @@ fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 
 
 if (errors.length) {
 
-  console.error(`Falhas na versão 8.0.55 (${errors.length}):`);
+  console.error(`Falhas na versão 8.0.56 (${errors.length}):`);
 
   errors.forEach((x) => console.error('- ' + x));
 

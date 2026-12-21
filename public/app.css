@@ -12889,15 +12889,15 @@ html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta
   body[data-op-desktop-ui="v2"] .op-settings-profile-panel > div,
   body[data-op-desktop-ui="v2"] .op-settings-photo-card { padding-top:20px !important;padding-bottom:20px !important; }
 
-  /* Admin becomes an operational console, not a dashboard made of nested cards. */
-  body[data-op-desktop-ui="v2"] .op-admin-v5-hero::after { display:none; }
-  body[data-op-desktop-ui="v2"] .op-admin-v5-hero > div {
+  /* Admin-only cleanup: never hide the CSV actions on /admin/messages. */
+  body[data-op-desktop-ui="v2"] .ap-ui-screen--admin .op-admin-v5-hero::after { display:none; }
+  body[data-op-desktop-ui="v2"] .ap-ui-screen--admin .op-admin-v5-hero > div {
     padding:22px 26px !important;
     display:block !important;
   }
-  body[data-op-desktop-ui="v2"] .op-admin-v5-hero .max-w-4xl { max-width:none !important; }
+  body[data-op-desktop-ui="v2"] .ap-ui-screen--admin .op-admin-v5-hero .max-w-4xl { max-width:none !important; }
   body[data-op-desktop-ui="v2"] .op-admin-v5-stat-grid,
-  body[data-op-desktop-ui="v2"] .op-admin-v5-action-grid,
+  body[data-op-desktop-ui="v2"] .ap-ui-screen--admin .op-admin-v5-action-grid,
   body[data-op-desktop-ui="v2"] .op-admin-overview-card { display:none !important; }
 
   body[data-op-desktop-ui="v2"] .op-admin-v601-desktop-summary {

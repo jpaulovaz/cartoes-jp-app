@@ -10,7 +10,7 @@ const read = rel => fs.readFileSync(path.join(__dirname, '../..', rel), 'utf8');
 const view = read('views/month.ejs');
 const css = read('public/month-concept.css');
 
-test('8.0.70: Desktop sem carrinho nem seletor duplicado, Mobile conserva navegacao', () => {
+test('8.0.70: Desktop sem carrinho nem seletor duplicado, Mobile usa competencia global', () => {
   const hero = view.slice(view.indexOf('<section class="op-month-concept-hero '), view.indexOf('<section class="op-month-concept-desktop-kpis"'));
   assert.ok(hero.length > 0);
   assert.doesNotMatch(hero, /op-month-concept-hero__icon|op-month-concept-monthnav/);
@@ -18,8 +18,8 @@ test('8.0.70: Desktop sem carrinho nem seletor duplicado, Mobile conserva navega
   assert.match(hero, /data-manual-modal-open/);
   assert.match(hero, /data-month-batch-proxy/);
   assert.match(hero, /op-month-concept-quick/);
-  assert.match(view, /op-month-concept-monthnav--mobile/);
-  assert.match(view, /<span><%= currentCompetenceLabel %><\/span>/);
+  assert.doesNotMatch(view, /op-month-concept-monthnav--mobile/);
+  assert.doesNotMatch(view, /currentCompetenceLabel/);
 });
 
 test('8.0.70: nove filtros iniciais ocultos no Desktop, acessiveis e sem perder GET', () => {
@@ -88,10 +88,10 @@ test('8.0.70: alinhamento estavel, distribuicao e rateios/acoes preservados', ()
 
 test('8.0.70: versoes, PWA e dependencias coerentes', () => {
   const pkg=JSON.parse(read('package.json'));const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.70');
+  assert.equal(pkg.version,'8.0.71');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.70-month-desktop-polish1/);
+  assert.match(read('public/sw.js'),/v8\.0\.71-month-mobile-compact1/);
   assert.match(read('public/sw.js'),/'\/month-concept\.css'/);
   assert.match(read('README.md'),/Atualiza[cç][aã]o 8\.0\.70/i);
 });

@@ -1,3 +1,7 @@
+## Atualizacao 8.0.71 - Compras compactas no Mobile/PWA
+
+PATCH **8.0.70 -> 8.0.71**. A pagina `/month` apresenta os tres valores financeiros em uma unica linha no Mobile/PWA, com titulos legiveis e centavos preservados. O atalho de recorrencias passa a exibir somente titulo, contagens e Gerenciar (modal e acoes intactos); o seletor de competencia duplicado foi removido, mantendo o controle global. A experiencia Desktop e os contratos financeiros nao mudaram. Sem migration, nova dependencia, banco real ou `.env`. Cache `v8.0.71-month-mobile-compact1`; reiniciar Node/PM2 e fechar/reabrir PWA. Homologacao pendente. Detalhes em `docs/releases/8.0.71.md`.
+
 ## Atualizacao 8.0.70 - Refinamentos de Compras no Desktop
 
 PATCH **8.0.69 -> 8.0.70**. A pagina `/month` deixa de duplicar o seletor de mes da barra superior, remove o icone do carrinho no titulo e abre com os nove filtros recolhidos no Desktop. A tabela exibe as bandeiras reais da tela `/cards` pelo ID do cartao (inclusive vinculacoes Pluggy e historicos), alinha nomes longos e nomeia a ultima coluna **Distribuicao**. O Mobile/PWA conserva o seu seletor de competencia e seu fluxo de filtros. Sem mudancas financeiras, no banco, em migrations, `.env` ou dependencias. Cache PWA `v8.0.70-month-desktop-polish1`, reiniciar Node/PM2 e reabrir PWA. Homologacao em Pre-Producao pendente. Detalhes em `docs/releases/8.0.70.md`.

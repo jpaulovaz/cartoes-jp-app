@@ -47,9 +47,6 @@
   const selectedOrderLabel = listOrder === 'oldest' ? 'Mais antigos primeiro' : 'Mais recentes primeiro';
   const monthLedgerRowsForView = (Array.isArray(monthLedgerRows) ? monthLedgerRows : (txns || []).map(txn => ({ kind: 'own', txn })));
   const ledgerItemCount = monthLedgerRowsForView.length;
-  const currentCompetenceLabel = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(new Date(Number(year), Number(month)-1, 1));
-  const previousCompetence = new Date(Number(year), Number(month)-2, 1);
-  const nextCompetence = new Date(Number(year), Number(month), 1);
   const recurringItemsForView = Array.isArray(recurringRules) ? recurringRules : [];
   const activeRecurringCount = recurringItemsForView.filter(rule => rule.status === 'active').length;
   const pausedRecurringCount = recurringItemsForView.filter(rule => rule.status === 'paused').length;
@@ -116,13 +113,8 @@
         <% if (!isClosed) { %><button type="button" class="op-mobile-pro-add" data-manual-modal-open aria-label="Nova compra">+</button><% } %>
         </div>
       </div>
-      <nav class="op-month-concept-monthnav op-month-concept-monthnav--mobile" aria-label="Navegar entre competencias">
-        <a href="/month/<%= previousCompetence.getFullYear() %>/<%= previousCompetence.getMonth()+1 %>" aria-label="Competencia anterior">&#8249;</a>
-        <span><%= currentCompetenceLabel %></span>
-        <a href="/month/<%= nextCompetence.getFullYear() %>/<%= nextCompetence.getMonth()+1 %>" aria-label="Proxima competencia">&#8250;</a>
-      </nav>
       <section class="op-month-concept-mobile-kpis" aria-label="Resumo financeiro da competencia">
-        <%- include('partials/month-concept-kpis') %>
+        <%- include('partials/month-concept-kpis', { mobileCompact: true }) %>
       </section>
       <section class="op-month-recurring-mobile-entry op-surface-card" aria-labelledby="monthRecurringMobileOverviewTitle">
       <div class="op-month-recurring-overview">
@@ -133,13 +125,6 @@
           <h2 id="monthRecurringMobileOverviewTitle">Recorrências programadas</h2>
           <p><%= activeRecurringCount %> <%= activeRecurringCount === 1 ? 'ativa' : 'ativas' %> · <%= pausedRecurringCount %> <%= pausedRecurringCount === 1 ? 'pausada' : 'pausadas' %><% if (endedRecurringCount) { %> · <%= endedRecurringCount %> <%= endedRecurringCount === 1 ? 'encerrada' : 'encerradas' %><% } %></p>
         </div>
-        <% if (recurringItemsForView.length) { %>
-        <div class="op-month-concept-recurring-peek" aria-label="Exemplos das recorrencias">
-          <% recurringItemsForView.filter(rule => rule.status === 'active' || rule.status === 'paused').slice(0,2).forEach(rule => { %>
-            <span title="<%= rule.description %> - <%= rule.status === 'paused' ? 'Pausada' : 'Ativa' %>"><strong><%= rule.description %></strong> <small><%= formatBRLFromCents(rule.amount_cents) %></small></span>
-          <% }) %>
-        </div>
-        <% } %>
         <button type="button" class="op-month-recurring-overview__manage" data-month-recurring-open aria-haspopup="dialog" aria-controls="monthRecurringDialog">
           Gerenciar
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>

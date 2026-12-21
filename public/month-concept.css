@@ -1,4 +1,4 @@
-/* AcerttaPay 8.0.70 | /month — refinamentos de Desktop sem alterar contratos financeiros. */
+/* AcerttaPay 8.0.71 | /month — refinamentos Mobile/PWA com Desktop preservado. */
 .op-month-concept {
   --month-ink: var(--ap-ink, #142128);
   --month-muted: var(--ap-muted, #667781);
@@ -15,12 +15,8 @@
 .op-month-concept-hero__identity p { margin-top: .25rem; color: var(--month-muted); font-size: .8rem; line-height: 1.4; }
 .op-month-concept-hero__count { margin-left: .2rem; color: var(--month-accent); font-weight: 700; }
 .op-month-concept-hero__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
-.op-month-concept-monthnav { display: grid; grid-template-columns: 2.5rem minmax(7.5rem, auto) 2.5rem; align-items: center; gap: .26rem; min-height: 2.75rem; border: 1px solid var(--month-line); background: var(--month-surface); color: var(--month-ink); border-radius: .7rem; }
-.op-month-concept-monthnav a { display: grid; place-items: center; min-height: 2.65rem; border-radius: .55rem; color: var(--month-ink); font-size: 1.75rem; text-decoration: none; }
-.op-month-concept-monthnav a:hover { color: var(--month-accent); background: color-mix(in srgb, var(--month-accent) 9%, transparent); }
-.op-month-concept-monthnav span { font-size: .8rem; font-weight: 750; text-transform: capitalize; text-align: center; white-space: nowrap; }
 .op-month-concept-hero__controls .op-btn { display: inline-flex; align-items: center; justify-content: center; gap: .36rem; min-height: 2.75rem; padding: .52rem .85rem; white-space: nowrap; }
-.op-month-concept-hero__controls .op-btn:focus-visible, .op-month-concept-monthnav a:focus-visible { outline: 2px solid var(--month-accent); outline-offset: 2px; }
+.op-month-concept-hero__controls .op-btn:focus-visible { outline: 2px solid var(--month-accent); outline-offset: 2px; }
 .op-month-concept-new > span { font-size: 1.18rem; font-weight: 600; line-height: 1; }
 .op-month-concept-closed { padding: .58rem .8rem; border-radius: .6rem; color: #805c20; background: #fef3c7; font-size: .75rem; font-weight: 700; }
 .op-month-concept-quick { display: flex; flex-wrap: wrap; align-items: center; gap: .48rem; width: 100%; padding: .22rem 0 0; }
@@ -28,7 +24,7 @@
 .op-month-concept-quick a:hover { border-color: var(--month-accent); color: var(--month-accent); }
 .op-month-concept #allocMsg { min-height: 0; font-size: .75rem; width: 100%; }
 .op-month-concept-desktop-kpis { width: 100%; }
-.op-month-concept-mobile-kpis, .op-month-concept-monthnav--mobile { display: none; }
+.op-month-concept-mobile-kpis { display: none; }
 .op-month-concept-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .78rem; }
 .op-month-concept-kpi { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 6.8rem; padding: 1rem 4.1rem 1rem 1.1rem; border: 1px solid var(--month-line); border-radius: .82rem; background: var(--month-surface); color: var(--month-ink); text-decoration: none; box-shadow: 0 3px 10px rgba(8,36,36,.035); }
 .op-month-concept-kpi--invoice { border-color: color-mix(in srgb, #0f8090 38%, var(--month-line)); background: linear-gradient(115deg,color-mix(in srgb,#0f8090 9%, var(--month-surface)),var(--month-surface)); }
@@ -42,10 +38,6 @@
 /* Recorrentes: visibilidade rapida, sem duplicar botoes nem alterar modal de gestao. */
 .op-month-concept .op-month-recurring-card { padding: .82rem 1rem; margin-bottom: .5rem; }
 .op-month-concept .op-month-recurring-overview { gap: .75rem; }
-.op-month-concept-recurring-peek { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
-.op-month-concept-recurring-peek > span { display: flex; gap: .45rem; align-items: center; max-width: 13rem; padding: .45rem .55rem; border-left: 1px solid var(--month-line); }
-.op-month-concept-recurring-peek strong { display: inline-block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .76rem; color: var(--month-ink); font-weight: 750; }
-.op-month-concept-recurring-peek small { white-space: nowrap; color: var(--month-muted); font-size: .72rem; }
 .op-month-concept .op-month-recurring-overview__manage { flex: 0 0 auto; min-height: 2.55rem; padding: .46rem .7rem; border: 1px solid var(--month-line); border-radius: .6rem; font-size: .77rem; }
 /* Todos os nove filtros originais ficam disponiveis, sem novas regras de busca. */
 .op-month-concept .op-month-filter-card--v5 { padding: .95rem 1rem; }
@@ -124,7 +116,6 @@ html.dark .op-month-concept-status-copy--pending { color: #fdba74; }
 }
 @media (min-width: 1024px) and (max-width: 1399px) {
   .op-month-concept-hero__controls { justify-content: flex-start; }
-  .op-month-concept-recurring-peek { display: none; }
   .op-month-concept .op-month-filter-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .op-month-concept .op-month-filter-grid > div { grid-column: auto; }
   .op-month-concept .op-month-filter-grid > div:nth-of-type(2),
@@ -137,20 +128,64 @@ html.dark .op-month-concept-status-copy--pending { color: #fdba74; }
   .op-month-concept .op-month-filter-grid > div:nth-of-type(2),
   .op-month-concept .op-month-filter-grid > div:nth-of-type(8),
   .op-month-concept .op-month-filter-grid > div:nth-of-type(10) { grid-column: span 2; }
-  .op-month-concept-recurring-peek { display: none; }
   .op-month-concept .op-month-ledger-table { min-width: 68rem; }
 }
 /* O shell Mobile/PWA conserva sua propria lista de compras e acoes. */
 body.op-mobile-pro-v72 .op-month-concept .op-month-concept-hero,
 body.op-mobile-pro-v72 .op-month-concept .op-month-concept-desktop-kpis { display: none; }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-monthnav--mobile { display: grid; order: 0; width: 100%; margin: .1rem 0 .5rem; }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis { display: block; width: 100%; margin: 0 0 .55rem; }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-kpis { grid-template-columns: 1fr; gap: .46rem; }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-kpi { min-height: 4.25rem; padding: .7rem 3.35rem .7rem .84rem; border-radius: .75rem; }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-kpi__label { font-size: .7rem; }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-kpi__value { font-size: clamp(1.1rem, 4.8vw, 1.45rem); }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-kpi__hint { font-size: .61rem; }
-body.op-mobile-pro-v72 .op-month-concept .op-month-concept-kpi > svg { width: 1.5rem; height: 1.5rem; right: .85rem; }
+/* Mobile: tres valores completos em uma linha; a moeda separada evita cortar centavos. */
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis { display: block; width: 100%; margin: 0 0 .55rem; min-width: 0; }
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .38rem; }
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi {
+  min-width: 0; min-height: 5.6rem; padding: .58rem .48rem .62rem;
+  border-radius: .72rem; align-items: stretch; justify-content: flex-start;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi--receivable { grid-column: auto; }
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi__label {
+  min-height: 2.5em; font-size: clamp(.66rem, 2.7vw, .75rem); line-height: 1.25;
+  white-space: normal; overflow-wrap: normal; hyphens: auto;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi__value {
+  display: flex; flex-direction: column; align-items: flex-start; gap: .08rem;
+  max-width: 100%; margin: .3rem 0 0; font-size: clamp(.72rem, 3.1vw, .88rem);
+  line-height: 1.15; letter-spacing: -.03em; overflow-wrap: anywhere;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi__currency {
+  font-size: .8em; font-weight: 700; letter-spacing: 0;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi__amount {
+  display: block; max-width: 100%; font-weight: 800; overflow-wrap: anywhere;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi__hint,
+body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi > svg { display: none; }
+/* Mobile: a faixa de recorrencias e apenas um atalho; detalhes ficam no modal existente. */
+body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry { padding: .68rem .72rem; }
+body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview {
+  display: grid; grid-template-columns: 2.15rem minmax(0, 1fr) auto;
+  align-items: center; gap: .55rem; min-width: 0;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview__icon {
+  flex-basis: auto; width: 2.15rem; height: 2.15rem;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview__copy {
+  min-width: 0; overflow-wrap: break-word;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview__copy h2 {
+  font-size: .83rem; line-height: 1.25; overflow-wrap: normal;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview__copy p {
+  font-size: .7rem; line-height: 1.35;
+}
+body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview__manage {
+  min-width: 0; min-height: 2.75rem; padding: .46rem .48rem; white-space: nowrap;
+}
+@media (max-width: 359px) {
+  body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpis { gap: .28rem; }
+  body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi { padding-inline: .32rem; }
+  body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi__value { font-size: .72rem; }
+  body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview { gap: .4rem; }
+  body.op-mobile-pro-v72 .op-month-concept .op-month-recurring-mobile-entry .op-month-recurring-overview__manage { padding-inline: .3rem; }
+}
 body.op-mobile-pro-v72 .op-month-concept .op-month-concept-filter-toggle { display: none; }
 body.op-mobile-pro-v72 .op-month-concept .op-month-filter-card .op-month-filter-grid { display: grid; }
 body.op-mobile-pro-v72 .op-month-concept .op-month-filter-grid > div { grid-column: auto; }

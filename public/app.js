@@ -5609,10 +5609,7 @@
       button.dataset.offset = String(payload.nextOffset);
       if (!payload.hasMore) {
         end.replaceChildren();
-        const finished = document.createElement('span');
-        finished.className = 'op-radar-v815__finished';
-        finished.textContent = 'FIM';
-        end.appendChild(finished);
+        // O protótipo aprovado encerra a lista sem etiqueta redundante.
       }
     } catch (error) {
       if (errorNode instanceof HTMLElement) {

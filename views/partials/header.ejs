@@ -138,6 +138,9 @@
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/detalhamento-v80.css?v=8.0.80" />
   <% } %>
+  <% if (typeof currentPath === 'string' && /^\/geral(?:\/|$)/.test(currentPath)) { %>
+    <link rel="stylesheet" href="/geral-v81.css?v=8.0.81" />
+  <% } %>
   <script>
     window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested).replace(/</g, '\\u003c') %>;
   </script>

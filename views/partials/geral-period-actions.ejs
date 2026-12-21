@@ -1,0 +1,12 @@
+<a href="/month/<%= group.year %>/<%= group.month %>" class="btn small" aria-label="Compras de <%= group.label %>">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h3l2.4 12h12l2-9H6"/></svg> Compras
+</a>
+<a href="/summary/<%= group.year %>/<%= group.month %>" class="btn small" aria-label="Resumo de <%= group.label %>">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg> Resumo
+</a>
+<a href="/analytics/<%= group.year %>/<%= group.month %>" class="btn small" aria-label="Análises de <%= group.label %>">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20V8"/></svg> Análises
+</a>
+<button type="button" class="btn small" data-monthly-summary-email-open data-monthly-year="<%= group.year %>" data-monthly-month="<%= group.month %>" data-monthly-label="<%= group.label %>">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 7 10-7"/></svg> Resumo no e-mail
+</button>

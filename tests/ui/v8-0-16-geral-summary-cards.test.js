@@ -109,21 +109,28 @@ test('8.0.16: months queried in batches, with no cross-month or cross-user payme
   } finally { f.close(); }
 });
 
-test('8.0.16: cada card preserva a quantidade de cartões e os cinco KPIs sem o rótulo antigo',()=>{
+test('8.0.81: resumo preserva seis valores em centavos e os quatro destinos',()=>{
   const partial=read('views/partials/geral-month-card.ejs');
-  for(const term of ['Total nas faturas','Pago','Restante','Já reunido','Falta receber',
-    'Saldo em caixa','Cartões · acompanhamento','pluralizeRadar(sm.card_count']) assert.ok(partial.includes(term),term);
+  const cardRows=read('views/partials/geral-card-rows.ejs');
+  const actions=read('views/partials/geral-period-actions.ejs');
+  for (const term of ['Total nas faturas','Pago','Restante','Já reunido','Falta receber',
+    'Saldo em caixa','Cartões · acompanhamento','sm.card_count', 'role="progressbar"',
+    'aria-valuenow="<%= sm.percent_paid %>"']) assert.ok(partial.includes(term),term);
+  for(const key of ['total_cents','paid_cents','remaining_cents','gathered_cents',
+    'receivable_cents','cash_cents']) assert.ok(partial.includes(`formatBRLFromCents(sm.${key})`),key);
   assert.ok(partial.includes('data-radar-period'));
-  assert.ok(partial.includes('op-radar-summary-v816__state-area'));
-  assert.ok(partial.includes('op-radar-period__state--'));
-  assert.ok(!partial.includes('VISÃO CONSOLIDADA'));
-  assert.ok(!partial.includes('Visão consolidada'));
-  for(const action of ['Resumo no e-mail','Ver compras desse cartão','Apagar compras desse cartão',
-    '/month/<%= group.year %>/<%= group.month %>','/summary/<%= group.year %>/<%= group.month %>',
-    '/analytics/<%= group.year %>/<%= group.month %>','data-confirm-phrase="Quero apagar"',
-    'if (group.isClosed)']) assert.ok(partial.includes(action),action);
-  assert.ok(partial.includes('role="progressbar"'));
-  assert.ok(partial.includes('aria-valuenow="<%= sm.percent_paid %>"'));
+  assert.ok(partial.includes('class="period-card"'));
+  assert.ok(partial.includes('class="featured"'));
+  assert.doesNotMatch(partial,/VISÃO CONSOLIDADA|Fechado bonitinho/);
+  for(const action of ['/month/<%= group.year %>/<%= group.month %>',
+    '/summary/<%= group.year %>/<%= group.month %>',
+    '/analytics/<%= group.year %>/<%= group.month %>', 'data-monthly-summary-email-open']) {
+    assert.ok(actions.includes(action), action);
+  }
+  for(const action of ['data-confirm-phrase="Quero apagar"','if (group.isClosed)',
+    'Ver compras','Apagar compras','card.txn_count','card.import_total']) {
+    assert.ok(cardRows.includes(action), action);
+  }
 });
 
 test('8.0.16: serviço preserva limite de cinco e evita cálculos carregados de meses ocultos',()=>{

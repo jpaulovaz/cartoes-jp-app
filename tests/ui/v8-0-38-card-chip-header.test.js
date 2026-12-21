@@ -49,7 +49,9 @@ test('8.0.40: physical card geometry is also used in Pluggy account management',
   assert.match(front, /class="op-credit-card-chip"/);
   assert.match(front, /class="op-credit-card-number"/);
   assert.match(read('views/cards.ejs'), /enlargedLogos: true/);
-  assert.match(read('views/partials/geral-month-card.ejs'), /enlargedLogos: true/);
+  // /geral usa linhas compactas no novo conceito; mantém as bandeiras reais em vez da face de cartão.
+  assert.match(read('views/partials/geral-card-rows.ejs'), /getCardBrandMeta/);
+  assert.match(read('views/partials/geral-card-rows.ejs'), /brand\.asset/);
   assert.match(read('views/pluggy-account.ejs'), /enlargedLogos: true/);
 });
 

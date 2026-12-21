@@ -142,11 +142,11 @@ test('8.0.80: estilos exclusivos, adaptativos e cache do PWA atualizados', () =>
     assert.ok(css.includes(rule),rule);
   }
   const sw = read('public/sw.js');
-  assert.match(sw,/v8\.0\.80-detalhamento-redesign1/);
+  assert.match(sw,/v8\.0\.81-geral-prototype1/);
   assert.match(sw,/\/detalhamento-v80\.css\?v=8\.0\.80/);
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.80');
+  assert.equal(pkg.version,'8.0.81');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
 });

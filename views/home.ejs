@@ -1,56 +1,77 @@
 <%- include("partials/header", { title: "AcerttaPay | Visão Mensal" }) %>
 
-<%
-  function safeRadarNumber(value) {
-    const numeric = Number(value || 0);
-    return Number.isFinite(numeric) ? numeric : 0;
-  }
-
-  function pluralizeRadar(count, singular, plural) {
-    return Number(count || 0) === 1 ? singular : plural;
-  }
-
-  function getRadarSharedRows(group) {
-    if (!group || !group.sharedProjectionSummary || !Array.isArray(group.sharedProjectionSummary.rows)) return [];
-    return group.sharedProjectionSummary.rows;
-  }
-%>
-
-  <div class="op-screen op-screen--home op-radar-screen max-w-6xl mx-auto space-y-5 ap-ui-screen ap-ui-screen--home">
-
-  <section class="op-page-hero op-radar-hero op-fade-up">
+<main class="op-screen op-screen--home ap-ui-screen ap-ui-screen--home ap-g81" data-geral-radar>
+  <header class="page-intro">
     <div>
-      <span class="op-page-hero__eyebrow">Painel financeiro do mês</span>
-      <h1 class="op-page-hero__title mt-4">Visão Mensal</h1>
-      <p class="op-radar-v815__hero-intro">Uma visão organizada das suas competências, abertas e encerradas.</p>
-      <div class="op-page-hero__meta mt-4">
-
-      </div>
+      <span class="eyebrow">VISÃO MENSAL</span>
+      <h1>Suas competências</h1>
+      <p>Meses em aberto, planejamento e histórico</p>
     </div>
-
-    <div class="space-y-3 lg:ml-auto lg:flex lg:max-w-[32rem] lg:flex-col lg:items-end">
-      <div class="op-page-hero__actions op-page-hero__actions--geral">
-        <button type="button" data-manual-modal-open
-          class="op-btn op-btn-success">
-          <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-          </svg>
-          Nova compra
-        </button>
-
-        <% if (canImport) { %>
-          <a href="/import"
-            class="op-btn op-btn-primary">
-            <svg class="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-            </svg>
-            Importar fatura
-          </a>
-        <% } %>
-      </div>
+    <div class="actions">
+      <button type="button" class="btn primary" data-manual-modal-open>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> Nova compra
+      </button>
+      <% if (canImport) { %>
+        <a href="/import" class="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M12 16V3m-4 5 4-5 4 5M4 16v4h16v-4"/></svg> Importar fatura
+        </a>
+      <% } %>
     </div>
-  </section>
+  </header>
 
+  <% if (!totalPeriods) { %>
+    <section class="g81-empty" aria-label="Nenhuma competência registrada">
+      <h2>Nenhuma compra cadastrada</h2>
+      <p>Registre uma compra para começar.</p>
+      <% if (canImport) { %><a href="/import" class="btn">Importar fatura</a><% } %>
+    </section>
+  <% } else { %>
+    <nav class="jump-nav" aria-label="Seções da Visão Mensal">
+      <% if (featuredOpenGroup) { %>
+        <a href="#g81-current" data-geral-jump class="jump-link selected" aria-current="location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg> Mês vigente
+        </a>
+      <% } %>
+      <% sections.filter(section => section.total > 0).forEach(section => { %>
+        <a href="#g81-<%= section.kind %>" data-geral-jump class="jump-link <%= !featuredOpenGroup && section === sections.find(candidate => candidate.total > 0) ? 'selected' : '' %>">
+          <% if (section.kind === 'closed') { %>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <% } else if (section.kind === 'past') { %>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 6M3 4v7h7"/></svg>
+          <% } else { %>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+          <% } %>
+          <%= section.kind === 'past' ? 'Anteriores' : (section.kind === 'future' ? 'Próximos' : 'Fechados') %>
+          <span class="count"><%= section.total %></span>
+        </a>
+      <% }) %>
+    </nav>
+
+    <% if (featuredOpenGroup) { %>
+      <section id="g81-current" class="section featured-section" aria-label="Mês vigente">
+        <%- include('partials/geral-section-heading', { radarKind: 'current', title: 'Mês vigente' }) %>
+        <%- include('partials/geral-month-card', { group: featuredOpenGroup, radarKind: 'current' }) %>
+      </section>
+    <% } %>
+
+    <% sections.filter(section => section.total > 0).forEach(section => { %>
+      <section id="g81-<%= section.kind %>" class="section" data-geral-section="<%= section.kind %>" aria-label="<%= section.title %>">
+        <%- include('partials/geral-section-heading', { radarKind: section.kind, title: section.title }) %>
+        <div class="period-grid" data-geral-periods>
+          <%- include('partials/geral-month-cards', { groups: section.groups, radarKind: section.kind }) %>
+        </div>
+        <div class="section-foot" data-geral-end aria-live="polite">
+          <% if (section.hasMore) { %>
+            <button type="button" class="btn ghost" data-geral-load-more data-kind="<%= section.kind %>" data-offset="<%= section.groups.length %>" aria-label="Carregar mais cinco competências em <%= section.title %>">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> <span>Carregar mais</span>
+            </button>
+            <p class="g81-error" data-geral-error role="alert" hidden></p>
+          <% } %>
+        </div>
+      </section>
+    <% }) %>
+  <% } %>
+</main>
 
   <div id="modalManual" data-manual-modal aria-hidden="true"
     class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
@@ -153,60 +174,5 @@
   </div>
 
   <%- include("partials/monthly-email-summary-modal") %>
-
-  <div class="op-radar-v815" data-geral-radar>
-    <% if (!totalPeriods) { %>
-      <div class="op-empty-state op-radar-empty op-fade-up">
-        <div class="op-empty-state__icon">
-          <svg class="h-8 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-          </svg>
-        </div>
-        <div class="op-empty-state__title">Nenhum lançamento neste mês</div>
-        <% if (canImport) { %>
-          <p class="op-empty-state__text max-w-sm mx-auto">Importe uma fatura ou registre uma compra manual para começar.</p>
-          <div class="op-empty-state__actions">
-            <a class="op-btn op-btn-info" href="/import">
-              <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
-              Importar fatura
-            </a>
-          </div>
-        <% } else { %>
-          <p class="op-empty-state__text max-w-sm mx-auto">Ainda não há compras para mostrar <span class="md:hidden">neste mês</span><span class="hidden md:inline">neste período</span>. Seu acesso não libera importação de faturas, mas você pode seguir anotando compras manuais por aqui.</p>
-        <% } %>
-      </div>
-    <% } else { %>
-      <div class="op-radar-v815__total" aria-label="Total de competências no radar"><span class="op-radar-v815__dot"></span><%= totalPeriods %> <%= pluralizeRadar(totalPeriods, 'competência', 'competências') %> no radar</div>
-      <div class="op-radar-v815__sections">
-        <% if (featuredOpenGroup) { %>
-          <section class="op-radar-v815__section" aria-label="Mês vigente">
-            <%- include('partials/geral-section-heading', { radarKind: 'current', title: 'Mês vigente', description: 'Competência principal do seu painel.' }) %>
-            <div class="op-radar-v815__periods">
-              <%- include('partials/geral-month-card', { group: featuredOpenGroup, radarKind: 'current' }) %>
-            </div>
-          </section>
-        <% } %>
-        <% sections.filter(section => section.total > 0).forEach(section => { %>
-          <section class="op-radar-v815__section" data-geral-section="<%= section.kind %>" aria-label="<%= section.title %>">
-            <%- include('partials/geral-section-heading', { radarKind: section.kind, title: section.title, description: section.description }) %>
-            <div class="op-radar-v815__periods" data-geral-periods>
-              <%- include('partials/geral-month-cards', { groups: section.groups, radarKind: section.kind }) %>
-            </div>
-            <div class="op-radar-v815__end" data-geral-end aria-live="polite">
-              <% if (section.hasMore) { %>
-                <button type="button" class="op-radar-v815__load" data-geral-load-more data-kind="<%= section.kind %>" data-offset="<%= section.groups.length %>" aria-label="Carregar mais cinco competências em <%= section.title %>">
-                  <span>Carregar mais</span>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-                </button>
-                <p class="op-radar-v815__error" data-geral-error role="alert" hidden></p>
-              <% } else { %>
-                <span class="op-radar-v815__finished">FIM</span>
-              <% } %>
-            </div>
-          </section>
-        <% }) %>
-      </div>
-    <% } %>
-  </div>
-
+  <script src="/geral-v81.js" defer></script>
   <%- include("partials/footer") %>

@@ -23,7 +23,6 @@
         const expenseProgress = expensePaymentProgress || {};
         const cardProgress = cardPaymentProgress || {};
         const detailAlertCount = Array.isArray(alerts) ? alerts.length : 0;
-        const detailMonthStateLabel = isClosed ? 'Mês fechado' : 'Mês em edição';
         const detailBalanceCaption = saldoCents >= 0
             ? 'Previsão do fechamento.'
             : 'Fechamento abaixo do ideal.';
@@ -162,9 +161,9 @@
                         <p>Acompanhe os compromissos, pagamentos e movimentos da competência.</p>
                     </div>
                     <div class="dv80-header-actions" aria-label="Ações da competência">
-                        <span class="dv80-month-state <%= isClosed ? 'is-closed' : '' %>">
-                            <span aria-hidden="true"><%= isClosed ? '●' : '✓' %></span> <%= detailMonthStateLabel %>
-                        </span>
+                        <% if (isClosed) { %>
+                            <span class="dv80-month-state is-closed"><span aria-hidden="true">●</span> Mês fechado</span>
+                        <% } %>
                         <% if (isClosed) { %>
                             <button type="button" onclick="toggleLock('open')" class="dv80-btn dv80-btn-outline">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2"/></svg> Abrir mês

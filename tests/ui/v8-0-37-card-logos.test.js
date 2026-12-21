@@ -16,7 +16,9 @@ test('8.0.40: Pluggy account management also opts in to the approved enlarged ca
   assert.match(front, /typeof enlargedLogos !== 'undefined' && !!enlargedLogos/);
   assert.match(front, /cardFaceEnlargedLogos \? 'op-credit-card-front--enlarged-logos' : ''/);
   assert.match(cards, /include\("partials\/credit-card-front", \{ c, editable: true, enlargedLogos: true \}\)/);
-  assert.match(geral, /include\("credit-card-front", \{ c: card, editable: false, enlargedLogos: true \}\)/);
+  const rows = read('views/partials/geral-card-rows.ejs');
+  assert.match(rows, /getCardBrandMeta\(card\.display_brand/);
+  assert.match(rows, /<img src="<%= brand\.asset %>" alt="<%= brand\.label %>"/);
   assert.match(account, /include\("partials\/credit-card-front", \{ c: pluggyVisualCard, editable: false, enlargedLogos: true \}\)/);
   assert.match(account, /ap-of-account-head-logos/);
 });
@@ -43,7 +45,7 @@ test('8.0.37: no change in financial card data or card edit workflow', () => {
     assert.ok(front.includes(attr), `Original card data preserved: ${attr}`);
   }
   assert.ok(cards.includes('/cards/<%= c.id %>/update'));
-  assert.ok(geral.includes('op-radar-credit-card-details'));
+  assert.ok(read('views/partials/geral-card-rows.ejs').includes('card.import_total')); 
 });
 
 test('8.0.37: package, lock and PWA cache are synchronized without new runtime dependencies', () => {

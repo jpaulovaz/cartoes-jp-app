@@ -132,27 +132,35 @@ test('8.0.15: sem meses anteriores em aberto, seção desaparece; sem nenhuma co
   } finally { f.close(); }
 });
 
-test('8.0.15: cards carregados depois mantêm todos os controles, bloqueio dos fechados e proteção na exclusão', () => {
+test('8.0.81: cards carregados depois preservam operações, permissões e paginação segura', () => {
   const period=read('views/partials/geral-month-card.ejs');
+  const cardRows=read('views/partials/geral-card-rows.ejs');
+  const actions=read('views/partials/geral-period-actions.ejs');
   const home=read('views/home.ejs');
   const app=read('public/app.js');
   const server=read('server.runtime.js');
-  for (const action of ['Resumo no e-mail', 'Compras','Resumo','Análises', 'Ver compras desse cartão','Apagar compras desse cartão']) {
-    assert.ok(period.includes(action), `ação ausente: ${action}`);
+  for (const action of ['Resumo no e-mail','Compras','Resumo','Análises']) {
+    assert.ok(actions.includes(action), `ação ausente: ${action}`);
   }
-  assert.ok(period.includes('data-confirm-phrase="Quero apagar"'));
-  assert.ok(period.includes('if (group.isClosed)'));
-  assert.ok(period.includes('data-monthly-summary-email-open'));
-  assert.doesNotMatch(period, /data-monthly-summary-email-open[^>]*onclick=/, 'o click deve chegar ao listener delegado');
-  assert.ok(app.includes("closest('[data-monthly-summary-email-open]')"), 'botão de resumo novo precisa de listener delegado');
-  assert.ok(app.includes("closest('[data-geral-load-more]')"), 'paginação precisa de listener delegado');
-  assert.ok(app.includes('existing.has(identity)'), 'requisição não pode criar cards duplicados');
-  assert.ok(server.includes("app.get('/geral/more', ensureAuthenticated"), 'endpoint precisa exigir autenticação');
-  assert.ok(home.includes("sections.filter(section => section.total > 0)"), 'seções vazias não devem ser exibidas');
+  for (const action of ['Ver compras','Apagar compras','data-confirm-phrase="Quero apagar"',
+    'data-confirm-prompt', 'if (group.isClosed)']) {
+    assert.ok(cardRows.includes(action), `ação/proteção ausente: ${action}`);
+  }
+  assert.ok(period.includes("include('geral-period-actions'"));
+  assert.ok(period.includes("include('geral-card-rows'"));
+  assert.ok(actions.includes('data-monthly-summary-email-open'));
+  assert.doesNotMatch(actions, /data-monthly-summary-email-open[^>]*onclick=/);
+  assert.ok(app.includes("closest('[data-monthly-summary-email-open]')"));
+  assert.ok(app.includes("closest('[data-geral-load-more]')"));
+  assert.ok(app.includes('existing.has(identity)'), 'não criar cards duplicados');
+  assert.ok(server.includes("app.get('/geral/more', ensureAuthenticated"));
+  assert.ok(home.includes('sections.filter(section => section.total > 0)'));
   assert.ok(home.includes('data-geral-load-more'));
-  assert.ok(home.includes('op-radar-v815__finished'));
-  assert.ok(!period.includes('Fechado bonitinho'));
-  for (const label of ['Total nas faturas','Pago','Restante','Cartões do mês','Total no cartão']) assert.ok(period.includes(label));
+  assert.ok(home.includes('data-geral-error'));
+  assert.doesNotMatch(home, /competências no radar/i, 'contagem redundante foi removida');
+  for (const label of ['Total nas faturas','Pago','Restante','Cartões desta competência']) {
+    assert.ok(period.includes(label), label);
+  }
 });
 
 test('8.0.15: consultas pesadas filtram competências selecionadas, sem LIMIT sobre cartões da competência', () => {

@@ -1,231 +1,66 @@
-'use strict';
-
-
+ 'use strict';
 const test = require('node:test');
-
-
 const assert = require('node:assert/strict');
-
-
 const fs = require('node:fs');
-
-
 const path = require('node:path');
-
-
 const root = path.resolve(__dirname, '../..');
+const read = rel => fs.readFileSync(path.join(root,rel),'utf8');
+const period = read('views/partials/geral-month-card.ejs');
+const cards = read('views/partials/geral-card-rows.ejs');
+const actions = read('views/partials/geral-period-actions.ejs');
+const css = read('public/geral-v81.css');
 
-
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-
-
-const partial = read('views/partials/geral-month-card.ejs');
-
-
-const css = read('public/rebrand.css');
-
-
-
-
-
-test('8.0.17: o resumo mensal tem área financeira e ações laterais independentes', () => {
-
-
-  const summary = partial.slice(partial.indexOf('<summary '), partial.indexOf('</summary>'));
-
-
-  const layout = summary.indexOf('op-radar-summary-v816__layout');
-
-
-  const financial = summary.indexOf('op-radar-summary-v816__financial');
-
-
-  const actions = summary.indexOf('op-radar-summary-v816__actions');
-
-
-  assert.ok(layout > 0 && financial > layout && actions > financial);
-
-
-  assert.ok(summary.indexOf('op-radar-summary-v816__progress') < actions);
-
-
-  assert.ok(summary.includes('op-radar-summary-v816__state-area'));
-
-
-  assert.ok(summary.includes('pluralizeRadar(sm.card_count'));
-
-
-  assert.ok(!summary.includes('VISÃO CONSOLIDADA'));
-
-
-  assert.match(css, /op-radar-summary-v816__layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) 14rem/);
-
-
-  assert.match(css, /op-radar-summary-v816__actions\s*\{[^}]*border-left:\s*1px solid var\(--ap-line\)/);
-
-
+test('8.0.81: mês principal usa card real com seis indicadores e ações fora dos números',()=>{
+  assert.ok(period.includes('class="featured"'));
+  assert.ok(period.includes('class="feature-numbers"'));
+  assert.ok(period.includes('class="feature-actions"'));
+  assert.ok(period.indexOf('class="feature-numbers"') < period.indexOf('class="feature-actions"'));
+  for (const metric of ['Total nas faturas','Pago','Restante','Já reunido','Falta receber',
+    'Saldo em caixa','Cartões · acompanhamento']) assert.ok(period.includes(metric),metric);
+  assert.match(css,/\.ap-g81 \.feature-numbers\{/);
+  assert.match(css,/grid-template-columns:minmax\(225px,1\.15fr\) repeat\(5,minmax\(100px,1fr\)\)/);
 });
 
-
-
-
-
-test('8.0.17: total menor que na 8.0.16, cinco KPIs e progresso preservados', () => {
-
-
-  for (const metric of ['Total nas faturas', 'Pago', 'Restante', 'Já reunido',
-
-
-    'Falta receber', 'Saldo em caixa', 'Cartões · acompanhamento']) {
-
-
-    assert.ok(partial.includes(metric), `indicador ausente: ${metric}`);
-
-
-  }
-
-
-  assert.match(css, /op-radar-summary-v816__total > strong\s*\{[^}]*font-size:\s*clamp\(1\.25rem, 1\.6vw, 1\.55rem\)/);
-
-
-  assert.match(css, /op-radar-summary-v816__metrics\s*\{[^}]*grid-template-columns:\s*repeat\(5, minmax\(0, 1fr\)\)/);
-
-
-  assert.match(partial, /role="progressbar"/);
-
-
-  assert.match(partial, /aria-valuenow="<%= sm.percent_paid %>"/);
-
-
-  for (const metric of ['total_cents','paid_cents','remaining_cents','gathered_cents','receivable_cents','cash_cents']) {
-
-
-    assert.ok(partial.includes(`sm.${metric}`));
-
-
-  }
-
-
+test('8.0.81: os totais continuam nas seis fontes financeiras reais, com progresso',()=>{
+  for(const column of ['total_cents','paid_cents','remaining_cents','gathered_cents',
+    'receivable_cents','cash_cents']) assert.ok(period.includes(`sm.${column}`),column);
+  assert.ok(period.includes('sm.percent_paid'));
+  assert.ok(period.includes('role="progressbar"'));
+  assert.ok(period.includes('aria-valuenow="<%= sm.percent_paid %>"'));
+  assert.ok(period.includes('formatBRLFromCents(sm.remaining_cents)'));
 });
 
-
-
-
-
-test('8.0.17: os quatro destinos e o modal delegado seguem funcionais no card', () => {
-
-
-  for (const href of [
-
-
-    '/month/<%= group.year %>/<%= group.month %>',
-
-
+test('8.0.81: quatro destinos continuam operacionais, e-mail usa o listener existente',()=>{
+  for (const href of ['/month/<%= group.year %>/<%= group.month %>',
     '/summary/<%= group.year %>/<%= group.month %>',
+    '/analytics/<%= group.year %>/<%= group.month %>']) assert.ok(actions.includes(href),href);
+  for(const attr of ['data-monthly-summary-email-open','data-monthly-year',
+    'data-monthly-month','data-monthly-label']) assert.ok(actions.includes(attr),attr);
+  for(const label of ['Compras','Resumo','Análises','Resumo no e-mail']) assert.ok(actions.includes(label),label);
+  assert.match(read('public/app.js'),/event\.target\.closest\('\[data-monthly-summary-email-open\]'\)/);
+});
 
+test('8.0.81: cartões expansíveis mantêm bandeira, contexto, exclusão e meses fechados',()=>{
+  assert.match(period,/<details class="period-card" data-radar-period/);
+  assert.match(period,/class="period-expanded"/);
+  assert.match(period,/<details class="g81-feature-disclosure"/);
+  for(const term of ['getCardBrandMeta','card.display_brand','card.card_name','card.txn_count',
+    'card.import_total','data-confirm-prompt','data-confirm-phrase="Quero apagar"',
+    'if (group.isClosed)','Ver compras','Apagar compras']) assert.ok(cards.includes(term),term);
+  assert.ok(cards.includes('card.card_id'));
+  assert.ok(cards.includes('encodeURIComponent(card.card_name)'));
+  assert.match(css,/\.ap-g81 \.period-card\[open\]/);
+});
 
-    '/analytics/<%= group.year %>/<%= group.month %>'
-
-
-  ]) assert.ok(partial.includes(href));
-
-
-  for (const attr of ['data-monthly-summary-email-open', 'data-monthly-year', 'data-monthly-month', 'data-monthly-label']) {
-
-
-    assert.ok(partial.includes(attr));
-
-
+test('8.0.81: quebra progressiva do Desktop ao PWA preserva valores e ações completas',()=>{
+  for(const rule of ['(max-width:1330px)','(max-width:1070px)','(max-width:820px)',
+    '(max-width:620px)','(max-width:365px)','overflow-wrap:anywhere']) {
+    assert.ok(css.includes(rule),rule);
   }
-
-
-  for (const label of ['Compras', 'Resumo', 'Análises', 'Resumo no e-mail']) {
-
-
-    assert.ok(partial.includes(`<span>${label}</span>`));
-
-
-  }
-
-
-  assert.equal((partial.match(/op-hero-link--month/g) || []).length, 1);
-
-
-  assert.equal((partial.match(/op-hero-link--summary/g) || []).length, 1);
-
-
-  assert.equal((partial.match(/op-hero-link--analytics/g) || []).length, 1);
-
-
-  assert.equal((partial.match(/op-hero-link--email-summary/g) || []).length, 1);
-
-
-  assert.match(read('public/app.js'), /event\.target\.closest\('\[data-monthly-summary-email-open\]'\)/);
-
-
+  assert.match(css,/\.ap-g81 \.feature-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.ap-g81 \.cards-list\{grid-template-columns:1fr\}/);
+  const sw=read('public/sw.js');
+  assert.ok(sw.includes('v8.0.81-geral-prototype1'));
+  assert.ok(sw.includes('/geral-v81.css?v=8.0.81'));
+  assert.equal(require('../../package.json').version,'8.0.81');
 });
-
-
-
-
-
-test('8.0.17: expansão e proteções de cartão permanecem, inclusive meses fechados', () => {
-
-
-  assert.ok(partial.indexOf('op-radar-period__panel') > partial.indexOf('</summary>'));
-
-
-  for(const text of [
-
-
-    'Ver compras desse cartão', 'Apagar compras desse cartão',
-
-
-    'data-confirm-prompt', 'data-confirm-phrase="Quero apagar"',
-
-
-    'if (group.isClosed)', 'Cartões do mês', 'credit-card-front'
-
-
-  ]) assert.ok(partial.includes(text), text);
-
-
-  assert.match(partial, /<details data-radar-period=/);
-
-
-});
-
-
-
-
-
-test('8.0.17: responsividade preserva valores e 4 ações sem scroll obrigatório', () => {
-
-
-  assert.match(css, /@media \(max-width: 1040px\)/);
-
-
-  assert.match(css, /@media \(max-width: 720px\)/);
-
-
-  assert.match(css, /@media \(max-width: 480px\)/);
-
-
-  assert.match(css, /op-radar-summary-v816__metric > strong\s*\{[^}]*overflow-wrap: anywhere/);
-
-
-  assert.match(css, /op-radar-summary-v816__actions \.op-radar-period__action-grid\s*\{[^}]*grid-template-columns: repeat\(2, minmax\(0,1fr\)\)/);
-
-
-  const pwa=read('public/sw.js');
-
-
-  assert.match(pwa,/v8\.0\.50-settings-prototype-complete1/);
-
-
-  assert.equal(require('../../package.json').version, '8.0.50');
-
-
-});
-
-

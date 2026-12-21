@@ -26,7 +26,7 @@ const lock = JSON.parse(read('package-lock.json'));
 
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
 
-fail(pkg.version === '8.0.80', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.81', `versao inesperada: ${pkg.version}`);
 
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 
@@ -178,7 +178,7 @@ fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl s
 
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 
-fail(read('public/sw.js').includes('v8.0.80-detalhamento-redesign1') && read('public/sw.js').includes('/detalhamento-v80.css?v=8.0.80'), 'cache PWA 8.0.80 sem CSS da tela nova');
+fail(read('public/sw.js').includes('v8.0.81-geral-prototype1') && read('public/sw.js').includes('/detalhamento-v80.css?v=8.0.80'), 'cache PWA 8.0.81 sem assets das telas novas');
 
 
 
@@ -368,5 +368,5 @@ if (errors.length) {
 
 }
 
-console.log('OK - pacote 8.0.80 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.81 e schema de deploy coerentes.');
 

@@ -73,39 +73,20 @@ test('7.2.0 keeps the selected competence in desktop financial shortcuts until d
 
 
 
-test('7.2.0 reuses the physical card face in Cards and Months while keeping month actions',()=>{
-
-
+test('8.0.81: Cartões mantém face física; Visão Mensal usa bandeiras e ações reais em linhas compactas',()=>{
   const cards=read('views/cards.ejs');
-
-
   const home=read('views/home.ejs') + read('views/partials/geral-month-card.ejs');
-
-
+  const rows=read('views/partials/geral-card-rows.ejs');
   const partial=read('views/partials/credit-card-front.ejs');
-
-
   assert.match(cards,/partials\/credit-card-front[\s\S]{0,80}editable: true/);
-
-
-  assert.match(home,/(?:partials\/)?credit-card-front[\s\S]{0,80}editable: false/);
-
-
-  assert.match(home,/Ver compras desse cartão/);
-
-
-  assert.match(home,/Apagar compras desse cartão/);
-
-
-  assert.match(home,/Mês fechado/);
-
-
   assert.match(partial,/op-credit-card-face/);
-
-
   assert.match(partial,/cardFaceBrandMeta/);
-
-
+  assert.match(home,/geral-card-rows/);
+  assert.match(rows,/getCardBrandMeta/);
+  assert.match(rows,/brand\.asset/);
+  assert.match(rows,/Ver compras/);
+  assert.match(rows,/Apagar compras/);
+  assert.match(rows,/if \(group\.isClosed\)/);
 });
 
 

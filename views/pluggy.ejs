@@ -36,18 +36,20 @@
         <p>Escolha uma instituição para gerenciar contas, vínculos e importação.</p>
       </div>
     </div>
-    <div class="ap-of-search-row">
-      <label class="ap-of-search-wrap">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
-        <span class="sr-only">Buscar instituição</span>
-        <input type="search" data-ap-of-search placeholder="Buscar instituição..." autocomplete="off" aria-label="Buscar instituição" />
-      </label>
-    </div>
-    <div class="ap-of-filters" role="group" aria-label="Filtrar instituições">
-      <button type="button" data-ap-of-filter="all" class="op-btn ap-of-filter is-active" aria-pressed="true">Todas</button>
-      <button type="button" data-ap-of-filter="connected" class="op-btn ap-of-filter" aria-pressed="false">Conectadas</button>
-      <button type="button" data-ap-of-filter="attention" class="op-btn ap-of-filter" aria-pressed="false">Precisam atenção</button>
-      <button type="button" data-ap-of-filter="deleted" class="op-btn ap-of-filter" aria-pressed="false">Desativadas</button>
+    <div class="ap-of-institution-controls">
+      <div class="ap-of-search-row">
+        <label class="ap-of-search-wrap">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <span class="sr-only">Buscar instituição</span>
+          <input type="search" data-ap-of-search placeholder="Buscar instituição..." autocomplete="off" aria-label="Buscar instituição" />
+        </label>
+      </div>
+      <div class="ap-of-filters" role="group" aria-label="Filtrar instituições">
+        <button type="button" data-ap-of-filter="all" class="op-btn ap-of-filter is-active" aria-pressed="true">Todas</button>
+        <button type="button" data-ap-of-filter="connected" class="op-btn ap-of-filter" aria-pressed="false">Conectadas</button>
+        <button type="button" data-ap-of-filter="attention" class="op-btn ap-of-filter" aria-pressed="false">Precisam atenção</button>
+        <button type="button" data-ap-of-filter="deleted" class="op-btn ap-of-filter" aria-pressed="false">Desativadas</button>
+      </div>
     </div>
 
     <% if (!pluggyItems.length) { %>

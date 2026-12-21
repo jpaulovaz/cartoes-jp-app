@@ -1,3 +1,12 @@
+## Atualização 8.0.46 — Busca e filtros alinhados no Open Finance
+
+- **/pluggy:** busca e filtros de instituições passam a compartilhar a mesma largura, sem desalinhamento entre os controles.
+- Desktop: quatro filtros em uma única linha, com larguras uniformes. Smartphones/PWA: grade simétrica de duas colunas, inclusive em 320 px, com alvos de toque de 44 px.
+- Buscas, estados, rótulos, acessibilidade, ações e cards das instituições preservados. Sem alteração financeira, migration, novas dependências ou modificação de endpoints.
+- PATCH incremental **8.0.45 → 8.0.46**, aplicar exclusivamente sobre a 8.0.45 consolidada; reiniciar Node/PM2 e reabrir PWA. Cache `v8.0.46-pluggy-filter-grid1`.
+
+---
+
 ## Atualização 8.0.45 — Picklists de Importação e reconciliação Pluggy
 
 - **/import:** removidos os quatro chips informativos do cabeçalho. Cartão, Mês e Ano dos formulários CSV/PDF e o seletor de quantidade de linhas na revisão de duplicidades passaram a usar `op-rich-select` sem alterar os valores dos formulários.

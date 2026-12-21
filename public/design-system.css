@@ -849,11 +849,63 @@ body.op-rebrand-v73 .ap-of .ap-pluggy-connection-arrow {
   flex:0 0 auto; border:0; border-radius:0; background:transparent; color:var(--of-muted);
 }
 html[data-op-ui-stage="preprod"] .ap-of-home .op-pluggy-connection-card {padding:20px;}
-.ap-of-home .op-btn.ap-of-filter { display:inline-flex; justify-content:center; align-items:center; min-height:34px; padding:6px 13px; border-radius:20px; box-shadow:none; }
 @media (max-width:768px){html[data-op-ui-stage="preprod"] .ap-of-home .op-pluggy-connection-card {padding:17px;}}
 
+/* Pluggy /pluggy: search and filters share one measured grid.
+   Desktop uses a single aligned row; narrow screens have two equal columns,
+   without unpredictable wrap or sideways scrolling in the PWA. */
+.ap-of-home .ap-of-institution-controls {
+  width: min(100%, 620px);
+  max-width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.ap-of-home .ap-of-institution-controls .ap-of-search-row,
+.ap-of-home .ap-of-institution-controls .ap-of-filters {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.ap-of-home .ap-of-institution-controls .ap-of-search-wrap {
+  width: 100%;
+  max-width: none;
+  min-height: 44px;
+}
+.ap-of-home .ap-of-institution-controls .ap-of-filters {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 8px;
+}
+.ap-of-home .ap-of-institution-controls .op-btn.ap-of-filter {
+  display: inline-flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 7px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.25;
+  border-radius: 11px;
+  box-shadow: none;
+}
+@media (max-width: 600px) {
+  .ap-of-home .ap-of-institution-controls { width: 100%; }
+  .ap-of-home .ap-of-institution-controls .ap-of-filters {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .ap-of-home .ap-of-institution-controls .op-btn.ap-of-filter {
+    min-height: 44px;
+    padding: 9px 8px;
+    font-size: 12px;
+  }
+}
 /* Pesquisa e filtros somente no hub: nao herdar decoracoes dos formularios. */
-.ap-of-home .ap-of-filters { justify-content: flex-start; }
 .ap-of-home .ap-of-search-wrap .sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
 html[data-op-ui="v4"] .ap-of-home .ap-of-search-wrap input[data-ap-of-search],
 html.dark[data-op-ui="v4"] .ap-of-home .ap-of-search-wrap input[data-ap-of-search] {

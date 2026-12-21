@@ -74,12 +74,12 @@ test('8.0.35: version and static cache updated without changing Android PWA mani
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const manifest = JSON.parse(read('public/manifest.json'));
-  assert.equal(pkg.version, '8.0.45');
-  assert.equal(lock.version, '8.0.45');
-  assert.equal(lock.packages[''].version, '8.0.45');
+  assert.equal(pkg.version, '8.0.46');
+  assert.equal(lock.version, '8.0.46');
+  assert.equal(lock.packages[''].version, '8.0.46');
   assert.equal(manifest.theme_color, '#000000');
   const sw = read('public/sw.js');
-  assert.match(sw, /acerttapay-static-v8\.0\.45-import-picklists1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.45-import-picklists1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.46-pluggy-filter-grid1/);
   assert.ok(fs.existsSync(path.join(root, 'docs/releases/8.0.35.md')));
 });

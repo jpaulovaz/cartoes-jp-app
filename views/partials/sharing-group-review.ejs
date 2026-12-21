@@ -1,0 +1,104 @@
+<%
+  const isContest = kind === 'contest';
+  const reviews = Array.isArray(groups) ? groups : [];
+  const pageHeading = isContest ? 'Responder contestação' : 'Responder reenvio';
+  const pageIntro = isContest
+    ? 'Uma pessoa contestou compras compartilhadas por você.'
+    : 'Uma pessoa reenviou compras para sua aprovação.';
+  const routePrefix = isContest ? '/sharing/contests/' : '/sharing/resends/';
+  const initials = (name) => String(name || 'Contato').trim().split(/\s+/).filter(Boolean).slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase()).join('') || '?';
+  const safeAvatar = (value) => {
+    const url = String(value || '').trim();
+    return (url.startsWith('/') && !url.startsWith('//')) || /^https?:\/\//i.test(url) ? url : '';
+  };
+  const dateLabel = (value) => {
+    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : 'Data não informada';
+  };
+  const monthLabel = (value) => {
+    const match = String(value || '').match(/^(\d{4})-(\d{2})$/);
+    const names = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+    return match && Number(match[2]) >= 1 && Number(match[2]) <= 12
+      ? `${names[Number(match[2]) - 1]}/${match[1]}` : String(value || 'Não informada');
+  };
+%>
+<div class="op-screen ap-ui-screen ap-ui-screen--sharing-group ap-group-screen" data-group-review-root>
+  <a class="ap-group-back" href="/month" aria-label="Voltar para compras">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg>
+    Voltar para compras
+  </a>
+  <header class="ap-group-hero">
+    <span class="ap-group-hero__icon" aria-hidden="true">
+      <% if (isContest) { %>
+      <svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5a8 8 0 0 1-8 8 8.5 8.5 0 0 1-3.4-.75L4 20l1.3-4.2A8 8 0 1 1 20 11.5Z"/><path d="M12 7.8v4.5"/><circle cx="12" cy="15.6" r=".7" fill="currentColor" stroke="none"/></svg>
+      <% } else { %>
+      <svg viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-13.4-5.9L4 7.5M4 3.5v4h4"/><path d="M4 13a8 8 0 0 0 13.4 5.9L20 16.5M16 16.5h4v4"/></svg>
+      <% } %>
+    </span>
+    <div>
+      <h1><%= pageHeading %></h1>
+      <p><%= pageIntro %></p>
+      <span class="ap-group-count"><%= Number(pendingCount || reviews.length) %> <%= Number(pendingCount || reviews.length) === 1 ? 'grupo aguardando decisão' : 'grupos aguardando decisão' %></span>
+    </div>
+  </header>
+  <div class="ap-group-grid" aria-label="Grupos com decisões pendentes">
+    <% reviews.forEach((review, index) => {
+      const contact = isContest ? review.recipient : review.owner;
+      const photo = safeAvatar(isContest ? review.recipientAvatar : review.ownerAvatar);
+      const contactName = String(contact?.name || 'Contato');
+      const amount = Number(review.summary?.totalCents || 0);
+      const entries = Array.isArray(review.rows) ? review.rows : [];
+      const expanded = index === 0;
+      const itemId = `ap-group-detail-${index}`;
+    %>
+    <article class="ap-group-card<%= expanded ? ' is-open' : '' %>" data-group-card>
+      <button type="button" class="ap-group-card__toggle" data-group-toggle
+        aria-expanded="<%= expanded ? 'true' : 'false' %>" aria-controls="<%= itemId %>"
+        aria-label="<%= expanded ? 'Recolher' : 'Expandir' %> <%= isContest ? 'contestação' : 'reenvio' %> de <%= contactName %>">
+        <span class="ap-group-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+        <span class="ap-group-avatar" aria-hidden="true"><span class="ap-group-avatar__initials"><%= initials(contactName) %></span>
+          <% if (photo) { %><img src="<%= photo %>" alt="" loading="lazy" referrerpolicy="no-referrer" data-group-avatar-image><% } %>
+        </span>
+        <span class="ap-group-contact"><strong><%= contactName %></strong>
+          <small><%= isContest ? 'Contestou um grupo compartilhado' : 'Reenviou compras para você' %></small>
+          <span class="ap-group-status">Aguardando sua resposta</span>
+        </span>
+        <span class="ap-group-heading-value"><strong><%= formatBRLFromCents(amount) %></strong><small><%= entries.length %> <%= entries.length === 1 ? 'compra' : 'compras' %></small></span>
+      </button>
+      <div class="ap-group-card__body" id="<%= itemId %>" data-group-detail <% if (!expanded) { %>hidden<% } %>>
+        <section class="ap-group-summary" aria-label="Resumo <%= isContest ? 'da contestação' : 'do reenvio' %>">
+          <div class="ap-group-summary__item"><span class="ap-group-summary__label">Competência</span><strong><%= monthLabel(review.summary?.monthLabel) %></strong></div>
+          <div class="ap-group-summary__item"><span class="ap-group-summary__label">Cartão de origem</span><strong title="<%= review.summary?.cardLabel || '' %>"><%= review.summary?.cardLabel || 'Não informado' %></strong></div>
+          <div class="ap-group-summary__item ap-group-summary__item--amount"><span class="ap-group-summary__label">Total <%= isContest ? 'contestado' : 'reenviado' %></span><strong><%= formatBRLFromCents(amount) %></strong></div>
+        </section>
+        <section class="ap-group-purchases" aria-label="Compras do grupo">
+          <h2>Compras do grupo <span>(<%= entries.length %>)</span></h2>
+          <ul>
+            <% entries.forEach(({ projection, source }) => { %>
+            <li>
+              <span class="ap-group-purchases__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h2l2 10h10l2-7H8"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg></span>
+              <span class="ap-group-purchases__title"><strong><%= source.description || 'Compra compartilhada' %></strong><small><%= dateLabel(source.txn_date) %><% if (source.owner_card_name) { %> · <%= source.owner_card_name %><% } %></small></span>
+              <strong class="ap-group-purchases__value"><%= formatBRLFromCents(projection.shared_amount_cents) %></strong>
+            </li>
+            <% }) %>
+          </ul>
+          <% if (!entries.length) { %><p class="ap-group-purchases__empty">Os detalhes destas compras não estão mais disponíveis.</p><% } %>
+        </section>
+        <p class="ap-group-help">
+          <% if (isContest) { %>Aceitar retira a parte contestada do contato. Rejeitar não aprova a contestação. A decisão vale para todo o grupo.<% }
+          else { %>Aceitar tenta restabelecer as compras recebidas e pode exigir revisão de duplicidades. Recusar mantém o reenvio não aceito. A decisão vale para todo o grupo.<% } %>
+        </p>
+        <form method="post" action="<%= routePrefix + encodeURIComponent(String(review.groupId || '')) %>/respond" class="ap-group-decisions" data-group-decision-form>
+          <input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+          <button class="ap-group-btn ap-group-btn--primary" name="action" value="accept" type="submit"><%= isContest ? 'Aceitar contestação' : 'Aceitar reenvio' %></button>
+          <button class="ap-group-btn ap-group-btn--secondary" name="action" value="reject" type="submit"><%= isContest ? 'Rejeitar contestação' : 'Recusar reenvio' %></button>
+        </form>
+      </div>
+    </article>
+    <% }) %>
+  </div>
+  <% if (Number(pendingCount || 0) > reviews.length) { %>
+    <p class="ap-group-overflow-note">Exibindo <%= reviews.length %> dos <%= pendingCount %> grupos pendentes. Após responder, os demais continuam disponíveis pelas notificações.</p>
+  <% } %>
+</div>

@@ -1,10 +1,5 @@
-<%- include('partials/header', { title: 'AcerttaPay | Compra reenviada' }) %>
-<div class="op-screen mx-auto max-w-3xl space-y-4 pb-24 ap-ui-screen ap-ui-screen--sharing-resend">
-  <div><a href="/month" class="op-btn op-btn-secondary op-btn--compact">Voltar</a></div>
-  <section class="op-page-hero"><div><span class="op-page-hero__eyebrow">Compra reenviada</span><h1 class="op-page-hero__title mt-3"><%= owner?.name || 'Contato' %></h1></div></section>
-  <section class="op-surface-card rounded-xl p-5 space-y-4">
-    <% rows.forEach(({projection,source})=>{ %><div class="flex items-center justify-between gap-3 border-b border-ap-neutral-100 py-2 last:border-0 dark:border-ap-neutral-700"><span><strong><%= source.description %></strong></span><strong><%= formatBRLFromCents(projection.shared_amount_cents) %></strong></div><% }) %>
-    <form method="post" action="/sharing/resends/<%= groupId %>/respond" class="flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>"><button class="op-btn op-btn-primary" name="action" value="accept">Aceitar</button><button class="op-btn op-btn-secondary" name="action" value="reject">Recusar</button></form>
-  </section>
-</div>
+<%- include('partials/header', { title: 'AcerttaPay | Responder reenvio' }) %>
+<link rel="stylesheet" href="/sharing-group-review.css?v=8.0.64">
+<%- include('partials/sharing-group-review', { kind: 'resend' }) %>
+<script defer src="/sharing-group-review.js?v=8.0.64"></script>
 <%- include('partials/footer') %>

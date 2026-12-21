@@ -45,18 +45,21 @@ function createPurchaseSharingController(deps = {}) {
       }
     },
     contestPage(req, res) {
-      const vm = service.getContestReview(req.user.id, String(req.params.groupId || ''));
+      const vm = service.getPendingContestReviews(req.user.id, String(req.params.groupId || ''));
       if (!vm) return res.status(404).send('Contestação não encontrada.');
       return safeRenderView(res, 'sharing-contest', { ...vm, formatBRLFromCents: deps.formatBRLFromCents });
     },
     respondContest(req, res) {
+      const groupId = String(req.params.groupId || '');
       try {
-        const out = service.respondContest(req.user.id, String(req.params.groupId || ''), String(req.body.action || ''));
+        const out = service.respondContest(req.user.id, groupId, String(req.body.action || ''));
         setFlash(req, 'success', out.accepted ? 'Contestação aceita.' : 'Contestação rejeitada.');
+        const next = service.getNextContestReviewGroupId(req.user.id);
+        return res.redirect(next ? `/sharing/contests/${encodeURIComponent(next)}` : '/month');
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui responder à contestação.'));
+        return res.redirect(`/sharing/contests/${encodeURIComponent(groupId)}`);
       }
-      return res.redirect(redirectBack(req, '/month'));
     },
     requestResend(req, res) {
       try {
@@ -68,18 +71,21 @@ function createPurchaseSharingController(deps = {}) {
       return res.redirect(redirectBack(req, '/month'));
     },
     resendPage(req, res) {
-      const vm = service.getResendReview(req.user.id, String(req.params.groupId || ''));
+      const vm = service.getPendingResendReviews(req.user.id, String(req.params.groupId || ''));
       if (!vm) return res.status(404).send('Reenvio não encontrado.');
       return safeRenderView(res, 'sharing-resend', { ...vm, formatBRLFromCents: deps.formatBRLFromCents });
     },
     respondResend(req, res) {
+      const groupId = String(req.params.groupId || '');
       try {
-        const out = service.respondResend(req.user.id, String(req.params.groupId || ''), String(req.body.action || ''));
+        const out = service.respondResend(req.user.id, groupId, String(req.body.action || ''));
         setFlash(req, 'success', out.accepted ? 'Compra aceita.' : 'Compra recusada.');
+        const next = service.getNextResendReviewGroupId(req.user.id);
+        return res.redirect(next ? `/sharing/resends/${encodeURIComponent(next)}` : '/month');
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui responder ao reenvio.'));
+        return res.redirect(`/sharing/resends/${encodeURIComponent(groupId)}`);
       }
-      return res.redirect('/month');
     },
     contest(req, res) {
       try {

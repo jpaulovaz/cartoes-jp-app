@@ -174,6 +174,28 @@ function createPurchaseSharingRepository({ db }) {
       .all(String(groupId || '')).map(decorateProjection);
   }
 
+  // Consultas somente leitura: cada decisao continua pertencendo a um grupo.
+  // O escopo (titular/contestado ou destinatario/reenviado) e fixo e nao vem da URL.
+  function pendingDecisionScope(kind) {
+    if (kind === 'contest') return { userColumn: 'owner_user_id', state: 'contested' };
+    if (kind === 'resend') return { userColumn: 'recipient_user_id', state: 'resend_pending' };
+    throw new Error('SHARE_REVIEW_KIND_INVALID');
+  }
+  function listPendingDecisionGroupIds(userId, kind, limit = 80) {
+    const { userColumn, state } = pendingDecisionScope(kind);
+    const capped = Math.min(80, Math.max(1, Math.trunc(Number(limit) || 80)));
+    return db.prepare(`SELECT contest_group_id FROM purchase_share_projections
+      WHERE ${userColumn}=? AND state=? AND contest_group_id IS NOT NULL AND TRIM(contest_group_id)<>''
+      GROUP BY contest_group_id ORDER BY MIN(id) ASC LIMIT ?`)
+      .all(Number(userId), state, capped).map((row) => row.contest_group_id);
+  }
+  function countPendingDecisionGroups(userId, kind) {
+    const { userColumn, state } = pendingDecisionScope(kind);
+    return Number(db.prepare(`SELECT COUNT(DISTINCT contest_group_id) AS count FROM purchase_share_projections
+      WHERE ${userColumn}=? AND state=? AND contest_group_id IS NOT NULL AND TRIM(contest_group_id)<>''`)
+      .get(Number(userId), state)?.count || 0);
+  }
+
   function addEvent(projection, eventType, { before = null, after = null, actorUserId = null } = {}) {
     if (!projection) return null;
     return db.prepare(`INSERT INTO purchase_share_events(
@@ -542,7 +564,8 @@ function createPurchaseSharingRepository({ db }) {
     db, now, parseJson, stringify,
     getSetting, setSetting, getEffectiveFrom, getProjection, getProjectionById, getProjectionByRecipientTxn, ensureProjection, updateProjection,
     getSenderAvatarForRecipient,
-    listOwnerProjections, listRecipientProjections, getRecipientDuplicateAttentionSummary, listOwnerDeliveryRows, listExistingRecipientTransactions, listContestGroup, addEvent,
+    listOwnerProjections, listRecipientProjections, getRecipientDuplicateAttentionSummary, listOwnerDeliveryRows, listExistingRecipientTransactions,
+    listContestGroup, listPendingDecisionGroupIds, countPendingDecisionGroups, addEvent,
     getSourceTransaction, listSourceTransactions, listAllocations, getSendCapabilityInputs, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
     getSyntheticCard, getSyntheticByCard, insertSyntheticCard, listSyntheticCardsForRecipient,
     getMapping, setMapping, listMappingsByRecipientCard, clearMappingsForFriendship, listOwnerCardsForSynthetic, listRecipientLocalCards,

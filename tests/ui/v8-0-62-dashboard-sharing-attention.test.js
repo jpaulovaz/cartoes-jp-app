@@ -28,6 +28,11 @@ test('8.0.62 pontos de atencao usa UI existente, preserva outras chamadas e mobi
   assert.match(detail, /Veja seus pontos de atenção/);
   assert.match(read('src/controllers/purchaseSharing.controller.js'), /service\.getPendingDuplicateReviews/);
   assert.match(read('src/sharing/service.js'), /getNextDuplicateReviewId/);
-  assert.match(read('views/sharing-contest.ejs'), /Aceitar contestação/);
-  assert.match(read('views/sharing-resend.ejs'), /Recusar/);
+  // As acoes reais migraram para a partial comum na 8.0.64.
+  assert.match(read('views/sharing-contest.ejs'), /partials\/sharing-group-review/);
+  assert.match(read('views/sharing-resend.ejs'), /partials\/sharing-group-review/);
+  const groupReview = read('views/partials/sharing-group-review.ejs');
+  assert.match(groupReview, /Aceitar contestação/);
+  assert.match(groupReview, /Recusar reenvio/);
+  assert.match(groupReview, /name=\"_csrf\"/);
 });

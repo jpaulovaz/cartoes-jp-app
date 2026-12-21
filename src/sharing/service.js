@@ -1208,17 +1208,63 @@ function createPurchaseSharingService(deps = {}) {
   function getDuplicateAttentionSummary(recipientUserId) {
     return repo.getRecipientDuplicateAttentionSummary(recipientUserId);
   }
+  // O agrupamento e estritamente informativo: nunca alterar centavos nem o escopo
+  // das decisoes de contestacao e reenvio. Competencias e cartoes heterogeneos
+  // sao mostrados como multiplos para nao ocultar parte do grupo.
+  function reviewGroupSummary(rows) {
+    const cents = rows.reduce((sum, { projection }) => sum + Number(projection.shared_amount_cents || 0), 0);
+    const months = [...new Set(rows.map(({ source }) => {
+      const month = Number(source.effective_month || source.due_month || 0);
+      const year = Number(source.effective_year || source.due_year || 0);
+      return month >= 1 && month <= 12 && year > 2000 ? `${year}-${String(month).padStart(2, '0')}` : '';
+    }).filter(Boolean))];
+    const cards = [...new Set(rows.map(({ source }) => String(source.owner_card_name || '').trim()).filter(Boolean))];
+    return {
+      totalCents: cents,
+      monthLabel: months.length === 1 ? months[0] : (months.length > 1 ? 'Várias competências' : 'Não informada'),
+      cardLabel: cards.length === 1 ? cards[0] : (cards.length > 1 ? 'Vários cartões' : 'Não informado'),
+      purchaseCount: rows.length
+    };
+  }
   function getContestReview(ownerUserId, groupId) {
     const rows = repo.listContestGroup(groupId).filter((p) => Number(p.owner_user_id) === Number(ownerUserId) && p.state === 'contested');
     if (!rows.length) return null;
     const recipient = repo.getUser(rows[0].recipient_user_id);
-    return { groupId, recipient, rows: rows.map((p) => ({ projection: p, source: repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id) })).filter((x) => x.source) };
+    const purchases = rows.map((p) => ({ projection: p, source: repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id) })).filter((x) => x.source);
+    return { groupId, recipient, recipientAvatar: repo.getSenderAvatarForRecipient?.(ownerUserId, rows[0].recipient_user_id) || '',
+      rows: purchases, summary: reviewGroupSummary(purchases) };
   }
   function getResendReview(recipientUserId, groupId) {
     const rows = repo.listContestGroup(groupId).filter((p) => Number(p.recipient_user_id) === Number(recipientUserId) && p.state === 'resend_pending');
     if (!rows.length) return null;
     const owner = repo.getUser(rows[0].owner_user_id);
-    return { groupId, owner, rows: rows.map((p) => ({ projection: p, source: repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id) })).filter((x) => x.source) };
+    const purchases = rows.map((p) => ({ projection: p, source: repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id) })).filter((x) => x.source);
+    return { groupId, owner, ownerAvatar: repo.getSenderAvatarForRecipient?.(recipientUserId, rows[0].owner_user_id) || '',
+      rows: purchases, summary: reviewGroupSummary(purchases) };
+  }
+  // Notificacoes continuam abrindo primeiro o grupo indicado; os demais grupos
+  // pendentes pertencem ao mesmo usuario e conservam POST/CSRF independentes.
+  function getPendingGroupReviews(userId, selectedGroupId, kind) {
+    const getOne = kind === 'contest' ? getContestReview : getResendReview;
+    const selected = getOne(userId, selectedGroupId);
+    if (!selected) return null;
+    const ids = repo.listPendingDecisionGroupIds(userId, kind, 80);
+    const others = ids.filter((id) => String(id) !== String(selectedGroupId)).slice(0, 79)
+      .map((id) => getOne(userId, id)).filter(Boolean);
+    return { groups: [selected, ...others], selectedGroupId: String(selectedGroupId),
+      pendingCount: repo.countPendingDecisionGroups(userId, kind) };
+  }
+  function getPendingContestReviews(userId, groupId) {
+    return getPendingGroupReviews(userId, groupId, 'contest');
+  }
+  function getPendingResendReviews(userId, groupId) {
+    return getPendingGroupReviews(userId, groupId, 'resend');
+  }
+  function getNextContestReviewGroupId(userId) {
+    return repo.listPendingDecisionGroupIds(userId, 'contest', 1)[0] || null;
+  }
+  function getNextResendReviewGroupId(userId) {
+    return repo.listPendingDecisionGroupIds(userId, 'resend', 1)[0] || null;
   }
 
   return {
@@ -1250,6 +1296,10 @@ function createPurchaseSharingService(deps = {}) {
     getDuplicateAttentionSummary,
     getContestReview,
     getResendReview,
+    getPendingContestReviews,
+    getPendingResendReviews,
+    getNextContestReviewGroupId,
+    getNextResendReviewGroupId,
     getSendCapabilities,
     getParticipantDeliveryStatuses,
     previewHistoricalSend,

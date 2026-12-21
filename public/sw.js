@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.63-sharing-duplicates-grid1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.63-sharing-duplicates-grid1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.64-sharing-group-decisions1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.64-sharing-group-decisions1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -15,6 +15,8 @@ const PRECACHE_URLS = [
   '/share-receipt-native-capture.js',
   '/sharing-duplicate-review.css',
   '/sharing-duplicate-review.js',
+  '/sharing-group-review.css',
+  '/sharing-group-review.js',
   '/settings-prototype.js',
   '/admin-prototype-catalog.js',
   '/admin-prototype.js',

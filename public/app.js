@@ -3224,6 +3224,7 @@
     document.querySelectorAll('[data-push-center-open]').forEach((trigger) => {
       setPushCenterTriggerState(trigger, state);
     });
+    document.dispatchEvent(new CustomEvent('acerttapay:push-state', { detail: { state } }));
   }
 
   async function resolvePushState(publicKey) {
@@ -5303,8 +5304,9 @@
       if(searchable){
         const search=document.createElement('div');
         search.className='op-rich-select-search';
-        search.innerHTML='<input type="search" autocomplete="off" placeholder="Buscar categoria" aria-label="Buscar opção">';
+        search.innerHTML='<input type="search" autocomplete="off" placeholder="Buscar opção" aria-label="Buscar opção">';
         searchInput=search.querySelector('input');
+        searchInput.placeholder=String(select.dataset.richSearchPlaceholder || 'Buscar opção');
         searchInput.addEventListener('input',()=>filter(searchInput.value));
         searchInput.addEventListener('click',(event)=>event.stopPropagation());
         menu.appendChild(search);

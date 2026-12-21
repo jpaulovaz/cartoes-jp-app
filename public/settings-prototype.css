@@ -1,4 +1,4 @@
-/* AcerttaPay 8.0.51 - scoped geometry from approved Settings prototype. */
+/* AcerttaPay 8.0.52 - scoped geometry from approved Settings prototype. */
 .ap-settings-prototype {color-scheme:dark;--bg:#0b1519;--bg2:#0d1b20;--panel:#142128;--panel-soft:#17272d;--panel-hover:#1a3036;--line:#2a4148;--line-soft:#20353b;--text:#f1f7f6;--muted:#9eb3b9;--subtle:#6f8c94;--accent:#59d1b8;--accent-rich:#078a76;--accent-bg:rgba(60,202,164,.10);--error:#f0a9b2;--error-bg:rgba(244,92,119,.1);--shadow:0 16px 44px rgba(0,0,0,.16);--field:#101f25;--overlay:rgba(4,13,16,.75);--pill:#1b3337;--logo-filter:brightness(1.15) saturate(.9);--navbg:#101c22}
 html:not(.dark) .ap-settings-prototype {color-scheme:light;--bg:#f5f8f7;--bg2:#eff4f2;--panel:#fff;--panel-soft:#f8fbfa;--panel-hover:#eef7f4;--line:#dbe7e4;--line-soft:#e8efec;--text:#172b30;--muted:#5f787d;--subtle:#7c959b;--accent:#087e6c;--accent-rich:#008674;--accent-bg:rgba(4,134,113,.07);--error:#ab4453;--error-bg:#fcf1f2;--shadow:0 14px 36px rgba(29,69,61,.06);--field:#fff;--overlay:rgba(15,35,37,.56);--pill:#f0f8f5;--logo-filter:brightness(.96) saturate(1.1);--navbg:#fff}
 .ap-settings-prototype * {box-sizing:border-box}
@@ -104,7 +104,7 @@ html:not(.dark) .ap-settings-prototype {color-scheme:light;--bg:#f5f8f7;--bg2:#e
 .ap-settings-prototype .form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .ap-settings-prototype .field {display:block;min-width:0}
 .ap-settings-prototype .field.full {grid-column:1/-1}
-.ap-settings-prototype .field span, .ap-settings-prototype .field>label {display:block;color:var(--muted);font-size:11px;font-weight:720;margin-bottom:6px}
+.ap-settings-prototype .field > span, .ap-settings-prototype .field>label {display:block;color:var(--muted);font-size:11px;font-weight:720;margin-bottom:6px}
 .ap-settings-prototype .form-control {width:100%;min-width:0;border:1px solid var(--line);background:var(--field);color:var(--text);padding:10px 11px;border-radius:10px;outline:0;font-size:13px;min-height:42px}
 .ap-settings-prototype .form-control:focus {border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
 .ap-settings-prototype .form-control::placeholder {color:var(--subtle)}
@@ -263,7 +263,7 @@ html.dark .ap-settings-prototype {--field:#101f25;--panel-soft:#17272d;--error-b
 .ap-settings-prototype .info-row>.asp-pencil{margin-left:-4px}
 .ap-settings-prototype .info-row>.info-value{max-width:min(55%,350px)}
 .ap-settings-prototype .asp-checkrow {cursor:pointer}
-.ap-settings-prototype input.asp-switch {display:inline-flex;appearance:none;-webkit-appearance:none;cursor:pointer;min-width:39px;width:39px;height:23px;position:relative;border:1px solid var(--line);border-radius:30px;background:var(--line);padding:0;margin:0;flex-shrink:0;outline-offset:3px;transition:background .14s}
+.ap-settings-prototype input.asp-switch {display:inline-flex;appearance:none;-webkit-appearance:none;cursor:pointer;min-width:39px;width:39px;min-height:23px;max-height:23px;height:23px;position:relative;border:1px solid var(--line);border-radius:30px;background:var(--line);padding:0;margin:0;flex-shrink:0;outline-offset:3px;transition:background .14s}
 .ap-settings-prototype input.asp-switch:before{content:'';position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .17s}
 .ap-settings-prototype input.asp-switch:checked{background:var(--accent-rich);border-color:var(--accent-rich)}
 .ap-settings-prototype input.asp-switch:checked:before{transform:translateX(16px)}
@@ -275,17 +275,17 @@ html.dark .ap-settings-prototype {--field:#101f25;--panel-soft:#17272d;--error-b
 .ap-settings-prototype .asp-warning{color:var(--ap-warning)}
 .ap-settings-prototype .asp-feedback{min-height:0;font-size:12px;color:var(--muted);padding:0 17px;margin:5px 0}
 .ap-settings-prototype .asp-toast-error{background:var(--ap-danger)}
-.ap-settings-prototype .asp-photo-summary{display:flex;align-items:center;gap:17px;flex-wrap:wrap;margin-bottom:16px}
-.ap-settings-prototype .asp-photo-summary .field{flex:1;min-width:180px}
-.ap-settings-prototype .asp-photo-crop{display:grid;grid-template-columns:minmax(0,1fr) 125px;gap:20px;align-items:center;margin:15px 0}
-.ap-settings-prototype .asp-photo-stage{width:min(100%,270px);aspect-ratio:1;position:relative;overflow:hidden;border-radius:12px;background:#101a1e;touch-action:none;user-select:none;margin:auto;cursor:grab}
-.ap-settings-prototype .asp-photo-stage:active{cursor:grabbing}
-.ap-settings-prototype .asp-photo-stage img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;user-select:none;transform-origin:center}
-.ap-settings-prototype .asp-photo-preview{display:flex;flex-direction:column;align-items:center;gap:12px}
-.ap-settings-prototype #aspPhotoRound{position:relative;width:105px;height:105px;overflow:hidden;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--line)}
-.ap-settings-prototype #aspPhotoRound img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;transform-origin:center}
-.ap-settings-prototype .asp-photo-preview .field{width:100%}
-.ap-settings-prototype #aspPhotoZoom{width:100%;accent-color:var(--accent-rich)}
+/* A única prévia de foto é circular, como no protótipo aprovado. */
+.ap-settings-prototype .asp-photo-summary{display:flex;align-items:center;gap:17px;margin:1px 0 18px}
+.ap-settings-prototype .asp-photo-summary>.field{flex:1;min-width:0}
+.ap-settings-prototype .asp-photo-summary input[type="file"]{width:100%;padding:8px;overflow:hidden}
+.ap-settings-prototype .asp-photo-stage{position:relative;flex:none;width:106px;height:106px;display:grid;place-items:center;overflow:hidden;touch-action:none;border-radius:50%;background:var(--accent-bg);user-select:none;cursor:grab}
+.ap-settings-prototype .asp-photo-stage:has(img:not([hidden])):active{cursor:grabbing}
+.ap-settings-prototype .asp-photo-stage .avatar.lg{width:80px;height:80px}
+.ap-settings-prototype .asp-photo-stage>img{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;user-select:none;transform-origin:center}
+.ap-settings-prototype .asp-photo-zoom{display:block;margin-bottom:12px}
+.ap-settings-prototype .asp-photo-zoom input[type="range"]{width:100%;min-height:22px;max-height:22px;height:22px;padding:0;accent-color:var(--accent-rich);cursor:pointer}
+.ap-settings-prototype .asp-photo-zoom input:disabled{opacity:.55;cursor:not-allowed}
 .ap-settings-prototype [hidden]{display:none!important}
 body.asp-modal-open{overflow:hidden}
 .ap-settings-prototype #apSettingsModal .modal-overlay{z-index:10080}
@@ -300,11 +300,60 @@ body.asp-modal-open{overflow:hidden}
 }
 @media(max-width:480px){
  .ap-settings-prototype .dialog-body{padding:16px}
- .ap-settings-prototype .asp-photo-crop{grid-template-columns:1fr;gap:12px}
- .ap-settings-prototype .asp-photo-preview{flex-direction:row;justify-content:space-around}
- .ap-settings-prototype #aspPhotoRound{width:72px;height:72px;flex-shrink:0}
+ .ap-settings-prototype .asp-photo-summary{gap:12px}
+ .ap-settings-prototype .asp-photo-stage{width:94px;height:94px}
  .ap-settings-prototype .info-row{gap:8px}
  .ap-settings-prototype .info-value{max-width:44%;overflow-wrap:anywhere}
  .ap-settings-prototype .btn{white-space:normal;text-align:center}
 }
 .ap-settings-prototype .asp-signature{resize:vertical;min-height:88px;max-height:170px;font:inherit}
+
+/* AcerttaPay 8.0.52: inline editing and consistent settings controls. */
+.ap-settings-prototype .asp-editable-row{flex-wrap:wrap}
+.ap-settings-prototype .asp-editable-row.is-editing>.info-value,
+.ap-settings-prototype .asp-editable-row.is-editing>.asp-pencil{display:none}
+.ap-settings-prototype .asp-inline-editor{display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap;min-width:0;margin-top:7px}
+.ap-settings-prototype .asp-inline-editor>.form-control{flex:1;min-width:150px;max-width:580px}
+.ap-settings-prototype .asp-inline-phone{display:grid;grid-template-columns:minmax(145px, .8fr) minmax(160px,1fr);gap:10px;flex:1;min-width:0}
+.ap-settings-prototype .asp-inline-buttons{display:flex;align-items:center;gap:5px;flex:none}
+.ap-settings-prototype .asp-inline-action{height:36px;width:36px;min-height:36px;display:grid;place-items:center;background:var(--panel-soft);border:1px solid var(--line);border-radius:9px;color:var(--muted)}
+.ap-settings-prototype .asp-inline-action:hover{color:var(--accent);background:var(--accent-bg);border-color:var(--accent)}
+.ap-settings-prototype .asp-inline-action.asp-confirm{color:var(--accent)}
+.ap-settings-prototype .asp-inline-action svg{height:18px;width:18px}
+.ap-settings-prototype .asp-inline-error{width:100%;color:var(--error);font-size:11px}
+.ap-settings-prototype .asp-editable-category{flex-wrap:wrap}
+.ap-settings-prototype .asp-editable-category.is-editing>strong,
+.ap-settings-prototype .asp-editable-category.is-editing>.cat-actions{display:none}
+.ap-settings-prototype .asp-editable-category .asp-inline-editor{margin:2px 0 5px;flex-basis:100%}
+.ap-settings-prototype .asp-push-button{min-width:109px;white-space:nowrap}
+.ap-settings-prototype .asp-push-button.is-active{background:var(--accent-rich);border-color:var(--accent-rich);color:#fff}
+.ap-settings-prototype .asp-push-button.is-inactive{background:var(--ap-danger,#c33a4e);border-color:var(--ap-danger,#c33a4e);color:#fff}
+.ap-settings-prototype .asp-push-button.is-inactive:hover{background:var(--ap-danger,#c33a4e);border-color:var(--ap-danger,#c33a4e);color:#fff}
+.ap-settings-prototype .asp-push-button.is-unsupported{background:var(--panel-soft);color:var(--muted)}
+.ap-settings-prototype .asp-push-button.is-loading{color:var(--muted)}
+.ap-settings-prototype input.asp-switch:disabled{cursor:not-allowed;opacity:.45}
+/* O toggle de consultas Pluggy é um botão POST e precisa da mesma geometria dos checkboxes. */
+.ap-settings-prototype button.setting-switch{min-width:39px;max-width:39px;width:39px;min-height:23px;max-height:23px;height:23px;padding:0;flex:none}
+.ap-settings-prototype .asp-secret-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:16px}
+.ap-settings-prototype .asp-secret-field{min-width:0}
+.ap-settings-prototype .asp-secret-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:7px;margin-top:7px}
+.ap-settings-prototype .asp-secret-meta small{flex:1;color:var(--muted);font-size:11px;line-height:1.4}
+.ap-settings-prototype .asp-secret-meta .btn{min-height:29px;flex:none}
+.ap-settings-prototype .asp-webhook-guide{font-size:11px;line-height:1.55;padding:12px 13px;border:1px solid var(--line);border-radius:11px;background:var(--panel-soft);color:var(--muted)}
+.ap-settings-prototype .asp-webhook-guide>strong{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--text)}
+.ap-settings-prototype .asp-webhook-guide>p{margin:7px 0 0}
+.ap-settings-prototype .asp-webhook-guide b{color:var(--text)}
+.ap-settings-prototype .asp-webhook-guide code{font-size:10px;overflow-wrap:anywhere}
+.ap-settings-prototype .asp-clear-confirm,.ap-settings-prototype .asp-clear-pending{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:9px;padding:9px;border-radius:9px;background:var(--error-bg);color:var(--error);font-size:11px}
+.ap-settings-prototype .asp-clear-pending span{display:flex;align-items:center;gap:5px;flex:1}
+.ap-settings-prototype .asp-secret-field input:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){
+ .ap-settings-prototype .asp-secret-grid{grid-template-columns:1fr}
+ .ap-settings-prototype .asp-inline-phone{grid-template-columns:1fr}
+ .ap-settings-prototype .asp-inline-editor>.form-control{min-width:0}
+ .ap-settings-prototype .asp-inline-buttons{margin-left:auto}
+}
+@media(max-width:360px){
+ .ap-settings-prototype .asp-photo-summary{flex-wrap:wrap}
+ .ap-settings-prototype .asp-photo-summary>.field{min-width:150px}
+}

@@ -118,6 +118,16 @@ function createPeopleController(deps = {}) {
           message: ok ? 'Recado salvo.' : (result?.flash?.message || 'Não foi possível salvar o recado.')
         });
       }
+      const isInlineIdentity = String(req.get?.('x-acerttapay-async') || '') === '1'
+        && String(req.body?.profile_section || '') === 'identity';
+      if (isInlineIdentity) {
+        const ok = result?.flash?.type !== 'error' && !!result?.identity;
+        return res.status(ok ? 200 : 422).json({
+          ok,
+          ...(ok ? { identity: result.identity } : {}),
+          message: result?.flash?.message || 'Não foi possível salvar seu perfil.'
+        });
+      }
       return redirectWithResult(req, res, result);
     },
 

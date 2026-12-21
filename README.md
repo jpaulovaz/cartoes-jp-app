@@ -1,3 +1,7 @@
+## Atualização 8.0.52 — Edições inline, controles padronizados e tutorial Pluggy (pendente de homologação)
+
+PATCH **8.0.51 → 8.0.52** exclusivo para `/settings`. Edição inline de nome, e-mail, País/Telefone (DDI), renomeação de categorias sem modal, prévia circular de foto fiel ao protótipo, interruptores corrigidos em Alertas/Pix/Pluggy, status real Ativado/Desativado de push, tempo de PIN com listbox padrão `/import` e limpeza confirmada/desfazível de secrets. O modal Pluggy inclui tutorial curto sobre criação de secret do header, obtenção de `whsec_` e rotação. Backend preserva as validações e passa a suportar a atualização assíncrona de um único campo de identidade sem sobrescrever os demais. Sem migrations, dependências novas, alteração financeira ou `.env`. Cache `v8.0.52-settings-inline1`; reiniciar Node/PM2 e reabrir PWA. Homologação com dados reais ainda pendente; detalhes em `docs/releases/8.0.52.md`.
+
 ## Atualização 8.0.51 — /settings fiel ao protótipo aprovado (pendente de homologação)
 
 A versão 8.0.50 não foi homologada. Este PATCH substitui **a apresentação de todas as seções e modais de `/settings`** pelo conceito aprovado (`AcerttaPay_Settings_Prototipo_Navegavel(2).zip`): Visão geral, Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy. A capa e os fluxos internos usam a mesma geometria, controles, títulos e hierarquia visual, com integração ao tema e à navegação reais do AcerttaPay. A exceção do Perfil usa lápis individual para editar nome, e-mail e telefone.

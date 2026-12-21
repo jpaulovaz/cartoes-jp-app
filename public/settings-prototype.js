@@ -1,4 +1,4 @@
-/* AcerttaPay 8.0.51 - /settings: faithful prototype UI with production contracts.
+/* AcerttaPay 8.0.52 - /settings: faithful prototype UI with production contracts.
  * No mock state, fake persistence or copied global navigation.
  */
 (() => {
@@ -8,7 +8,7 @@ if(!root)return;
 const dataNode=document.getElementById('apSettingsState');
 if(!dataNode)return;
 const state=JSON.parse(dataNode.textContent);
-let current='inicio',globalSearch='',modalType='',modalContext=null,photoCrop=null,photoUrl='';
+let current='inicio',globalSearch='',modalType='',modalContext=null,photoCrop=null,photoUrl='',pushStatus='loading';
 const ALIASES={home:'inicio',profile:'perfil','profile-photo':'perfil',alerts:'alertas',categories:'categorias',security:'seguranca','app-security':'seguranca',rede:'rede',pix:'pix',pluggy:'pluggy'};
 const iconPaths={
  house:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',
@@ -20,6 +20,7 @@ const iconPaths={
  users:'<circle cx="9" cy="8" r="3"/><path d="M3.5 20v-1.5A4.5 4.5 0 0 1 8 14h2a4.5 4.5 0 0 1 4.5 4.5V20Z"/><path d="M16 5a3 3 0 0 1 0 6M17 14a4 4 0 0 1 4 4v2"/>',
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9M10 21h4"/>',
+ bellOff:'<path d="m2 2 20 20M18 8a6 6 0 0 0-11.5-2.4M6 12c0 2.5-3 4-3 5h14M10 21h4M18 11c0 1.8.6 3.2 1.5 4.3"/>',
  tag:'<path d="M20.7 13.3 13 21 3 11V3h8l9.7 9.7a.8.8 0 0 1 0 .6Z"/><circle cx="8" cy="8" r="1.3"/>',
  wallet:'<rect x="2" y="5" width="20" height="16" rx="3"/><path d="M2 9h20M17 14h3"/>',
  shield:'<path d="m12 2 9 4v6c0 5-3.5 8-9 10-5.5-2-9-5-9-10V6Z"/><path d="m8.5 12 2.4 2.3 4.6-5"/>',
@@ -59,15 +60,28 @@ function applySearch(preserveFocus=true){const q=(document.getElementById('setti
 
 // Each subsection reproduces the prototype's surfaces and controls. The values
 // and form targets below belong to the authenticated application, never to a mock.
+function profileInlineRow(fieldId,label,display){
+ const nameField=fieldId==='name'?`<input class="form-control" name="name" value="${esc(state.name)}" maxlength="160" autocomplete="name" required aria-label="Nome exibido">`:hidden('name',state.name);
+ const emailField=fieldId==='email'?`<input class="form-control" name="email" value="${esc(state.email)}" maxlength="180" type="email" autocomplete="email" aria-label="E-mail">`:hidden('email',state.email);
+ const phoneField=fieldId==='phone'?`<div class="asp-inline-phone"><label class="field"><span>País e DDI</span><select class="form-control" name="phone_country" data-op-rich-select data-rich-searchable="1" data-rich-search-placeholder="Buscar país ou DDI" aria-label="País e DDI" autocomplete="tel-country-code">${countryOptions()}</select></label><label class="field"><span>Telefone</span><input class="form-control" type="tel" name="phone" value="${esc(state.phone)}" autocomplete="tel-national" inputmode="tel" placeholder="DDD + número"></label></div>`:hidden('phone_country',state.country)+hidden('phone',state.phone);
+ const editor=fieldId==='name'?nameField:fieldId==='email'?emailField:phoneField;
+ return `<div class="info-row asp-editable-row" data-profile-row="${fieldId}">
+ <div class="info-main"><strong>${esc(label)}</strong></div><span class="info-value" data-profile-value>${esc(display||'Não informado')}</span>
+ <button class="btn xsmall quiet asp-pencil" type="button" data-action="edit-profile-inline" data-field="${fieldId}" aria-expanded="false" aria-label="Editar ${esc(label)}" title="Editar ${esc(label)}">${ico('edit',15)}</button>
+ <form class="asp-inline-editor" data-asp-form="profile-inline" data-field="${fieldId}" method="post" action="/people" hidden>
+ ${hidden('id',state.personId)}${hidden('profile_section','identity')}${hidden('identity_field',fieldId)}${hidden('return_to','/settings#profile')}
+ ${fieldId==='name'?editor+phoneField+emailField:fieldId==='email'?nameField+phoneField+editor:nameField+editor+emailField}
+ <div class="asp-inline-buttons"><button class="asp-inline-action asp-confirm" type="submit" aria-label="Confirmar ${esc(label)}" title="Confirmar">${ico('check',18)}</button><button class="asp-inline-action" type="button" data-action="cancel-profile-inline" aria-label="Cancelar edição de ${esc(label)}" title="Cancelar">${ico('close',18)}</button></div>
+ <span class="asp-inline-error" role="alert" hidden></span></form></div>`;
+}
 function profileView(){
- const pencil=(field,label)=>`<button class="btn xsmall quiet asp-pencil" type="button" data-modal="edit-profile" data-id="${field}" aria-label="Editar ${label}" title="Editar ${label}">${ico('edit',15)}</button>`;
  const photoDefault=state.photoMode==='manual'||(state.photoMode==='none'&&state.googlePhoto);
  const photoRemove=!!state.photo;
  return `${headerFor('perfil','Identidade e dados de contato')}
  <section class="section-panel"><div class="panel-heading"><div><h3 class="panel-title">Dados pessoais</h3><p class="panel-description">Informações da sua conta.</p></div></div>
- <div class="info-row"><div class="info-main"><strong>Nome exibido</strong></div><span class="info-value">${esc(state.name||'Não informado')}</span>${pencil('name','nome exibido')}</div>
- <div class="info-row"><div class="info-main"><strong>E-mail</strong></div><span class="info-value">${esc(state.email||'Não informado')}</span>${pencil('email','e-mail')}</div>
- <div class="info-row"><div class="info-main"><strong>País e telefone</strong></div><span class="info-value">${esc(state.phoneDisplay||'Não informado')}</span>${pencil('phone','país e telefone')}</div></section>
+ ${profileInlineRow('name','Nome exibido',state.name)}
+ ${profileInlineRow('email','E-mail',state.email)}
+ ${profileInlineRow('phone','País e telefone',state.phoneDisplay)}</section>
  <section class="section-panel"><div class="panel-heading"><div><h3 class="panel-title">Foto do perfil</h3><p class="panel-description">Exibida na sua conta e na Minha Rede.</p></div></div>
  <div class="panel-body"><div class="inline-profile">${avatar('lg')}<div style="flex:1;min-width:0"><div class="name">${esc(state.name)}</div><div class="extra">Sua imagem de identificação</div></div><button class="btn xsmall" data-modal="photo" type="button">${ico('camera',15)} Alterar foto</button></div>
  <div class="form-actions">${photoDefault?'<button class="btn quiet xsmall" type="button" data-action="default-photo">Foto padrão</button>':''}${photoRemove?'<button class="btn quiet xsmall" type="button" data-action="remove-photo">Remover foto</button>':''}</div></div></section>
@@ -75,14 +89,15 @@ function profileView(){
  <div class="info-row"><div class="info-main"><strong>Recado rápido</strong><span class="info-sub">Visível aos seus amigos autorizados</span></div><span class="info-value">${esc(state.signature||'Não informado')}</span></div></section>`;
 }
 function alertsView(){return `${headerFor('alertas','Escolha o que deseja receber')}
- <section class="section-panel"><div class="panel-heading"><div><h3 class="panel-title">Alertas neste aparelho</h3><p class="panel-description">Permissão para receber notificações.</p></div><button class="btn primary xsmall" type="button" data-action="toggle-push">${ico('bell',14)} Configurar</button></div>
- <div class="info-row"><div class="info-main"><strong>Notificações push</strong><span class="info-sub">Confira a permissão deste aparelho</span></div><span class="status-text muted">Neste aparelho</span></div></section>
+ <section class="section-panel"><div class="panel-heading"><div><h3 class="panel-title">Alertas neste aparelho</h3><p class="panel-description">Permissão para receber notificações.</p></div><button class="btn xsmall asp-push-button" id="aspPushToggle" type="button" data-action="toggle-push" disabled aria-live="polite">${ico('bell',14)} Verificando...</button></div>
+ <div class="info-row"><div class="info-main"><strong>Notificações push</strong><span class="info-sub">Confira a permissão deste aparelho</span></div><span class="status-text muted" id="aspPushStatus">Verificando permissão...</span></div></section>
  <section class="section-panel"><form method="post" action="/people/notification-preferences" id="aspAlertsForm"><input type="hidden" name="return_to" value="/settings#alerts"><div class="panel-heading"><h3 class="panel-title">Preferências de notificação</h3></div>
  ${state.alertGroups.map(g=>`<label class="info-row asp-checkrow"><span class="info-main"><strong>${esc(g.title)}</strong><span class="info-sub">${esc(g.description)}</span></span><input class="setting-switch asp-switch" type="checkbox" name="pref_${esc(g.key)}" value="1" aria-label="Receber alertas de ${esc(g.title)}" ${state.alerts[g.key]?'checked':''}></label>`).join('')}
  <div class="panel-body"><div class="form-actions"><button class="btn primary" type="submit">Salvar alertas</button></div></div></form></section>`}
 function categoriesView(){return `${headerFor('categorias','Classifique suas compras com facilidade')}
  <section class="section-panel"><div class="panel-heading"><div><h3 class="panel-title">Minhas categorias</h3><p class="panel-description">Gerencie os nomes usados nos lançamentos.</p></div><button class="btn primary xsmall" type="button" data-modal="add-category">${ico('plus',14)} Adicionar</button></div>
- ${state.categories.length?state.categories.map(c=>`<div class="category-row"><span class="cat-dot"></span><strong>${esc(c.name)}</strong><small>${c.usage?`${c.usage} ${c.usage===1?'compra':'compras'}`:'Sem compras'}</small><div class="cat-actions"><button class="btn xsmall quiet" type="button" data-action="rename-category" data-id="${esc(c.id)}" aria-label="Renomear ${esc(c.name)}">${ico('edit',14)}</button><button class="btn xsmall quiet" type="button" data-action="remove-category" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.name)}">${ico('trash',14)}</button></div></div>`).join(''):'<div class="empty">Nenhuma categoria cadastrada.</div>'}
+ ${state.categories.length?state.categories.map(c=>`<div class="category-row asp-editable-category" data-category-row="${esc(c.id)}"><span class="cat-dot"></span><strong data-category-value>${esc(c.name)}</strong><small>${c.usage?`${c.usage} ${c.usage===1?'compra':'compras'}`:'Sem compras'}</small><div class="cat-actions"><button class="btn xsmall quiet" type="button" data-action="edit-category-inline" data-id="${esc(c.id)}" aria-expanded="false" aria-label="Renomear ${esc(c.name)}">${ico('edit',14)}</button><button class="btn xsmall quiet" type="button" data-action="remove-category" data-id="${esc(c.id)}" aria-label="Remover ${esc(c.name)}">${ico('trash',14)}</button></div>
+ <form class="asp-inline-editor" data-asp-form="category-inline" method="post" action="/purchase-categories/${encodeURIComponent(c.id)}/rename" hidden><input class="form-control" type="text" name="name" value="${esc(c.name)}" maxlength="60" required aria-label="Novo nome da categoria"><div class="asp-inline-buttons"><button class="asp-inline-action asp-confirm" type="submit" aria-label="Confirmar nome da categoria">${ico('check',18)}</button><button class="asp-inline-action" type="button" data-action="cancel-category-inline" aria-label="Cancelar edição">${ico('close',18)}</button></div><span class="asp-inline-error" role="alert" hidden></span></form></div>`).join(''):'<div class="empty">Nenhuma categoria cadastrada.</div>'}
  <div class="section-note">Categorias removidas deixam de aparecer nos novos lançamentos. Compras e recorrências existentes são preservadas.</div></section>`}
 function selectOptions(arr,active){return arr.map(x=>`<option value="${esc(x.value??x.code)}" ${(String(x.value??x.code)===String(active))?'selected':''}>${esc(x.label)}</option>`).join('')}
 function pixView(){
@@ -141,24 +156,13 @@ function showModal(type,context=null){
   let title='',subtitle='',body='',wide=false;
   const p=state.pluggy;
   switch(type){
-  case 'edit-profile':{
-    const labels={name:'nome exibido',email:'e-mail',phone:'telefone'};
-    const what=Object.hasOwn(labels,context)?context:'name';
-    title=`Editar ${labels[what]}`;
-    subtitle='Informações exibidas na sua conta.';
-    const nameField=what==='name'?field('Nome exibido','name',state.name,{required:true,full:true,maxlength:160,autocomplete:'name'}):hidden('name',state.name);
-    const emailField=what==='email'?field('E-mail','email',state.email,{type:'email',full:true,maxlength:180,autocomplete:'email'}):hidden('email',state.email);
-    const phoneField=what==='phone'?`<div class="form-grid"><label class="field"><span>País</span><select class="form-control" name="phone_country" id="aspProfileCountry">${countryOptions()}</select></label>${field('Telefone','phone',state.phone,{inputmode:'tel',autocomplete:'tel-national',placeholder:'DDD + número'})}</div>`:hidden('phone_country',state.country)+hidden('phone',state.phone);
-    body=realForm('/people',`${hidden('id',state.personId)}${hidden('profile_section','identity')}${hidden('return_to','/settings#profile')}${nameField}${phoneField}${emailField}${formActions('Salvar dados')}`);
-    break;
-  }
   case 'photo':
-    title='Foto do perfil';subtitle='Escolha e ajuste o enquadramento da sua foto.';
-    body=realForm('/people/profile-photo',`<div class="asp-photo-summary"><span id="aspPhotoCurrent">${avatar('lg')}</span><label class="field"><span>Escolher foto</span><input id="aspPhotoFile" class="form-control" type="file" name="profile_photo" accept="image/png,image/jpeg,image/webp,image/gif" required style="padding:8px"></label></div>
-    <div class="asp-photo-crop" id="aspPhotoCrop" hidden><div class="asp-photo-stage" id="aspPhotoStage" aria-label="Arraste para ajustar sua foto"><img id="aspPhotoImage" alt="Foto para recortar" draggable="false"></div><div class="asp-photo-preview"><div id="aspPhotoRound"><img id="aspPhotoPreview" alt="Prévia circular da foto"></div><label class="field"><span>Zoom da prévia</span><input type="range" min="1" max="3" step="0.01" id="aspPhotoZoom" value="1"></label></div></div>
-    <p class="asp-field-help" id="aspPhotoFeedback">Arraste para ajustar a foto; o arquivo será enviado somente depois de confirmar.</p>${hidden('return_to','/settings#profile')}
+    title='Foto do perfil';subtitle='Prévia e enquadramento, sem enviar arquivos.';
+    body=realForm('/people/profile-photo',`<div class="asp-photo-summary"><div class="asp-photo-stage" id="aspPhotoStage" aria-label="Prévia circular da foto. Após escolher, arraste para enquadrar"><span id="aspPhotoPlaceholder">${avatar('lg')}</span><img id="aspPhotoImage" alt="Foto para ajustar" draggable="false" hidden></div><label class="field"><span>Escolher foto</span><input id="aspPhotoFile" class="form-control" type="file" name="profile_photo" accept="image/png,image/jpeg,image/webp,image/gif" required></label></div>
+    <label class="field asp-photo-zoom"><span>Zoom da prévia</span><input type="range" min="1" max="3" step="0.01" id="aspPhotoZoom" value="1" disabled></label>
+    <p class="asp-field-help" id="aspPhotoFeedback" role="status">Escolha uma imagem para ajustar a prévia; o envio ocorrerá somente após aplicar.</p>${hidden('return_to','/settings#profile')}
     <div class="dialog-actions"><button class="btn" type="button" data-action="close-modal">Cancelar</button><button class="btn primary" type="submit" id="aspPhotoSubmit">Aplicar foto</button></div>`,{dataType:'photo',extra:'enctype="multipart/form-data"'});
-    wide=true;break;
+    break;
   case 'signature':{
     title='Editar recado rápido';subtitle='Uma mensagem curta na sua identidade social.';
     body=realForm('/people',`${hidden('id',state.personId)}${hidden('profile_section','signature')}${hidden('return_to','/settings#rede')}
@@ -166,10 +170,6 @@ function showModal(type,context=null){
     <div class="section-note">Até 60 caracteres. O recado segue as permissões da Minha Rede.</div>${formActions('Salvar recado')}`);break;
   }
   case 'add-category':title='Nova categoria';body=realForm('/purchase-categories',`${field('Nome da categoria','name','',{required:true,maxlength:60,placeholder:'Ex.: Academia'})}${formActions('Adicionar')}`,{dataType:'category'});break;
-  case 'rename-category':{
-    const cat=state.categories.find(c=>String(c.id)===String(context));if(!cat)return closeModal();
-    title='Renomear categoria';body=realForm(`/purchase-categories/${encodeURIComponent(cat.id)}/rename`,`${field('Novo nome','name',cat.name,{required:true,maxlength:60})}${formActions('Salvar')}`,{dataType:'category'});break;
-  }
   case 'remove-category':{
     const cat=state.categories.find(c=>String(c.id)===String(context));if(!cat)return closeModal();
     title='Remover categoria';subtitle=cat.usage?`Esta categoria está vinculada a ${cat.usage} ${cat.usage===1?'compra':'compras'}.`:'Esta categoria não possui compras associadas.';
@@ -179,11 +179,11 @@ function showModal(type,context=null){
     title=state.pinEnabled?'Alterar PIN':'Criar PIN';subtitle='Proteção adicional na abertura do aplicativo.';
     body=realForm('/people/security/pin/setup',`${hidden('return_to','/settings#security')}${hidden('mode',state.pinEnabled?'change':'create')}
     <div class="form-grid">${state.pinEnabled?`<div class="full">${pinInput('PIN atual','current_pin')}</div>`:''}${pinInput('Novo PIN','pin')}${pinInput('Confirmar PIN','pin_confirm')}</div>
-    <label class="field"><span>Depois de quanto tempo travar de novo</span><select class="form-control" name="pin_idle_seconds">${selectOptions(state.idleOptions,state.idle)}</select></label>
+    <label class="field"><span>Depois de quanto tempo travar de novo</span><select class="form-control" name="pin_idle_seconds" data-op-rich-select aria-label="Tempo de bloqueio">${selectOptions(state.idleOptions,state.idle)}</select></label>
     <div class="section-note">Utilize ${state.pinMin} a ${state.pinMax} números. Sequências simples não são aceitas.</div>${formActions('Salvar PIN')}`);break;
   }
   case 'idle':title='Tempo de bloqueio';subtitle='Selecione quando a tela deve solicitar PIN.';
-    body=realForm('/people/security/pin/idle',`${hidden('return_to','/settings#security')}<label class="field"><span>Bloqueio após inatividade</span><select class="form-control" name="pin_idle_seconds">${selectOptions(state.idleOptions,state.idle)}</select></label>${state.pinEnabled?pinInput('PIN atual','current_pin'):''}${formActions('Salvar tempo')}`);break;
+    body=realForm('/people/security/pin/idle',`${hidden('return_to','/settings#security')}<label class="field"><span>Bloqueio após inatividade</span><select class="form-control" name="pin_idle_seconds" data-op-rich-select aria-label="Tempo de bloqueio">${selectOptions(state.idleOptions,state.idle)}</select></label>${state.pinEnabled?pinInput('PIN atual','current_pin'):''}${formActions('Salvar tempo')}`);break;
   case 'disable-pin':title='Desativar PIN';subtitle='A proteção numérica do aplicativo será desativada.';
     body=realForm('/people/security/pin/disable',`${hidden('return_to','/settings#security')}${pinInput('PIN atual','current_pin')}<p class="asp-dialog-info">Confirme usando seu PIN atual. O desbloqueio do dispositivo e as demais medidas de segurança não são alterados.</p>${formActions('Desativar PIN',true)}`);break;
   case 'delete-device':{
@@ -198,13 +198,15 @@ function showModal(type,context=null){
     title='Remover credenciais Pluggy';subtitle='A integração deixará de consultar suas instituições.';
     body=realForm('/pluggy/credentials/remove',`${hidden('_csrf',p.csrf)}${hidden('confirm_remove','1')}<p class="asp-dialog-info">As compras e os cartões já importados permanecem preservados. Confirme para interromper as consultas e remover as credenciais.</p>${formActions('Remover credenciais',true)}`);break;
   case 'webhook':{
-    title='Secrets e rotação do webhook';subtitle='Os campos vazios preservam os valores armazenados. Não exibimos segredos.';wide=true;
+    title='Secrets e rotação do webhook';subtitle='Os campos vazios preservam os valores armazenados. Os secrets nunca são exibidos.';wide=true;
     const webhook=document.getElementById('aspWebhookForm');
     const checked=name=>!!webhook?.elements.namedItem(name)?.checked;
     const toggles=[['enabled',checked('enabled')],['autoSync',checked('autoSync')],['notifyOwner',checked('notifyOwner')]].filter(([key])=>key!=='enabled'||(p.configured&&p.keyReady)).map(([key,flag])=>flag?hidden(key,'1'):'').join('');
-    const clears=[['clearHeaderSecret',p.headerSecret,'Limpar secret do header atual'],['clearSigningSecret',p.signingSecret,'Limpar signing secret atual'],['clearHeaderSecretPrevious',p.headerSecretPrevious,'Limpar secret anterior do header'],['clearSigningSecretPrevious',p.signingSecretPrevious,'Limpar signing secret anterior']].filter(x=>x[1]).map(x=>`<label class="asp-clear-row"><input type="checkbox" name="${x[0]}" value="1">${x[2]}</label>`).join('');
-    body=realForm('/pluggy/webhook-config',`${hidden('_csrf',p.csrf)}${toggles}<div class="form-grid">${field('Secret do header','headerSecret','',{type:'password',maxlength:1000,autocomplete:'new-password'})}${field('Signing secret Pluggy','signingSecret','',{type:'password',maxlength:1000,autocomplete:'new-password'})}${field('Secret anterior do header','headerSecretPrevious','',{type:'password',maxlength:1000,autocomplete:'new-password'})}${field('Signing secret anterior','signingSecretPrevious','',{type:'password',maxlength:1000,autocomplete:'new-password'})}</div>${clears?`<div class="asp-clear-options">${clears}</div>`:''}
-    <div class="section-note">A rotação permite manter temporariamente a chave anterior. Para limpar um segredo, marque explicitamente a opção correspondente.</div><div class="dialog-actions"><button class="btn" type="button" data-action="close-modal">Cancelar</button><button class="btn primary" type="submit" ${p.keyReady?'':'disabled'}>Salvar webhook</button></div>`);break;
+    const secretField=(label,name,configured,clearField,info)=>`<div class="asp-secret-field"><label class="field" for="asp-${name}"><span>${esc(label)}</span><input id="asp-${name}" class="form-control" type="password" name="${name}" maxlength="1000" autocomplete="new-password" placeholder="${configured?'Configurado — deixe vazio para manter':'Ainda não configurado'}"></label><div class="asp-secret-meta"><small>${esc(info)}</small>${configured?`<button class="btn xsmall danger" type="button" data-action="request-secret-clear" data-secret="${clearField}">${ico('trash',13)} Limpar</button>`:''}</div><div class="asp-clear-confirm" data-secret-confirm="${clearField}" hidden><span>Remover ${esc(label.toLowerCase())} ao salvar?</span><button class="btn xsmall danger" data-action="confirm-secret-clear" type="button" data-secret="${clearField}">Confirmar limpeza</button><button class="btn xsmall quiet" data-action="cancel-secret-clear" type="button" data-secret="${clearField}">Cancelar</button></div><div class="asp-clear-pending" data-secret-pending="${clearField}" hidden><span>${ico('info',14)} Limpeza pendente. Será aplicada somente ao salvar.</span><button class="btn xsmall" data-action="undo-secret-clear" type="button" data-secret="${clearField}">Desfazer</button></div><input type="hidden" name="${clearField}" value="1" disabled></div>`;
+    body=realForm('/pluggy/webhook-config',`${hidden('_csrf',p.csrf)}${toggles}
+    <div class="asp-webhook-guide"><strong>${ico('info',15)} Para que servem estes dados?</strong><p>Os secrets protegem o recebimento de eventos da Pluggy pelo AcerttaPay.</p><p><b>Secret do header:</b> crie uma chave com <code>openssl rand -hex 32</code>. No Dashboard Pluggy, em Aplicações → Configurar → Webhooks, cadastre-a no cabeçalho <code>X-AcerttaPay-Webhook-Secret</code> e repita o valor aqui.</p><p><b>Signing secret:</b> na mesma área, escolha <b>Gerar secret de assinatura</b>. Copie o valor <code>whsec_...</code> exibido uma única vez e cole aqui.</p><p><b>Valores anteriores:</b> preencha somente durante uma rotação, para aceitar temporariamente o secret antigo enquanto atualiza o novo. Não divulgue essas chaves.</p></div>
+    <div class="asp-secret-grid">${secretField('Secret do header','headerSecret',p.headerSecret,'clearHeaderSecret','Criado por você; enviado no header personalizado do webhook.')}${secretField('Signing secret da Pluggy','signingSecret',p.signingSecret,'clearSigningSecret','Gerado pela Pluggy; comprova autenticidade e integridade dos eventos.')}${secretField('Secret anterior do header','headerSecretPrevious',p.headerSecretPrevious,'clearHeaderSecretPrevious','Opcional durante a troca do valor do header.')}${secretField('Signing secret anterior','signingSecretPrevious',p.signingSecretPrevious,'clearSigningSecretPrevious','Opcional durante a rotação do whsec_.')}</div>
+    <div class="dialog-actions"><button class="btn" type="button" data-action="close-modal">Cancelar</button><button class="btn primary" type="submit" ${p.keyReady?'':'disabled'}>Salvar webhook</button></div>`,{dataType:'webhook'});break;
   }
   default:return;
   }
@@ -213,6 +215,7 @@ function showModal(type,context=null){
   const dialog=root.querySelector('#apSettingsModal [role="dialog"]');
   const first=dialog?.querySelector('input:not([type=hidden]),select,button');
   (first||dialog)?.focus({preventScroll:true});
+  if (typeof window.enhanceOpRichSelects==='function') window.enhanceOpRichSelects(dialog);
 }
 function closeModal(){if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=''}photoCrop=null;modalType='';modalContext=null;root.querySelector('#apSettingsModal').innerHTML='';document.body.classList.remove('asp-modal-open')}
 function postAction(url,options={}){
@@ -221,6 +224,84 @@ function postAction(url,options={}){
  root.append(form);form.submit();
 }
 function toast(text,error=false){const node=root.querySelector('#apSettingsToast');if(!node)return;node.textContent=String(text||'');node.classList.toggle('asp-toast-error',!!error);node.classList.add('visible');window.clearTimeout(toast.timer);toast.timer=window.setTimeout(()=>node.classList.remove('visible'),4500)}
+function applyPushStatus(){
+ const button=document.getElementById('aspPushToggle'),status=document.getElementById('aspPushStatus');
+ if(!button)return;
+ const options={enabled:['Ativado','Ativo neste aparelho','bell','is-active',false,'Desativar alertas'],idle:['Desativado','Permissão disponível. Ative para receber.','bellOff','is-inactive',false,'Ativar alertas'],blocked:['Bloqueado','Permissão bloqueada no navegador.','bellOff','is-inactive',true,'Alertas bloqueados'],unsupported:['Indisponível','Este navegador não oferece alertas push.','bellOff','is-unsupported',true,'Alertas indisponíveis'],loading:['Verificando...','Verificando permissão do aparelho...','bell','is-loading',true,'Verificando alertas']};
+ const [label,detail,icon,statusClass,disabled,aria]=options[pushStatus]||options.loading;
+ button.className='btn xsmall asp-push-button '+statusClass;
+ button.innerHTML=ico(icon,14)+' '+label;
+ button.disabled=disabled;button.setAttribute('aria-label',aria);
+ if(status){status.textContent=detail;status.className='status-text '+(pushStatus==='enabled'?'':'muted')}
+}
+document.addEventListener('acerttapay:push-state',event=>{
+ pushStatus=String(event?.detail?.state||'unsupported');applyPushStatus();
+});
+function closeInlineEditor(row,kind){
+ if(!row)return;
+ const form=row.querySelector('.asp-inline-editor');if(!form||form.dataset.busy==='1')return;
+ form.reset();form.hidden=true;row.classList.remove('is-editing');
+ const trigger=row.querySelector(kind==='profile'?'[data-action="edit-profile-inline"]':'[data-action="edit-category-inline"]');
+ if(trigger){trigger.setAttribute('aria-expanded','false');trigger.focus({preventScroll:true})}
+ const error=form.querySelector('.asp-inline-error');if(error){error.hidden=true;error.textContent=''}
+}
+function openInlineEditor(row,kind){
+ if(!row)return;
+ root.querySelectorAll('.asp-editable-row.is-editing, .asp-editable-category.is-editing').forEach(active=>{
+  if(active!==row)closeInlineEditor(active,active.matches('.asp-editable-row')?'profile':'category');
+ });
+ const form=row.querySelector('.asp-inline-editor');if(!form)return;
+ row.classList.add('is-editing');form.hidden=false;
+ const trigger=row.querySelector(kind==='profile'?'[data-action="edit-profile-inline"]':'[data-action="edit-category-inline"]');
+ trigger?.setAttribute('aria-expanded','true');
+ const first=form.querySelector('input:not([type="hidden"]),select');first?.focus({preventScroll:true});first?.select?.();
+ window.enhanceOpRichSelects?.(form);
+}
+async function submitInlineEditor(form,kind){
+ if(form.dataset.busy==='1')return;
+ const error=form.querySelector('.asp-inline-error');if(error){error.hidden=true;error.textContent=''}
+ const controls=[...form.querySelectorAll('input,select,button')];
+ const data=new URLSearchParams(new FormData(form));
+ const entry=data.get('name')?.trim();
+ if(kind==='category'&&!entry){if(error){error.textContent='Informe o nome da categoria.';error.hidden=false}return}
+ form.dataset.busy='1';controls.forEach(el=>el.disabled=true);
+ const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),20000);
+ try{
+  const response=await fetch(form.action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json','X-Requested-With':'acerttapay','X-AcerttaPay-Async':'1'},body:data.toString(),signal:controller.signal});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||!result.ok)throw new Error(result.message||'Não foi possível salvar.');
+  if(kind==='profile'){
+   if(!result.identity)throw new Error('Não foi possível confirmar a atualização.');
+   state.name=String(result.identity.name||'');state.email=String(result.identity.email||'');
+   state.phone=String(result.identity.phone||'');state.country=String(result.identity.country||state.country);
+   state.phoneDisplay=String(result.identity.phoneDisplay||'');
+  }else{
+   const row=form.closest('[data-category-row]');const item=state.categories.find(c=>String(c.id)===String(row?.dataset.categoryRow));
+   if(item)item.name=entry;
+  }
+  render();toast(result.message||'Alteração salva.');
+ }catch(err){
+  if(error){error.textContent=err?.name==='AbortError'?'A operação demorou demais. Tente novamente.':(err.message||'Não foi possível salvar.');error.hidden=false}
+ }finally{
+  window.clearTimeout(timeout);form.dataset.busy='0';controls.forEach(el=>el.disabled=false);
+ }
+}
+function secretClearControl(action,clearField){
+ const form=document.querySelector('form[data-asp-form="webhook"]');
+ if(!form||!['clearHeaderSecret','clearSigningSecret','clearHeaderSecretPrevious','clearSigningSecretPrevious'].includes(clearField))return;
+ const input=form.elements.namedItem(clearField),confirm=form.querySelector(`[data-secret-confirm="${clearField}"]`),pending=form.querySelector(`[data-secret-pending="${clearField}"]`);
+ const textField=form.elements.namedItem(clearField.replace(/^clear/,c=>'').replace(/^([A-Z])/,(_,c)=>c.toLowerCase()));
+ if(!(input instanceof HTMLInputElement)||!(textField instanceof HTMLInputElement))return;
+ if(action==='request-secret-clear'){confirm.hidden=false;return}
+ if(action==='cancel-secret-clear'){confirm.hidden=true;return}
+ if(action==='confirm-secret-clear'){
+  textField.value='';textField.disabled=true;input.disabled=false;confirm.hidden=true;pending.hidden=false;
+  return;
+ }
+ if(action==='undo-secret-clear'){
+  input.disabled=true;textField.disabled=false;pending.hidden=true;confirm.hidden=true;
+ }
+}
 function bindPixFields(){const form=document.getElementById('aspPixForm');if(!form)return;
  const enabled=form.querySelector('#aspPixToggle'),fields=form.querySelector('#aspPixFields'),hint=form.querySelector('#aspPixDisabledHint');
  const key=form.querySelector('#aspPixKey'),keyType=form.querySelector('#aspPixType'),help=form.querySelector('#aspPixHelp');
@@ -236,6 +317,7 @@ function render(){
  root.querySelector('#apSettingsApp').innerHTML=`<div class="content-wrap"><div class="settings-grid">${settingsSide()}<div class="setting-view" id="settingView" aria-live="polite">${view()}</div></div></div>`;
  if(current==='inicio'&&globalSearch)applySearch(false);
  if(current==='pix')bindPixFields();
+ if(current==='alertas')applyPushStatus();
  if(current==='seguranca')bindAppPasskeySecurityControls();
 }
 function fromHash(){let requested='';try{requested=decodeURIComponent(location.hash.slice(1))}catch(_e){}
@@ -275,16 +357,20 @@ async function submitCategory(form){const submit=form.querySelector('button[type
   }
 
   function applyPhotoCropTransforms(state) {
-    if (!state || !state.stage || !state.imageElement || !state.previewElement || !state.image) return;
+    if (!state || !state.stage || !state.imageElement || !state.image) return;
     const stageSize = Math.max(1, state.stage.clientWidth || state.stageSize || 1);
     state.stageSize = stageSize;
     clampPhotoCropOffset(state);
-    const stageTransform = `translate(-50%, -50%) translate(${state.offsetX}px, ${state.offsetY}px) scale(${state.scale})`;
-    state.imageElement.style.transform = stageTransform;
-    const previewBox = Math.max(1, state.previewElement.parentElement?.clientWidth || 112);
-    const previewRatio = previewBox / stageSize;
-    const previewTransform = `translate(-50%, -50%) translate(${state.offsetX * previewRatio}px, ${state.offsetY * previewRatio}px) scale(${state.scale * previewRatio})`;
-    state.previewElement.style.transform = previewTransform;
+    // Position relative to the circular stage's top-left corner. The image
+    // and the exported canvas must use the same scaled-image coordinates.
+    // The previous centered CSS transform mixed unscaled 50% offsets with
+    // scaling and cropped the wrong part of the selected photograph.
+    const imgWidth = state.image.naturalWidth || state.image.width || 1;
+    const imgHeight = state.image.naturalHeight || state.image.height || 1;
+    state.imageElement.style.left = '0';
+    state.imageElement.style.top = '0';
+    state.imageElement.style.transformOrigin = 'top left';
+    state.imageElement.style.transform = `translate(${(stageSize - imgWidth * state.scale) / 2 + state.offsetX}px, ${(stageSize - imgHeight * state.scale) / 2 + state.offsetY}px) scale(${state.scale})`;
   }
 
   async function createPreparedPhotoFromCrop(state) {
@@ -571,13 +657,14 @@ async function openPhotoCrop(file){
  photoUrl=URL.createObjectURL(file);
  try{
   const img=await loadImageElement(photoUrl);
-  const wrap=root.querySelector('#aspPhotoCrop');wrap.hidden=false;
   const stage=root.querySelector('#aspPhotoStage');
-  const display=root.querySelector('#aspPhotoImage');const preview=root.querySelector('#aspPhotoPreview');
-  display.src=photoUrl;preview.src=photoUrl;
+  const display=root.querySelector('#aspPhotoImage');
+  display.src=photoUrl;display.hidden=false;
+  root.querySelector('#aspPhotoPlaceholder').hidden=true;
+  root.querySelector('#aspPhotoZoom').disabled=false;
   const stageSize=Math.max(1,stage.clientWidth||240);
   const scale=Math.max(stageSize/(img.naturalWidth||1),stageSize/(img.naturalHeight||1));
-  photoCrop={originalFile:file,image:img,stage,imageElement:display,previewElement:preview,stageSize,baseScale:scale,scale,offsetX:0,offsetY:0,stagePointerId:null};
+  photoCrop={originalFile:file,image:img,stage,imageElement:display,stageSize,baseScale:scale,scale,offsetX:0,offsetY:0,stagePointerId:null};
   applyPhotoCropTransforms(photoCrop);
   feedback.textContent='Arraste para centralizar e ajuste o zoom. A foto não foi enviada ainda.';
  }catch(error){feedback.textContent='Não foi possível carregar esta imagem.';toast(feedback.textContent,true);photoCrop=null}
@@ -612,6 +699,18 @@ window.addEventListener('resize',()=>{
 root.addEventListener('submit',async event=>{
  const form=event.target;
  if(form.matches('form[data-asp-form="category"]')){event.preventDefault();await submitCategory(form);return}
+ if(form.matches('form[data-asp-form="profile-inline"]')){event.preventDefault();await submitInlineEditor(form,'profile');return}
+ if(form.matches('form[data-asp-form="category-inline"]')){event.preventDefault();await submitInlineEditor(form,'category');return}
+ if(form.matches('form[data-asp-form="webhook"]')){
+  const clearCurrent=['clearHeaderSecret','clearSigningSecret'];
+  const clearing=clearCurrent.filter(name=>!form.elements.namedItem(name)?.disabled);
+  const enabled=form.elements.namedItem('enabled')?.value==='1';
+  if(enabled&&clearing.length){
+   const p=state.pluggy;
+   if(clearing.includes('clearHeaderSecret')&&p.headerSecret){event.preventDefault();toast('Com webhook ativo, desfaça a limpeza e informe um novo secret do header; ou desative o webhook antes de limpar.',true);return}
+   if(clearing.includes('clearSigningSecret')&&p.signingSecret){event.preventDefault();toast('Com webhook ativo, desfaça a limpeza e informe um novo signing secret; ou desative o webhook antes de limpar.',true);return}
+  }
+ }
  if(!form.matches('form[data-asp-form="photo"]'))return;
  event.preventDefault();const file=form.querySelector('#aspPhotoFile')?.files?.[0];
  if(!file){toast('Escolha uma foto antes de aplicar.',true);return}
@@ -636,7 +735,12 @@ root.addEventListener('click',event=>{
  if(a==='close-overlay'){if(target===action)closeModal();return}
  if(a==='close-modal'){closeModal();return}
  if(a==='clear-search'){globalSearch='';const el=root.querySelector('#settingsQuery');if(el){el.value='';el.focus()}applySearch();return}
- if(a==='rename-category'||a==='remove-category'){showModal(a,action.dataset.id);return}
+ if(a==='edit-profile-inline'){openInlineEditor(action.closest('[data-profile-row]'),'profile');return}
+ if(a==='cancel-profile-inline'){closeInlineEditor(action.closest('[data-profile-row]'),'profile');return}
+ if(a==='edit-category-inline'){openInlineEditor(action.closest('[data-category-row]'),'category');return}
+ if(a==='cancel-category-inline'){closeInlineEditor(action.closest('[data-category-row]'),'category');return}
+ if(a==='remove-category'){showModal(a,action.dataset.id);return}
+ if(['request-secret-clear','cancel-secret-clear','confirm-secret-clear','undo-secret-clear'].includes(a)){secretClearControl(a,action.dataset.secret);return}
  if(a==='delete-device'){showModal(a,action.dataset.id);return}
  if(a==='default-photo'){postAction('/people/profile-photo/use-default',{return_to:'/settings#profile'});return}
  if(a==='remove-photo'){postAction('/people/profile-photo/remove',{return_to:'/settings#profile'});return}
@@ -648,6 +752,7 @@ root.addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',()=>{fromHash();window.scrollTo({top:0,behavior:'instant'})});
 document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!modalType){const row=root.querySelector('.asp-editable-row.is-editing, .asp-editable-category.is-editing');if(row){event.preventDefault();closeInlineEditor(row,row.matches('.asp-editable-row')?'profile':'category')}return}
  if(event.key!=='Escape'||!modalType)return;
  event.preventDefault();closeModal();
 });

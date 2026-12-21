@@ -1,4 +1,5 @@
 const { createPeopleRepository } = require('../repositories/people.repository');
+const { buildPhoneFieldState } = require('../phone');
 
 function createPeopleService(deps = {}) {
   const repository = deps.repository || createPeopleRepository(deps);
@@ -158,11 +159,20 @@ function createPeopleService(deps = {}) {
       return { redirectTo, signatureText, flash: { type: 'success', message: 'Sua assinatura foi salva.' } };
     }
 
-    const name = String(body.name || '').trim();
+    // Inline settings edits modify only the requested field; other values are
+    // re-read from the authenticated user's row to prevent stale hidden inputs
+    // from overwriting concurrent changes (or legacy phone formats).
+    const requestedField = String(body.identity_field || '').trim();
+    const inlineField = isSelf && section === 'identity'
+      && String(req?.get?.('x-acerttapay-async') || '') === '1'
+      && ['name', 'email', 'phone'].includes(requestedField) ? requestedField : '';
+    const name = String(inlineField && inlineField !== 'name' ? person.name : body.name || '').trim();
     const country = String(body.phone_country || deps.DEFAULT_PHONE_COUNTRY).trim().toUpperCase() || deps.DEFAULT_PHONE_COUNTRY;
-    const phoneInput = String(body.phone || '').trim();
-    const normalizedPhone = deps.normalizePhoneForStorage(phoneInput, country, { allowEmpty: true });
-    const email = deps.normalizeEmail(body.email);
+    const phoneInput = String(inlineField && inlineField !== 'phone' ? (person.phone || '') : (body.phone || '')).trim();
+    const normalizedPhone = inlineField && inlineField !== 'phone'
+      ? { ok: true, value: phoneInput, ...buildPhoneFieldState(phoneInput, { fallbackCountry: country }) }
+      : deps.normalizePhoneForStorage(phoneInput, country, { allowEmpty: true });
+    const email = deps.normalizeEmail(inlineField && inlineField !== 'email' ? (person.email || '') : body.email);
     if (!name) return { redirectTo, flash: { type: 'error', message: 'Informe o nome para salvar.' } };
     if (!normalizedPhone.ok) return { redirectTo, flash: { type: 'error', message: normalizedPhone.reason || 'Revise o telefone.' } };
     if (deps.findPersonByNameForUser(userId, name, id)) {
@@ -173,7 +183,7 @@ function createPeopleService(deps = {}) {
     if (id) repository.updatePerson(userId, id, payload);
     else repository.createPerson(userId, payload);
 
-    return { redirectTo, flash: { type: 'success', message: isSelf ? 'Seu perfil foi salvo.' : 'Contato salvo.' } };
+    return { redirectTo, ...(isSelf ? { identity: { name, email: email || '', phone: normalizedPhone.nationalValue || '', country: normalizedPhone.countryCode || country, phoneDisplay: normalizedPhone.display || '' } } : {}), flash: { type: 'success', message: isSelf ? 'Seu perfil foi salvo.' : 'Contato salvo.' } };
   }
 
   function savePixProfile({ userId, body = {} }) {

@@ -6,60 +6,31 @@
   const pageSuccess = success || ((flashType === 'success' || flashType === 'info') ? flashMessage : '');
 %>
 
-<div class="op-page-shell op-admin-messages-screen-v4 mx-auto max-w-[1500px] space-y-5 pb-24 ap-ui-screen ap-ui-screen--admin-messages">
-  <section class="op-admin-messages-hero-v4 op-admin-v5-hero rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 ap-ui-card">
-    <div class="px-6 py-6 sm:px-8 flex flex-col gap-6 xl:flex-row xl:items-start xl:justify-between">
-      <div class="min-w-0 max-w-4xl">
-        <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">
-          <a href="/admin" class="inline-flex items-center gap-2 rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 transition hover:bg-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50 dark:hover:bg-ap-neutral-900">
-            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
-            Voltar para o painel
-          </a>
-          <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50"><%= migratedMessageCount %> mensagem(ns) nesta fase</span>
+<div class="op-page-shell op-admin-messages-screen-v4 am-screen mx-auto max-w-[1500px] space-y-5 pb-24 ap-ui-screen ap-ui-screen--admin-messages">
+  <section class="am-hero" aria-labelledby="am-page-title">
+    <div class="am-hero__copy">
+      <a class="am-back" href="/admin">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Voltar para o painel
+      </a>
+      <div class="am-heading">
+        <div class="am-heading__title">
+          <h1 id="am-page-title">Mensagens do aplicativo</h1>
+          <span class="am-heading__count"><%= migratedMessageCount %> mensagens</span>
         </div>
-        <span class="mt-4 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Catálogo de mensagens</span>
-        <h1 class="mt-2 text-3xl font-semibold tracking-tight text-ap-neutral-900 dark:text-white">Mensagens do aplicativo</h1>
-        <p class="mt-3 max-w-3xl text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
-          Revise títulos e textos do catálogo com prévia contextual antes de salvar, exporte o inventário em CSV e importe revisões em lote com confirmação antes de aplicar.
-        </p>
-        <div class="mt-5 op-admin-v5-stat-grid">
-          <article class="op-admin-v5-stat">
-            <div class="op-admin-v5-stat__label">Mensagens</div>
-            <div class="op-admin-v5-stat__value"><%= messageStats.total %></div>
-            <div class="op-admin-v5-stat__meta">Disponíveis no catálogo</div>
-          </article>
-          <article class="op-admin-v5-stat">
-            <div class="op-admin-v5-stat__label">Customizadas</div>
-            <div class="op-admin-v5-stat__value"><%= messageStats.custom %></div>
-            <div class="op-admin-v5-stat__meta">Texto fora do padrão</div>
-          </article>
-          <article class="op-admin-v5-stat">
-            <div class="op-admin-v5-stat__label">No padrão</div>
-            <div class="op-admin-v5-stat__value"><%= messageStats.defaults %></div>
-            <div class="op-admin-v5-stat__meta">Usando catálogo base</div>
-          </article>
-          <article class="op-admin-v5-stat">
-            <div class="op-admin-v5-stat__label">Push de teste</div>
-            <div class="op-admin-v5-stat__value"><%= messageStats.push %></div>
-            <div class="op-admin-v5-stat__meta"><%= messageStats.attention %> em revisão</div>
-          </article>
-        </div>
-        <p class="mt-3 max-w-3xl text-xs leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400">
-        </p>
-      </div>
-
-      <div class="op-admin-v5-action-grid grid gap-3 sm:grid-cols-2 xl:min-w-[520px]">
-        <a href="/admin/messages/export.csv" class="inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-ap-neutral-800 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">
-          Exportar CSV
-        </a>
-        <a href="/admin/messages" class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-4 py-3 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/40">
-          Limpar filtros
-        </a>
-        <a href="/admin" class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-4 py-3 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-50 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/40 sm:col-span-2">
-          Voltar para administração
-        </a>
+        <p>Gerencie os textos exibidos no AcerttaPay.</p>
       </div>
     </div>
+    <nav class="am-top-actions" aria-label="Ações do catálogo de mensagens">
+      <a class="am-btn am-btn--primary" href="/admin/messages/export.csv">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/></svg>
+        Exportar CSV
+      </a>
+      <a class="am-btn am-btn--neutral" href="/admin/messages">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"/><path d="m18 4 3 3-3 3"/></svg>
+        Limpar filtros
+      </a>
+    </nav>
   </section>
 
   <% if (pageError) { %>
@@ -86,90 +57,81 @@
     </div>
   <% } %>
 
-  <section class="op-admin-messages-section-card rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 ap-ui-card">
-    <div class="p-6 sm:p-8 border-b border-ap-neutral-100 dark:border-ap-neutral-700">
-      <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-        <div class="max-w-3xl">
-          <span class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-500 dark:text-ap-accent-300">Busca e filtros</span>
-          <h2 class="mt-3 text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Localizar mensagens</h2>
-          <p class="mt-3 text-sm font-medium leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400">
-            Filtre por canal, categoria e status. A lista abaixo já mostra o catálogo desta entrega, incluindo as variações de push abertas em linhas separadas.
-          </p>
+  <section class="am-panel am-filter-panel op-admin-messages-section-card ap-ui-card" aria-labelledby="am-filter-heading">
+    <header class="am-panel__intro">
+      <div class="am-panel__intro-main">
+        <div class="am-section-heading">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>
+          <h2 id="am-filter-heading">Localizar mensagens</h2>
         </div>
-        <div class="flex flex-wrap gap-2 text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">
-          <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40"><%= messageStats.filtered %> resultado(s) na tela</span>
-          <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40">Prévia contextual inclusa</span>
-        </div>
+        <p>Filtre por ID, conteúdo, canal, categoria ou status.</p>
       </div>
+      <div class="am-result-count" aria-live="polite"><strong><%= messageStats.filtered %></strong> resultado(s)</div>
+    </header>
+    <form action="/admin/messages" method="GET" class="am-filter-grid">
+      <label class="am-field am-search-field">
+        <span>Procurar</span>
+        <input type="search" name="q" value="<%= filters.q %>" placeholder="Buscar por ID ou conteúdo" autocomplete="off">
+      </label>
+      <label class="am-field">
+        <span>Canal</span>
+        <select name="channel" aria-label="Filtrar por canal" data-op-rich-select>
+          <option value="all">Todos os canais</option>
+          <% messageFilterOptions.channels.forEach((channelOption) => { %>
+            <option value="<%= channelOption %>" <%= filters.channel === channelOption ? 'selected' : '' %>><%= channelOption %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="am-field">
+        <span>Categoria</span>
+        <select name="category" aria-label="Filtrar por categoria" data-op-rich-select data-rich-searchable="1">
+          <option value="all">Todas as categorias</option>
+          <% messageFilterOptions.categories.forEach((categoryOption) => { %>
+            <option value="<%= categoryOption %>" <%= filters.category === categoryOption ? 'selected' : '' %>><%= categoryOption %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="am-field">
+        <span>Status</span>
+        <select name="status" aria-label="Filtrar por status" data-op-rich-select>
+          <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Todos</option>
+          <option value="custom" <%= filters.status === 'custom' ? 'selected' : '' %>>Customizadas</option>
+          <option value="default" <%= filters.status === 'default' ? 'selected' : '' %>>No padrão</option>
+          <option value="attention" <%= filters.status === 'attention' ? 'selected' : '' %>>Em revisão</option>
+        </select>
+      </label>
+      <div class="am-filter-submit">
+        <button type="submit" class="am-btn am-btn--primary">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16l-6 7v5l-4 2v-7z"/></svg>
+          Filtrar
+        </button>
+      </div>
+    </form>
+  </section>
 
-      <form action="/admin/messages" method="GET" class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr),repeat(3,minmax(0,0.7fr)),auto]">
-        <label class="block">
-          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Procurar</span>
-          <input type="search" name="q" value="<%= filters.q %>" placeholder="ID, canal, função ou trecho do texto"
-                 class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
-        </label>
-
-        <label class="block">
-          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Canal</span>
-          <select name="channel" class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
-            <option value="all">Todos os canais</option>
-            <% messageFilterOptions.channels.forEach((channelOption) => { %>
-              <option value="<%= channelOption %>" <%= filters.channel === channelOption ? 'selected' : '' %>><%= channelOption %></option>
-            <% }) %>
-          </select>
-        </label>
-
-        <label class="block">
-          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Categoria</span>
-          <select name="category" class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
-            <option value="all">Todas as categorias</option>
-            <% messageFilterOptions.categories.forEach((categoryOption) => { %>
-              <option value="<%= categoryOption %>" <%= filters.category === categoryOption ? 'selected' : '' %>><%= categoryOption %></option>
-            <% }) %>
-          </select>
-        </label>
-
-        <label class="block">
-          <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Status</span>
-          <select name="status" class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700">
-            <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Todos</option>
-            <option value="custom" <%= filters.status === 'custom' ? 'selected' : '' %>>Customizadas</option>
-            <option value="default" <%= filters.status === 'default' ? 'selected' : '' %>>No padrão</option>
-            <option value="attention" <%= filters.status === 'attention' ? 'selected' : '' %>>Em revisão</option>
-          </select>
-        </label>
-
-        <div class="flex gap-3 md:items-end">
-          <button type="submit" class="w-full inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-ap-neutral-800 dark:bg-ap-neutral-100 dark:text-ap-neutral-900 dark:hover:bg-white">
-            Filtrar
-          </button>
+  <section class="am-panel am-import-panel op-admin-messages-section-card ap-ui-card" aria-labelledby="am-import-heading">
+    <div class="am-import-layout">
+      <div class="am-import-intro">
+        <div class="am-section-heading">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+          <h2 id="am-import-heading">Importação em lote</h2>
         </div>
+        <p>Envie o CSV, confira as mudanças e confirme antes de aplicar.</p>
+      </div>
+      <form action="/admin/messages/import" method="POST" enctype="multipart/form-data" class="am-import-form">
+        <input type="hidden" name="q" value="<%= filters.q %>">
+        <input type="hidden" name="channel" value="<%= filters.channel %>">
+        <input type="hidden" name="category" value="<%= filters.category %>">
+        <input type="hidden" name="status" value="<%= filters.status %>">
+        <label class="am-file-field">
+          <span class="sr-only">Arquivo CSV para conferir importação</span>
+          <input type="file" name="catalog_csv" accept=".csv,text/csv" aria-label="Selecionar arquivo CSV">
+        </label>
+        <button type="submit" class="am-btn am-btn--neutral am-import-submit">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>
+          Conferir importação
+        </button>
       </form>
-
-      <div class="mt-5 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 p-4 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 ap-ui-card">
-        <div class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-          <div class="max-w-2xl">
-            <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Lote em CSV</div>
-            <p class="mt-2 text-sm leading-relaxed text-ap-neutral-600 dark:text-ap-neutral-300">
-              Exporte o catálogo, revise no computador e depois importe o CSV de volta. Antes de aplicar, a tela monta uma prévia do lote com mudanças, itens sem alteração e possíveis erros de placeholder.
-            </p>
-          </div>
-
-          <form action="/admin/messages/import" method="POST" enctype="multipart/form-data" class="grid gap-3 md:grid-cols-[minmax(0,1fr),auto] xl:min-w-[520px]">
-            <input type="hidden" name="q" value="<%= filters.q %>">
-            <input type="hidden" name="channel" value="<%= filters.channel %>">
-            <input type="hidden" name="category" value="<%= filters.category %>">
-            <input type="hidden" name="status" value="<%= filters.status %>">
-            <label class="block">
-              <span class="block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Arquivo CSV</span>
-              <input type="file" name="catalog_csv" accept=".csv,text/csv" class="mt-2 block w-full rounded-xl border border-ap-neutral-300 bg-white px-4 py-3 text-sm text-ap-neutral-700 file:mr-3 file:rounded-lg file:border-0 file:bg-ap-neutral-900 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white dark:border-ap-neutral-600 dark:bg-ap-neutral-950 dark:text-ap-neutral-200 dark:file:bg-ap-neutral-100 dark:file:text-ap-neutral-900">
-            </label>
-            <button type="submit" class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 px-4 py-3 text-sm font-semibold text-ap-neutral-700 transition hover:bg-ap-neutral-100 dark:border-ap-neutral-600 dark:text-ap-neutral-200 dark:hover:bg-ap-neutral-900/60 md:self-end">
-              Conferir importação
-            </button>
-          </form>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -184,7 +146,7 @@
               Revise o impacto antes de confirmar a importação.
             </p>
           </div>
-          <div class="grid gap-2 sm:grid-cols-2 xl:min-w-[360px] text-xs font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">
+          <div class="am-preview-stats" aria-label="Resumo do lote">
             <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40"><%= importPreview.rowCount %> linha(s) lida(s)</span>
             <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-3 py-1 text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-300"><%= importPreview.changedRows %> com mudança</span>
             <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40"><%= importPreview.unchangedRows %> sem novidade</span>
@@ -292,18 +254,19 @@
     </section>
   <% } else { %>
     <section class="space-y-4">
-      <div class="hidden lg:grid grid-cols-[110px,220px,220px,minmax(0,1fr),180px] gap-4 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50 px-5 py-3 ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/40 dark:text-ap-neutral-400 ap-ui-card">
+      <div class="am-message-table-heading" aria-hidden="true">
         <div>ID</div>
         <div>Canal</div>
         <div>Categoria</div>
         <div>Função atual</div>
         <div>Status</div>
+        <div class="am-action-heading">Ações</div>
       </div>
 
       <% messageItems.forEach((item) => { %>
-        <details class="rounded-xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden" data-message-item <%= openMessageKey === item.messageKey ? 'open' : '' %> id="message-<%= item.catalogId %>">
-          <summary class="cursor-pointer list-none px-5 py-4 hover:bg-ap-neutral-50/70 dark:hover:bg-ap-neutral-900/40 transition">
-            <div class="grid gap-4 lg:grid-cols-[110px,220px,220px,minmax(0,1fr),180px] lg:items-start">
+        <details class="am-message-item rounded-xl border border-ap-neutral-200 bg-white shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-800 overflow-hidden" data-message-item <%= openMessageKey === item.messageKey ? 'open' : '' %> id="message-<%= item.catalogId %>">
+          <summary class="am-message-summary cursor-pointer list-none px-5 py-4 hover:bg-ap-neutral-50/70 dark:hover:bg-ap-neutral-900/40 transition">
+            <div class="am-message-grid">
               <div>
                 <div class="text-sm font-bold tracking-tight text-ap-neutral-900 dark:text-white"><%= item.catalogId %></div>
                 <div class="mt-1 text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400"><%= item.previewRenderer === 'push' ? 'Push' : (item.previewRenderer === 'dashboard_alert' ? 'Alerta da Geral' : (item.previewRenderer === 'email' ? 'E-mail' : 'Central do app')) %></div>
@@ -320,15 +283,18 @@
                 <div class="text-sm font-semibold text-ap-neutral-900 dark:text-white truncate"><%= item.currentTitleTemplate %></div>
                 <div class="mt-1 text-xs leading-relaxed text-ap-neutral-500 dark:text-ap-neutral-400 line-clamp-2"><%= item.currentBodyTemplate %></div>
               </div>
-              <div class="flex flex-wrap gap-2 lg:justify-end">
+              <div class="am-status-column">
                 <% if (item.hasInvalidCustom) { %>
-                  <span class="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-300">Revisar</span>
+                  <span class="am-message-status am-message-status--warning"><span class="am-message-status__dot" aria-hidden="true"></span>Revisar</span>
                 <% } else if (item.isCustomized) { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-positive-700 dark:border-ap-positive-900/60 dark:bg-ap-positive-950/30 dark:text-ap-positive-300">Customizada</span>
+                  <span class="am-message-status am-message-status--custom"><span class="am-message-status__dot" aria-hidden="true"></span>Customizada</span>
                 <% } else { %>
-                  <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50 dark:text-ap-neutral-300">Padrão</span>
+                  <span class="am-message-status am-message-status--default"><span class="am-message-status__dot" aria-hidden="true"></span>Padrão</span>
                 <% } %>
               </div>
+              <span class="am-row-edit" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M5 19l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L6.2 15.1 5 19z"/></svg>
+              </span>
             </div>
           </summary>
 
@@ -353,13 +319,14 @@
                               class="mt-2 w-full rounded-xl border border-ap-neutral-300 dark:border-ap-neutral-600 bg-white dark:bg-ap-neutral-950 px-4 py-3 text-sm leading-relaxed text-ap-neutral-800 dark:text-ap-neutral-100 outline-none transition focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-300 dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-700"><%= item.formBody %></textarea>
                   </label>
 
-                  <div class="flex flex-wrap gap-2 text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">
-                    <% item.placeholderSpec.forEach((placeholder) => { %>
-                      <span class="inline-flex items-center rounded-full border px-3 py-1 <%= placeholder.required ? 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-900/60 dark:bg-ap-accent-950/30 dark:text-ap-accent-300' : 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/50 dark:text-ap-neutral-300' %>">
-                        {<%= placeholder.name %>}<%= placeholder.required ? ' obrigatório' : ' opcional' %>
-                      </span>
-                    <% }) %>
-                  </div>
+                  <% if (item.placeholderSpec.length) { %>
+                    <div class="am-placeholders" aria-label="Variáveis permitidas no texto">
+                      <span>Variáveis:</span>
+                      <% item.placeholderSpec.forEach((placeholder) => { %>
+                        <code>{<%= placeholder.name %>}</code><span class="am-placeholder-note"><%= placeholder.required ? 'obrigatória' : 'opcional' %></span>
+                      <% }) %>
+                    </div>
+                  <% } %>
                 </div>
 
                 <div class="space-y-4">

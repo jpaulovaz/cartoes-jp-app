@@ -1,3 +1,7 @@
+## Atualização 8.0.57 — Central de Mensagens no padrão de UI/UX
+
+PATCH **8.0.56 → 8.0.57**. Aplica os refinamentos aprovados em `/admin/messages` sem reconstruir o fluxo funcional: botões superiores compactos (Exportar CSV / Limpar filtros), remoção do retorno redundante, filtros com listboxes do design system, eliminação de chips decorativos, separação da importação CSV e apresentação discreta dos status. Preservados todos os endpoints, permissões, edições, placeholders, prévias, push e importação em lote. Sem migration, nova dependência, alteração financeira, `.env` ou rebuild. Cache `v8.0.57-admin-messages-polish1`; reiniciar Node/PM2 e reabrir PWA. **Não homologado em Pré-Produção.** Ver `docs/releases/8.0.57.md`.
+
 ## Atualização 8.0.56 — Exportação de mensagens visível no Desktop
 
 PATCH **8.0.55 → 8.0.56**. Corrige o compartilhamento indevido de regras Desktop de `/admin` com a Central de Mensagens `/admin/messages`, restaurando o grupo de ações que inclui **Exportar CSV**, **Limpar filtros** e **Voltar para administração**. Os cards estatísticos continuam compactados no Desktop como antes. O botão **Ver prévia do lote** passa a se chamar **Conferir importação**, sem executar a gravação; **Aplicar lote** permanece como confirmação posterior. Rotas, permissões, dados e regras financeiras inalterados. Sem migration, dependências novas, `.env` ou rebuild. Cache PWA `v8.0.56-admin-messages-export1`; reiniciar Node/PM2 e fechar/reabrir PWA. Homologação em Pré-Produção pendente. Ver `docs/releases/8.0.56.md`.

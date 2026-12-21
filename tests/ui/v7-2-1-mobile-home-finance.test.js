@@ -46,7 +46,7 @@ const setupStart = template.indexOf('    <% \n        let incCents');
 const setupEnd = template.indexOf('    %>', setupStart) + '    %>'.length;
 
 
-const mobileStart = template.indexOf('<section class="op-mobile-pro-home"');
+const mobileStart = template.indexOf('<header class="dv80-intro"');
 
 
 const mobileEnd = template.indexOf('<div id="modalManualDetalhamento"', mobileStart);
@@ -191,6 +191,7 @@ function locals(overrides = {}) {
 
 
     formatBRLFromCents: brl,
+    visibleCards: [], getCardBrandMeta: () => null,
 
 
     ...overrides
@@ -211,10 +212,10 @@ test('7.2.1 mobile Home uses the existing monthly financial equation and keeps c
   const html = render(locals());
 
 
-  assert.match(html, /Visão financeira do mês/);
+  assert.match(html, /Seu painel financeiro/);
 
 
-  assert.match(html, /Saldo previsto/);
+  assert.match(html, /Saldo previsto/i);
 
 
   assert.match(html, /R\$\s*2\.450,00/); // 6000 - 1200 - 2350
@@ -232,7 +233,7 @@ test('7.2.1 mobile Home uses the existing monthly financial equation and keeps c
   assert.match(html, /Total comprometido[\s\S]*?R\$\s*3\.550,00/);
 
 
-  assert.match(html, /Cartões · acompanhamento[\s\S]*?68% pago/);
+  assert.match(html, /Minha parte nos cartões · pagamentos[\s\S]*?68% pago/);
 
 
   assert.match(html, /Pago: [\s\S]*?R\$\s*1\.598,00/);
@@ -256,7 +257,7 @@ test('7.2.1 mobile Home uses the existing monthly financial equation and keeps c
   assert.doesNotMatch(template, /op-dashboard-hero-v4|op-dashboard-kpi-strip/);
 
 
-  assert.match(template, /class="op-mobile-pro-home__balance"/);
+  assert.match(template, /class="dv80-balance"/);
 
 
   assert.match(template, /const saldoCents = incCents - expCents - cardTotalCents/);
@@ -286,7 +287,7 @@ test('7.2.1 mobile Home handles negative balances and empty months without chang
   }));
 
 
-  assert.match(negative, /op-mobile-pro-home__total is-negative/);
+  assert.match(negative, /dv80-balance-value is-negative/);
 
 
   assert.match(negative, /-R\$\s*250,00/);

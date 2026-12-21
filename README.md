@@ -1,12 +1,14 @@
 # AcerttaPay
 
-**Versão de código:** 8.0.79 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.0.80 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 
-**Comece aqui:** [executar localmente](#como-rodar-localmente) · [variáveis de ambiente](#variaveis-de-ambiente) · [instalação completa](docs/deployment/FULL_INSTALL.md) · [segurança](#boas-praticas-de-seguranca) · [notas de versões](docs/releases/8.0.79.md).
+**Comece aqui:** [executar localmente](#como-rodar-localmente) · [variáveis de ambiente](#variaveis-de-ambiente) · [instalação completa](docs/deployment/FULL_INSTALL.md) · [segurança](#boas-praticas-de-seguranca) · [notas de versões](docs/releases/8.0.80.md).
 
-**Operação:** nunca incluir `.env`, bancos reais, sessões ou credenciais nos pacotes. Backup consistente do SQLite e testes precedem qualquer ação destrutiva. As alterações deste PATCH não modificam banco, cálculos ou serviços de compartilhamento.
+**Operação:** nunca incluir `.env`, bancos reais, sessões ou credenciais nos pacotes. Backup consistente do SQLite e testes precedem qualquer ação destrutiva. A modernização visual de `/detalhamento` nesta versão não modifica banco, cálculos ou serviços de compartilhamento.
+
+A versão 8.0.80 reconstrói a hierarquia visual de `/detalhamento` para Desktop e Mobile/PWA, sem substituir os formulários financeiros originais por simulações nem criar uma camada de interface redundante. Consulte [notas da 8.0.80](docs/releases/8.0.80.md).
 
 ---
 
@@ -25,7 +27,7 @@ Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências,
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.79-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.80-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -64,7 +66,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.79**; os contratos financeiros e a trilha de migrations permanecem inalterados nesta revisão. As notas detalhadas de cada versão estão em `docs/releases/` e no histórico abaixo.
+Este repositório corresponde à versão **8.0.80**; os contratos financeiros e a trilha de migrations permanecem inalterados nesta revisão. As notas detalhadas de cada versão estão em `docs/releases/` e no histórico abaixo.
 
 ---
 

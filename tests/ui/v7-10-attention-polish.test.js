@@ -24,9 +24,11 @@ test('detalhamento usa metadados financeiros compactos no lugar dos chips legado
 test('atalho Pontos de atencao reserva espaco da topbar sticky ao rolar', () => {
   const view = read('views/detalhamento.ejs');
   const css = read('public/rebrand.css');
-  assert.match(view, /href="#op-dashboard-alerts"/);
   assert.match(view, /id="op-dashboard-alerts"/);
-  assert.match(css, /#op-dashboard-alerts\s*\{[\s\S]*scroll-margin-top:/);
+  assert.match(view, /dv80-attention-list/);
+  assert.match(view, /href="<%= alert.href %>"/);
+  // A central fica logo após o saldo; não depende de um atalho no fim da página.
+  assert.match(read('public/detalhamento-v80.css'), /dv80-attention[^)]*\)\{scroll-margin-top:95px/);
 });
 
 test('Modo claro/escuro alterna diretamente dentro de Mais, sem abrir modal externo', () => {

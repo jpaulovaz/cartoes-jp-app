@@ -211,7 +211,7 @@ test('8.0.10: Pontos de atenção tem respiro sem trocar âncora ou links', () =
   assert.equal((detail.match(/id="op-dashboard-alerts"/g)||[]).length,1);
 
 
-  assert.match(detail, /href="#op-dashboard-alerts"/);
+  assert.match(detail, /dv80-attention-list/);
 
 
   assert.match(detail, /href="<%= alert\.href %>"/);

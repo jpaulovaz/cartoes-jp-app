@@ -146,7 +146,7 @@
         };
     %>
 
-            <div class="op-screen op-screen--detalhamento op-dashboard-screen-v4 max-w-6xl mx-auto ap-ui-screen ap-ui-screen--detalhamento"
+            <div class="op-screen op-screen--detalhamento op-dashboard-screen-v4 ap-dv80 max-w-6xl mx-auto ap-ui-screen ap-ui-screen--detalhamento"
                 data-op-mobile-safe-area="bottom-nav"
                 data-sensitive-scope="detalhamento"
                 data-month-swipe-area
@@ -154,137 +154,126 @@
                 data-month-swipe-next="/detalhamento/<%= nextY %>/<%= nextM %>"
                 style="touch-action: pan-y pinch-zoom;">
 
-                <section class="op-mobile-pro-home" data-mobile-pro-home>
-                    <div class="op-mobile-pro-home__balance" aria-label="Visão financeira do mês">
-                        <div class="op-mobile-pro-home__balance-head">
-                            <span class="op-mobile-pro-eyebrow">Visão financeira do mês</span>
-                            <button type="button" class="op-icon-btn op-sensitive-toggle op-mobile-pro-sensitive-toggle"
-                                data-sensitive-toggle aria-pressed="false" aria-label="Ocultar valores sensíveis" title="Ocultar valores sensíveis">
-                                <svg data-sensitive-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"></path><circle cx="12" cy="12" r="2.7"></circle>
-                                </svg>
-                                <svg data-sensitive-icon="hidden" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="m3 3 18 18"></path><path d="M10.6 10.6a2.7 2.7 0 0 0 3.8 3.8"></path><path d="M9.5 5.8A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a16 16 0 0 1-3 3.8"></path><path d="M6.3 6.3C3.5 8.1 2 12 2 12s3.8 6.5 10 6.5c1.6 0 3.1-.4 4.3-1"></path>
-                                </svg>
+                <!-- Painel integrado v8.0.80: dados e ações originais, nova hierarquia real. -->
+                <header class="dv80-intro">
+                    <div class="dv80-intro-copy">
+                        <span class="dv80-eyebrow">VISÃO DO PERÍODO</span>
+                        <h1>Seu painel financeiro</h1>
+                        <p>Acompanhe os compromissos, pagamentos e movimentos da competência.</p>
+                    </div>
+                    <div class="dv80-header-actions" aria-label="Ações da competência">
+                        <span class="dv80-month-state <%= isClosed ? 'is-closed' : '' %>">
+                            <span aria-hidden="true"><%= isClosed ? '●' : '✓' %></span> <%= detailMonthStateLabel %>
+                        </span>
+                        <% if (isClosed) { %>
+                            <button type="button" onclick="toggleLock('open')" class="dv80-btn dv80-btn-outline">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7-2"/></svg> Abrir mês
+                            </button>
+                        <% } else { %>
+                            <button type="button" onclick="toggleLock('close')" class="dv80-btn dv80-btn-outline">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Fechar mês
+                            </button>
+                        <% } %>
+                        <button type="button" data-manual-modal-open <%= (isClosed || !cards || !cards.length) ? 'disabled' : '' %> class="dv80-btn dv80-btn-primary">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg> Nova compra
+                        </button>
+                    </div>
+                </header>
+
+                <section class="dv80-overview" aria-label="Resumo financeiro da competência">
+                    <div class="dv80-balance" data-progress-card="cards">
+                        <div class="dv80-balance-top">
+                            <span class="dv80-smallcaps">SALDO PREVISTO</span>
+                            <button type="button" class="dv80-eye op-sensitive-toggle" data-sensitive-toggle aria-pressed="false" aria-label="Ocultar valores sensíveis" title="Ocultar valores sensíveis">
+                                <svg data-sensitive-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                                <svg data-sensitive-icon="hidden" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M9.5 5.8A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a16 16 0 0 1-3 3.8M6.3 6.3C3.5 8.1 2 12 2 12s3.8 6.5 10 6.5c1.6 0 3.1-.4 4.3-1"/></svg>
                             </button>
                         </div>
-                        <span class="op-mobile-pro-home__balance-label">Saldo previsto</span>
-                        <% const mobileBalanceLabel = formatBRLFromCents(saldoCents); %>
-                        <strong class="op-mobile-pro-home__total <%= saldoCents < 0 ? 'is-negative' : '' %>"
-                            data-sensitive-text data-sensitive-visible-value="<%= mobileBalanceLabel %>"
-                            data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileBalanceLabel) %>"><%= mobileBalanceLabel %></strong>
-                        <p class="op-mobile-pro-home__balance-note">Entradas menos despesas e sua parte nos cartões.</p>
-
-                        <div class="op-mobile-pro-home__finance-grid">
-                            <div>
-                                <span>Entradas</span>
-                                <% const mobileIncomeLabel = formatBRLFromCents(incCents); %>
-                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileIncomeLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileIncomeLabel) %>"><%= mobileIncomeLabel %></strong>
-                            </div>
-                            <div>
-                                <span>Despesas do mês</span>
-                                <% const mobileExpensesLabel = formatBRLFromCents(expCents); %>
-                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileExpensesLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileExpensesLabel) %>"><%= mobileExpensesLabel %></strong>
-                            </div>
-                            <div>
-                                <span>Cartões · sua parte</span>
-                                <% const mobileCardsLabel = formatBRLFromCents(cardTotalCents); %>
-                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileCardsLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCardsLabel) %>"><%= mobileCardsLabel %></strong>
-                            </div>
-                            <div>
-                                <span>Total comprometido</span>
-                                <% const mobileCommittedLabel = formatBRLFromCents(expCents + cardTotalCents); %>
-                                <strong data-sensitive-text data-sensitive-visible-value="<%= mobileCommittedLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCommittedLabel) %>"><%= mobileCommittedLabel %></strong>
-                            </div>
-                        </div>
-
-                        <div class="op-mobile-pro-home__card-progress">
-                            <div class="op-mobile-pro-home__card-progress-head">
-                                <strong>Cartões · acompanhamento</strong>
-                                <span><%= mobileCardPaidPct %>% pago</span>
-                            </div>
-                            <div class="op-mobile-pro-progress" role="progressbar" aria-label="Sua parte nos cartões já paga"
-                                aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= mobileCardPaidPct %>">
-                                <span style="width:<%= mobileCardPaidPct %>%"></span>
-                            </div>
-                            <div class="op-mobile-pro-home__card-progress-values">
-                                <% const mobilePaidLabel = formatBRLFromCents(cardProgress.paidCents || 0); %>
-                                <% const mobileRemainingLabel = formatBRLFromCents(cardProgress.remainingCents || 0); %>
-                                <span>Pago: <strong data-sensitive-text data-sensitive-visible-value="<%= mobilePaidLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobilePaidLabel) %>"><%= mobilePaidLabel %></strong></span>
-                                <span>Restante: <strong data-sensitive-text data-sensitive-visible-value="<%= mobileRemainingLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileRemainingLabel) %>"><%= mobileRemainingLabel %></strong></span>
-                            </div>
-                        </div>
-                        <div class="ap-dashboard-finance-actions" aria-label="Ações do período">
-                            <div class="ap-dashboard-finance-actions__primary">
-                                <% if (isClosed) { %>
-                                  <button type="button" onclick="toggleLock('open')" class="op-btn op-btn-danger-soft">Abrir mês</button>
-                                <% } else { %>
-                                  <button type="button" onclick="toggleLock('close')" class="op-btn op-btn-success">Fechar mês</button>
-                                <% } %>
-                                <button type="button" data-manual-modal-open
-                                  <%= (isClosed || !cards || !cards.length) ? 'disabled' : '' %>
-                                  class="op-btn op-btn-primary">+ Nova compra</button>
-                            </div>
+                        <% const balanceLabel = formatBRLFromCents(saldoCents); %>
+                        <strong class="dv80-balance-value <%= saldoCents < 0 ? 'is-negative' : '' %>" data-sensitive-text data-sensitive-visible-value="<%= balanceLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(balanceLabel) %>"><%= balanceLabel %></strong>
+                        <p class="dv80-balance-caption">Entradas menos despesas fora dos cartões e sua parte nas faturas.</p>
+                        <div class="dv80-balance-divider"></div>
+                        <div class="dv80-progress-top"><span>Minha parte nos cartões · pagamentos</span><strong><%= mobileCardPaidPct %>% pago</strong></div>
+                        <div class="dv80-progress-track" role="progressbar" aria-label="Sua parte nos cartões já paga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= mobileCardPaidPct %>"><span style="width:<%= mobileCardPaidPct %>%"></span></div>
+                        <% const paidLabel = formatBRLFromCents(cardProgress.paidCents || 0); const remainingLabel = formatBRLFromCents(cardProgress.remainingCents || 0); %>
+                        <div class="dv80-progress-values">
+                            <span>Pago: <b data-sensitive-text data-sensitive-visible-value="<%= paidLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(paidLabel) %>"><%= paidLabel %></b></span>
+                            <span>Restante: <b data-sensitive-text data-sensitive-visible-value="<%= remainingLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(remainingLabel) %>"><%= remainingLabel %></b></span>
                         </div>
                     </div>
+                    <div class="dv80-metrics">
+                        <% [
+                            ['Entradas', incCents, 'Receitas do período'],
+                            ['Despesas do mês', expCents, 'Fora dos cartões'],
+                            ['Cartões · sua parte', cardTotalCents, 'Rateios considerados'],
+                            ['Total comprometido', expCents + cardTotalCents, 'Despesas + sua parte']
+                        ].forEach(([label, valueCents, description]) => { const visibleValue = formatBRLFromCents(valueCents); %>
+                            <div class="dv80-metric">
+                                <span class="dv80-metric-title"><%= label %></span>
+                                <strong class="dv80-metric-value <%= valueCents < 0 ? 'is-negative' : '' %>" data-sensitive-text data-sensitive-visible-value="<%= visibleValue %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(visibleValue) %>"><%= visibleValue %></strong>
+                                <span class="dv80-metric-hint"><%= description %></span>
+                            </div>
+                        <% }) %>
+                    </div>
+                </section>
 
-                    <% if (detailAlertCount > 0) { %>
-                      <a href="#op-dashboard-alerts" class="op-mobile-pro-review-banner">
-                        <span class="op-mobile-pro-review-banner__icon">!</span>
-                        <span><strong><%= detailAlertCount %> <%= detailAlertCount === 1 ? 'ponto pede atenção' : 'pontos pedem atenção' %></strong><small>Veja seus pontos de atenção</small></span>
-                        <span class="op-mobile-pro-chevron">›</span>
-                      </a>
-                    <% } %>
-
-                    <div class="op-mobile-pro-section op-mobile-pro-section--cards">
-                        <div class="op-mobile-pro-section__head">
-                            <div><span>Meus cartões</span><small>Faturas do período</small></div>
-                            <a href="/cards-overview/<%= year %>/<%= month %>">Ver todos</a>
+                <% if (detailAlertCount > 0) { %>
+                    <section id="op-dashboard-alerts" class="dv80-attention" aria-labelledby="dv80-alert-title">
+                        <div class="dv80-attention-head">
+                            <span class="dv80-attention-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3h.01" stroke-linecap="round"/></svg></span>
+                            <div><h2 id="dv80-alert-title">Pontos de atenção</h2><p>Ações que precisam da sua avaliação</p><span class="dv80-attention-count"><%= detailAlertCount %> <%= detailAlertCount === 1 ? 'pendência' : 'pendências' %></span></div>
                         </div>
-                        <div class="op-mobile-pro-card-list">
-                            <% if (!mobileCardRows.length) { %><div class="op-mobile-pro-empty">Nenhuma fatura com valor neste período.</div><% } %>
-                            <% mobileCardRows.forEach((card) => { %>
-                              <a href="/cards-overview/<%= year %>/<%= month %>" class="op-mobile-pro-card-row">
-                                <span class="op-mobile-pro-cardmark"><img class="ap-dashboard-institution-logo" src="<%= card.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
-                                <span class="op-mobile-pro-card-row__copy"><strong><%= card.card_name %></strong><small><%= card.due_date ? `Vence ${formatMobileDate(card.due_date)}` : 'Sem vencimento definido' %></small></span>
-                                <span class="op-mobile-pro-card-row__value">
-                                    <% const mobileCardRowTotal = formatBRLFromCents(card.total_cents || 0); %>
-                                    <strong data-sensitive-text data-sensitive-visible-value="<%= mobileCardRowTotal %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCardRowTotal) %>"><%= mobileCardRowTotal %></strong>
-                                    <% if (card.remaining_cents > 0) { const mobileCardRowRemaining = formatBRLFromCents(card.remaining_cents); %>
-                                      <small><span data-sensitive-text data-sensitive-visible-value="<%= mobileCardRowRemaining %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(mobileCardRowRemaining) %>"><%= mobileCardRowRemaining %></span> restante</small>
-                                    <% } else { %><small>Pago</small><% } %>
-                                </span>
-                                <span class="op-mobile-pro-chevron">›</span>
+                        <div class="dv80-attention-list">
+                            <% alerts.forEach(alert => { %>
+                                <div class="dv80-attention-item" data-tone="<%= alert.type === 'warning' ? 'warning' : 'info' %>">
+                                    <div class="dv80-attention-copy"><strong><%= alert.title %></strong><span><%= alert.description %></span></div>
+                                    <% if (alert.href) { %><a href="<%= alert.href %>" class="dv80-attention-link"><%= alert.actionLabel || 'Abrir' %><span aria-hidden="true">→</span></a><% } %>
+                                </div>
+                            <% }) %>
+                        </div>
+                    </section>
+                <% } %>
+
+                <section class="dv80-directories" aria-label="Cartões e compras recentes">
+                    <div class="dv80-panel dv80-list-panel" id="dv80-cards">
+                        <div class="dv80-panel-head"><div><h2>Meus cartões</h2><p>Faturas e vencimentos do período</p></div><a href="/cards-overview/<%= year %>/<%= month %>" class="dv80-text-link">Ver todos <span aria-hidden="true">→</span></a></div>
+                        <div class="dv80-list">
+                            <% if (!mobileCardRows.length) { %><p class="dv80-empty">Nenhuma fatura com valor neste período.</p><% } %>
+                            <% mobileCardRows.forEach((card) => {
+                                 const matchedCard = (visibleCards || []).find(item => Number(item.id) === Number(card.card_id));
+                                 const brandMeta = matchedCard ? getCardBrandMeta(matchedCard.brand) : null;
+                                 const cardTotalLabel = formatBRLFromCents(card.total_cents || 0);
+                                 const cardRemainingLabel = formatBRLFromCents(card.remaining_cents || 0);
+                            %>
+                              <a href="/cards-overview/<%= year %>/<%= month %>" class="dv80-list-row">
+                                <span class="dv80-list-icon"><img src="<%= brandMeta?.asset || card.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
+                                <span class="dv80-list-copy"><strong><%= card.card_name %></strong><small><% if (matchedCard?.last4) { %>•••• <%= matchedCard.last4 %> · <% } %><%= card.due_date ? `Vence ${formatMobileDate(card.due_date)}` : 'Sem vencimento definido' %></small></span>
+                                <span class="dv80-list-amount"><b data-sensitive-text data-sensitive-visible-value="<%= cardTotalLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(cardTotalLabel) %>"><%= cardTotalLabel %></b><small><% if (card.remaining_cents > 0) { %><span data-sensitive-text data-sensitive-visible-value="<%= cardRemainingLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(cardRemainingLabel) %>"><%= cardRemainingLabel %></span> restante<% } else { %>Pago<% } %></small></span>
+                                <span class="dv80-chevron" aria-hidden="true">›</span>
                               </a>
                             <% }) %>
                         </div>
                     </div>
-
-                    <div class="op-mobile-pro-section op-mobile-pro-section--recent">
-                        <div class="op-mobile-pro-section__head">
-                            <div><span>Compras recentes</span><small>Movimentações do período</small></div>
-                            <a href="/month/<%= year %>/<%= month %>">Ver todas</a>
-                        </div>
-                        <div class="op-mobile-pro-purchase-list">
-                            <% if (!mobileRecentRows.length) { %><div class="op-mobile-pro-empty">Nenhuma compra encontrada neste período.</div><% } %>
-                            <% mobileRecentRows.forEach((row) => { %>
-                              <a href="/month/<%= year %>/<%= month %>?focus_txn=<%= row.id %>" class="op-mobile-pro-purchase-row">
-                                <span class="op-mobile-pro-purchase-row__icon"><img class="ap-dashboard-institution-logo" src="<%= row.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
-                                <span class="op-mobile-pro-purchase-row__copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || row.card_name || 'Sem categoria' %> · Sua parte</small></span>
-                                <span class="op-mobile-pro-purchase-row__value">
-                                    <% const mobilePurchaseAmount = `- ${formatBRLFromCents(row.amount_cents || 0)}`; %>
-                                    <strong data-sensitive-text data-sensitive-visible-value="<%= mobilePurchaseAmount %>" data-sensitive-masked-value="<%= `- ${buildMaskedMoneyLabel(formatBRLFromCents(row.amount_cents || 0))}` %>"><%= mobilePurchaseAmount %></strong>
-                                    <small><%= formatMobileDate(row.txn_date) %></small>
-                                </span>
+                    <div class="dv80-panel dv80-list-panel" id="dv80-purchases">
+                        <div class="dv80-panel-head"><div><h2>Compras recentes</h2><p>Últimas movimentações da competência</p></div><a href="/month/<%= year %>/<%= month %>" class="dv80-text-link">Ver todas <span aria-hidden="true">→</span></a></div>
+                        <div class="dv80-list">
+                            <% if (!mobileRecentRows.length) { %><p class="dv80-empty">Nenhuma compra encontrada neste período.</p><% } %>
+                            <% mobileRecentRows.forEach((row) => {
+                                 const matchedCard = (visibleCards || []).find(item => Number(item.id) === Number(row.card_id));
+                                 const brandMeta = matchedCard ? getCardBrandMeta(matchedCard.brand) : null;
+                                 const shareCents = Number(row.amount_cents || 0);
+                                 const purchaseLabel = `${shareCents >= 0 ? '- ' : '+ '}${formatBRLFromCents(Math.abs(shareCents))}`;
+                            %>
+                              <a href="/month/<%= year %>/<%= month %>?focus_txn=<%= row.id %>" class="dv80-list-row">
+                                <span class="dv80-list-icon"><img src="<%= brandMeta?.asset || row.logo_path || '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
+                                <span class="dv80-list-copy"><strong><%= row.description || 'Compra' %></strong><small><%= row.category_name || 'Sem categoria' %> · <%= row.card_name || 'Cartão' %></small></span>
+                                <span class="dv80-list-amount"><b data-sensitive-text data-sensitive-visible-value="<%= purchaseLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(purchaseLabel) %>"><%= purchaseLabel %></b><small><%= formatMobileDate(row.txn_date) %></small></span>
+                                <span class="dv80-chevron" aria-hidden="true">›</span>
                               </a>
                             <% }) %>
                         </div>
                     </div>
                 </section>
-
-
-
-
 
                 <div id="modalManualDetalhamento" data-manual-modal aria-hidden="true"
                     class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
@@ -394,30 +383,42 @@
 
 
                 <% if (bankAccountsToday && bankAccountsToday.enabled && bankAccountsToday.count > 0) { %>
-                    <section class="ap-bank-today ap-section-block mb-8" aria-label="Contas hoje">
-                        <div class="ap-section-block__head ap-section-block__head--actions">
-                            <div><h2 class="text-lg font-bold text-ap-neutral-800 dark:text-white">Contas hoje</h2><p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Posição bancária atual, separada da visão financeira da competência.</p></div>
-                            <a href="/bank-account/<%= year %>/<%= month %>" class="op-btn op-btn-ghost op-btn--compact">Ver Conta Bancária</a>
+                    <section class="dv80-panel dv80-bank" aria-label="Contas hoje">
+                        <div class="dv80-panel-head">
+                            <div><h2>Contas hoje</h2><p>Posição bancária atual, independente da competência selecionada.</p></div>
+                            <a href="/bank-account/<%= year %>/<%= month %>" class="dv80-text-link">Ver contas <span aria-hidden="true">→</span></a>
                         </div>
-                        <div class="ap-section-block__surface p-4 sm:p-5">
-                            <div class="ap-bank-today__mobile">
-                                <% const bankTodayTotalMobile = formatBRLFromCents(bankAccountsToday.totalBalanceCents || 0); %>
-                                <div class="flex items-center justify-between gap-4"><div><span class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Saldo consolidado</span><strong class="mt-1 block text-2xl font-black <%= Number(bankAccountsToday.totalBalanceCents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayTotalMobile %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayTotalMobile) %>"><%= bankTodayTotalMobile %></strong><small class="mt-1 block text-ap-neutral-500"><%= bankAccountsToday.count %> conta(s) ativa(s)</small><span class="ap-dashboard-bank-logo-group" aria-label="Instituições conectadas"><% (bankAccountsToday.accounts || []).slice(0,4).forEach((account)=>{ %><img class="ap-dashboard-institution-logo" src="<%= account.item_id ? `/pluggy/items/${encodeURIComponent(account.item_id)}/logo` : '/brand-mark.svg' %>" alt="<%= account.display_institution || 'Instituição' %>" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"><% }); %></span></div><span class="text-2xl text-ap-neutral-300">›</span></div>
+                        <div class="dv80-bank-inner">
+                            <div class="dv80-bank-summary">
+                                <span>Saldo consolidado</span>
+                                <% const bankBalanceLabel = formatBRLFromCents(bankAccountsToday.totalBalanceCents || 0); %>
+                                <strong class="<%= Number(bankAccountsToday.totalBalanceCents || 0) < 0 ? 'is-negative' : '' %>" data-sensitive-text data-sensitive-visible-value="<%= bankBalanceLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankBalanceLabel) %>"><%= bankBalanceLabel %></strong>
+                                <small><%= bankAccountsToday.count %> <%= bankAccountsToday.count === 1 ? 'conta ativa' : 'contas ativas' %></small>
                             </div>
-                            <div class="ap-bank-today__desktop">
-                                <div class="divide-y divide-ap-neutral-100 dark:divide-ap-neutral-700"><% (bankAccountsToday.accounts||[]).forEach((account)=>{ const bankTodayValue=formatBRLFromCents(account.balance_cents||0); %><div class="flex items-center justify-between gap-4 py-3 first:pt-0"><div class="min-w-0 ap-dashboard-bank-row"><img class="ap-dashboard-institution-logo" src="<%= account.item_id ? `/pluggy/items/${encodeURIComponent(account.item_id)}/logo` : '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"><div class="min-w-0"><strong class="block truncate text-sm text-ap-neutral-900 dark:text-white"><%= account.display_institution %></strong><small class="mt-1 block text-ap-neutral-500"><%= account.marketing_name||account.name||'Conta bancária' %><% if(account.number_last4){ %> · •••• <%= account.number_last4 %><% } %></small></div></div><strong class="shrink-0 text-sm <%= Number(account.balance_cents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-900 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayValue %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayValue) %>"><%= bankTodayValue %></strong></div><% }) %></div>
-                                <% const bankTodayTotalDesktop = formatBRLFromCents(bankAccountsToday.totalBalanceCents || 0); %><div class="mt-3 flex items-center justify-between border-t border-ap-neutral-200 pt-3 dark:border-ap-neutral-700"><span class="text-sm font-bold text-ap-neutral-600 dark:text-ap-neutral-300">Total disponível</span><strong class="text-lg <%= Number(bankAccountsToday.totalBalanceCents||0)<0?'text-red-600 dark:text-red-300':'text-ap-neutral-950 dark:text-white' %>" data-sensitive-text data-sensitive-visible-value="<%= bankTodayTotalDesktop %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankTodayTotalDesktop) %>"><%= bankTodayTotalDesktop %></strong></div>
+                            <div class="dv80-bank-accounts">
+                                <% (bankAccountsToday.accounts || []).forEach((account) => { const bankValueLabel = formatBRLFromCents(account.balance_cents || 0); %>
+                                  <a class="dv80-account-row" href="/bank-account/<%= year %>/<%= month %>">
+                                    <span class="dv80-account-logo"><img src="<%= account.item_id ? `/pluggy/items/${encodeURIComponent(account.item_id)}/logo` : '/brand-mark.svg' %>" alt="" loading="lazy" onerror="this.onerror=null;this.src='/brand-mark.svg';"></span>
+                                    <span class="dv80-list-copy"><strong><%= account.display_institution || account.name || 'Conta bancária' %></strong><small><%= account.marketing_name || account.name || 'Conta bancária' %><% if (account.number_last4) { %> · •••• <%= account.number_last4 %><% } %></small></span>
+                                    <b class="dv80-account-amount <%= Number(account.balance_cents || 0) < 0 ? 'is-negative' : '' %>" data-sensitive-text data-sensitive-visible-value="<%= bankValueLabel %>" data-sensitive-masked-value="<%= buildMaskedMoneyLabel(bankValueLabel) %>"><%= bankValueLabel %></b>
+                                  </a>
+                                <% }) %>
                             </div>
                         </div>
                     </section>
                 <% } %>
 
+                <section class="dv80-month-control" aria-labelledby="dv80-month-heading">
+                    <div class="dv80-section-heading">
+                        <span class="dv80-eyebrow">CONTROLE DO MÊS</span>
+                        <h2 id="dv80-month-heading">Entradas e despesas</h2>
+                        <p>Lançamentos de valor único e variável, com edição e acompanhamento de pagamentos.</p>
+                    </div>
+<div class="dv80-finance-grid">
 
-<div class="op-detalhamento-operational-grid grid grid-cols-1 lg:grid-cols-2 gap-8">
-
-                    <div class="op-detalhamento-stack space-y-8">
-                        <div id="grana-entra" class="op-detalhamento-finance-card op-detalhamento-finance-card--income ap-finance-panel ap-section-block">
-                            <div class="op-detalhamento-panel-head ap-section-block__head ap-section-block__head--actions">
+                    <div class="dv80-finance-stack">
+                        <div id="grana-entra" class="dv80-finance-panel dv80-finance-panel--income">
+                            <div class="dv80-finance-panel-head">
                                 <div>
                                     <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 3v17m0 0-6-6m6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h5>Entradas</h5></div>
                                 </div>
@@ -428,7 +429,7 @@
                                     <span>Nova entrada</span>
                                 </button>
                             </div>
-                            <div class="ap-section-block__surface p-4 sm:p-6">
+                            <div class="dv80-finance-panel-body">
                                 <% if (!incomeFinances.length) { %>
                                     <div class="rounded-xl border border-dashed border-ap-neutral-300 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/60 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400 ap-ui-card">
                                         Nenhuma entrada registrada neste mês até aqui.
@@ -513,8 +514,8 @@
                             </div>
                         </div>
 
-                        <div id="grana-sai" class="op-detalhamento-finance-card op-detalhamento-finance-card--expense ap-finance-panel ap-section-block">
-                            <div class="op-detalhamento-panel-head ap-section-block__head ap-section-block__head--actions">
+                        <div id="grana-sai" class="dv80-finance-panel dv80-finance-panel--expense">
+                            <div class="dv80-finance-panel-head">
                                 <div>
                                     <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 21V4m0 0-6 6m6-6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h5>Saídas</h5></div>
                                 </div>
@@ -525,7 +526,7 @@
                                     <span>Nova saída</span>
                                 </button>
                             </div>
-                            <div class="ap-section-block__surface p-4 sm:p-6">
+                            <div class="dv80-finance-panel-body">
                                 <% if (!expenseFinances.length) { %>
                                     <div class="rounded-xl border border-dashed border-ap-neutral-300 dark:border-ap-neutral-700 bg-ap-neutral-50/80 dark:bg-ap-neutral-900/60 px-4 py-6 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400 ap-ui-card">
                                         Nenhuma saída registrada neste mês até aqui.
@@ -631,27 +632,30 @@
                         </div>
                     </div>
 
-                    <div class="op-detalhamento-stack space-y-8">
-                        <div class="op-detalhamento-finance-card op-detalhamento-finance-card--calc ap-finance-panel ap-section-block">
-                            <div class="op-detalhamento-panel-head ap-section-block__head">
+                    <div class="dv80-tools-heading"><span class="dv80-eyebrow">FERRAMENTAS</span><h2>Ferramentas do mês</h2></div>
+                    <div class="dv80-finance-stack">
+                        <div class="dv80-finance-panel dv80-finance-panel--calc">
+                            <div class="dv80-finance-panel-head">
                                 <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2m4 0h2m-8 4h2m4 0h2" stroke-linecap="round"/></svg></span><h5>Conta rápida</h5></div>
                             </div>
-                            <div class="ap-section-block__surface p-6">
+                            <div class="dv80-finance-panel-body">
                                 <textarea id="calc-pad" <%= isClosed ? 'disabled' : '' %> class="w-full font-mono text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="5" placeholder="Ex: 50 + 20" oninput="calculatePad()" onchange="saveNotes('math', this.value)"><%= notes.content_math %></textarea>
                                 <div class="mt-3 text-right text-lg font-bold text-ap-accent-700 dark:text-ap-accent-400" id="calc-result">Resultado: R$ 0,00</div>
                             </div>
                         </div>
 
-                        <div class="op-detalhamento-finance-card op-detalhamento-finance-card--notes ap-finance-panel ap-section-block">
-                            <div class="op-detalhamento-panel-head ap-section-block__head">
+                        <div class="dv80-finance-panel dv80-finance-panel--notes">
+                            <div class="dv80-finance-panel-head">
                                 <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h5>Anotações do mês</h5></div>
                             </div>
-                            <div class="ap-section-block__surface p-6">
+                            <div class="dv80-finance-panel-body">
                                 <textarea <%= isClosed ? 'disabled' : '' %> class="w-full text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="8" placeholder="Registre recados, lembretes e decisões deste mês..." onchange="saveNotes('text', this.value)"><%= notes.content_text %></textarea>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                </section>
 
                 <div id="financeModal" aria-hidden="true" class="hidden fixed inset-0 z-[10030] overflow-y-auto bg-ap-neutral-950/60 backdrop-blur-sm px-3 py-4 sm:px-4 sm:py-8">
                     <div class="pointer-events-none flex min-h-full items-start justify-center sm:items-center">
@@ -788,29 +792,6 @@
                         </section>
                     </div>
                 </div>
-                <% if (alerts && alerts.length) { %>
-                    <div id="op-dashboard-alerts" class="mb-8 op-detalhamento-alerts ap-attention-card ap-section-block">
-                        <div class="ap-section-block__head">
-                            <h2 class="text-lg font-bold text-ap-neutral-800 dark:text-white">Pontos de atenção</h2>
-                        </div>
-                        <div class="ap-section-block__surface p-4 md:p-5 grid gap-3">
-                            <% alerts.forEach(alert => { %>
-                                <div class="op-detalhamento-alert-item ap-attention-item px-4 py-3" data-tone="<%= alert.type === 'warning' ? 'warning' : 'info' %>">
-                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                                        <div>
-                                            <div class="font-bold text-ap-neutral-800 dark:text-white"><%= alert.title %></div>
-                                            <div class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300 mt-1"><%= alert.description %></div>
-                                        </div>
-                                        <% if (alert.href) { %>
-                                            <a href="<%= alert.href %>" class="op-btn <%= alert.actionLabel ? 'op-btn-primary' : 'op-btn-ghost' %> px-4 py-2 text-sm"><%= alert.actionLabel || 'Abrir' %></a>
-                                        <% } %>
-                                    </div>
-                                </div>
-                            <% }) %>
-                        </div>
-                    </div>
-                <% } %>
-
             </div>
 
             <script>

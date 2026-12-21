@@ -139,8 +139,9 @@ test('8.0.9: cartões, compras e contas mostram instituição com fallback Acert
   assert.match(view,/this\.src='\/brand-mark\.svg'/);
   assert.match(backend,/dashboardLogoByCard/);
   assert.equal((view.match(/id="op-dashboard-alerts"/g)||[]).length,1);
-  assert.ok(view.indexOf('id="op-dashboard-alerts"')>view.indexOf('id="financeDeleteModal"'));
-  assert.match(view,/href="#op-dashboard-alerts"/);
+  assert.ok(view.indexOf('id="op-dashboard-alerts"')<view.indexOf('id="financeDeleteModal"'),
+    'na hierarquia aprovada, pendências precedem as ferramentas financeiras');
+  assert.match(view,/dv80-attention-list/);
   assert.match(css,/ap-dashboard-institution-logo/);
 });
 

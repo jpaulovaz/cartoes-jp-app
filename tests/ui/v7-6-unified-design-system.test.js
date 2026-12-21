@@ -94,28 +94,13 @@ test('7.6.0 exposes one restrained design-system scale instead of per-screen car
 test('7.6.0 moves operational dashboard headings outside their data surfaces', () => {
 
 
-  for (const marker of ['id="op-dashboard-alerts" class="mb-8', 'grana-entra', 'grana-sai', 'op-detalhamento-finance-card--calc', 'op-detalhamento-finance-card--notes']) {
-
-
-    const idx = detail.indexOf(marker);
-
-
-    assert.ok(idx >= 0, `detail block missing: ${marker}`);
-
-
-    const sample = detail.slice(idx, idx + 3000);
-
-
-    assert.match(sample, /ap-section-block/);
-
-
-    assert.match(sample, /ap-section-block__head/);
-
-
-    assert.match(sample, /ap-section-block__surface/);
-
-
-  }
+  // Na interface integrada 8.0.80, os títulos ficam nos painéis reais;
+  // não há uma segunda camada de cards do design-system anterior.
+  const expected = ['id="op-dashboard-alerts"', 'id="grana-entra"', 'id="grana-sai"',
+    'dv80-finance-panel--calc', 'dv80-finance-panel--notes'];
+  for (const marker of expected) assert.ok(detail.includes(marker), `detail block missing: ${marker}`);
+  assert.match(detail, /dv80-section-heading[\s\S]*Entradas e despesas/);
+  assert.match(read('public/detalhamento-v80.css'), /dv80-finance-panel\{[^}]*border:1px solid var\(--line\)/);
 
 
   assert.match(css, /\.ap-section-block\s*\{[\s\S]*?border:\s*0\s*!important;[\s\S]*?background:\s*transparent\s*!important;/);

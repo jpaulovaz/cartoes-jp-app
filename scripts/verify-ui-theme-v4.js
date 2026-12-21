@@ -54,7 +54,7 @@ const sw = read('public/sw.js');
 
 const pkg = JSON.parse(read('package.json'));
 
-check(pkg.version === '8.0.79', 'Versão inesperada');
+check(pkg.version === '8.0.80', 'Versão inesperada');
 
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
 
@@ -100,11 +100,12 @@ check(designCss.includes('AcerttaPay 7.16.0 — canonical visual system'), 'Desi
 
 check(themeCss.includes('--ap-bg: #0b1519;') && themeCss.includes('--ap-surface: #142128;'), 'Cores do tema escuro divergentes');
 
-for (const component of ['ap-attention-card', 'ap-finance-panel', 'ap-finance-head', 'ap-finance-head__action', 'ap-finance-row']) {
+for (const component of ['dv80-attention', 'dv80-finance-panel', 'dv80-finance-panel-head', 'dv80-finance-panel-body']) {
 
-  check(detail.includes(component) && themeCss.includes(component), `Componente não consolidado: ${component}`);
+  check(detail.includes(component) && read('public/detalhamento-v80.css').includes(component), `Componente não consolidado: ${component}`);
 
 }
+check(themeCss.includes('ap-finance-head__action') && detail.includes('ap-finance-row'), 'Editores financeiros originais não preservados');
 
 for (const action of ["openFinanceCreator('income')", "openFinanceCreator('expense')", "saveNotes('math'", "saveNotes('text'", "saveMath(", "openVariableEditor(", "deleteRow("]) {
 
@@ -130,13 +131,13 @@ check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;
 
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
 
-check(sw.includes('v8.0.79-safe-cleanup1') && sw.includes("'/design-system.css'"), 'Cache PWA/design system não atualizado');
+check(sw.includes('v8.0.80-detalhamento-redesign1') && sw.includes("'/design-system.css'") && sw.includes('/detalhamento-v80.css?v=8.0.80'), 'Cache PWA/design system não atualizado');
 
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 
 check(!bankView.includes('ap-ui-screen') && !bankView.includes('ap-ui-card'), 'Conta Bancaria deixou de ser a referencia visual isolada');
 
-check(detail.includes('Contas hoje') && themeCss.includes('ap-bank-today__mobile'), 'Contas hoje nao tem composicao responsiva');
+check(detail.includes('Contas hoje') && detail.includes('dv80-bank-inner') && read('public/detalhamento-v80.css').includes('dv80-bank-inner'), 'Contas hoje nao tem composicao responsiva');
 
 // Parse the shared Tailwind configuration in all five render contexts. This
 
@@ -168,5 +169,5 @@ if (errors.length) {
 
 }
 
-console.log(`OK - tema Executivo 8.0.79: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
+console.log(`OK - tema Executivo 8.0.80: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
 

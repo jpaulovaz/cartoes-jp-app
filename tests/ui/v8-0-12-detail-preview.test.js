@@ -77,7 +77,7 @@ test('8.0.12: the real mobile EJS renders five cards and five purchases with exi
   const template = read('views/detalhamento.ejs');
   const setupStart = template.indexOf('    <% \n        let incCents');
   const setupEnd = template.indexOf('    %>', setupStart) + '    %>'.length;
-  const mobileStart = template.indexOf('<section class="op-mobile-pro-home"');
+  const mobileStart = template.indexOf('<header class="dv80-intro"');
   const mobileEnd = template.indexOf('<div id="modalManualDetalhamento"', mobileStart);
   assert.ok(setupStart >= 0 && setupEnd > setupStart && mobileStart > setupEnd && mobileEnd > mobileStart);
   const fragment = template.slice(setupStart, setupEnd) + '\n' + template.slice(mobileStart, mobileEnd);
@@ -107,10 +107,13 @@ test('8.0.12: the real mobile EJS renders five cards and five purchases with exi
     cardTotalCents: 15000, cardPaymentProgress: { totalCents: 15000, paidCents: 0, remainingCents: 15000, progressPct: 0 },
     expensePaymentProgress: {}, alerts: [], categories: [], cards: [{ id: 1 }], isClosed: false,
     cardHealthDetailModuleSummary: { current: { cards, previewCards: previews } },
-    dashboardRecentPurchases: purchases, formatBRLFromCents: brl
+    dashboardRecentPurchases: purchases, formatBRLFromCents: brl,
+    visibleCards: [], getCardBrandMeta: () => null
   });
-  assert.equal((html.match(/class="op-mobile-pro-card-row"/g) || []).length, 5);
-  assert.equal((html.match(/class="op-mobile-pro-purchase-row"/g) || []).length, 5);
+  const cardsHtml = html.split('id="dv80-cards"')[1].split('id="dv80-purchases"')[0];
+  const purchasesHtml = html.split('id="dv80-purchases"')[1];
+  assert.equal((cardsHtml.match(/class="dv80-list-row"/g) || []).length, 5);
+  assert.equal((purchasesHtml.match(/class="dv80-list-row"/g) || []).length, 5);
   assert.match(html, /href="\/month\/2026\/12\?focus_txn=505"/);
   assert.match(html, /href="\/cards-overview\/2026\/12"/);
 });

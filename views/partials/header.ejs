@@ -135,6 +135,9 @@
   <link rel="stylesheet" href="/app.css" />
   <link rel="stylesheet" href="/rebrand.css" />
   <link rel="stylesheet" href="/design-system.css" />
+  <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
+    <link rel="stylesheet" href="/detalhamento-v80.css?v=8.0.80" />
+  <% } %>
   <script>
     window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested).replace(/</g, '\\u003c') %>;
   </script>

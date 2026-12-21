@@ -154,7 +154,7 @@ test('7.3.1 keeps the full function map visible without adding fake controls', (
   }
 
 
-  assert.match(detail, /data-mobile-pro-home/);
+  assert.match(detail, /ap-dv80/);
 
 
   assert.match(detail, /data-manual-modal-open/);

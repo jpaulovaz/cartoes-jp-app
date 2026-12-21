@@ -67,19 +67,23 @@ test('7.14.3 UI: detalhamento mostra Contas hoje fora da Visao financeira do mes
   const detail = read('views/detalhamento.ejs');
 
 
-  const finance = detail.indexOf('Visão financeira do mês');
+  const overview = detail.indexOf('dv80-overview');
 
 
   const bank = detail.indexOf('Contas hoje');
 
 
-  assert.ok(finance >= 0 && bank > finance, 'Contas hoje deve existir depois do painel mensal');
+  const finance = detail.indexOf('id="grana-entra"');
 
 
-  assert.match(detail, /ap-bank-today__mobile/);
+  assert.ok(overview >= 0 && bank > overview && finance > bank,
+    'Contas hoje deve permanecer independente da competência e antes dos controles do mês');
 
 
-  assert.match(detail, /ap-bank-today__desktop/);
+  assert.match(detail, /dv80-bank-inner/);
+
+
+  assert.match(detail, /bankAccountsToday.accounts/);
 
 
   assert.match(detail, /href="\/bank-account\/<%= year %>\/<%= month %>"/);

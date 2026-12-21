@@ -51,7 +51,8 @@ test('7.8.0 shares one mobile month selector across monthly pages', () => {
 });
 
 test('7.8.0 keeps close-month and new-purchase actions side by side on phones in both orientations', () => {
-  assert.match(detail, /ap-dashboard-finance-actions__primary[\s\S]*?toggleLock\('close'\)[\s\S]*?data-manual-modal-open/);
+  assert.match(detail, /dv80-header-actions[\s\S]*?toggleLock\('close'\)[\s\S]*?data-manual-modal-open/);
+  assert.match(read('public/detalhamento-v80.css'), /dv80-header-actions\{display:flex/);
   assert.match(rebrand, /AcerttaPay 7\.7\.0 - persistent monthly navigation[\s\S]*?op-device-phone \.ap-dashboard-finance-actions \{[\s\S]*?display: flex/);
   assert.match(rebrand, /op-device-phone \.ap-dashboard-finance-actions__primary \{[\s\S]*?grid-template-columns: repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(rebrand, /@media \(orientation: landscape\)[\s\S]*?op-device-phone \.ap-mobile-month-nav/);

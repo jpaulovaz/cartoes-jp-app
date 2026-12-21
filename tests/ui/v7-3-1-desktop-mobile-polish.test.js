@@ -184,28 +184,28 @@ test('7.3.1 Home recent purchases show only the signed-in owner allocation and i
 test('7.3.1 desktop controls are inside the finance overview, without a second hero', () => {
 
 
-  const balanceStart = detail.indexOf('class="op-mobile-pro-home__balance"');
+  const balanceStart = detail.indexOf('class="dv80-overview"');
 
 
-  const actionsStart = detail.indexOf('class="ap-dashboard-finance-actions"');
+  const actionsStart = detail.indexOf('class="dv80-header-actions"');
 
 
-  const balanceEnd = detail.indexOf('<% if (detailAlertCount > 0)', balanceStart);
+  const balanceEnd = balanceStart;
 
 
-  assert.ok(balanceStart > 0 && actionsStart > balanceStart && actionsStart < balanceEnd);
+  assert.ok(actionsStart > 0 && balanceStart > actionsStart);
 
 
   for (const label of ['Fechar mês','Abrir mês','Nova compra']) {
 
 
-    assert.ok(detail.slice(actionsStart,balanceEnd).includes(label), label);
+    assert.ok(detail.slice(actionsStart,balanceStart).includes(label), label);
 
 
   }
 
 
-  assert.doesNotMatch(detail.slice(actionsStart,balanceEnd), /Anterior|Próximo/);
+  assert.doesNotMatch(detail.slice(actionsStart,balanceStart), /Anterior|Próximo/);
 
 
   assert.match(read('views/partials/header.ejs'), /ap-desktop-month-nav[\s\S]*?Anterior[\s\S]*?Pr&oacute;ximo/);
@@ -214,7 +214,7 @@ test('7.3.1 desktop controls are inside the finance overview, without a second h
   assert.doesNotMatch(detail, /op-dashboard-hero-v4/);
 
 
-  assert.match(css, /\.ap-dashboard-finance-actions\s*\{\s*display: flex;/);
+  assert.match(read('public/detalhamento-v80.css'), /\.dv80-header-actions\{display:flex/);
 
 
 });

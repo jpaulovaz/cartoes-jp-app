@@ -66,7 +66,7 @@ test('7.5.0 has exactly the current phone and desktop shells, without legacy fal
   assert.doesNotMatch(header, /op-topbar-desktop/);
   assert.doesNotMatch(header, /desktop=legacy|requested === 'legacy'|op-desktop-experience=legacy/);
   assert.doesNotMatch(detail, /op-dashboard-hero-v4|op-dashboard-kpi-strip|op-dashboard-kpi-card/);
-  assert.match(detail, /<section class="op-mobile-pro-home" data-mobile-pro-home>/);
+  assert.match(detail, /class="op-screen op-screen--detalhamento[^"]*ap-dv80/);
   assert.doesNotMatch(detail, /op-mobile-pro-home md:hidden/);
   assert.doesNotMatch(month, /op-mobile-pro-purchases md:hidden/);
   assert.doesNotMatch(summary, /op-mobile-pro-summary md:hidden/);

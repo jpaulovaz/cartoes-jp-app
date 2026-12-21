@@ -174,7 +174,7 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
 
-fail(pkg.version === '8.0.79', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.0.80', `Versão incorreta: ${pkg.version}`);
 
 const runtime = read('server.runtime.js');
 
@@ -252,7 +252,7 @@ fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl s
 
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 
-fail(read('views/detalhamento.ejs').includes('Contas hoje') && read('views/detalhamento.ejs').includes('ap-bank-today__mobile') && read('views/detalhamento.ejs').includes('ap-bank-today__desktop'), 'Resumo Contas hoje ausente do detalhamento');
+fail(read('views/detalhamento.ejs').includes('Contas hoje') && read('views/detalhamento.ejs').includes('dv80-bank-inner') && read('public/detalhamento-v80.css').includes('dv80-bank-accounts'), 'Resumo Contas hoje ausente do detalhamento');
 
 fail(read('views/partials/header.ejs').includes('bankAccountsEnabled') && read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && read('views/partials/footer.ejs').includes('/bank-account'), 'Navegacao condicional Conta Bancaria ausente');
 
@@ -476,7 +476,7 @@ fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 
 
 if (errors.length) {
 
-  console.error(`Falhas na versão 8.0.79 (${errors.length}):`);
+  console.error(`Falhas na versão 8.0.80 (${errors.length}):`);
 
   errors.forEach((x) => console.error('- ' + x));
 

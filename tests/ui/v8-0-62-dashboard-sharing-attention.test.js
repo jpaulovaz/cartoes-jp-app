@@ -24,8 +24,8 @@ test('8.0.62 pontos de atencao usa UI existente, preserva outras chamadas e mobi
   assert.match(detail, /alerts\.forEach\(alert/);
   assert.match(detail, /alert\.actionLabel \|\| 'Abrir'/);
   assert.match(detail, /alert\.href/);
-  assert.match(detail, /op-mobile-pro-review-banner/);
-  assert.match(detail, /Veja seus pontos de atenção/);
+  assert.match(detail, /dv80-attention-list/);
+  assert.match(detail, /Pontos de atenção/);
   assert.match(read('src/controllers/purchaseSharing.controller.js'), /service\.getPendingDuplicateReviews/);
   assert.match(read('src/sharing/service.js'), /getNextDuplicateReviewId/);
   // As acoes reais migraram para a partial comum na 8.0.64.

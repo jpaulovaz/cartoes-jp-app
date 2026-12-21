@@ -67,16 +67,16 @@ test('7.3.2 financial cards use neutral surfaces without obsolete header gradien
   for (const type of ['income','expense','calc','notes']) {
 
 
-    assert.ok(detail.includes(`op-detalhamento-finance-card--${type} ap-finance-panel`), type);
+    assert.ok(detail.includes(`dv80-finance-panel--${type}`), type);
 
 
   }
 
 
-  assert.match(detail, /ap-attention-card/);
+  assert.match(detail, /dv80-attention/);
 
 
-  assert.match(detail, /ap-attention-item/);
+  assert.match(detail, /dv80-attention-item/);
 
 
   assert.match(detail, /data-tone="<%= alert\.type === 'warning'/);

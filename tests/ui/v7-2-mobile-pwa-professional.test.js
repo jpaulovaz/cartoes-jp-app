@@ -151,10 +151,10 @@ test('7.2.0 provides purpose-built mobile Home, Purchases, Cards and Summary sur
 
 
 
-  assert.match(detail, /data-mobile-pro-home/);
+  assert.match(detail, /ap-dv80/);
 
 
-  assert.match(detail, /Visão financeira do mês/);
+  assert.match(detail, /Seu painel financeiro/);
 
 
   assert.match(detail, /Compras recentes/);

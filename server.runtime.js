@@ -12031,6 +12031,8 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     cardPaymentProgress,
     cardHealthDetailModuleSummary,
     dashboardRecentPurchases,
+    // Identity only for genuine brand icons in dashboard rows (also historical cards).
+    visibleCards: visibleCards.map(({ id, brand, last4 }) => ({ id, brand, last4 })),
     bankAccountsToday
   });
 });

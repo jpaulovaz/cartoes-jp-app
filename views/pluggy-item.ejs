@@ -1,10 +1,13 @@
-<%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %>
+<% const tabOnlyPage = typeof tabOnly !== 'undefined' && tabOnly === true; %>
+<% if (!tabOnlyPage) { %><%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %><% } %>
 <% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'não informado'; const remoteDeleted=String(item?.remote_status||'').toUpperCase()==='DELETED'; %>
 <% const selectedTab = ['overview','links','history'].includes(typeof activeTab==='string'?activeTab:'') ? activeTab : 'overview'; %>
+<% if (!tabOnlyPage) { %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-item ap-of-workspace mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-item" data-ap-of-workspace data-ap-of-item-id="<%= item.item_id %>">
   <%- include('partials/pluggy/institution-header',{item}) %>
   <%- include('partials/pluggy/page-nav',{item,active:selectedTab}) %>
-  <div class="ap-of-tab-content" data-ap-of-tab-content data-ap-of-view="<%= selectedTab %>" aria-live="polite">
+<% } %>
+  <div class="ap-of-tab-content" data-ap-of-tab-content data-ap-of-item-id="<%= item.item_id %>" data-ap-of-view="<%= selectedTab %>" aria-live="polite">
     <div class="ap-of-tab-panel ap-of-tab-overview" data-ap-of-tab-panel="overview" <%- selectedTab==='overview'?'':'hidden' %>>
   <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-item-sync rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
     <div class="flex flex-wrap justify-between gap-3 items-center">
@@ -138,6 +141,8 @@
   </section>
     </div>
   </div>
+<% if (!tabOnlyPage) { %>
   <%- include('partials/pluggy/institution-edit-modal',{item}) %>
 </div>
 <%- include('partials/footer') %>
+<% } %>

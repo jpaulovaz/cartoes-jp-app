@@ -724,7 +724,6 @@ html.dark .ap-of {
   color: var(--of-ink); background: transparent; box-shadow: none;
   font: inherit; font-size: 13px; font-weight: 500;
 }
-.ap-of-result-count { font-size: 12px; white-space: nowrap; color: var(--of-muted); }
 .ap-of-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 15px; }
 .ap-of-filter {
   cursor: pointer;
@@ -1251,3 +1250,17 @@ html.dark .ap-of-modal-overlay .ap-of-dialog { --of-surface:#142128;--of-ink:#f1
   .ap-of-institution { min-height:195px; }
 }
 
+
+/* 8.0.43: tab transition feedback without adding decorative cards. */
+.ap-of-workspace .ap-of-page-nav a.is-loading::after {
+  content:"";
+  width:12px; height:12px; flex:0 0 12px;
+  border:2px solid var(--of-line);
+  border-top-color:var(--of-green);
+  border-radius:50%;
+  animation:ap-of-tab-spinner .8s linear infinite;
+}
+@keyframes ap-of-tab-spinner { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ap-of-workspace .ap-of-page-nav a.is-loading::after { animation:none; border-color:var(--of-green); opacity:.8; }
+}

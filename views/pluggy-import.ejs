@@ -1,4 +1,5 @@
-<%- include('partials/header', { title: title || 'AcerttaPay | Política Pluggy' }) %>
+<% const tabOnlyPage = typeof tabOnly !== 'undefined' && tabOnly === true; %>
+<% if (!tabOnlyPage) { %><%- include('partials/header', { title: title || 'AcerttaPay | Política Pluggy' }) %><% } %>
 <% const base='/pluggy/items/'+item.item_id+'/importacao'; %>
 <% const money=cents=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((Number(cents)||0)/100); %>
 <% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'—'; %>
@@ -16,10 +17,12 @@
 <% const plusOneMonth=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return value; let [y,m]=String(value).split('-').map(Number); m+=1; if(m>12){m=1;y+=1;} return String(y)+'-'+String(m).padStart(2,'0'); }; %>
 <% const firstConsideredMonth=selectedScope==='next'?plusOneMonth(effectiveReferenceMonth):effectiveReferenceMonth; %>
 
+<% if (!tabOnlyPage) { %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-workspace mx-auto max-w-7xl pb-24 ap-ui-screen ap-ui-screen--pluggy-import" data-ap-of-workspace data-ap-of-item-id="<%= item.item_id %>">
   <%- include('partials/pluggy/institution-header',{item}) %>
   <%- include('partials/pluggy/page-nav',{item,active:'import'}) %>
-  <div class="ap-of-tab-content ap-of ap-of-import" data-ap-of-tab-content data-ap-of-view="import" aria-live="polite">
+<% } %>
+  <div class="ap-of-tab-content ap-of ap-of-import" data-ap-of-tab-content data-ap-of-item-id="<%= item.item_id %>" data-ap-of-view="import" aria-live="polite">
   <%- include('partials/pluggy-duplicate-review', { duplicateCases, openDuplicateReview, duplicateCloseHref:base, duplicateOpenHref:base+'?duplicidades=1' }) %>
 
   <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-policy rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
@@ -228,8 +231,10 @@
     </section>
   <% } %>
   </div>
+<% if (!tabOnlyPage) { %>
   <%- include('partials/pluggy/institution-edit-modal',{item}) %>
 </div>
+<% } %>
 <script data-ap-of-tab-init>
   (function(){
     const form=document.querySelector('form[action$="/importacao/politica"]');
@@ -316,4 +321,4 @@
     refresh();
   })();
 </script>
-<%- include('partials/footer') %>
+<% if (!tabOnlyPage) { %><%- include('partials/footer') %><% } %>

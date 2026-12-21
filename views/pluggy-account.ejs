@@ -27,7 +27,7 @@
   <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
     <div class="ap-of-section-head"><div>
       <h2>Vínculo com a carteira</h2>
-      <p>Selecione o cartão local associado a esta conta. A escolha não altera os finais detectados.</p>
+      <p>Selecione o cartão local associado a esta conta.</p>
     </div></div>
     <% const selectedLocalCard=(cards||[]).find(c=>match(c.id,account.card_id)); const selectedLocalCardMeta=selectedLocalCard?getCardBrandMeta(selectedLocalCard.brand):null; %>
     <form id="pluggy-card-link-form" action="<%= actionBase %>/link" method="post" class="grid gap-3 sm:grid-cols-[1fr_auto] items-end">
@@ -62,6 +62,7 @@
             <% }); %>
             <div class="my-1 border-t border-ap-neutral-200 dark:border-ap-neutral-700"></div>
             <button type="button" data-pluggy-card-option data-card-id="__new__" data-create-card class="op-rich-select-option op-rich-select-option--create">
+              <span data-card-option-content class="flex min-w-0 flex-1 items-center gap-3"><span class="op-rich-select-icon" aria-hidden="true">+</span><span class="min-w-0 flex-1 font-semibold">Adicionar novo cartão</span></span>
             </button>
           </div>
         </div>
@@ -69,8 +70,6 @@
       <button type="submit" class="op-btn op-btn-primary op-btn--compact">Salvar vínculo</button>
     </form>
     <% if (account.card_id && !account.linked_card_active) { %><p class="text-xs text-amber-700 dark:text-amber-300">O cartão vinculado não está ativo. Escolha outro cartão.</p><% } %>
-    <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">A opção “Adicionar novo cartão” usa o nome e a bandeira já identificados pela Pluggy; fechamento e vencimento continuam opcionais e podem ser ajustados depois em Cartões.</p>
-    <div class="ap-of-protection-note ap-of-account-note">Um final bancário não determina sozinho o destinatário de compras compartilhadas.</div>
   </section>
   <aside class="ap-of-panel ap-of-account-summary" aria-label="Resumo da conta">
     <div class="ap-of-section-head"><div><h2>Resumo da conta</h2><p>Identidade e vínculo atuais.</p></div></div>

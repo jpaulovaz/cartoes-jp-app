@@ -141,6 +141,19 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     res.locals.pluggyCSRF=createCsrfToken(req);
     next();
   });
+  // GET-only progressive tab rendering. Normal links return the full page;
+  // the authenticated tab loader can request just its HTML panel.
+  function renderTabPage(req,res,view,locals,tab,startedAt) {
+    const fragment=req.get('X-Requested-With')==='AcerttaPay-Pluggy-Tabs';
+    const elapsedMs=Number(process.hrtime.bigint()-startedAt)/1e6;
+    res.set('Server-Timing',`pluggy-data;dur=${elapsedMs.toFixed(1)}`);
+    if (fragment) {
+      res.vary('X-Requested-With');
+      res.set('X-AcerttaPay-Tab-Fragment',tab);
+      res.set('Cache-Control','no-store, private');
+    }
+    return safeRenderView(res,view,{...locals,tabOnly:fragment});
+  }
   const clientOpts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{})};
   const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
   function itemFor(req) {
@@ -469,12 +482,13 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   // L3: optional import policies and review. All writes below go exclusively
   // to pluggy_import_* / pluggy_review_* tables, never to financial purchases.
   router.get('/items/:itemId/importacao',(req,res)=>{
+    const startedAt=process.hrtime.bigint();
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     const policy=policies.getPolicy(req.user.id,itemId);
     const preview=policy&&item.last_success_at?previewer.preview(req.user.id,itemId,policy,req.query):null;
-    return safeRenderView(res,'pluggy-import',{
+    return renderTabPage(req,res,'pluggy-import',{
       title:'AcerttaPay | Política de importação',item,policy,preview,
       financeSummary:policy?finance.summary(req.user.id,itemId):null,
       financeDeleted:policy?finance.excluded(req.user.id,itemId):[],
@@ -482,7 +496,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       auditEvents:l5.audits(req.user.id,itemId,15),
       duplicateCases:duplicates.listOpen(req.user.id),
       openDuplicateReview:String(req.query.duplicidades||'')==='1'
-    });
+    },'import',startedAt);
   });
   router.post('/items/:itemId/importacao/politica',csrfCheck,(req,res)=>{
     let itemId,item;
@@ -675,15 +689,16 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return res.redirect(302,`/pluggy/items/${encodeURIComponent(String(req.params.itemId||''))}/transacoes${query}`);
   });
   router.get('/items/:itemId/transacoes',(req,res)=>{
+    const startedAt=process.hrtime.bigint();
     let itemId,item;
     try {[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     const filters=movementFilters(req.query);
-    return safeRenderView(res,'pluggy-movements',{
+    return renderTabPage(req,res,'pluggy-movements',{
       title:'AcerttaPay | Transações Pluggy',item,
       accounts:repo.listAccounts(req.user.id,itemId),movements:repo.movements(req.user.id,itemId,filters),
       runs:repo.runs(req.user.id,itemId),filters
-    });
+    },'transactions',startedAt);
   });
   router.get('/items/:itemId/diagnostico',(req,res)=>{
     let itemId,item;
@@ -699,10 +714,11 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     });
   });
   router.get('/items/:itemId',(req,res)=>{
+    const startedAt=process.hrtime.bigint();
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
-    return safeRenderView(res,'pluggy-item',{
+    return renderTabPage(req,res,'pluggy-item',{
       title:'AcerttaPay | Conexao Pluggy',item,
       activeTab: ['links','history'].includes(String(req.query.tab||'')) ? String(req.query.tab) : 'overview',
       accounts:links.listAccounts(req.user.id,itemId),overview:links.itemOverview(req.user.id,itemId),
@@ -710,7 +726,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       importPolicy:policies.getPolicy(req.user.id,itemId),
       bankAccountModule:bankAccounts.getItemView(req.user.id,itemId),
       openBankActivationPrompt:String(req.query.bank||'')==='available'
-    });
+    },['links','history'].includes(String(req.query.tab||''))?String(req.query.tab):'overview',startedAt);
   });
   return router;
 }

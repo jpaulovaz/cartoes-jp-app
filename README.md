@@ -1,3 +1,13 @@
+## Atualização 8.0.43 — Pluggy: navegação responsiva e textos essenciais
+
+A área Pluggy teve removidas três explicações redundantes na gestão de finais de cartões (mantendo um rótulo funcional para Adicionar novo cartão) e o contador “X instituições exibidas” da lista principal, preservando as escolhas, filtros e regras financeiras. A navegação por abas da instituição agora solicita somente o conteúdo necessário por GET autenticado: Importação, Transações e Visão geral possuem respostas HTML parciais. Links diretos continuam servindo a página inteira.
+
+Em consultas mais longas, aparece uma indicação discreta junto à aba. Se uma resposta falhar ou exceder o limite de espera, a navegação tradicional é usada. As consultas permanecem sem cache para evitar dados financeiros desatualizados. O cabeçalho `Server-Timing` informa apenas a duração do processamento de dados da rota, sem conteúdo financeiro. Não há alteração de SQL, integrações, formulários POST, permissões, migrations ou persistência.
+
+**PATCH 8.0.42 → 8.0.43**, aplicável exclusivamente sobre a 8.0.42 consolidada. Sem dependências novas, alteração de `.env` ou migration; reiniciar Node/PM2 e reabrir o PWA. Cache `v8.0.43-pluggy-tab-fragments1`. Homologação com dados Pluggy em Pré-Produção continua necessária. Ver `docs/releases/8.0.43.md`.
+
+---
+
 ## Atualização 8.0.42 — Cartões Pluggy sem sobreposição na gestão de finais
 
 Corrige a distribuição visual dos cartões em `/pluggy/items/:itemId/accounts/:accountId`: chip centralizado, numeração completa abaixo dele, titular e bandeira separados no rodapé, inclusive quando a grade é compacta. Usa o mesmo componente de `/cards`, adaptando proporcionalmente o conteúdo somente nas prévias de Pluggy e evitando colunas estreitas demais. Não altera `/cards`, `/geral`, decisões de Tipo/Pessoa, CSRF, regras de vínculo ou qualquer dado financeiro.

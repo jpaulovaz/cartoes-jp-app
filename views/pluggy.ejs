@@ -42,7 +42,6 @@
         <span class="sr-only">Buscar instituição</span>
         <input type="search" data-ap-of-search placeholder="Buscar instituição..." autocomplete="off" aria-label="Buscar instituição" />
       </label>
-      <span class="ap-of-result-count" data-ap-of-count aria-live="polite"></span>
     </div>
     <div class="ap-of-filters" role="group" aria-label="Filtrar instituições">
       <button type="button" data-ap-of-filter="all" class="op-btn ap-of-filter is-active" aria-pressed="true">Todas</button>
@@ -165,7 +164,6 @@
   const chips=Array.from(document.querySelectorAll('[data-ap-of-filter]'));
   const cards=Array.from(document.querySelectorAll('[data-ap-of-institution]'));
   const none=document.querySelector('[data-ap-of-no-results]');
-  const count=document.querySelector('[data-ap-of-count]');
   if(!search||!chips.length)return;
   let selected='all';
   const normalized=(value)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -183,7 +181,6 @@
       chip.classList.toggle('is-active',on);
       chip.setAttribute('aria-pressed',on?'true':'false');
     });
-    if(count)count.textContent=visible===1?'1 instituição exibida':`${visible} instituições exibidas`;
     if(none)none.hidden=visible!==0;
   };
   chips.forEach(chip=>chip.addEventListener('click',()=>{selected=chip.dataset.apOfFilter||'all';refresh();}));

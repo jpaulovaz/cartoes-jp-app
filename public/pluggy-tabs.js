@@ -1,5 +1,5 @@
-/* AcerttaPay 8.0.41 - abas de instituicao Pluggy: melhoria progressiva,
- * rotas GET originais permanecem acessiveis e operacoes financeiras intactas. */
+/* AcerttaPay 8.0.43 — abas Pluggy: fragmentos autenticados, retorno nativo,
+ * indicador discreto e limite de espera. Nenhum POST ou dado financeiro é alterado. */
 (() => {
   'use strict';
   const workspace = document.querySelector('[data-ap-of-workspace]');
@@ -10,8 +10,16 @@
   if (!nav || !content || !itemId) return;
   const base = '/pluggy/items/' + encodeURIComponent(itemId);
   const permitted = new Set(['overview', 'links', 'import', 'transactions', 'history']);
+  const names = {
+    overview: 'Conexão Pluggy', links: 'Cartões e vínculos', import: 'Política de importação',
+    transactions: 'Transações Pluggy', history: 'Histórico de consultas'
+  };
+  const LOAD_TIMEOUT_MS = 12000;
+  const feedback = nav.querySelector('[data-ap-of-tab-status]');
   let inFlight = null;
   let sequence = 0;
+  let feedbackTimer = null;
+
   const tabFromUrl = (url) => {
     if (url.origin !== window.location.origin) return null;
     if (url.pathname === base) {
@@ -31,6 +39,24 @@
       else link.removeAttribute('aria-current');
     });
   };
+  const stopLoading = () => {
+    if (feedbackTimer !== null) { clearTimeout(feedbackTimer); feedbackTimer = null; }
+    workspace.dataset.apOfLoading = 'false';
+    content.removeAttribute('aria-busy');
+    nav.querySelectorAll('[data-ap-of-tab-link]').forEach(link => link.classList.remove('is-loading'));
+    if (feedback) feedback.textContent = '';
+  };
+  const startLoading = (tab) => {
+    content.setAttribute('aria-busy', 'true');
+    if (feedbackTimer !== null) clearTimeout(feedbackTimer);
+    // Avoid a flash for responses that arrive immediately.
+    feedbackTimer = setTimeout(() => {
+      feedbackTimer = null;
+      workspace.dataset.apOfLoading = 'true';
+      nav.querySelectorAll('[data-ap-of-tab-link]').forEach(link => link.classList.toggle('is-loading', link.dataset.tab === tab));
+      if (feedback) feedback.textContent = 'Carregando ' + names[tab] + '…';
+    }, 120);
+  };
   const runInline = (source, root) => {
     if (!source || !source.textContent) return;
     const script = document.createElement('script');
@@ -45,56 +71,62 @@
     content.dataset.apOfView = tab;
     setActive(tab);
     if (historyMode === 'push') history.pushState({ apOfTab: tab }, '', target.href);
-    if (historyMode !== 'none') document.title = 'AcerttaPay | ' + (tab === 'links' ? 'Cartões e vínculos' : tab === 'history' ? 'Histórico' : 'Conexão Pluggy');
+    if (historyMode !== 'none') document.title = 'AcerttaPay | ' + names[tab];
     return true;
   };
   const navigate = async (target, historyMode = 'push') => {
     const tab = tabFromUrl(target);
     if (!tab) { window.location.assign(target.href); return; }
-    // Anular a solicitação anterior antes de qualquer transição, inclusive local.
-    if (inFlight) { inFlight.abort(); inFlight = null; ++sequence; workspace.dataset.apOfLoading = 'false'; }
-    // A primeira tela tem todos os tres paineis locais: alternar e imediato.
-    if (['overview','links','history'].includes(tab) && switchLocal(tab,target,historyMode)) return;
-    if (inFlight) inFlight.abort();
+    if (inFlight) { inFlight.abort(); inFlight = null; ++sequence; }
+    stopLoading();
+    // All three local panels are included in the institution's overview response.
+    if (['overview', 'links', 'history'].includes(tab) && switchLocal(tab, target, historyMode)) return;
+
     const controller = new AbortController();
     const requestNumber = ++sequence;
+    let timedOut = false;
     inFlight = controller;
-    workspace.dataset.apOfLoading = 'true';
+    startLoading(tab);
+    const timeoutId = setTimeout(() => { timedOut = true; controller.abort(); }, LOAD_TIMEOUT_MS);
     try {
       const response = await fetch(target.href, {
         method: 'GET', credentials: 'same-origin', cache: 'no-store',
         headers: { 'X-Requested-With': 'AcerttaPay-Pluggy-Tabs' }, signal: controller.signal
       });
       const responseUrl = new URL(response.url);
-      if (!response.ok || !tabFromUrl(responseUrl)) throw new Error('Resposta fora da instituição');
+      if (!response.ok || response.redirected || tabFromUrl(responseUrl) !== tab) throw new Error('Resposta fora da instituição');
+      const isFragment = response.headers.get('X-AcerttaPay-Tab-Fragment') === tab;
       const html = await response.text();
       if (controller.signal.aborted || requestNumber !== sequence) return;
       const doc = new DOMParser().parseFromString(html, 'text/html');
-      const incoming = doc.querySelector('[data-ap-of-workspace][data-ap-of-item-id]');
-      const incomingPanel = incoming?.querySelector('[data-ap-of-tab-content]');
-      if (!incoming || incoming.dataset.apOfItemId !== itemId || !incomingPanel) throw new Error('Painel não encontrado');
-      // Preservar toda a carcaça e os controles superiores, substituindo
-      // somente os dados específicos da aba selecionada.
-      const copy = document.importNode(incomingPanel, true);
+      const incomingWorkspace = doc.querySelector('[data-ap-of-workspace][data-ap-of-item-id]');
+      const incoming = doc.querySelector('[data-ap-of-tab-content]');
+      if (!incoming || incoming.dataset.apOfItemId !== itemId ||
+          (!isFragment && (!incomingWorkspace || incomingWorkspace.dataset.apOfItemId !== itemId))) {
+        throw new Error('Painel de outra instituição ou sem identificação');
+      }
+      if (incoming.dataset.apOfView !== tab) throw new Error('Aba diferente da solicitada');
+      // Only replace the tab panel. Keep nav, header, editor and other page controls.
+      const copy = document.importNode(incoming, true);
       content.replaceChildren(...Array.from(copy.childNodes));
       content.className = copy.className;
       content.dataset.apOfView = copy.dataset.apOfView || tab;
       setActive(content.dataset.apOfView);
-      // Scripts EJS originais de filtros, busca e listboxes são inicializados
-      // novamente após a substituição, sem tocar em POSTs ou permissões.
-      const scripts = Array.from(content.querySelectorAll('script'));
-      scripts.forEach((source) => { runInline(source, content); source.remove(); });
+      // EJS scripts for filters and picklists are reinitialized after rendering.
+      Array.from(content.querySelectorAll('script')).forEach((source) => { runInline(source, content); source.remove(); });
       doc.querySelectorAll('script[data-ap-of-tab-init]').forEach((script) => runInline(script, content));
       if (historyMode === 'push') history.pushState({ apOfTab: tab }, '', target.href);
-      document.title = doc.title || document.title;
-      const navTop = nav.getBoundingClientRect().top;
-      if (navTop < -10) nav.scrollIntoView({ block: 'start', behavior: 'instant' });
+      document.title = isFragment ? 'AcerttaPay | ' + names[tab] : (doc.title || document.title);
+      if (nav.getBoundingClientRect().top < -10) nav.scrollIntoView({ block: 'start', behavior: 'instant' });
     } catch (error) {
-      if (error.name !== 'AbortError') window.location.assign(target.href);
+      // User navigation aborts must not trigger an unwanted redirect.
+      // A timeout or a bad/unavailable fragment falls back to its normal GET page.
+      if (timedOut || error.name !== 'AbortError') window.location.assign(target.href);
     } finally {
+      clearTimeout(timeoutId);
       if (inFlight === controller) {
         inFlight = null;
-        workspace.dataset.apOfLoading = 'false';
+        stopLoading();
       }
     }
   };

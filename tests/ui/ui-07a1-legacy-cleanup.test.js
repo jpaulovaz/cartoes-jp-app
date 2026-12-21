@@ -58,10 +58,10 @@ test('UI-07A1 bumps PWA cache after removing legacy UI',()=>{
   const sw=read('public/sw.js');
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.42-pluggy-card-layout1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.43-pluggy-tab-fragments1/);
 
 
-  assert.match(sw,/acerttapay-runtime-v8\.0\.42-pluggy-card-layout1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.43-pluggy-tab-fragments1/);
 
 
 });

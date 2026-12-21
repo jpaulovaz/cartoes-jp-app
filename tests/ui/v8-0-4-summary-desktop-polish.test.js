@@ -26,6 +26,7 @@ const ejs = read('views/summary.ejs');
 
 
 const css = read('public/app.css');
+const approvedCss = read('public/summary-v82.css');
 
 
 const mobileCss = read('public/rebrand.css');
@@ -100,10 +101,10 @@ test('8.0.4: Desktop follows financial hierarchy and updates all duplicated prog
  const html=render(model);
 
 
- assert.match(html,/op-summary-desktop-eyebrow[^>]*>Visão consolidada/);
+ assert.match(html,/op-page-hero__eyebrow[^>]*>Resumo do período/);
 
 
- assert.match(html,/class="op-summary-metrics"/);
+ assert.match(html,/class="ap-summary-kpis"/);
 
 
  assert.match(html,/data-summary-progress-caption-desktop/);
@@ -115,10 +116,10 @@ test('8.0.4: Desktop follows financial hierarchy and updates all duplicated prog
  assert.match(html,/data-summary-desktop-remaining/);
 
 
- assert.match(css,/body\.op-device-large \.op-summary-screen-v5 \.op-summary-metrics \{[\s\S]*?grid-template-columns: minmax\(0,2fr\) minmax\(0,3fr\)/);
+ assert.match(approvedCss,/\.ap-summary-kpis \{[\s\S]*?grid-template-columns: minmax\(0, 1\.4fr\) repeat\(5, minmax\(0, 1fr\)\)/);
 
 
- assert.match(css,/\.op-mobile-pro-balance-card__cash \{[\s\S]*?border-left: 1px solid var\(--ap-line\)/);
+ assert.match(approvedCss,/@media \(max-width: 767px\)/);
 
 
  for(const ref of ['data-summary-desktop-paid','data-summary-desktop-remaining','data-summary-progress-caption-desktop']) assert.ok(appJs.includes(ref));

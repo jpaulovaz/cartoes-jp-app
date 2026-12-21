@@ -13646,7 +13646,8 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
   });
 
   const unassigned = db.prepare(`
-    SELECT c.id AS card_id, c.name AS card_name, COALESCE(SUM(t.amount_cents), 0) AS total_cents
+    SELECT c.id AS card_id, c.name AS card_name, COALESCE(SUM(t.amount_cents), 0) AS total_cents,
+           COUNT(t.id) AS purchases_count
     FROM transactions t
     JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id

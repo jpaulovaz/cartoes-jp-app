@@ -1,0 +1,120 @@
+/* AcerttaPay 8.0.82 — Resumo: somente o cabeçalho financeiro e o aviso de pendências.
+   As tabelas e editores inline originais não são modificados por esta folha. */
+body.op-design-v716 .ap-summary-overview { margin-bottom: 1rem; }
+body.op-design-v716 .ap-summary-overview-card {
+  overflow: hidden;
+  border: 1px solid var(--ap-line);
+  border-radius: 15px;
+  background: var(--ap-surface);
+  color: var(--ap-ink);
+  box-shadow: var(--ap-shadow);
+}
+body.op-design-v716 .ap-summary-overview-heading { padding: 15px 17px 10px; }
+body.op-design-v716 .ap-summary-overview-heading h2 {
+  margin: 0; color: var(--ap-ink); font-size: 1rem;
+  font-weight: 800; letter-spacing: -.025em;
+}
+body.op-design-v716 .ap-summary-kpis {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(5, minmax(0, 1fr));
+  gap: 7px; padding: 0 16px 15px;
+}
+body.op-design-v716 .ap-summary-kpi {
+  min-width: 0; padding: 12px 11px; border-radius: 10px;
+  display: flex; flex-direction: column; justify-content: center; gap: 6px;
+  border: 1px solid var(--ap-line); background: var(--ap-soft);
+}
+body.op-design-v716 .ap-summary-kpi > span {
+  color: var(--ap-muted); font-size: .65rem; font-weight: 650; line-height: 1.3;
+}
+body.op-design-v716 .ap-summary-kpi > strong {
+  color: var(--ap-ink); font-size: clamp(.87rem, 1.15vw, 1.16rem); line-height: 1.18;
+  font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+}
+body.op-design-v716 .ap-summary-kpi--total {
+  border-color: #118e7e; background: linear-gradient(125deg, #006a61, #0b9f88);
+}
+body.op-design-v716 .ap-summary-kpi--total > span { color: #d9fdf4; }
+body.op-design-v716 .ap-summary-kpi--total > strong {
+  color: #fff; font-size: clamp(1.08rem, 1.75vw, 1.55rem);
+}
+body.op-design-v716 .ap-summary-kpi:not(.ap-summary-kpi--receivable) > strong.op-summary-outstanding { color: var(--ap-ink); }
+body.op-design-v716 .ap-summary-kpi--receivable > strong { color: var(--ap-teal-deep); }
+html.dark body.op-design-v716 .ap-summary-kpi--receivable > strong { color: #74dab9; }
+body.op-design-v716 .ap-summary-kpi--receivable > strong.op-summary-outstanding { color: var(--ap-teal-deep); }
+html.dark body.op-design-v716 .ap-summary-kpi--receivable > strong.op-summary-outstanding { color: #74dab9; }
+body.op-design-v716 .ap-summary-kpi--cash > strong.op-summary-negative,
+body.op-design-v716 .ap-summary-kpi > strong.op-summary-negative { color: var(--ap-summary-red, #c04040); }
+body.op-design-v716 .ap-summary-overview-progress {
+  border-top: 1px solid var(--ap-line); padding: 13px 17px 15px;
+}
+body.op-design-v716 .ap-summary-overview-progress__heading,
+body.op-design-v716 .ap-summary-overview-progress__values {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+body.op-design-v716 .ap-summary-overview-progress__heading {
+  margin-bottom: 9px; font-size: .74rem; font-weight: 750;
+}
+body.op-design-v716 .ap-summary-overview-progress__heading strong { color: var(--ap-teal-deep); font-size: .7rem; }
+html.dark body.op-design-v716 .ap-summary-overview-progress__heading strong { color: #76dfc7; }
+body.op-design-v716 .ap-summary-overview-progress__track {
+  height: 6px; overflow: hidden; background: var(--ap-line); border-radius: 999px;
+}
+body.op-design-v716 .ap-summary-overview-progress__track > span {
+  display: block; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #029f88, #80e6cd);
+  transition: width .2s ease;
+}
+body.op-design-v716 .ap-summary-overview-progress__values { margin-top: 7px; color: var(--ap-muted); font-size: .67rem; }
+body.op-design-v716 .ap-summary-overview-progress__values strong { color: var(--ap-ink); font-weight: 750; }
+body.op-design-v716 .ap-summary-unassigned {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 15px; margin-bottom: 1.5rem;
+  background: color-mix(in srgb, var(--ap-surface) 94%, #c9913d);
+  border: 1px solid color-mix(in srgb, var(--ap-line) 75%, #b88d46);
+  border-radius: 12px;
+}
+body.op-design-v716 .ap-summary-unassigned__icon {
+  flex: 0 0 32px; width: 32px; height: 32px;
+  display: grid; place-items: center; border-radius: 9px;
+  color: #bb8d3b; background: color-mix(in srgb, var(--ap-soft) 80%, #bb8d3b);
+}
+body.op-design-v716 .ap-summary-unassigned__icon svg { width: 18px; height: 18px; }
+body.op-design-v716 .ap-summary-unassigned__copy {
+  min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px;
+}
+body.op-design-v716 .ap-summary-unassigned__copy strong { color: var(--ap-ink); font-size: .78rem; font-weight: 800; }
+body.op-design-v716 .ap-summary-unassigned__copy span { color: var(--ap-muted); font-size: .68rem; }
+body.op-design-v716 .ap-summary-unassigned__link {
+  min-height: 38px; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 9px;
+  padding: 0 12px; background: var(--ap-surface); color: var(--ap-ink);
+  border: 1px solid var(--ap-line); border-radius: 9px;
+  font-size: .72rem; font-weight: 750; text-decoration: none;
+}
+body.op-design-v716 .ap-summary-unassigned__link svg { width: 16px; height: 16px; }
+body.op-design-v716 .ap-summary-unassigned__link:hover { border-color: var(--ap-teal); color: var(--ap-teal-deep); }
+body.op-design-v716 .ap-summary-unassigned__link:focus-visible { outline: 2px solid var(--ap-teal); outline-offset: 2px; }
+
+@media (max-width: 1365px) and (min-width: 768px) {
+  body.op-design-v716 .ap-summary-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body.op-design-v716 .ap-summary-kpi > strong { font-size: 1rem; }
+}
+@media (max-width: 767px) {
+  body.op-design-v716 .ap-summary-overview-heading { padding: 12px 12px 9px; }
+  body.op-design-v716 .ap-summary-overview-heading h2 { font-size: .95rem; }
+  body.op-design-v716 .ap-summary-kpis { padding: 0 11px 11px; gap: 7px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.op-design-v716 .ap-summary-kpi { padding: 10px 9px; min-height: 71px; }
+  body.op-design-v716 .ap-summary-kpi--total,
+  body.op-design-v716 .ap-summary-kpi--cash { grid-column: 1 / -1; }
+  body.op-design-v716 .ap-summary-kpi--total > strong { font-size: 1.43rem; }
+  body.op-design-v716 .ap-summary-kpi > strong { font-size: clamp(.82rem, 3.7vw, 1rem); }
+  body.op-design-v716 .ap-summary-overview-progress { padding: 11px 13px 12px; }
+  body.op-design-v716 .ap-summary-overview-progress__heading { font-size: .69rem; }
+  body.op-design-v716 .ap-summary-overview-progress__values { font-size: .66rem; }
+  body.op-design-v716 .ap-summary-unassigned { gap: 8px; padding: 10px 11px; margin-bottom: 1rem; flex-wrap: wrap; }
+  body.op-design-v716 .ap-summary-unassigned__copy { flex-basis: calc(100% - 44px); }
+  body.op-design-v716 .ap-summary-unassigned__link { margin-left: 44px; min-height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.op-design-v716 .ap-summary-overview-progress__track > span { transition: none; }
+}

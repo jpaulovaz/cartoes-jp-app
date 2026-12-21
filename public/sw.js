@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.81-geral-prototype1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.81-geral-prototype1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.82-summary-overview1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.82-summary-overview1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   '/detalhamento-v80.css?v=8.0.80',
   '/geral-v81.css?v=8.0.81',
   '/geral-v81.js',
+  '/summary-v82.css?v=8.0.82',
   '/auth-access.css',
   '/final-screens.css',
   '/month-concept.css',

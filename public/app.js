@@ -2188,6 +2188,8 @@
       setFinancialTone(balanceCell, balance);
     }
     if (progressBar) progressBar.style.width = `${percentage}%`;
+    const progressTrack = root.querySelector('[data-summary-progress-track]');
+    if (progressTrack && typeof progressTrack.setAttribute === 'function') progressTrack.setAttribute('aria-valuenow', String(percentage));
     if (progressCaption) progressCaption.textContent = `${percentage}% pago`;
     const desktopProgressCaption = root.querySelector('[data-summary-progress-caption-desktop]');
     const desktopPaid = root.querySelector('[data-summary-desktop-paid]');

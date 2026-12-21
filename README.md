@@ -1,3 +1,15 @@
+# AcerttaPay 8.0.82 — Consolidação visual do Resumo
+
+**Base:** 8.0.81 consolidada. **Estado:** implementação preparada para Pré-Produção, homologação pendente.
+
+- `/summary`: novo bloco superior com seis indicadores, progresso de cartões, identificação da competência e alerta compacto de compras sem responsável, conforme recorte aprovado do protótipo.
+- Permanecem intactas as tabelas de Faturas do período e Acertos por pessoa, lado a lado no Desktop, bem como distribuição, compartilhamentos, permissões e edições inline de pagamentos/vencimentos (Somar/Substituir/Zerar/Cancelar).
+- Não foram introduzidos atalhos internos para Faturas/Acertos nem modais de edição.
+- A contagem de compras sem distribuição agora utiliza `COUNT(t.id)` na mesma consulta agrupada, sem alterar valores, competência ou filtros.
+- Sem migrations ou novas dependências. Reiniciar Node/PM2 e reabrir o PWA para atualizar o CSS e cache.
+
+---
+
 # AcerttaPay 8.0.81 — Visão Mensal atualizada
 
 **Base:** 8.0.80 consolidada. **Estado:** implementação disponível para avaliação em Pré-Produção, homologação pendente.

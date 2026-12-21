@@ -46,14 +46,14 @@ const model = {
 
 test('8.0.3: consolidated summary keeps mobile structure and replaces redundant cash panel', () => {
   const html = render(model);
-  assert.match(html, /op-mobile-pro-balance-card ap-ui-card/);
+  assert.match(html, /ap-summary-overview-card ap-ui-card/);
   for (const label of ['Total nas faturas', 'Pago', 'Restante', 'Já reunido', 'Saldo em caixa']) {
     assert.ok(html.includes(label), `Missing consolidated label: ${label}`);
   }
   assert.match(html, /data-summary-cash-inflow>R\$ 43\.00/);
   assert.match(html, /data-summary-cash-balance-value class="op-summary-negative">R\$ -87\.00/);
   assert.doesNotMatch(html, /Caixa disponível para faturas/);
-  assert.equal((html.match(/data-summary-cash-section/g) || []).length, 1);
+  assert.equal((html.match(/class="ap-summary-kpi(?: ap-summary-kpi--[^"]+)?"/g) || []).length, 6);
   assert.match(html, /data-summary-progress-bar/);
   assert.match(css, /body\.op-device-large \.op-summary-screen-v5 \.op-mobile-pro-summary \{ display: block;/);
 });

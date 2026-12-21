@@ -1,3 +1,7 @@
+## Atualização 8.0.48 — Botões compactos em Pluggy
+
+Corrige a 8.0.47 no card **Atualização da conexão**: ações Verificar agora e Remover instituição compactas e alinhadas à direita no Desktop, lado a lado no Mobile/PWA. O controle Pausar/Retomar por ícone, a navegação contextual e as operações Pluggy permanecem inalterados. PATCH 8.0.47 → 8.0.48, sem migração ou dependências novas. Cache `v8.0.48-pluggy-sync-actions1`.
+
 ## Atualização 8.0.47 — Navegação de instituições no Mobile/PWA
 
 - Nas páginas internas de instituição Pluggy, a navegação horizontal de abas foi substituída, em telas estreitas, por um seletor de seção que apresenta todas as cinco áreas sem rolagem lateral.

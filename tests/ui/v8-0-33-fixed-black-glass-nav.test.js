@@ -289,22 +289,22 @@ test('versão / lock / cache nova e isolada do PATCH descartado',()=>{
   const lock=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.47');
+  assert.equal(pkg.version,'8.0.48');
 
 
-  assert.equal(lock.version,'8.0.47');
+  assert.equal(lock.version,'8.0.48');
 
 
-  assert.equal(lock.packages[''].version,'8.0.47');
+  assert.equal(lock.packages[''].version,'8.0.48');
 
 
   const sw=read('public/sw.js');
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.47-pluggy-mobile-section1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.48-pluggy-sync-actions1/);
 
 
-  assert.match(sw,/acerttapay-runtime-v8\.0\.47-pluggy-mobile-section1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.48-pluggy-sync-actions1/);
 
 
   assert.doesNotMatch(sw,/v8\.0\.32/);

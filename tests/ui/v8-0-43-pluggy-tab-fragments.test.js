@@ -62,7 +62,7 @@ test('8.0.43: tabs load only same-item GET fragments with feedback and native fa
   ]) assert.ok(tabs.includes(required),required);
   assert.doesNotMatch(tabs, /method:\s*['"]POST['"]/);
   assert.match(nav,/data-ap-of-tab-status/);
-  assert.match(nav,/pluggy-tabs\.js\?v=8\.0\.47/);
+  assert.match(nav,/pluggy-tabs\.js\?v=8\.0\.48/);
   assert.match(read('public/design-system.css'), /\.ap-of-workspace \.ap-of-page-nav a\.is-loading::after/);
 });
 
@@ -78,10 +78,10 @@ test('8.0.43: cards, import decisions and transaction controls remain in place',
 test('8.0.43: version, cache and release documentation consistent', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.47');
-  assert.equal(lock.version,'8.0.47');
-  assert.equal(lock.packages[''].version,'8.0.47');
-  assert.match(read('public/sw.js'), /v8\.0\.47-pluggy-mobile-section1/);
+  assert.equal(pkg.version,'8.0.48');
+  assert.equal(lock.version,'8.0.48');
+  assert.equal(lock.packages[''].version,'8.0.48');
+  assert.match(read('public/sw.js'), /v8\.0\.48-pluggy-sync-actions1/);
   assert.match(read('README.md'), /8\.0\.42 → 8\.0\.43/);
   assert.match(read('docs/releases/8.0.43.md'), /8\.0\.42/);
 });

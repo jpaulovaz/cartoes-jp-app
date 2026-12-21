@@ -544,16 +544,16 @@ test('8.0.30: release metadata, PWA cache and documentation are consistent', () 
   const lock=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.47');
+  assert.equal(pkg.version,'8.0.48');
 
 
-  assert.equal(lock.version,'8.0.47');
+  assert.equal(lock.version,'8.0.48');
 
 
-  assert.equal(lock.packages[''].version,'8.0.47');
+  assert.equal(lock.packages[''].version,'8.0.48');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.47-pluggy-mobile-section1/);
+  assert.match(read('public/sw.js'),/v8\.0\.48-pluggy-sync-actions1/);
 
 
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.30.md')));

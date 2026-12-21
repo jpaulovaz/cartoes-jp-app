@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.41-pluggy-tabs-compact1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.41-pluggy-tabs-compact1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.42-pluggy-card-layout1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.42-pluggy-card-layout1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

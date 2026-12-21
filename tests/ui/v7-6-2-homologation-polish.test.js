@@ -52,13 +52,13 @@ const sw = read('public/sw.js');
 test('7.6.3 identifies the patch version and cache generation', () => {
 
 
-  assert.equal(pkg.version, '8.0.41');
+  assert.equal(pkg.version, '8.0.42');
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.41-pluggy-tabs-compact1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.42-pluggy-card-layout1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.41-pluggy-tabs-compact1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.42-pluggy-card-layout1/);
 
 
 });

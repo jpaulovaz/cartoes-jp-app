@@ -1,3 +1,11 @@
+## Atualização 8.0.42 — Cartões Pluggy sem sobreposição na gestão de finais
+
+Corrige a distribuição visual dos cartões em `/pluggy/items/:itemId/accounts/:accountId`: chip centralizado, numeração completa abaixo dele, titular e bandeira separados no rodapé, inclusive quando a grade é compacta. Usa o mesmo componente de `/cards`, adaptando proporcionalmente o conteúdo somente nas prévias de Pluggy e evitando colunas estreitas demais. Não altera `/cards`, `/geral`, decisões de Tipo/Pessoa, CSRF, regras de vínculo ou qualquer dado financeiro.
+
+**PATCH 8.0.41 → 8.0.42**, aplicar somente sobre 8.0.41 consolidada. Sem migration, dependências novas ou `.env`; reiniciar Node/PM2 e fechar/reabrir PWA. Cache `v8.0.42-pluggy-card-layout1`. Validação em Pré-Produção ainda necessária. Veja `docs/releases/8.0.42.md`.
+
+---
+
 ## Atualização 8.0.41 — Abas reais no Pluggy e cartões compactos
 
 A barra de navegação da instituição agora troca o conteúdo da mesma tela entre **Visão geral**, **Cartões e vínculos**, **Importação**, **Transações** e **Histórico**. A Visão geral permanece apenas com Atualização da conexão e Conta bancária. As rotas diretas, formulários POST e operações Pluggy continuam funcionando; a troca de abas usa GET e possui fallback por navegação tradicional. O editor da instituição permanece acessível em todas as abas.

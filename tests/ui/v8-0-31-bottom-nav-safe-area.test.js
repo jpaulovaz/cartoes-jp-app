@@ -79,10 +79,10 @@ test('8.0.33: version and PWA cache agree', () => {
   const lock = JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.41');assert.equal(lock.version,'8.0.41');assert.equal(lock.packages[''].version,'8.0.41');
+  assert.equal(pkg.version,'8.0.42');assert.equal(lock.version,'8.0.42');assert.equal(lock.packages[''].version,'8.0.42');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.41-pluggy-tabs-compact1/);
+  assert.match(read('public/sw.js'),/v8\.0\.42-pluggy-card-layout1/);
 
 
 });

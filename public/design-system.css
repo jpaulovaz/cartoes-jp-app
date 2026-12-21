@@ -970,7 +970,7 @@ html.dark[data-op-ui="v4"] .ap-of-home .op-pluggy-hero-v6.ap-of-pagehead {
 .ap-of.ap-of-account .ap-of-account-head-copy p+p { margin-top:5px; }
 .ap-of.ap-of-account .ap-of-account-intro-grid { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); align-items:start; gap:16px; }
 .ap-of.ap-of-account .ap-of-account-note { margin-top:14px; }
-.ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr)); align-items:start; gap:16px; }
+.ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); align-items:start; gap:16px; }
 .ap-of.ap-of-account .ap-of-account-endings { margin-top:0; }
 .ap-of.ap-of-account .ap-of-account-endings .op-pluggy-ending-card { border:1px solid var(--of-line); background:var(--of-bg-soft); border-radius:15px; padding:14px; min-width:0; }
 .ap-of.ap-of-account .op-pluggy-credit-card-entry { max-width:100%; min-width:0; }
@@ -1049,7 +1049,7 @@ html.dark .ap-of-modal-overlay .ap-of-dialog { --of-surface:#142128;--of-ink:#f1
   .ap-of.ap-of-account .ap-of-account-head-main { align-items:flex-start; flex-direction:column; gap:8px; }
   .ap-of.ap-of-account .ap-of-account-institution-image { width:56px; height:56px; }
   .ap-of.ap-of-account .ap-of-account-brand-image { width:64px; height:45px; }
-  .ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr)); }
+  .ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); }
   .ap-of.ap-of-shares .ap-of-share-row { align-items:flex-start; flex-wrap:wrap; gap:10px; }
   .ap-of.ap-of-shares .ap-of-share-symbol { flex-basis:40px; width:40px; height:40px; }
   .ap-of.ap-of-shares .ap-of-share-copy { flex-basis:calc(100% - 55px); }
@@ -1123,6 +1123,124 @@ html.dark .ap-of-modal-overlay .ap-of-dialog { --of-surface:#142128;--of-ink:#f1
 .ap-of-workspace .ap-of-item-hero .op-page-hero__subtitle { overflow-wrap:anywhere; }
 .ap-of.ap-of-account .ap-of-account-endings .op-credit-card-scene { width:100%; max-width:355px; aspect-ratio:1.586 / 1; height:auto; }
 .ap-of.ap-of-account .ap-of-account-endings .op-pluggy-ending-card { max-width:370px; width:100%; }
+
+/* Pluggy: keep the physical card proportions readable inside compact ending tiles.
+   The same front component is used by /cards, but these previews have a much
+   narrower available width. Scale its content to the actual card face rather
+   than letting the chip, masked number, and footer occupy the same space.
+   Scope deliberately excludes /cards, /geral and Pluggy's other screens. */
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-scene {
+  container-type: inline-size;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos {
+  padding: clamp(10px, 4.5cqw, 17px);
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-topline {
+  gap: clamp(5px, 2.5cqw, 10px);
+  min-height: 0;
+  padding-right: 0;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos .op-credit-card-institution-logo {
+  width: clamp(33px, 16cqw, 57px);
+  height: clamp(33px, 16cqw, 57px);
+  flex: 0 0 clamp(33px, 16cqw, 57px);
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-institution {
+  font-size: clamp(10px, 3.65cqw, 14px);
+  line-height: 1.13;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-subtitle {
+  font-size: clamp(8px, 2.7cqw, 11px);
+  margin-top: 2px;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos .op-credit-card-chip {
+  left: clamp(10px, 4.5cqw, 17px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: clamp(30px, 12cqw, 43px);
+  height: clamp(23px, 9cqw, 33px);
+  padding: clamp(2px, .75cqw, 3px);
+  border-radius: clamp(4px, 1.7cqw, 7px);
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos .op-credit-card-number {
+  position: absolute;
+  left: clamp(10px, 4.5cqw, 17px);
+  right: clamp(10px, 4.5cqw, 17px);
+  top: calc(50% + clamp(11.5px, 4.5cqw, 16.5px) + clamp(5px, 2cqw, 8px));
+  margin: 0;
+  padding: 0;
+  font-size: clamp(10px, 4.1cqw, 15px);
+  line-height: 1.15;
+  letter-spacing: .055em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos .op-credit-card-bottomline {
+  position: absolute;
+  left: clamp(10px, 4.5cqw, 17px);
+  right: clamp(10px, 4.5cqw, 17px);
+  bottom: clamp(8px, 4.5cqw, 16px);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  gap: clamp(3px, 1.7cqw, 7px);
+  align-items: flex-end;
+  transform: none;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-bottomline > .min-w-0 {
+  min-width: 0;
+  transform: none;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-holder {
+  font-size: clamp(8px, 2.85cqw, 11px);
+  letter-spacing: .025em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-source {
+  gap: clamp(2px, .8cqw, 3px);
+  margin-top: clamp(1px, .6cqw, 3px);
+  padding: clamp(1px, .45cqw, 2px) clamp(2px, 1cqw, 4px);
+  font-size: clamp(7px, 2cqw, 9px);
+  line-height: 1.1;
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-source__logo {
+  width: clamp(8px, 2.7cqw, 11px);
+  height: clamp(8px, 2.7cqw, 11px);
+}
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos .op-credit-card-brand {
+  width: auto;
+  max-width: clamp(42px, 20cqw, 72px);
+  max-height: clamp(20px, 9cqw, 32px);
+  transform: none;
+}
+/* Very narrow card faces: reserve a visible gap for the masked number before
+   the owner/source footer; the badge and chip stay fully inside the artwork. */
+@container (max-width: 230px) {
+  .ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos .op-credit-card-number {
+    top: calc(50% + 11.5px + 7px);
+  }
+  .ap-of.ap-of-account .ap-of-account-endings .op-credit-card-front--enlarged-logos .op-credit-card-bottomline {
+    bottom: 6px;
+  }
+  .ap-of.ap-of-account .ap-of-account-endings .op-credit-card-holder {
+    font-size: 8px;
+    line-height: 1;
+  }
+  .ap-of.ap-of-account .ap-of-account-endings .op-credit-card-source {
+    margin-top: 0;
+    padding: 0;
+    font-size: 7px;
+    line-height: 1;
+  }
+}
+
 @media(max-width:1040px){
   .ap-of-workspace .ap-of-tab-overview:not([hidden]) { grid-template-columns:minmax(0,1fr); }
   .ap-of-workspace .ap-of-tab-content.ap-of-import { grid-template-columns:minmax(0,1fr); }
@@ -1132,3 +1250,4 @@ html.dark .ap-of-modal-overlay .ap-of-dialog { --of-surface:#142128;--of-ink:#f1
   .ap-of-workspace .ap-of-item-hero .ap-of-detail-logo { width:56px;height:56px;flex-basis:56px; }
   .ap-of-institution { min-height:195px; }
 }
+

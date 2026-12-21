@@ -506,7 +506,8 @@ function createSecurityService(deps = {}) {
     const lastActiveAt = Number(state.lastActiveAt || 0);
 
     if (state.unlocked && idleMs > 0 && lastActiveAt && (Date.now() - lastActiveAt) >= idleMs) {
-      return { type: 'respondWithAppLock', payload: { reason: 'idle', returnTo: state.returnTo || dashboardHref || '/' } };
+      const tabUrl = typeof req.get === 'function' ? req.get('X-App-Return-To') : '';
+      return { type: 'respondWithAppLock', payload: { reason: 'idle', returnTo: tabUrl || state.returnTo || dashboardHref || '/' } };
     }
 
     if (!state.unlocked) {

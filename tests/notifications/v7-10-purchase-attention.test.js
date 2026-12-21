@@ -33,6 +33,11 @@ function makeDb() {
       first_seen_at TEXT NOT NULL, first_notified_at TEXT, last_seen_at TEXT NOT NULL, resolved_at TEXT,
       PRIMARY KEY(user_id, attention_type, source_key)
     );
+    CREATE TABLE scheduled_push_logs(
+      user_id INTEGER NOT NULL, event_type TEXT NOT NULL, date_key TEXT NOT NULL,
+      sequence_no INTEGER NOT NULL, created_at TEXT NOT NULL,
+      UNIQUE(user_id,event_type,date_key,sequence_no)
+    );
     CREATE TABLE pluggy_duplicate_cases(
       id INTEGER PRIMARY KEY, viewer_user_id INTEGER, owner_user_id INTEGER,
       item_id TEXT, account_id TEXT, transaction_id TEXT, status TEXT
@@ -45,70 +50,140 @@ function makeDb() {
   return db;
 }
 
-function makeHarness(db) {
+function makeHarness(db, { enabled = true } = {}) {
   const notifications = [];
   const logs = [];
-  let stampCounter = 0;
+  let clockMs = Date.parse('2026-12-16T15:00:00.000Z');
   let zonedNow = { dateKey: '2026-12-16', minutesOfDay: 11 * 60 };
+  const nowIso = () => new Date(clockMs).toISOString();
   const service = createPurchaseAttentionService({
     db,
-    nowIso: () => `2026-12-16T15:00:${String(stampCounter++).padStart(2, '0')}.000Z`,
+    nowIso,
     formatBRLFromCents: (cents) => `R$ ${(Number(cents || 0) / 100).toFixed(2).replace('.', ',')}`,
     createNotification: (payload) => {
       notifications.push(payload);
       return { lastInsertRowid: notifications.length };
     },
-    isUserNotificationGroupEnabled: () => true,
+    isUserNotificationGroupEnabled: () => enabled,
     getAutomaticAlertScheduleRuntimeConfig: () => ({ timezone: 'America/Sao_Paulo', hour: 10, minute: 0, checkIntervalMinutes: 10 }),
     getZonedDateParts: () => ({ ...zonedNow }),
     getScheduledPushLogs: (userId, eventType, dateKey) => logs.filter((row) => row.userId === Number(userId) && row.eventType === eventType && row.dateKey === dateKey),
     recordScheduledPushLog: (payload) => {
-      if (!logs.some((row) => row.userId === Number(payload.userId) && row.eventType === payload.eventType && row.dateKey === payload.dateKey && row.sequenceNo === payload.sequenceNo)) {
-        logs.push({ ...payload, userId: Number(payload.userId) });
-      }
+      const values = [Number(payload.userId), payload.eventType, payload.dateKey, payload.sequenceNo, nowIso()];
+      const result = db.prepare(`INSERT OR IGNORE INTO scheduled_push_logs(user_id,event_type,date_key,sequence_no,created_at) VALUES (?,?,?,?,?)`).run(...values);
+      if (result.changes) logs.push({ ...payload, userId: Number(payload.userId), createdAt: nowIso() });
     }
   });
   return {
     service,
     notifications,
     logs,
-    setDateKey(dateKey, minutesOfDay = 11 * 60) { zonedNow = { dateKey, minutesOfDay }; }
+    nowIso,
+    advanceHours(hours) {
+      clockMs += hours * 60 * 60 * 1000;
+      const br = new Date(clockMs - (3 * 60 * 60 * 1000));
+      zonedNow = { dateKey: br.toISOString().slice(0,10), minutesOfDay: (br.getUTCHours() * 60) + br.getUTCMinutes() };
+    },
+    setDateKey(dateKey, minutesOfDay = 11 * 60) {
+      clockMs = Date.parse(`${dateKey}T${String(Math.floor(minutesOfDay / 60)+3).padStart(2, '0')}:${String(minutesOfDay%60).padStart(2, '0')}:00Z`);
+      zonedNow = { dateKey, minutesOfDay };
+    }
   };
 }
 
-test('compra sem pessoa avisa ao detectar, relembra uma vez por dia e reabre se voltar a ficar sem rateio', async () => {
+test('compra sem pessoa aguarda 24h desde a criacao e notifica somente se ainda pendente', async () => {
   const db = makeDb();
   try {
-    db.prepare(`INSERT INTO transactions(id,user_id,txn_date,description,amount_cents,due_month,due_year,created_at)
-      VALUES(1,1,'2026-12-16','Farmacia',6198,1,2027,'created-1')`).run();
     const h = makeHarness(db);
+    const createdAt = h.nowIso();
+    db.prepare(`INSERT INTO transactions(id,user_id,txn_date,description,amount_cents,due_month,due_year,created_at)
+      VALUES(1,1,'2026-12-16','Farmacia',6198,1,2027,?)`).run(createdAt);
 
     h.service.runUnassignedPurchaseDiscovery({ userIds: [1], dateKey: '2026-12-16' });
-    assert.equal(h.notifications.length, 1);
+    assert.equal(h.notifications.length, 0, 'na criacao a pessoa ja recebe aviso Pluggy, sem alerta de distribuicao');
+    const first = db.prepare('SELECT first_seen_at, first_notified_at FROM attention_notification_state WHERE user_id=1').get();
+    assert.equal(first.first_seen_at, createdAt);
+    assert.equal(first.first_notified_at, null);
+
+    h.advanceHours(23);
+    await h.service.runPurchaseAttentionSweep({ forceReminder: true });
+    assert.equal(h.notifications.length, 0, '23 horas nao bastam');
+    h.advanceHours(1);
+    await h.service.runPurchaseAttentionSweep({ forceReminder: true });
+    assert.equal(h.notifications.length, 1, 'primeiro aviso depois de 24h completas');
     assert.equal(h.notifications[0].messageKey, 'notification.purchase.unassigned.new.single');
     assert.equal(h.notifications[0].href, '/month/2027/1?f_allocated=nao');
-    assert.equal(h.logs.filter((row) => row.eventType === 'purchase_unassigned_reminder').length, 1, 'o aviso inicial bloqueia lembrete no mesmo dia');
+    assert.equal(h.logs.filter((row) => row.eventType === 'purchase_unassigned_reminder').length, 1);
 
+    h.advanceHours(23);
     await h.service.runPurchaseAttentionSweep({ forceReminder: true });
-    assert.equal(h.notifications.length, 1, 'nao repete no mesmo dia');
-
-    h.setDateKey('2026-12-17');
+    assert.equal(h.notifications.length, 1, 'o lembrete nao pode sair em menos de 24h do primeiro aviso');
+    h.advanceHours(1);
     await h.service.runPurchaseAttentionSweep({ forceReminder: true });
     assert.equal(h.notifications.length, 2);
     assert.equal(h.notifications[1].messageKey, 'notification.purchase.unassigned.reminder.single');
 
     db.prepare(`INSERT INTO allocations(id,user_id,transaction_id,person_id,share_cents,created_at) VALUES(1,1,1,25,6198,'x')`).run();
     h.service.runUnassignedPurchaseDiscovery();
-    const resolved = db.prepare(`SELECT resolved_at FROM attention_notification_state WHERE user_id=1 AND source_key='txn:1:created-1'`).get();
-    assert.ok(resolved.resolved_at, 'estado fica resolvido mesmo quando nao sobra nenhuma compra sem pessoa');
+    const resolved = db.prepare('SELECT resolved_at FROM attention_notification_state WHERE user_id=1').get();
+    assert.ok(resolved.resolved_at);
+    h.advanceHours(24);
+    await h.service.runPurchaseAttentionSweep({ forceReminder: true });
+    assert.equal(h.notifications.length, 2, 'compra distribuida nao gera lembrete');
 
     db.prepare('DELETE FROM allocations WHERE id=1').run();
-    h.service.runUnassignedPurchaseDiscovery({ userIds: [1], dateKey: '2026-12-17' });
+    h.service.runUnassignedPurchaseDiscovery({ userIds: [1] });
+    assert.equal(h.notifications.length, 2, 'a pendencia reaberta deve aguardar novamente 24h');
+    const reopen = db.prepare('SELECT first_seen_at, first_notified_at FROM attention_notification_state WHERE user_id=1').get();
+    assert.equal(reopen.first_seen_at, h.nowIso());
+    assert.equal(reopen.first_notified_at, null);
+    h.advanceHours(23);
+    h.service.runUnassignedPurchaseDiscovery({ userIds: [1] });
+    assert.equal(h.notifications.length, 2);
+    h.advanceHours(1);
+    h.service.runUnassignedPurchaseDiscovery({ userIds: [1] });
     assert.equal(h.notifications.length, 3);
-    assert.equal(h.notifications[2].messageKey, 'notification.purchase.unassigned.new.single', 'voltou a ficar sem pessoa, então gera novo aviso inicial');
+    assert.equal(h.notifications[2].messageKey, 'notification.purchase.unassigned.new.single');
   } finally {
     db.close();
   }
+});
+
+test('criacao antiga e identificador sem data: 24h sao respeitadas e os casos nao notificados nao entram no lembrete', async () => {
+  const db = makeDb();
+  try {
+    const h = makeHarness(db);
+    // Uma compra de ontem, descoberta agora, torna-se elegivel pela data real de criacao.
+    db.prepare(`INSERT INTO transactions(id,user_id,description,amount_cents,due_month,due_year,created_at) VALUES(1,1,'Antiga',3000,12,2026,?)`)
+      .run('2026-12-15T15:00:00.000Z');
+    h.service.runUnassignedPurchaseDiscovery({ userIds: [1] });
+    assert.equal(h.notifications.length, 1);
+
+    // A segunda compra acabou de ser criada. Nao pode entrar no lembrete da compra antiga.
+    db.prepare(`INSERT INTO transactions(id,user_id,description,amount_cents,due_month,due_year,created_at) VALUES(2,1,'Nova',7000,12,2026,?)`)
+      .run(h.nowIso());
+    h.service.runUnassignedPurchaseDiscovery({ userIds: [1] });
+    h.advanceHours(24);
+    await h.service.runPurchaseAttentionSweep({ forceReminder: true });
+    assert.equal(h.notifications.length, 2);
+    assert.equal(h.notifications[1].messageKey, 'notification.purchase.unassigned.new.single', 'compra nova passa a ter aviso inicial proprio');
+    h.advanceHours(24);
+    await h.service.runPurchaseAttentionSweep({ forceReminder: true });
+    assert.equal(h.notifications[2].messageKey, 'notification.purchase.unassigned.reminder.multi');
+  } finally { db.close(); }
+});
+
+test('created_at ausente ou invalido nunca provoca alerta imediato', async () => {
+  const db = makeDb();
+  try {
+    const h = makeHarness(db);
+    db.prepare(`INSERT INTO transactions(id,user_id,description,amount_cents,due_month,due_year,created_at) VALUES(1,1,'Legada',1000,12,2026,NULL)`).run();
+    h.service.runUnassignedPurchaseDiscovery({ userIds: [1] });
+    assert.equal(h.notifications.length, 0);
+    h.advanceHours(24);
+    h.service.runUnassignedPurchaseDiscovery({ userIds: [1] });
+    assert.equal(h.notifications.length, 1);
+  } finally { db.close(); }
 });
 
 test('duplicidade Pluggy aberta recebe no maximo um lembrete diario no horario compartilhado', async () => {

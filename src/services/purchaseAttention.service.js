@@ -1,3 +1,5 @@
+const UNASSIGNED_NOTIFICATION_DELAY_MS = 24 * 60 * 60 * 1000;
+
 function createPurchaseAttentionService(deps = {}) {
   const {
     db,
@@ -12,6 +14,38 @@ function createPurchaseAttentionService(deps = {}) {
   } = deps;
 
   if (!db) throw new Error('purchaseAttention.service requer db.');
+
+  function timestampMs(value) {
+    const stamp = String(value || '').trim();
+    if (!stamp) return null;
+    // Todas as datas operacionais novas usam ISO UTC. Datas legadas sem fuso
+    // nao podem provocar notificacoes antecipadas.
+    if (!/^(?:\d{4}-\d{2}-\d{2})[T ]\d{2}:\d{2}:\d{2}/.test(stamp)) return null;
+    const normalized = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(stamp) ? stamp : `${stamp.replace(' ', 'T')}Z`;
+    const valueMs = Date.parse(normalized);
+    return Number.isFinite(valueMs) ? valueMs : null;
+  }
+
+  function initialPendingAt(row, stamp) {
+    const createdMs = timestampMs(row.created_at);
+    const seenMs = timestampMs(stamp);
+    if (createdMs === null || seenMs === null || createdMs > seenMs) return stamp;
+    return new Date(createdMs).toISOString();
+  }
+
+  function isOlderThanDelay(value, nowMs) {
+    const then = timestampMs(value);
+    return then !== null && nowMs - then >= UNASSIGNED_NOTIFICATION_DELAY_MS;
+  }
+
+  function getMostRecentUnassignedAlertAt(userId) {
+    const row = db.prepare(`
+      SELECT created_at FROM scheduled_push_logs
+      WHERE user_id = ? AND event_type = 'purchase_unassigned_reminder'
+      ORDER BY created_at DESC LIMIT 1
+    `).get(userId);
+    return row?.created_at || null;
+  }
 
   function formatCompetenceLabel(month, year) {
     const safeMonth = Number(month || 0);
@@ -71,7 +105,7 @@ function createPurchaseAttentionService(deps = {}) {
     const list = Array.isArray(rows) ? rows.filter((row) => Number(row?.user_id || safeUserId) === safeUserId) : [];
     const stamp = nowIso();
     const stateRows = db.prepare(`
-      SELECT source_key, first_notified_at, resolved_at
+      SELECT source_key, first_seen_at, first_notified_at, resolved_at
       FROM attention_notification_state
       WHERE user_id = ? AND attention_type = 'unassigned_purchase'
     `).all(safeUserId);
@@ -108,17 +142,18 @@ function createPurchaseAttentionService(deps = {}) {
         const key = buildSourceKey(row);
         const existing = stateByKey.get(key);
         if (!existing) {
-          insertState.run(safeUserId, key, stamp, stamp);
-          newRows.push(row);
+          const firstSeen = initialPendingAt(row, stamp);
+          insertState.run(safeUserId, key, firstSeen, stamp);
+          newRows.push({ ...row, attention_first_seen_at: firstSeen });
           return;
         }
         if (existing.resolved_at) {
           reopenState.run(stamp, stamp, safeUserId, key);
-          newRows.push(row);
+          newRows.push({ ...row, attention_first_seen_at: stamp });
           return;
         }
         touchState.run(stamp, safeUserId, key);
-        if (!existing.first_notified_at) newRows.push(row);
+        if (!existing.first_notified_at) newRows.push({ ...row, attention_first_seen_at: existing.first_seen_at });
       });
     })();
 
@@ -216,8 +251,15 @@ function createPurchaseAttentionService(deps = {}) {
     const output = new Map();
     targetUserIds.forEach((userId) => {
       const state = syncUnassignedAttentionState(userId, rowsByUser.get(userId) || []);
-      if (state.newRows.length && isUserNotificationGroupEnabled(userId, 'unassigned_purchase_reminders')) {
-        notifyNewUnassignedPurchases(userId, state.newRows, { dateKey });
+      const nowMs = timestampMs(nowIso());
+      const eligibleRows = state.newRows.filter((row) =>
+        nowMs !== null && isOlderThanDelay(row.attention_first_seen_at, nowMs)
+      );
+      if (eligibleRows.length && isUserNotificationGroupEnabled(userId, 'unassigned_purchase_reminders')) {
+        const lastAlertAt = getMostRecentUnassignedAlertAt(userId);
+        if (!lastAlertAt || isOlderThanDelay(lastAlertAt, nowMs)) {
+          notifyNewUnassignedPurchases(userId, eligibleRows, { dateKey });
+        }
       }
       output.set(userId, state.rows);
     });
@@ -344,14 +386,27 @@ function createPurchaseAttentionService(deps = {}) {
     for (const [userId, rows] of unassignedByUser.entries()) {
       if (!userId || !rows.length || !isUserNotificationGroupEnabled(userId, 'unassigned_purchase_reminders')) continue;
       if (getScheduledPushLogs(userId, 'purchase_unassigned_reminder', zonedNow.dateKey).length) continue;
-      const result = notifyUnassignedPurchaseReminder(userId, rows);
+      const nowMs = timestampMs(nowIso());
+      if (nowMs === null) continue;
+      const lastAlertAt = getMostRecentUnassignedAlertAt(userId);
+      if (lastAlertAt && !isOlderThanDelay(lastAlertAt, nowMs)) continue;
+      // Sem aviso inicial nao ha lembrete: compras novas aguardam 24h,
+      // mesmo quando existem pendencias antigas do mesmo usuario.
+      const notifiedKeys = new Set(db.prepare(`
+        SELECT source_key FROM attention_notification_state
+        WHERE user_id = ? AND attention_type = 'unassigned_purchase'
+          AND resolved_at IS NULL AND first_notified_at IS NOT NULL
+      `).all(userId).map((state) => String(state.source_key || '')));
+      const reminderRows = rows.filter((row) => notifiedKeys.has(buildSourceKey(row)));
+      if (!reminderRows.length) continue;
+      const result = notifyUnassignedPurchaseReminder(userId, reminderRows);
       if (result) {
         recordScheduledPushLog({
           userId,
           eventType: 'purchase_unassigned_reminder',
           dateKey: zonedNow.dateKey,
           sequenceNo: 1,
-          payload: { count: rows.length }
+          payload: { count: reminderRows.length }
         });
         remindersSent += 1;
       }

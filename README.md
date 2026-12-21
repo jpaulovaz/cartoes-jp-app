@@ -1,3 +1,7 @@
+## Atualizacao 8.0.72 - Correcoes do tema Mobile, alertas sem pessoa e retorno apos PIN
+
+PATCH **8.0.71 -> 8.0.72**. O menu **Mais** do Mobile/PWA alterna diretamente entre modo claro e escuro com icones de sol/lua e sem painel flutuante. Compras sem pessoa passam a aguardar pelo menos **24h desde a criacao** para o primeiro alerta, com no minimo 24h entre avisos e novo prazo se a pendencia for encerrada e reaberta. No bloqueio por PIN/Passkey, o navegador preserva a URL, os filtros e a ancora da aba; chamadas assincronas nao substituem o retorno por rotas tecnicas ou paginas de outras abas. Sem migrations, novas dependencias ou mudanca financeira. Cache `v8.0.72-pin-theme-attention1`; reiniciar Node/PM2 e fechar/reabrir PWA. Avaliacao em Pre-Producao pendente. Detalhes em `docs/releases/8.0.72.md`.
+
 ## Atualizacao 8.0.71 - Compras compactas no Mobile/PWA
 
 PATCH **8.0.70 -> 8.0.71**. A pagina `/month` apresenta os tres valores financeiros em uma unica linha no Mobile/PWA, com titulos legiveis e centavos preservados. O atalho de recorrencias passa a exibir somente titulo, contagens e Gerenciar (modal e acoes intactos); o seletor de competencia duplicado foi removido, mantendo o controle global. A experiencia Desktop e os contratos financeiros nao mudaram. Sem migration, nova dependencia, banco real ou `.env`. Cache `v8.0.71-month-mobile-compact1`; reiniciar Node/PM2 e fechar/reabrir PWA. Homologacao pendente. Detalhes em `docs/releases/8.0.71.md`.

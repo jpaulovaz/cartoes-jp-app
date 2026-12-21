@@ -26,7 +26,7 @@ const lock = JSON.parse(read('package-lock.json'));
 
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
 
-fail(pkg.version === '8.0.71', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.72', `versao inesperada: ${pkg.version}`);
 
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 
@@ -136,7 +136,7 @@ fail(read('src/services/purchaseAttention.service.js').includes('pluggy_duplicat
 
 fail(read('src/messageCatalog.js').includes('notification.pluggy.duplicate.reminder.single') && read('src/messageCatalog.js').includes('notification.purchase.unassigned.reminder.multi'), 'mensagens editaveis de lembrete 7.10.0 ausentes');
 
-fail(read('views/partials/footer.ejs').includes("querySelectorAll('[data-mobile-appearance-open]')") && read('public/rebrand.css').includes('#op-dashboard-alerts'), 'polimentos UI 7.10.0 ausentes');
+fail(read('views/partials/footer.ejs').includes("querySelectorAll('[data-mobile-theme-toggle]')") && read('views/partials/footer.ejs').includes('window.toggleDarkMode()') && !read('views/partials/header.ejs').includes('data-mobile-appearance-menu') && read('public/rebrand.css').includes('#op-dashboard-alerts'), 'polimentos UI 7.10.0 ou alternancia direta de tema 8.0.72 ausentes');
 
 fail(read('src/pluggy/client.js').includes('async categories()') && read('src/pluggy/categories-v711.js').includes('description_translated'), 'catalogo oficial de categorias Pluggy 7.11.0 ausente');
 
@@ -178,7 +178,7 @@ fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl s
 
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 
-fail(read('public/sw.js').includes('v8.0.71-month-mobile-compact1'), 'cache PWA 8.0.71 nao foi atualizado');
+fail(read('public/sw.js').includes('v8.0.72-pin-theme-attention1'), 'cache PWA 8.0.72 nao foi atualizado');
 
 
 
@@ -368,5 +368,5 @@ if (errors.length) {
 
 }
 
-console.log('OK - pacote 8.0.71 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.72 e schema de deploy coerentes.');
 

@@ -80,10 +80,10 @@ test('8.0.67: Both screens use the same isolated, responsive theme without stati
 });
 
 test('8.0.70: current release preserves the auth stylesheet and rotates PWA cache', () => {
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.71');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.72');
   const pl=JSON.parse(read('package-lock.json'));
-  assert.equal(pl.version,'8.0.71'); assert.equal(pl.packages[''].version,'8.0.71');
+  assert.equal(pl.version,'8.0.72'); assert.equal(pl.packages[''].version,'8.0.72');
   has(read('public/sw.js'),"'/auth-access.css'");
-  has(read('public/sw.js'),'v8.0.71-month-mobile-compact1');
+  has(read('public/sw.js'),'v8.0.72-pin-theme-attention1');
   has(read('public/sw.js'),"'/final-screens.css'");
 });

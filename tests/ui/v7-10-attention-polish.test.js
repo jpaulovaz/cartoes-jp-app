@@ -29,11 +29,15 @@ test('atalho Pontos de atencao reserva espaco da topbar sticky ao rolar', () => 
   assert.match(css, /#op-dashboard-alerts\s*\{[\s\S]*scroll-margin-top:/);
 });
 
-test('Aparencia no menu Mais fecha o sheet antes de abrir o seletor de tema', () => {
+test('Modo claro/escuro alterna diretamente dentro de Mais, sem abrir modal externo', () => {
   const footer = read('views/partials/footer.ejs');
-  assert.match(footer, /querySelectorAll\('\[data-mobile-appearance-open\]'\)[\s\S]*setOpen\(false\)/);
-  const closeIndex = footer.indexOf("querySelectorAll('[data-mobile-appearance-open]')");
-  assert.ok(closeIndex >= 0);
+  const header = read('views/partials/header.ejs');
+  const app = read('public/app.js');
+  assert.match(footer, /data-mobile-theme-toggle/);
+  assert.match(footer, /window\.toggleDarkMode\(\)/);
+  assert.match(footer, /data-mobile-appearance-mode-label/);
+  assert.doesNotMatch(header, /data-mobile-appearance-menu/);
+  assert.doesNotMatch(app, /initMobileAppearanceMenu/);
 });
 
 test('migration adiciona preferencias e estado persistente dos lembretes sem remover dados', () => {

@@ -4244,70 +4244,13 @@
     });
   }
 
-  function initMobileAppearanceMenu() {
-    const menu = document.querySelector('[data-mobile-appearance-menu]');
-    if (!(menu instanceof HTMLElement)) return;
-
-    const panel = menu.querySelector('.op-mobile-appearance-menu__panel');
-    const openButtons = document.querySelectorAll('[data-mobile-appearance-open]');
-    const backdrop = menu.querySelector('[data-mobile-appearance-backdrop]');
-    const actionButtons = menu.querySelectorAll('[data-mobile-appearance-action]');
-    let isOpen = false;
-
-    function setVisibility(visible) {
-      isOpen = visible;
-      menu.classList.toggle('hidden', !visible);
-      menu.setAttribute('aria-hidden', visible ? 'false' : 'true');
-    }
-
-    openButtons.forEach((button) => {
-      button.addEventListener('click', (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        setVisibility(!isOpen);
-      });
-    });
-
-    if (backdrop instanceof HTMLElement) {
-      backdrop.addEventListener('click', () => setVisibility(false));
-    }
-
-    actionButtons.forEach((button) => {
-      button.addEventListener('click', () => {
-        window.setTimeout(() => setVisibility(false), 0);
-      });
-    });
-
-    document.addEventListener('click', (event) => {
-      if (!isOpen) return;
-      if (!(event.target instanceof Node)) return;
-      if (panel instanceof HTMLElement && panel.contains(event.target)) return;
-      if (Array.from(openButtons).some((button) => button.contains(event.target))) return;
-      setVisibility(false);
-    });
-
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && isOpen) {
-        setVisibility(false);
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (window.innerWidth >= 768 && isOpen) {
-        setVisibility(false);
-      }
-    });
-  }
-
   window.OPSyncThemeChrome = syncThemeChrome;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
-      initMobileAppearanceMenu();
       syncThemeChrome();
     });
   } else {
-    initMobileAppearanceMenu();
     syncThemeChrome();
   }
 })();
@@ -4404,6 +4347,7 @@
   let lastTouchAt = 0;
   let lastActivityAt = Date.now();
   let lockInFlight = false;
+  let navigatingToLock = false;
   let syncChannel = null;
 
   function currentRelativeUrl() {
@@ -4417,8 +4361,30 @@
     return `/lock?${params.toString()}`;
   }
 
-  function redirectToLock(url) {
-    window.location.href = url || buildFallbackLockUrl('locked');
+  function buildTabLockUrl(serverRedirect, fallbackReason = 'locked') {
+    const params = new URLSearchParams();
+    let reason = fallbackReason;
+    try {
+      const parsed = new URL(serverRedirect || '/lock', window.location.origin);
+      if (parsed.origin === window.location.origin && parsed.pathname === '/lock') {
+        if (parsed.searchParams.get('reason')) reason = parsed.searchParams.get('reason');
+        if (parsed.searchParams.get('mode') === 'recover') params.set('mode', 'recover');
+      }
+    } catch (_error) {}
+    params.set('reason', reason);
+    // O servidor possui uma unica sessao para varias abas, mas cada aba tem
+    // uma pagina e filtros proprios. Nunca usar o `next` de outra aba ou API.
+    params.set('next', currentRelativeUrl());
+    return `/lock?${params.toString()}`;
+  }
+
+  function redirectToLock(url, reason = 'locked') {
+    if (navigatingToLock) return;
+    navigatingToLock = true;
+    lockInFlight = true;
+    clearIdleTimer();
+    clearTouchTimer();
+    window.location.assign(buildTabLockUrl(url, reason));
   }
 
   function openSyncChannel() {
@@ -4471,8 +4437,8 @@
 
     if (type === 'locked') {
       if (lockInFlight) return;
-      const redirect = String(payload.redirect || '').trim() || buildFallbackLockUrl(payload.reason || 'locked');
-      redirectToLock(redirect);
+      const redirect = String(payload.redirect || '').trim();
+      redirectToLock(redirect, payload.reason || 'locked');
       return;
     }
 
@@ -4515,7 +4481,7 @@
     if (!locked) return false;
     const redirectUrl = await resolveLockRedirect(response, fallbackReason);
     broadcastPinState('locked', { reason: fallbackReason || 'locked', redirect: redirectUrl });
-    redirectToLock(redirectUrl);
+    redirectToLock(redirectUrl, fallbackReason);
     return true;
   }
 
@@ -4537,13 +4503,17 @@
   if (previousFetch) {
     window.fetch = async function (input, init = {}) {
       const sameOrigin = isSameOriginRequest(input);
-      const headers = sameOrigin ? new Headers(init?.headers || {}) : null;
+      const requestHeaders = typeof Request !== 'undefined' && input instanceof Request ? input.headers : null;
+      const headers = sameOrigin ? new Headers(init?.headers || requestHeaders || {}) : null;
       if (sameOrigin) {
         if (!headers.has('X-AcerttaPay-Async')) {
           headers.set('X-AcerttaPay-Async', '1');
         }
         if (!headers.has('X-Requested-With')) {
           headers.set('X-Requested-With', 'fetch');
+        }
+        if (!headers.has('X-App-Return-To')) {
+          headers.set('X-App-Return-To', currentRelativeUrl());
         }
       }
       const response = await previousFetch(input, sameOrigin ? { ...init, headers } : init);
@@ -4585,6 +4555,7 @@
         try {
           this.setRequestHeader('X-AcerttaPay-Async', '1');
           this.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+          this.setRequestHeader('X-App-Return-To', currentRelativeUrl());
         } catch (_error) {}
       }
 
@@ -4666,7 +4637,7 @@
       broadcastPinState('locked', { reason, redirect: redirectUrl });
       redirectToLock(redirectUrl);
     } catch (_error) {
-      redirectToLock(buildFallbackLockUrl(reason));
+      redirectToLock(buildFallbackLockUrl(reason), reason);
     }
   }
 

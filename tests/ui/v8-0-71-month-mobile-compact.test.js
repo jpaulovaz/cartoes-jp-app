@@ -87,10 +87,10 @@ test('8.0.71: desktop preserva os tres KPIs, textos e atalhos originais', () => 
 test('8.0.71: release consistente, cache atualizado, sem mudanca de dependencias', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.71');
+  assert.equal(pkg.version,'8.0.72');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'), /v8\.0\.71-month-mobile-compact1/);
+  assert.match(read('public/sw.js'), /v8\.0\.72-pin-theme-attention1/);
   assert.match(read('public/sw.js'), /'\/month-concept\.css'/);
   assert.match(read('README.md'), /Atualizacao 8\.0\.71/);
   assert.match(read('docs/releases/8.0.71.md'), /8\.0\.70/);

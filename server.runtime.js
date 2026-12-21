@@ -3778,9 +3778,30 @@ function pinLockMessageForReason(reason) {
   return 'Seu app está protegido por PIN. Digite os números para destravar.';
 }
 
+function getAppLockRequestReturnTarget(req, fallback = '') {
+  const supplied = typeof req.get === 'function' ? req.get('X-App-Return-To') : '';
+  const fromPage = sanitizeInternalRedirectTarget(supplied, '');
+  if (fromPage) return fromPage;
+  // AJAX touches, API calls and submissions are not pages of the application.
+  if (isAjaxLikeRequest(req)) return '';
+  return sanitizeInternalRedirectTarget(req.originalUrl || req.path || fallback, '');
+}
+
 function respondWithAppLock(req, res, { reason = 'locked', returnTo = null } = {}) {
-  lockAppSession(req, { reason, returnTo: returnTo || req.originalUrl || req.path || '' });
-  const redirectUrl = buildAppLockRedirectUrl(req, { reason, returnTo });
+  const state = getAppSessionState(req);
+  const wasLocked = !state.unlocked && Number(state.lockedAt || 0) > 0;
+  const previousTarget = sanitizeInternalRedirectTarget(state.returnTo, '');
+  const requestTarget = getAppLockRequestReturnTarget(req, returnTo || '');
+  const isDocumentNavigation = req.method === 'GET' && !isAjaxLikeRequest(req) &&
+    /^text\/html/i.test(typeof req.get === 'function' ? req.get('Accept') || '' : '');
+  // Uma resposta assincrona atrasada nao pode sobrescrever o destino, mas
+  // uma navegacao HTML explicita durante o bloqueio deve abrir a pagina pedida.
+  const target = (wasLocked && previousTarget && !isDocumentNavigation)
+    ? previousTarget
+    : requestTarget || previousTarget || '/';
+  if (!wasLocked) lockAppSession(req, { reason, returnTo: target });
+  else if (isDocumentNavigation && requestTarget) state.returnTo = target;
+  const redirectUrl = buildAppLockRedirectUrl(req, { reason: state.reason || reason, returnTo: target });
   const message = pinLockMessageForReason(reason);
 
   setNoStoreHeaders(res);

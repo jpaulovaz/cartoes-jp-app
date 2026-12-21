@@ -544,16 +544,16 @@ test('8.0.30: release metadata, PWA cache and documentation are consistent', () 
   const lock=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.44');
+  assert.equal(pkg.version,'8.0.45');
 
 
-  assert.equal(lock.version,'8.0.44');
+  assert.equal(lock.version,'8.0.45');
 
 
-  assert.equal(lock.packages[''].version,'8.0.44');
+  assert.equal(lock.packages[''].version,'8.0.45');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.44-pluggy-auto-review1/);
+  assert.match(read('public/sw.js'),/v8\.0\.45-import-picklists1/);
 
 
   assert.ok(fs.existsSync(path.join(root,'docs/releases/8.0.30.md')));

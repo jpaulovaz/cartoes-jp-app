@@ -355,7 +355,7 @@ test('7.2.1 mobile Home stays responsive and sensitive-value masking includes th
   assert.match(css, /op-mobile-pro-sensitive-toggle:focus-visible/);
 
 
-  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v8\.0\.44-pluggy-auto-review1/);
+  assert.match(fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8'), /acerttapay-static-v8\.0\.45-import-picklists1/);
 
 
 });

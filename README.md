@@ -1,3 +1,11 @@
+## Atualização 8.0.45 — Picklists de Importação e reconciliação Pluggy
+
+- **/import:** removidos os quatro chips informativos do cabeçalho. Cartão, Mês e Ano dos formulários CSV/PDF e o seletor de quantidade de linhas na revisão de duplicidades passaram a usar `op-rich-select` sem alterar os valores dos formulários.
+- **/pluggy/compartilhamentos:** o seletor Período do modal Reconciliar compras passou ao mesmo componente. Foco e estado desabilitado seguem o modal, mantendo a prévia, confirmação, regras e requisições de negócio.
+- Só apresentação: sem alterações financeiras, novas migrations, integrações, campos ou dependências. Cache `v8.0.45-import-picklists1`; reiniciar Node/PM2 e reabrir o PWA. Aplicar exclusivamente sobre a 8.0.44 consolidada.
+
+---
+
 ## Atualização 8.0.44 - Importação automática sem prévia manual
 
 - Na aba Importação do Pluggy, a política Automático exibe apenas a configuração e as demais pendências/operações pertinentes. Os cards **Resumo encontrado** e **Revisar transações** ficam exclusivos dos modos **Manual** e **Com revisão**.

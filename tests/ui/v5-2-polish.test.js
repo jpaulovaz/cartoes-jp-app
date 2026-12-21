@@ -25,13 +25,13 @@ const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 test('5.4.1 version and service worker cache are aligned',()=>{
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.44');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.45');
 
 
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.44-pluggy-auto-review1/);
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.45-import-picklists1/);
 
 
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.44-pluggy-auto-review1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.45-import-picklists1/);
 
 
 });

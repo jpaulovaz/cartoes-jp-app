@@ -199,13 +199,13 @@ test('8.0.27: package, lockfile and PWA cache are aligned', () => {
   const pkg=JSON.parse(read('package.json')),lock=JSON.parse(read('package-lock.json'));
 
 
-  for(const v of [pkg.version,lock.version,lock.packages[''].version])assert.equal(v,'8.0.44');
+  for(const v of [pkg.version,lock.version,lock.packages[''].version])assert.equal(v,'8.0.45');
 
 
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.44-pluggy-auto-review1/);
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.45-import-picklists1/);
 
 
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.44-pluggy-auto-review1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.45-import-picklists1/);
 
 
 });

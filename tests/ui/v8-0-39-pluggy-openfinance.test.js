@@ -69,8 +69,8 @@ test('8.0.39: Open Finance styles scoped to two themes and responsive widths', (
 test('8.0.39: version and PWA cache updated without dependencies or migrations', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.44');
-  assert.equal(lock.version,'8.0.44');
-  assert.equal(lock.packages[''].version,'8.0.44');
-  assert.match(read('public/sw.js'),/v8\.0\.44-pluggy-auto-review1/);
+  assert.equal(pkg.version,'8.0.45');
+  assert.equal(lock.version,'8.0.45');
+  assert.equal(lock.packages[''].version,'8.0.45');
+  assert.match(read('public/sw.js'),/v8\.0\.45-import-picklists1/);
 });

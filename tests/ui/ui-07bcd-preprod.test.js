@@ -91,10 +91,10 @@ test('UI-07BCD exposes the pre-PreProd visual contract',()=>{
   assert.match(js,/Remover credenciais Pluggy\?/);
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.44-pluggy-auto-review1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.45-import-picklists1/);
 
 
-  assert.match(sw,/acerttapay-runtime-v8\.0\.44-pluggy-auto-review1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.45-import-picklists1/);
 
 
 });

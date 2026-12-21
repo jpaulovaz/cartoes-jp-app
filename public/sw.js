@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.44-pluggy-auto-review1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.44-pluggy-auto-review1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.45-import-picklists1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.45-import-picklists1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

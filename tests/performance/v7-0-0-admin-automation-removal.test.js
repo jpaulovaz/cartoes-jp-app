@@ -64,7 +64,7 @@ test('7.0.0 removes N8N/conversational WhatsApp automation but preserves direct 
 
 
 
-  assert.equal(pkg.version, '8.0.44');
+  assert.equal(pkg.version, '8.0.45');
 
 
   assert.equal(exists('n8n'), false);

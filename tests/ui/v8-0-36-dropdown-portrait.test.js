@@ -66,13 +66,13 @@ test('8.0.36: all PWA shells and offline fallback load the conditional orientati
   shells.forEach(rel => assert.match(read(rel), /<script defer src="\/pwa-portrait\.js"><\/script>/, rel));
   const sw = read('public/sw.js');
   assert.match(sw, /'\/pwa-portrait\.js'/);
-  assert.match(sw, /v8\.0\.44-pluggy-auto-review1/);
+  assert.match(sw, /v8\.0\.45-import-picklists1/);
 });
 
 test('8.0.36: correct version, no migrations or finance changes required', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.44');
-  assert.equal(lock.version,'8.0.44');
-  assert.equal(lock.packages[''].version,'8.0.44');
+  assert.equal(pkg.version,'8.0.45');
+  assert.equal(lock.version,'8.0.45');
+  assert.equal(lock.packages[''].version,'8.0.45');
 });

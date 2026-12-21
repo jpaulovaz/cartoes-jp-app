@@ -39,14 +39,15 @@
       <div class="flex items-center justify-between gap-3 ap-of-dialog-heading"><div><h2 class="text-lg font-bold">Reconciliar compras</h2><p>Confira os resultados antes de aplicar qualquer mudança.</p></div><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-reconcile-close>Fechar</button></div>
       <form class="mt-4 space-y-4" data-reconcile-form>
         <input type="hidden" name="rule_id" value="">
-        <label class="block text-sm font-semibold">Período
-          <select name="scope" class="op-input mt-1 w-full">
+        <div class="block text-sm font-semibold">
+          <label class="block mb-1" for="op-reconcile-scope">Período</label>
+          <select id="op-reconcile-scope" name="scope" data-op-rich-select aria-label="Período da reconciliação" class="op-input mt-1 w-full">
             <option value="current">Mês atual</option>
             <option value="next">Mês seguinte</option>
             <option value="month">Escolher mês</option>
             <option value="all">Todo o histórico</option>
           </select>
-        </label>
+        </div>
         <label class="hidden text-sm font-semibold" data-reconcile-month-wrap>Mês
           <input type="month" name="month_value" class="op-input mt-1 w-full">
         </label>
@@ -88,6 +89,8 @@
     show(retry, !busy && step === 'execute-error');
     show(done, !busy && step === 'done');
     [...form.querySelectorAll('input,select')].forEach((element) => { element.disabled = busy || step === 'done'; });
+    // Keep the shared rich-select trigger in sync with the native select during POSTs.
+    scope.__opRichSync?.();
   };
   const clearPreview = () => {
     if (busy) return;
@@ -98,6 +101,7 @@
   };
   const close = () => {
     if (busy) return;
+    scope.__opRichClose?.();
     modal.classList.add('hidden');
     modal.setAttribute('aria-hidden', 'true');
     step = 'initial';
@@ -130,7 +134,7 @@
     modal.classList.remove('hidden');
     modal.setAttribute('aria-hidden', 'false');
     render();
-    scope.focus();
+    (scope.closest('.op-rich-select-field')?.querySelector('.op-rich-select-toggle') || scope).focus();
   }));
   closeButton?.addEventListener('click', close);
   done?.addEventListener('click', () => { if (!busy) { close(); window.location.reload(); } });

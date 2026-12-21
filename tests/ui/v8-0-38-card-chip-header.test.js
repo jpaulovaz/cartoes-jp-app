@@ -57,9 +57,9 @@ test('8.0.38: version and cache keys are in sync', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.0.44');
-  assert.equal(lock.version, '8.0.44');
-  assert.equal(lock.packages[''].version, '8.0.44');
-  assert.match(sw, /acerttapay-static-v8\.0\.44-pluggy-auto-review1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.44-pluggy-auto-review1/);
+  assert.equal(pkg.version, '8.0.45');
+  assert.equal(lock.version, '8.0.45');
+  assert.equal(lock.packages[''].version, '8.0.45');
+  assert.match(sw, /acerttapay-static-v8\.0\.45-import-picklists1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.45-import-picklists1/);
 });

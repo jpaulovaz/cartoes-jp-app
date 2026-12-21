@@ -1208,6 +1208,20 @@ function createPurchaseSharingService(deps = {}) {
   function getDuplicateAttentionSummary(recipientUserId) {
     return repo.getRecipientDuplicateAttentionSummary(recipientUserId);
   }
+  // Contagem por GRUPO, sempre limitada ao titular (contestacao) ou ao
+  // destinatario (reenvio), sem depender da competencia em /detalhamento.
+  function getContestAttentionSummary(ownerUserId) {
+    return {
+      pendingCount: repo.countPendingDecisionGroups(ownerUserId, 'contest'),
+      firstGroupId: repo.listPendingDecisionGroupIds(ownerUserId, 'contest', 1)[0] || null
+    };
+  }
+  function getResendAttentionSummary(recipientUserId) {
+    return {
+      pendingCount: repo.countPendingDecisionGroups(recipientUserId, 'resend'),
+      firstGroupId: repo.listPendingDecisionGroupIds(recipientUserId, 'resend', 1)[0] || null
+    };
+  }
   // O agrupamento e estritamente informativo: nunca alterar centavos nem o escopo
   // das decisoes de contestacao e reenvio. Competencias e cartoes heterogeneos
   // sao mostrados como multiplos para nao ocultar parte do grupo.
@@ -1294,6 +1308,8 @@ function createPurchaseSharingService(deps = {}) {
     getPendingDuplicateReviews,
     getNextDuplicateReviewId,
     getDuplicateAttentionSummary,
+    getContestAttentionSummary,
+    getResendAttentionSummary,
     getContestReview,
     getResendReview,
     getPendingContestReviews,

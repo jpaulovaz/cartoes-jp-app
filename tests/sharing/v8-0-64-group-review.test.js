@@ -177,3 +177,24 @@ test('8.0.64: resumo agrega centavos do grupo e identifica competencias diferent
   assert.equal(view.groups[0].summary.monthLabel,'Várias competências');
   assert.equal(view.pendingCount,1,'duas compras do mesmo grupo nao viram duas decisoes');
 });
+
+test('8.0.65: pontos de atencao contam GRUPOS do titular e do destinatario, sem restringir competencia', () => {
+  const f = createFixture();
+  const a = f.addSource({ description:'Compra A', amount:12345, month:12, year:2026 });
+  const b = f.addSource({ description:'Compra B', amount:6789, month:1, year:2027 });
+  f.service.syncForOwner(1, { notify:false });
+  const ga = f.service.contest(2, f.service.repo.getProjection(1,a,2).id, 'single').contestGroupId;
+  const gb = f.service.contest(2, f.service.repo.getProjection(1,b,2).id, 'single').contestGroupId;
+  assert.deepEqual(f.service.getContestAttentionSummary(1), { pendingCount:2, firstGroupId:ga });
+  assert.deepEqual(f.service.getContestAttentionSummary(2), { pendingCount:0, firstGroupId:null });
+  assert.deepEqual(f.service.getResendAttentionSummary(2), { pendingCount:0, firstGroupId:null });
+  f.service.respondContest(1, ga, 'reject');
+  assert.deepEqual(f.service.getContestAttentionSummary(1), { pendingCount:1, firstGroupId:gb });
+  f.service.requestResend(1, ga);
+  assert.deepEqual(f.service.getResendAttentionSummary(2), { pendingCount:1, firstGroupId:ga });
+  assert.deepEqual(f.service.getResendAttentionSummary(1), { pendingCount:0, firstGroupId:null });
+  f.service.respondResend(2, ga, 'reject');
+  assert.deepEqual(f.service.getResendAttentionSummary(2), { pendingCount:0, firstGroupId:null });
+  f.service.respondContest(1, gb, 'reject');
+  assert.deepEqual(f.service.getContestAttentionSummary(1), { pendingCount:0, firstGroupId:null });
+});

@@ -24,9 +24,9 @@
   };
 %>
 <div class="op-screen ap-ui-screen ap-ui-screen--sharing-group ap-group-screen" data-group-review-root>
-  <a class="ap-group-back" href="/month" aria-label="Voltar para compras">
+  <a class="ap-group-back" href="<%= backHref || '/' %>" aria-label="Voltar para a página anterior">
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg>
-    Voltar para compras
+    Voltar
   </a>
   <header class="ap-group-hero">
     <span class="ap-group-hero__icon" aria-hidden="true">
@@ -91,6 +91,7 @@
         </p>
         <form method="post" action="<%= routePrefix + encodeURIComponent(String(review.groupId || '')) %>/respond" class="ap-group-decisions" data-group-decision-form>
           <input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+          <input type="hidden" name="return_to" value="<%= backHref || '/' %>">
           <button class="ap-group-btn ap-group-btn--primary" name="action" value="accept" type="submit"><%= isContest ? 'Aceitar contestação' : 'Aceitar reenvio' %></button>
           <button class="ap-group-btn ap-group-btn--secondary" name="action" value="reject" type="submit"><%= isContest ? 'Rejeitar contestação' : 'Recusar reenvio' %></button>
         </form>

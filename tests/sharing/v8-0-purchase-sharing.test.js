@@ -576,7 +576,9 @@ test('8.0.61: controller processa uma compra por vez e continua nas demais pende
   assert.equal(redirected,'/sharing/duplicates/402');
   service.getNextDuplicateReviewId=()=>null;
   controller.resolveDuplicate(req,res);
-  assert.equal(redirected,'/month');
+  // /month exige ano e mes: sem origem informada, a navegacao segura e /.
+  // A regressao 8.0.65 cobre retorno explicito a /month/:year/:month.
+  assert.equal(redirected,'/');
 });
 
 test('8.0.62 pontos de atencao conta duplicidades apenas do destinatario, em todas as competencias', () => {

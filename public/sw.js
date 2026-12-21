@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.64-sharing-group-decisions1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.64-sharing-group-decisions1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.65-sharing-attention-return1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.65-sharing-attention-return1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

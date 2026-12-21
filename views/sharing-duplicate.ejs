@@ -14,9 +14,9 @@
   };
 %>
 <div class="op-screen ap-ui-screen ap-ui-screen--sharing-duplicate ap-duplicate-screen" data-duplicate-root>
-  <a class="ap-duplicate-back" href="/month" aria-label="Voltar para compras">
+  <a class="ap-duplicate-back" href="<%= backHref || '/' %>" aria-label="Voltar para a página anterior">
     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg>
-    Voltar para compras
+    Voltar
   </a>
 
   <header class="ap-duplicate-hero">
@@ -69,6 +69,7 @@
       <div id="ap-duplicate-detail-<%= projectionId %>" class="ap-duplicate-detail" data-duplicate-detail <% if (!isExpanded) { %>hidden<% } %>>
         <form method="post" action="/sharing/duplicates/<%= projectionId %>" class="ap-duplicate-decision-form">
           <input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+          <input type="hidden" name="return_to" value="<%= backHref || '/' %>">
           <div class="ap-duplicate-comparison">
             <section class="ap-duplicate-compare-card ap-duplicate-compare-card--received" aria-label="Compra recebida">
               <div class="ap-duplicate-compare-card__label">Compra recebida (compartilhada)</div>

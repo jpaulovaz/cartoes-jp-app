@@ -11675,6 +11675,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
 
   // Duplicidades recebidas de amigos exigem uma decisao individual e nao
   // entram em Compras ate serem revisadas. Exibir em qualquer competencia.
+  const detailReturnHref = `/detalhamento/${currentYear}/${currentMonth}`;
   const sharedDuplicateAttention = purchaseSharingService.getDuplicateAttentionSummary(userId);
   if (sharedDuplicateAttention.pendingCount > 0 && sharedDuplicateAttention.firstProjectionId) {
     const count = sharedDuplicateAttention.pendingCount;
@@ -11685,7 +11686,39 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       description: count === 1
         ? '1 possível duplicidade aguardando sua decisão.'
         : `${count} possíveis duplicidades aguardando sua decisão.`,
-      href: `/sharing/duplicates/${sharedDuplicateAttention.firstProjectionId}`,
+      href: `/sharing/duplicates/${sharedDuplicateAttention.firstProjectionId}` + `?return_to=${encodeURIComponent(detailReturnHref)}`,
+      actionLabel: 'Revisar'
+    });
+  }
+
+  // Contestacoes exigem resposta do titular; reenvios exigem resposta do
+  // destinatario. Contar grupos distintos em todas as competencias, e nao
+  // parcelas ou notificacoes nao lidas.
+  const contestAttention = purchaseSharingService.getContestAttentionSummary(userId);
+  if (contestAttention.pendingCount > 0 && contestAttention.firstGroupId) {
+    const count = contestAttention.pendingCount;
+    alerts.push({
+      type: 'warning',
+      icon: '⚠️',
+      title: count === 1 ? 'Contestação aguardando resposta' : 'Contestações aguardando resposta',
+      description: count === 1
+        ? '1 grupo de compras contestadas aguarda sua decisão.'
+        : `${count} grupos de compras contestadas aguardam sua decisão.`,
+      href: `/sharing/contests/${encodeURIComponent(contestAttention.firstGroupId)}?return_to=${encodeURIComponent(detailReturnHref)}`,
+      actionLabel: 'Revisar'
+    });
+  }
+  const resendAttention = purchaseSharingService.getResendAttentionSummary(userId);
+  if (resendAttention.pendingCount > 0 && resendAttention.firstGroupId) {
+    const count = resendAttention.pendingCount;
+    alerts.push({
+      type: 'warning',
+      icon: '🔁',
+      title: count === 1 ? 'Reenvio aguardando resposta' : 'Reenvios aguardando resposta',
+      description: count === 1
+        ? '1 grupo de compras reenviadas aguarda sua decisão.'
+        : `${count} grupos de compras reenviadas aguardam sua decisão.`,
+      href: `/sharing/resends/${encodeURIComponent(resendAttention.firstGroupId)}?return_to=${encodeURIComponent(detailReturnHref)}`,
       actionLabel: 'Revisar'
     });
   }

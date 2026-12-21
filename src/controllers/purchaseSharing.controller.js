@@ -21,6 +21,41 @@ function createPurchaseSharingController(deps = {}) {
     } catch (_) {}
     return fallback;
   }
+  // Apenas caminhos internos de paginas do app podem ser usados como retorno.
+  // O referer e utilizado somente quando pertence ao mesmo host. A navegacao
+  // pelo proximo grupo preserva a origem por query/formulario, evitando voltar
+  // para uma decisao ja resolvida ou para /month (que nao e uma rota valida).
+  function safeReviewReturnPath(value) {
+    const raw = String(value || '').trim();
+    if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\') || /[\u0000-\u001f\u007f]/.test(raw)) return '';
+    if (/%(?:2f|5c|0[0-9a-f]|1[0-9a-f]|7f)/i.test(raw)) return '';
+    try {
+      const parsed = new URL(raw, 'https://acerttapay.invalid');
+      if (parsed.origin !== 'https://acerttapay.invalid') return '';
+      const path = parsed.pathname;
+      if (path === '/month' || /^\/(?:sharing|notifications|auth)(?:\/|$)/i.test(path)) return '';
+      if (/^\/(?:logout|login|lock|setup)(?:\/|$)/i.test(path)) return '';
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch (_) { return ''; }
+  }
+  function refererReviewReturnPath(req) {
+    const raw = String(req.get?.('referer') || '');
+    const host = String(req.get?.('host') || '').toLowerCase();
+    if (!host || !raw) return '';
+    try {
+      const parsed = new URL(raw);
+      if (!['https:', 'http:'].includes(parsed.protocol) || parsed.host.toLowerCase() !== host) return '';
+      return safeReviewReturnPath(`${parsed.pathname}${parsed.search}${parsed.hash}`);
+    } catch (_) { return ''; }
+  }
+  function reviewReturnPath(req, res) {
+    const fallback = safeReviewReturnPath(res?.locals?.dashboardHref) || '/';
+    const requested = safeReviewReturnPath(req.body?.return_to || req.query?.return_to);
+    return requested || refererReviewReturnPath(req) || fallback;
+  }
+  function continueWithReturn(path, returnTo) {
+    return returnTo && returnTo !== '/' ? `${path}${path.includes('?') ? '&' : '?'}return_to=${encodeURIComponent(returnTo)}` : path;
+  }
   function sendJsonError(res, error, fallback) {
     const status = ['SHARE_MONTH_CLOSED'].includes(error?.code) ? 423 : 400;
     return res.status(status).json({ ok: false, error: friendly(error, fallback) });
@@ -30,7 +65,7 @@ function createPurchaseSharingController(deps = {}) {
     duplicatePage(req, res) {
       const vm = service.getPendingDuplicateReviews(req.user.id, Number(req.params.id));
       if (!vm) return res.status(404).send('Revisão não encontrada.');
-      return safeRenderView(res, 'sharing-duplicate', { ...vm, formatBRLFromCents: deps.formatBRLFromCents });
+      return safeRenderView(res, 'sharing-duplicate', { ...vm, backHref: reviewReturnPath(req, res), formatBRLFromCents: deps.formatBRLFromCents });
     },
     resolveDuplicate(req, res) {
       try {
@@ -38,16 +73,17 @@ function createPurchaseSharingController(deps = {}) {
         service.resolveDuplicate(req.user.id, Number(req.params.id), decision, Number(req.body.candidate_txn_id || 0) || null);
         setFlash(req, 'success', 'Compra revisada.');
         const nextId = service.getNextDuplicateReviewId(req.user.id);
-        return res.redirect(nextId ? `/sharing/duplicates/${nextId}` : '/month');
+        const returnTo = reviewReturnPath(req, res);
+        return res.redirect(nextId ? continueWithReturn(`/sharing/duplicates/${nextId}`, returnTo) : returnTo);
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui concluir essa revisão.'));
-        return res.redirect(`/sharing/duplicates/${Number(req.params.id)}`);
+        return res.redirect(continueWithReturn(`/sharing/duplicates/${Number(req.params.id)}`, reviewReturnPath(req, res)));
       }
     },
     contestPage(req, res) {
       const vm = service.getPendingContestReviews(req.user.id, String(req.params.groupId || ''));
       if (!vm) return res.status(404).send('Contestação não encontrada.');
-      return safeRenderView(res, 'sharing-contest', { ...vm, formatBRLFromCents: deps.formatBRLFromCents });
+      return safeRenderView(res, 'sharing-contest', { ...vm, backHref: reviewReturnPath(req, res), formatBRLFromCents: deps.formatBRLFromCents });
     },
     respondContest(req, res) {
       const groupId = String(req.params.groupId || '');
@@ -55,10 +91,11 @@ function createPurchaseSharingController(deps = {}) {
         const out = service.respondContest(req.user.id, groupId, String(req.body.action || ''));
         setFlash(req, 'success', out.accepted ? 'Contestação aceita.' : 'Contestação rejeitada.');
         const next = service.getNextContestReviewGroupId(req.user.id);
-        return res.redirect(next ? `/sharing/contests/${encodeURIComponent(next)}` : '/month');
+        const returnTo = reviewReturnPath(req, res);
+        return res.redirect(next ? continueWithReturn(`/sharing/contests/${encodeURIComponent(next)}`, returnTo) : returnTo);
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui responder à contestação.'));
-        return res.redirect(`/sharing/contests/${encodeURIComponent(groupId)}`);
+        return res.redirect(continueWithReturn(`/sharing/contests/${encodeURIComponent(groupId)}`, reviewReturnPath(req, res)));
       }
     },
     requestResend(req, res) {
@@ -73,7 +110,7 @@ function createPurchaseSharingController(deps = {}) {
     resendPage(req, res) {
       const vm = service.getPendingResendReviews(req.user.id, String(req.params.groupId || ''));
       if (!vm) return res.status(404).send('Reenvio não encontrado.');
-      return safeRenderView(res, 'sharing-resend', { ...vm, formatBRLFromCents: deps.formatBRLFromCents });
+      return safeRenderView(res, 'sharing-resend', { ...vm, backHref: reviewReturnPath(req, res), formatBRLFromCents: deps.formatBRLFromCents });
     },
     respondResend(req, res) {
       const groupId = String(req.params.groupId || '');
@@ -81,10 +118,11 @@ function createPurchaseSharingController(deps = {}) {
         const out = service.respondResend(req.user.id, groupId, String(req.body.action || ''));
         setFlash(req, 'success', out.accepted ? 'Compra aceita.' : 'Compra recusada.');
         const next = service.getNextResendReviewGroupId(req.user.id);
-        return res.redirect(next ? `/sharing/resends/${encodeURIComponent(next)}` : '/month');
+        const returnTo = reviewReturnPath(req, res);
+        return res.redirect(next ? continueWithReturn(`/sharing/resends/${encodeURIComponent(next)}`, returnTo) : returnTo);
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui responder ao reenvio.'));
-        return res.redirect(`/sharing/resends/${encodeURIComponent(groupId)}`);
+        return res.redirect(continueWithReturn(`/sharing/resends/${encodeURIComponent(groupId)}`, reviewReturnPath(req, res)));
       }
     },
     contest(req, res) {

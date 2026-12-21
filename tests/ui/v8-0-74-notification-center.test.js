@@ -31,10 +31,9 @@ function renderAlertBlock(notifications, unread = 0, readCount = 0) {
 test('8.0.74: centra notificacoes no painel Desktop e preenche area PWA sem duplicar controles globais', () => {
   assert.match(block,/data-notification-center/);
   assert.match(css,/\.op-notification-center\.ap-alert-center\s*\{[\s\S]*?right:\s*14px;/);
-  assert.match(css,/body\.op-device-phone \.ap-alert-overlay\s*\{[\s\S]*?--ap-alert-top/);
+  assert.match(css,/body\.op-device-phone \.ap-alert-overlay\s*\{\s*inset:\s*0;/);
   assert.match(css,/body\.op-device-phone \.ap-alert-device\s*\{\s*display:\s*none/);
-  assert.match(app,/getBoundingClientRect\(\)\.bottom/);
-  assert.match(app,/getBoundingClientRect\(\)\.top/);
+  assert.doesNotMatch(app,/updateMobileBounds|--ap-alert-top|--ap-alert-bottom/);
 });
 
 test('8.0.74: agrupamento e filtro respeitam leitura e disponibilidade REAL da acao', () => {
@@ -86,7 +85,7 @@ test('8.0.74: interruptor Desktop usa o estado Push existente por aparelho', () 
 test('8.0.74: foco, teclado e fechamento mantem o contexto do usuario', () => {
   assert.match(app,/if \(event\.key === 'Escape'\)/);
   assert.match(app,/opener\.focus\(\)/);
-  assert.match(app,/event\.key !== 'Tab' \|\| isPhone\(\)/);
+  assert.match(app,/event\.key !== 'Tab'/);
   assert.match(app,/event\.shiftKey && document\.activeElement === first/);
   assert.match(app,/event\.shiftKey && document\.activeElement === last/);
   assert.match(block,/data-notification-center-close/);
@@ -102,8 +101,8 @@ test('8.0.74: sem notificacoes a central exibe um estado vazio funcional', () =>
 test('8.0.74: versao, lockfile e cache PWA atualizados sem dependencias novas', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.75');
+  assert.equal(pkg.version,'8.0.76');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.75-notification-swipe1/);
+  assert.match(read('public/sw.js'),/v8\.0\.76-notification-pwa-fullscreen1/);
 });

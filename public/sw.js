@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.75-notification-swipe1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.75-notification-swipe1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.76-notification-pwa-fullscreen1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.76-notification-pwa-fullscreen1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

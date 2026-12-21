@@ -3772,7 +3772,14 @@ html.dark .ap-alert-entry__icon--review { color: #f0c787; background: #3b3021; }
   display: inline-flex;
   align-items: center;
   flex: 0 0 39px;
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 39px;
+  max-width: 39px;
   width: 39px;
+  min-height: 23px;
+  max-height: 23px;
   height: 23px;
   padding: 0;
   border: 1px solid var(--ap-line);
@@ -3780,6 +3787,8 @@ html.dark .ap-alert-entry__icon--review { color: #f0c787; background: #3b3021; }
   background: var(--ap-line);
   cursor: pointer;
 }
+.ap-alert-header .ap-alert-switch::before,
+.ap-alert-header .ap-alert-switch::after { content: none; display: none; }
 .ap-alert-header .ap-alert-switch[data-push-state="enabled"] { background: #078c78; border-color: #078c78; }
 .ap-alert-header .ap-alert-switch:disabled { opacity: .55; cursor: not-allowed; }
 .ap-alert-switch__thumb {
@@ -3815,11 +3824,14 @@ html.dark .ap-alert-entry__icon--review { color: #f0c787; background: #3b3021; }
   .ap-alert-footer { gap: 8px; }
   .ap-alert-device__copy small { max-width: 170px; }
 }
-/* Smartphone/PWA: a central ocupa toda a area de conteudo, preservando
-   a barra superior e a navegacao inferior reais (sem controles duplicados). */
+/* Smartphone/PWA: Central ocupa o viewport completo, independentemente da
+   posicao da pagina, barra superior ou navegacao inferior. */
 body.op-device-phone .ap-alert-overlay {
-  inset: var(--ap-alert-top, 0px) auto var(--ap-alert-bottom, 0px) 0;
-  width: var(--ap-alert-width, 100%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  background: var(--ap-bg);
 }
 body.op-device-phone .ap-alert-backdrop { display: none; }
 body.op-device-phone .op-notification-center.ap-alert-center {
@@ -3832,14 +3844,17 @@ body.op-device-phone .op-notification-center.ap-alert-center {
   box-shadow: none;
 }
 body.op-device-phone .ap-alert-header {
-  padding: 14px max(14px, env(safe-area-inset-right, 0px)) 11px max(14px, env(safe-area-inset-left, 0px));
+  padding: max(14px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 11px max(14px, env(safe-area-inset-left, 0px));
+  gap: 9px;
+  min-width: 0;
   border: 0;
   background: var(--ap-bg);
 }
 body.op-device-phone .ap-alert-back { display: inline-flex; }
 body.op-device-phone .ap-alert-close { display: none; }
-body.op-device-phone .ap-alert-header-toggle__label { font-size: .69rem; }
-body.op-device-phone .ap-alert-heading h2 { font-size: 1.22rem; }
+body.op-device-phone .ap-alert-header-toggle { flex: 0 0 39px; width: 39px; max-width: 39px; gap: 0; }
+body.op-device-phone .ap-alert-header-toggle__label { display: none; }
+body.op-device-phone .ap-alert-heading h2 { font-size: 1.16rem; }
 body.op-device-phone .ap-alert-heading p { font-size: .73rem; }
 body.op-device-phone .ap-alert-icon-button { width: 38px; height: 38px; flex-basis: 38px; }
 body.op-device-phone .ap-alert-toolbar {
@@ -3954,7 +3969,7 @@ body.op-device-phone .ap-alert-entry__action { min-height: 34px; margin-top: 6px
 body.op-device-phone .ap-alert-entry__read-action { min-height: 32px; }
 body.op-device-phone .ap-alert-footer {
   justify-content: center;
-  padding: 7px 14px 10px;
+  padding: 7px 14px max(10px, env(safe-area-inset-bottom, 0px));
   border-color: var(--ap-line);
   background: var(--ap-bg);
 }

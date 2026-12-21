@@ -3369,17 +3369,8 @@
       return document.documentElement.dataset.opDevice === 'phone';
     }
 
-    function updateMobileBounds() {
-      if (!isPhone()) return;
-      const appHeader = document.querySelector('body > header[data-op-topbar]');
-      const appFooter = document.querySelector('body > nav[data-op-bottom-nav]');
-      const headBottom = appHeader instanceof HTMLElement ? Math.max(0, appHeader.getBoundingClientRect().bottom) : 0;
-      const footTop = appFooter instanceof HTMLElement ? Math.min(window.innerHeight, appFooter.getBoundingClientRect().top) : window.innerHeight;
-      const viewportWidth = document.documentElement.clientWidth || window.visualViewport?.width || window.innerWidth;
-      center.style.setProperty('--ap-alert-width', `${Math.round(viewportWidth)}px`);
-      center.style.setProperty('--ap-alert-top', `${Math.round(headBottom)}px`);
-      center.style.setProperty('--ap-alert-bottom', `${Math.max(0, Math.round(window.innerHeight - footTop))}px`);
-    }
+    // No PWA, a Central ocupa o viewport inteiro por CSS, sem offsets
+    // derivados de barras que podem sair de cena durante a rolagem.
 
     function setExpanded(expanded) {
       openButtons.forEach((button) => button.setAttribute('aria-expanded', expanded ? 'true' : 'false'));
@@ -3418,8 +3409,7 @@
     function openCenter(button) {
       if (!center.classList.contains('hidden')) return;
       opener = button instanceof HTMLElement ? button : document.activeElement;
-      updateMobileBounds();
-      if (panel instanceof HTMLElement) panel.setAttribute('aria-modal', isPhone() ? 'false' : 'true');
+      if (panel instanceof HTMLElement) panel.setAttribute('aria-modal', 'true');
       center.classList.remove('hidden');
       center.setAttribute('aria-hidden', 'false');
       document.body.classList.add('op-notification-center-open');
@@ -3578,7 +3568,7 @@
       applyFilter(button.dataset.notificationFilter);
     }));
     window.addEventListener('resize', () => {
-      if (!center.classList.contains('hidden')) { updateMobileBounds(); if (isPhone() && activeFilter === 'actions') applyFilter('all'); }
+      if (!center.classList.contains('hidden') && isPhone() && activeFilter === 'actions') applyFilter('all');
     });
     document.addEventListener('keydown', (event) => {
       if (center.classList.contains('hidden')) return;
@@ -3587,7 +3577,7 @@
         closeCenter();
         return;
       }
-      if (event.key !== 'Tab' || isPhone()) return;
+      if (event.key !== 'Tab') return;
       const candidates = Array.from(center.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]'))
         .filter((el) => el instanceof HTMLElement && el.getAttribute('tabindex') !== '-1' && !el.closest('[hidden]') && el.getClientRects().length);
       if (!candidates.length) return;

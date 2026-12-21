@@ -487,10 +487,13 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     const policy=policies.getPolicy(req.user.id,itemId);
-    const preview=policy&&item.last_success_at?previewer.preview(req.user.id,itemId,policy,req.query):null;
+    // No modo automatico, a importacao e as decisoes continuam nos servicos;
+    // esta tela nao precisa calcular a previa nem a lista de revisao manual.
+    const needsManualReview=Boolean(policy && policy.mode!=='auto');
+    const preview=needsManualReview&&item.last_success_at?previewer.preview(req.user.id,itemId,policy,req.query):null;
     return renderTabPage(req,res,'pluggy-import',{
       title:'AcerttaPay | Política de importação',item,policy,preview,
-      financeSummary:policy?finance.summary(req.user.id,itemId):null,
+      financeSummary:needsManualReview?finance.summary(req.user.id,itemId):null,
       financeDeleted:policy?finance.excluded(req.user.id,itemId):[],
       reconciliationIssues:l5.openIssues(req.user.id,itemId),
       auditEvents:l5.audits(req.user.id,itemId,15),

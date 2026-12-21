@@ -325,10 +325,10 @@ test('7.3.1 restores wallet identity in all icons and unifies action colors', ()
   const header = read('views/partials/header.ejs');
 
 
-  assert.equal(pkg.version,'8.0.43');
+  assert.equal(pkg.version,'8.0.44');
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.43-pluggy-tab-fragments1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.44-pluggy-auto-review1/);
 
 
   assert.match(sw,/brand-wallet\.png/);

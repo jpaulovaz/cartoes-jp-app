@@ -52,10 +52,10 @@ assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.op-btn\s*\{[\s\S]*?min-h
 assert.match(css, /\.op-surface-card[\s\S]*?box-shadow:\s*var\(--op-panel-shadow\)/);
 
 
-assert.match(sw,/acerttapay-static-v8\.0\.43-pluggy-tab-fragments1/);
+assert.match(sw,/acerttapay-static-v8\.0\.44-pluggy-auto-review1/);
 
 
-assert.match(sw,/acerttapay-runtime-v8\.0\.43-pluggy-tab-fragments1/);
+assert.match(sw,/acerttapay-runtime-v8\.0\.44-pluggy-auto-review1/);
 
 
 

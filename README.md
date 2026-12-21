@@ -1,3 +1,10 @@
+## Atualização 8.0.44 - Importação automática sem prévia manual
+
+- Na aba Importação do Pluggy, a política Automático exibe apenas a configuração e as demais pendências/operações pertinentes. Os cards **Resumo encontrado** e **Revisar transações** ficam exclusivos dos modos **Manual** e **Com revisão**.
+- Quando Automático está configurado, a rota não calcula `previewer.preview()` nem `finance.summary()` para montar esses dois cards. A execução automática e a reconciliação de duplicidades permanecem nos serviços existentes, sem alterar cálculos, persistência ou regras de negócio.
+- A aba Transações continua disponível para conferência; alertas de duplicidades, pendências de reconciliação e restauração de exclusões permanecem acessíveis em seus controles originais.
+- Cache PWA `v8.0.44-pluggy-auto-review1`. Sem migration, `.env` ou dependências novas. Reiniciar Node e reabrir PWA após aplicar.
+
 ## Atualização 8.0.43 — Pluggy: navegação responsiva e textos essenciais
 
 A área Pluggy teve removidas três explicações redundantes na gestão de finais de cartões (mantendo um rótulo funcional para Adicionar novo cartão) e o contador “X instituições exibidas” da lista principal, preservando as escolhas, filtros e regras financeiras. A navegação por abas da instituição agora solicita somente o conteúdo necessário por GET autenticado: Importação, Transações e Visão geral possuem respostas HTML parciais. Links diretos continuam servindo a página inteira.

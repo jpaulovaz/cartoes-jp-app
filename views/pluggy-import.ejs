@@ -86,9 +86,9 @@
       <div class="flex flex-wrap items-center gap-3"><button class="op-btn op-btn-primary op-btn--compact" type="submit">Salvar configuração</button></div>
     </form>
   </section>
-  <% if(policy && !preview){ %>
+  <% if(policy && policy.mode!=='auto' && !preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-summary bg-white dark:bg-ap-neutral-800 rounded-xl p-6"><div class="ap-of-section-head"><div><h2>Resumo encontrado</h2><p>Aguardando uma consulta.</p></div></div><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as transações disponíveis.</p></section>
-  <% }else if(preview){ %>
+  <% }else if(policy && policy.mode!=='auto' && preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-summary bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
       <div class="ap-of-section-head"><div><h2>Resumo encontrado</h2><p>Prévia da última consulta, sem importar automaticamente as decisões pendentes.</p></div></div>
       <div class="grid grid-cols-2 gap-3 ap-of-import-metrics">
@@ -135,6 +135,8 @@
         <% } %>
       </section>
     <% } %>
+  <% } %>
+  <% if(policy && (policy.mode==='auto' || preview)){ %>
     <% if (policy?.activated_at) { %>
       <section class="rounded-xl border border-ap-positive-200 dark:border-ap-positive-800 bg-ap-positive-50/70 dark:bg-ap-positive-950/20 p-4 text-sm text-ap-positive-800 dark:text-ap-positive-200 ap-ui-card">
         <strong><%= policy.mode==='auto'?'Automático ativo':(policy.mode==='review'?'Com revisão ativo':'Manual ativo') %>.</strong>
@@ -165,6 +167,8 @@
         </div>
       </section>
     <% } %>
+  <% } %>
+  <% if(policy && policy.mode!=='auto' && preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
       <div><h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Revisar transações</h2><p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Escolha o que quer importar, ignorar ou deixar para depois.</p></div>
       <form method="get" action="<%= base %>" class="flex flex-wrap items-end gap-3">

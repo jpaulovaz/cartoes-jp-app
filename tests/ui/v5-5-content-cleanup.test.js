@@ -25,13 +25,13 @@ const read=(rel)=>fs.readFileSync(path.join(root,rel),'utf8');
 test('5.6.0 aligns version and PWA cache',()=>{
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.49');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.50');
 
 
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.49-settings-social1/);
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.50-settings-prototype-complete1/);
 
 
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.49-settings-social1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.50-settings-prototype-complete1/);
 
 
 });

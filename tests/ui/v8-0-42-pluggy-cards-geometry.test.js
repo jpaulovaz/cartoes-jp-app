@@ -28,9 +28,9 @@ test('8.0.42: geometry uses card-face container, without global card overrides',
 
 test('8.0.42: version, lockfile, PWA cache and release documentation align',()=>{
   const pkg=JSON.parse(read('package.json')), lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.49');assert.equal(lock.version,'8.0.49');assert.equal(lock.packages[''].version,'8.0.49');
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.49-settings-social1/);
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.49-settings-social1/);
+  assert.equal(pkg.version,'8.0.50');assert.equal(lock.version,'8.0.50');assert.equal(lock.packages[''].version,'8.0.50');
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.50-settings-prototype-complete1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.50-settings-prototype-complete1/);
   assert.match(read('README.md'),/8\.0\.42/);
   assert.match(read('docs/releases/8.0.42.md'),/8\.0\.41/);
 });

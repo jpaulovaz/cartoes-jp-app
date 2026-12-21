@@ -6,6 +6,7 @@
       </div>
       <div class="op-settings-profile-panel rounded-xl border border-amber-200 bg-white dark:border-amber-900/50 dark:bg-ap-neutral-800 ap-ui-card">
         <div id="selfIdentityShell" class="p-5 sm:p-6">
+          <div class="ssv-editor-lead"><h2 data-settings-field-heading>Editar dados pessoais</h2><p data-settings-field-help>Atualize suas informações.</p></div>
           <form method="post" action="/people" id="selfIdentityForm" class="op-settings-identity-form space-y-4" autocomplete="on">
             <input type="hidden" name="id" id="selfPersonId" value="<%= selfProfile.id %>">
             <input type="hidden" name="profile_section" value="identity">

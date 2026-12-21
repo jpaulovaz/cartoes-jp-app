@@ -202,13 +202,13 @@ test('8.0.7: saldo em caixa usa segunda coluna e mesmo recuo de Falta receber, s
 test('8.0.7: metadata, cache e documentacao coerentes',()=>{
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.49');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.50');
 
 
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.49');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.50');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.49-settings-social1/);
+  assert.match(read('public/sw.js'),/v8\.0\.50-settings-prototype-complete1/);
 
 
   assert.match(read('docs/releases/8.0.6.md'),/Saldo em caixa/);

@@ -1,71 +1,36 @@
-    <section id="security" class="op-settings-security-shell op-settings-section-shell scroll-mt-28 mb-8 xl:mx-auto xl:max-w-[80rem]">
-        <div class="op-settings-section-heading">
-          <p class="op-settings-section-kicker">Acesso</p>
-          <h2 class="op-settings-section-title">Segurança</h2>
-          <p class="op-settings-section-copy">Configure PIN, bloqueio automático e dispositivos autorizados sem alterar seu login principal.</p>
-        </div>
-        <section id="app-security" class="op-settings-security-card op-settings-security-panel xl:col-span-2 rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 sm:p-6 ap-ui-card">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Segurança do app</div>
-              <h3 class="mt-2 text-xl font-bold text-ap-neutral-900 dark:text-white">PIN e bloqueio automático</h3>
-            </div>
-            <% if (appPinEnabled) { %>
-              <span class="inline-flex items-center rounded-full border border-ap-positive-200 bg-ap-positive-50 px-4 py-2 text-sm font-bold text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200">PIN ativo</span>
-            <% } else { %>
-              <span class="inline-flex items-center rounded-full border border-ap-neutral-200 bg-ap-neutral-50 px-4 py-2 text-sm font-bold text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 dark:text-ap-neutral-300">PIN desativado</span>
-            <% } %>
-          </div>
-
-          <div class="mt-5 grid gap-4">
-
-
-            <div class="op-settings-security-passkey rounded-xl border border-ap-accent-200/70 bg-ap-accent-50/80 px-4 py-4 dark:border-ap-accent-900/50 dark:bg-ap-accent-950/20 sm:px-5 ap-ui-card">
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-600 dark:text-ap-accent-300">Desbloqueio no aparelho</div>
-                    <span class="inline-flex items-center rounded-full border border-ap-accent-200 bg-white px-3 py-1 text-xs font-bold text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-neutral-900/70 dark:text-ap-accent-200"><%= appPasskeyCount %>/<%= appPasskeyMaxCount || 6 %> aparelhos</span>
-                  </div>
-                  <p class="mt-2 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300">Use a proteção do aparelho para desbloquear.</p>
-                </div>
-                <% if (appPasskeyState.canRegister) { %>
-                  <button type="button" id="appPasskeyRegisterButton" class="inline-flex w-full items-center justify-center rounded-xl bg-ap-accent-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-accent-500/20 transition-all hover:-translate-y-0.5 hover:bg-ap-accent-700 sm:w-auto sm:shrink-0">Adicionar neste aparelho</button>
-                <% } else if (appPasskeyState.limitReached) { %>
-                  <div class="inline-flex items-center rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm font-bold text-amber-700 dark:border-amber-800 dark:bg-ap-neutral-900/70 dark:text-amber-200 sm:shrink-0 ap-ui-card">Você já chegou no limite de aparelhos por aqui.</div>
-                <% } %>
-              </div>
-
-              <p id="appPasskeyFeedback" class="mt-3 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300" aria-live="polite"></p>
-
-              <% if (appPasskeyItems.length) { %>
-                <div class="mt-4 grid gap-3 lg:grid-cols-2">
-                  <% appPasskeyItems.forEach((item) => { %>
-                    <div class="h-full rounded-xl border border-white/80 bg-white/90 px-4 py-4 dark:border-ap-neutral-800 dark:bg-ap-neutral-900/70 ap-ui-card">
-                      <div class="flex h-full flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div class="min-w-0 flex-1">
-                          <div class="flex flex-wrap items-center gap-2">
-                            <div class="truncate text-sm font-bold text-ap-neutral-900 dark:text-white"><%= item.label %></div>
-                            <span class="inline-flex items-center rounded-full border px-3 py-1 ap-ui-meta font-bold <%= item.badgeTone === 'emerald' ? 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/20 dark:text-ap-positive-200' : 'border-ap-neutral-200 bg-ap-neutral-50 text-ap-neutral-600 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-300' %>"><%= item.badgeLabel %></span>
-                          </div>
-                          <div class="mt-2 grid gap-1 text-xs font-semibold leading-5 text-ap-neutral-500 dark:text-ap-neutral-400 sm:grid-cols-2">
-                            <p>Preparado em <strong class="font-semibold text-ap-neutral-700 dark:text-ap-neutral-200"><%= item.createdAtLabel || 'agora há pouco' %></strong></p>
-                            <p><%= item.hasBeenUsed ? 'Último uso em' : 'Ainda não foi usado para destravar' %> <strong class="font-semibold text-ap-neutral-700 dark:text-ap-neutral-200"><%= item.hasBeenUsed ? item.lastUsedAtLabel : '—' %></strong></p>
-                          </div>
-                        </div>
-                        <form method="post" action="/people/security/passkeys/<%= item.id %>/delete" data-confirm-prompt="Remover <%= item.label %> da lista de desbloqueio? O PIN continua funcionando normalmente." class="sm:shrink-0">
-                          <input type="hidden" name="return_to" value="/settings#security">
-                          <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 bg-white px-4 py-3 text-sm font-bold text-rose-700 transition-all hover:bg-rose-50 dark:border-rose-900 dark:bg-ap-neutral-900 dark:text-rose-300 dark:hover:bg-rose-900/20 sm:w-auto">Remover</button>
-                        </form>
-                      </div>
-                    </div>
-                  <% }) %>
-                </div>
-              <% } %>
-            </div>
-          </div>
-        </section>
-
+<section id="security" class="ssv-stack op-settings-security-shell" aria-label="Segurança">
+  <section id="app-security" class="ssv-card" aria-label="PIN e bloqueio automático">
+    <div class="ssv-card-head">
+      <div><h2>PIN do aplicativo</h2><p>Proteção adicional na abertura do AcerttaPay.</p></div>
+      <span class="ssv-state <%= appPinEnabled?'':'ssv-state-muted' %>"><%= appPinEnabled?'Ativo':'Desativado' %></span>
+    </div>
+    <div class="ssv-row">
+      <div class="ssv-row-main"><strong>Proteção por PIN</strong><small><%= appPinEnabled?'Bloqueio numérico configurado':'Nenhum PIN configurado' %></small></div>
+      <button type="button" class="op-btn op-btn-ghost op-btn--compact ssv-btn" data-app-pin-open="<%= appPinEnabled?'change':'create' %>"><%= appPinEnabled?'Alterar PIN':'Criar PIN' %></button>
+    </div>
+    <div class="ssv-row">
+      <div class="ssv-row-main"><strong>Tempo até bloquear</strong><small>Proteção automática quando inativo</small></div>
+      <button type="button" class="op-btn op-btn-ghost op-btn--compact ssv-btn" data-app-pin-open="idle"><%= appPinIdleLabel %> <span aria-hidden="true">›</span></button>
+    </div>
+    <% if(appPinEnabled){ %><div class="ssv-card-footer"><button type="button" class="op-btn op-btn-danger-soft op-btn--compact ssv-btn" data-app-pin-open="disable">Desativar PIN</button></div><% } %>
+  </section>
+  <section class="ssv-card">
+    <div class="ssv-card-head">
+      <div><h2>Desbloqueio no aparelho</h2><p>Passkeys vinculadas a dispositivos autorizados.</p></div>
+      <% if(appPasskeyState.canRegister){ %><button type="button" id="appPasskeyRegisterButton" class="op-btn op-btn-primary op-btn--compact ssv-btn">+ Adicionar</button><% } %>
+      <% if(appPasskeyState.limitReached){ %><span class="ssv-state ssv-state-muted">Limite atingido</span><% } %>
+    </div>
+    <p id="appPasskeyFeedback" class="ssv-status-feedback" aria-live="polite"></p>
+    <% if(appPasskeyItems.length){ appPasskeyItems.forEach(item=>{ %>
+      <div class="ssv-row">
+        <div class="ssv-row-main"><strong><%= item.label %></strong><small>Adicionado em <%= item.createdAtLabel||'data indisponível' %> · <%= item.hasBeenUsed?(item.lastUsedAtLabel||'Usado recentemente'):'Ainda não usado' %></small></div>
+        <form method="post" action="/people/security/passkeys/<%= item.id %>/delete" data-confirm-prompt="Remover <%= item.label %> da lista de desbloqueio? O PIN continua funcionando normalmente.">
+          <input type="hidden" name="return_to" value="/settings#security"><button type="submit" class="op-btn op-btn-danger-soft op-btn--compact ssv-btn">Remover</button>
+        </form>
+      </div>
+    <% }) } else { %><p class="ssv-empty">Nenhum aparelho autorizado.</p><% } %>
+    <p class="ssv-footnote">O desbloqueio do dispositivo usa a segurança do próprio aparelho.</p>
+  </section>
         <div id="appPinManageModal" class="fixed inset-0 z-[130] hidden items-center justify-center overflow-y-auto p-4 sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="appPinManageTitle" aria-describedby="appPinManageHint appPinRulesHint">
           <div class="absolute inset-0 bg-ap-neutral-950/70 backdrop-blur-sm" data-app-pin-close></div>
           <div class="relative my-auto w-full max-w-lg rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 sm:p-6 ap-ui-card">
@@ -202,4 +167,5 @@
         </div>
     </section>
 
-    </section>
+
+</section>

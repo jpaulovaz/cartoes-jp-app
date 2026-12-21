@@ -174,7 +174,7 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
 
-fail(pkg.version === '8.0.49', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.0.50', `Versão incorreta: ${pkg.version}`);
 
 const runtime = read('server.runtime.js');
 
@@ -280,7 +280,7 @@ fail(appJs.includes("z-[10070]") && appJs.includes("appActionDialog = '1'") && r
 
 fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
 
-fail(read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-panel--compact') && read('public/app.css').includes('.op-settings-pix-toolbar') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'layout compacto de Pix 7.12.3 ausente');
+fail(read('views/partials/settings/pix-section.ejs').includes('ssv-card op-settings-pix-panel') && read('public/settings-social.css').includes('.ssv-form-grid') && read('views/partials/settings/pix-section.ejs').includes('name="pix_key_type"') && read('views/partials/settings/pix-section.ejs').includes('name="return_to"') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'formulario Pix 8.0.50 sem campos ou apresentacao canônica');
 
 fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
 
@@ -472,7 +472,7 @@ fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 
 
 if (errors.length) {
 
-  console.error(`Falhas na versão 8.0.49 (${errors.length}):`);
+  console.error(`Falhas na versão 8.0.50 (${errors.length}):`);
 
   errors.forEach((x) => console.error('- ' + x));
 

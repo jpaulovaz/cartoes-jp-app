@@ -1,20 +1,23 @@
-<section id="categories" data-settings-section data-settings-label="Categorias compras classificação lançamentos" class="op-settings-section-shell op-settings-categories-panel scroll-mt-28 mb-8 xl:mx-auto xl:max-w-[80rem]">
+<section id="categories" class="ssv-stack" data-settings-section data-settings-label="Categorias compras classificação lançamentos">
   <% const categoryRows = Array.isArray(purchaseCategorySettings) ? purchaseCategorySettings : []; %>
-  <div class="op-settings-section-heading">
-    <p class="op-settings-section-kicker">Organização das compras</p>
-    <h2 class="op-settings-section-title">Categorias</h2>
-    <p class="op-settings-section-copy">Use categorias para classificar compras novas. Remover uma categoria não altera compras antigas nem recorrências que já dependem dela.</p>
-  </div>
-
-  <div class="op-settings-section-surface op-settings-category-launcher">
-    <div class="min-w-0">
-      <strong>Gerenciamento de categorias</strong>
-      <span data-category-manager-count><%= categoryRows.length %> categoria<%= categoryRows.length === 1 ? '' : 's' %> ativa<%= categoryRows.length === 1 ? '' : 's' %>. Abra somente quando precisar criar, renomear ou remover.</span>
+  <div class="ssv-card">
+    <div class="ssv-card-head">
+      <div><h2>Minhas categorias</h2><p>Organize as classificações das compras.</p></div>
+      <button type="button" class="op-btn op-btn-primary op-btn--compact ssv-btn" data-category-manager-open>+ Adicionar</button>
     </div>
-    <button type="button" class="op-btn op-btn-primary op-btn--compact" data-category-manager-open>Gerenciar categorias</button>
+    <% if (categoryRows.length) { %>
+      <% categoryRows.forEach((category)=>{ const useCount=Number(category.transaction_count||category.transactionCount||category.usage_count||category.count||0); %>
+        <div class="ssv-category-row">
+          <span class="ssv-category-dot" aria-hidden="true"></span>
+          <span class="ssv-category-name"><strong><%= category.name %></strong></span>
+          <small><%= useCount ? (useCount===1?'1 compra':`${useCount} compras`) : 'Sem compras' %></small>
+          <button type="button" class="ssv-icon-btn" data-settings-category-edit="<%= category.id %>" aria-label="Renomear <%= category.name %>" title="Renomear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 4 20 8 9 19l-5 1 1-5L16 4Z"/></svg></button>
+          <button type="button" class="ssv-icon-btn ssv-danger-text" data-settings-category-remove="<%= category.id %>" aria-label="Remover <%= category.name %>" title="Remover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v6m4-6v6"/></svg></button>
+        </div>
+      <% }) %>
+    <% } else { %><p class="ssv-empty">Nenhuma categoria cadastrada.</p><% } %>
   </div>
-
-  <div id="purchaseCategoryManagerModal" class="op-category-manager-modal fixed inset-0 z-[10060] hidden items-center justify-center bg-ap-neutral-950/65 p-3 backdrop-blur-sm sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="purchaseCategoryManagerTitle">
+    <div id="purchaseCategoryManagerModal" class="op-category-manager-modal fixed inset-0 z-[10060] hidden items-center justify-center bg-ap-neutral-950/65 p-3 backdrop-blur-sm sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="purchaseCategoryManagerTitle">
     <div class="op-category-manager-modal__panel">
       <div class="op-category-manager-modal__header">
         <div class="min-w-0">
@@ -77,4 +80,5 @@
       </div>
     </div>
   </div>
+
 </section>

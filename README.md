@@ -1,3 +1,15 @@
+## Atualização 8.0.50 — Configurações alinhadas integralmente ao protótipo aprovado
+
+- **Correção da entrega 8.0.49:** `/settings` agora aplica o conceito compacto em **todas as seções**, não apenas na tela inicial: Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy.
+- **Perfil:** lápis individual para nome, e-mail e telefone. O formulário original continua responsável pela validação/salvamento; os demais valores são preservados durante a edição.
+- **Alertas:** preferências em linhas com interruptores; botão de permissão push e salvamento existentes preservados.
+- **Categorias:** lista compacta e operações abrir, editar, remover no gerenciador existente, com atualização em-place e histórico preservado.
+- **Pix:** formulário compacto com todos os campos, estado, ativação e valores ocultos originais mantidos.
+- **Segurança:** PIN, bloqueio automático e passkeys em painéis compactos; operações e confirmações originais preservadas.
+- **Pluggy:** credenciais e webhook em painéis compactos; rotação de segredos sob demanda, confirmação explícita para remoção e permissões intactas.
+- **Escopo:** somente UI/UX e testes da apresentação. Nenhum cálculo financeiro, migration, API ou novo armazenamento.
+- **Implantação:** PATCH incremental **8.0.49 → 8.0.50**, cache `v8.0.50-settings-prototype-complete1`; reiniciar Node/PM2 e reabrir PWA. Requer validação real em Pré-Produção.
+
 ## Atualização 8.0.49 — Configurações sociais e ajustes finais de Pluggy
 
 - **/settings:** nova central compacta aprovada, com identidade da conta, busca por configuração, grupos temáticos e navegação contextual. Cada seção só é exibida ao ser aberta. Perfil, foto/recorte, alertas, categorias, Pix, PIN, passkeys, credenciais e webhooks continuam usando os formulários e as validações existentes.

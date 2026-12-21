@@ -74,7 +74,8 @@ test('UI-07BCD exposes the pre-PreProd visual contract',()=>{
   assert.match(read('public/settings-social.js'),/aria-current/);
 
 
-  assert.match(pluggySettings,/Credenciais e ações avançadas/);
+  assert.match(pluggySettings,/data-settings-credentials-editor/);
+  assert.match(pluggySettings,/data-settings-webhook-secrets/);
 
 
   assert.match(pluggySettings,/data-pluggy-remove-credentials/);
@@ -92,10 +93,10 @@ test('UI-07BCD exposes the pre-PreProd visual contract',()=>{
   assert.match(js,/Remover credenciais Pluggy\?/);
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.49-settings-social1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.50-settings-prototype-complete1/);
 
 
-  assert.match(sw,/acerttapay-runtime-v8\.0\.49-settings-social1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.50-settings-prototype-complete1/);
 
 
 });

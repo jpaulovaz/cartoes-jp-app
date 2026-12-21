@@ -57,10 +57,10 @@ test('8.0.48: Check and Remove retain real POST/CSRF, destructive confirmation, 
 test('8.0.48: the release and PWA cache are coherent', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.49');
-  assert.equal(lock.version,'8.0.49');
-  assert.equal(lock.packages[''].version,'8.0.49');
-  assert.match(read('public/sw.js'),/v8\.0\.49-settings-social1/);
+  assert.equal(pkg.version,'8.0.50');
+  assert.equal(lock.version,'8.0.50');
+  assert.equal(lock.packages[''].version,'8.0.50');
+  assert.match(read('public/sw.js'),/v8\.0\.50-settings-prototype-complete1/);
   assert.match(nav,/pluggy-tabs\.js\?v=8\.0\.48/);
   assert.match(read('docs/releases/8.0.48.md'),/Pausar\/Retomar/);
 });

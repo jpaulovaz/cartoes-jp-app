@@ -1,94 +1,38 @@
-      <section id="pix" class="op-settings-section-shell scroll-mt-28 mb-8 xl:mx-auto xl:max-w-[80rem]">
-        <div class="op-settings-section-heading">
-          <p class="op-settings-section-kicker">Recebimentos</p>
-          <h2 class="op-settings-section-title">Receber por Pix</h2>
-          <p class="op-settings-section-copy">Defina a chave usada nos resumos e cobranças que você compartilha pelo AcerttaPay.</p>
-        </div>
-        <form method="post" action="/settings/pix" class="op-settings-section-surface op-settings-pix-card op-settings-pix-panel op-settings-pix-panel--compact xl:col-span-2">
-          <input type="hidden" name="id" value="<%= selfProfile.id %>">
-          <input type="hidden" name="profile_section" value="pix">
-          <input type="hidden" name="return_to" value="/settings#pix">
-
-          <div class="op-settings-pix-toolbar">
-            <label class="op-settings-pix-toggle" for="selfPixEnabled">
-              <input type="checkbox" name="pix_enabled" id="selfPixEnabled" value="1" <%= selfPixEnabled ? 'checked' : '' %>>
-              <span>
-                <strong>Disponibilizar Pix nesta conta</strong>
-                <small>Inclui esta chave nos resumos e cobranças compartilhados.</small>
-              </span>
-            </label>
-
-            <% if (selfProfile.pix_enabled && selfProfile.pix_valid) { %>
-              <span class="op-settings-pix-status op-settings-pix-status--ready">Pix pronto</span>
-            <% } else if (selfProfile.pix_enabled) { %>
-              <span class="op-settings-pix-status op-settings-pix-status--warning">Em ajuste</span>
-            <% } else { %>
-              <span class="op-settings-pix-status">Pix desligado</span>
-            <% } %>
-          </div>
-
-          <div class="op-settings-pix-fields">
-            <label class="op-settings-pix-field" data-self-pix-field>
-              <span>Tipo da chave</span>
-              <select name="pix_key_type" id="selfPixKeyType" class="op-input">
-                <option value="">Escolha um tipo</option>
-                <option value="cpf" <%= selfPixKeyType === 'cpf' ? 'selected' : '' %>>CPF</option>
-                <option value="cnpj" <%= selfPixKeyType === 'cnpj' ? 'selected' : '' %>>CNPJ</option>
-                <option value="email" <%= selfPixKeyType === 'email' ? 'selected' : '' %>>E-mail</option>
-                <option value="phone" <%= selfPixKeyType === 'phone' ? 'selected' : '' %>>Celular</option>
-                <option value="evp" <%= selfPixKeyType === 'evp' ? 'selected' : '' %>>Chave aleatória</option>
-              </select>
-            </label>
-
-            <label class="op-settings-pix-field op-settings-pix-field--key" data-self-pix-field>
-              <span>Chave Pix</span>
-              <input name="pix_key_value" id="selfPixKeyValue" value="<%= selfPixKeyValueInput %>" class="op-input" placeholder="Ex.: 21999999999" inputmode="text" autocomplete="off">
-              <small id="selfPixKeyHelp" data-pix-phone-help class="op-settings-pix-help <%= selfPixKeyType === 'phone' ? '' : 'hidden' %>">DDD + número; o +55 é aplicado automaticamente.</small>
-            </label>
-
-            <label class="op-settings-pix-field" data-self-pix-field>
-              <span>Estado</span>
-              <select name="pix_state" id="selfPixState" class="op-input">
-                <% pixStateList.forEach((stateEntry) => { const stateCode = getPixStateCode(stateEntry); const stateLabel = getPixStateLabel(stateEntry); if (!stateCode) return; %>
-                  <option value="<%= stateCode %>" <%= selfPixState === stateCode ? 'selected' : '' %>><%= stateLabel %></option>
-                <% }) %>
-              </select>
-            </label>
-
-            <label class="op-settings-pix-field" data-self-pix-field>
-              <span>Cidade</span>
-              <input name="pix_city" id="selfPixCity" value="<%= selfPixCity %>" list="selfPixCitySuggestions" class="op-input" placeholder="Cidade do recebedor">
-              <datalist id="selfPixCitySuggestions"></datalist>
-            </label>
-
-            <label class="op-settings-pix-field op-settings-pix-field--name" data-self-pix-field>
-              <span>Nome que aparece no Pix</span>
-              <input name="pix_label" id="selfPixLabel" value="<%= selfPixLabel %>" class="op-input" placeholder="Ex.: João - AcerttaPay">
-            </label>
-
-            <div class="op-settings-pix-actions">
-              <button type="submit" class="op-btn op-btn-primary">Salvar Pix</button>
-            </div>
-          </div>
-
-          <div class="op-settings-pix-summary-card op-settings-pix-summary-card--compact">
-            <span class="op-settings-pix-summary-icon" aria-hidden="true">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a5 5 0 00-10 0v2m-2 0h14a1 1 0 011 1v9a1 1 0 01-1 1H5a1 1 0 01-1-1v-9a1 1 0 011-1zm7 4h.01"></path></svg>
-            </span>
-            <div class="min-w-0">
-              <strong class="op-settings-pix-summary-label">Resumo atual</strong>
-              <p>
-                <% if (selfProfile.pix_enabled) { %>
-                  <strong><%= (selfProfile.pix_key_type_label || 'Chave Pix') + ' · ' + (selfProfile.pix_masked_key || 'aguardando preenchimento') %></strong>.
-                  <% if (selfProfile.pix_city) { %>
-                    Cidade do Pix: <strong><%= selfProfile.pix_city %><%= selfProfile.pix_state ? ' / ' + selfProfile.pix_state : '' %></strong>.
-                  <% } %>
-                  Essa chave acompanha os resumos enviados com Pix pelo WhatsApp.
-                <% } else { %>
-                  Nenhuma chave foi salva ainda. Ative a opção para exibir seu Pix nos recebimentos compartilhados.
-                <% } %>
-              </p>
-            </div>
-          </div>
-        </form>
-      </section>
+<section id="pix" class="ssv-stack" aria-label="Receber por Pix">
+  <form method="post" action="/settings/pix" class="ssv-card op-settings-pix-panel" autocomplete="on">
+    <input type="hidden" name="id" value="<%= selfProfile.id %>">
+    <input type="hidden" name="profile_section" value="pix">
+    <input type="hidden" name="return_to" value="/settings#pix">
+    <div class="ssv-card-head">
+      <div><h2>Disponibilizar Pix nesta conta</h2><p>Chave usada nos resumos e cobranças compartilhados.</p></div>
+      <label class="ssv-control-toggle"><input name="pix_enabled" type="checkbox" id="selfPixEnabled" value="1" class="ssv-toggle" <%= selfPixEnabled?'checked':'' %> aria-label="Disponibilizar Pix nesta conta"></label>
+    </div>
+    <div class="ssv-form-grid op-settings-pix-fields">
+      <label class="ssv-field" data-self-pix-field>
+        <span>Tipo da chave</span><select name="pix_key_type" id="selfPixKeyType" class="op-input">
+          <option value="">Escolha o tipo</option>
+          <option value="cpf" <%= selfPixKeyType==='cpf'?'selected':'' %>>CPF</option>
+          <option value="cnpj" <%= selfPixKeyType==='cnpj'?'selected':'' %>>CNPJ</option>
+          <option value="email" <%= selfPixKeyType==='email'?'selected':'' %>>E-mail</option>
+          <option value="phone" <%= selfPixKeyType === 'phone'?'selected':'' %>>Celular</option>
+          <option value="evp" <%= selfPixKeyType==='evp'?'selected':'' %>>Chave aleatória</option>
+        </select>
+      </label>
+      <label class="ssv-field" data-self-pix-field>
+        <span>Chave Pix</span><input name="pix_key_value" id="selfPixKeyValue" class="op-input" value="<%= selfPixKeyValueInput %>" autocomplete="off" placeholder="Informe sua chave Pix">
+        <small data-pix-phone-help id="selfPixKeyHelp" class="<%= selfPixKeyType === 'phone'?'':'hidden' %>">Informe DDD + número.</small>
+      </label>
+      <label class="ssv-field" data-self-pix-field>
+        <span>Estado</span><select name="pix_state" id="selfPixState" class="op-input">
+          <% pixStateList.forEach(entry=>{const code=getPixStateCode(entry);if(!code)return;%>
+            <option value="<%= code %>" <%= code===selfPixState?'selected':'' %>><%= getPixStateLabel(entry) %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="ssv-field" data-self-pix-field><span>Cidade</span><input name="pix_city" id="selfPixCity" class="op-input" value="<%= selfPixCity %>" list="selfPixCitySuggestions" autocomplete="address-level2"><datalist id="selfPixCitySuggestions"></datalist></label>
+      <label class="ssv-field ssv-span-full" data-self-pix-field><span>Nome exibido no Pix</span><input name="pix_label" id="selfPixLabel" class="op-input" value="<%= selfPixLabel %>" placeholder="Nome do recebedor"></label>
+    </div>
+    <p id="selfPixDormantHint" class="ssv-footnote <%= selfPixEnabled?'hidden':'' %>">Ative o Pix para configurar uma chave de recebimento.</p>
+    <div class="ssv-card-footer"><button type="submit" class="op-btn op-btn-primary op-btn--compact ssv-btn">Salvar Pix</button></div>
+  </form>
+</section>

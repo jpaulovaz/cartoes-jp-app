@@ -44,9 +44,9 @@ test('8.0.46: search/filter interactions, card access and statuses unchanged',()
 test('8.0.46: version and PWA cache references are coherent',()=>{
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.49');
+  assert.equal(pkg.version,'8.0.50');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.49-settings-social1/);
+  assert.match(read('public/sw.js'),/v8\.0\.50-settings-prototype-complete1/);
   assert.match(read('docs/releases/8.0.46.md'),/8\.0\.45/);
 });

@@ -1,214 +1,72 @@
-<section id="pluggy" data-settings-section data-settings-label="Pluggy Open Finance bancos cartões credenciais" class="op-settings-pluggy-shell op-settings-section-shell scroll-mt-28 mb-8 xl:mx-auto xl:max-w-[80rem]">
-  <% const p = typeof pluggyCredentials !== 'undefined' ? pluggyCredentials : { configured: false, enabled: false }; %>
-  <% const keyReady = typeof pluggyKeyReady !== 'undefined' ? pluggyKeyReady : false; %>
-
-  <div class="op-settings-section-heading op-settings-section-heading--action">
-    <div class="min-w-0">
-      <p class="op-settings-section-kicker">Open Finance</p>
-      <h2 class="op-settings-section-title">Pluggy</h2>
-      <p class="op-settings-section-copy">Gerencie as credenciais e o acesso da integração que conecta suas instituições financeiras.</p>
-    </div>
-    <a href="/pluggy" class="op-btn op-btn-ghost op-btn--compact">Gerenciar instituições</a>
+<section id="pluggy" class="ssv-stack op-settings-pluggy-shell" data-settings-section data-settings-label="Pluggy Open Finance bancos cartões credenciais">
+<% const p = typeof pluggyCredentials!=='undefined'?pluggyCredentials:{configured:false,enabled:false}; %>
+<% const keyReady=typeof pluggyKeyReady!=='undefined'?pluggyKeyReady:false; %>
+<% const w=typeof pluggyWebhookConfig!=='undefined'?pluggyWebhookConfig:{configured:false,enabled:false,autoSync:true,notifyOwner:true,endpointPath:'/webhooks/pluggy'}; %>
+<section class="ssv-card">
+  <div class="ssv-card-head">
+    <div><h2>Integração Pluggy</h2><p>Credenciais individuais e consultas bancárias.</p></div>
+    <a class="op-btn op-btn-ghost op-btn--compact ssv-btn" href="/pluggy">Gerenciar instituições <span aria-hidden="true">›</span></a>
   </div>
-
-  <div class="op-settings-section-surface op-settings-pluggy-panel p-5 sm:p-6">
-
-  <div class="op-settings-pluggy-summary" aria-label="Estado da integração Pluggy">
-    <div>
-      <span class="op-settings-pluggy-summary__label">Credenciais</span>
-      <strong><%= p.configured ? 'Configuradas' : 'Não configuradas' %></strong>
-      <% if (p.configured && p.clientSuffix) { %><small>Client ID final <%= p.clientSuffix %></small><% } else { %><small>Necessárias para consultar a API</small><% } %>
-    </div>
-    <div>
-      <span class="op-settings-pluggy-summary__label">Consultas</span>
-      <strong><%= p.configured ? (p.enabled ? 'Ativas' : 'Pausadas') : 'Indisponíveis' %></strong>
-      <small>Controle global desta conta</small>
-    </div>
-    <div>
-      <span class="op-settings-pluggy-summary__label">Proteção local</span>
-      <strong><%= keyReady ? 'Pronta' : 'Pendente' %></strong>
-      <small>Segredos criptografados no servidor</small>
-    </div>
+  <div class="ssv-row">
+    <div class="ssv-row-main"><strong>Credenciais</strong><small><%= p.configured?(p.clientSuffix?'Client ID final '+p.clientSuffix:'Client ID configurado'):'Nenhuma credencial cadastrada' %></small></div>
+    <span class="ssv-state <%= p.configured?'':'ssv-state-muted' %>"><%= p.configured?'Configuradas':'Pendentes' %></span>
   </div>
-
-  <% if (!keyReady) { %>
-    <div class="op-pluggy-notice op-pluggy-notice--warning" role="status">
-      <strong>Configuração técnica pendente.</strong>
-      <span>Falta <code>PLUGGY_ENCRYPTION_KEY</code> no servidor. Não cadastre Client Secret antes de configurar essa chave.</span>
-    </div>
-  <% } %>
-
-  <% if (!p.configured) { %>
-    <form method="post" action="/pluggy/credentials" class="op-settings-pluggy-form" autocomplete="off">
-      <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
-      <div>
-        <label for="pluggy-client-id" class="op-field-label">Client ID</label>
-        <input id="pluggy-client-id" name="client_id" type="text" maxlength="180" required autocomplete="off" class="op-input" placeholder="Client ID obtido no dashboard Pluggy">
-      </div>
-      <div>
-        <label for="pluggy-client-secret" class="op-field-label">Client Secret</label>
-        <input id="pluggy-client-secret" name="client_secret" type="password" maxlength="1000" required autocomplete="new-password" class="op-input" placeholder="O segredo não será exibido novamente">
-      </div>
-      <div class="op-settings-pluggy-form__actions">
-        <button type="submit" class="op-btn op-btn-primary op-btn--compact" <%= !keyReady ? 'disabled' : '' %>>Validar e salvar credenciais</button>
-      </div>
-    </form>
-  <% } else { %>
-    <div class="op-settings-pluggy-footer">
-      <div>
-        <strong><%= p.enabled ? 'Integração ativa' : 'Integração pausada' %></strong>
-        <span><%= p.enabled ? 'As instituições configuradas podem consultar a Pluggy conforme suas políticas.' : 'Nenhuma consulta automática será executada até você reativar a integração.' %></span>
-      </div>
-      <form method="post" action="/pluggy/credentials/toggle">
-        <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
-        <input type="hidden" name="enabled" value="<%= p.enabled ? '0' : '1' %>">
-        <button type="submit" class="op-btn <%= p.enabled ? 'op-btn-warning-soft' : 'op-btn-success' %> op-btn--compact"><%= p.enabled ? 'Pausar consultas' : 'Reativar Pluggy' %></button>
+  <% if(p.configured){ %>
+    <div class="ssv-row">
+      <div class="ssv-row-main"><strong>Consultas da integração</strong><small>Ative ou pause as consultas globais.</small></div>
+      <form method="post" action="/pluggy/credentials/toggle" class="ssv-row-control">
+        <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF!=='undefined'?pluggyCSRF:'' %>">
+        <input type="hidden" name="enabled" value="<%= p.enabled?'0':'1' %>">
+        <button type="submit" class="ssv-switch-action <%= p.enabled?'is-active':'' %>" role="switch" aria-checked="<%= p.enabled?'true':'false' %>" aria-label="<%= p.enabled?'Pausar consultas Pluggy':'Reativar consultas Pluggy' %>" title="<%= p.enabled?'Pausar consultas':'Retomar consultas' %>"><span></span></button>
       </form>
     </div>
-
-    <details class="op-settings-advanced-disclosure mt-4">
-      <summary>Credenciais e ações avançadas</summary>
-      <div class="op-settings-advanced-disclosure__body">
-        <form method="post" action="/pluggy/credentials" class="op-settings-pluggy-form" autocomplete="off">
-          <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
-          <div>
-            <label for="pluggy-client-id-replace" class="op-field-label">Novo Client ID</label>
-            <input id="pluggy-client-id-replace" name="client_id" type="text" maxlength="180" required autocomplete="off" class="op-input" placeholder="Informe o novo Client ID">
-          </div>
-          <div>
-            <label for="pluggy-client-secret-replace" class="op-field-label">Novo Client Secret</label>
-            <input id="pluggy-client-secret-replace" name="client_secret" type="password" maxlength="1000" required autocomplete="new-password" class="op-input" placeholder="Informe o novo segredo">
-          </div>
-          <div class="op-settings-pluggy-form__actions">
-            <button type="submit" class="op-btn op-btn-secondary op-btn--compact" <%= !keyReady ? 'disabled' : '' %>>Validar e substituir</button>
-          </div>
-        </form>
-
-        <div class="op-settings-danger-zone" aria-labelledby="pluggy-danger-title">
-          <div>
-            <strong id="pluggy-danger-title">Remover credenciais</strong>
-            <span>Interrompe todas as consultas Pluggy desta conta. Instituições locais, compras já importadas, compartilhamentos e histórico financeiro permanecem.</span>
-          </div>
-          <button type="button" class="op-btn op-btn-danger-soft op-btn--compact" data-pluggy-remove-credentials>Remover credenciais</button>
-        </div>
-        <form method="post" action="/pluggy/credentials/remove" data-pluggy-remove-credentials-form class="hidden">
-          <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
-          <input type="hidden" name="confirm_remove" value="1">
-        </form>
-      </div>
-    </details>
   <% } %>
+  <% if(!keyReady){ %><div class="ssv-warning" role="status">A chave de criptografia do servidor está pendente. Não informe segredos até a configuração técnica estar concluída.</div><% } %>
+  <div class="ssv-card-footer">
+    <button type="button" class="op-btn op-btn-ghost op-btn--compact ssv-btn" data-settings-open-credentials><%= p.configured?'Alterar credenciais':'Cadastrar credenciais' %></button>
+    <% if(p.configured){ %><button type="button" class="op-btn op-btn-danger-soft op-btn--compact ssv-btn" data-pluggy-remove-credentials aria-describedby="pluggy-removal-impact">Remover credenciais</button><span id="pluggy-removal-impact" class="sr-only">Interrompe todas as consultas Pluggy. As compras já importadas permanecem preservadas; a remoção requer confirmação explícita.</span><% } %>
   </div>
-
-  <% const w = typeof pluggyWebhookConfig !== 'undefined' ? pluggyWebhookConfig : {
-       configured: false, enabled: false, autoSync: true, notifyOwner: true,
-       headerSecretConfigured: false, headerSecretPreviousConfigured: false,
-       signingSecretConfigured: false, signingSecretPreviousConfigured: false,
-       endpointPath: '/webhooks/pluggy', credentials: p
-     }; %>
-  <div class="op-settings-section-surface op-settings-pluggy-panel mt-4 p-5 sm:p-6" id="pluggy-webhook-config">
-    <div class="op-settings-section-heading op-settings-section-heading--action mb-4">
-      <div class="min-w-0">
-        <p class="op-settings-section-kicker">Passaporte Pluggy</p>
-        <h3 class="op-settings-section-title">Webhook da sua conta</h3>
-        <p class="op-settings-section-copy">Receba eventos da sua própria aplicação Pluggy sem compartilhar secrets com outros usuários do AcerttaPay. O ciclo automático de 6 horas continua como contingência.</p>
-      </div>
-    </div>
-
-    <div class="op-settings-pluggy-summary" aria-label="Estado do webhook Pluggy desta conta">
-      <div>
-        <span class="op-settings-pluggy-summary__label">Recebimento</span>
-        <strong><%= w.enabled ? 'Ativo' : 'Desligado' %></strong>
-        <small>Configuração exclusiva da sua conta</small>
-      </div>
-      <div>
-        <span class="op-settings-pluggy-summary__label">Atualização</span>
-        <strong><%= w.autoSync ? 'Webhook + 6 horas' : 'Somente observação' %></strong>
-        <small>O polling de 6 horas não é removido</small>
-      </div>
-      <div>
-        <span class="op-settings-pluggy-summary__label">Notificação temporária</span>
-        <strong><%= w.notifyOwner ? 'Ligada' : 'Desligada' %></strong>
-        <small>Somente você recebe os avisos</small>
-      </div>
-    </div>
-
-    <div class="op-pluggy-notice mt-4" role="note">
-      <strong>Endpoint único, secrets individuais.</strong>
-      <span>No Dashboard da sua aplicação Pluggy, use <code><%= w.endpointPath || '/webhooks/pluggy' %></code>. O <code>clientId</code> do evento identifica qual configuração deve ser validada.</span>
-    </div>
-
-    <% if (!p.configured) { %>
-      <div class="op-pluggy-notice op-pluggy-notice--warning mt-4" role="status">
-        <strong>Cadastre primeiro suas credenciais Pluggy.</strong>
-        <span>O webhook só pode ser ativado depois que o Client ID da sua aplicação estiver validado nesta conta.</span>
-      </div>
-    <% } %>
-
-    <form method="post" action="/pluggy/webhook-config" class="mt-5 space-y-4" autocomplete="off">
-      <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '' %>">
-
-      <div class="overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-900/80 ap-ui-card">
-        <label class="flex cursor-pointer items-center gap-3 px-4 py-3">
-          <div class="min-w-0 flex-1">
-            <div class="ap-ui-body font-bold text-ap-neutral-900 dark:text-white">Receber webhooks desta aplicação</div>
-            <p class="mt-0.5 ap-ui-meta font-medium leading-4.5 text-ap-neutral-500 dark:text-ap-neutral-400">No primeiro cadastro, salve os dois secrets abaixo e ative o recebimento antes de cadastrar a URL/header no Dashboard. Assim o endpoint já estará pronto para a primeira entrega.</p>
-          </div>
-          <input type="checkbox" name="enabled" value="1" <%= w.enabled ? 'checked' : '' %> <%= (!p.configured || !keyReady) ? 'disabled' : '' %> class="h-5 w-5 shrink-0 rounded-md border-ap-neutral-300 text-ap-accent-600 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950">
-        </label>
-        <div class="mx-4 border-t border-ap-neutral-200/80 dark:border-ap-neutral-700/80"></div>
-        <label class="flex cursor-pointer items-center gap-3 px-4 py-3">
-          <div class="min-w-0 flex-1">
-            <div class="ap-ui-body font-bold text-ap-neutral-900 dark:text-white">Usar webhook como gatilho de sincronização</div>
-            <p class="mt-0.5 ap-ui-meta font-medium leading-4.5 text-ap-neutral-500 dark:text-ap-neutral-400">Eventos financeiros chamam o mesmo pipeline seguro do ciclo de 6 horas. Pausas e políticas dos Items continuam valendo.</p>
-          </div>
-          <input type="checkbox" name="autoSync" value="1" <%= w.autoSync ? 'checked' : '' %> class="h-5 w-5 shrink-0 rounded-md border-ap-neutral-300 text-ap-accent-600 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950">
-        </label>
-        <div class="mx-4 border-t border-ap-neutral-200/80 dark:border-ap-neutral-700/80"></div>
-        <label class="flex cursor-pointer items-center gap-3 px-4 py-3">
-          <div class="min-w-0 flex-1">
-            <div class="ap-ui-body font-bold text-ap-neutral-900 dark:text-white">Notificar-me quando chegar um evento novo</div>
-            <p class="mt-0.5 ap-ui-meta font-medium leading-4.5 text-ap-neutral-500 dark:text-ap-neutral-400">Temporário para a fase de observação. A notificação vai somente para o proprietário desta integração.</p>
-          </div>
-          <input type="checkbox" name="notifyOwner" value="1" <%= w.notifyOwner ? 'checked' : '' %> class="h-5 w-5 shrink-0 rounded-md border-ap-neutral-300 text-ap-accent-600 focus:ring-ap-accent-500 dark:border-ap-neutral-600 dark:bg-ap-neutral-950">
-        </label>
-      </div>
-
-      <div class="grid gap-4 lg:grid-cols-2">
-        <div>
-          <label for="pluggy-webhook-header-secret" class="op-field-label">Secret do header</label>
-          <input id="pluggy-webhook-header-secret" name="headerSecret" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.headerSecretConfigured ? 'Configurado — deixe vazio para manter' : 'Gere um valor aleatório com pelo menos 32 caracteres' %>">
-          <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Você gera este valor. Recomendado: <code>openssl rand -hex 32</code>. Cadastre-o no Dashboard como <code>X-AcerttaPay-Webhook-Secret</code>.</p>
-          <% if (w.headerSecretConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearHeaderSecret" value="1"> Limpar valor atual</label><% } %>
-        </div>
-        <div>
-          <label for="pluggy-webhook-signing-secret" class="op-field-label">Signing secret da Pluggy</label>
-          <input id="pluggy-webhook-signing-secret" name="signingSecret" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.signingSecretConfigured ? 'Configurado — deixe vazio para manter' : 'whsec_...' %>">
-          <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Este valor não é inventado por você: copie o <code>whsec_...</code> gerado pela Pluggy ao configurar a assinatura do webhook.</p>
-          <% if (w.signingSecretConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearSigningSecret" value="1"> Limpar valor atual</label><% } %>
-        </div>
-      </div>
-
-      <details class="op-settings-advanced-disclosure">
-        <summary>Rotação de secrets</summary>
-        <div class="op-settings-advanced-disclosure__body grid gap-4 lg:grid-cols-2">
-          <div>
-            <label for="pluggy-webhook-header-secret-previous" class="op-field-label">Secret anterior do header</label>
-            <input id="pluggy-webhook-header-secret-previous" name="headerSecretPrevious" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.headerSecretPreviousConfigured ? 'Configurado — deixe vazio para manter' : 'Opcional durante uma rotação' %>">
-            <% if (w.headerSecretPreviousConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearHeaderSecretPrevious" value="1"> Limpar valor anterior</label><% } %>
-          </div>
-          <div>
-            <label for="pluggy-webhook-signing-secret-previous" class="op-field-label">Signing secret anterior</label>
-            <input id="pluggy-webhook-signing-secret-previous" name="signingSecretPrevious" type="password" maxlength="1000" autocomplete="new-password" class="op-input font-mono" placeholder="<%= w.signingSecretPreviousConfigured ? 'Configurado — deixe vazio para manter' : 'Opcional: whsec_ anterior' %>">
-            <% if (w.signingSecretPreviousConfigured) { %><label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-ap-neutral-500"><input type="checkbox" name="clearSigningSecretPrevious" value="1"> Limpar valor anterior</label><% } %>
-          </div>
-        </div>
-      </details>
-
-      <div class="op-settings-context-note flex flex-col gap-3 rounded-xl border border-dashed border-ap-neutral-200 bg-ap-neutral-50/80 px-4 py-3 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 sm:flex-row sm:items-center sm:justify-between ap-ui-card">
-        <div class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400">Secrets são criptografados no SQLite com <code>PLUGGY_ENCRYPTION_KEY</code> e nunca voltam preenchidos para esta página.</div>
-        <button type="submit" class="op-btn op-btn-primary op-btn--compact shrink-0" <%= !keyReady ? 'disabled' : '' %>>Salvar webhook</button>
-      </div>
+  <div class="ssv-inline-editor" data-settings-credentials-editor hidden>
+    <form method="post" action="/pluggy/credentials" autocomplete="off" class="ssv-form-grid">
+      <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF!=='undefined'?pluggyCSRF:'' %>">
+      <label class="ssv-field"><span><%= p.configured?'Novo Client ID':'Client ID' %></span><input id="pluggy-client-id<%= p.configured?'-replace':'' %>" class="op-input" name="client_id" type="text" maxlength="180" required autocomplete="off" placeholder="Client ID da aplicação"></label>
+      <label class="ssv-field"><span><%= p.configured?'Novo Client Secret':'Client Secret' %></span><input id="pluggy-client-secret<%= p.configured?'-replace':'' %>" class="op-input" name="client_secret" type="password" maxlength="1000" required autocomplete="new-password" placeholder="Não será exibido novamente"></label>
+      <div class="ssv-inline-actions"><button type="button" class="op-btn op-btn-ghost op-btn--compact ssv-btn" data-settings-close-credentials>Cancelar</button><button type="submit" class="op-btn op-btn-primary op-btn--compact ssv-btn" <%= !keyReady?'disabled':'' %>>Validar e salvar</button></div>
     </form>
   </div>
+  <% if(p.configured){ %>
+    <form method="post" action="/pluggy/credentials/remove" data-pluggy-remove-credentials-form hidden>
+      <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF!=='undefined'?pluggyCSRF:'' %>">
+      <input type="hidden" name="confirm_remove" value="1">
+    </form>
+  <% } %>
+</section>
+<section class="ssv-card" id="pluggy-webhook-config" aria-label="Webhook da sua conta">
+  <div class="ssv-card-head"><div><h2>Webhook da conta</h2><p>Receba eventos do seu Passaporte Pluggy.</p></div><span class="ssv-state <%= w.enabled?'':'ssv-state-muted' %>"><%= w.enabled?'Ativo':'Desligado' %></span></div>
+  <% if(!p.configured){ %><div class="ssv-warning">Configure as credenciais antes de ativar o webhook.</div><% } %>
+  <form method="post" action="/pluggy/webhook-config" autocomplete="off">
+    <input type="hidden" name="_csrf" value="<%= typeof pluggyCSRF!=='undefined'?pluggyCSRF:'' %>">
+    <label class="ssv-row ssv-switch-row"><span class="ssv-row-main"><strong>Receber webhooks</strong></span><input class="ssv-toggle" type="checkbox" name="enabled" value="1" <%= w.enabled?'checked':'' %> <%= (!p.configured||!keyReady)?'disabled':'' %> aria-label="Receber webhooks"></label>
+    <label class="ssv-row ssv-switch-row"><span class="ssv-row-main"><strong>Sincronizar por webhook</strong><small>O ciclo de 6 horas permanece como contingência.</small></span><input class="ssv-toggle" type="checkbox" name="autoSync" value="1" <%= w.autoSync?'checked':'' %> aria-label="Sincronizar por webhook"></label>
+    <label class="ssv-row ssv-switch-row"><span class="ssv-row-main"><strong>Notificações de eventos</strong><small>Somente para o proprietário da integração.</small></span><input class="ssv-toggle" type="checkbox" name="notifyOwner" value="1" <%= w.notifyOwner?'checked':'' %> aria-label="Notificar-me quando chegar um evento novo"></label>
+    <div class="ssv-footnote">Endpoint: <code><%= w.endpointPath||'/webhooks/pluggy' %></code>. Os segredos ficam protegidos no servidor.</div>
+    <details class="ssv-advanced"><summary>Dados técnicos do webhook</summary><p class="ssv-footnote">Cabeçalho HTTP: <code>X-AcerttaPay-Webhook-Secret</code>. Use uma chave individual para esta conta.</p></details>
+    <div class="ssv-inline-editor" data-settings-webhook-secrets hidden>
+      <div class="ssv-form-grid">
+        <label class="ssv-field"><span>Secret do header</span><input class="op-input" id="pluggy-webhook-header-secret" name="headerSecret" type="password" maxlength="1000" autocomplete="new-password" placeholder="<%= w.headerSecretConfigured?'Configurado — vazio mantém':'Novo segredo gerado por você' %>"></label>
+        <label class="ssv-field"><span>Signing secret da Pluggy</span><input class="op-input" id="pluggy-webhook-signing-secret" name="signingSecret" type="password" maxlength="1000" autocomplete="new-password" placeholder="<%= w.signingSecretConfigured?'Configurado — vazio mantém':'whsec_...' %>"></label>
+        <% if(w.headerSecretConfigured){ %><label class="ssv-check"><input type="checkbox" name="clearHeaderSecret" value="1"> Limpar secret do header atual</label><% } %>
+        <% if(w.signingSecretConfigured){ %><label class="ssv-check"><input type="checkbox" name="clearSigningSecret" value="1"> Limpar signing secret atual</label><% } %>
+      </div>
+      <details class="ssv-advanced"><summary>Rotação de secrets anteriores</summary><div class="ssv-form-grid">
+        <label class="ssv-field"><span>Secret anterior do header</span><input class="op-input" id="pluggy-webhook-header-secret-previous" name="headerSecretPrevious" type="password" maxlength="1000" autocomplete="new-password" placeholder="<%= w.headerSecretPreviousConfigured?'Configurado — vazio mantém':'Opcional' %>"></label>
+        <label class="ssv-field"><span>Signing secret anterior</span><input class="op-input" id="pluggy-webhook-signing-secret-previous" name="signingSecretPrevious" type="password" maxlength="1000" autocomplete="new-password" placeholder="<%= w.signingSecretPreviousConfigured?'Configurado — vazio mantém':'Opcional' %>"></label>
+        <% if(w.headerSecretPreviousConfigured){ %><label class="ssv-check"><input type="checkbox" name="clearHeaderSecretPrevious" value="1"> Limpar secret anterior do header</label><% } %>
+        <% if(w.signingSecretPreviousConfigured){ %><label class="ssv-check"><input type="checkbox" name="clearSigningSecretPrevious" value="1"> Limpar signing secret anterior</label><% } %>
+      </div></details>
+      <p class="ssv-footnote">Campos vazios preservam os valores armazenados. A rotação mantém a chave anterior até você substituí-la.</p>
+    </div>
+    <div class="ssv-card-footer"><button type="button" class="op-btn op-btn-ghost op-btn--compact ssv-btn" data-settings-open-secrets>Secrets e rotação</button><button type="submit" class="op-btn op-btn-primary op-btn--compact ssv-btn" <%= !keyReady?'disabled':'' %>>Salvar webhook</button></div>
+  </form>
+</section>
 </section>

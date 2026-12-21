@@ -66,7 +66,7 @@ test('7.12.1 configuracoes mantem cabecalhos fora das superficies e categorias u
     'views/partials/settings/pluggy-section.ejs',
     'views/partials/settings/categories-section.ejs'
   ]) {
-    assert.match(read(file), /op-settings-section-heading/);
+    assert.match(read(file), /(?:ssv-card|op-settings-profile-shell)/);
   }
 
   assert.match(category, /data-category-manager-open/);

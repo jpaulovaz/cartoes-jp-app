@@ -119,10 +119,10 @@ test('8.0.44: manual and review still render summary and transaction review',()=
 test('8.0.44: lockfile, PWA cache and release declaration match',()=>{
   const pkg=require(path.join(root,'package.json'));
   const lock=require(path.join(root,'package-lock.json'));
-  assert.equal(pkg.version,'8.0.49');
+  assert.equal(pkg.version,'8.0.50');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(fs.readFileSync(path.join(root,'public/sw.js'),'utf8'),/v8\.0\.49-settings-social1/);
+  assert.match(fs.readFileSync(path.join(root,'public/sw.js'),'utf8'),/v8\.0\.50-settings-prototype-complete1/);
   assert.match(fs.readFileSync(path.join(root,'docs/releases/8.0.44.md'),'utf8'),/8\.0\.43/);
 });
 

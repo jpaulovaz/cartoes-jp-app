@@ -46,8 +46,9 @@ test('L6 Pluggy UI uses the AcerttaPay component hierarchy and hides milestone j
   }
   const settings=read('views/partials/settings/pluggy-section.ejs');
   assert.doesNotMatch(settings,/Credenciais pessoais desta conta/);
-  assert.match(settings,/op-settings-pluggy-panel/);
-  assert.match(settings,/op-btn-warning-soft/);
+  assert.match(settings,/ssv-card/);
+  assert.match(settings,/data-pluggy-remove-credentials-form/);
+  assert.match(settings,/op-btn-danger-soft/);
   const css=read('public/app.css');
   for(const cls of ['op-pluggy-screen-v6','op-pluggy-panel-v6','op-pluggy-hero-v6','op-settings-pluggy-panel']) assert.match(css,new RegExp('\\.'+cls));
 });

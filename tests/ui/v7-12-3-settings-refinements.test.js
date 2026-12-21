@@ -16,27 +16,22 @@ test('7.12.3 remove placeholders vazios que renderizavam faixas no Perfil', () =
   assert.match(profile, /op-settings-profile-actions/);
 });
 
-test('7.12.3 compacta Receber por Pix sem retirar campos ou o resumo atual', () => {
+test('8.0.50 Receber por Pix segue prototipo sem perder estado, campos e contrato', () => {
   const pix = read('views/partials/settings/pix-section.ejs');
-  const css = read('public/app.css');
-  for (const token of [
-    'op-settings-pix-panel--compact',
-    'op-settings-pix-toolbar',
-    'op-settings-pix-toggle',
-    'op-settings-pix-fields',
-    'op-settings-pix-field--name',
-    'op-settings-pix-summary-card--compact'
-  ]) {
-    assert.ok(pix.includes(token), `estrutura compacta ausente: ${token}`);
-    assert.ok(css.includes(`.${token}`), `estilo compacto ausente: ${token}`);
+  const css = read('public/settings-social.css');
+  assert.match(pix,/class="ssv-card op-settings-pix-panel"/);
+  assert.match(pix,/class="ssv-form-grid op-settings-pix-fields"/);
+  assert.match(css,/\.ssv-card/);
+  assert.match(css,/\.ssv-form-grid/);
+  for(const [field,name] of [['selfPixEnabled','pix_enabled'],['selfPixKeyType','pix_key_type'],['selfPixKeyValue','pix_key_value'],['selfPixState','pix_state'],['selfPixCity','pix_city'],['selfPixLabel','pix_label']]){
+    assert.ok(pix.includes(`id="${field}"`),`Pix perdeu controle ${field}`);
+    assert.ok(pix.includes(`name="${name}"`),`Pix perdeu campo ${name}`);
   }
-  for (const field of ['selfPixEnabled', 'selfPixKeyType', 'selfPixKeyValue', 'selfPixState', 'selfPixCity', 'selfPixLabel']) {
-    assert.ok(pix.includes(`id="${field}"`), `campo Pix perdido: ${field}`);
-  }
-  assert.doesNotMatch(pix, /op-settings-pix-switch-card/);
-  assert.doesNotMatch(pix, /selfPixDormantHint/);
-  assert.match(pix, /Resumo atual/);
-  assert.match(pix, /Salvar Pix/);
+  for(const field of ['id','profile_section','return_to'])assert.ok(pix.includes(`name="${field}"`));
+  assert.match(pix,/action="\/settings\/pix"/);
+  assert.match(pix,/selfPixKeyType === 'phone'/);
+  assert.match(pix,/Salvar Pix/);
+  assert.doesNotMatch(pix,/op-settings-pix-summary-card--compact/);
 });
 
 test('7.12.3 renomear/remover categoria usa mutacao em-place e preserva scroll do modal', () => {
@@ -52,7 +47,9 @@ test('7.12.3 renomear/remover categoria usa mutacao em-place e preserva scroll d
   assert.doesNotMatch(settings, /form\.dataset\.confirmed='1';\s*form\.submit\(\);/);
   assert.match(controller, /res\.json\(\{ ok: true/);
   assert.match(controller, /res\.status\(400\)\.json\(\{ ok: false/);
-  assert.match(categories, /data-category-manager-count/);
+  assert.match(categories, /ssv-category-row/);
+  assert.match(categories, /data-settings-category-edit/);
+  assert.match(read('public/settings-social.js'), /MutationObserver/);
   assert.match(categories, /data-category-list/);
 });
 

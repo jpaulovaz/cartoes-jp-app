@@ -874,13 +874,13 @@ test('8.0.13: sintaxe EJS/JS, versão e cache coerentes', () => {
   assert.doesNotThrow(() => new vm.Script(script[1].replace(/<%[-=]?[\s\S]*?%>/g,'0')));
 
 
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.49');
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.50');
 
 
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.49');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.50');
 
 
-  assert.match(read('public/sw.js'), /v8\.0\.49-settings-social1/);
+  assert.match(read('public/sw.js'), /v8\.0\.50-settings-prototype-complete1/);
 
 
 });

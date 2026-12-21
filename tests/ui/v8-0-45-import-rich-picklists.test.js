@@ -78,7 +78,7 @@ test('8.0.45: shared rich-select still syncs hidden native select and dispatches
 });
 
 test('8.0.45: version and PWA cache updated, business controllers not in UI scope',()=>{
- assert.equal(pkg.version,'8.0.49');assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
- assert.match(read('public/sw.js'),/v8\.0\.49-settings-social1/);
+ assert.equal(pkg.version,'8.0.50');assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
+ assert.match(read('public/sw.js'),/v8\.0\.50-settings-prototype-complete1/);
  assert.match(read('docs/releases/8.0.45.md'),/8\.0\.44/);
 });

@@ -26,7 +26,7 @@ const lock = JSON.parse(read('package-lock.json'));
 
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
 
-fail(pkg.version === '8.0.49', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.50', `versao inesperada: ${pkg.version}`);
 
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 
@@ -178,7 +178,7 @@ fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl s
 
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 
-fail(read('public/sw.js').includes('v8.0.49-settings-social1'), 'cache PWA 8.0.49 nao foi atualizado');
+fail(read('public/sw.js').includes('v8.0.50-settings-prototype-complete1'), 'cache PWA 8.0.50 nao foi atualizado');
 
 
 
@@ -202,7 +202,7 @@ fail(read('public/app.js').includes("z-[10070]") && read('public/app.js').includ
 
 fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
 
-fail(read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-panel--compact') && read('public/app.css').includes('.op-settings-pix-toolbar') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'layout compacto de Pix 7.12.3 ausente');
+fail(read('views/partials/settings/pix-section.ejs').includes('ssv-card op-settings-pix-panel') && read('public/settings-social.css').includes('.ssv-form-grid') && read('views/partials/settings/pix-section.ejs').includes('name="pix_key_type"') && read('views/partials/settings/pix-section.ejs').includes('name="return_to"') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'formulario Pix 8.0.50 sem campos ou apresentacao canônica');
 
 fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
 
@@ -368,5 +368,5 @@ if (errors.length) {
 
 }
 
-console.log('OK - pacote 8.0.49 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.50 e schema de deploy coerentes.');
 

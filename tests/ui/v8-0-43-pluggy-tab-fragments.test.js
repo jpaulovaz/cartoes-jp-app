@@ -78,10 +78,10 @@ test('8.0.43: cards, import decisions and transaction controls remain in place',
 test('8.0.43: version, cache and release documentation consistent', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.49');
-  assert.equal(lock.version,'8.0.49');
-  assert.equal(lock.packages[''].version,'8.0.49');
-  assert.match(read('public/sw.js'), /v8\.0\.49-settings-social1/);
+  assert.equal(pkg.version,'8.0.50');
+  assert.equal(lock.version,'8.0.50');
+  assert.equal(lock.packages[''].version,'8.0.50');
+  assert.match(read('public/sw.js'), /v8\.0\.50-settings-prototype-complete1/);
   assert.match(read('README.md'), /8\.0\.42 → 8\.0\.43/);
   assert.match(read('docs/releases/8.0.43.md'), /8\.0\.42/);
 });

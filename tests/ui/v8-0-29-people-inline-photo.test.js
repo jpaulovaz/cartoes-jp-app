@@ -289,16 +289,16 @@ test('8.0.29: patch metadata and PWA cache match the approved version', () => {
   const lock = require('../../package-lock.json');
 
 
-  assert.equal(pkg.version,'8.0.49');
+  assert.equal(pkg.version,'8.0.50');
 
 
-  assert.equal(lock.version,'8.0.49');
+  assert.equal(lock.version,'8.0.50');
 
 
-  assert.equal(lock.packages[''].version,'8.0.49');
+  assert.equal(lock.packages[''].version,'8.0.50');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.49-settings-social1/);
+  assert.match(read('public/sw.js'),/v8\.0\.50-settings-prototype-complete1/);
 
 
   assert.match(read('views/people.ejs'),/people-social\.css\?v=8\.0\.29/);

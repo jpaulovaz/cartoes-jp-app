@@ -196,7 +196,7 @@
   const ssAvatarUrl = String(selfProfile?.photo_url || selfProfile?.profile_photo_url || selfProfile?.google_photo_url || '');
   const ssAvatarInitials = getAvatarInitials(selfProfile);
 %>
-<link rel="stylesheet" href="/settings-social.css?v=8.0.49">
+<link rel="stylesheet" href="/settings-social.css?v=8.0.50">
 <div class="op-page-shell op-settings-screen-v4 op-settings-screen-preprod ss-root ap-ui-screen ap-ui-screen--settings" data-settings-social data-settings-view="home" data-settings-editor="">
   <div class="ss-layout">
     <aside class="ss-sidebar" aria-label="Seções de configurações">
@@ -264,32 +264,50 @@
         <div class="ss-detail-panels" data-settings-content>
           <% if (selfProfile) { %>
             <div class="ss-panel" data-settings-panel="profile">
-              <div class="ss-personal-summary">
-                <div class="ss-personal-title">
-                  <div class="ss-avatar">
-                    <% if(ssAvatarUrl){ %><img src="<%= ssAvatarUrl %>" alt="Foto" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden><%= ssAvatarInitials %></span><% } else { %><span><%= ssAvatarInitials %></span><% } %>
-                  </div>
-                  <div><strong><%= selfName %></strong><small>Conta pessoal</small></div>
+              <section class="ssv-card">
+                <div class="ssv-card-head"><div><h2>Dados pessoais</h2><p>Informações da sua conta.</p></div></div>
+                <div class="ssv-row ssv-profile-row">
+                  <span class="ssv-row-main"><strong>Nome exibido</strong></span>
+                  <span class="ssv-row-value"><%= selfName %></span>
+                  <button type="button" class="ssv-icon-btn" data-settings-editor-open="identity" data-settings-editor-field="name" aria-label="Editar nome exibido" title="Editar nome"><%- ssSvg('edit') %></button>
                 </div>
-                <dl>
-                  <div><dt>Nome exibido</dt><dd><%= selfName %></dd></div>
-                  <div><dt>E-mail</dt><dd><%= selfEmail || 'Não informado' %></dd></div>
-                  <div><dt>Telefone</dt><dd><%= selfPhoneDisplay || 'Não informado' %></dd></div>
-                  <% if(selfSignatureText){ %><div><dt>Recado rápido</dt><dd><%= selfSignatureText %></dd></div><% } %>
-                </dl>
-                <div class="ss-action-row"><button type="button" class="op-btn op-btn-primary op-btn--compact" data-settings-editor-open="identity"><%- ssSvg('edit') %> Editar dados</button><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-settings-editor-open="photo"><%- ssSvg('camera') %> Foto do perfil</button></div>
-              </div>
+                <div class="ssv-row ssv-profile-row">
+                  <span class="ssv-row-main"><strong>E-mail</strong></span>
+                  <span class="ssv-row-value"><%= selfEmail||'Não informado' %></span>
+                  <button type="button" class="ssv-icon-btn" data-settings-editor-open="identity" data-settings-editor-field="email" aria-label="Editar e-mail" title="Editar e-mail"><%- ssSvg('edit') %></button>
+                </div>
+                <div class="ssv-row ssv-profile-row">
+                  <span class="ssv-row-main"><strong>País e telefone</strong></span>
+                  <span class="ssv-row-value"><%= selfPhoneDisplay||'Não informado' %></span>
+                  <button type="button" class="ssv-icon-btn" data-settings-editor-open="identity" data-settings-editor-field="phone" aria-label="Editar país e telefone" title="Editar telefone"><%- ssSvg('edit') %></button>
+                </div>
+              </section>
+              <section class="ssv-card">
+                <div class="ssv-card-head"><div><h2>Foto do perfil</h2><p>Exibida na sua conta e na Minha Rede.</p></div></div>
+                <div class="ssv-card-body ssv-photo-area">
+                  <div class="ss-avatar">
+                    <% if(ssAvatarUrl){ %><img src="<%= ssAvatarUrl %>" alt="Foto do perfil" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden><%= ssAvatarInitials %></span><% } else { %><span><%= ssAvatarInitials %></span><% } %>
+                  </div>
+                  <div class="ssv-photo-copy"><strong><%= selfName %></strong><small>Sua imagem de identificação</small></div>
+                  <button type="button" class="op-btn op-btn-ghost op-btn--compact ssv-btn" data-settings-editor-open="photo"><%- ssSvg('camera') %> Alterar foto</button>
+                </div>
+              </section>
+              <section class="ssv-card">
+                <div class="ssv-card-head">
+                  <div><h2>Perfil social</h2><p>O Recado rápido é editado em Minha Rede.</p></div>
+                  <a href="/people#my-profile" class="op-btn op-btn-ghost op-btn--compact ssv-btn">Abrir Minha Rede <%- ssSvg('arrow') %></a>
+                </div>
+                <% if(selfSignatureText){ %><div class="ssv-row"><div class="ssv-row-main"><strong>Recado rápido</strong><small>Visível para amigos autorizados</small></div><span class="ssv-row-value"><%= selfSignatureText %></span></div><% } %>
+              </section>
               <div class="ss-profile-legacy"><%- include('partials/settings/profile-section', settingsPartialLocals) %></div>
             </div>
             <div class="ss-panel" data-settings-panel="alerts"><%- include('partials/settings/alerts-section', settingsPartialLocals) %></div>
             <div class="ss-panel" data-settings-panel="categories"><%- include('partials/settings/categories-section', settingsPartialLocals) %></div>
             <div class="ss-panel" data-settings-panel="pix"><%- include('partials/settings/pix-section', settingsPartialLocals) %></div>
             <div class="ss-panel" data-settings-panel="security"><%- include('partials/settings/security-section', settingsPartialLocals) %></div>
-            <div class="ss-panel" data-settings-panel="pluggy"><a class="ss-pluggy-manager-link op-btn op-btn-ghost op-btn--compact" href="/pluggy">Gerenciar instituições</a><%- include('partials/settings/pluggy-section') %></div>
+            <div class="ss-panel" data-settings-panel="pluggy"><%- include('partials/settings/pluggy-section') %></div>
             <div class="ss-panel" data-settings-panel="rede">
-              <div class="ss-rede-summary"><h2>Minha Rede</h2><p>Seu perfil social, o Recado rápido e seus contatos permanecem na Minha Rede.</p>
-              <% if (selfSignatureText){ %><blockquote><%= selfSignatureText %></blockquote><% } %>
-              <a href="/people#my-profile" class="op-btn op-btn-primary op-btn--compact">Abrir Minha Rede <%- ssSvg('arrow') %></a></div>
+              <div class="ssv-card"><div class="ssv-card-head"><div><h2>Minha Rede</h2><p>Gerencie seu perfil social, amizades e contatos.</p></div><a href="/people#my-profile" class="op-btn op-btn-primary op-btn--compact ssv-btn">Abrir Minha Rede <%- ssSvg('arrow') %></a></div><% if(selfSignatureText){ %><div class="ssv-row"><div class="ssv-row-main"><strong>Recado rápido</strong><small><%= selfSignatureText %></small></div></div><% } %></div>
             </div>
           <% } %>
         </div>
@@ -299,7 +317,7 @@
   <div class="ss-editor-backdrop" data-settings-editor-backdrop hidden></div>
   <button type="button" class="ss-editor-close" data-settings-close-editor aria-label="Fechar edição" hidden>×</button>
 </div>
-<script defer src="/settings-social.js?v=8.0.49"></script>
+<script defer src="/settings-social.js?v=8.0.50"></script>
 <script>
   const PIX_CITY_SUGGESTIONS_BY_STATE = <%- JSON.stringify(pixCitySuggestionsByState || {}) %>;
   const PIX_ALL_CITY_SUGGESTIONS = <%- JSON.stringify(pixAllCitySuggestions || []) %>;

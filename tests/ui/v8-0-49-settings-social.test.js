@@ -6,7 +6,7 @@ const path = require('path');
 const root = path.resolve(__dirname,'../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel),'utf8');
 
-test('8.0.49 central de settings conserva todos os grupos e navega por paines',()=>{
+test('8.0.50 central de settings conserva todos os grupos e navega por paines',()=>{
  const html=read('views/settings.ejs'),script=read('public/settings-social.js'),css=read('public/settings-social.css');
  for(const key of ['profile','rede','alerts','categories','pix','security','pluggy']){
   assert.match(html,new RegExp('data-settings-panel="'+key+'"'));
@@ -23,7 +23,7 @@ test('8.0.49 central de settings conserva todos os grupos e navega por paines',(
  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
 
-test('8.0.49 preserva POSTs originais, foto, PIN, categorias, Pix e Pluggy',()=>{
+test('8.0.50 preserva POSTs originais, foto, PIN, categorias, Pix e Pluggy',()=>{
  const html=read('views/settings.ejs');
  for (const section of ['profile-section','alerts-section','categories-section','pix-section','security-section','pluggy-section'])
   assert.ok(html.includes("partials/settings/"+section),`secao perdida: ${section}`);
@@ -41,7 +41,7 @@ test('8.0.49 preserva POSTs originais, foto, PIN, categorias, Pix e Pluggy',()=>
  assert.doesNotMatch(script,/fetch\(|sendBeacon|XMLHttpRequest/);
 });
 
-test('8.0.49 aplica os ajustes Pluggy aprovados e deixa contratos intactos',()=>{
+test('8.0.50 aplica os ajustes Pluggy aprovados e deixa contratos intactos',()=>{
  const nav=read('views/partials/pluggy/page-nav.ejs');
  assert.doesNotMatch(nav,/ap-of-mobile-section-eyebrow">Seção/);
  assert.match(nav,/data-ap-of-current-label/);
@@ -50,14 +50,14 @@ test('8.0.49 aplica os ajustes Pluggy aprovados e deixa contratos intactos',()=>
  assert.match(read('views/pluggy-import.ejs'),/flex flex-wrap items-center justify-end gap-3[^>]*><button[^>]*type="submit">Salvar configuração/);
 });
 
-test('8.0.49 cache PWA, scripts e versoes coerentes',()=>{
+test('8.0.50 cache PWA, scripts e versoes coerentes',()=>{
  const pkg=JSON.parse(read('package.json'));
  const lock=JSON.parse(read('package-lock.json'));
- assert.equal(pkg.version,'8.0.49');
- assert.equal(lock.version,'8.0.49');
- assert.equal(lock.packages[''].version,'8.0.49');
+ assert.equal(pkg.version,'8.0.50');
+ assert.equal(lock.version,'8.0.50');
+ assert.equal(lock.packages[''].version,'8.0.50');
  const sw=read('public/sw.js');
- for(const x of ['settings-social.css','settings-social.js','v8.0.49-settings-social1'])assert.ok(sw.includes(x));
- assert.match(read('README.md'),/8\.0\.49/);
- assert.match(read('docs/releases/8.0.49.md'),/8\.0\.49/);
+ for(const x of ['settings-social.css','settings-social.js','v8.0.50-settings-prototype-complete1'])assert.ok(sw.includes(x));
+ assert.match(read('README.md'),/8\.0\.50/);
+ assert.match(read('docs/releases/8.0.50.md'),/8\.0\.50/);
 });

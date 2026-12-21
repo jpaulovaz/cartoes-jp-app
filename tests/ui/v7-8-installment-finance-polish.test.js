@@ -76,7 +76,7 @@ test('7.8.0 deployment includes additive installment identity migration and cach
   assert.match(schema,/purchase_datetime/);
 
 
-  assert.match(sw,/v8\.0\.49-settings-social1/);
+  assert.match(sw,/v8\.0\.50-settings-prototype-complete1/);
 
 
 });

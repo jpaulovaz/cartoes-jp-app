@@ -142,16 +142,16 @@ test('8.0.22: version/cache synced with no schema or financial change', () => {
   const lock=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(pkg.version,'8.0.46');
+  assert.equal(pkg.version,'8.0.47');
 
 
-  assert.equal(lock.version,'8.0.46');
+  assert.equal(lock.version,'8.0.47');
 
 
-  assert.equal(lock.packages[''].version,'8.0.46');
+  assert.equal(lock.packages[''].version,'8.0.47');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(read('public/sw.js'),/v8\.0\.47-pluggy-mobile-section1/);
 
 
 });

@@ -106,7 +106,7 @@ test('7.4.2: autorização do envio permanece obrigatória no backend', () => {
   assert.match(routes, /router\.post\('\/whatsapp\/send-summary', deps\.ensureAuthenticated/);
 
 
-  assert.match(read('public/sw.js'), /v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(read('public/sw.js'), /v8\.0\.47-pluggy-mobile-section1/);
 
 
 });

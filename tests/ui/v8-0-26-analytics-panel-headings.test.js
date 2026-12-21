@@ -154,13 +154,13 @@ test('8.0.27: package, lockfile and cache are synchronized',()=>{
   const p=JSON.parse(read('package.json')),l=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(p.version,'8.0.46');assert.equal(l.version,'8.0.46');assert.equal(l.packages[''].version,'8.0.46');
+  assert.equal(p.version,'8.0.47');assert.equal(l.version,'8.0.47');assert.equal(l.packages[''].version,'8.0.47');
 
 
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.47-pluggy-mobile-section1/);
 
 
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.47-pluggy-mobile-section1/);
 
 
 });

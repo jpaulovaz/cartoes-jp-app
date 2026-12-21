@@ -14,6 +14,9 @@
     overview: 'Conexão Pluggy', links: 'Cartões e vínculos', import: 'Política de importação',
     transactions: 'Transações Pluggy', history: 'Histórico de consultas'
   };
+  const shortNames = { overview:'Visão geral', links:'Cartões e vínculos', import:'Importação', transactions:'Transações', history:'Histórico' };
+  const sectionMenu = nav.querySelector('[data-ap-of-mobile-section-menu]');
+  const currentSection = nav.querySelector('[data-ap-of-current-label]');
   const LOAD_TIMEOUT_MS = 12000;
   const feedback = nav.querySelector('[data-ap-of-tab-status]');
   let inFlight = null;
@@ -38,6 +41,8 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    if (currentSection) currentSection.textContent = shortNames[tab];
+    if (sectionMenu) sectionMenu.open = false;
   };
   const stopLoading = () => {
     if (feedbackTimer !== null) { clearTimeout(feedbackTimer); feedbackTimer = null; }
@@ -136,8 +141,19 @@
     const target = new URL(link.href);
     if (!tabFromUrl(target)) return;
     event.preventDefault();
+    if (sectionMenu) sectionMenu.open = false;
     if (target.href === window.location.href && content.dataset.apOfView === link.dataset.tab) return;
     navigate(target);
+  });
+  // Close the mobile picker when focus is moved outside, including Escape.
+  document.addEventListener('click', (event) => {
+    if (sectionMenu && sectionMenu.open && !sectionMenu.contains(event.target)) sectionMenu.open = false;
+  });
+  nav.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && sectionMenu && sectionMenu.open) {
+      sectionMenu.open = false;
+      sectionMenu.querySelector('summary')?.focus();
+    }
   });
   window.addEventListener('popstate', () => {
     const target = new URL(window.location.href);

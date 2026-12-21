@@ -37,7 +37,7 @@ test('6.2 rebrands analytics around useful financial questions',()=>{
   const server=read('server.runtime.js');
 
 
-  assert.equal(pkg.version,'8.0.46');
+  assert.equal(pkg.version,'8.0.47');
 
 
   for(const label of ['Visão geral','Gastos','Cartões','Fluxo']) assert.ok(view.includes(label),label);
@@ -151,10 +151,10 @@ test('6.2 updates navigation naming and PWA cache',()=>{
   assert.match(home,/href="\/analytics\/<%= group\.year %>\/<%= group\.month %>"[\s\S]*?<span>Análises<\/span>/);
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.47-pluggy-mobile-section1/);
 
 
-  assert.match(sw,/acerttapay-runtime-v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.47-pluggy-mobile-section1/);
 
 
 });

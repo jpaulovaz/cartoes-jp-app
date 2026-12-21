@@ -50,10 +50,10 @@ test('8.0.37: package, lock and PWA cache are synchronized without new runtime d
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.0.46');
-  assert.equal(lock.version, '8.0.46');
-  assert.equal(lock.packages[''].version, '8.0.46');
+  assert.equal(pkg.version, '8.0.47');
+  assert.equal(lock.version, '8.0.47');
+  assert.equal(lock.packages[''].version, '8.0.47');
   assert.equal(pkg.dependencies.ejs, '^3.1.10');
-  assert.match(sw, /acerttapay-static-v8\.0\.46-pluggy-filter-grid1/);
-  assert.match(sw, /acerttapay-runtime-v8\.0\.46-pluggy-filter-grid1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.47-pluggy-mobile-section1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.47-pluggy-mobile-section1/);
 });

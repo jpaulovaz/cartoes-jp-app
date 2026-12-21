@@ -26,7 +26,7 @@ const lock = JSON.parse(read('package-lock.json'));
 
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
 
-fail(pkg.version === '8.0.48', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.49', `versao inesperada: ${pkg.version}`);
 
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 
@@ -178,13 +178,13 @@ fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl s
 
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 
-fail(read('public/sw.js').includes('v8.0.48-pluggy-sync-actions1'), 'cache PWA 8.0.48 nao foi atualizado');
+fail(read('public/sw.js').includes('v8.0.49-settings-social1'), 'cache PWA 8.0.49 nao foi atualizado');
 
 
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 
-fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
+fail(read('views/settings.ejs').includes('data-settings-panel="categories"') && read('views/settings.ejs').includes("include('partials/settings/categories-section'") && read('public/settings-social.js').includes("categories:[") && read('views/partials/settings/categories-section.ejs').includes('data-category-manager-open') && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
 
 fail(!read('views/month.ejs').includes('op-month-categories-card'), 'cadastro administrativo de categorias ainda polui /month');
 
@@ -368,5 +368,5 @@ if (errors.length) {
 
 }
 
-console.log('OK - pacote 8.0.48 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.49 e schema de deploy coerentes.');
 

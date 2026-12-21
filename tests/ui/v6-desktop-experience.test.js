@@ -37,7 +37,7 @@ const pkg = JSON.parse(read('package.json'));
 
 
 
-assert.equal(pkg.version, '8.0.48');
+assert.equal(pkg.version, '8.0.49');
 
 
 assert(header.includes('data-op-desktop-experience="v2"'), 'desktop experience marker missing');
@@ -76,7 +76,7 @@ assert(css.includes('.op-settings-index__nav'), 'desktop settings nested nav cle
 assert(css.includes('display: none !important;'), 'desktop settings nested sidebar must be suppressed');
 
 
-assert(settings.includes('class="op-settings-index"'), 'mobile/current settings index must remain in source');
+assert(settings.includes('class="ss-sidebar"'), 'navegacao contextual de Settings deve permanecer no Desktop');
 
 
 assert(app.includes("/^\\/pluggy(?:\\/|$)/.test(pathname)) return 'pluggy'"), 'Pluggy active nav mapping missing');

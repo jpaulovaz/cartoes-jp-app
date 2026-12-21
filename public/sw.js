@@ -1,15 +1,17 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.48-pluggy-sync-actions1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.48-pluggy-sync-actions1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.49-settings-social1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.49-settings-social1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
   '/app.css',
   '/rebrand.css',
   '/people-social.css',
+  '/settings-social.css',
   '/design-system.css',
   '/brand-mark.svg',
   '/brand-wallet.png',
   '/app.js',
+  '/settings-social.js',
   '/pwa-portrait.js',
   '/pluggy-tabs.js',
   '/pluggy-institution-edit.js',

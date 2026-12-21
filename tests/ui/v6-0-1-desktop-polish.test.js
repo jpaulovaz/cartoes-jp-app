@@ -37,7 +37,7 @@ const adminField = read('views/partials/admin/setting-field.ejs');
 
 
 
-assert.equal(pkg.version, '8.0.48');
+assert.equal(pkg.version, '8.0.49');
 
 
 assert(css.includes('@media (min-width:1550px) and (hover:hover) and (pointer:fine)'));

@@ -14,7 +14,8 @@ test('7.12 remove administracao estrutural de categorias de /month e move para S
   const partial = read('views/partials/settings/categories-section.ejs');
 
   assert.doesNotMatch(month, /op-month-categories-card/);
-  assert.match(settings, /href:\s*'#categories'/);
+  assert.match(settings, /key:'categories'/);
+  assert.match(settings, /data-settings-panel="categories"/);
   assert.match(settings, /partials\/settings\/categories-section/);
   assert.match(partial, /<section id="categories"/);
   assert.match(partial, /Nova categoria/);

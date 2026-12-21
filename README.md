@@ -1,3 +1,10 @@
+## Atualização 8.0.49 — Configurações sociais e ajustes finais de Pluggy
+
+- **/settings:** nova central compacta aprovada, com identidade da conta, busca por configuração, grupos temáticos e navegação contextual. Cada seção só é exibida ao ser aberta. Perfil, foto/recorte, alertas, categorias, Pix, PIN, passkeys, credenciais e webhooks continuam usando os formulários e as validações existentes.
+- **Mobile/PWA:** mesma experiência adaptada à largura disponível, com barra inferior existente e proteção de área segura. Temas claro/escuro preservados.
+- **Pluggy:** seletor de seção sem texto redundante "Seção"; ações Gerenciar vínculos e Salvar configuração alinhadas à direita, inclusive no Mobile/PWA.
+- Não altera o modelo financeiro, migrations, autenticação, permissões, CSRF, contratos Pluggy, dependências nem `.env`. PATCH 8.0.48 → 8.0.49. Cache `v8.0.49-settings-social1`. Reiniciar Node/PM2 e fechar/reabrir o PWA após atualização. Homologação com dados reais permanece necessária.
+
 ## Atualização 8.0.48 — Botões compactos em Pluggy
 
 Corrige a 8.0.47 no card **Atualização da conexão**: ações Verificar agora e Remover instituição compactas e alinhadas à direita no Desktop, lado a lado no Mobile/PWA. O controle Pausar/Retomar por ícone, a navegação contextual e as operações Pluggy permanecem inalterados. PATCH 8.0.47 → 8.0.48, sem migração ou dependências novas. Cache `v8.0.48-pluggy-sync-actions1`.

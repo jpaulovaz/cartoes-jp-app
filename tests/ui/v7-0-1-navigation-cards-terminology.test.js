@@ -34,7 +34,7 @@ test('7.2.0 keeps the selected competence in desktop financial shortcuts until d
   const header=read('views/partials/header.ejs');
 
 
-  assert.equal(pkg.version,'8.0.48');
+  assert.equal(pkg.version,'8.0.49');
 
 
   assert.match(runtime,/monthNavigationContext/);

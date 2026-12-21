@@ -25,13 +25,13 @@ const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 test('5.4.1 version and service worker cache are aligned',()=>{
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.48');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.49');
 
 
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.48-pluggy-sync-actions1/);
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.49-settings-social1/);
 
 
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.48-pluggy-sync-actions1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.49-settings-social1/);
 
 
 });
@@ -217,7 +217,7 @@ test('5.2.0 Pluggy actions are compact and destructive removal is explicit',()=>
   assert.match(item,/op-btn-danger-soft op-btn--compact">Remover instituição/);
 
 
-  assert.match(item,/op-btn-info op-btn--compact shrink-0">Gerenciar vínculos/);
+  assert.match(item,/op-btn-info op-btn--compact shrink-0(?: [^\"]+)*">Gerenciar vínculos/);
 
 
 });

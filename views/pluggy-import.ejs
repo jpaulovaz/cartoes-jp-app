@@ -83,7 +83,7 @@
         </div>
       </div>
       <% if(policy?.scope==='new'&&policy.baseline_at){ %><p class="text-xs text-ap-neutral-500">Base inicial fixada em: <%= readable(policy.baseline_at) %>.</p><% } %>
-      <div class="flex flex-wrap items-center gap-3"><button class="op-btn op-btn-primary op-btn--compact" type="submit">Salvar configuração</button></div>
+      <div class="flex flex-wrap items-center justify-end gap-3"><button class="op-btn op-btn-primary op-btn--compact" type="submit">Salvar configuração</button></div>
     </form>
   </section>
   <% if(policy && policy.mode!=='auto' && !preview){ %>

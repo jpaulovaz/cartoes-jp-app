@@ -97,16 +97,16 @@ test('8.0.27: no financial calculation or chart payload changes',()=>{
   const p=JSON.parse(read('package.json')),l=JSON.parse(read('package-lock.json'));
 
 
-  assert.equal(p.version,'8.0.48');
+  assert.equal(p.version,'8.0.49');
 
 
-  assert.equal(l.version,'8.0.48');
+  assert.equal(l.version,'8.0.49');
 
 
-  assert.equal(l.packages[''].version,'8.0.48');
+  assert.equal(l.packages[''].version,'8.0.49');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.48-pluggy-sync-actions1/);
+  assert.match(read('public/sw.js'),/v8\.0\.49-settings-social1/);
 
 
 });

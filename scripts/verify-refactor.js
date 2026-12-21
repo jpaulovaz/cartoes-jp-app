@@ -174,7 +174,7 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
 
-fail(pkg.version === '8.0.48', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.0.49', `Versão incorreta: ${pkg.version}`);
 
 const runtime = read('server.runtime.js');
 
@@ -262,7 +262,7 @@ fail(!/tax_number|document_number|payment_data_json|raw_payment_data/i.test(read
 
 fail(read('src/purchase-categories/schema-v712.js').includes('seed_key') && migration.includes('migratePurchaseCategoriesV712'), 'Identidade estavel de categorias 7.12.0 ausente');
 
-fail(read('views/settings.ejs').includes("href: '#categories'") && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'Gestao de categorias em Settings 7.12.0 ausente');
+fail(read('views/settings.ejs').includes('data-settings-panel="categories"') && read('views/settings.ejs').includes("include('partials/settings/categories-section'") && read('public/settings-social.js').includes("categories:[") && read('views/partials/settings/categories-section.ejs').includes('data-category-manager-open') && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'Gestao de categorias em Settings 7.12.0 ausente');
 
 fail(!read('views/month.ejs').includes('op-month-categories-card'), 'Cadastro de categorias nao deve permanecer em /month');
 
@@ -472,7 +472,7 @@ fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 
 
 if (errors.length) {
 
-  console.error(`Falhas na versão 8.0.48 (${errors.length}):`);
+  console.error(`Falhas na versão 8.0.49 (${errors.length}):`);
 
   errors.forEach((x) => console.error('- ' + x));
 

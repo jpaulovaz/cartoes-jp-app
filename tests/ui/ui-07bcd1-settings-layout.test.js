@@ -34,8 +34,8 @@ test('UI-07BCD1 keeps the profile partial structurally balanced',()=>{
 
 test('UI-07BCD1 keeps every settings section after profile inside the settings content wrapper',()=>{
   const settings=read('views/settings.ejs');
-  const contentStart=settings.indexOf('<div class="op-settings-content" data-settings-content>');
-  const contentEnd=settings.indexOf('<div class="op-settings-no-results hidden"',contentStart);
+  const contentStart=settings.indexOf('<div class="ss-detail-panels" data-settings-content>');
+  const contentEnd=settings.indexOf('<div class="ss-editor-backdrop"',contentStart);
   assert.ok(contentStart>=0,'container principal de Configurações ausente');
   assert.ok(contentEnd>contentStart,'fim lógico do container principal ausente');
   const block=settings.slice(contentStart,contentEnd);

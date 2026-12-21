@@ -1405,3 +1405,9 @@ html.dark .ap-of-modal-overlay .ap-of-dialog { --of-surface:#142128;--of-ink:#f1
 @media (prefers-reduced-motion:reduce) {
   .ap-of-workspace .ap-of-item-sync .ap-of-sync-toggle { transition:none; }
 }
+
+/* 8.0.49: acao de vinculos alinhada ao fim no Mobile/PWA, sem alterar a rota. */
+@media (max-width:767px) {
+  .ap-of.ap-of-item .ap-of-account-line .ap-of-manage-links-action { margin-left:auto; align-self:flex-end; }
+  .ap-of .ap-of-mobile-section-copy { justify-content:center; }
+}

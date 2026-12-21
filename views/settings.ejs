@@ -162,103 +162,145 @@
 %>
 
 <%
-  const settingsNavItems = [
-    { href: '#profile', label: 'Perfil' },
-    { href: '#alerts', label: 'Alertas' },
-    { href: '#categories', label: 'Categorias' },
-    { href: '#pix', label: 'Pix' },
-    { href: '#security', label: 'Segurança' },
-    { href: '#pluggy', label: 'Pluggy' },
-    { href: '/people#my-profile', label: 'Minha Rede' }
+  const ssItems = [
+    { key:'profile', label:'Perfil', subtitle:'Seus dados e fotografia', icon:'user' },
+    { key:'rede', label:'Minha Rede', subtitle:'Seu perfil social e contatos', icon:'users' },
+    { key:'alerts', label:'Alertas', subtitle:'Notificações do aplicativo', icon:'bell' },
+    { key:'categories', label:'Categorias', subtitle:'Organização das compras', icon:'tag' },
+    { key:'pix', label:'Receber por Pix', subtitle:'Chave usada nos recebimentos', icon:'wallet' },
+    { key:'security', label:'Segurança', subtitle:'PIN e aparelhos autorizados', icon:'shield' },
+    { key:'pluggy', label:'Pluggy', subtitle:'Credenciais e webhooks', icon:'link' }
   ];
-
-  const settingsHeroMetaHtml = [
-    `<span class="badge">${notificationPreferenceEnabledCount}/${notificationPreferenceTotalCount} alertas ativos</span>`,
-    `<span class="badge">${appPinEnabled ? 'PIN ativo' : 'PIN desligado'}</span>`,
-    `<span class="badge">${appPasskeyCount}/${appPasskeyMaxCount || 6} aparelho(s)</span>`
-  ].join('');
+  const ssGroups = [
+    { title:'Conta', keys:['profile','rede'] },
+    { title:'Preferências', keys:['alerts','categories'] },
+    { title:'Recebimentos', keys:['pix'] },
+    { title:'Proteção e integração', keys:['security','pluggy'] }
+  ];
+  const ssIcons = {
+    home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+    users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2"/><path d="M17 6a3 3 0 0 1 0 6m1 3a5 5 0 0 1 3 5"/>',
+    bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/>',
+    tag:'<path d="m3 3 10 0 8 8-10 10-8-8V3Z"/><circle cx="8" cy="8" r="1"/>',
+    wallet:'<rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 9h18m-6 6h3"/>',
+    shield:'<path d="m12 2 8 4v6c0 5-3 8-8 10-5-2-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/>',
+    link:'<path d="m10 13 4-4M8 16H7a5 5 0 1 1 0-10h3m4 12h3a5 5 0 0 0 0-10h-3"/>',
+    arrow:'<path d="m9 18 6-6-6-6"/>',
+    search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+    back:'<path d="m15 18-6-6 6-6"/>',
+    edit:'<path d="M16 4 20 8 9 19l-5 1 1-5L16 4Z"/><path d="m14 6 4 4"/>',
+    camera:'<path d="M5 7h3l2-3h4l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3"/>'
+  };
+  const ssSvg = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ssIcons[id]||ssIcons.home}</svg>`;
+  const ssAvatarUrl = String(selfProfile?.photo_url || selfProfile?.profile_photo_url || selfProfile?.google_photo_url || '');
+  const ssAvatarInitials = getAvatarInitials(selfProfile);
 %>
-
-<div class="op-page-shell op-settings-screen-v4 op-settings-screen-preprod mx-auto max-w-7xl space-y-5 ap-ui-screen ap-ui-screen--settings">
-  <%- include('partials/page-hero', {
-    eyebrow: 'Preferências da conta',
-    title: 'Configurações',
-    subtitle: 'Ajuste sua conta sem perder o contexto do que já está funcionando.',
-    metaHtml: settingsHeroMetaHtml,
-    heroClass: 'op-settings-hero-v4'
-  }) %>
-
-  <div class="op-settings-layout" data-settings-layout>
-    <aside class="op-settings-index" aria-label="Índice de configurações">
-      <div class="op-settings-index__search">
-        <label for="settingsSearch" class="sr-only">Buscar nas configurações</label>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"/></svg>
-        <input id="settingsSearch" type="search" inputmode="search" autocomplete="off" placeholder="Buscar configuração" data-settings-search>
-      </div>
-      <nav class="op-settings-index__nav" data-settings-nav>
-        <% settingsNavItems.forEach((item) => { %>
-          <a href="<%= item.href %>" class="op-settings-index__link" data-settings-nav-link data-settings-label="<%= item.label %>"><span><%= item.label %></span><span aria-hidden="true">›</span></a>
-        <% }) %>
+<link rel="stylesheet" href="/settings-social.css?v=8.0.49">
+<div class="op-page-shell op-settings-screen-v4 op-settings-screen-preprod ss-root ap-ui-screen ap-ui-screen--settings" data-settings-social data-settings-view="home" data-settings-editor="">
+  <div class="ss-layout">
+    <aside class="ss-sidebar" aria-label="Seções de configurações">
+      <div class="ss-sidebar-caption">Minha conta</div>
+      <nav class="ss-sidebar-nav" aria-label="Navegação de configurações">
+        <a href="/settings" class="ss-sidebar-link" data-settings-nav-link="home"><%- ssSvg('home') %><span>Visão geral</span></a>
+        <% ssItems.forEach(item => { %>
+          <a href="#<%= item.key %>" class="ss-sidebar-link" data-settings-nav-link="<%= item.key %>"><%- ssSvg(item.icon) %><span><%= item.label %></span></a>
+        <% }); %>
       </nav>
-      <p class="op-settings-index__hint" data-settings-search-hint>Digite para filtrar as seções desta página.</p>
     </aside>
 
-    <div class="op-settings-content" data-settings-content>
-      <% if (selfProfile) { %>
-        <%- include('partials/settings/profile-section', settingsPartialLocals) %>
-        <%- include('partials/settings/alerts-section', settingsPartialLocals) %>
-        <%- include('partials/settings/categories-section', settingsPartialLocals) %>
-        <%- include('partials/settings/pix-section', settingsPartialLocals) %>
-        <%- include('partials/settings/security-section', settingsPartialLocals) %>
-        <%- include('partials/settings/pluggy-section') %>
-      <% } %>
-      <div class="op-settings-no-results hidden" data-settings-no-results role="status">Nenhuma configuração corresponde à busca.</div>
+    <div class="ss-workspace">
+      <div class="ss-home" data-settings-home>
+        <header class="ss-home-heading">
+          <h1>Configurações</h1>
+          <p>Sua conta, do seu jeito.</p>
+        </header>
+
+        <% if (selfProfile) { %>
+          <div class="ss-identity-card">
+            <div class="ss-avatar">
+              <% if(ssAvatarUrl){ %><img src="<%= ssAvatarUrl %>" alt="Foto do perfil" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden><%= ssAvatarInitials %></span><% } else { %><span><%= ssAvatarInitials %></span><% } %>
+            </div>
+            <div class="ss-identity-copy">
+              <strong><%= selfName %></strong>
+              <span><%= selfEmail || 'E-mail não informado' %></span>
+              <% if (selfSignatureText) { %><small><%= selfSignatureText %></small><% } %>
+            </div>
+            <a class="ss-edit-profile-link" href="#profile"><%- ssSvg('edit') %><span>Editar</span></a>
+          </div>
+        <% } %>
+
+        <div class="ss-searchbox">
+          <%- ssSvg('search') %>
+          <label for="settingsSearch" class="sr-only">Buscar configuração</label>
+          <input id="settingsSearch" type="search" placeholder="Buscar configuração" inputmode="search" autocomplete="off" data-settings-search>
+          <button type="button" data-settings-clear-search aria-label="Limpar busca" hidden>×</button>
+        </div>
+
+        <div class="ss-groups" data-settings-groups>
+          <% ssGroups.forEach(group => { %>
+            <section class="ss-group" data-settings-group>
+              <h2><%= group.title %></h2>
+              <div class="ss-group-list">
+                <% group.keys.forEach(key => { const item=ssItems.find(i=>i.key===key); if(!item)return; %>
+                  <a href="#<%= item.key %>" class="ss-entry" data-settings-searchable="<%= item.label %> <%= item.subtitle %>">
+                    <span class="ss-entry-icon"><%- ssSvg(item.icon) %></span>
+                    <span class="ss-entry-text"><strong><%= item.label %></strong><small><%= item.subtitle %></small></span>
+                    <%- ssSvg('arrow') %>
+                  </a>
+                <% }); %>
+              </div>
+            </section>
+          <% }); %>
+        </div>
+        <p class="ss-empty-search" data-settings-no-results hidden>Nenhuma configuração encontrada.</p>
+      </div>
+
+      <div class="ss-detail" data-settings-detail hidden>
+        <header class="ss-detail-header">
+          <button type="button" class="ss-back-button" data-settings-back><%- ssSvg('back') %><span>Configurações</span></button>
+          <div class="ss-detail-headline"><h1 data-settings-section-title>Perfil</h1><p data-settings-section-subtitle></p></div>
+        </header>
+        <div class="ss-detail-panels" data-settings-content>
+          <% if (selfProfile) { %>
+            <div class="ss-panel" data-settings-panel="profile">
+              <div class="ss-personal-summary">
+                <div class="ss-personal-title">
+                  <div class="ss-avatar">
+                    <% if(ssAvatarUrl){ %><img src="<%= ssAvatarUrl %>" alt="Foto" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden><%= ssAvatarInitials %></span><% } else { %><span><%= ssAvatarInitials %></span><% } %>
+                  </div>
+                  <div><strong><%= selfName %></strong><small>Conta pessoal</small></div>
+                </div>
+                <dl>
+                  <div><dt>Nome exibido</dt><dd><%= selfName %></dd></div>
+                  <div><dt>E-mail</dt><dd><%= selfEmail || 'Não informado' %></dd></div>
+                  <div><dt>Telefone</dt><dd><%= selfPhoneDisplay || 'Não informado' %></dd></div>
+                  <% if(selfSignatureText){ %><div><dt>Recado rápido</dt><dd><%= selfSignatureText %></dd></div><% } %>
+                </dl>
+                <div class="ss-action-row"><button type="button" class="op-btn op-btn-primary op-btn--compact" data-settings-editor-open="identity"><%- ssSvg('edit') %> Editar dados</button><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-settings-editor-open="photo"><%- ssSvg('camera') %> Foto do perfil</button></div>
+              </div>
+              <div class="ss-profile-legacy"><%- include('partials/settings/profile-section', settingsPartialLocals) %></div>
+            </div>
+            <div class="ss-panel" data-settings-panel="alerts"><%- include('partials/settings/alerts-section', settingsPartialLocals) %></div>
+            <div class="ss-panel" data-settings-panel="categories"><%- include('partials/settings/categories-section', settingsPartialLocals) %></div>
+            <div class="ss-panel" data-settings-panel="pix"><%- include('partials/settings/pix-section', settingsPartialLocals) %></div>
+            <div class="ss-panel" data-settings-panel="security"><%- include('partials/settings/security-section', settingsPartialLocals) %></div>
+            <div class="ss-panel" data-settings-panel="pluggy"><a class="ss-pluggy-manager-link op-btn op-btn-ghost op-btn--compact" href="/pluggy">Gerenciar instituições</a><%- include('partials/settings/pluggy-section') %></div>
+            <div class="ss-panel" data-settings-panel="rede">
+              <div class="ss-rede-summary"><h2>Minha Rede</h2><p>Seu perfil social, o Recado rápido e seus contatos permanecem na Minha Rede.</p>
+              <% if (selfSignatureText){ %><blockquote><%= selfSignatureText %></blockquote><% } %>
+              <a href="/people#my-profile" class="op-btn op-btn-primary op-btn--compact">Abrir Minha Rede <%- ssSvg('arrow') %></a></div>
+            </div>
+          <% } %>
+        </div>
+      </div>
     </div>
   </div>
+  <div class="ss-editor-backdrop" data-settings-editor-backdrop hidden></div>
+  <button type="button" class="ss-editor-close" data-settings-close-editor aria-label="Fechar edição" hidden>×</button>
 </div>
+<script defer src="/settings-social.js?v=8.0.49"></script>
 <script>
-  (function bindSettingsIndex(){
-    const root=document.querySelector('[data-settings-layout]');
-    if(!root)return;
-    const search=root.querySelector('[data-settings-search]');
-    const links=Array.from(root.querySelectorAll('[data-settings-nav-link]'));
-    const noResults=root.querySelector('[data-settings-no-results]');
-    const hint=root.querySelector('[data-settings-search-hint]');
-    const normalize=(value)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-    const sectionEntries=links.filter(link=>String(link.getAttribute('href')||'').startsWith('#')).map(link=>{
-      const selector=link.getAttribute('href');
-      const section=selector?document.querySelector(selector):null;
-      if(section){section.dataset.settingsSection='1';section.dataset.settingsSearchText=normalize(`${link.dataset.settingsLabel||''} ${section.dataset.settingsLabel||''} ${section.textContent||''}`);}
-      return {link,section};
-    }).filter(entry=>entry.section);
-
-    function applyFilter(){
-      const query=normalize(search?.value||'');
-      let visible=0;
-      sectionEntries.forEach(({link,section})=>{
-        const matches=!query || String(section.dataset.settingsSearchText||'').includes(query);
-        section.classList.toggle('hidden',!matches);
-        link.classList.toggle('hidden',!matches);
-        if(matches)visible++;
-      });
-      if(noResults)noResults.classList.toggle('hidden',visible!==0);
-      if(hint)hint.textContent=query ? `${visible} seção(ões) encontrada(s).` : 'Digite para filtrar as seções desta página.';
-    }
-
-    if(search){search.addEventListener('input',applyFilter);search.addEventListener('search',applyFilter);}
-
-    const observer=('IntersectionObserver' in window)?new IntersectionObserver((entries)=>{
-      const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];
-      if(!visible)return;
-      links.forEach(link=>{
-        const active=link.getAttribute('href')===`#${visible.target.id}`;
-        link.classList.toggle('is-active',active);
-        if(active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');
-      });
-    },{rootMargin:'-22% 0px -68% 0px',threshold:[0,0.1,0.5]}):null;
-    if(observer)sectionEntries.forEach(({section})=>observer.observe(section));
-    applyFilter();
-  })();
   const PIX_CITY_SUGGESTIONS_BY_STATE = <%- JSON.stringify(pixCitySuggestionsByState || {}) %>;
   const PIX_ALL_CITY_SUGGESTIONS = <%- JSON.stringify(pixAllCitySuggestions || []) %>;
   const PIX_DEFAULT_CITY = <%- JSON.stringify(pixCityDefault) %>;
@@ -489,6 +531,10 @@
 
   function cancelSelfIdentityEdit() {
     populateSelfIdentityForm();
+    if (typeof window.OPSettingsCloseEditor === 'function') {
+      window.OPSettingsCloseEditor();
+      return;
+    }
     try {
       const previous = document.referrer ? new URL(document.referrer) : null;
       if (previous && previous.origin === window.location.origin && previous.pathname !== window.location.pathname) {

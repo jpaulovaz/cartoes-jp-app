@@ -102,7 +102,7 @@ function categoriesView(){return `${headerFor('categorias','Classifique suas com
 function selectOptions(arr,active){return arr.map(x=>`<option value="${esc(x.value??x.code)}" ${(String(x.value??x.code)===String(active))?'selected':''}>${esc(x.label)}</option>`).join('')}
 function pixInlineField(id,label,control,display,help='',full=false){
  return `<div class="field asp-pix-field${full?' full':''}" data-pix-field="${esc(id)}">
- <span>${esc(label)}</span><div class="asp-pix-value-wrap">
+ <span class="asp-pix-field-label">${esc(label)}</span><div class="asp-pix-value-wrap">
  <span class="asp-pix-value" data-pix-value>${esc(display||'Não informado')}</span>
  <button class="btn xsmall quiet asp-pix-pencil" type="button" data-action="edit-pix-inline" aria-label="Editar ${esc(label)}" aria-expanded="false" title="Editar ${esc(label)}">${ico('edit',15)}</button>
  <div class="asp-pix-editor" hidden>${control}
@@ -113,18 +113,17 @@ function pixView(){
  const keyTypeName=keys.find(x=>x.value===state.pix.type)?.label||'Escolha o tipo';
  const stateName=state.pixStates.find(x=>String(x.code)===String(state.pix.state))?.label||state.pix.state;
  return `${headerFor('pix','Seu recebimento compartilhado')}
- <section class="section-panel"><form method="post" action="/settings/pix" id="aspPixForm" autocomplete="on">
+ <section class="section-panel asp-pix-panel"><form method="post" action="/settings/pix" id="aspPixForm" autocomplete="on">
  <input type="hidden" name="id" value="${esc(state.personId)}"><input type="hidden" name="profile_section" value="pix"><input type="hidden" name="return_to" value="/settings#pix">
  <div class="panel-heading"><div><h3 class="panel-title">Disponibilizar Pix nesta conta</h3><p class="panel-description">Chave usada nos resumos e cobranças compartilhados.</p></div><input class="setting-switch asp-switch" type="checkbox" name="pix_enabled" value="1" aria-label="Disponibilizar Pix" ${state.pix.enabled?'checked':''} id="aspPixToggle"></div>
- <div class="panel-body"><div class="form-grid" id="aspPixFields" ${!state.pix.enabled?'hidden':''}>
+ <div class="panel-body"><div class="asp-pix-grid" id="aspPixFields" ${!state.pix.enabled?'hidden':''}>
  ${pixInlineField('type','Tipo da chave',`<select class="form-control" name="pix_key_type" id="aspPixType" data-op-rich-select aria-label="Tipo da chave Pix"><option value="">Escolha o tipo</option>${selectOptions(keys,state.pix.type)}</select>`,keyTypeName)}
  ${pixInlineField('key','Chave Pix',`<input class="form-control" name="pix_key_value" id="aspPixKey" value="${esc(state.pix.key)}" placeholder="Informe a chave" autocomplete="off" aria-label="Chave Pix">`,state.pix.key,`<small class="asp-field-help" id="aspPixHelp"></small>`)}
  ${pixInlineField('state','Estado',`<select class="form-control" name="pix_state" id="aspPixState" data-op-rich-select aria-label="Estado para Pix">${selectOptions(state.pixStates,state.pix.state)}</select>`,stateName)}
  ${pixInlineField('city','Cidade',`<input class="form-control" name="pix_city" id="aspPixCity" value="${esc(state.pix.city)}" list="aspPixCities" autocomplete="address-level2" aria-label="Cidade para Pix"><datalist id="aspPixCities"></datalist>`,state.pix.city)}
  ${pixInlineField('label','Nome exibido no Pix',`<input class="form-control" name="pix_label" value="${esc(state.pix.label)}" placeholder="Nome do recebedor" aria-label="Nome exibido no Pix">`,state.pix.label,'',true)}
  </div><div id="aspPixDisabledHint" class="section-note" ${state.pix.enabled?'hidden':''}>Ative o Pix para configurar uma chave de recebimento.</div>
- <div class="form-actions"><span class="asp-pix-save-hint">Confirme cada edição e depois salve as alterações.</span><button class="btn primary" type="submit">Salvar Pix</button></div></div>
- <div class="info-row"><span class="info-main"><strong>Resumo atual</strong><span class="info-sub">${state.pix.enabled?'Pix disponível para compartilhamentos':'Pix desativado'}</span></span><span class="info-value">${state.pix.enabled?`${esc(String(state.pix.type||'').toUpperCase())} · ${esc(maskPix(state.pix.key))}`:'Desligado'}</span></div></form></section>`;
+ <div class="asp-pix-footer"><div class="asp-pix-summary"><span class="asp-pix-saved"><strong>Configuração salva</strong><span aria-hidden="true"> · </span>${state.pix.enabled?`${esc(keyTypeName)} · ${esc(maskPix(state.pix.key))}`:'Pix desativado'}</span><small class="asp-pix-save-hint">Confirme cada edição e depois salve as alterações.</small></div><button class="btn primary" type="submit">Salvar Pix</button></div></div></form></section>`;
 }
 function securityView(){const devices=state.devices||[];return `${headerFor('seguranca','Proteja o acesso à sua conta')}
  <section class="section-panel"><div class="panel-heading"><div><h3 class="panel-title">PIN do aplicativo</h3><p class="panel-description">Proteção adicional na abertura do AcerttaPay.</p></div><span class="status-text ${state.pinEnabled?'':'muted'}">${state.pinEnabled?'Ativo':'Desativado'}</span></div>

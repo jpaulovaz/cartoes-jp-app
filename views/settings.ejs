@@ -95,8 +95,8 @@
     pushPublicKey: String(typeof pushPublicKey !== 'undefined' ? pushPublicKey : '')
   };
 %>
-<link rel="stylesheet" href="/settings-prototype.css?v=8.0.53">
-<div id="apSettings" class="op-page-shell ap-settings-prototype" data-settings-prototype="8.0.53">
+<link rel="stylesheet" href="/settings-prototype.css?v=8.0.54">
+<div id="apSettings" class="op-page-shell ap-settings-prototype" data-settings-prototype="8.0.54">
   <div id="apSettingsApp" aria-live="polite">
     <div class="content-wrap"><div class="page-intro"><h1>Configurações</h1><p class="desc">Sua conta, do seu jeito.</p></div></div>
   </div>
@@ -104,5 +104,5 @@
   <div id="apSettingsToast" class="toast" role="status" aria-live="polite"></div>
   <script id="apSettingsState" type="application/json"><%- JSON.stringify(spState).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/[\u2028\u2029]/g, c => c === '\u2028' ? '\\u2028' : '\\u2029') %></script>
 </div>
-<script defer src="/settings-prototype.js?v=8.0.53"></script>
+<script defer src="/settings-prototype.js?v=8.0.54"></script>
 <%- include("partials/footer") %>

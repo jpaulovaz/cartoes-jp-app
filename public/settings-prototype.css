@@ -391,24 +391,84 @@ body.asp-modal-open{overflow:hidden}
  background:#971a30;border-color:#971a30;color:#fff;
 }
 .ap-settings-prototype .asp-push-button.is-inactive:hover{background:#7c1327;border-color:#7c1327}
-/* Pix: values remain in their slots, pencils open in-place controls; final submit persists all fields. */
-.ap-settings-prototype .asp-pix-value-wrap{
- display:flex;align-items:center;gap:7px;min-width:0;min-height:42px;
- border:1px solid var(--line);border-radius:10px;padding:3px 5px 3px 11px;background:var(--field);
+/* Pix: values appear as compact information rows, never as read-only textboxes.
+   Inputs and rich select picklists appear only while the corresponding pencil is open. */
+.ap-settings-prototype .asp-pix-panel .panel-heading{padding:14px 17px}
+.ap-settings-prototype .asp-pix-panel .panel-body{padding:2px 17px 14px}
+.ap-settings-prototype .asp-pix-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;row-gap:0;
 }
-.ap-settings-prototype .asp-pix-value{flex:1;min-width:0;color:var(--text);font-size:12.5px;overflow-wrap:anywhere}
-.ap-settings-prototype .asp-pix-pencil{flex:none;min-width:33px;min-height:33px;padding:4px 8px}
-.ap-settings-prototype .asp-pix-field.is-editing .asp-pix-value-wrap{padding:0;border-color:var(--accent);background:var(--panel)}
+.ap-settings-prototype .asp-pix-field{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0;min-height:52px;
+ padding:7px 0;border-bottom:1px solid var(--line-soft);
+}
+.ap-settings-prototype .asp-pix-field.full{grid-column:1/-1}
+.ap-settings-prototype .asp-pix-field>.asp-pix-field-label{
+ flex:0 0 min(34%,138px);min-width:0;margin:0;color:var(--muted);
+ font-size:11.5px;font-weight:700;line-height:1.35;
+}
+.ap-settings-prototype .asp-pix-value-wrap{
+ display:flex;align-items:center;flex:1 1 0;gap:6px;min-width:0;min-height:34px;
+ padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+.ap-settings-prototype .asp-pix-value{
+ flex:1;min-width:0;color:var(--text);font-size:12.5px;font-weight:630;
+ line-height:1.45;text-align:right;overflow-wrap:anywhere;
+}
+.ap-settings-prototype .asp-pix-pencil{
+ flex:none;min-width:30px;width:30px;min-height:30px;height:30px;padding:5px;
+ border-radius:9px;
+}
+.ap-settings-prototype .asp-pix-field.is-editing .asp-pix-value-wrap{
+ padding:0;border:0;border-radius:0;background:transparent;
+}
 .ap-settings-prototype .asp-pix-field.is-editing .asp-pix-value,
 .ap-settings-prototype .asp-pix-field.is-editing .asp-pix-pencil{display:none}
-.ap-settings-prototype .asp-pix-editor{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.ap-settings-prototype .asp-pix-editor{flex:1;min-width:0;display:flex;align-items:center;gap:5px}
 .ap-settings-prototype .asp-pix-editor>.form-control,
-.ap-settings-prototype .asp-pix-editor>.op-rich-select-field{min-width:0;flex:1 1 auto;width:100%;max-width:none}
-.ap-settings-prototype .asp-pix-editor .asp-inline-buttons{padding-right:4px}
-.ap-settings-prototype .asp-pix-save-hint{margin-right:auto;color:var(--muted);font-size:11px;line-height:1.4;align-self:center}
-.ap-settings-prototype .asp-pix-field .asp-field-help{margin-top:5px}
-.ap-settings-prototype .asp-pix-field:not(.is-editing) .asp-field-help{display:none}
-.ap-settings-prototype .asp-pix-editor .op-rich-select-toggle{min-height:40px}
+.ap-settings-prototype .asp-pix-editor>.op-rich-select-field{
+ min-width:0;flex:1 1 auto;width:100%;max-width:none;
+}
+.ap-settings-prototype .asp-pix-editor .form-control{
+ min-height:36px;padding:7px 9px;font-size:12px;
+}
+.ap-settings-prototype .asp-pix-editor .op-rich-select-toggle{min-height:36px}
+.ap-settings-prototype .asp-pix-editor .asp-inline-buttons{gap:4px;flex:none;padding:0}
+.ap-settings-prototype .asp-pix-editor .asp-inline-action{
+ width:31px;height:34px;min-height:34px;
+}
+.ap-settings-prototype .asp-pix-field .asp-field-help{
+ display:none;flex:0 0 100%;color:var(--muted);font-size:11px;
+ line-height:1.4;margin:0;
+}
+.ap-settings-prototype .asp-pix-field.is-editing .asp-field-help{display:block}
+.ap-settings-prototype .asp-pix-footer{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:13px;
+}
+.ap-settings-prototype .asp-pix-summary{
+ display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;
+}
+.ap-settings-prototype .asp-pix-saved{
+ color:var(--muted);font-size:11.5px;line-height:1.4;overflow-wrap:anywhere;
+}
+.ap-settings-prototype .asp-pix-saved strong{color:var(--text);font-weight:750}
+.ap-settings-prototype .asp-pix-save-hint{
+ color:var(--muted);font-size:10.5px;line-height:1.4;
+}
+.ap-settings-prototype .asp-pix-footer .btn{min-height:35px;flex:none}
+@media(max-width:740px){
+ .ap-settings-prototype .asp-pix-grid{grid-template-columns:1fr}
+ .ap-settings-prototype .asp-pix-field.full{grid-column:auto}
+}
+@media(max-width:420px){
+ .ap-settings-prototype .asp-pix-panel .panel-heading{padding:12px 14px}
+ .ap-settings-prototype .asp-pix-panel .panel-body{padding:2px 14px 13px}
+ .ap-settings-prototype .asp-pix-field{min-height:49px;gap:6px}
+ .ap-settings-prototype .asp-pix-field>.asp-pix-field-label{flex-basis:min(34%,112px);font-size:11px}
+ .ap-settings-prototype .asp-pix-pencil{min-width:29px;width:29px;min-height:29px;height:29px}
+ .ap-settings-prototype .asp-pix-footer{gap:8px}
+ .ap-settings-prototype .asp-pix-footer .btn{padding:8px 10px}
+}
 @media(max-width:650px){
  .ap-settings-prototype .asp-editable-row.is-editing{grid-template-columns:minmax(88px,32%) minmax(0,1fr)}
  .ap-settings-prototype .asp-editable-row[data-profile-row="phone"].is-editing .asp-inline-phone{grid-template-columns:1fr}
@@ -417,7 +477,6 @@ body.asp-modal-open{overflow:hidden}
  .ap-settings-prototype .asp-pix-editor .asp-inline-action{width:31px;height:34px;min-height:34px}
  .ap-settings-prototype .asp-editable-row.is-editing>.asp-inline-editor{gap:4px}
  .ap-settings-prototype .asp-editable-category.is-editing>.asp-inline-editor{gap:4px}
- .ap-settings-prototype .asp-pix-value-wrap{min-width:0}
 }
 @media(max-width:360px){
  .ap-settings-prototype .asp-editable-row.is-editing{grid-template-columns:minmax(82px,34%) minmax(0,1fr)}

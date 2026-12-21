@@ -5201,7 +5201,7 @@
     let searchInput=null;
     let floating=false;
 
-    const shouldFloat=()=>!!select.closest('[data-month-sheet-surface],[data-manual-modal],[aria-modal="true"],[role="dialog"]');
+    const shouldFloat=()=>!!select.closest('[data-month-sheet-surface],[data-manual-modal],[aria-modal="true"],[role="dialog"],.asp-pix-panel');
 
     function positionFloating(){
       if(!floating||menu.classList.contains('hidden'))return;

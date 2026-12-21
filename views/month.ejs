@@ -658,14 +658,14 @@
                     </div>
                   <% } %>
                 </td>
-                <td class="op-month-row__meta block md:table-cell px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-xl border border-ap-neutral-200/90 bg-ap-neutral-50/90 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
+                <td class="op-month-row__meta block md:table-cell md:relative px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-xl border border-ap-neutral-200/90 bg-ap-neutral-50/90 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
                   <% if (isSharedRow) { %>
                     <span class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400"><%= sharedItem.ownerName ? 'Recebida de: '+sharedItem.ownerName : 'Compra recebida' %></span>
                   <% } else { %>
-                  <div class="flex items-start gap-3 md:relative">
+                  <div class="flex items-start gap-3">
                     <% if (!isClosed) { %>
                       <span data-selection-indicator
-                        class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-300 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-600 md:absolute md:right-4 md:top-4 md:z-10">
+                        class="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-ap-neutral-200 bg-white text-ap-neutral-300 shadow-sm dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-600 md:absolute md:right-4 md:z-10">
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
                         </svg>
@@ -800,6 +800,18 @@
     }
 
     @media (min-width: 768px) {
+      /* Alinha a selecao no centro da linha, mesmo sem participantes. */
+      .op-month-row__meta {
+        position: relative;
+      }
+
+      .op-month-row__meta [data-selection-indicator] {
+        position: absolute;
+        top: 50%;
+        right: 1rem;
+        transform: translateY(-50%);
+      }
+
       .op-month-row.is-selected > td {
         background-color: rgba(236, 254, 255, 0.9) !important;
         box-shadow: inset 0 2px 0 rgba(7, 140, 120, 0.9), inset 0 -2px 0 rgba(7, 140, 120, 0.9);
@@ -912,6 +924,13 @@
 
       .op-month-selection-toolbar.is-visible {
         transform: translateX(-50%) translateY(0);
+      }
+
+      /* A barra foi movida para body para nao sofrer clipping, mas no
+         Desktop deve se alinhar ao conteudo, a direita da barra lateral. */
+      body.op-rebrand-v73.op-device-large[data-op-desktop-ui="v2"] > .op-month-selection-toolbar {
+        left: calc(50% + (var(--op-desktop-v2-sidebar-w, 0px) / 2));
+        width: min(760px, calc(100vw - var(--op-desktop-v2-sidebar-w, 0px) - 3rem));
       }
     }
   </style>

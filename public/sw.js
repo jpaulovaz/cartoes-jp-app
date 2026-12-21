@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.72-pin-theme-attention1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.72-pin-theme-attention1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.73-month-batch-alignment1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.73-month-batch-alignment1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

@@ -1,5 +1,5 @@
 <%- include('partials/header', { title: 'AcerttaPay | Revisar duplicidades' }) %>
-<link rel="stylesheet" href="/sharing-duplicate-review.css?v=8.0.61">
+<link rel="stylesheet" href="/sharing-duplicate-review.css?v=8.0.63">
 <%
   const pendingReviews = Array.isArray(reviews) ? reviews : [];
   const dateLabel = (value) => {
@@ -64,12 +64,6 @@
           <strong class="ap-duplicate-amount"><%= formatBRLFromCents(projection.shared_amount_cents) %></strong>
         </button>
 
-        <form method="post" action="/sharing/duplicates/<%= projectionId %>" class="ap-duplicate-quick-actions" aria-label="Decisões rápidas para <%= sourceName %>">
-          <input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
-          <button class="ap-duplicate-action ap-duplicate-action--secondary" type="submit" name="decision" value="keep_existing">Manter existente</button>
-          <button class="ap-duplicate-action ap-duplicate-action--primary" type="submit" name="decision" value="show_both">Mostrar ambas</button>
-          <% if (replaceable.length) { %><button class="ap-duplicate-action ap-duplicate-action--secondary" type="button" data-open-replacement>Substituir manual</button><% } %>
-        </form>
       </div>
 
       <div id="ap-duplicate-detail-<%= projectionId %>" class="ap-duplicate-detail" data-duplicate-detail <% if (!isExpanded) { %>hidden<% } %>>
@@ -88,21 +82,17 @@
               <div class="ap-duplicate-compare-card__label">Possível compra existente<%= candidateItems.length > 1 ? ' (' + candidateItems.length + ')' : '' %></div>
               <% if (candidateItems.length) { %>
                 <div class="ap-duplicate-candidates">
-                  <% let safeCandidateIndex = 0; candidateItems.forEach((candidate) => {
+                  <% candidateItems.forEach((candidate) => {
                     const canReplace = !!candidate.safeReplace;
-                    const firstSafe = canReplace && safeCandidateIndex === 0;
-                    if (canReplace) safeCandidateIndex += 1;
+                    const canChoose = canReplace && replaceable.length > 1;
                   %>
-                  <label class="ap-duplicate-candidate<%= canReplace ? ' ap-duplicate-candidate--replaceable' : '' %>">
-                    <% if (canReplace) { %>
-                      <input type="radio" name="candidate_txn_id" value="<%= Number(candidate.id) %>" <%= firstSafe ? 'checked' : '' %> aria-label="Selecionar compra manual <%= candidate.description %> para substituicao">
-                    <% } %>
+                  <% if (canChoose) { %><label class="ap-duplicate-candidate ap-duplicate-candidate--replaceable" data-duplicate-selectable><input type="radio" name="candidate_txn_id" value="<%= Number(candidate.id) %>" aria-label="Selecionar compra manual <%= candidate.description %> para substituição"><% } else { %><div class="ap-duplicate-candidate"><% } %>
                     <span class="ap-duplicate-candidate__main">
                       <strong><%= candidate.description %></strong>
                       <small><%= dateLabel(candidate.date) %> · <%= candidate.cardName || 'Cartão' %> · <%= candidate.origin || (canReplace ? 'Manual' : 'Importada') %></small>
                     </span>
                     <strong class="ap-duplicate-candidate__value"><%= formatBRLFromCents(candidate.amountCents) %></strong>
-                  </label>
+                  <% if (canChoose) { %></label><% } else { %></div><% } %>
                   <% }) %>
                 </div>
               <% } else { %>
@@ -111,12 +101,26 @@
             </section>
           </div>
 
-          <div class="ap-duplicate-decisions">
+          <div class="ap-duplicate-decisions" aria-label="Decidir sobre esta compra recebida">
             <button class="ap-duplicate-action ap-duplicate-action--secondary" type="submit" name="decision" value="keep_existing">Manter existente</button>
             <button class="ap-duplicate-action ap-duplicate-action--primary" type="submit" name="decision" value="show_both">Mostrar ambas</button>
-            <% if (replaceable.length) { %><button class="ap-duplicate-action ap-duplicate-action--secondary" type="submit" name="decision" value="replace_manual" data-confirm-replacement>Substituir manual</button><% } %>
+            <% if (replaceable.length) { %><button class="ap-duplicate-action ap-duplicate-action--secondary" type="button" data-open-replacement>Substituir manual</button><% } %>
           </div>
-          <p class="ap-duplicate-help">Manter existente não adiciona a compra recebida. Mostrar ambas preserva as duas. Substituir manual atualiza a compra manual selecionada.</p>
+          <% if (replaceable.length) { %>
+            <div class="ap-duplicate-replacement" data-duplicate-replacement hidden>
+              <% if (replaceable.length === 1) { %>
+                <input type="hidden" name="candidate_txn_id" value="<%= Number(replaceable[0].id) %>">
+                <p>Será substituída a compra manual <strong><%= replaceable[0].description %></strong> (<%= formatBRLFromCents(replaceable[0].amountCents) %>). Confirme para continuar.</p>
+              <% } else { %>
+                <p>Selecione acima qual <strong>compra manual</strong> deseja substituir. As demais serão preservadas.</p>
+              <% } %>
+              <div class="ap-duplicate-replacement__actions">
+                <button type="button" class="ap-duplicate-action ap-duplicate-action--secondary" data-cancel-replacement>Cancelar</button>
+                <button type="submit" class="ap-duplicate-action ap-duplicate-action--primary" name="decision" value="replace_manual" data-confirm-replacement <%= replaceable.length > 1 ? 'disabled' : '' %>>Confirmar substituição</button>
+              </div>
+            </div>
+          <% } %>
+          <p class="ap-duplicate-help">Manter existente não adiciona a compra recebida. Mostrar ambas preserva as duas. Substituir manual requer confirmação.</p>
         </form>
       </div>
     </article>
@@ -126,5 +130,5 @@
     <p class="ap-duplicate-overflow-note">Exibindo <%= pendingReviews.length %> revisões. As demais aparecem após concluir estas decisões.</p>
   <% } %>
 </div>
-<script defer src="/sharing-duplicate-review.js?v=8.0.61"></script>
+<script defer src="/sharing-duplicate-review.js?v=8.0.63"></script>
 <%- include('partials/footer') %>

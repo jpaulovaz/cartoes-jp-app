@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.62-dashboard-share-duplicate-attention1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.62-dashboard-share-duplicate-attention1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.63-sharing-duplicates-grid1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.63-sharing-duplicates-grid1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

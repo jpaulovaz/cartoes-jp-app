@@ -40,7 +40,7 @@ test('8.0.41: tab navigation is canonical and has no redundant page footer links
   for (const pathOrQuery of ['?tab=links', '/importacao', '/transacoes', '?tab=history']) {
     assert.ok(navigation.includes(pathOrQuery), pathOrQuery);
   }
-  assert.match(navigation, /pluggy-tabs\.js\?v=8\.0\.46/);
+  assert.match(navigation, /pluggy-tabs\.js\?v=8\.0\.47/);
   assert.doesNotMatch(item, /ap-of-item-import/);
   assert.match(item, /data-ap-of-workspace/);
 });
@@ -99,10 +99,10 @@ test('8.0.41: shared identity editor is still actionable in every tab', () => {
 test('8.0.41: semantic version and cache are synchronized', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.0.46');
-  assert.equal(lock.version, '8.0.46');
-  assert.equal(lock.packages[''].version, '8.0.46');
-  assert.match(read('public/sw.js'), /v8\.0\.46-pluggy-filter-grid1/);
+  assert.equal(pkg.version, '8.0.47');
+  assert.equal(lock.version, '8.0.47');
+  assert.equal(lock.packages[''].version, '8.0.47');
+  assert.match(read('public/sw.js'), /v8\.0\.47-pluggy-mobile-section1/);
   assert.match(read('README.md'), /8\.0\.41/);
   assert.match(read('docs/releases/8.0.41.md'), /8\.0\.40/);
 });

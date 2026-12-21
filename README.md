@@ -1,3 +1,10 @@
+## Atualização 8.0.47 — Navegação de instituições no Mobile/PWA
+
+- Nas páginas internas de instituição Pluggy, a navegação horizontal de abas foi substituída, em telas estreitas, por um seletor de seção que apresenta todas as cinco áreas sem rolagem lateral.
+- A navegação Desktop permanece inalterada. Todas as URLs diretas, troca de conteúdo via GET, fallback e funções financeiras foram preservadas.
+- No card Atualização da conexão, Pausar/Retomar passa a ser um controle de ícone no cabeçalho, e Verificar agora/Remover instituição ficam alinhados, sem modificar suas operações.
+- PATCH incremental **8.0.46 → 8.0.47**. Reiniciar Node/PM2 e reabrir o PWA. Cache `v8.0.47-pluggy-mobile-section1`.
+
 ## Atualização 8.0.46 — Busca e filtros alinhados no Open Finance
 
 - **/pluggy:** busca e filtros de instituições passam a compartilhar a mesma largura, sem desalinhamento entre os controles.

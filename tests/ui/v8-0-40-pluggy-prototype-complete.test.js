@@ -89,9 +89,9 @@ test('8.0.40: only existing backend Pluggy routes are used',()=>{
 test('8.0.40: version, cache and release notes match',()=>{
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.46');
-  assert.equal(lock.version,'8.0.46');
-  assert.equal(lock.packages[''].version,'8.0.46');
-  assert.match(read('public/sw.js'),/v8\.0\.46-pluggy-filter-grid1/);
+  assert.equal(pkg.version,'8.0.47');
+  assert.equal(lock.version,'8.0.47');
+  assert.equal(lock.packages[''].version,'8.0.47');
+  assert.match(read('public/sw.js'),/v8\.0\.47-pluggy-mobile-section1/);
   assert.match(read('docs/releases/8.0.40.md'),/8\.0\.39/);
 });

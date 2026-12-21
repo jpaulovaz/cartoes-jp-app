@@ -10,30 +10,38 @@
   <div class="ap-of-tab-content" data-ap-of-tab-content data-ap-of-item-id="<%= item.item_id %>" data-ap-of-view="<%= selectedTab %>" aria-live="polite">
     <div class="ap-of-tab-panel ap-of-tab-overview" data-ap-of-tab-panel="overview" <%- selectedTab==='overview'?'':'hidden' %>>
   <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-item-sync rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
-    <div class="flex flex-wrap justify-between gap-3 items-center">
-      <div>
+    <div class="ap-of-sync-heading">
+      <div class="ap-of-sync-heading-copy">
         <h2 class="font-bold text-ap-neutral-900 dark:text-white">Atualização da conexão</h2>
         <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Controle como esta instituição é consultada.</p>
       </div>
-      <div class="flex flex-wrap gap-2 items-center">
-        <% if(!remoteDeleted){ %>
-          <form action="/pluggy/items/<%= item.item_id %>/check" method="post">
-            <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-            <button type="submit" class="op-btn op-btn-primary op-btn--compact">Verificar agora</button>
-          </form>
-          <% if(importPolicy?.activated_at && importPolicy?.mode!=='manual'){ %>
-            <form action="/pluggy/items/<%= item.item_id %>/sync/toggle" method="post">
-              <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-              <input type="hidden" name="enabled" value="<%= item.auto_sync_enabled ? '0' : '1' %>">
-              <button type="submit" class="op-btn op-btn-ghost op-btn--compact"><%= item.auto_sync_enabled ? 'Pausar consultas' : 'Retomar consultas' %></button>
-            </form>
-          <% } %>
-        <% } %>
-        <form action="/pluggy/items/<%= item.item_id %>/remove" method="post" data-confirm-prompt="Remover <%= item.institution_display_name %> do Pluggy? As transações já importadas permanecerão no financeiro e suas credenciais serão preservadas.">
+      <% if(!remoteDeleted && importPolicy?.activated_at && importPolicy?.mode!=='manual'){ %>
+        <form action="/pluggy/items/<%= item.item_id %>/sync/toggle" method="post" class="ap-of-sync-toggle-form">
           <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-          <button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Remover instituição</button>
+          <input type="hidden" name="enabled" value="<%= item.auto_sync_enabled ? '0' : '1' %>">
+          <button type="submit" class="op-btn op-btn-ghost ap-of-sync-toggle" data-sync-state="<%= item.auto_sync_enabled ? 'active' : 'paused' %>"
+            aria-label="<%= item.auto_sync_enabled ? 'Pausar consultas automáticas' : 'Retomar consultas automáticas' %>"
+            title="<%= item.auto_sync_enabled ? 'Pausar consultas automáticas' : 'Retomar consultas automáticas' %>">
+            <% if(item.auto_sync_enabled){ %>
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="4.5" width="3.5" height="15" rx="1"></rect><rect x="14" y="4.5" width="3.5" height="15" rx="1"></rect></svg>
+            <% } else { %>
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5 19 12 8 18.5V5.5Z"></path></svg>
+            <% } %>
+          </button>
         </form>
-      </div>
+      <% } %>
+    </div>
+    <div class="ap-of-sync-actions">
+      <% if(!remoteDeleted){ %>
+        <form action="/pluggy/items/<%= item.item_id %>/check" method="post">
+          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+          <button type="submit" class="op-btn op-btn-primary op-btn--compact">Verificar agora</button>
+        </form>
+      <% } %>
+      <form action="/pluggy/items/<%= item.item_id %>/remove" method="post" data-confirm-prompt="Remover <%= item.institution_display_name %> do Pluggy? As transações já importadas permanecerão no financeiro e suas credenciais serão preservadas.">
+        <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+        <button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Remover instituição</button>
+      </form>
     </div>
     <dl class="ap-of-kv ap-of-sync-kv"><div><dt>Última coleta completa</dt><dd><%= readable(item.last_success_at) %></dd></div><div><dt>Próxima consulta</dt><dd><%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'Não agendada' %></dd></div><div><dt>Consulta automática</dt><dd><%= item.auto_sync_enabled ? 'Ativada' : 'Pausada ou manual' %></dd></div></dl>
     <% if (remoteDeleted) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">Esta conexão foi desativada na Pluggy. As sincronizações foram interrompidas, mas o histórico, os vínculos e os dados já importados permanecem preservados.</p><% } else if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>

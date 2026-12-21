@@ -141,6 +141,7 @@ const {
 } = require('./src/messageCsvService');
 const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes, registerPurchaseSharingRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
+const { applyMonthCardVisuals } = require('./src/services/monthCardVisuals.service');
 const { selectDashboardCardPreview } = require('./src/services/dashboardPreview.service');
 const { createBankAccountsService } = require('./src/services/bankAccounts.service');
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
@@ -12156,6 +12157,10 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     }
   });
 
+  // As bandeiras devem seguir o cartao local efetivo em /cards, nao o nome
+  // ou o numero de final de cada compra. Inclui cartoes historicos inativos.
+  const cardVisuals = txns.length ? sharedCardVisualService.getCardsPage(userId).cards : [];
+  applyMonthCardVisuals(txns, cardVisuals);
   const people = getVisiblePeopleForMonth(userId, month, year);
   const cards = getActiveCards(userId);
   const purchaseCategories = getPurchaseCategories(userId, { includeInactive: true });

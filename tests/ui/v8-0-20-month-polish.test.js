@@ -82,7 +82,7 @@ test('8.0.20: desktop ledger header fills the last column without disabling over
   assert.match(month, /op-table-shell op-month-table-shell overflow-x-auto xl:overflow-x-visible/);
 
 
-  assert.match(month, /<th class="px-4 py-4 pr-8 text-left min-w-\[20rem\] xl:min-w-\[21rem\]">Resumo e ações<\/th>/);
+  assert.match(month, /<th class="px-4 py-4 pr-8 text-left min-w-\[20rem\] xl:min-w-\[21rem\]">Distribuição<\/th>/);
 
 
 });

@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.69-month-concept1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.69-month-concept1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.70-month-desktop-polish1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.70-month-desktop-polish1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

@@ -55,6 +55,7 @@
   const pausedRecurringCount = recurringItemsForView.filter(rule => rule.status === 'paused').length;
   const endedRecurringCount = recurringItemsForView.filter(rule => rule.status === 'ended').length;
   const activeMobileFilterCount = Object.entries(filters || {}).filter(([key, value]) => key !== 'f_desc' && String(value || '').trim()).length;
+  const activeDesktopFilterCount = Object.values(filters || {}).filter(value => String(value || '').trim()).length;
   const mobileClearFilterQuery = [
     (filters && filters.f_desc) ? `f_desc=${encodeURIComponent(filters.f_desc)}` : '',
     sort ? `sort=${encodeURIComponent(sort)}` : '',
@@ -74,20 +75,12 @@
   <div class="op-screen op-screen--month op-month-screen-v4 op-month-screen-v5 op-month-concept w-full max-w-[104rem] mx-auto space-y-5 pb-24 ap-ui-screen ap-ui-screen--month">
     <section class="op-month-concept-hero op-fade-up" aria-labelledby="monthConceptTitle">
       <div class="op-month-concept-hero__identity">
-        <span class="op-month-concept-hero__icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h2l2.5 12h13l2-9H5"/></svg>
-        </span>
         <div>
           <h1 id="monthConceptTitle">Compras da compet&ecirc;ncia</h1>
           <p>Lançamentos, rateios e recorr&ecirc;ncias do per&iacute;odo. <span class="op-month-concept-hero__count"><%= ledgerItemCount %> itens na lista</span></p>
         </div>
       </div>
       <div class="op-month-concept-hero__controls">
-        <nav class="op-month-concept-monthnav" aria-label="Navegar entre competencias">
-          <a href="/month/<%= previousCompetence.getFullYear() %>/<%= previousCompetence.getMonth()+1 %>" aria-label="Competencia anterior" title="Competencia anterior">&#8249;</a>
-          <span><%= currentCompetenceLabel %></span>
-          <a href="/month/<%= nextCompetence.getFullYear() %>/<%= nextCompetence.getMonth()+1 %>" aria-label="Proxima competencia" title="Proxima competencia">&#8250;</a>
-        </nav>
         <% if (!isClosed) { %>
         <button type="button" class="op-btn op-btn-success op-btn--compact op-month-concept-new" data-manual-modal-open><span aria-hidden="true">+</span> Nova compra</button>
         <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-month-batch-proxy>Selecionar em lote</button>
@@ -377,7 +370,7 @@
 
 
 
-    <div id="op-mobile-month-filters" data-mobile-month-filters class="op-surface-card op-month-filter-card op-month-filter-card--v5 bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5 mb-6">
+    <div id="op-mobile-month-filters" data-mobile-month-filters class="op-surface-card op-month-filter-card op-month-filter-card--v5 op-month-concept-filter-collapsed bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5 mb-6">
       <div class="op-month-filter-card__head">
         <div>
           <h2 class="op-month-filter-card__title">Filtros da lista</h2>
@@ -385,7 +378,8 @@
         </div>
         <div class="op-month-filter-card__meta">
           <span><%= ledgerItemCount %> resultado(s) na lista</span>
-          <button type="button" class="op-month-concept-filter-toggle" data-month-desktop-filter-toggle aria-expanded="true" aria-controls="monthFilterFields">Ocultar filtros</button>
+          <% if (activeDesktopFilterCount > 0) { %><span class="op-month-concept-filter-active"><%= activeDesktopFilterCount %> <%= activeDesktopFilterCount === 1 ? 'filtro ativo' : 'filtros ativos' %></span><% } %>
+          <button type="button" class="op-month-concept-filter-toggle" data-month-desktop-filter-toggle aria-expanded="false" aria-controls="monthFilterFields">Mostrar filtros</button>
         </div>
       </div>
       <form id="monthFilterFields" method="get" action="/month/<%= year %>/<%= month %>" class="op-month-filter-grid grid gap-4 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
@@ -569,7 +563,7 @@
               <th class="px-4 py-4"><a class="hover:text-ap-accent-600 transition-colors flex items-center"
                   href="<%= sortLink('desc') %>">Descrição</a></th>
               <th class="hidden md:table-cell px-4 py-4 text-center min-w-[13rem]">Categoria</th>
-              <th class="px-4 py-4 text-center min-w-[13rem]"><a class="hover:text-ap-accent-600 transition-colors inline-flex items-center justify-center"
+              <th class="px-4 py-4 text-left min-w-[13rem]"><a class="hover:text-ap-accent-600 transition-colors inline-flex items-center justify-start"
                   href="<%= sortLink('card') %>">Cartão</a></th>
               <th class="px-4 py-4 min-w-[9rem] xl:min-w-[8rem]"><a class="hover:text-ap-accent-600 transition-colors flex items-center"
                   href="<%= sortLink('number') %>">Nº</a></th>
@@ -578,7 +572,7 @@
               <th class="px-4 py-4 text-center"><a
                   class="hover:text-ap-accent-600 transition-colors inline-flex items-center"
                   href="<%= sortLink('allocated') %>">Status</a></th>
-              <th class="px-4 py-4 pr-8 text-left min-w-[20rem] xl:min-w-[21rem]">Resumo e ações</th>
+              <th class="px-4 py-4 pr-8 text-left min-w-[20rem] xl:min-w-[21rem]">Distribuição</th>
             </tr>
           </thead>
           <tbody class="block md:table-row-group">
@@ -590,6 +584,7 @@
                      txn_date: ledgerRow.date,
                      description: ledgerRow.description,
                      card_name: ledgerRow.cardName,
+                     card_brand: '',
                      card_number: ledgerRow.cardNumber,
                      amount_cents: ledgerRow.amountCents,
                      alloc_count: 1,
@@ -600,6 +595,8 @@
                      recurring_rule_id: null
                    } : (ledgerRow.txn || ledgerRow);
                    const participantPeople = isSharedRow ? [] : (t.selected_ids || []).map(pid => people.find(p => Number(p.id) === Number(pid))).filter(Boolean);
+                   const cardBrandMeta = getCardBrandMeta(t.card_brand);
+                   const isSyntheticCard = String(t.card_brand || '').toLowerCase() === 'acerttapay';
               %>
               <tr class="op-month-row op-month-ledger-row block md:table-row mb-3 rounded-xl border border-ap-neutral-200 bg-white/95 p-4 shadow-sm shadow-ap-neutral-900/5 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/60 md:mb-0 md:rounded-none md:border-b md:border-x-0 md:border-t-0 md:border-ap-neutral-100 md:bg-transparent md:p-0 md:shadow-none dark:md:border-ap-neutral-700 hover:bg-ap-neutral-50/60 dark:hover:bg-ap-neutral-700/30 transition-colors align-middle space-y-1 md:space-y-0 <%= isSharedRow ? 'cursor-default' : 'cursor-pointer' %>"
                 <% if (!isSharedRow) { %>data-month-row data-txn-id="<%= t.id %>" tabindex="0" role="button" aria-label="<%= isClosed ? 'Consultar detalhes de' : 'Abrir ações para' %> <%= t.description %>"<% } %>>
@@ -622,10 +619,21 @@
                     <span class="text-xs font-semibold text-ap-neutral-400 dark:text-ap-neutral-500">—</span>
                   <% } %>
                 </td>
-                <td class="op-month-cell-card block md:table-cell px-0 md:px-4 py-1.5 md:py-3 align-middle text-center min-w-[13rem]">
+                <td class="op-month-cell-card block md:table-cell px-0 md:px-4 py-1.5 md:py-3 align-middle text-left min-w-[13rem]">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Cartão</span>
-                    <span class="op-month-concept-card-name"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg><span><%= t.card_name %></span></span>
+                    <span class="op-month-concept-card-name">
+                      <span class="op-month-concept-card-name__brand" aria-hidden="true">
+                        <% if (isSyntheticCard) { %>
+                          <img src="/brand-mark.svg" alt="" title="Cartão compartilhado AcerttaPay" loading="lazy">
+                        <% } else if (cardBrandMeta) { %>
+                          <img src="<%= cardBrandMeta.asset %>" alt="" title="<%= cardBrandMeta.label %>" loading="lazy">
+                        <% } else { %>
+                          <span class="op-month-concept-card-name__unknown" title="Bandeira não informada">—</span>
+                        <% } %>
+                      </span>
+                      <span class="op-month-concept-card-name__label"><%= t.card_name %></span>
+                    </span>
                   </div>
                 </td>
                 <td class="op-month-cell-number block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-mono text-xs text-ap-neutral-500 dark:text-ap-neutral-400 md:max-w-[9rem] xl:max-w-[8rem] whitespace-normal break-words">

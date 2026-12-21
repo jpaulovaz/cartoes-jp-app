@@ -47,7 +47,7 @@ test('interface mantém filtros originais e ordenacao em GET', () => {
 
 test('tabela preserva oito colunas, rateios e capacidade de selecao em lote', () => {
   const view = read('views/month.ejs');
-  for (const field of ['Data','Descrição','Categoria','Cartão','Nº','Valor','Status','Resumo e ações']) assert.ok(view.includes(field),field);
+  for (const field of ['Data','Descrição','Categoria','Cartão','Nº','Valor','Status','Distribuição']) assert.ok(view.includes(field),field);
   assert.match(view,/participantPeople\.slice\(0, 4\)/);
   assert.match(view,/participantPeople\.length - 4/);
   assert.match(view,/data-month-participant-avatars/);
@@ -73,6 +73,6 @@ test('layout proprio e cache PWA cobrem desktop e mobile sem alterar outras pagi
   assert.match(css, /body\.op-mobile-pro-v72 \.op-month-concept/);
   assert.match(css, /@media \(min-width: 1400px\)/);
   assert.match(css, /overflow-x: auto/);
-  assert.match(sw, /v8\.0\.69-month-concept1/);
+  assert.match(sw, /v8\.0\.70-month-desktop-polish1/);
   assert.match(sw, /'\/month-concept.css'/);
 });

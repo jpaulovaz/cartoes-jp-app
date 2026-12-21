@@ -1,13 +1,21 @@
-## Atualizacao 8.0.69 - Telas auxiliares de Setup, Diagnostico, Offline e Erro
+## Atualizacao 8.0.70 - Refinamentos de Compras no Desktop
 
-PATCH **8.0.67 -> 8.0.69**. Renovadas quatro interfaces ainda pendentes no inventario UI/UX, preservando todas as funcoes e contratos reais:
+PATCH **8.0.69 -> 8.0.70**. A pagina `/month` deixa de duplicar o seletor de mes da barra superior, remove o icone do carrinho no titulo e abre com os nove filtros recolhidos no Desktop. A tabela exibe as bandeiras reais da tela `/cards` pelo ID do cartao (inclusive vinculacoes Pluggy e historicos), alinha nomes longos e nomeia a ultima coluna **Distribuicao**. O Mobile/PWA conserva o seu seletor de competencia e seu fluxo de filtros. Sem mudancas financeiras, no banco, em migrations, `.env` ou dependencias. Cache PWA `v8.0.70-month-desktop-polish1`, reiniciar Node/PM2 e reabrir PWA. Homologacao em Pre-Producao pendente. Detalhes em `docs/releases/8.0.70.md`.
+
+## Atualizacao 8.0.69 - Conceito de Compras
+
+PATCH **8.0.68 -> 8.0.69**. Compras recebeu tres indicadores financeiros, resumo compacto de recorrencias, nove filtros e oito colunas preservadas, com adaptacao Mobile/PWA e regras financeiras existentes. Cache `v8.0.69-month-concept1`. Detalhes em `docs/releases/8.0.69.md`.
+
+## Atualizacao 8.0.68 - Telas auxiliares de Setup, Diagnostico, Offline e Erro
+
+PATCH **8.0.67 -> 8.0.68**. Renovadas quatro interfaces ainda pendentes no inventario UI/UX, preservando todas as funcoes e contratos reais:
 
 - `/setup`: Google OAuth (Client ID, Client Secret e callback) e primeiro administrador (nome e email) em duas secoes compactas com explicacao curta sobre callback. Formulario continua enviando via POST `/setup`; o Client Secret salvo nao volta ao navegador e um campo vazio preserva a credencial preexistente no servidor. Nao muda autenticacao nem permissoes.
 - `/pluggy/items/:itemId/diagnostico`: resumo da fonte, datas, consentimento, verificacao manual, contas, finais de cartoes, status, tabela completa de transacoes/filtros, faturas e consultas em uma estrutura mais compacta. Mesmo CSRF e endpoint de verificacao. Rota tecnica, nao fluxo comum.
 - `/offline.html`: estado sem internet, tentar novamente, ultima pagina e ultimo acesso quando disponiveis, rascunho local em leitura e aviso de que nenhuma operacao financeira offline e confirmada. Preserva cache/service worker e dados locais.
 - `error.ejs`: visual coeso com alerta, mensagem dinamica e retorno seguro ao app, sem alterar fluxo de erros e tratamento da resposta.
 
-Os estilos estao isolados em `public/final-screens.css` e na propria pagina offline autocontida, sem empilhar estilos antigos. Atualizacao de cache PWA: `v8.0.69-final-aux-views1`. Sem migrations, mudanca de banco, novas dependencias ou alteracoes de `.env`. O PATCH deve ser aplicado apenas sobre a 8.0.67 consolidada; reiniciar Node/PM2 e reabrir PWA. Testes e limites em `docs/releases/8.0.69.md`.
+Os estilos estao isolados em `public/final-screens.css` e na propria pagina offline autocontida, sem empilhar estilos antigos. Atualizacao de cache PWA: `v8.0.68-final-aux-views1`. Sem migrations, mudanca de banco, novas dependencias ou alteracoes de `.env`. O PATCH deve ser aplicado apenas sobre a 8.0.67 consolidada; reiniciar Node/PM2 e reabrir PWA. Testes e limites em `docs/releases/8.0.68.md`.
 
 ## Atualizacao 8.0.67 - Acesso e desbloqueio fiéis aos conceitos aprovados
 

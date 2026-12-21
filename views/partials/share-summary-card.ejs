@@ -1,21 +1,23 @@
 <%
-  const safeHeroText = typeof heroText !== 'undefined'
-    ? heroText
-    : 'Confira as compras atribuídas neste período.';
-  const safePeriodLabelText = typeof periodLabelText !== 'undefined' ? periodLabelText : 'Período';
+  // The same financial view-model powers /share, /whatsapp and both PNG exports.
+  // The receipt has a fixed light palette by design: never inherit the app theme.
+  const safePeriodLabelText = typeof periodLabelText !== 'undefined' ? periodLabelText : 'Competência';
   const safePaymentTitle = typeof paymentTitle !== 'undefined' ? paymentTitle : 'Situação do pagamento';
   const safeTotalLabel = typeof totalLabel !== 'undefined' ? totalLabel : 'Total do período';
   const safeListTitle = typeof listTitle !== 'undefined' ? listTitle : 'Compras do período';
-  const safeFooterLeft = typeof footerLeft !== 'undefined' ? footerLeft : 'Feito no AcerttaPay';
+  const safeFooterLeft = typeof footerLeft !== 'undefined' ? footerLeft : 'Gerado pelo AcerttaPay';
   const safeCaptureScale = typeof captureScale !== 'undefined' ? captureScale : 2;
   const safeSharePixContext = typeof sharePixContext !== 'undefined' ? sharePixContext : null;
   const numericTotalCents = Math.max(0, Number(totalCents || 0) || 0);
   const numericPaidCents = Math.max(0, Number(typeof paidCents !== 'undefined' ? paidCents : 0) || 0);
   const rawRemainingCents = typeof remainingCents !== 'undefined'
     ? Number(remainingCents || 0)
-    : (numericTotalCents - numericPaidCents);
+    : numericTotalCents - numericPaidCents;
   const normalizedRemainingCents = Math.max(0, rawRemainingCents);
-
+  const periodNumbers = String(periodLabel || '').match(/^(\d{1,2})\/(\d{4})$/);
+  const periodExpanded = periodNumbers && Number(periodNumbers[1]) >= 1 && Number(periodNumbers[1]) <= 12
+    ? `${new Intl.DateTimeFormat('pt-BR', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(Number(periodNumbers[2]), Number(periodNumbers[1]) - 1, 1))).toLocaleUpperCase('pt-BR')} ${periodNumbers[2]}`
+    : String(periodLabel || '');
   let paymentStatusText = 'Pagamento ainda não informado';
   let paymentStatusTone = 'neutral';
   if (numericTotalCents <= 0) {
@@ -27,114 +29,132 @@
     paymentStatusText = 'Pagamento parcial';
     paymentStatusTone = 'warning';
   }
+  const receiptItems = Array.isArray(visibleItems) ? visibleItems : [];
+  const receiptDate = (item) => {
+    const full = itemDate(item) || '';
+    const match = String(full).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!match) return full || 'Sem data';
+    return periodNumbers && match[3] === periodNumbers[2] ? `${match[1]}/${match[2]}` : full;
+  };
+  const receiptCard = (item) => (item && (item.card_name || item.cardName || item.card_label || item.cardLabel || item.card)) || 'Sem cartão';
+  // Decorative icon only. Never changes the purchase category or its financial values.
+  const receiptIcon = (item) => {
+    const label = String((item && (item.category_name || item.categoryName || item.category_label)) || getDescription(item) || '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (/farmac|drogaria|saude|medic/.test(label)) return 'health';
+    if (/posto|combust|gasolin|abastec/.test(label)) return 'fuel';
+    if (/restaurante|almoco|jantar|lanche|alimentacao/.test(label)) return 'food';
+    if (/internet|wifi|telefonia|fibra|telecom/.test(label)) return 'internet';
+    if (/supermercado|mercado|hortifruti|mercearia/.test(label)) return 'basket';
+    if (/transporte|passagem|onibus|metro|uber|taxi/.test(label)) return 'transport';
+    return 'purchase';
+  };
+  const receiptShowPix = Boolean(safeSharePixContext && safeSharePixContext.available && normalizedRemainingCents > 0);
 %>
-
-<div
-  id="<%= cardId %>"
-  class="share-summary-card share-summary-card--v4 <%= exportMode ? 'share-summary-card--export' : '' %> mx-auto w-full max-w-[54rem] overflow-hidden rounded-xl border border-white/80 bg-white text-ap-neutral-900 shadow-md"
-  data-capture-width="860"
+<div id="<%= cardId %>"
+  class="share-summary-card share-summary-card--v5 <%= exportMode ? 'share-summary-card--export' : '' %>"
+  data-receipt-theme="light" data-capture-width="860"
   data-export-mode="<%= exportMode ? '1' : '0' %>"
-  <%= exportMode ? `data-capture-scale="${safeCaptureScale}"` : '' %>
->
-  <div class="relative overflow-hidden px-5 pb-5 pt-6 sm:px-7">
-    <div class="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-ap-accent-100"></div>
-    <div class="absolute -left-14 bottom-0 h-24 w-24 rounded-full bg-ap-positive-50"></div>
-
-    <div class="relative z-10 flex items-start justify-between gap-4 border-b border-ap-neutral-100 pb-5">
-      <div class="min-w-0">
-        <div class="share-summary-card__brand">
-          <img src="/icon-192.png" alt="AcerttaPay" class="share-summary-card__brand-logo">
-          <div class="min-w-0">
-            <div class="share-summary-card__brand-title">AcerttaPay</div>
-            <div class="share-summary-card__brand-subtitle">Resumo financeiro</div>
+  data-capture-scale="<%= safeCaptureScale %>">
+  <div class="share-receipt">
+    <header class="share-receipt__header">
+      <div class="share-receipt__brand-line">
+        <img class="share-receipt__logo" src="/logo.png" alt="AcerttaPay">
+        <span class="share-receipt__brand-divider" aria-hidden="true"></span>
+        <span class="share-receipt__document-title">Resumo financeiro</span>
+      </div>
+      <div class="share-receipt__identity">
+        <div class="share-receipt__person">
+          <div class="share-receipt__icon-square" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4 3.1-6.6 8-6.6s8 2.6 8 6.6" fill="currentColor"/></svg>
           </div>
+          <div class="share-receipt__identity-copy"><span class="share-receipt__eyebrow">Resumo para</span><strong class="share-receipt__person-name"><%= person.name %></strong></div>
         </div>
-        <h2 class="mt-4 text-[28px] font-bold leading-tight tracking-[-0.03em] text-ap-neutral-900"><%= person.name %></h2>
-        <p class="mt-2 max-w-[34rem] text-sm font-medium leading-6 text-ap-neutral-500"><%= safeHeroText %></p>
-      </div>
-      <div class="share-summary-card__period">
-        <div class="share-summary-card__period-label"><%= safePeriodLabelText %></div>
-        <div class="mt-2 text-lg font-bold tracking-[-0.03em]"><%= periodLabel %></div>
-      </div>
-    </div>
-
-    <div class="relative z-10 mt-5 share-summary-card__summary-grid">
-      <div class="share-summary-card__payment-shell">
-        <div class="share-summary-card__section-label"><%= safePaymentTitle %></div>
-        <div class="mt-3 share-summary-card__status share-summary-card__status--<%= paymentStatusTone %>"><%= paymentStatusText %></div>
-        <div class="mt-3 share-summary-card__metrics">
-          <div class="share-summary-card__metric">
-            <div class="share-summary-card__metric-label">Já pago</div>
-            <div class="share-summary-card__metric-value <%= numericPaidCents > 0 ? 'share-summary-card__metric-value--positive' : '' %>"><%= formatBRL(numericPaidCents) %></div>
-          </div>
-          <div class="share-summary-card__metric">
-            <div class="share-summary-card__metric-label">Falta pagar</div>
-            <div class="share-summary-card__metric-value <%= normalizedRemainingCents > 0 ? 'share-summary-card__metric-value--danger' : 'share-summary-card__metric-value--positive' %>"><%= formatBRL(normalizedRemainingCents) %></div>
-          </div>
+        <div class="share-receipt__period" aria-label="<%= safePeriodLabelText %>: <%= periodExpanded %>">
+          <svg class="share-receipt__calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+          <div class="share-receipt__identity-copy"><span class="share-receipt__eyebrow"><%= safePeriodLabelText %></span><strong class="share-receipt__period-value"><%= periodExpanded %></strong></div>
         </div>
       </div>
-      <div class="share-summary-card__total-shell">
-        <div class="share-summary-card__total-label"><%= safeTotalLabel %></div>
-        <div class="mt-2 share-summary-card__total-value"><%= formatBRL(numericTotalCents) %></div>
-      </div>
-    </div>
+    </header>
 
-    <% if (safeSharePixContext && safeSharePixContext.available && normalizedRemainingCents > 0) { %>
-      <div class="relative z-10 mt-5 share-summary-card__pix-shell">
-        <div class="share-summary-card__pix-copy">
-          <div class="share-summary-card__section-label">Pix desta vez</div>
-          <div class="mt-2 share-summary-card__pix-amount"><%= formatBRL(Number(safeSharePixContext.amountCents || normalizedRemainingCents)) %></div>
-          <p class="mt-2 share-summary-card__pix-text"><%= safeSharePixContext.helperText || 'No banco, é só escanear ou usar o código que segue no texto.' %></p>
-          <div class="mt-3 share-summary-card__pix-chips">
-            <% if (safeSharePixContext.keyTypeLabel) { %>
-              <span class="share-summary-card__pix-chip"><%= safeSharePixContext.keyTypeLabel %></span>
-            <% } %>
-            <% if (safeSharePixContext.maskedKey) { %>
-              <span class="share-summary-card__pix-chip"><%= safeSharePixContext.maskedKey %></span>
-            <% } %>
-            <% if (safeSharePixContext.ownerName) { %>
-              <span class="share-summary-card__pix-chip">Recebe: <%= safeSharePixContext.ownerName %></span>
-            <% } %>
-          </div>
+    <section class="share-receipt__balances" aria-label="<%= safePaymentTitle %>">
+      <div class="share-receipt__due">
+        <span class="share-receipt__due-label">Falta pagar</span>
+        <strong class="share-receipt__due-value"><%= formatBRL(normalizedRemainingCents) %></strong>
+        <span class="share-receipt__status share-receipt__status--<%= paymentStatusTone %>"><%= paymentStatusText %></span>
+      </div>
+      <div class="share-receipt__balance-others">
+        <div class="share-receipt__balance-cell">
+          <span><%= safeTotalLabel %></span>
+          <strong><%= formatBRL(numericTotalCents) %></strong>
         </div>
-        <div class="share-summary-card__pix-qr-shell">
-          <% if (safeSharePixContext.qrDataUrl) { %>
-            <img src="<%= safeSharePixContext.qrDataUrl %>" alt="QR Code Pix" class="share-summary-card__pix-qr-image">
-          <% } else { %>
-            <div class="share-summary-card__pix-qr-fallback">O QR não apareceu aqui, mas o código completo segue no texto.</div>
+        <div class="share-receipt__balance-cell">
+          <span>Já pago</span>
+          <strong><%= formatBRL(numericPaidCents) %></strong>
+        </div>
+      </div>
+    </section>
+
+    <% if (receiptShowPix) { %>
+      <section class="share-receipt__pix" aria-label="Pix desta vez">
+        <div class="share-receipt__pix-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none"><path d="M32 4 45 17 32 30 19 17 32 4ZM47 19l13 13-13 13-13-13 13-13ZM32 34l13 13-13 13-13-13ZM17 19l13 13-13 13L4 32l13-13Z" fill="currentColor"/></svg>
+        </div>
+        <div class="share-receipt__pix-info">
+          <span class="share-receipt__pix-title">Pix para pagamento</span>
+          <strong class="share-receipt__pix-value"><%= formatBRL(Number(safeSharePixContext.amountCents || normalizedRemainingCents)) %></strong>
+          <% if (safeSharePixContext.keyTypeLabel || safeSharePixContext.maskedKey) { %>
+            <div class="share-receipt__pix-detail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg><span>Chave: <%= [safeSharePixContext.keyTypeLabel, safeSharePixContext.maskedKey].filter(Boolean).join(' · ') %></span></div>
+          <% } %>
+          <% if (safeSharePixContext.ownerName) { %>
+            <div class="share-receipt__pix-detail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 22c0-4.4 3-7 8-7s8 2.6 8 7"/></svg><span>Recebedor: <%= safeSharePixContext.ownerName %></span></div>
           <% } %>
         </div>
-      </div>
+        <div class="share-receipt__pix-qr">
+          <% if (safeSharePixContext.qrDataUrl) { %>
+            <img src="<%= safeSharePixContext.qrDataUrl %>" alt="QR Code Pix para pagamento">
+            <small>Escaneie para pagar</small>
+          <% } else { %>
+            <span class="share-receipt__pix-qr-placeholder">Código Pix enviado no texto</span>
+          <% } %>
+        </div>
+      </section>
     <% } %>
 
-    <div class="relative z-10 mt-5 rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/88 px-4 py-4 sm:px-5 ap-ui-card">
-      <div class="share-summary-card__list-head">
-        <div>
-          <div class="share-summary-card__section-label"><%= safeListTitle %></div>
-          <div class="mt-1 text-sm font-bold text-ap-neutral-700"><%= visibleItems.length %> item(ns) exibido(s)</div>
-        </div>
+    <section class="share-receipt__transactions" aria-label="<%= safeListTitle %>">
+      <div class="share-receipt__table-heading">
+        <span>DATA</span>
+        <span>COMPRA <small><%= receiptItems.length %> <%= receiptItems.length === 1 ? 'item' : 'itens' %></small></span>
+        <span>VALOR</span>
       </div>
-
-      <div class="mt-3 space-y-2.5">
-        <% visibleItems.forEach(item => { %>
-          <% const dateLabel = itemDate(item); %>
-          <% const cardName = (item && (item.card_name || item.cardName || item.card_label || item.cardLabel || item.card)) || 'Sem cartão'; %>
-          <div class="share-summary-card__item">
-            <div class="share-summary-card__item-date"><%= dateLabel || 'Sem data' %></div>
-            <div class="min-w-0">
-              <div class="share-summary-card__item-title"><%= getDescription(item) %></div>
-            </div>
-            <div class="share-summary-card__item-side">
-              <div class="share-summary-card__item-value"><%= formatBRL(getItemCents(item)) %></div>
-              <div class="share-summary-card__item-card" title="<%= cardName %>"><%= cardName %></div>
+      <% if (!receiptItems.length) { %>
+        <p class="share-receipt__empty">Nenhuma compra neste período.</p>
+      <% } %>
+      <% receiptItems.forEach(item => { %>
+        <% const amount = getItemCents(item); const fullDate = itemDate(item) || 'Sem data'; const icon = receiptIcon(item); %>
+        <div class="share-receipt__transaction">
+          <time class="share-receipt__transaction-date" title="<%= fullDate %>"><%= receiptDate(item) %></time>
+          <div class="share-receipt__transaction-main">
+            <span class="share-receipt__transaction-icon" aria-hidden="true">
+              <% if (icon === 'health') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/></svg>
+              <% } else if (icon === 'fuel') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 21V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17M2 21h16M6 7h8v6H6zM16 9h2l2 3v5a2 2 0 0 0 4 0V7l-3-3"/></svg>
+              <% } else if (icon === 'food') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M17 3c-4 4-4 9 0 11v7M20 3v18"/></svg>
+              <% } else if (icon === 'internet') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9a15 15 0 0 1 20 0M5 13a11 11 0 0 1 14 0M9 17a5 5 0 0 1 6 0"/><circle cx="12" cy="21" r="1" fill="currentColor" stroke="none"/></svg>
+              <% } else if (icon === 'basket') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 11H5L3 10ZM7 10l5-7 5 7M8 14v3M12 14v3M16 14v3"/></svg>
+              <% } else if (icon === 'transport') { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="16" rx="3"/><path d="M5 11h14M8 19v3M16 19v3M8 15h.01M16 15h.01"/></svg>
+              <% } else { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h2l2.6 10.5a2 2 0 0 0 2 1.5h8.8a2 2 0 0 0 2-1.6L23 10H7"/><circle cx="11" cy="21" r="1" fill="currentColor"/><circle cx="19" cy="21" r="1" fill="currentColor"/></svg><% } %>
+            </span>
+            <div class="share-receipt__transaction-copy">
+              <strong class="share-receipt__transaction-title"><%= getDescription(item) %></strong>
+              <small class="share-receipt__transaction-card"><%= receiptCard(item) %></small>
             </div>
           </div>
-        <% }) %>
-      </div>
-    </div>
-
-    <div class="relative z-10 mt-4 text-xs font-bold text-ap-neutral-500">
-      <span><%= safeFooterLeft %></span>
-    </div>
+          <strong class="share-receipt__transaction-value <%= amount < 0 ? 'share-receipt__transaction-value--negative' : '' %>"><%= formatBRL(amount) %></strong>
+        </div>
+      <% }) %>
+    </section>
+    <footer class="share-receipt__footer">
+      <span><%= safeFooterLeft === 'Feito no AcerttaPay' ? 'Gerado pelo AcerttaPay' : safeFooterLeft %></span>
+    </footer>
   </div>
 </div>

@@ -1,6 +1,6 @@
 {
   "name": "acerttapay-app",
-  "version": "8.0.57",
+  "version": "8.0.58",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -314,6 +314,35 @@ function createPurchaseSharingRepository({ db }) {
 
   function getUser(userId) { return db.prepare(`SELECT id,name,email FROM users WHERE id=? AND COALESCE(status,'active')<>'deleted'`).get(userId); }
 
+  // A foto pertence ao contato local do destinatario. Na ausencia dela, usa a
+  // foto publica da conta vinculada somente se a amizade estiver ativa.
+  // Alguns bancos de testes antigos nao possuem as colunas opcionais de avatar.
+  const userPhotoColumns = new Set(db.prepare('PRAGMA table_info(users)').all().map((row) => row.name));
+  const peoplePhotoColumns = new Set(db.prepare('PRAGMA table_info(people)').all().map((row) => row.name));
+  const localPhotoStmt = peoplePhotoColumns.has('photo_url')
+    ? db.prepare(`SELECT NULLIF(TRIM(p.photo_url),'') AS photo_url
+      FROM people p JOIN person_app_links pal ON pal.owner_user_id=p.user_id AND pal.person_id=p.id
+      WHERE p.user_id=? AND pal.linked_user_id=? AND NULLIF(TRIM(COALESCE(p.photo_url,'')),'') IS NOT NULL
+      ${peoplePhotoColumns.has('active') ? 'AND COALESCE(p.active,1)=1' : ''}
+      ${peoplePhotoColumns.has('status') ? "AND COALESCE(p.status,'active')<>'deleted'" : ''}
+      ORDER BY p.id LIMIT 1`)
+    : null;
+  const userPhotoStmt = userPhotoColumns.has('profile_photo_url') && userPhotoColumns.has('google_photo_url')
+    ? db.prepare(`SELECT profile_photo_url,google_photo_url,${userPhotoColumns.has('profile_photo_mode') ? 'profile_photo_mode' : "'default' AS profile_photo_mode"}
+      FROM users WHERE id=? AND COALESCE(status,'active')<>'deleted'`)
+    : null;
+  function getSenderAvatarForRecipient(recipientUserId, senderUserId) {
+    const localPhoto = localPhotoStmt?.get(recipientUserId, senderUserId)?.photo_url;
+    if (localPhoto) return String(localPhoto);
+    if (!activeFriendship(recipientUserId, senderUserId)) return '';
+    const profile = userPhotoStmt?.get(senderUserId);
+    if (!profile || profile.profile_photo_mode === 'none') return '';
+    const manual = String(profile.profile_photo_url || '').trim();
+    if (manual) return manual;
+    return profile.profile_photo_mode === 'manual' ? '' : String(profile.google_photo_url || '').trim();
+  }
+
+
   function getSyntheticCard(recipientUserId, ownerUserId) {
     return db.prepare(`SELECT s.*,c.name AS internal_name,c.active,u.name AS owner_name
       FROM purchase_share_synthetic_cards s JOIN cards c ON c.id=s.card_id AND c.user_id=s.recipient_user_id
@@ -498,6 +527,7 @@ function createPurchaseSharingRepository({ db }) {
   return {
     db, now, parseJson, stringify,
     getSetting, setSetting, getEffectiveFrom, getProjection, getProjectionById, getProjectionByRecipientTxn, ensureProjection, updateProjection,
+    getSenderAvatarForRecipient,
     listOwnerProjections, listRecipientProjections, listOwnerDeliveryRows, listExistingRecipientTransactions, listContestGroup, addEvent,
     getSourceTransaction, listSourceTransactions, listAllocations, getSendCapabilityInputs, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
     getSyntheticCard, getSyntheticByCard, insertSyntheticCard, listSyntheticCardsForRecipient,

@@ -51,7 +51,7 @@ function wrapDb(db) {
   return db;
 }
 
-function createFixture() {
+function createFixture(options = {}) {
   const db = wrapDb(new DatabaseSync(':memory:'));
   db.exec(`
     PRAGMA foreign_keys=OFF;
@@ -75,6 +75,12 @@ function createFixture() {
     CREATE TABLE pluggy_card_endings(user_id INTEGER,item_id TEXT,account_id TEXT,last4 TEXT,classification TEXT,person_id INTEGER);
   `);
   migratePurchaseSharingV800(db);
+  if (options.withAvatars) db.exec(`
+    ALTER TABLE users ADD COLUMN profile_photo_url TEXT;
+    ALTER TABLE users ADD COLUMN google_photo_url TEXT;
+    ALTER TABLE users ADD COLUMN profile_photo_mode TEXT DEFAULT 'default';
+    ALTER TABLE people ADD COLUMN photo_url TEXT;
+  `);
   db.prepare("UPDATE app_settings SET value=? WHERE key='purchase_sharing_effective_from'").run(EFFECTIVE);
   db.prepare('INSERT INTO users(id,name,email) VALUES(1,?,?),(2,?,?)').run('João', 'j@x', 'Maria', 'm@x');
   db.prepare("INSERT INTO people(id,user_id,name,is_owner,profile_kind) VALUES(10,1,'João',1,'self'),(11,1,'Maria',0,'contact'),(20,2,'Maria',1,'self')").run();
@@ -495,4 +501,80 @@ test('8.0.21: share family eligibility includes local installments and Pluggy gr
   assert.equal(caps[localChild].canIncludeFuture,true,'child knows parent');
   assert.equal(caps[pluggy].canIncludeFuture,true,'Pluggy installment family');
   assert.ok([localRoot,localChild,pluggy].every(id=>caps[id].pendingRecipients===1));
+});
+
+
+test('8.0.61: sanfonas listam somente duplicidades do destinatario e preservam decisoes individuais', () => {
+  const f = createFixture();
+  const sources = [18990, 24560, 12000, 8650].map((amount, idx) => {
+    const id = f.addSource({ description: `Compra compartilhada ${idx + 1}`, amount });
+    f.db.prepare(`INSERT INTO transactions(user_id,card_id,txn_date,description,amount_cents,due_month,due_year,created_at)
+      VALUES(2,?,'2026-12-10',?,?,12,2026,?)`).run(f.recipientCard, `Compra local ${idx + 1}`, amount, EFFECTIVE);
+    return id;
+  });
+  f.service.syncForOwner(1, { notify: false });
+  const projections = sources.map((id) => f.service.repo.getProjection(1, id, 2));
+  assert.ok(projections.every((p) => p.state === 'duplicate_pending'));
+  const pending = f.service.getPendingDuplicateReviews(2, projections[2].id);
+  assert.equal(pending.pendingCount, 4);
+  assert.equal(pending.reviews.length, 4);
+  assert.equal(pending.reviews[0].projection.id, projections[2].id, 'notification entry remains expanded');
+  assert.equal(new Set(pending.reviews.map((row) => row.projection.id)).size, 4);
+  assert.ok(pending.reviews.every((row) => row.candidates.length === 1));
+  assert.equal(f.service.getPendingDuplicateReviews(1, projections[2].id), null, 'other users cannot view these reviews');
+  assert.equal(f.service.getPendingDuplicateReviews(999, projections[2].id), null);
+
+  f.service.resolveDuplicate(2, projections[2].id, 'keep_existing');
+  const next = f.service.getNextDuplicateReviewId(2);
+  assert.ok(next && next !== projections[2].id);
+  assert.equal(f.service.getPendingDuplicateReviews(2, next).pendingCount, 3);
+  assert.equal(f.service.repo.getProjectionById(projections[2].id).state, 'duplicate_kept_existing');
+  assert.equal(f.service.repo.getProjectionById(projections[0].id).state, 'duplicate_pending');
+});
+
+test('8.0.61: avatar prioriza foto do contato; respeita estado e vinculacao da conta', () => {
+  const f = createFixture({ withAvatars: true });
+  f.db.prepare("INSERT INTO people(id,user_id,name,photo_url,is_owner) VALUES(30,2,'Contato Joao','/uploads/local-avatar.png',0)").run();
+  f.db.prepare("INSERT INTO person_app_links(id,owner_user_id,person_id,linked_user_id) VALUES(2,2,30,1)").run();
+  f.db.prepare("UPDATE users SET profile_photo_url='/uploads/user-avatar.png',google_photo_url='https://example.test/avatar.jpg',profile_photo_mode='manual' WHERE id=1").run();
+  const id = f.addSource({description:'Compra',amount:3900});
+  f.db.prepare("INSERT INTO transactions(user_id,card_id,txn_date,description,amount_cents,due_month,due_year,created_at) VALUES(2,?,'2026-12-10','Compra local',3900,12,2026,?)").run(f.recipientCard,EFFECTIVE);
+  f.service.syncForOwner(1,{ notify:false });
+  const projection = f.service.repo.getProjection(1,id,2);
+  assert.equal(f.service.getDuplicateReview(2,projection.id).ownerAvatar,'/uploads/local-avatar.png');
+  f.db.prepare('UPDATE people SET photo_url=NULL WHERE id=30').run();
+  assert.equal(f.service.getDuplicateReview(2,projection.id).ownerAvatar,'/uploads/user-avatar.png');
+  f.db.prepare("UPDATE users SET profile_photo_url='',profile_photo_mode='default' WHERE id=1").run();
+  assert.equal(f.service.getDuplicateReview(2,projection.id).ownerAvatar,'https://example.test/avatar.jpg');
+  f.db.prepare("UPDATE users SET profile_photo_mode='none' WHERE id=1").run();
+  assert.equal(f.service.getDuplicateReview(2,projection.id).ownerAvatar,'');
+  f.db.prepare("UPDATE users SET profile_photo_mode='default' WHERE id=1").run();
+  f.db.prepare("UPDATE friendships SET status='ended' WHERE id=1").run();
+  assert.equal(f.service.getDuplicateReview(2,projection.id).ownerAvatar,'', 'no linked photo after friendship ends');
+});
+
+test('8.0.61: controller processa uma compra por vez e continua nas demais pendencias', () => {
+  const { createPurchaseSharingController } = require('../../src/controllers/purchaseSharing.controller');
+  let resolved, rendered, redirected;
+  const service = {
+    getPendingDuplicateReviews: (userId,id) => ({ reviews:[{ projection:{ id } }], pendingCount:4 }),
+    resolveDuplicate: (...args) => { resolved=args; },
+    getNextDuplicateReviewId: () => 402
+  };
+  const controller = createPurchaseSharingController({
+    service, formatBRLFromCents:(cents) => cents,
+    safeRenderView: (res, view, vm) => { rendered={view,vm}; return res; },
+    setFlash: () => {}
+  });
+  const req={ user:{id:2}, params:{id:'401'}, body:{decision:'show_both',_csrf:'test'}, query:{} };
+  const res={ redirect:(href) => { redirected=href; return href; }, status:() => res, send:() => null };
+  controller.duplicatePage(req,res);
+  assert.equal(rendered.view,'sharing-duplicate');
+  assert.equal(rendered.vm.pendingCount,4);
+  controller.resolveDuplicate(req,res);
+  assert.deepEqual(resolved,[2,401,'show_both',null]);
+  assert.equal(redirected,'/sharing/duplicates/402');
+  service.getNextDuplicateReviewId=()=>null;
+  controller.resolveDuplicate(req,res);
+  assert.equal(redirected,'/month');
 });

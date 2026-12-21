@@ -28,7 +28,7 @@ function createPurchaseSharingController(deps = {}) {
 
   return {
     duplicatePage(req, res) {
-      const vm = service.getDuplicateReview(req.user.id, Number(req.params.id));
+      const vm = service.getPendingDuplicateReviews(req.user.id, Number(req.params.id));
       if (!vm) return res.status(404).send('Revisão não encontrada.');
       return safeRenderView(res, 'sharing-duplicate', { ...vm, formatBRLFromCents: deps.formatBRLFromCents });
     },
@@ -37,10 +37,12 @@ function createPurchaseSharingController(deps = {}) {
         const decision = String(req.body.decision || '');
         service.resolveDuplicate(req.user.id, Number(req.params.id), decision, Number(req.body.candidate_txn_id || 0) || null);
         setFlash(req, 'success', 'Compra revisada.');
+        const nextId = service.getNextDuplicateReviewId(req.user.id);
+        return res.redirect(nextId ? `/sharing/duplicates/${nextId}` : '/month');
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui concluir essa revisão.'));
+        return res.redirect(`/sharing/duplicates/${Number(req.params.id)}`);
       }
-      return res.redirect('/month');
     },
     contestPage(req, res) {
       const vm = service.getContestReview(req.user.id, String(req.params.groupId || ''));

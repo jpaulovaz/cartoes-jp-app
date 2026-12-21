@@ -1,18 +1,130 @@
-<%- include('partials/header', { title: 'AcerttaPay | Revisar compra' }) %>
-<div class="op-screen mx-auto max-w-3xl space-y-4 pb-24 ap-ui-screen ap-ui-screen--sharing-duplicate">
-  <div><a href="/month" class="op-btn op-btn-secondary op-btn--compact">Voltar</a></div>
-  <section class="op-page-hero"><div><span class="op-page-hero__eyebrow">Compra recebida</span><h1 class="op-page-hero__title mt-3">Revisar duplicidade</h1></div></section>
-  <section class="op-surface-card rounded-xl p-5 space-y-4">
-    <div><strong><%= source.description %></strong><div class="mt-1 text-sm text-ap-neutral-500"><%= owner?.name || 'Contato' %> · <%= formatBRLFromCents(projection.shared_amount_cents) %></div></div>
-    <% if ((candidates || []).length) { %>
-      <div class="space-y-2"><% candidates.forEach((c) => { %><div class="rounded-xl border border-ap-neutral-200 p-3 dark:border-ap-neutral-700"><strong><%= c.description %></strong><div class="text-sm text-ap-neutral-500"><%= c.cardName %> · <%= formatBRLFromCents(c.amountCents) %></div></div><% }) %></div>
-    <% } %>
-    <form method="post" action="/sharing/duplicates/<%= projection.id %>" class="flex flex-wrap gap-2"><input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
-      <% const replaceable=(candidates||[]).filter(c=>c.safeReplace); %>
-      <% if (replaceable.length) { %><select class="op-input" name="candidate_txn_id"><% replaceable.forEach(c=>{ %><option value="<%= c.id %>"><%= c.cardName %> · <%= c.description %></option><% }) %></select><button class="op-btn op-btn-secondary" name="decision" value="replace_manual">Substituir manual</button><% } %>
-      <button class="op-btn op-btn-secondary" name="decision" value="keep_existing">Manter existente</button>
-      <button class="op-btn op-btn-primary" name="decision" value="show_both">Mostrar ambas</button>
-    </form>
-  </section>
+<%- include('partials/header', { title: 'AcerttaPay | Revisar duplicidades' }) %>
+<link rel="stylesheet" href="/sharing-duplicate-review.css?v=8.0.61">
+<%
+  const pendingReviews = Array.isArray(reviews) ? reviews : [];
+  const dateLabel = (value) => {
+    const match = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : 'Data não informada';
+  };
+  const initials = (name) => String(name || 'Contato').trim().split(/\s+/).filter(Boolean)
+    .slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || '?';
+  const safeAvatar = (value) => {
+    const url = String(value || '').trim();
+    return (url.startsWith('/') && !url.startsWith('//')) || /^https?:\/\//i.test(url) ? url : '';
+  };
+%>
+<div class="op-screen ap-ui-screen ap-ui-screen--sharing-duplicate ap-duplicate-screen" data-duplicate-root>
+  <a class="ap-duplicate-back" href="/month" aria-label="Voltar para compras">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7M7 12h14"/></svg>
+    Voltar para compras
+  </a>
+
+  <header class="ap-duplicate-hero">
+    <span class="ap-duplicate-hero__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="31" height="31" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="12" height="14" rx="2"/><path d="M16 18v2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h3"/></svg>
+    </span>
+    <div>
+      <h1>Revisar duplicidades</h1>
+      <p><%= Number(pendingCount || pendingReviews.length) %> <%= Number(pendingCount || pendingReviews.length) === 1 ? 'compra aguardando decisão' : 'compras aguardando decisão' %></p>
+    </div>
+  </header>
+
+  <div class="ap-duplicate-list" aria-label="Compras recebidas para revisão">
+    <% pendingReviews.forEach(({ projection, source, owner, ownerAvatar, candidates }, index) => {
+      const sourceName = String(source?.description || 'Compra recebida');
+      const senderName = String(owner?.name || 'Contato');
+      const picture = safeAvatar(ownerAvatar);
+      const candidateItems = Array.isArray(candidates) ? candidates : [];
+      const replaceable = candidateItems.filter((candidate) => !!candidate.safeReplace);
+      const projectionId = Number(projection.id);
+      const isExpanded = index === 0;
+    %>
+    <article class="ap-duplicate-item<%= isExpanded ? ' is-open' : '' %>" data-duplicate-item data-projection-id="<%= projectionId %>">
+      <div class="ap-duplicate-item__head">
+        <button type="button" class="ap-duplicate-item__toggle" data-duplicate-toggle
+          aria-expanded="<%= isExpanded ? 'true' : 'false' %>" aria-controls="ap-duplicate-detail-<%= projectionId %>"
+          aria-label="<%= isExpanded ? 'Recolher' : 'Expandir' %> revisao de <%= sourceName %> enviada por <%= senderName %>">
+          <span class="ap-duplicate-item__chevron" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+          <span class="ap-duplicate-avatar" aria-hidden="true">
+            <span class="ap-duplicate-avatar__initials"><%= initials(senderName) %></span>
+            <% if (picture) { %><img src="<%= picture %>" alt="" loading="lazy" referrerpolicy="no-referrer" data-duplicate-avatar-image><% } %>
+          </span>
+          <span class="ap-duplicate-sender">
+            <strong><%= senderName %></strong>
+            <small>Enviou uma compra para você</small>
+          </span>
+          <span class="ap-duplicate-purchase">
+            <span class="ap-duplicate-purchase__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h2l2.2 10h10.6l2-7.5H8"/><circle cx="10" cy="20" r="1"/><circle cx="19" cy="20" r="1"/></svg>
+            </span>
+            <span class="ap-duplicate-purchase__info"><strong><%= sourceName %></strong><small><%= dateLabel(source?.txn_date) %></small></span>
+          </span>
+          <strong class="ap-duplicate-amount"><%= formatBRLFromCents(projection.shared_amount_cents) %></strong>
+        </button>
+
+        <form method="post" action="/sharing/duplicates/<%= projectionId %>" class="ap-duplicate-quick-actions" aria-label="Decisões rápidas para <%= sourceName %>">
+          <input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+          <button class="ap-duplicate-action ap-duplicate-action--secondary" type="submit" name="decision" value="keep_existing">Manter existente</button>
+          <button class="ap-duplicate-action ap-duplicate-action--primary" type="submit" name="decision" value="show_both">Mostrar ambas</button>
+          <% if (replaceable.length) { %><button class="ap-duplicate-action ap-duplicate-action--secondary" type="button" data-open-replacement>Substituir manual</button><% } %>
+        </form>
+      </div>
+
+      <div id="ap-duplicate-detail-<%= projectionId %>" class="ap-duplicate-detail" data-duplicate-detail <% if (!isExpanded) { %>hidden<% } %>>
+        <form method="post" action="/sharing/duplicates/<%= projectionId %>" class="ap-duplicate-decision-form">
+          <input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+          <div class="ap-duplicate-comparison">
+            <section class="ap-duplicate-compare-card ap-duplicate-compare-card--received" aria-label="Compra recebida">
+              <div class="ap-duplicate-compare-card__label">Compra recebida (compartilhada)</div>
+              <div class="ap-duplicate-compare-card__content">
+                <span class="ap-duplicate-compare-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M4 12h16"/></svg></span>
+                <span class="ap-duplicate-compare-card__description"><strong><%= sourceName %></strong><small><%= dateLabel(source?.txn_date) %> · Enviada por <%= senderName %></small></span>
+                <strong class="ap-duplicate-compare-card__value"><%= formatBRLFromCents(projection.shared_amount_cents) %></strong>
+              </div>
+            </section>
+            <section class="ap-duplicate-compare-card ap-duplicate-compare-card--existing" aria-label="Possíveis compras existentes">
+              <div class="ap-duplicate-compare-card__label">Possível compra existente<%= candidateItems.length > 1 ? ' (' + candidateItems.length + ')' : '' %></div>
+              <% if (candidateItems.length) { %>
+                <div class="ap-duplicate-candidates">
+                  <% let safeCandidateIndex = 0; candidateItems.forEach((candidate) => {
+                    const canReplace = !!candidate.safeReplace;
+                    const firstSafe = canReplace && safeCandidateIndex === 0;
+                    if (canReplace) safeCandidateIndex += 1;
+                  %>
+                  <label class="ap-duplicate-candidate<%= canReplace ? ' ap-duplicate-candidate--replaceable' : '' %>">
+                    <% if (canReplace) { %>
+                      <input type="radio" name="candidate_txn_id" value="<%= Number(candidate.id) %>" <%= firstSafe ? 'checked' : '' %> aria-label="Selecionar compra manual <%= candidate.description %> para substituicao">
+                    <% } %>
+                    <span class="ap-duplicate-candidate__main">
+                      <strong><%= candidate.description %></strong>
+                      <small><%= dateLabel(candidate.date) %> · <%= candidate.cardName || 'Cartão' %> · <%= candidate.origin || (canReplace ? 'Manual' : 'Importada') %></small>
+                    </span>
+                    <strong class="ap-duplicate-candidate__value"><%= formatBRLFromCents(candidate.amountCents) %></strong>
+                  </label>
+                  <% }) %>
+                </div>
+              <% } else { %>
+                <p class="ap-duplicate-empty">Nenhuma compra candidata está disponível para comparação.</p>
+              <% } %>
+            </section>
+          </div>
+
+          <div class="ap-duplicate-decisions">
+            <button class="ap-duplicate-action ap-duplicate-action--secondary" type="submit" name="decision" value="keep_existing">Manter existente</button>
+            <button class="ap-duplicate-action ap-duplicate-action--primary" type="submit" name="decision" value="show_both">Mostrar ambas</button>
+            <% if (replaceable.length) { %><button class="ap-duplicate-action ap-duplicate-action--secondary" type="submit" name="decision" value="replace_manual" data-confirm-replacement>Substituir manual</button><% } %>
+          </div>
+          <p class="ap-duplicate-help">Manter existente não adiciona a compra recebida. Mostrar ambas preserva as duas. Substituir manual atualiza a compra manual selecionada.</p>
+        </form>
+      </div>
+    </article>
+    <% }) %>
+  </div>
+  <% if (Number(pendingCount || 0) > pendingReviews.length) { %>
+    <p class="ap-duplicate-overflow-note">Exibindo <%= pendingReviews.length %> revisões. As demais aparecem após concluir estas decisões.</p>
+  <% } %>
 </div>
+<script defer src="/sharing-duplicate-review.js?v=8.0.61"></script>
 <%- include('partials/footer') %>

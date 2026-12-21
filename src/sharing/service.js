@@ -1187,7 +1187,23 @@ function createPurchaseSharingService(deps = {}) {
   function getDuplicateReview(recipientUserId, projectionId) {
     const projection = repo.getProjectionById(projectionId);
     if (!projection || Number(projection.recipient_user_id) !== Number(recipientUserId) || projection.state !== 'duplicate_pending') return null;
-    return { projection, source: repo.getSourceTransaction(projection.owner_user_id, projection.owner_txn_id), owner: repo.getUser(projection.owner_user_id), candidates: projection.duplicate_candidates || [] };
+    return { projection, source: repo.getSourceTransaction(projection.owner_user_id, projection.owner_txn_id),
+      owner: repo.getUser(projection.owner_user_id),
+      ownerAvatar: repo.getSenderAvatarForRecipient?.(recipientUserId, projection.owner_user_id) || '',
+      candidates: projection.duplicate_candidates || [] };
+  }
+  // Uma URL recebida por notificacao continua abrindo a compra indicada.
+  // Exibe tambem as outras pendencias do MESMO destinatario, sem ampliar permissoes.
+  function getPendingDuplicateReviews(recipientUserId, selectedProjectionId) {
+    const selected = getDuplicateReview(recipientUserId, selectedProjectionId);
+    if (!selected) return null;
+    const pending = repo.listRecipientProjections(recipientUserId, ['duplicate_pending']);
+    const others = pending.filter((p) => Number(p.id) !== Number(selectedProjectionId))
+      .slice(0, 79).map((p) => getDuplicateReview(recipientUserId, p.id)).filter(Boolean);
+    return { reviews: [selected, ...others], pendingCount: pending.length, selectedProjectionId: Number(selectedProjectionId) };
+  }
+  function getNextDuplicateReviewId(recipientUserId) {
+    return repo.listRecipientProjections(recipientUserId, ['duplicate_pending'])[0]?.id || null;
   }
   function getContestReview(ownerUserId, groupId) {
     const rows = repo.listContestGroup(groupId).filter((p) => Number(p.owner_user_id) === Number(ownerUserId) && p.state === 'contested');
@@ -1226,6 +1242,8 @@ function createPurchaseSharingService(deps = {}) {
     deactivatePluggyRulesForItem,
     getPluggyShareCenter,
     getDuplicateReview,
+    getPendingDuplicateReviews,
+    getNextDuplicateReviewId,
     getContestReview,
     getResendReview,
     getSendCapabilities,

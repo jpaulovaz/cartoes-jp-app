@@ -47,6 +47,7 @@ const { createNotificationNavigationRepository } = require('./src/repositories/n
 const { createNotificationNavigationService } = require('./src/services/notificationNavigation.service');
 const { buildMonthTransactionHref, parseFocusedTransactionId } = require('./src/services/transactionNavigation.service');
 const { calculateMonthPageKpis } = require('./src/services/monthPageKpis.service');
+const { buildMonthFilterQuerySuffix } = require('./src/services/monthFilterNavigation.service');
 const {
   BACKUP_FILE_PREFIX,
   BACKUP_MANIFEST_FILENAME,
@@ -4837,7 +4838,9 @@ function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
   const queryParts = [];
   if (safeBankTab) queryParts.push(`tab=${encodeURIComponent(safeBankTab)}`);
   for (const accountId of safeBankAccounts) queryParts.push(`accounts=${encodeURIComponent(accountId)}`);
-  const querySuffix = queryParts.length ? `?${queryParts.join('&')}` : '';
+  const querySuffix = page.routeKey === 'month'
+    ? buildMonthFilterQuerySuffix(query)
+    : (queryParts.length ? `?${queryParts.join('&')}` : '');
   return {
     active: true,
     routeKey: page.routeKey,
@@ -4848,7 +4851,7 @@ function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
     previousHref: `/${page.routeKey}/${previous.year}/${previous.month}${querySuffix}`,
     nextHref: bankAtCurrentMonth ? null : `/${page.routeKey}/${next.year}/${next.month}${querySuffix}`,
     nextDisabled: bankAtCurrentMonth,
-    purchasesHref: `/month/${selected.year}/${selected.month}`
+    purchasesHref: `/month/${selected.year}/${selected.month}${page.routeKey === 'month' ? querySuffix : ''}`
   };
 }
 

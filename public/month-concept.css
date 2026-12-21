@@ -13,7 +13,6 @@
 .op-month-concept-hero__identity { display: flex; align-items: center; min-width: 0; flex: 1 1 22rem; }
 .op-month-concept-hero__identity h1 { color: var(--month-ink); font-size: clamp(1.35rem, 1.55vw, 1.7rem); line-height: 1.15; font-weight: 800; letter-spacing: -.035em; }
 .op-month-concept-hero__identity p { margin-top: .25rem; color: var(--month-muted); font-size: .8rem; line-height: 1.4; }
-.op-month-concept-hero__count { margin-left: .2rem; color: var(--month-accent); font-weight: 700; }
 .op-month-concept-hero__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
 .op-month-concept-hero__controls .op-btn { display: inline-flex; align-items: center; justify-content: center; gap: .36rem; min-height: 2.75rem; padding: .52rem .85rem; white-space: nowrap; }
 .op-month-concept-hero__controls .op-btn:focus-visible { outline: 2px solid var(--month-accent); outline-offset: 2px; }
@@ -208,4 +207,11 @@ body.op-mobile-pro-v72 .op-month-concept .op-month-row__meta [data-month-partici
 }
 @media (prefers-reduced-motion: reduce) {
   .op-month-concept :is(.op-month-concept-kpi,.op-month-concept-quick a) { transition: none; }
+}
+
+/* 8.0.78: respiracao discreta entre as colunas financeiras apenas no Desktop. */
+@media (min-width: 1024px) {
+  .op-month-concept .op-month-ledger-table :is(thead th:nth-last-child(3), td.op-month-cell-amount) { padding-right: 1rem; }
+  .op-month-concept .op-month-ledger-table :is(thead th:nth-last-child(2), td.op-month-cell-status) { padding-left: 1rem; padding-right: 1rem; }
+  .op-month-concept .op-month-ledger-table :is(thead th:last-child, td.op-month-cell-distribution) { padding-left: 1rem; }
 }

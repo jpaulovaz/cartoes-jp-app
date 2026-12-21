@@ -74,7 +74,7 @@
       <div class="op-month-concept-hero__identity">
         <div>
           <h1 id="monthConceptTitle">Compras da compet&ecirc;ncia</h1>
-          <p>Lançamentos, rateios e recorr&ecirc;ncias do per&iacute;odo. <span class="op-month-concept-hero__count"><%= ledgerItemCount %> itens na lista</span></p>
+          <p>Lançamentos, rateios e recorr&ecirc;ncias do per&iacute;odo.</p>
         </div>
       </div>
       <div class="op-month-concept-hero__controls">
@@ -132,6 +132,12 @@
       </div>
       </section>
       <form method="get" action="/month/<%= year %>/<%= month %>" class="op-mobile-pro-search">
+        <% // A busca rapida muda somente a descricao; os demais filtros permanecem. %>
+        <% ['f_date','f_card','f_number','f_amount','f_category','f_allocated','f_person'].forEach(key => { %>
+          <% if (filters && filters[key]) { %><input type="hidden" name="<%= key %>" value="<%= filters[key] %>"><% } %>
+        <% }) %>
+        <input type="hidden" name="sort" value="<%= sort %>">
+        <input type="hidden" name="dir" value="<%= dir %>">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke-width="1.8"></circle><path stroke-linecap="round" stroke-width="1.8" d="m20 20-4-4"></path></svg>
         <input type="search" name="f_desc" value="<%= filters.f_desc || '' %>" placeholder="Buscar compra ou estabelecimento" aria-label="Buscar compras">
         <button type="button" data-mobile-month-filter-toggle aria-expanded="false" aria-controls="op-mobile-month-filters" class="op-mobile-pro-filter-btn <%= activeMobileFilterCount > 0 ? 'is-active' : '' %>" aria-label="<%= activeMobileFilterCount > 0 ? `Abrir filtros, ${activeMobileFilterCount} ativo${activeMobileFilterCount === 1 ? '' : 's'}` : 'Abrir filtros' %>">
@@ -658,7 +664,7 @@
                     </div>
                   <% } %>
                 </td>
-                <td class="op-month-row__meta block md:table-cell md:relative px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-xl border border-ap-neutral-200/90 bg-ap-neutral-50/90 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
+                <td class="op-month-row__meta op-month-cell-distribution block md:table-cell md:relative px-3 md:px-4 pr-5 md:pr-8 py-3 md:py-3 mt-3 md:mt-0 rounded-xl border border-ap-neutral-200/90 bg-ap-neutral-50/90 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/35 md:min-w-[20rem] xl:min-w-[21rem] md:rounded-none md:border-0 md:bg-transparent md:py-3">
                   <% if (isSharedRow) { %>
                     <span class="text-xs font-semibold text-ap-neutral-500 dark:text-ap-neutral-400"><%= sharedItem.ownerName ? 'Recebida de: '+sharedItem.ownerName : 'Compra recebida' %></span>
                   <% } else { %>

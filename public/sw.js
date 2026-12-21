@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.77-pin-unlock-transition1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.77-pin-unlock-transition1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.78-month-filter-context1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.78-month-filter-context1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   '/auth-access.css',
   '/final-screens.css',
   '/month-concept.css',
+  '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
   '/app.js',

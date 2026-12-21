@@ -42,8 +42,8 @@ test('8.0.73: existing bulk selection controls and mobile styling are unchanged'
 test('8.0.73: package version, lock and SW cache agree', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.0.77');
+  assert.equal(pkg.version, '8.0.78');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(read('public/sw.js'), /v8\.0\.77-pin-unlock-transition1/);
+  assert.match(read('public/sw.js'), /v8\.0\.78-month-filter-context1/);
 });

@@ -1,3 +1,7 @@
+## Atualizacao 8.0.78 - Filtros temporarios de Compras e refinamentos Desktop
+
+PATCH **8.0.77 -> 8.0.78**. Em `/month`, os filtros e a ordenacao acompanham as trocas de competencia via barra superior Desktop e Mobile/PWA. A busca rapida preserva os filtros nao editados; sair de Compras encerra o contexto, inclusive ao retornar pelo historico do navegador, sem afetar links explicitos que chegam filtrados de outras areas. Remove a contagem duplicada junto ao titulo e aplica espacamento discreto entre Valor, Status e Distribuicao no Desktop. Contagem da area de filtros, funcoes financeiras, UI Mobile e validacoes anteriores preservadas. Sem migration, dependencias ou mudancas em banco/`.env`. Cache `v8.0.78-month-filter-context1`. Reiniciar Node/PM2 e reabrir PWA. Ver `docs/releases/8.0.78.md`.
+
 ## Atualizacao 8.0.77 - Animacao de verificacao e acesso confirmado no bloqueio
 
 PATCH **8.0.76 -> 8.0.77**. A tela `/lock` exibe uma animacao discreta enquanto verifica PIN/Passkey e so anuncia `Acesso liberado` apos resposta positiva do servidor. Navega sem atraso fixo para o destino anterior. Preserva PIN configuravel (4 a 6 digitos), bloqueio/cooldown, recuperacao Google, erros e sessao expirada; no envio de PIN sem suporte a `fetch` mantem a rota tradicional. Transicao responsiva com temas claro/escuro e movimento reduzido. Sem migrations, banco, dependencias ou alteracoes financeiras. Cache `v8.0.77-pin-unlock-transition1`; reiniciar Node/PM2, reabrir PWA e validar em Pre-Producao. Detalhes em `docs/releases/8.0.77.md`.

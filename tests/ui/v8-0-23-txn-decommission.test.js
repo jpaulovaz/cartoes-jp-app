@@ -58,7 +58,7 @@ test('8.0.23: /month validates transaction owner and competence before accepting
   assert.match(runtime,/Number\(scoped.month\) !== month \|\| Number\(scoped.year\) !== year/);
   assert.match(runtime,/Object.keys\(req.query\).some\(key => key !== 'focus_txn'\)/);
   assert.match(runtime,/return res.redirect\(302, canonicalHref\)/);
-  assert.match(month,/focusTxnId: <%- JSON.stringify\(focusTxnId \|\| null\) %>/);
+  assert.match(month,/focusTxnId: <%- JSON.stringify\(focusTxnId \|\| null\)\.replace\(/);
   assert.match(month,/focusedRow\.scrollIntoView\(\{ block: 'center'/);
   assert.match(read('views/detalhamento.ejs'),/\/month\/<%= year %>\/<%= month %>\?focus_txn=<%= row.id %>/);
 });

@@ -1,3 +1,4 @@
+const { assertReleaseMetadata } = require('../helpers/releaseMetadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -73,6 +74,6 @@ test('layout proprio e cache PWA cobrem desktop e mobile sem alterar outras pagi
   assert.match(css, /body\.op-mobile-pro-v72 \.op-month-concept/);
   assert.match(css, /@media \(min-width: 1400px\)/);
   assert.match(css, /overflow-x: auto/);
-  assert.match(sw, /v8\.0\.78-month-filter-context1/);
+  assertReleaseMetadata();
   assert.match(sw, /'\/month-concept.css'/);
 });

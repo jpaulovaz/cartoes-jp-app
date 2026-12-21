@@ -65,7 +65,7 @@
 (() => {
   const modal = document.querySelector('[data-reconcile-modal]');
   if (!modal) return;
-  const csrf = <%- JSON.stringify(typeof purchaseSharingCSRF !== 'undefined' ? purchaseSharingCSRF : '') %>;
+  const csrf = <%- JSON.stringify(typeof purchaseSharingCSRF !== 'undefined' ? purchaseSharingCSRF : '').replace(/</g, '\\u003c') %>;
   const form = modal.querySelector('[data-reconcile-form]');
   const preview = modal.querySelector('[data-reconcile-preview]');
   const confirm = modal.querySelector('[data-reconcile-confirm]');

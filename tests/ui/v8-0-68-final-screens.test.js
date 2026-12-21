@@ -1,4 +1,5 @@
 'use strict';
+const { assertReleaseMetadata } = require('../helpers/releaseMetadata');
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -30,9 +31,9 @@ test('Erro preserva mensagens e retorno dinamicos',()=>{
 });
 test('CSS e cache em versao correta e sem dependencia externa',()=>{
  const pkg=JSON.parse(read('package.json')), lock=JSON.parse(read('package-lock.json'));
- assert.equal(pkg.version,'8.0.78');assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
+ assertReleaseMetadata();assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
  assert.ok(read('public/sw.js').includes("'/final-screens.css'"));
- assert.ok(read('public/sw.js').includes('v8.0.78-month-filter-context1'));
+ assertReleaseMetadata();
  assert.ok(read('public/final-screens.css').includes('.af-diag'));
  assert.ok(read('public/final-screens.css').includes('.af-setup'));
  assert.ok(read('public/final-screens.css').includes('.af-error'));

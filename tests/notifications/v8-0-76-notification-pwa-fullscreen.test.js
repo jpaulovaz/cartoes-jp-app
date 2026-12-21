@@ -1,4 +1,5 @@
 'use strict';
+const { assertReleaseMetadata } = require('../helpers/releaseMetadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -48,8 +49,8 @@ test('8.0.76: gestos, filtro reduzido e retorno por botao permanecem', () => {
 test('8.0.76: versionamento e SW atualizados', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.78');
+  assertReleaseMetadata();
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.78-month-filter-context1/);
+  assertReleaseMetadata();
 });

@@ -39,8 +39,9 @@ function toDisplayPath(appRoot, absolutePath) {
   if (!absolutePath) return '-';
   const normalizedAppRoot = path.normalize(appRoot);
   const normalizedTarget = path.normalize(absolutePath);
-  if (normalizedTarget.startsWith(normalizedAppRoot)) {
-    return path.relative(normalizedAppRoot, normalizedTarget) || '.';
+  const relative = path.relative(normalizedAppRoot, normalizedTarget);
+  if (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative)) {
+    return relative || '.';
   }
   return normalizedTarget;
 }
@@ -133,18 +134,29 @@ async function listZipEntries(zipPath) {
 }
 
 function validateZipEntries(entries) {
-  const safeEntries = Array.isArray(entries) ? entries : [];
-  if (!safeEntries.length) {
+  if (!Array.isArray(entries) || entries.length === 0) {
     throw new Error('O zip chegou vazio ou não consegui listar o conteúdo dele.');
   }
 
-  safeEntries.forEach((entry) => {
-    if (entry.startsWith('/') || entry.startsWith('..') || entry.includes('../') || entry.includes('..\\')) {
+  const names = new Set();
+  for (const entry of entries) {
+    const raw = String(entry || '');
+    const normalized = raw.replace(/\\/g, '/');
+    const parts = normalized.split('/');
+    if (!raw || /[\u0000\r\n]/.test(raw) || normalized.startsWith('/') ||
+        /^[a-zA-Z]:/.test(normalized) || normalized.startsWith('//') ||
+        parts.includes('..') || parts.some((part, index) => part === '' && index < parts.length - 1)) {
       throw new Error('O zip enviado tem caminhos suspeitos e foi barrado por segurança.');
     }
-  });
+    // Diretórios podem terminar em /; nomes duplicados podem sobrescrever entradas verificadas.
+    const canonical = normalized.replace(/\/$/, '').replace(/^\.\//, '');
+    if (canonical && names.has(canonical)) {
+      throw new Error('O zip enviado contém entradas duplicadas e não pode ser restaurado.');
+    }
+    if (canonical) names.add(canonical);
+  }
 
-  if (!safeEntries.includes(BACKUP_MANIFEST_FILENAME)) {
+  if (!names.has(BACKUP_MANIFEST_FILENAME)) {
     throw new Error('Esse zip não parece ter sido criado pelo AcerttaPay: faltou o manifest.json oficial.');
   }
 }

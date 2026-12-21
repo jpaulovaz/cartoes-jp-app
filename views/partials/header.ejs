@@ -136,7 +136,7 @@
   <link rel="stylesheet" href="/rebrand.css" />
   <link rel="stylesheet" href="/design-system.css" />
   <script>
-    window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested) %>;
+    window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested).replace(/</g, '\\u003c') %>;
   </script>
   <script defer src="/app.js"></script>
 

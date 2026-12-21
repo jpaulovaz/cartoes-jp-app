@@ -4,6 +4,11 @@ const fs = require('fs');
 const path = require('path');
 
 const root = path.resolve(__dirname, '..');
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+// Este manifesto pertence apenas ao upgrade inicial; nao apagar arquivos de versões posteriores.
+if (pkg.name !== 'acerttapay-app' || !['7.0.0', '8.0.0'].includes(pkg.version)) {
+  throw new Error(`Limpeza legada v7 bloqueada para a versao atual: ${pkg.version || '?'}.`);
+}
 const manifest = path.join(root, 'DELETE_FILES_7.0.0.txt');
 if (!fs.existsSync(manifest)) {
   throw new Error('DELETE_FILES_7.0.0.txt não foi encontrado.');

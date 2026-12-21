@@ -178,11 +178,11 @@
   const CAPTURE_MAX_PIXELS = 24000000;
   const CAPTURE_MIN_SCALE = 1;
   const CAPTURE_MAX_SCALE = 2;
-  const whatsappCaptionMessage = <%- JSON.stringify(whatsappCaptionText) %>;
-  const whatsappFollowUpMessage = <%- JSON.stringify(whatsappFollowUpText) %>;
-  const whatsappAutoSecondMessage = <%- JSON.stringify(whatsappAutoSecondText) %>;
-  const whatsappShareText = <%- JSON.stringify(whatsappCopyText) %>;
-  const whatsappPixPayload = <%- JSON.stringify((sharePixContext && sharePixContext.available && sharePixContext.payload) || '') %>;
+  const whatsappCaptionMessage = <%- JSON.stringify(whatsappCaptionText).replace(/</g, '\\u003c') %>;
+  const whatsappFollowUpMessage = <%- JSON.stringify(whatsappFollowUpText).replace(/</g, '\\u003c') %>;
+  const whatsappAutoSecondMessage = <%- JSON.stringify(whatsappAutoSecondText).replace(/</g, '\\u003c') %>;
+  const whatsappShareText = <%- JSON.stringify(whatsappCopyText).replace(/</g, '\\u003c') %>;
+  const whatsappPixPayload = <%- JSON.stringify((sharePixContext && sharePixContext.available && sharePixContext.payload) || '').replace(/</g, '\\u003c') %>;
 
   function setBusy(button, loadingLabel) {
     if (!button) return () => {};

@@ -174,7 +174,7 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
 
-fail(pkg.version === '8.0.78', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.0.79', `Versão incorreta: ${pkg.version}`);
 
 const runtime = read('server.runtime.js');
 
@@ -396,7 +396,11 @@ let jsCount = 0; let ejsCount = 0; let jsonCount = 0;
 
 visit(root, ['.js'], (name) => {
 
-  const source = fs.readFileSync(name, 'utf8'); jsCount++;
+  const originalSource = fs.readFileSync(name, 'utf8'); jsCount++;
+
+  // Node permite hashbang apenas na primeira linha do arquivo executavel.
+  // Ao encapsular o codigo para o VM, removemos a diretiva sem alterar o script real.
+  const source = originalSource.replace(/^#![^\n]*(?:\n|$)/, '');
 
   try { new vm.Script('(function(require,module,exports){\n' + source + '\n})', { filename: name }); }
 
@@ -472,7 +476,7 @@ fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 
 
 if (errors.length) {
 
-  console.error(`Falhas na versão 8.0.78 (${errors.length}):`);
+  console.error(`Falhas na versão 8.0.79 (${errors.length}):`);
 
   errors.forEach((x) => console.error('- ' + x));
 

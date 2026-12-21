@@ -3,6 +3,17 @@ set -euo pipefail
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Este roteiro foi criado para uma migracao historica e remove arquivos legados.
+# Impedir sua execucao sobre versões modernas antes de tocar no codigo ou banco.
+if command -v node >/dev/null 2>&1; then
+  CURRENT_VERSION="$(node -p 'require("./package.json").version')"
+  if [ "$CURRENT_VERSION" != '8.0.0' ]; then
+    echo "ERRO: preprod-upgrade.sh e exclusivo da migracao 8.0.0; versao atual: $CURRENT_VERSION." >&2
+    echo 'Utilize docs/deployment/FULL_INSTALL.md e o fluxo de upgrade incremental atual.' >&2
+    exit 1
+  fi
+fi
+
 if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
   echo 'ERRO: Node.js e npm sao obrigatorios.' >&2
   exit 1

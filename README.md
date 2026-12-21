@@ -1,312 +1,14 @@
-## Atualizacao 8.0.78 - Filtros temporarios de Compras e refinamentos Desktop
+# AcerttaPay
 
-PATCH **8.0.77 -> 8.0.78**. Em `/month`, os filtros e a ordenacao acompanham as trocas de competencia via barra superior Desktop e Mobile/PWA. A busca rapida preserva os filtros nao editados; sair de Compras encerra o contexto, inclusive ao retornar pelo historico do navegador, sem afetar links explicitos que chegam filtrados de outras areas. Remove a contagem duplicada junto ao titulo e aplica espacamento discreto entre Valor, Status e Distribuicao no Desktop. Contagem da area de filtros, funcoes financeiras, UI Mobile e validacoes anteriores preservadas. Sem migration, dependencias ou mudancas em banco/`.env`. Cache `v8.0.78-month-filter-context1`. Reiniciar Node/PM2 e reabrir PWA. Ver `docs/releases/8.0.78.md`.
+**Versão de código:** 8.0.79 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
-## Atualizacao 8.0.77 - Animacao de verificacao e acesso confirmado no bloqueio
+Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 
-PATCH **8.0.76 -> 8.0.77**. A tela `/lock` exibe uma animacao discreta enquanto verifica PIN/Passkey e so anuncia `Acesso liberado` apos resposta positiva do servidor. Navega sem atraso fixo para o destino anterior. Preserva PIN configuravel (4 a 6 digitos), bloqueio/cooldown, recuperacao Google, erros e sessao expirada; no envio de PIN sem suporte a `fetch` mantem a rota tradicional. Transicao responsiva com temas claro/escuro e movimento reduzido. Sem migrations, banco, dependencias ou alteracoes financeiras. Cache `v8.0.77-pin-unlock-transition1`; reiniciar Node/PM2, reabrir PWA e validar em Pre-Producao. Detalhes em `docs/releases/8.0.77.md`.
+**Comece aqui:** [executar localmente](#como-rodar-localmente) · [variáveis de ambiente](#variaveis-de-ambiente) · [instalação completa](docs/deployment/FULL_INSTALL.md) · [segurança](#boas-praticas-de-seguranca) · [notas de versões](docs/releases/8.0.79.md).
 
-## Atualizacao 8.0.76 - Central de Alertas PWA em tela inteira e switch compacto
-
-PATCH **8.0.75 -> 8.0.76**. Corrige a Central de Alertas PWA para ocupar o viewport desde o topo, cobrindo a pagina e a navegacao inferiores. Remove os offsets calculados a partir da barra superior e do menu, que deixavam a pagina antiga visivel. O switch permanece no cabecalho com geometria fixa de 39 x 23 px, sem empurrar o titulo. Preserva safe-area, filtros, exclusao por gesto, controle push por navegador e fluxo de fechamento. Desktop intacto; sem migrations, novas dependencias ou alteracoes financeiras. Cache `v8.0.76-notification-pwa-fullscreen1`.
-
-## Atualizacao 8.0.75 - Push direto, filtros PWA e exclusao individual
-
-PATCH **8.0.74 -> 8.0.75**. Corrige a regressao do controle push na Central de Alertas: Desktop e Mobile/PWA exibem o mesmo interruptor de Configuracoes no cabecalho, substituindo a engrenagem. O PWA tem apenas **Todas**, **Nao lidas** e **Marcar todas como lidas**; o Desktop preserva **Acoes** e **Limpar lidas**. No PWA, deslizar um aviso para a esquerda revela **Excluir**; o gesto sozinho nao apaga nada. A exclusao individual exige toque, sessao autenticada e token CSRF e remove exclusivamente a notificacao pertencente ao usuario, sem alterar a compra ou a pendencia relacionada. A preferencia push permanece por aparelho e notificacoes internas seguem independentes. Sem migrations, dependencias ou mudancas financeiras. Cache `v8.0.75-notification-swipe1`; reiniciar Node/PM2 e reabrir o PWA. Testes automatizados nao substituem homologacao em dispositivo real. Documentacao: `docs/releases/8.0.75.md`.
-
-## Atualizacao 8.0.74 - Central de Alertas Desktop e Mobile/PWA
-
-PATCH **8.0.73 -> 8.0.74**. A Central de Alertas usa o conceito aprovado: painel lateral compacto no Desktop e apresentacao de tela na area util Mobile/PWA, preservando cabecalho e navegacao reais. As notificacoes sao agrupadas por data, diferenciam lidas/nao lidas, exibem icones por categoria e oferecem os filtros **Todas**, **Nao lidas** e **Acoes**. O Desktop tem interruptor de push para este navegador; no PWA as preferencias ficam em `/settings#alerts`. Permanecem as acoes de marcar como lidas, limpar lidas e resolver a navegacao contextual no servidor antes de abrir uma notificacao. Nao altera regras financeiras, Pluggy, banco, migracoes, autenticacao ou dependencias. Cache `v8.0.74-notifications-redesign1`; reiniciar Node/PM2 e reabrir PWA. Homologacao funcional pendente em Pre-Producao. Documentacao em `docs/releases/8.0.74.md`.
-
-## Atualizacao 8.0.73 - Centralizacao da selecao em lote em Compras
-
-PATCH **8.0.72 -> 8.0.73**, exclusivo de UI no Desktop de `/month`. A barra flutuante **Selecao em lote** passa a se centralizar na area de trabalho a direita da barra lateral, respeitando tambem a largura menor do shell em tablets/2-em-1. Os indicadores de selecao em cada compra ficam verticalmente centralizados na propria linha, inclusive em compras sem participantes. Permanecem as acoes de Participantes, Categoria, Mover Fatura, Enviar compras, Excluir e Cancelar, sem modificar regras de permissoes, selecao, rateios ou dados. No Mobile/PWA, disposicao e interacoes preservadas. Sem migrations, novas dependencias ou mudanca de `.env`. Cache `v8.0.73-month-batch-alignment1`; reiniciar Node/PM2 e reabrir o PWA. Homologacao visual pendente em Pre-Producao. Veja `docs/releases/8.0.73.md`.
-
-## Atualizacao 8.0.72 - Correcoes do tema Mobile, alertas sem pessoa e retorno apos PIN
-
-PATCH **8.0.71 -> 8.0.72**. O menu **Mais** do Mobile/PWA alterna diretamente entre modo claro e escuro com icones de sol/lua e sem painel flutuante. Compras sem pessoa passam a aguardar pelo menos **24h desde a criacao** para o primeiro alerta, com no minimo 24h entre avisos e novo prazo se a pendencia for encerrada e reaberta. No bloqueio por PIN/Passkey, o navegador preserva a URL, os filtros e a ancora da aba; chamadas assincronas nao substituem o retorno por rotas tecnicas ou paginas de outras abas. Sem migrations, novas dependencias ou mudanca financeira. Cache `v8.0.72-pin-theme-attention1`; reiniciar Node/PM2 e fechar/reabrir PWA. Avaliacao em Pre-Producao pendente. Detalhes em `docs/releases/8.0.72.md`.
-
-## Atualizacao 8.0.71 - Compras compactas no Mobile/PWA
-
-PATCH **8.0.70 -> 8.0.71**. A pagina `/month` apresenta os tres valores financeiros em uma unica linha no Mobile/PWA, com titulos legiveis e centavos preservados. O atalho de recorrencias passa a exibir somente titulo, contagens e Gerenciar (modal e acoes intactos); o seletor de competencia duplicado foi removido, mantendo o controle global. A experiencia Desktop e os contratos financeiros nao mudaram. Sem migration, nova dependencia, banco real ou `.env`. Cache `v8.0.71-month-mobile-compact1`; reiniciar Node/PM2 e fechar/reabrir PWA. Homologacao pendente. Detalhes em `docs/releases/8.0.71.md`.
-
-## Atualizacao 8.0.70 - Refinamentos de Compras no Desktop
-
-PATCH **8.0.69 -> 8.0.70**. A pagina `/month` deixa de duplicar o seletor de mes da barra superior, remove o icone do carrinho no titulo e abre com os nove filtros recolhidos no Desktop. A tabela exibe as bandeiras reais da tela `/cards` pelo ID do cartao (inclusive vinculacoes Pluggy e historicos), alinha nomes longos e nomeia a ultima coluna **Distribuicao**. O Mobile/PWA conserva o seu seletor de competencia e seu fluxo de filtros. Sem mudancas financeiras, no banco, em migrations, `.env` ou dependencias. Cache PWA `v8.0.70-month-desktop-polish1`, reiniciar Node/PM2 e reabrir PWA. Homologacao em Pre-Producao pendente. Detalhes em `docs/releases/8.0.70.md`.
-
-## Atualizacao 8.0.69 - Conceito de Compras
-
-PATCH **8.0.68 -> 8.0.69**. Compras recebeu tres indicadores financeiros, resumo compacto de recorrencias, nove filtros e oito colunas preservadas, com adaptacao Mobile/PWA e regras financeiras existentes. Cache `v8.0.69-month-concept1`. Detalhes em `docs/releases/8.0.69.md`.
-
-## Atualizacao 8.0.68 - Telas auxiliares de Setup, Diagnostico, Offline e Erro
-
-PATCH **8.0.67 -> 8.0.68**. Renovadas quatro interfaces ainda pendentes no inventario UI/UX, preservando todas as funcoes e contratos reais:
-
-- `/setup`: Google OAuth (Client ID, Client Secret e callback) e primeiro administrador (nome e email) em duas secoes compactas com explicacao curta sobre callback. Formulario continua enviando via POST `/setup`; o Client Secret salvo nao volta ao navegador e um campo vazio preserva a credencial preexistente no servidor. Nao muda autenticacao nem permissoes.
-- `/pluggy/items/:itemId/diagnostico`: resumo da fonte, datas, consentimento, verificacao manual, contas, finais de cartoes, status, tabela completa de transacoes/filtros, faturas e consultas em uma estrutura mais compacta. Mesmo CSRF e endpoint de verificacao. Rota tecnica, nao fluxo comum.
-- `/offline.html`: estado sem internet, tentar novamente, ultima pagina e ultimo acesso quando disponiveis, rascunho local em leitura e aviso de que nenhuma operacao financeira offline e confirmada. Preserva cache/service worker e dados locais.
-- `error.ejs`: visual coeso com alerta, mensagem dinamica e retorno seguro ao app, sem alterar fluxo de erros e tratamento da resposta.
-
-Os estilos estao isolados em `public/final-screens.css` e na propria pagina offline autocontida, sem empilhar estilos antigos. Atualizacao de cache PWA: `v8.0.68-final-aux-views1`. Sem migrations, mudanca de banco, novas dependencias ou alteracoes de `.env`. O PATCH deve ser aplicado apenas sobre a 8.0.67 consolidada; reiniciar Node/PM2 e reabrir PWA. Testes e limites em `docs/releases/8.0.68.md`.
-
-## Atualizacao 8.0.67 - Acesso e desbloqueio fiéis aos conceitos aprovados
-
-PATCH **8.0.66 -> 8.0.67**. `/login` e `/lock` ganharam apresentações próprias e consistentes com o conceito aprovado: painel com ondas discretas, logo original, contraste claro/escuro e adaptação Desktop/Mobile/PWA. O Login conserva exclusivamente a autenticação Google e o link da Política de Privacidade. O Bloqueio mostra foto/nome do usuário, PIN conforme configuração (4 a 6 dígitos), Passkey quando disponível, detalhes de cooldown, opção de revelar PIN, recuperação por Google e saída da conta em **Outras opções**. A etapa de recuperação de PIN também recebeu a mesma identidade visual. Nenhum endpoint, regra de sessão, passkey, PIN, finanças, banco ou `.env` foi alterado. Sem nova dependência ou migration. Novo CSS isolado `public/auth-access.css`, cache PWA `v8.0.67-access-gate1`; reiniciar Node/PM2 e reabrir PWA. A homologação real de OAuth, PIN, passkeys, recuperação e PWA deve ocorrer em Pré-Produção. Detalhes em `docs/releases/8.0.67.md`.
-
-## Atualizacao 8.0.66 - Notificacoes contextuais e links seguros
-
-PATCH **8.0.65 -> 8.0.66**. A Central de Alertas valida em tempo de abertura as permissoes, a existencia e o estado atual de cada recurso, evitando links expirados para duplicidades, contestacoes e reenvios resolvidos. Avisos informativos (compra retirada, reenvio respondido) ficam sem seta/acao, mas permanecem legiveis e podem ser marcados como lidos. O Service Worker passa a abrir o ID persistido da notificacao em vez do href historico, com compatibilidade para pushes antigos. Casos de Pluggy, PDF, amizade e compra sem pessoa tambem possuem validacao contextual. Alguns retornos antigos para `/month` foram substituidos por destinos validos. Nenhuma notificacao existente foi excluida, nem foram alterados banco, decisoes financeiras ou credenciais. Cache PWA `v8.0.66-contextual-notifications1`. Detalhes em `docs/releases/8.0.66.md`.
-
-## Atualizacao 8.0.65 - Contestacao e reenvio em Pontos de atencao e retorno seguro
-
-PATCH **8.0.64 -> 8.0.65**. Em `/detalhamento`, a secao existente **Pontos de atencao** passa a mostrar contestações para o titular e reenvios para o destinatario, contando **grupos** pendentes em todas as competencias, com botao Revisar para as sanfonas ja existentes. Alerta de duplicidades e demais avisos preservados. Nas tres telas de decisao, **Voltar** retorna a origem interna validada; ao avancar entre pendencias a origem e preservada, e o fallback usa Detalhamento ou `/` em vez de `/month` inexistente. Nao houve alteracoes nas decisoes financeiras, permissoes, CSRF ou banco. Cache PWA `v8.0.65-sharing-attention-return1`, reiniciar PM2 e reabrir PWA. Detalhes em `docs/releases/8.0.65.md`.
-
-## Atualizacao 8.0.64 - Contestacao e reenvio em grupos compactos
-
-PATCH **8.0.63 -> 8.0.64**. As telas `/sharing/contests/:groupId` e `/sharing/resends/:groupId` reproduzem a experiencia aprovada em cards de revisao por **GRUPO**, com foto do contato (foto local, perfil vinculado quando autorizado, iniciais), resumo de competencia/cartao e linhas de compras. Quando existirem varios grupos pendentes do usuario, sao exibidos em **duas colunas no Desktop >=1180px e uma no Mobile/PWA**, com sanfonas individuais. A URL da notificacao abre o grupo selecionado primeiro. As decisoes continuam por grupo, sempre por POST protegido por CSRF e autorizado pelo service existente; fechar a sanfona nao toma nenhuma decisao. Apos responder com sucesso, abre a proxima pendencia; erros mantem o grupo visivel. Nenhuma regra financeira, migration, nova dependencia ou `.env` foi alterada. Cache PWA `v8.0.64-sharing-group-decisions1`; reiniciar Node/PM2 e reabrir PWA apos instalar. Ver `docs/releases/8.0.64.md`.
-
-## Atualizacao 8.0.63 - Duplicidades compactas e escolha explicita
-
-PATCH **8.0.62 -> 8.0.63**. Em `/sharing/duplicates/:id`, mostra **dois cards por linha no Desktop** (um por linha no Mobile/PWA) mantendo as sanfonas e a decisao individual. A area **Possivel compra existente** e somente leitura enquanto nenhuma substituicao estiver sendo realizada: nao existe bolinha verde pre-marcada. Ao escolher **Substituir manual**, uma unica candidata elegivel e identificada por texto e exige confirmacao; se houver varias candidatas manuais elegiveis, o usuario precisa selecionar explicitamente qual substituir antes de confirmar. `Manter existente` e `Mostrar ambas` mantem os contratos financeiros. Sem mudancas de servico, banco, migrations, permissoes ou dependencias. Cache `v8.0.63-sharing-duplicates-grid1`. Documentacao: `docs/releases/8.0.63.md`.
-
-## Atualizacao 8.0.62 - Duplicidades em Pontos de atencao
-
-PATCH **8.0.61 -> 8.0.62**. Adiciona um aviso condicional em **Pontos de atencao** de `/detalhamento` para compras recebidas com possivel duplicidade pendente. O indicador conta exclusivamente projecoes `duplicate_pending` do destinatario autenticado, em **todas as competencias**, e o botao **Revisar** abre a primeira pendencia em `/sharing/duplicates/:id`, onde a pagina de sanfonas da 8.0.61 permite revisar todas as demais individualmente. O aviso desaparece apos as decisoes e aparece tambem no indicador mobile de pontos de atencao. Mantidas a aparencia atual da pagina, os demais alertas e a separacao em relacao a duplicidades Pluggy. As telas `/sharing/contests` e `/sharing/resends` nao foram alteradas porque a decisao delas e por grupo, nao por compra. Nenhuma regra financeira, migration, dependencia ou configuracao mudou. Cache PWA `v8.0.62-dashboard-share-duplicate-attention1`. Detalhes e testes em `docs/releases/8.0.62.md`.
-
-## Atualizacao 8.0.61 - Revisao de compras duplicadas por sanfonas
-
-PATCH **8.0.60 -> 8.0.61**. Moderniza exclusivamente `/sharing/duplicates/:id` conforme o conceito aprovado para uma ou varias compras pendentes: lista compacta de sanfonas, comparacao contextual, foto do contato remetente (foto local -> conta vinculada em amizade ativa -> iniciais) e tres decisoes preservadas por compra. A URL da notificacao abre primeiro a duplicidade correspondente, e cada resposta retorna a proxima pendente sem mudar as regras de negocio. Substituir manual e oferecido somente quando existir candidata manual elegivel, exige selecao e confirmacao. Backend preserva verificacao de destinatario e CSRF, centavos e integridade dos rateios. Layout claro/escuro, Desktop/Mobile/PWA; sem novas dependencias, migration, configuracao de ambiente ou alteracao de dados. Cache PWA `v8.0.61-sharing-duplicates-accordion1`. Testes adicionais e limitacoes em `docs/releases/8.0.61.md`.
-
-## Atualizacao 8.0.60 - Captura fiel do recibo compartilhado
-
-PATCH **8.0.59 -> 8.0.60**. As paginas `/share` e `/whatsapp` agora tentam primeiro a captura do recibo usando a renderizacao HTML nativa do navegador em SVG `foreignObject` autocontido, preservando layout, selo de pagamento, detalhes Pix, QR e extrato. Diferentemente do `html2canvas`, o caminho nativo utiliza o mesmo motor de layout do navegador. Se o navegador nao suportar a tecnica ou recusar o PNG, a implementacao anterior com `html2canvas` permanece como fallback automatico. A paleta clara nao segue o tema, e a exportacao continua em PNG de alta resolucao: largura-base 860 px, 2x nas listas habituais; listas longas seguem a politica de escala/limite de pixels existente. Sem novas dependencias, migrations, ajustes financeiros ou mudancas nos endpoints. Testes reais de renderizacao nativa executados no Chromium, incluindo PNGs de 7, 74 e 0 compras e comparacao entre temas. Em Pre-Producao, homologar o download e envio reais pelo WhatsApp, principalmente no iOS/Safari. Cache PWA `v8.0.60-share-native-capture1`. Detalhes em `docs/releases/8.0.60.md`.
-
-## Atualização 8.0.59 — Fidelidade da imagem compartilhada
-
-PATCH **8.0.58 → 8.0.59**. Corrige a estabilidade do texto e dos ícones pequenos durante a geração de imagens PNG do resumo em `/share` e `/whatsapp`, principalmente selo de pagamento, dados de Pix e extrato. Fixa caixas tipográficas e alinhamentos, elimina animações da cópia usada por `html2canvas` e captura com contexto de viewport Desktop para evitar influência da largura do celular. **Mantém resolução alta**: base de 860 px, escala 2× nas listas habituais (PNG de 1720 px de largura); apenas imagens excepcionalmente extensas podem ter escala reduzida pelo limite de segurança de pixels que já existia. Preservados centavos, valores, Pix/QR, contratos de compartilhamento e cores claras fixas em qualquer tema. Sem migrations, dependências, alterações financeiras ou `.env`. Reiniciar Node/PM2 e reabrir PWA para cache `v8.0.59-share-whatsapp-capture1`. Homologação com PNG real de `html2canvas` e WhatsApp em Pré-Produção pendente. Detalhes em `docs/releases/8.0.59.md`.
-
-## Atualização 8.0.58 — Resumo compartilhado / WhatsApp
-
-PATCH **8.0.57 → 8.0.58**. Reproduz no recibo compartilhado de `/share` e `/whatsapp` a imagem financeira aprovada: marca, destinatário, competência, destaque de Falta pagar, Total do período, Já pago, status, Pix com QR e chave quando configurados, e compras em extrato. O **mesmo componente** alimenta a prévia e o PNG; cores claras são fixas, independentemente do tema do aplicativo. O seletor de ordenação e a organização das ações externas foram padronizados. Preservados centavos, ordem, parcelas, rateios, pagamentos, chamadas WhatsApp, QR e todos os contratos existentes. Sem migration, dependência, `.env` ou alteração financeira. Reiniciar Node/PM2, reabrir PWA para cache `v8.0.58-share-whatsapp-receipt1`. **Validação com dados reais em Pré-Produção pendente.** Detalhes em `docs/releases/8.0.58.md`.
-
-## Atualização 8.0.57 — Central de Mensagens no padrão de UI/UX
-
-PATCH **8.0.56 → 8.0.57**. Aplica os refinamentos aprovados em `/admin/messages` sem reconstruir o fluxo funcional: botões superiores compactos (Exportar CSV / Limpar filtros), remoção do retorno redundante, filtros com listboxes do design system, eliminação de chips decorativos, separação da importação CSV e apresentação discreta dos status. Preservados todos os endpoints, permissões, edições, placeholders, prévias, push e importação em lote. Sem migration, nova dependência, alteração financeira, `.env` ou rebuild. Cache `v8.0.57-admin-messages-polish1`; reiniciar Node/PM2 e reabrir PWA. **Não homologado em Pré-Produção.** Ver `docs/releases/8.0.57.md`.
-
-## Atualização 8.0.56 — Exportação de mensagens visível no Desktop
-
-PATCH **8.0.55 → 8.0.56**. Corrige o compartilhamento indevido de regras Desktop de `/admin` com a Central de Mensagens `/admin/messages`, restaurando o grupo de ações que inclui **Exportar CSV**, **Limpar filtros** e **Voltar para administração**. Os cards estatísticos continuam compactados no Desktop como antes. O botão **Ver prévia do lote** passa a se chamar **Conferir importação**, sem executar a gravação; **Aplicar lote** permanece como confirmação posterior. Rotas, permissões, dados e regras financeiras inalterados. Sem migration, dependências novas, `.env` ou rebuild. Cache PWA `v8.0.56-admin-messages-export1`; reiniciar Node/PM2 e fechar/reabrir PWA. Homologação em Pré-Produção pendente. Ver `docs/releases/8.0.56.md`.
-
-## Atualização 8.0.55 — Administração integralmente redesenhada (homologação pendente)
-
-PATCH **8.0.54 → 8.0.55**, baseado no protótipo navegável de `/admin` aprovado. A nova apresentação substitui integralmente os componentes visuais legados da área administrativa: visão geral, acessos, oito grupos de configurações (55 campos), painel SMTP, rotinas push, backup/restauração, Google Drive e manutenção SQLite; `/admin/messages` permanece independente e acessível. Preservados endpoints, autorizações, dados e regras financeiras. Os secrets são mascarados no HTML e mantidos ao salvar com campo vazio. Incluídos os cinco refinamentos de Pix enfileirados (listas, dicas por tipo, Cidade sem seletor e alinhamento de Nome). Sem migration, nova dependência ou `.env`. Cache PWA `v8.0.55-admin-prototype1`; reiniciar Node/PM2 e reabrir o PWA. **Entrega para Pré-Produção, ainda não homologada.** Detalhes em `docs/releases/8.0.55.md`.
-
-## Atualização 8.0.54 — Receber por Pix compacto e alinhado ao tema (pendente de homologação)
-
-PATCH **8.0.53 → 8.0.54**. Em `/settings#pix`, os cinco valores são exibidos como linhas informativas, **sem aparência de textbox fora da edição**. Lápis individuais abrem os campos no próprio lugar, e os seletores Tipo de chave/Estado utilizam o rich-select já existente com menu flutuante adaptado a telas estreitas. O painel foi compactado em duas colunas no Desktop e uma coluna no Mobile, reunindo resumo da configuração salva e botão **Salvar Pix** no rodapé. Mantidos `POST /settings/pix`, salvamento conjunto, validações e máscara da chave no resumo. Sem migration, dependências ou mudança de `.env`. Cache PWA: `v8.0.54-settings-pix-compact1`. Reiniciar Node/PM2 e reabrir o PWA. **Homologação em Pré-Produção pendente.** Detalhes em `docs/releases/8.0.54.md`.
-
-## Atualização 8.0.53 — Alinhamento inline e edição por lápis no Pix (pendente de homologação)
-
-PATCH **8.0.52 → 8.0.53** para `/settings`: editores de Perfil/Categorias mantidos na posição original do valor/nome (sem quebrar para a linha seguinte), vermelho mais escuro para push desativado, edição contextual dos cinco campos do Pix por lápis com Confirmar/Cancelar e listboxes Tipo de chave/Estado iguais ao rich-select de Segurança. O Pix continua sendo salvo integralmente pelo botão **Salvar Pix**, após confirmação local de cada campo, preservando validação backend. Sem migrations, dependências novas ou `.env`. Cache `v8.0.53-settings-final-alignment1`. Reiniciar Node/PM2 e reabrir PWA. Homologação pendente. Detalhes em `docs/releases/8.0.53.md`.
-
-## Atualização 8.0.52 — Edições inline, controles padronizados e tutorial Pluggy (pendente de homologação)
-
-PATCH **8.0.51 → 8.0.52** exclusivo para `/settings`. Edição inline de nome, e-mail, País/Telefone (DDI), renomeação de categorias sem modal, prévia circular de foto fiel ao protótipo, interruptores corrigidos em Alertas/Pix/Pluggy, status real Ativado/Desativado de push, tempo de PIN com listbox padrão `/import` e limpeza confirmada/desfazível de secrets. O modal Pluggy inclui tutorial curto sobre criação de secret do header, obtenção de `whsec_` e rotação. Backend preserva as validações e passa a suportar a atualização assíncrona de um único campo de identidade sem sobrescrever os demais. Sem migrations, dependências novas, alteração financeira ou `.env`. Cache `v8.0.52-settings-inline1`; reiniciar Node/PM2 e reabrir PWA. Homologação com dados reais ainda pendente; detalhes em `docs/releases/8.0.52.md`.
-
-## Atualização 8.0.51 — /settings fiel ao protótipo aprovado (pendente de homologação)
-
-A versão 8.0.50 não foi homologada. Este PATCH substitui **a apresentação de todas as seções e modais de `/settings`** pelo conceito aprovado (`AcerttaPay_Settings_Prototipo_Navegavel(2).zip`): Visão geral, Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy. A capa e os fluxos internos usam a mesma geometria, controles, títulos e hierarquia visual, com integração ao tema e à navegação reais do AcerttaPay. A exceção do Perfil usa lápis individual para editar nome, e-mail e telefone.
-
-- Os parciais e modais visuais antigos não são mais renderizados em `/settings`; os endpoints e validações do backend são preservados.
-- Edição contextual real de perfil, recorte/foto, alertas, categorias, Pix, PIN, passkeys, credenciais e webhook Pluggy. Secrets e PIN não são injetados no HTML.
-- PATCH **8.0.50 → 8.0.51**; **sem migration, alteração financeira, `.env` ou nova dependência**. Cache PWA `v8.0.51-settings-fidelity1`.
-- Reiniciar Node/PM2 e fechar/reabrir o PWA após aplicar o incremental. **Pré-Produção pendente de homologação real**; ver `docs/releases/8.0.51.md` para testes, limitações e rollback.
-
-## Atualização 8.0.50 — Configurações alinhadas integralmente ao protótipo aprovado
-
-- **Correção da entrega 8.0.49:** `/settings` agora aplica o conceito compacto em **todas as seções**, não apenas na tela inicial: Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy.
-- **Perfil:** lápis individual para nome, e-mail e telefone. O formulário original continua responsável pela validação/salvamento; os demais valores são preservados durante a edição.
-- **Alertas:** preferências em linhas com interruptores; botão de permissão push e salvamento existentes preservados.
-- **Categorias:** lista compacta e operações abrir, editar, remover no gerenciador existente, com atualização em-place e histórico preservado.
-- **Pix:** formulário compacto com todos os campos, estado, ativação e valores ocultos originais mantidos.
-- **Segurança:** PIN, bloqueio automático e passkeys em painéis compactos; operações e confirmações originais preservadas.
-- **Pluggy:** credenciais e webhook em painéis compactos; rotação de segredos sob demanda, confirmação explícita para remoção e permissões intactas.
-- **Escopo:** somente UI/UX e testes da apresentação. Nenhum cálculo financeiro, migration, API ou novo armazenamento.
-- **Implantação:** PATCH incremental **8.0.49 → 8.0.50**, cache `v8.0.50-settings-prototype-complete1`; reiniciar Node/PM2 e reabrir PWA. Requer validação real em Pré-Produção.
-
-## Atualização 8.0.49 — Configurações sociais e ajustes finais de Pluggy
-
-- **/settings:** nova central compacta aprovada, com identidade da conta, busca por configuração, grupos temáticos e navegação contextual. Cada seção só é exibida ao ser aberta. Perfil, foto/recorte, alertas, categorias, Pix, PIN, passkeys, credenciais e webhooks continuam usando os formulários e as validações existentes.
-- **Mobile/PWA:** mesma experiência adaptada à largura disponível, com barra inferior existente e proteção de área segura. Temas claro/escuro preservados.
-- **Pluggy:** seletor de seção sem texto redundante "Seção"; ações Gerenciar vínculos e Salvar configuração alinhadas à direita, inclusive no Mobile/PWA.
-- Não altera o modelo financeiro, migrations, autenticação, permissões, CSRF, contratos Pluggy, dependências nem `.env`. PATCH 8.0.48 → 8.0.49. Cache `v8.0.49-settings-social1`. Reiniciar Node/PM2 e fechar/reabrir o PWA após atualização. Homologação com dados reais permanece necessária.
-
-## Atualização 8.0.48 — Botões compactos em Pluggy
-
-Corrige a 8.0.47 no card **Atualização da conexão**: ações Verificar agora e Remover instituição compactas e alinhadas à direita no Desktop, lado a lado no Mobile/PWA. O controle Pausar/Retomar por ícone, a navegação contextual e as operações Pluggy permanecem inalterados. PATCH 8.0.47 → 8.0.48, sem migração ou dependências novas. Cache `v8.0.48-pluggy-sync-actions1`.
-
-## Atualização 8.0.47 — Navegação de instituições no Mobile/PWA
-
-- Nas páginas internas de instituição Pluggy, a navegação horizontal de abas foi substituída, em telas estreitas, por um seletor de seção que apresenta todas as cinco áreas sem rolagem lateral.
-- A navegação Desktop permanece inalterada. Todas as URLs diretas, troca de conteúdo via GET, fallback e funções financeiras foram preservadas.
-- No card Atualização da conexão, Pausar/Retomar passa a ser um controle de ícone no cabeçalho, e Verificar agora/Remover instituição ficam alinhados, sem modificar suas operações.
-- PATCH incremental **8.0.46 → 8.0.47**. Reiniciar Node/PM2 e reabrir o PWA. Cache `v8.0.47-pluggy-mobile-section1`.
-
-## Atualização 8.0.46 — Busca e filtros alinhados no Open Finance
-
-- **/pluggy:** busca e filtros de instituições passam a compartilhar a mesma largura, sem desalinhamento entre os controles.
-- Desktop: quatro filtros em uma única linha, com larguras uniformes. Smartphones/PWA: grade simétrica de duas colunas, inclusive em 320 px, com alvos de toque de 44 px.
-- Buscas, estados, rótulos, acessibilidade, ações e cards das instituições preservados. Sem alteração financeira, migration, novas dependências ou modificação de endpoints.
-- PATCH incremental **8.0.45 → 8.0.46**, aplicar exclusivamente sobre a 8.0.45 consolidada; reiniciar Node/PM2 e reabrir PWA. Cache `v8.0.46-pluggy-filter-grid1`.
+**Operação:** nunca incluir `.env`, bancos reais, sessões ou credenciais nos pacotes. Backup consistente do SQLite e testes precedem qualquer ação destrutiva. As alterações deste PATCH não modificam banco, cálculos ou serviços de compartilhamento.
 
 ---
-
-## Atualização 8.0.45 — Picklists de Importação e reconciliação Pluggy
-
-- **/import:** removidos os quatro chips informativos do cabeçalho. Cartão, Mês e Ano dos formulários CSV/PDF e o seletor de quantidade de linhas na revisão de duplicidades passaram a usar `op-rich-select` sem alterar os valores dos formulários.
-- **/pluggy/compartilhamentos:** o seletor Período do modal Reconciliar compras passou ao mesmo componente. Foco e estado desabilitado seguem o modal, mantendo a prévia, confirmação, regras e requisições de negócio.
-- Só apresentação: sem alterações financeiras, novas migrations, integrações, campos ou dependências. Cache `v8.0.45-import-picklists1`; reiniciar Node/PM2 e reabrir o PWA. Aplicar exclusivamente sobre a 8.0.44 consolidada.
-
----
-
-## Atualização 8.0.44 - Importação automática sem prévia manual
-
-- Na aba Importação do Pluggy, a política Automático exibe apenas a configuração e as demais pendências/operações pertinentes. Os cards **Resumo encontrado** e **Revisar transações** ficam exclusivos dos modos **Manual** e **Com revisão**.
-- Quando Automático está configurado, a rota não calcula `previewer.preview()` nem `finance.summary()` para montar esses dois cards. A execução automática e a reconciliação de duplicidades permanecem nos serviços existentes, sem alterar cálculos, persistência ou regras de negócio.
-- A aba Transações continua disponível para conferência; alertas de duplicidades, pendências de reconciliação e restauração de exclusões permanecem acessíveis em seus controles originais.
-- Cache PWA `v8.0.44-pluggy-auto-review1`. Sem migration, `.env` ou dependências novas. Reiniciar Node e reabrir PWA após aplicar.
-
-## Atualização 8.0.43 — Pluggy: navegação responsiva e textos essenciais
-
-A área Pluggy teve removidas três explicações redundantes na gestão de finais de cartões (mantendo um rótulo funcional para Adicionar novo cartão) e o contador “X instituições exibidas” da lista principal, preservando as escolhas, filtros e regras financeiras. A navegação por abas da instituição agora solicita somente o conteúdo necessário por GET autenticado: Importação, Transações e Visão geral possuem respostas HTML parciais. Links diretos continuam servindo a página inteira.
-
-Em consultas mais longas, aparece uma indicação discreta junto à aba. Se uma resposta falhar ou exceder o limite de espera, a navegação tradicional é usada. As consultas permanecem sem cache para evitar dados financeiros desatualizados. O cabeçalho `Server-Timing` informa apenas a duração do processamento de dados da rota, sem conteúdo financeiro. Não há alteração de SQL, integrações, formulários POST, permissões, migrations ou persistência.
-
-**PATCH 8.0.42 → 8.0.43**, aplicável exclusivamente sobre a 8.0.42 consolidada. Sem dependências novas, alteração de `.env` ou migration; reiniciar Node/PM2 e reabrir o PWA. Cache `v8.0.43-pluggy-tab-fragments1`. Homologação com dados Pluggy em Pré-Produção continua necessária. Ver `docs/releases/8.0.43.md`.
-
----
-
-## Atualização 8.0.42 — Cartões Pluggy sem sobreposição na gestão de finais
-
-Corrige a distribuição visual dos cartões em `/pluggy/items/:itemId/accounts/:accountId`: chip centralizado, numeração completa abaixo dele, titular e bandeira separados no rodapé, inclusive quando a grade é compacta. Usa o mesmo componente de `/cards`, adaptando proporcionalmente o conteúdo somente nas prévias de Pluggy e evitando colunas estreitas demais. Não altera `/cards`, `/geral`, decisões de Tipo/Pessoa, CSRF, regras de vínculo ou qualquer dado financeiro.
-
-**PATCH 8.0.41 → 8.0.42**, aplicar somente sobre 8.0.41 consolidada. Sem migration, dependências novas ou `.env`; reiniciar Node/PM2 e fechar/reabrir PWA. Cache `v8.0.42-pluggy-card-layout1`. Validação em Pré-Produção ainda necessária. Veja `docs/releases/8.0.42.md`.
-
----
-
-## Atualização 8.0.41 — Abas reais no Pluggy e cartões compactos
-
-A barra de navegação da instituição agora troca o conteúdo da mesma tela entre **Visão geral**, **Cartões e vínculos**, **Importação**, **Transações** e **Histórico**. A Visão geral permanece apenas com Atualização da conexão e Conta bancária. As rotas diretas, formulários POST e operações Pluggy continuam funcionando; a troca de abas usa GET e possui fallback por navegação tradicional. O editor da instituição permanece acessível em todas as abas.
-
-O hub mostra **três cards de instituições por linha no Desktop amplo** e reduz a quantidade nas telas menores. Os cartões de gestão de vínculos usam dimensões compactas, alinhadas a `/cards`, sem perder logotipos e controles. Foram removidos o bloco redundante Proteções mantidas em Compartilhamentos e os três chips do cabeçalho de instituição, **sem modificar as proteções reais**.
-
-**PATCH 8.0.40 → 8.0.41**, para aplicar somente sobre a 8.0.40 consolidada. Sem migrações, novas dependências, mudanças em `.env` ou alterações das regras financeiras. Reiniciar Node/PM2 e reabrir PWA após o deploy; novo cache `v8.0.41-pluggy-tabs-compact1`. Fluxos reais e compatibilidade Mobile/Tablet/Desktop exigem homologação na Pré-Produção. Ver `docs/releases/8.0.41.md`.
-
----
-
-## Atualização 8.0.40 — Integração fiel do protótipo Open Finance (todas as rotas `/pluggy`)
-
-Corrige as lacunas de fidelidade da versão 8.0.39: a experiência aprovada foi aplicada em **todo** o fluxo Open Finance, não apenas na lista de instituições. Entrada, detalhe de instituição, cartões/vínculos por conta, política e revisão de importação, transações, histórico, compartilhamentos, reconciliação e revisão de duplicidades usam agora a mesma hierarquia e o design system responsivo, com temas claro/escuro. As telas técnicas de diagnóstico permanecem acessíveis separadamente, com acabamento visual consistente.
-
-O gerenciamento de vínculos passa a usar os logotipos originais das instituições, transparentes, e bandeiras **ampliadas**, inclusive nas frentes dos cartões dos finais detectados. O chip e a numeração utilizam o modo de cartão já aprovado em `/cards` e `/geral`. Na área de compartilhamentos, as regras são contextualizadas e há uma explicação das proteções de autorizações; o modal de reconciliação mantém a operação em duas etapas (prévia, confirmação) e todos os tratamentos de erro e bloqueio já existentes. No histórico, as consultas recentes podem ser lidas diretamente, sem abrir o diagnóstico técnico.
-
-**Contrato de estabilidade:** nenhuma rota, serviço, repository, migration, política financeira, regra de compartilhamento, ação destrutiva, token ou dados do Pluggy foi alterado. Sem novas dependências e sem alterações no `.env`. PATCH **8.0.39 → 8.0.40**, instalar exclusivamente sobre a 8.0.39 consolidada; revisar o diff, commit/push, `git pull`, reiniciar Node/PM2 e fechar/reabrir o PWA. Cache `v8.0.40-pluggy-full-prototype1`. Testes e limites estão detalhados em `docs/releases/8.0.40.md`. A homologação visual/funcional com dados reais em Pré-Produção continua indispensável.
-
----
-
-## Atualização 8.0.39 — Open Finance renovado (`/pluggy`)
-
-Reformulação visual da área Pluggy/Open Finance conforme o protótipo aprovado. Removida a faixa de três contadores globais. Cards de instituições com logotipo original, sem fundo artificial, busca e filtros locais (conectadas, atenção e desativadas). Visão de saúde da integração e atalhos de compartilhamentos/configurações preservados. Inclusão de navegação contextual para os fluxos existentes de cartões/vínculos, importação, transações e histórico, nos temas claro/escuro e em Desktop/Mobile/PWA. Formulários, rotas, CSRF, autorizações, sincronização, banco e regras financeiras permanecem intactos. O visual do protótipo é integrado ao shell do aplicativo, sem simulações de dados. **PATCH 8.0.38 → 8.0.39**. Cache `v8.0.39-pluggy-openfinance1`. Reiniciar Node/PM2 e reabrir PWA. Ver `docs/releases/8.0.39.md`.
-
----
-
-## Atualização 8.0.38 — Geometria do chip e limpeza do cabeçalho
-
-Nas frentes de cartão de `/cards` e na seção **Cartões do mês** de `/geral`, o chip voltou a ocupar o eixo horizontal central do cartão (50% de sua altura), com os números posicionados abaixo e espaçamento positivo antes do titular. A correção usa o modo `op-credit-card-front--enlarged-logos` já aprovado, mantendo a transparência e o tamanho das imagens institucionais e das bandeiras. Ajustes responsivos protegem o texto do titular e a marca Pluggy em 320–390 px, tablets e Desktop; a tela técnica Pluggy permanece com a apresentação anterior.
-
-O cabeçalho Desktop compartilhado de todas as rotas deixa de exibir **“Seu espaço / [nome da página]”**. O título abaixo permanece e fica centralizado verticalmente na mesma barra, sem deslocar os controles de competência, notificações, tema e perfil. O cabeçalho Mobile/PWA já não possuía essa linha e não foi modificado. Sem alterações em cálculos, permissões, banco, migrations, `.env` ou dependências. **PATCH 8.0.37 → 8.0.38**. Validação: 677/679 testes aprovados (1 falha preexistente por ausência de `ejs`, 1 ignorado), 11/11 testes focados, 5/6 verificadores oficiais (pendência preexistente em script Pluggy), 14 combinações de cartão e 6 do cabeçalho em Chromium. Cache PWA `v8.0.38-card-chip-header1`; reiniciar Node/PM2 e reabrir o PWA após instalar. Ver `docs/releases/8.0.38.md`.
-
-## Atualização 8.0.37 — Ícones de instituições e bandeiras dos cartões
-
-Em `/cards` e na seção **Cartões do mês** de `/geral`, o logotipo da instituição vinculada ao Pluggy deixa de receber fundo branco, padding e sombra da caixa. A imagem original permanece íntegra e é exibida sobre o gradiente do cartão. Os ícones da instituição e da bandeira passam a ocupar aproximadamente **o dobro de sua dimensão visual anterior**, com tamanhos ajustados por largura para preservar o cartão e seus dados. A bandeira continua com fundo transparente; nomes de titulares podem quebrar linha em celulares estreitos para não serem encobertos.
-
-O ajuste utiliza o mesmo componente EJS, mas é ativado somente nessas duas páginas. A tela técnica `/pluggy/items/.../accounts/...`, demais telas, edição de cartões, dados financeiros e vínculos Pluggy não foram alterados. Se o arquivo recebido da instituição tiver pixels brancos incorporados, o CSS não os remove. Não há migrations, alterações de `.env`, dependências novas ou mudança de banco. **PATCH 8.0.36 → 8.0.37**. Validação: 671/673 testes aprovados (1 falha preexistente e 1 ignorado), 16/16 testes focados, 5/6 verificadores oficiais, prévia Chromium em 10 cenários. Cache PWA `v8.0.37-card-logos2x1`; reiniciar Node/PM2 e reabrir o PWA. Ver `docs/releases/8.0.37.md`.
-
-## Atualização 8.0.36 — Pesquisa de categorias e retrato no PWA de smartphones
-
-No `op-rich-select`, o campo de pesquisa fica em uma área fixa, separada da lista rolável. As opções não podem mais aparecer por cima ou por trás da busca, inclusive no menu flutuante de Categoria do formulário global **Nova compra**. O comportamento de seleção, pesquisa, criação de categorias e os demais controles permanece intacto.
-
-No **PWA instalado em smartphones compatíveis**, o aplicativo solicita orientação retrato por meio da Screen Orientation API. **Tablets e dispositivos 2-em-1 mantêm orientação livre**, inclusive horizontal, assim como abas do navegador e Desktop. O `manifest.json` continua sem orientação fixa, pois ela afetaria todos os dispositivos; no iOS ou em navegadores sem suporte, a tentativa falha sem bloquear a navegação. Exige homologação real em Android e iOS. Não há mudanças em dados financeiros ou backend.
-
-PATCH **8.0.35 → 8.0.36**, sem migration nem dependências novas. Cache PWA `v8.0.36-listbox-portrait1`; reiniciar Node/PM2 e fechar/reabrir o PWA. Veja `docs/releases/8.0.36.md`.
-
-## Atualização 8.0.35 — Listboxes do formulário global Nova compra
-
-O cadastro Mobile/PWA aberto pelo botão `+` reutiliza agora o **mesmo componente `op-rich-select`** usado em `/month` e `/detalhamento` nos campos **Cartão** e **Categoria**. Preserva os campos HTML originais, o salvamento assíncrono, botões, demais inputs, tema, navegação e regras financeiras. O seletor de categoria oferece pesquisa quando há mais de seis opções, mantém "Sem categoria" e "Nova categoria" e atualiza a seleção visível após carregamento da API ou restauração do rascunho. Menus flutuantes fecham junto com o modal; a apresentação dos listboxes não depende de resets fornecidos pelo Tailwind CDN.
-
-PATCH sobre **8.0.34**. Não há migrations, novas dependências, alteração em `.env`, no manifesto PWA, no banco ou no backend financeiro. Cache PWA: `v8.0.35-global-rich-select1`. Reiniciar Node/PM2 e fechar/reabrir o PWA para atualizar CSS e JS. Mais detalhes em `docs/releases/8.0.35.md`.
-
-## Atualização 8.0.34 — Acabamento de navegação Mobile e cabeçalho de ponta a ponta
-
-PATCH visual sobre a **baseline consolidada 8.0.33**, sem reabrir as nove telas de UI/UX já concluídas. No Mobile/PWA, o fundo translúcido (50%, blur 5px) da barra inferior começa 4 px abaixo, sem mover o botão + ou os quatro destinos. O recorte circular agora está centrado no botão e tem raio de 39 px para melhorar o respiro.
-
-O cabeçalho pinta a largura completa da tela (o efeito de cor deixa de estar no contêiner interno), com cantos retos, ícone do AcerttaPay ampliado para 40 px e espaçamento entre notificações e perfil ampliado para 14 px (compactado proporcionalmente nas telas de até 355 px). A interface Desktop/tablet, o cadastro de compras e as regras financeiras permanecem inalterados. A cor preta fixa do PWA Android foi preservada; a integração Edge-to-Edge continua dependendo do Chrome.
-
-Sem migrations, instalação de dependências, alterações no banco ou `.env`. Cache PWA: `v8.0.34-mobile-nav-header-polish1`. Aplicar sobre 8.0.33, reiniciar Node/PM2 e fechar/reabrir o PWA. Detalhes em `docs/releases/8.0.34.md`.
-
-## Atualização 8.0.33 — Preto fixo no PWA Android e navegação Mobile translúcida
-
-Aplicada **diretamente à baseline 8.0.31**, sem incluir o patch 8.0.32 descartado. O manifesto solicita `theme_color: #000000` ao Android para que a faixa nativa do PWA permaneça preta; a metatag da página mantém essa solicitação apenas no PWA Android instalado, enquanto o Chrome normal e o iOS continuam atualizando a cor por tema. A aparência nativa depende do Chrome/WebAPK e exige homologação nos aparelhos reais.
-
-Na barra inferior do telefone, os cantos superiores ficam retos, a superfície cobre a largura inteira e recebe fundo de 50% de opacidade com desfoque de 5px, **sem reduzir a opacidade de ícones ou textos**. O indicador da opção ativa desce 8px sem deslocar os ícones, o botão global + ou os alvos de toque. Não altera tablet, Desktop, regras financeiras, compartilhamentos ou cadastro.
-
-Sem migrations, alteração no banco, dependências ou `.env`. Cache PWA `v8.0.33-fixed-black-glass-nav1`. Reiniciar Node/PM2 e fechar/reabrir o PWA; a cor nativa poderá depender da atualização do WebAPK. Detalhes em `docs/releases/8.0.33.md`.
-
-## Atualização 8.0.31 — Encaixe inferior da barra Mobile/PWA
-
-Corrige apenas o acabamento da barra de navegação Mobile/PWA: remove a folga inferior que deixava conteúdo das páginas visível sob a barra e estende a superfície até o limite inferior da área segura. A borda superior arredondada e o recorte circular central, os cinco controles, a cor, o botão + e os comportamentos de navegação/cadastro permanecem intactos. A área do gesto do sistema operacional é respeitada com preenchimento `safe-area-inset-bottom` interno. Corrige a faixa estreita nos cantos laterais inferiores sem afetar Desktop/tablet.
-
-Sem migrations, dependências, alterações de `.env` ou dados. Cache PWA: `v8.0.31-bottom-nav-safe-area1`. Reiniciar Node/PM2 e reabrir o PWA. Detalhes em `docs/releases/8.0.31.md`.
-
-## Atualização 8.0.30 — Nova compra global no Mobile/PWA
-
-A barra inferior do **Mobile/PWA** agora reproduz o conceito aprovado: **Painel · Compras · + · Cartões · Mais**, com botão verde elevado no centro, encaixado em recorte circular, e menu Mais com reticências verticais. Resumo e Conta Bancária permanecem acessíveis pelo menu Mais quando disponíveis. Tablet e Desktop mantêm a navegação existente.
-
-O botão central abre **um único formulário global**, em qualquer tela autenticada, sem replicar o modal em cada página. Os cartões e categorias ativos são carregados apenas quando o formulário é aberto. Preserva data, valor, descrição, competência sugerida por fechamento/vencimento, parcelas, recorrências, categoria e atribuição ao próprio usuário. O backend continua aplicando todas as validações de cartão, competência fechada e permissões.
-
-O cadastro global é enviado por **POST assíncrono** à mesma rota `/txn/manual`, com resposta JSON para este fluxo. Ao salvar, o usuário permanece na página e recebe uma confirmação discreta. O cadastro Desktop continua com seu redirecionamento tradicional. Os outros botões locais de Nova compra são ocultados somente no Mobile/PWA. Rascunhos offline são preservados; não há reenvio automático em situação de resposta incerta.
-
-Sem migration, dependências ou alterações de `.env`; cache PWA `v8.0.30-mobile-global-purchase1`. Reiniciar Node/PM2 e fechar/reabrir PWA na instalação. Veja `docs/releases/8.0.30.md`.
-
-## Atualização 8.0.29 — Perfis compactos, recado inline e fotos sem recarregar
-
-A tela `/people` mantém seu tema e navegação, mas exibe uma **grade responsiva de até seis contatos por linha** no Desktop e até dois no Mobile/PWA (em 320 px, uma coluna quando necessário). A foto, o vínculo, o Recado rápido autorizado e todos os controles de contato permanecem disponíveis.
-
-O **Recado rápido** passa a ser editado diretamente no card Meu perfil, por lápis discreto, com ações Salvar/Cancelar e contador de até 60 caracteres; quando vazio, mostra **Adicionar recado**. Não há modal nem prévia. Dados pessoais e foto de perfil próprio continuam em Configurações, sem atalho duplicado.
-
-O modal **Editar contato** utiliza cabeçalho e campos mais claros. A foto enviada com recorte é atualizada imediatamente no avatar do modal e no card do contato sem recarregar; a remoção também atualiza o fallback (foto da amizade quando disponível ou iniciais). Campos do formulário ainda não salvos não são descartados por ações de foto; falhas de envio mostram erro no próprio modal.
-
-Os endpoints existentes e as regras de amizade, segurança, rateio e finanças permanecem preservados. Sem migration, dependências ou mudanças em `.env`. Cache `v8.0.29-people-inline-photo1`. Testar e homologar em Pré-Produção. Veja `docs/releases/8.0.29.md`.
-
-## Atualização 8.0.28 — Minha Rede, visual social compacto
-
-A página `/people` foi reorganizada em **Meu perfil**, **Convites** (somente quando houver) e **Pessoas da sua rede**. No Desktop, os contatos aparecem em duas colunas; no Mobile/PWA, em lista única, sem chips e descrições redundantes. Busca por nome, telefone e e-mail, filtros por relacionamento, avatares, foto de contato e menu com **todas as operações existentes** permanecem disponíveis.
-
-O botão **Editar perfil** abre um modal com **Recado rápido**, opcional (até 60 caracteres), contagem e prévia; nome, dados e foto continuam editáveis em Configurações por link dedicado. O seletor legado **Seu status por aqui** foi descontinuado sem remover seu campo do SQLite; a visualização dos amigos usa somente o recado e respeita a amizade ativa. Nenhum relacionamento, permissão, compartilhamento ou dado financeiro foi alterado. Não há migrations nem novas dependências. Cache `v8.0.28-people-social1`.
-
-A versão exige validação funcional e visual em Pré-Produção antes de homologação. Veja `docs/releases/8.0.28.md`.
-
-## Atualização 8.0.27 — Tabela de Fluxo e alinhamento de Gastos
-
-Em `/analytics`, o histórico da aba **Fluxo** segue o padrão visual da tabela de lançamentos de `/month` (cabeçalho suave, divisórias, tipografia e valores alinhados). Na aba **Gastos**, o espaçamento entre títulos e painéis foi compactado e as duas superfícies permanecem alinhadas no Desktop. O Mobile/PWA conserva os cartões adaptados para valores completos. Não altera dados, filtros, cálculos ou rotas; sem migration. Veja `docs/releases/8.0.27.md`.
-
-## Atualização 8.0.26 — Cabeçalhos externos nos gráficos de Análises
-
-Em `/analytics`, os títulos e subtítulos dos gráficos e painéis analíticos das quatro abas passam a ficar **fora dos contêineres de fundo**, seguindo o padrão existente em Conta bancária. Os controles de período, seleção de cartões e links foram preservados, assim como os dados, a navegação Desktop/Mobile/PWA e os cálculos. Não há migrations ou alterações de dependências. Mais detalhes em `docs/releases/8.0.26.md`.
-
-## Atualização 8.0.25 — Refinamento compacto de Análises
-
-Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme conceito aprovado. Visão Geral mantém 12 meses sem rolagem lateral no Desktop e deixa de repetir a competência. Cartões combina participação, valores e seleção múltipla em uma única lista ao lado do gráfico; **Limpar** restaura o consolidado. Fluxo mostra 12 meses e histórico em coluna lateral no Desktop, com apresentação responsiva no Mobile. Aba Gastos, cálculos, banco e navegação global preservados. Documentação em `docs/releases/8.0.25.md`.
 
 <div align="center">
   <img src="public/logo.png" alt="Logo do AcerttaPay" width="96" />
@@ -323,7 +25,7 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.36-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.79-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -343,7 +45,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 - **integração Pluggy/Open Finance** com importação, conciliação, duplicidades, transações auditáveis, compartilhamento unificado por compra/final e webhooks autenticados como gatilho adicional da sincronização.
 - **Conta Bancária opt-in** em módulo separado dos cartões, com saldo disponível, fluxo mensal, extrato e descoberta por Item sem ativação automática.
 
-> Em bom português: ele ajuda a organizar a vida financeira sem transformar cartão, amizade e planilha numa novela das 9.
+> O aplicativo organiza movimentações, cartões e responsabilidades financeiras em um único lugar.
 
 ### Atualização 8.0.24 — Reformulação de Análises
 
@@ -362,7 +64,7 @@ O **AcerttaPay** é uma aplicação web com experiência de **PWA** focada em co
 
 ### Referência consolidada
 
-Este repositório corresponde à versão **8.0.29 (refinamento de Minha Rede, edição inline do Recado rápido e atualização de fotos sem recarregar a página)**. A 8.0.28 modernizou a interface social de `/people`, preservando amizades e vínculos financeiros, e a 8.0.27 refinou a tabela de Fluxo e o alinhamento dos gráficos de Análises. A 8.0.23 centralizou os detalhes de compras em /month e padronizou atalhos. A versão 8.0.22 atualizou os atalhos de Cartões e reposicionou Nova compra no Desktop. A versão 8.0.21 introduziu atalhos compactos em `/month` e consultas de compartilhamento em lote. A atualização 8.0.20 refinou o layout de Compras e introduziu o gerenciamento de recorrências em modal. A 8.0.19 corrigiu a paridade financeira entre /geral e /summary para contatos excluídos e recebimentos históricos. A 8.0.18 preserva o histórico de contatos excluídos e reforça a integridade da edição de rateios. As melhorias visuais e de carregamento progressivo de `/geral` da 8.0.17 permanecem preservadas. A base mantém as correções financeiras da 8.0.14 e a apresentação consolidada da 8.0.16. Ele mantém somente duas experiências ativas: a interface Mobile/PWA para celulares, inclusive em paisagem, e a interface Desktop para tablets, iPads, Windows 2 em 1, notebooks e desktops, inclusive quando a tela aceita toque. A baseline também inclui visão mensal de faturas, integração Pluggy/Open Finance, decisões de duplicidade com sobrescrita auditável individual ou em lote, contexto mensal persistente, notificações, categorias, compartilhamento/WhatsApp e manutenção automática do SQLite.
+Este repositório corresponde à versão **8.0.79**; os contratos financeiros e a trilha de migrations permanecem inalterados nesta revisão. As notas detalhadas de cada versão estão em `docs/releases/` e no histórico abaixo.
 
 ---
 
@@ -1422,7 +1124,7 @@ Este projeto está sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE).
 ---
 
 <div align="center">
-  Feito para organizar a vida financeira sem perder a elegância — e sem deixar a amizade cair em parcelamento sem contexto. 😄
+  Controle financeiro com clareza, segurança e respeito às responsabilidades de cada pessoa.
 </div>
 
 
@@ -1438,3 +1140,323 @@ Reorganiza a apresentacao de Compras por competencia com indicadores financeiros
 Indicadores reutilizam os totais de `/summary` (periodo integral, sem depender dos filtros da tabela): Fatura do periodo, Minha parte = total dos cartoes menos rateios de terceiros, A receber = rateios de terceiros ainda nao pagos. Os valores sao calculados em centavos no service `src/services/monthPageKpis.service.js`.
 
 Novo CSS em `public/month-concept.css`, mantido isolado a pagina. Recorrencias, edicao, selecao em lote, novo lancamento, importacao e exportacao seguem as mesmas rotas e controles.
+
+---
+
+## Histórico cronológico detalhado de atualizações (arquivo de referência)
+
+<details>
+<summary>Expandir histórico técnico e notas de versões anteriores</summary>
+
+## Atualizacao 8.0.78 - Filtros temporarios de Compras e refinamentos Desktop
+
+PATCH **8.0.77 -> 8.0.78**. Em `/month`, os filtros e a ordenacao acompanham as trocas de competencia via barra superior Desktop e Mobile/PWA. A busca rapida preserva os filtros nao editados; sair de Compras encerra o contexto, inclusive ao retornar pelo historico do navegador, sem afetar links explicitos que chegam filtrados de outras areas. Remove a contagem duplicada junto ao titulo e aplica espacamento discreto entre Valor, Status e Distribuicao no Desktop. Contagem da area de filtros, funcoes financeiras, UI Mobile e validacoes anteriores preservadas. Sem migration, dependencias ou mudancas em banco/`.env`. Cache `v8.0.78-month-filter-context1`. Reiniciar Node/PM2 e reabrir PWA. Ver `docs/releases/8.0.78.md`.
+
+## Atualizacao 8.0.77 - Animacao de verificacao e acesso confirmado no bloqueio
+
+PATCH **8.0.76 -> 8.0.77**. A tela `/lock` exibe uma animacao discreta enquanto verifica PIN/Passkey e so anuncia `Acesso liberado` apos resposta positiva do servidor. Navega sem atraso fixo para o destino anterior. Preserva PIN configuravel (4 a 6 digitos), bloqueio/cooldown, recuperacao Google, erros e sessao expirada; no envio de PIN sem suporte a `fetch` mantem a rota tradicional. Transicao responsiva com temas claro/escuro e movimento reduzido. Sem migrations, banco, dependencias ou alteracoes financeiras. Cache `v8.0.77-pin-unlock-transition1`; reiniciar Node/PM2, reabrir PWA e validar em Pre-Producao. Detalhes em `docs/releases/8.0.77.md`.
+
+## Atualizacao 8.0.76 - Central de Alertas PWA em tela inteira e switch compacto
+
+PATCH **8.0.75 -> 8.0.76**. Corrige a Central de Alertas PWA para ocupar o viewport desde o topo, cobrindo a pagina e a navegacao inferiores. Remove os offsets calculados a partir da barra superior e do menu, que deixavam a pagina antiga visivel. O switch permanece no cabecalho com geometria fixa de 39 x 23 px, sem empurrar o titulo. Preserva safe-area, filtros, exclusao por gesto, controle push por navegador e fluxo de fechamento. Desktop intacto; sem migrations, novas dependencias ou alteracoes financeiras. Cache `v8.0.76-notification-pwa-fullscreen1`.
+
+## Atualizacao 8.0.75 - Push direto, filtros PWA e exclusao individual
+
+PATCH **8.0.74 -> 8.0.75**. Corrige a regressao do controle push na Central de Alertas: Desktop e Mobile/PWA exibem o mesmo interruptor de Configuracoes no cabecalho, substituindo a engrenagem. O PWA tem apenas **Todas**, **Nao lidas** e **Marcar todas como lidas**; o Desktop preserva **Acoes** e **Limpar lidas**. No PWA, deslizar um aviso para a esquerda revela **Excluir**; o gesto sozinho nao apaga nada. A exclusao individual exige toque, sessao autenticada e token CSRF e remove exclusivamente a notificacao pertencente ao usuario, sem alterar a compra ou a pendencia relacionada. A preferencia push permanece por aparelho e notificacoes internas seguem independentes. Sem migrations, dependencias ou mudancas financeiras. Cache `v8.0.75-notification-swipe1`; reiniciar Node/PM2 e reabrir o PWA. Testes automatizados nao substituem homologacao em dispositivo real. Documentacao: `docs/releases/8.0.75.md`.
+
+## Atualizacao 8.0.74 - Central de Alertas Desktop e Mobile/PWA
+
+PATCH **8.0.73 -> 8.0.74**. A Central de Alertas usa o conceito aprovado: painel lateral compacto no Desktop e apresentacao de tela na area util Mobile/PWA, preservando cabecalho e navegacao reais. As notificacoes sao agrupadas por data, diferenciam lidas/nao lidas, exibem icones por categoria e oferecem os filtros **Todas**, **Nao lidas** e **Acoes**. O Desktop tem interruptor de push para este navegador; no PWA as preferencias ficam em `/settings#alerts`. Permanecem as acoes de marcar como lidas, limpar lidas e resolver a navegacao contextual no servidor antes de abrir uma notificacao. Nao altera regras financeiras, Pluggy, banco, migracoes, autenticacao ou dependencias. Cache `v8.0.74-notifications-redesign1`; reiniciar Node/PM2 e reabrir PWA. Homologacao funcional pendente em Pre-Producao. Documentacao em `docs/releases/8.0.74.md`.
+
+## Atualizacao 8.0.73 - Centralizacao da selecao em lote em Compras
+
+PATCH **8.0.72 -> 8.0.73**, exclusivo de UI no Desktop de `/month`. A barra flutuante **Selecao em lote** passa a se centralizar na area de trabalho a direita da barra lateral, respeitando tambem a largura menor do shell em tablets/2-em-1. Os indicadores de selecao em cada compra ficam verticalmente centralizados na propria linha, inclusive em compras sem participantes. Permanecem as acoes de Participantes, Categoria, Mover Fatura, Enviar compras, Excluir e Cancelar, sem modificar regras de permissoes, selecao, rateios ou dados. No Mobile/PWA, disposicao e interacoes preservadas. Sem migrations, novas dependencias ou mudanca de `.env`. Cache `v8.0.73-month-batch-alignment1`; reiniciar Node/PM2 e reabrir o PWA. Homologacao visual pendente em Pre-Producao. Veja `docs/releases/8.0.73.md`.
+
+## Atualizacao 8.0.72 - Correcoes do tema Mobile, alertas sem pessoa e retorno apos PIN
+
+PATCH **8.0.71 -> 8.0.72**. O menu **Mais** do Mobile/PWA alterna diretamente entre modo claro e escuro com icones de sol/lua e sem painel flutuante. Compras sem pessoa passam a aguardar pelo menos **24h desde a criacao** para o primeiro alerta, com no minimo 24h entre avisos e novo prazo se a pendencia for encerrada e reaberta. No bloqueio por PIN/Passkey, o navegador preserva a URL, os filtros e a ancora da aba; chamadas assincronas nao substituem o retorno por rotas tecnicas ou paginas de outras abas. Sem migrations, novas dependencias ou mudanca financeira. Cache `v8.0.72-pin-theme-attention1`; reiniciar Node/PM2 e fechar/reabrir PWA. Avaliacao em Pre-Producao pendente. Detalhes em `docs/releases/8.0.72.md`.
+
+## Atualizacao 8.0.71 - Compras compactas no Mobile/PWA
+
+PATCH **8.0.70 -> 8.0.71**. A pagina `/month` apresenta os tres valores financeiros em uma unica linha no Mobile/PWA, com titulos legiveis e centavos preservados. O atalho de recorrencias passa a exibir somente titulo, contagens e Gerenciar (modal e acoes intactos); o seletor de competencia duplicado foi removido, mantendo o controle global. A experiencia Desktop e os contratos financeiros nao mudaram. Sem migration, nova dependencia, banco real ou `.env`. Cache `v8.0.71-month-mobile-compact1`; reiniciar Node/PM2 e fechar/reabrir PWA. Homologacao pendente. Detalhes em `docs/releases/8.0.71.md`.
+
+## Atualizacao 8.0.70 - Refinamentos de Compras no Desktop
+
+PATCH **8.0.69 -> 8.0.70**. A pagina `/month` deixa de duplicar o seletor de mes da barra superior, remove o icone do carrinho no titulo e abre com os nove filtros recolhidos no Desktop. A tabela exibe as bandeiras reais da tela `/cards` pelo ID do cartao (inclusive vinculacoes Pluggy e historicos), alinha nomes longos e nomeia a ultima coluna **Distribuicao**. O Mobile/PWA conserva o seu seletor de competencia e seu fluxo de filtros. Sem mudancas financeiras, no banco, em migrations, `.env` ou dependencias. Cache PWA `v8.0.70-month-desktop-polish1`, reiniciar Node/PM2 e reabrir PWA. Homologacao em Pre-Producao pendente. Detalhes em `docs/releases/8.0.70.md`.
+
+## Atualizacao 8.0.69 - Conceito de Compras
+
+PATCH **8.0.68 -> 8.0.69**. Compras recebeu tres indicadores financeiros, resumo compacto de recorrencias, nove filtros e oito colunas preservadas, com adaptacao Mobile/PWA e regras financeiras existentes. Cache `v8.0.69-month-concept1`. Detalhes em `docs/releases/8.0.69.md`.
+
+## Atualizacao 8.0.68 - Telas auxiliares de Setup, Diagnostico, Offline e Erro
+
+PATCH **8.0.67 -> 8.0.68**. Renovadas quatro interfaces ainda pendentes no inventario UI/UX, preservando todas as funcoes e contratos reais:
+
+- `/setup`: Google OAuth (Client ID, Client Secret e callback) e primeiro administrador (nome e email) em duas secoes compactas com explicacao curta sobre callback. Formulario continua enviando via POST `/setup`; o Client Secret salvo nao volta ao navegador e um campo vazio preserva a credencial preexistente no servidor. Nao muda autenticacao nem permissoes.
+- `/pluggy/items/:itemId/diagnostico`: resumo da fonte, datas, consentimento, verificacao manual, contas, finais de cartoes, status, tabela completa de transacoes/filtros, faturas e consultas em uma estrutura mais compacta. Mesmo CSRF e endpoint de verificacao. Rota tecnica, nao fluxo comum.
+- `/offline.html`: estado sem internet, tentar novamente, ultima pagina e ultimo acesso quando disponiveis, rascunho local em leitura e aviso de que nenhuma operacao financeira offline e confirmada. Preserva cache/service worker e dados locais.
+- `error.ejs`: visual coeso com alerta, mensagem dinamica e retorno seguro ao app, sem alterar fluxo de erros e tratamento da resposta.
+
+Os estilos estao isolados em `public/final-screens.css` e na propria pagina offline autocontida, sem empilhar estilos antigos. Atualizacao de cache PWA: `v8.0.68-final-aux-views1`. Sem migrations, mudanca de banco, novas dependencias ou alteracoes de `.env`. O PATCH deve ser aplicado apenas sobre a 8.0.67 consolidada; reiniciar Node/PM2 e reabrir PWA. Testes e limites em `docs/releases/8.0.68.md`.
+
+## Atualizacao 8.0.67 - Acesso e desbloqueio fiéis aos conceitos aprovados
+
+PATCH **8.0.66 -> 8.0.67**. `/login` e `/lock` ganharam apresentações próprias e consistentes com o conceito aprovado: painel com ondas discretas, logo original, contraste claro/escuro e adaptação Desktop/Mobile/PWA. O Login conserva exclusivamente a autenticação Google e o link da Política de Privacidade. O Bloqueio mostra foto/nome do usuário, PIN conforme configuração (4 a 6 dígitos), Passkey quando disponível, detalhes de cooldown, opção de revelar PIN, recuperação por Google e saída da conta em **Outras opções**. A etapa de recuperação de PIN também recebeu a mesma identidade visual. Nenhum endpoint, regra de sessão, passkey, PIN, finanças, banco ou `.env` foi alterado. Sem nova dependência ou migration. Novo CSS isolado `public/auth-access.css`, cache PWA `v8.0.67-access-gate1`; reiniciar Node/PM2 e reabrir PWA. A homologação real de OAuth, PIN, passkeys, recuperação e PWA deve ocorrer em Pré-Produção. Detalhes em `docs/releases/8.0.67.md`.
+
+## Atualizacao 8.0.66 - Notificacoes contextuais e links seguros
+
+PATCH **8.0.65 -> 8.0.66**. A Central de Alertas valida em tempo de abertura as permissoes, a existencia e o estado atual de cada recurso, evitando links expirados para duplicidades, contestacoes e reenvios resolvidos. Avisos informativos (compra retirada, reenvio respondido) ficam sem seta/acao, mas permanecem legiveis e podem ser marcados como lidos. O Service Worker passa a abrir o ID persistido da notificacao em vez do href historico, com compatibilidade para pushes antigos. Casos de Pluggy, PDF, amizade e compra sem pessoa tambem possuem validacao contextual. Alguns retornos antigos para `/month` foram substituidos por destinos validos. Nenhuma notificacao existente foi excluida, nem foram alterados banco, decisoes financeiras ou credenciais. Cache PWA `v8.0.66-contextual-notifications1`. Detalhes em `docs/releases/8.0.66.md`.
+
+## Atualizacao 8.0.65 - Contestacao e reenvio em Pontos de atencao e retorno seguro
+
+PATCH **8.0.64 -> 8.0.65**. Em `/detalhamento`, a secao existente **Pontos de atencao** passa a mostrar contestações para o titular e reenvios para o destinatario, contando **grupos** pendentes em todas as competencias, com botao Revisar para as sanfonas ja existentes. Alerta de duplicidades e demais avisos preservados. Nas tres telas de decisao, **Voltar** retorna a origem interna validada; ao avancar entre pendencias a origem e preservada, e o fallback usa Detalhamento ou `/` em vez de `/month` inexistente. Nao houve alteracoes nas decisoes financeiras, permissoes, CSRF ou banco. Cache PWA `v8.0.65-sharing-attention-return1`, reiniciar PM2 e reabrir PWA. Detalhes em `docs/releases/8.0.65.md`.
+
+## Atualizacao 8.0.64 - Contestacao e reenvio em grupos compactos
+
+PATCH **8.0.63 -> 8.0.64**. As telas `/sharing/contests/:groupId` e `/sharing/resends/:groupId` reproduzem a experiencia aprovada em cards de revisao por **GRUPO**, com foto do contato (foto local, perfil vinculado quando autorizado, iniciais), resumo de competencia/cartao e linhas de compras. Quando existirem varios grupos pendentes do usuario, sao exibidos em **duas colunas no Desktop >=1180px e uma no Mobile/PWA**, com sanfonas individuais. A URL da notificacao abre o grupo selecionado primeiro. As decisoes continuam por grupo, sempre por POST protegido por CSRF e autorizado pelo service existente; fechar a sanfona nao toma nenhuma decisao. Apos responder com sucesso, abre a proxima pendencia; erros mantem o grupo visivel. Nenhuma regra financeira, migration, nova dependencia ou `.env` foi alterada. Cache PWA `v8.0.64-sharing-group-decisions1`; reiniciar Node/PM2 e reabrir PWA apos instalar. Ver `docs/releases/8.0.64.md`.
+
+## Atualizacao 8.0.63 - Duplicidades compactas e escolha explicita
+
+PATCH **8.0.62 -> 8.0.63**. Em `/sharing/duplicates/:id`, mostra **dois cards por linha no Desktop** (um por linha no Mobile/PWA) mantendo as sanfonas e a decisao individual. A area **Possivel compra existente** e somente leitura enquanto nenhuma substituicao estiver sendo realizada: nao existe bolinha verde pre-marcada. Ao escolher **Substituir manual**, uma unica candidata elegivel e identificada por texto e exige confirmacao; se houver varias candidatas manuais elegiveis, o usuario precisa selecionar explicitamente qual substituir antes de confirmar. `Manter existente` e `Mostrar ambas` mantem os contratos financeiros. Sem mudancas de servico, banco, migrations, permissoes ou dependencias. Cache `v8.0.63-sharing-duplicates-grid1`. Documentacao: `docs/releases/8.0.63.md`.
+
+## Atualizacao 8.0.62 - Duplicidades em Pontos de atencao
+
+PATCH **8.0.61 -> 8.0.62**. Adiciona um aviso condicional em **Pontos de atencao** de `/detalhamento` para compras recebidas com possivel duplicidade pendente. O indicador conta exclusivamente projecoes `duplicate_pending` do destinatario autenticado, em **todas as competencias**, e o botao **Revisar** abre a primeira pendencia em `/sharing/duplicates/:id`, onde a pagina de sanfonas da 8.0.61 permite revisar todas as demais individualmente. O aviso desaparece apos as decisoes e aparece tambem no indicador mobile de pontos de atencao. Mantidas a aparencia atual da pagina, os demais alertas e a separacao em relacao a duplicidades Pluggy. As telas `/sharing/contests` e `/sharing/resends` nao foram alteradas porque a decisao delas e por grupo, nao por compra. Nenhuma regra financeira, migration, dependencia ou configuracao mudou. Cache PWA `v8.0.62-dashboard-share-duplicate-attention1`. Detalhes e testes em `docs/releases/8.0.62.md`.
+
+## Atualizacao 8.0.61 - Revisao de compras duplicadas por sanfonas
+
+PATCH **8.0.60 -> 8.0.61**. Moderniza exclusivamente `/sharing/duplicates/:id` conforme o conceito aprovado para uma ou varias compras pendentes: lista compacta de sanfonas, comparacao contextual, foto do contato remetente (foto local -> conta vinculada em amizade ativa -> iniciais) e tres decisoes preservadas por compra. A URL da notificacao abre primeiro a duplicidade correspondente, e cada resposta retorna a proxima pendente sem mudar as regras de negocio. Substituir manual e oferecido somente quando existir candidata manual elegivel, exige selecao e confirmacao. Backend preserva verificacao de destinatario e CSRF, centavos e integridade dos rateios. Layout claro/escuro, Desktop/Mobile/PWA; sem novas dependencias, migration, configuracao de ambiente ou alteracao de dados. Cache PWA `v8.0.61-sharing-duplicates-accordion1`. Testes adicionais e limitacoes em `docs/releases/8.0.61.md`.
+
+## Atualizacao 8.0.60 - Captura fiel do recibo compartilhado
+
+PATCH **8.0.59 -> 8.0.60**. As paginas `/share` e `/whatsapp` agora tentam primeiro a captura do recibo usando a renderizacao HTML nativa do navegador em SVG `foreignObject` autocontido, preservando layout, selo de pagamento, detalhes Pix, QR e extrato. Diferentemente do `html2canvas`, o caminho nativo utiliza o mesmo motor de layout do navegador. Se o navegador nao suportar a tecnica ou recusar o PNG, a implementacao anterior com `html2canvas` permanece como fallback automatico. A paleta clara nao segue o tema, e a exportacao continua em PNG de alta resolucao: largura-base 860 px, 2x nas listas habituais; listas longas seguem a politica de escala/limite de pixels existente. Sem novas dependencias, migrations, ajustes financeiros ou mudancas nos endpoints. Testes reais de renderizacao nativa executados no Chromium, incluindo PNGs de 7, 74 e 0 compras e comparacao entre temas. Em Pre-Producao, homologar o download e envio reais pelo WhatsApp, principalmente no iOS/Safari. Cache PWA `v8.0.60-share-native-capture1`. Detalhes em `docs/releases/8.0.60.md`.
+
+## Atualização 8.0.59 — Fidelidade da imagem compartilhada
+
+PATCH **8.0.58 → 8.0.59**. Corrige a estabilidade do texto e dos ícones pequenos durante a geração de imagens PNG do resumo em `/share` e `/whatsapp`, principalmente selo de pagamento, dados de Pix e extrato. Fixa caixas tipográficas e alinhamentos, elimina animações da cópia usada por `html2canvas` e captura com contexto de viewport Desktop para evitar influência da largura do celular. **Mantém resolução alta**: base de 860 px, escala 2× nas listas habituais (PNG de 1720 px de largura); apenas imagens excepcionalmente extensas podem ter escala reduzida pelo limite de segurança de pixels que já existia. Preservados centavos, valores, Pix/QR, contratos de compartilhamento e cores claras fixas em qualquer tema. Sem migrations, dependências, alterações financeiras ou `.env`. Reiniciar Node/PM2 e reabrir PWA para cache `v8.0.59-share-whatsapp-capture1`. Homologação com PNG real de `html2canvas` e WhatsApp em Pré-Produção pendente. Detalhes em `docs/releases/8.0.59.md`.
+
+## Atualização 8.0.58 — Resumo compartilhado / WhatsApp
+
+PATCH **8.0.57 → 8.0.58**. Reproduz no recibo compartilhado de `/share` e `/whatsapp` a imagem financeira aprovada: marca, destinatário, competência, destaque de Falta pagar, Total do período, Já pago, status, Pix com QR e chave quando configurados, e compras em extrato. O **mesmo componente** alimenta a prévia e o PNG; cores claras são fixas, independentemente do tema do aplicativo. O seletor de ordenação e a organização das ações externas foram padronizados. Preservados centavos, ordem, parcelas, rateios, pagamentos, chamadas WhatsApp, QR e todos os contratos existentes. Sem migration, dependência, `.env` ou alteração financeira. Reiniciar Node/PM2, reabrir PWA para cache `v8.0.58-share-whatsapp-receipt1`. **Validação com dados reais em Pré-Produção pendente.** Detalhes em `docs/releases/8.0.58.md`.
+
+## Atualização 8.0.57 — Central de Mensagens no padrão de UI/UX
+
+PATCH **8.0.56 → 8.0.57**. Aplica os refinamentos aprovados em `/admin/messages` sem reconstruir o fluxo funcional: botões superiores compactos (Exportar CSV / Limpar filtros), remoção do retorno redundante, filtros com listboxes do design system, eliminação de chips decorativos, separação da importação CSV e apresentação discreta dos status. Preservados todos os endpoints, permissões, edições, placeholders, prévias, push e importação em lote. Sem migration, nova dependência, alteração financeira, `.env` ou rebuild. Cache `v8.0.57-admin-messages-polish1`; reiniciar Node/PM2 e reabrir PWA. **Não homologado em Pré-Produção.** Ver `docs/releases/8.0.57.md`.
+
+## Atualização 8.0.56 — Exportação de mensagens visível no Desktop
+
+PATCH **8.0.55 → 8.0.56**. Corrige o compartilhamento indevido de regras Desktop de `/admin` com a Central de Mensagens `/admin/messages`, restaurando o grupo de ações que inclui **Exportar CSV**, **Limpar filtros** e **Voltar para administração**. Os cards estatísticos continuam compactados no Desktop como antes. O botão **Ver prévia do lote** passa a se chamar **Conferir importação**, sem executar a gravação; **Aplicar lote** permanece como confirmação posterior. Rotas, permissões, dados e regras financeiras inalterados. Sem migration, dependências novas, `.env` ou rebuild. Cache PWA `v8.0.56-admin-messages-export1`; reiniciar Node/PM2 e fechar/reabrir PWA. Homologação em Pré-Produção pendente. Ver `docs/releases/8.0.56.md`.
+
+## Atualização 8.0.55 — Administração integralmente redesenhada (homologação pendente)
+
+PATCH **8.0.54 → 8.0.55**, baseado no protótipo navegável de `/admin` aprovado. A nova apresentação substitui integralmente os componentes visuais legados da área administrativa: visão geral, acessos, oito grupos de configurações (55 campos), painel SMTP, rotinas push, backup/restauração, Google Drive e manutenção SQLite; `/admin/messages` permanece independente e acessível. Preservados endpoints, autorizações, dados e regras financeiras. Os secrets são mascarados no HTML e mantidos ao salvar com campo vazio. Incluídos os cinco refinamentos de Pix enfileirados (listas, dicas por tipo, Cidade sem seletor e alinhamento de Nome). Sem migration, nova dependência ou `.env`. Cache PWA `v8.0.55-admin-prototype1`; reiniciar Node/PM2 e reabrir o PWA. **Entrega para Pré-Produção, ainda não homologada.** Detalhes em `docs/releases/8.0.55.md`.
+
+## Atualização 8.0.54 — Receber por Pix compacto e alinhado ao tema (pendente de homologação)
+
+PATCH **8.0.53 → 8.0.54**. Em `/settings#pix`, os cinco valores são exibidos como linhas informativas, **sem aparência de textbox fora da edição**. Lápis individuais abrem os campos no próprio lugar, e os seletores Tipo de chave/Estado utilizam o rich-select já existente com menu flutuante adaptado a telas estreitas. O painel foi compactado em duas colunas no Desktop e uma coluna no Mobile, reunindo resumo da configuração salva e botão **Salvar Pix** no rodapé. Mantidos `POST /settings/pix`, salvamento conjunto, validações e máscara da chave no resumo. Sem migration, dependências ou mudança de `.env`. Cache PWA: `v8.0.54-settings-pix-compact1`. Reiniciar Node/PM2 e reabrir o PWA. **Homologação em Pré-Produção pendente.** Detalhes em `docs/releases/8.0.54.md`.
+
+## Atualização 8.0.53 — Alinhamento inline e edição por lápis no Pix (pendente de homologação)
+
+PATCH **8.0.52 → 8.0.53** para `/settings`: editores de Perfil/Categorias mantidos na posição original do valor/nome (sem quebrar para a linha seguinte), vermelho mais escuro para push desativado, edição contextual dos cinco campos do Pix por lápis com Confirmar/Cancelar e listboxes Tipo de chave/Estado iguais ao rich-select de Segurança. O Pix continua sendo salvo integralmente pelo botão **Salvar Pix**, após confirmação local de cada campo, preservando validação backend. Sem migrations, dependências novas ou `.env`. Cache `v8.0.53-settings-final-alignment1`. Reiniciar Node/PM2 e reabrir PWA. Homologação pendente. Detalhes em `docs/releases/8.0.53.md`.
+
+## Atualização 8.0.52 — Edições inline, controles padronizados e tutorial Pluggy (pendente de homologação)
+
+PATCH **8.0.51 → 8.0.52** exclusivo para `/settings`. Edição inline de nome, e-mail, País/Telefone (DDI), renomeação de categorias sem modal, prévia circular de foto fiel ao protótipo, interruptores corrigidos em Alertas/Pix/Pluggy, status real Ativado/Desativado de push, tempo de PIN com listbox padrão `/import` e limpeza confirmada/desfazível de secrets. O modal Pluggy inclui tutorial curto sobre criação de secret do header, obtenção de `whsec_` e rotação. Backend preserva as validações e passa a suportar a atualização assíncrona de um único campo de identidade sem sobrescrever os demais. Sem migrations, dependências novas, alteração financeira ou `.env`. Cache `v8.0.52-settings-inline1`; reiniciar Node/PM2 e reabrir PWA. Homologação com dados reais ainda pendente; detalhes em `docs/releases/8.0.52.md`.
+
+## Atualização 8.0.51 — /settings fiel ao protótipo aprovado (pendente de homologação)
+
+A versão 8.0.50 não foi homologada. Este PATCH substitui **a apresentação de todas as seções e modais de `/settings`** pelo conceito aprovado (`AcerttaPay_Settings_Prototipo_Navegavel(2).zip`): Visão geral, Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy. A capa e os fluxos internos usam a mesma geometria, controles, títulos e hierarquia visual, com integração ao tema e à navegação reais do AcerttaPay. A exceção do Perfil usa lápis individual para editar nome, e-mail e telefone.
+
+- Os parciais e modais visuais antigos não são mais renderizados em `/settings`; os endpoints e validações do backend são preservados.
+- Edição contextual real de perfil, recorte/foto, alertas, categorias, Pix, PIN, passkeys, credenciais e webhook Pluggy. Secrets e PIN não são injetados no HTML.
+- PATCH **8.0.50 → 8.0.51**; **sem migration, alteração financeira, `.env` ou nova dependência**. Cache PWA `v8.0.51-settings-fidelity1`.
+- Reiniciar Node/PM2 e fechar/reabrir o PWA após aplicar o incremental. **Pré-Produção pendente de homologação real**; ver `docs/releases/8.0.51.md` para testes, limitações e rollback.
+
+## Atualização 8.0.50 — Configurações alinhadas integralmente ao protótipo aprovado
+
+- **Correção da entrega 8.0.49:** `/settings` agora aplica o conceito compacto em **todas as seções**, não apenas na tela inicial: Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy.
+- **Perfil:** lápis individual para nome, e-mail e telefone. O formulário original continua responsável pela validação/salvamento; os demais valores são preservados durante a edição.
+- **Alertas:** preferências em linhas com interruptores; botão de permissão push e salvamento existentes preservados.
+- **Categorias:** lista compacta e operações abrir, editar, remover no gerenciador existente, com atualização em-place e histórico preservado.
+- **Pix:** formulário compacto com todos os campos, estado, ativação e valores ocultos originais mantidos.
+- **Segurança:** PIN, bloqueio automático e passkeys em painéis compactos; operações e confirmações originais preservadas.
+- **Pluggy:** credenciais e webhook em painéis compactos; rotação de segredos sob demanda, confirmação explícita para remoção e permissões intactas.
+- **Escopo:** somente UI/UX e testes da apresentação. Nenhum cálculo financeiro, migration, API ou novo armazenamento.
+- **Implantação:** PATCH incremental **8.0.49 → 8.0.50**, cache `v8.0.50-settings-prototype-complete1`; reiniciar Node/PM2 e reabrir PWA. Requer validação real em Pré-Produção.
+
+## Atualização 8.0.49 — Configurações sociais e ajustes finais de Pluggy
+
+- **/settings:** nova central compacta aprovada, com identidade da conta, busca por configuração, grupos temáticos e navegação contextual. Cada seção só é exibida ao ser aberta. Perfil, foto/recorte, alertas, categorias, Pix, PIN, passkeys, credenciais e webhooks continuam usando os formulários e as validações existentes.
+- **Mobile/PWA:** mesma experiência adaptada à largura disponível, com barra inferior existente e proteção de área segura. Temas claro/escuro preservados.
+- **Pluggy:** seletor de seção sem texto redundante "Seção"; ações Gerenciar vínculos e Salvar configuração alinhadas à direita, inclusive no Mobile/PWA.
+- Não altera o modelo financeiro, migrations, autenticação, permissões, CSRF, contratos Pluggy, dependências nem `.env`. PATCH 8.0.48 → 8.0.49. Cache `v8.0.49-settings-social1`. Reiniciar Node/PM2 e fechar/reabrir o PWA após atualização. Homologação com dados reais permanece necessária.
+
+## Atualização 8.0.48 — Botões compactos em Pluggy
+
+Corrige a 8.0.47 no card **Atualização da conexão**: ações Verificar agora e Remover instituição compactas e alinhadas à direita no Desktop, lado a lado no Mobile/PWA. O controle Pausar/Retomar por ícone, a navegação contextual e as operações Pluggy permanecem inalterados. PATCH 8.0.47 → 8.0.48, sem migração ou dependências novas. Cache `v8.0.48-pluggy-sync-actions1`.
+
+## Atualização 8.0.47 — Navegação de instituições no Mobile/PWA
+
+- Nas páginas internas de instituição Pluggy, a navegação horizontal de abas foi substituída, em telas estreitas, por um seletor de seção que apresenta todas as cinco áreas sem rolagem lateral.
+- A navegação Desktop permanece inalterada. Todas as URLs diretas, troca de conteúdo via GET, fallback e funções financeiras foram preservadas.
+- No card Atualização da conexão, Pausar/Retomar passa a ser um controle de ícone no cabeçalho, e Verificar agora/Remover instituição ficam alinhados, sem modificar suas operações.
+- PATCH incremental **8.0.46 → 8.0.47**. Reiniciar Node/PM2 e reabrir o PWA. Cache `v8.0.47-pluggy-mobile-section1`.
+
+## Atualização 8.0.46 — Busca e filtros alinhados no Open Finance
+
+- **/pluggy:** busca e filtros de instituições passam a compartilhar a mesma largura, sem desalinhamento entre os controles.
+- Desktop: quatro filtros em uma única linha, com larguras uniformes. Smartphones/PWA: grade simétrica de duas colunas, inclusive em 320 px, com alvos de toque de 44 px.
+- Buscas, estados, rótulos, acessibilidade, ações e cards das instituições preservados. Sem alteração financeira, migration, novas dependências ou modificação de endpoints.
+- PATCH incremental **8.0.45 → 8.0.46**, aplicar exclusivamente sobre a 8.0.45 consolidada; reiniciar Node/PM2 e reabrir PWA. Cache `v8.0.46-pluggy-filter-grid1`.
+
+---
+
+## Atualização 8.0.45 — Picklists de Importação e reconciliação Pluggy
+
+- **/import:** removidos os quatro chips informativos do cabeçalho. Cartão, Mês e Ano dos formulários CSV/PDF e o seletor de quantidade de linhas na revisão de duplicidades passaram a usar `op-rich-select` sem alterar os valores dos formulários.
+- **/pluggy/compartilhamentos:** o seletor Período do modal Reconciliar compras passou ao mesmo componente. Foco e estado desabilitado seguem o modal, mantendo a prévia, confirmação, regras e requisições de negócio.
+- Só apresentação: sem alterações financeiras, novas migrations, integrações, campos ou dependências. Cache `v8.0.45-import-picklists1`; reiniciar Node/PM2 e reabrir o PWA. Aplicar exclusivamente sobre a 8.0.44 consolidada.
+
+---
+
+## Atualização 8.0.44 - Importação automática sem prévia manual
+
+- Na aba Importação do Pluggy, a política Automático exibe apenas a configuração e as demais pendências/operações pertinentes. Os cards **Resumo encontrado** e **Revisar transações** ficam exclusivos dos modos **Manual** e **Com revisão**.
+- Quando Automático está configurado, a rota não calcula `previewer.preview()` nem `finance.summary()` para montar esses dois cards. A execução automática e a reconciliação de duplicidades permanecem nos serviços existentes, sem alterar cálculos, persistência ou regras de negócio.
+- A aba Transações continua disponível para conferência; alertas de duplicidades, pendências de reconciliação e restauração de exclusões permanecem acessíveis em seus controles originais.
+- Cache PWA `v8.0.44-pluggy-auto-review1`. Sem migration, `.env` ou dependências novas. Reiniciar Node e reabrir PWA após aplicar.
+
+## Atualização 8.0.43 — Pluggy: navegação responsiva e textos essenciais
+
+A área Pluggy teve removidas três explicações redundantes na gestão de finais de cartões (mantendo um rótulo funcional para Adicionar novo cartão) e o contador “X instituições exibidas” da lista principal, preservando as escolhas, filtros e regras financeiras. A navegação por abas da instituição agora solicita somente o conteúdo necessário por GET autenticado: Importação, Transações e Visão geral possuem respostas HTML parciais. Links diretos continuam servindo a página inteira.
+
+Em consultas mais longas, aparece uma indicação discreta junto à aba. Se uma resposta falhar ou exceder o limite de espera, a navegação tradicional é usada. As consultas permanecem sem cache para evitar dados financeiros desatualizados. O cabeçalho `Server-Timing` informa apenas a duração do processamento de dados da rota, sem conteúdo financeiro. Não há alteração de SQL, integrações, formulários POST, permissões, migrations ou persistência.
+
+**PATCH 8.0.42 → 8.0.43**, aplicável exclusivamente sobre a 8.0.42 consolidada. Sem dependências novas, alteração de `.env` ou migration; reiniciar Node/PM2 e reabrir o PWA. Cache `v8.0.43-pluggy-tab-fragments1`. Homologação com dados Pluggy em Pré-Produção continua necessária. Ver `docs/releases/8.0.43.md`.
+
+---
+
+## Atualização 8.0.42 — Cartões Pluggy sem sobreposição na gestão de finais
+
+Corrige a distribuição visual dos cartões em `/pluggy/items/:itemId/accounts/:accountId`: chip centralizado, numeração completa abaixo dele, titular e bandeira separados no rodapé, inclusive quando a grade é compacta. Usa o mesmo componente de `/cards`, adaptando proporcionalmente o conteúdo somente nas prévias de Pluggy e evitando colunas estreitas demais. Não altera `/cards`, `/geral`, decisões de Tipo/Pessoa, CSRF, regras de vínculo ou qualquer dado financeiro.
+
+**PATCH 8.0.41 → 8.0.42**, aplicar somente sobre 8.0.41 consolidada. Sem migration, dependências novas ou `.env`; reiniciar Node/PM2 e fechar/reabrir PWA. Cache `v8.0.42-pluggy-card-layout1`. Validação em Pré-Produção ainda necessária. Veja `docs/releases/8.0.42.md`.
+
+---
+
+## Atualização 8.0.41 — Abas reais no Pluggy e cartões compactos
+
+A barra de navegação da instituição agora troca o conteúdo da mesma tela entre **Visão geral**, **Cartões e vínculos**, **Importação**, **Transações** e **Histórico**. A Visão geral permanece apenas com Atualização da conexão e Conta bancária. As rotas diretas, formulários POST e operações Pluggy continuam funcionando; a troca de abas usa GET e possui fallback por navegação tradicional. O editor da instituição permanece acessível em todas as abas.
+
+O hub mostra **três cards de instituições por linha no Desktop amplo** e reduz a quantidade nas telas menores. Os cartões de gestão de vínculos usam dimensões compactas, alinhadas a `/cards`, sem perder logotipos e controles. Foram removidos o bloco redundante Proteções mantidas em Compartilhamentos e os três chips do cabeçalho de instituição, **sem modificar as proteções reais**.
+
+**PATCH 8.0.40 → 8.0.41**, para aplicar somente sobre a 8.0.40 consolidada. Sem migrações, novas dependências, mudanças em `.env` ou alterações das regras financeiras. Reiniciar Node/PM2 e reabrir PWA após o deploy; novo cache `v8.0.41-pluggy-tabs-compact1`. Fluxos reais e compatibilidade Mobile/Tablet/Desktop exigem homologação na Pré-Produção. Ver `docs/releases/8.0.41.md`.
+
+---
+
+## Atualização 8.0.40 — Integração fiel do protótipo Open Finance (todas as rotas `/pluggy`)
+
+Corrige as lacunas de fidelidade da versão 8.0.39: a experiência aprovada foi aplicada em **todo** o fluxo Open Finance, não apenas na lista de instituições. Entrada, detalhe de instituição, cartões/vínculos por conta, política e revisão de importação, transações, histórico, compartilhamentos, reconciliação e revisão de duplicidades usam agora a mesma hierarquia e o design system responsivo, com temas claro/escuro. As telas técnicas de diagnóstico permanecem acessíveis separadamente, com acabamento visual consistente.
+
+O gerenciamento de vínculos passa a usar os logotipos originais das instituições, transparentes, e bandeiras **ampliadas**, inclusive nas frentes dos cartões dos finais detectados. O chip e a numeração utilizam o modo de cartão já aprovado em `/cards` e `/geral`. Na área de compartilhamentos, as regras são contextualizadas e há uma explicação das proteções de autorizações; o modal de reconciliação mantém a operação em duas etapas (prévia, confirmação) e todos os tratamentos de erro e bloqueio já existentes. No histórico, as consultas recentes podem ser lidas diretamente, sem abrir o diagnóstico técnico.
+
+**Contrato de estabilidade:** nenhuma rota, serviço, repository, migration, política financeira, regra de compartilhamento, ação destrutiva, token ou dados do Pluggy foi alterado. Sem novas dependências e sem alterações no `.env`. PATCH **8.0.39 → 8.0.40**, instalar exclusivamente sobre a 8.0.39 consolidada; revisar o diff, commit/push, `git pull`, reiniciar Node/PM2 e fechar/reabrir o PWA. Cache `v8.0.40-pluggy-full-prototype1`. Testes e limites estão detalhados em `docs/releases/8.0.40.md`. A homologação visual/funcional com dados reais em Pré-Produção continua indispensável.
+
+---
+
+## Atualização 8.0.39 — Open Finance renovado (`/pluggy`)
+
+Reformulação visual da área Pluggy/Open Finance conforme o protótipo aprovado. Removida a faixa de três contadores globais. Cards de instituições com logotipo original, sem fundo artificial, busca e filtros locais (conectadas, atenção e desativadas). Visão de saúde da integração e atalhos de compartilhamentos/configurações preservados. Inclusão de navegação contextual para os fluxos existentes de cartões/vínculos, importação, transações e histórico, nos temas claro/escuro e em Desktop/Mobile/PWA. Formulários, rotas, CSRF, autorizações, sincronização, banco e regras financeiras permanecem intactos. O visual do protótipo é integrado ao shell do aplicativo, sem simulações de dados. **PATCH 8.0.38 → 8.0.39**. Cache `v8.0.39-pluggy-openfinance1`. Reiniciar Node/PM2 e reabrir PWA. Ver `docs/releases/8.0.39.md`.
+
+---
+
+## Atualização 8.0.38 — Geometria do chip e limpeza do cabeçalho
+
+Nas frentes de cartão de `/cards` e na seção **Cartões do mês** de `/geral`, o chip voltou a ocupar o eixo horizontal central do cartão (50% de sua altura), com os números posicionados abaixo e espaçamento positivo antes do titular. A correção usa o modo `op-credit-card-front--enlarged-logos` já aprovado, mantendo a transparência e o tamanho das imagens institucionais e das bandeiras. Ajustes responsivos protegem o texto do titular e a marca Pluggy em 320–390 px, tablets e Desktop; a tela técnica Pluggy permanece com a apresentação anterior.
+
+O cabeçalho Desktop compartilhado de todas as rotas deixa de exibir **“Seu espaço / [nome da página]”**. O título abaixo permanece e fica centralizado verticalmente na mesma barra, sem deslocar os controles de competência, notificações, tema e perfil. O cabeçalho Mobile/PWA já não possuía essa linha e não foi modificado. Sem alterações em cálculos, permissões, banco, migrations, `.env` ou dependências. **PATCH 8.0.37 → 8.0.38**. Validação: 677/679 testes aprovados (1 falha preexistente por ausência de `ejs`, 1 ignorado), 11/11 testes focados, 5/6 verificadores oficiais (pendência preexistente em script Pluggy), 14 combinações de cartão e 6 do cabeçalho em Chromium. Cache PWA `v8.0.38-card-chip-header1`; reiniciar Node/PM2 e reabrir o PWA após instalar. Ver `docs/releases/8.0.38.md`.
+
+## Atualização 8.0.37 — Ícones de instituições e bandeiras dos cartões
+
+Em `/cards` e na seção **Cartões do mês** de `/geral`, o logotipo da instituição vinculada ao Pluggy deixa de receber fundo branco, padding e sombra da caixa. A imagem original permanece íntegra e é exibida sobre o gradiente do cartão. Os ícones da instituição e da bandeira passam a ocupar aproximadamente **o dobro de sua dimensão visual anterior**, com tamanhos ajustados por largura para preservar o cartão e seus dados. A bandeira continua com fundo transparente; nomes de titulares podem quebrar linha em celulares estreitos para não serem encobertos.
+
+O ajuste utiliza o mesmo componente EJS, mas é ativado somente nessas duas páginas. A tela técnica `/pluggy/items/.../accounts/...`, demais telas, edição de cartões, dados financeiros e vínculos Pluggy não foram alterados. Se o arquivo recebido da instituição tiver pixels brancos incorporados, o CSS não os remove. Não há migrations, alterações de `.env`, dependências novas ou mudança de banco. **PATCH 8.0.36 → 8.0.37**. Validação: 671/673 testes aprovados (1 falha preexistente e 1 ignorado), 16/16 testes focados, 5/6 verificadores oficiais, prévia Chromium em 10 cenários. Cache PWA `v8.0.37-card-logos2x1`; reiniciar Node/PM2 e reabrir o PWA. Ver `docs/releases/8.0.37.md`.
+
+## Atualização 8.0.36 — Pesquisa de categorias e retrato no PWA de smartphones
+
+No `op-rich-select`, o campo de pesquisa fica em uma área fixa, separada da lista rolável. As opções não podem mais aparecer por cima ou por trás da busca, inclusive no menu flutuante de Categoria do formulário global **Nova compra**. O comportamento de seleção, pesquisa, criação de categorias e os demais controles permanece intacto.
+
+No **PWA instalado em smartphones compatíveis**, o aplicativo solicita orientação retrato por meio da Screen Orientation API. **Tablets e dispositivos 2-em-1 mantêm orientação livre**, inclusive horizontal, assim como abas do navegador e Desktop. O `manifest.json` continua sem orientação fixa, pois ela afetaria todos os dispositivos; no iOS ou em navegadores sem suporte, a tentativa falha sem bloquear a navegação. Exige homologação real em Android e iOS. Não há mudanças em dados financeiros ou backend.
+
+PATCH **8.0.35 → 8.0.36**, sem migration nem dependências novas. Cache PWA `v8.0.36-listbox-portrait1`; reiniciar Node/PM2 e fechar/reabrir o PWA. Veja `docs/releases/8.0.36.md`.
+
+## Atualização 8.0.35 — Listboxes do formulário global Nova compra
+
+O cadastro Mobile/PWA aberto pelo botão `+` reutiliza agora o **mesmo componente `op-rich-select`** usado em `/month` e `/detalhamento` nos campos **Cartão** e **Categoria**. Preserva os campos HTML originais, o salvamento assíncrono, botões, demais inputs, tema, navegação e regras financeiras. O seletor de categoria oferece pesquisa quando há mais de seis opções, mantém "Sem categoria" e "Nova categoria" e atualiza a seleção visível após carregamento da API ou restauração do rascunho. Menus flutuantes fecham junto com o modal; a apresentação dos listboxes não depende de resets fornecidos pelo Tailwind CDN.
+
+PATCH sobre **8.0.34**. Não há migrations, novas dependências, alteração em `.env`, no manifesto PWA, no banco ou no backend financeiro. Cache PWA: `v8.0.35-global-rich-select1`. Reiniciar Node/PM2 e fechar/reabrir o PWA para atualizar CSS e JS. Mais detalhes em `docs/releases/8.0.35.md`.
+
+## Atualização 8.0.34 — Acabamento de navegação Mobile e cabeçalho de ponta a ponta
+
+PATCH visual sobre a **baseline consolidada 8.0.33**, sem reabrir as nove telas de UI/UX já concluídas. No Mobile/PWA, o fundo translúcido (50%, blur 5px) da barra inferior começa 4 px abaixo, sem mover o botão + ou os quatro destinos. O recorte circular agora está centrado no botão e tem raio de 39 px para melhorar o respiro.
+
+O cabeçalho pinta a largura completa da tela (o efeito de cor deixa de estar no contêiner interno), com cantos retos, ícone do AcerttaPay ampliado para 40 px e espaçamento entre notificações e perfil ampliado para 14 px (compactado proporcionalmente nas telas de até 355 px). A interface Desktop/tablet, o cadastro de compras e as regras financeiras permanecem inalterados. A cor preta fixa do PWA Android foi preservada; a integração Edge-to-Edge continua dependendo do Chrome.
+
+Sem migrations, instalação de dependências, alterações no banco ou `.env`. Cache PWA: `v8.0.34-mobile-nav-header-polish1`. Aplicar sobre 8.0.33, reiniciar Node/PM2 e fechar/reabrir o PWA. Detalhes em `docs/releases/8.0.34.md`.
+
+## Atualização 8.0.33 — Preto fixo no PWA Android e navegação Mobile translúcida
+
+Aplicada **diretamente à baseline 8.0.31**, sem incluir o patch 8.0.32 descartado. O manifesto solicita `theme_color: #000000` ao Android para que a faixa nativa do PWA permaneça preta; a metatag da página mantém essa solicitação apenas no PWA Android instalado, enquanto o Chrome normal e o iOS continuam atualizando a cor por tema. A aparência nativa depende do Chrome/WebAPK e exige homologação nos aparelhos reais.
+
+Na barra inferior do telefone, os cantos superiores ficam retos, a superfície cobre a largura inteira e recebe fundo de 50% de opacidade com desfoque de 5px, **sem reduzir a opacidade de ícones ou textos**. O indicador da opção ativa desce 8px sem deslocar os ícones, o botão global + ou os alvos de toque. Não altera tablet, Desktop, regras financeiras, compartilhamentos ou cadastro.
+
+Sem migrations, alteração no banco, dependências ou `.env`. Cache PWA `v8.0.33-fixed-black-glass-nav1`. Reiniciar Node/PM2 e fechar/reabrir o PWA; a cor nativa poderá depender da atualização do WebAPK. Detalhes em `docs/releases/8.0.33.md`.
+
+## Atualização 8.0.31 — Encaixe inferior da barra Mobile/PWA
+
+Corrige apenas o acabamento da barra de navegação Mobile/PWA: remove a folga inferior que deixava conteúdo das páginas visível sob a barra e estende a superfície até o limite inferior da área segura. A borda superior arredondada e o recorte circular central, os cinco controles, a cor, o botão + e os comportamentos de navegação/cadastro permanecem intactos. A área do gesto do sistema operacional é respeitada com preenchimento `safe-area-inset-bottom` interno. Corrige a faixa estreita nos cantos laterais inferiores sem afetar Desktop/tablet.
+
+Sem migrations, dependências, alterações de `.env` ou dados. Cache PWA: `v8.0.31-bottom-nav-safe-area1`. Reiniciar Node/PM2 e reabrir o PWA. Detalhes em `docs/releases/8.0.31.md`.
+
+## Atualização 8.0.30 — Nova compra global no Mobile/PWA
+
+A barra inferior do **Mobile/PWA** agora reproduz o conceito aprovado: **Painel · Compras · + · Cartões · Mais**, com botão verde elevado no centro, encaixado em recorte circular, e menu Mais com reticências verticais. Resumo e Conta Bancária permanecem acessíveis pelo menu Mais quando disponíveis. Tablet e Desktop mantêm a navegação existente.
+
+O botão central abre **um único formulário global**, em qualquer tela autenticada, sem replicar o modal em cada página. Os cartões e categorias ativos são carregados apenas quando o formulário é aberto. Preserva data, valor, descrição, competência sugerida por fechamento/vencimento, parcelas, recorrências, categoria e atribuição ao próprio usuário. O backend continua aplicando todas as validações de cartão, competência fechada e permissões.
+
+O cadastro global é enviado por **POST assíncrono** à mesma rota `/txn/manual`, com resposta JSON para este fluxo. Ao salvar, o usuário permanece na página e recebe uma confirmação discreta. O cadastro Desktop continua com seu redirecionamento tradicional. Os outros botões locais de Nova compra são ocultados somente no Mobile/PWA. Rascunhos offline são preservados; não há reenvio automático em situação de resposta incerta.
+
+Sem migration, dependências ou alterações de `.env`; cache PWA `v8.0.30-mobile-global-purchase1`. Reiniciar Node/PM2 e fechar/reabrir PWA na instalação. Veja `docs/releases/8.0.30.md`.
+
+## Atualização 8.0.29 — Perfis compactos, recado inline e fotos sem recarregar
+
+A tela `/people` mantém seu tema e navegação, mas exibe uma **grade responsiva de até seis contatos por linha** no Desktop e até dois no Mobile/PWA (em 320 px, uma coluna quando necessário). A foto, o vínculo, o Recado rápido autorizado e todos os controles de contato permanecem disponíveis.
+
+O **Recado rápido** passa a ser editado diretamente no card Meu perfil, por lápis discreto, com ações Salvar/Cancelar e contador de até 60 caracteres; quando vazio, mostra **Adicionar recado**. Não há modal nem prévia. Dados pessoais e foto de perfil próprio continuam em Configurações, sem atalho duplicado.
+
+O modal **Editar contato** utiliza cabeçalho e campos mais claros. A foto enviada com recorte é atualizada imediatamente no avatar do modal e no card do contato sem recarregar; a remoção também atualiza o fallback (foto da amizade quando disponível ou iniciais). Campos do formulário ainda não salvos não são descartados por ações de foto; falhas de envio mostram erro no próprio modal.
+
+Os endpoints existentes e as regras de amizade, segurança, rateio e finanças permanecem preservados. Sem migration, dependências ou mudanças em `.env`. Cache `v8.0.29-people-inline-photo1`. Testar e homologar em Pré-Produção. Veja `docs/releases/8.0.29.md`.
+
+## Atualização 8.0.28 — Minha Rede, visual social compacto
+
+A página `/people` foi reorganizada em **Meu perfil**, **Convites** (somente quando houver) e **Pessoas da sua rede**. No Desktop, os contatos aparecem em duas colunas; no Mobile/PWA, em lista única, sem chips e descrições redundantes. Busca por nome, telefone e e-mail, filtros por relacionamento, avatares, foto de contato e menu com **todas as operações existentes** permanecem disponíveis.
+
+O botão **Editar perfil** abre um modal com **Recado rápido**, opcional (até 60 caracteres), contagem e prévia; nome, dados e foto continuam editáveis em Configurações por link dedicado. O seletor legado **Seu status por aqui** foi descontinuado sem remover seu campo do SQLite; a visualização dos amigos usa somente o recado e respeita a amizade ativa. Nenhum relacionamento, permissão, compartilhamento ou dado financeiro foi alterado. Não há migrations nem novas dependências. Cache `v8.0.28-people-social1`.
+
+A versão exige validação funcional e visual em Pré-Produção antes de homologação. Veja `docs/releases/8.0.28.md`.
+
+## Atualização 8.0.27 — Tabela de Fluxo e alinhamento de Gastos
+
+Em `/analytics`, o histórico da aba **Fluxo** segue o padrão visual da tabela de lançamentos de `/month` (cabeçalho suave, divisórias, tipografia e valores alinhados). Na aba **Gastos**, o espaçamento entre títulos e painéis foi compactado e as duas superfícies permanecem alinhadas no Desktop. O Mobile/PWA conserva os cartões adaptados para valores completos. Não altera dados, filtros, cálculos ou rotas; sem migration. Veja `docs/releases/8.0.27.md`.
+
+## Atualização 8.0.26 — Cabeçalhos externos nos gráficos de Análises
+
+Em `/analytics`, os títulos e subtítulos dos gráficos e painéis analíticos das quatro abas passam a ficar **fora dos contêineres de fundo**, seguindo o padrão existente em Conta bancária. Os controles de período, seleção de cartões e links foram preservados, assim como os dados, a navegação Desktop/Mobile/PWA e os cálculos. Não há migrations ou alterações de dependências. Mais detalhes em `docs/releases/8.0.26.md`.
+
+## Atualização 8.0.25 — Refinamento compacto de Análises
+
+Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme conceito aprovado. Visão Geral mantém 12 meses sem rolagem lateral no Desktop e deixa de repetir a competência. Cartões combina participação, valores e seleção múltipla em uma única lista ao lado do gráfico; **Limpar** restaura o consolidado. Fluxo mostra 12 meses e histórico em coluna lateral no Desktop, com apresentação responsiva no Mobile. Aba Gastos, cálculos, banco e navegação global preservados. Documentação em `docs/releases/8.0.25.md`.
+
+
+</details>

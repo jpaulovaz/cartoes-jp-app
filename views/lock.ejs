@@ -231,12 +231,12 @@
       const googleRecoveryLink = document.querySelector('a[href="/lock/reauth/google"]');
       const passkeyButton = document.getElementById('lockPasskeyButton');
       const passkeyFeedback = document.getElementById('lockPasskeyFeedback');
-      const focusTargetId = <%- JSON.stringify(recoveryMode ? 'recoveryPinInput' : 'lockPinInput') %>;
+      const focusTargetId = <%- JSON.stringify(recoveryMode ? 'recoveryPinInput' : 'lockPinInput').replace(/</g, '\\u003c') %>;
       const pinMaxLength = <%= pinMaxLength %>;
       const pinMinLength = <%= pinMinLength %>;
-      const nextUrl = <%- JSON.stringify(safeNext) %>;
+      const nextUrl = <%- JSON.stringify(safeNext).replace(/</g, '\\u003c') %>;
       const initialLockUrl = `${window.location.pathname || '/lock'}${window.location.search || ''}`;
-      const initialReason = <%- JSON.stringify(lockReason || 'locked') %>;
+      const initialReason = <%- JSON.stringify(lockReason || 'locked').replace(/</g, '\\u003c') %>;
       const unlockInitiallyDisabled = <%= unlockTemporarilyDisabled ? 'true' : 'false' %>;
       const passkeyUnlockEnabled = <%= passkeyUnlockEnabled ? 'true' : 'false' %>;
       const passkeyButtonLabel = 'Usar Passkey';

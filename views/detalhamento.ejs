@@ -814,9 +814,9 @@
             </div>
 
             <script>
-                const detailMonth = <%- JSON.stringify(Number(month)) %>;
-                const detailYear = <%- JSON.stringify(Number(year)) %>;
-                const detailMonthIsClosed = <%- JSON.stringify(!!isClosed) %>;
+                const detailMonth = <%- JSON.stringify(Number(month)).replace(/</g, '\\u003c') %>;
+                const detailYear = <%- JSON.stringify(Number(year)).replace(/</g, '\\u003c') %>;
+                const detailMonthIsClosed = <%- JSON.stringify(!!isClosed).replace(/</g, '\\u003c') %>;
                 const financeModalState = {
                     action: 'create',
                     financeType: 'income',
@@ -2297,8 +2297,8 @@
                 document.addEventListener('DOMContentLoaded', () => {
                     calculatePad();
                     applyFinanceModalState();
-                    applyProgressCardState('expense', <%- JSON.stringify(expenseProgress || {}) %>);
-                    applyProgressCardState('cards', <%- JSON.stringify(cardProgress || {}) %>);
+                    applyProgressCardState('expense', <%- JSON.stringify(expenseProgress || {}).replace(/</g, '\\u003c') %>);
+                    applyProgressCardState('cards', <%- JSON.stringify(cardProgress || {}).replace(/</g, '\\u003c') %>);
                     bindFixedPaymentToggles();
                     bindFinanceDescriptionEditors();
                     bindFinanceModalDescription();

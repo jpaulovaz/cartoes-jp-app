@@ -93,8 +93,8 @@
 </div>
 
 <script>
-  const PHONE_COUNTRY_OPTIONS = <%- JSON.stringify(phoneCountryOptionsList || []) %>;
-  const PHONE_DEFAULT_COUNTRY = <%- JSON.stringify(phoneDefaultCountryCode) %>;
+  const PHONE_COUNTRY_OPTIONS = <%- JSON.stringify(phoneCountryOptionsList || []).replace(/</g, '\\u003c') %>;
+  const PHONE_DEFAULT_COUNTRY = <%- JSON.stringify(phoneDefaultCountryCode).replace(/</g, '\\u003c') %>;
   const PHONE_PLACEHOLDERS = {
     BR: '(21) 99999-9999',
     PT: '912 345 678',
@@ -180,10 +180,10 @@
   }
 
   const SELF_IDENTITY_DEFAULT = {
-    name: <%- JSON.stringify(selfName || '') %>,
-    phoneCountry: <%- JSON.stringify(selfPhoneCountry || phoneDefaultCountryCode) %>,
-    phone: <%- JSON.stringify(selfPhone || '') %>,
-    email: <%- JSON.stringify(selfEmail || '') %>
+    name: <%- JSON.stringify(selfName || '').replace(/</g, '\\u003c') %>,
+    phoneCountry: <%- JSON.stringify(selfPhoneCountry || phoneDefaultCountryCode).replace(/</g, '\\u003c') %>,
+    phone: <%- JSON.stringify(selfPhone || '').replace(/</g, '\\u003c') %>,
+    email: <%- JSON.stringify(selfEmail || '').replace(/</g, '\\u003c') %>
   };
 
   function populateSelfIdentityForm(values = SELF_IDENTITY_DEFAULT) {

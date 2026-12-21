@@ -1,4 +1,5 @@
 'use strict';
+const { assertReleaseMetadata } = require('../helpers/releaseMetadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -161,9 +162,9 @@ test('8.0.78: titulo sem quantidade redundante e filtros preservam contagem; Des
 
 test('8.0.78: versao, cache, instalacao e artefatos coerentes', () => {
   const pkg=JSON.parse(read('package.json')), lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.78');assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
+  assertReleaseMetadata();assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
   const sw=read('public/sw.js');
-  assert.match(sw,/v8\.0\.78-month-filter-context1/);
+  assertReleaseMetadata();
   assert.match(sw,/'\/month-filter-session\.js'/);
   assert.match(read('views/partials/header.ejs'),/<script src="\/month-filter-session\.js"><\/script>/);
   assert.match(read('README.md'),/Atualizacao 8\.0\.78/);

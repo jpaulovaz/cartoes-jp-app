@@ -1,4 +1,5 @@
 'use strict';
+const { assertReleaseMetadata } = require('../helpers/releaseMetadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -168,6 +169,6 @@ test('8.0.77: visual state and motion reduction work without fixed artificial wa
 test('8.0.77: cache and metadata follow SemVer', () => {
   const pkg=JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8'));
   const lock=JSON.parse(fs.readFileSync(path.join(root,'package-lock.json'),'utf8'));
-  assert.equal(pkg.version,'8.0.78'); assert.equal(lock.version,'8.0.78'); assert.equal(lock.packages[''].version,'8.0.78');
-  assert.match(fs.readFileSync(path.join(root,'public/sw.js'),'utf8'),/v8\.0\.78-month-filter-context1/);
+  assertReleaseMetadata(); assert.equal(lock.version,pkg.version); assert.equal(lock.packages[''].version,pkg.version);
+  assertReleaseMetadata();
 });

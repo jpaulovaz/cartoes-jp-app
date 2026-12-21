@@ -999,11 +999,11 @@
     window.monthViewBootstrap = {
       month: <%= month %>,
       year: <%= year %>,
-      isClosed: <%- JSON.stringify(!!isClosed) %>,
-      focusTxnId: <%- JSON.stringify(focusTxnId || null) %>,
-      people: <%- JSON.stringify(sortedPeopleForSelection.map(p => ({ id: Number(p.id), name: p.name, is_owner: !!p.is_owner, is_self: !!p.is_self, profile_kind: p.profile_kind || '', photo_url: p.photo_url || '', linked_user_photo_url: p.linked_user_photo_url || '', friendship_active: !!p.friendship_active, status: p.status || 'active' }))).replace(/</g, '\u003c') %>,
+      isClosed: <%- JSON.stringify(!!isClosed).replace(/</g, '\\u003c') %>,
+      focusTxnId: <%- JSON.stringify(focusTxnId || null).replace(/</g, '\\u003c') %>,
+      people: <%- JSON.stringify(sortedPeopleForSelection.map(p => ({ id: Number(p.id), name: p.name, is_owner: !!p.is_owner, is_self: !!p.is_self, profile_kind: p.profile_kind || '', photo_url: p.photo_url || '', linked_user_photo_url: p.linked_user_photo_url || '', friendship_active: !!p.friendship_active, status: p.status || 'active' }))).replace(/</g, '\\u003c') %>,
       cards: <%- JSON.stringify((cards || []).map(card => ({ id: Number(card.id), name: card.name, close_day: card.close_day || '', due_day: card.due_day || '', brand: card.brand || '', last4: card.last4 || '', brandMeta: getCardBrandMeta(card.brand) }))).replace(/</g, '\\u003c') %>,
-      purchaseCategories: <%- JSON.stringify(sortedActivePurchaseCategories.map(category => ({ id: Number(category.id), name: category.name }))).replace(/</g, '\u003c') %>,
+      purchaseCategories: <%- JSON.stringify(sortedActivePurchaseCategories.map(category => ({ id: Number(category.id), name: category.name }))).replace(/</g, '\\u003c') %>,
       txns: <%- JSON.stringify((txns || []).map(t => ({
         id: Number(t.id),
         import_id: t.import_id ? Number(t.import_id) : null,
@@ -1037,7 +1037,7 @@
         purchase_category_name: t.purchase_category_name || '',
         month: Number(t.month || month),
         year: Number(t.year || year)
-      }))).replace(/</g, '\u003c') %>
+      }))).replace(/</g, '\\u003c') %>
     };
   </script>
 
@@ -2668,7 +2668,7 @@ Tente novamente em instantes.`,
         openDeleteSheet(txnIds);
       }
 
-      const purchaseSharingCSRF = <%- JSON.stringify(typeof purchaseSharingCSRF !== 'undefined' ? purchaseSharingCSRF : '') %>;
+      const purchaseSharingCSRF = <%- JSON.stringify(typeof purchaseSharingCSRF !== 'undefined' ? purchaseSharingCSRF : '').replace(/</g, '\\u003c') %>;
 
       async function runSharePreview(txnIds, includeFuture) {
         const response = await fetch('/sharing/history/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txn_ids: txnIds.map(Number), include_future: !!includeFuture, _csrf: purchaseSharingCSRF }) });

@@ -449,8 +449,15 @@ function replaceAllocationsForTransactions(userId, targetRows, allocationPlan) {
 
 
 const app = express();
+// Nao revelar a tecnologia do servidor e impedir interpretacao de arquivos como outro MIME.
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  next();
+});
 
-const upload = multer({ storage: multer.memoryStorage() });
+// CSV e PDF sao recebidos em memoria. Arquivos sem limite podem esgotar o processo Node.
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024, files: 10 } });
 const backupRestoreUpload = multer({
   dest: path.join(os.tmpdir(), 'acerttapay-restore-uploads'),
   limits: { fileSize: 250 * 1024 * 1024 }
@@ -4495,8 +4502,6 @@ app.use(express.urlencoded({ limit: '30mb', extended: true }));
 app.use((req, res, next) => {
   req.requestId = crypto.randomBytes(6).toString('hex');
   res.set('X-Request-Id', req.requestId);
-  if (req.method === 'POST' && req.path === '/txn/manual') {
-  }
   if (!res.locals.userAvatar) {
     res.locals.userAvatar = getAvatarPayload(null, 'Você');
   }
@@ -5076,20 +5081,27 @@ function getAvatarPayload(userLike, fallbackName) {
 
 const profilePhotoUploadDir = path.join(__dirname, 'public', 'uploads', 'profile-photos');
 try { fs.mkdirSync(profilePhotoUploadDir, { recursive: true }); } catch (error) { }
+const PROFILE_PHOTO_TYPES = new Map([
+  ['image/jpeg', { extension: '.jpg', accepted: new Set(['.jpg', '.jpeg']) }],
+  ['image/png', { extension: '.png', accepted: new Set(['.png']) }],
+  ['image/webp', { extension: '.webp', accepted: new Set(['.webp']) }]
+]);
 const profilePhotoStorage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, profilePhotoUploadDir),
   filename: (req, file, cb) => {
     const userId = Number(req.user?.id || 0) || 'user';
-    const ext = (path.extname(String(file.originalname || '')).toLowerCase() || '.jpg').replace(/[^.a-z0-9]/gi, '') || '.jpg';
-    cb(null, `user-${userId}-${Date.now()}${ext}`);
+    const type = PROFILE_PHOTO_TYPES.get(String(file.mimetype || '').toLowerCase());
+    cb(null, `user-${userId}-${Date.now()}${type.extension}`);
   }
 });
 const profilePhotoUpload = multer({
   storage: profilePhotoStorage,
   limits: { fileSize: 2 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (/^image\//i.test(String(file.mimetype || ''))) return cb(null, true);
-    cb(new Error('Me manda uma imagem bonitinha em JPG, PNG ou WebP.'));
+    const type = PROFILE_PHOTO_TYPES.get(String(file.mimetype || '').toLowerCase());
+    const ext = path.extname(String(file.originalname || '')).toLowerCase();
+    if (type && (!ext || type.accepted.has(ext))) return cb(null, true);
+    cb(new Error('Selecione uma imagem JPG, PNG ou WebP válida.'));
   }
 });
 

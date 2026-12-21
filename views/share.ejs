@@ -162,9 +162,9 @@
   const CAPTURE_MAX_PIXELS = 24000000;
   const CAPTURE_MIN_SCALE = 1;
   const CAPTURE_MAX_SCALE = 2;
-  const shareMessageText = <%- JSON.stringify(pageShareText) %>;
-  const sharePixPayload = <%- JSON.stringify((sharePixContext && sharePixContext.available && sharePixContext.payload) || '') %>;
-  const shareTitle = <%- JSON.stringify((shareContext && shareContext.shareTitle) || `Resumo ${periodLabel} — ${person.name}`) %>;
+  const shareMessageText = <%- JSON.stringify(pageShareText).replace(/</g, '\\u003c') %>;
+  const sharePixPayload = <%- JSON.stringify((sharePixContext && sharePixContext.available && sharePixContext.payload) || '').replace(/</g, '\\u003c') %>;
+  const shareTitle = <%- JSON.stringify((shareContext && shareContext.shareTitle) || `Resumo ${periodLabel} — ${person.name}`).replace(/</g, '\\u003c') %>;
 
   function setBusy(button, loadingLabel) {
     if (!button) return () => {};

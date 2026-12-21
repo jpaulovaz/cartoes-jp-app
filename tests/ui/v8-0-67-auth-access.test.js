@@ -1,4 +1,5 @@
 'use strict';
+const { assertReleaseMetadata } = require('../helpers/releaseMetadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -80,10 +81,10 @@ test('8.0.67: Both screens use the same isolated, responsive theme without stati
 });
 
 test('8.0.70: current release preserves the auth stylesheet and rotates PWA cache', () => {
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.78');
+  assertReleaseMetadata();
   const pl=JSON.parse(read('package-lock.json'));
-  assert.equal(pl.version,'8.0.78'); assert.equal(pl.packages[''].version,'8.0.78');
+  assertReleaseMetadata();
   has(read('public/sw.js'),"'/auth-access.css'");
-  has(read('public/sw.js'),'v8.0.78-month-filter-context1');
+  assertReleaseMetadata();
   has(read('public/sw.js'),"'/final-screens.css'");
 });

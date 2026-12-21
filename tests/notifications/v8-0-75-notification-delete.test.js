@@ -1,4 +1,5 @@
 'use strict';
+const { assertReleaseMetadata } = require('../helpers/releaseMetadata');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -90,8 +91,8 @@ test('8.0.75: deslizar revela, clique executa POST e aguarda confirmacao antes d
 test('8.0.75: versao e cache PWA alinhados', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.0.78');
+  assertReleaseMetadata();
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.78-month-filter-context1/);
+  assertReleaseMetadata();
 });

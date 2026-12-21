@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.40-pluggy-full-prototype1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.40-pluggy-full-prototype1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.41-pluggy-tabs-compact1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.41-pluggy-tabs-compact1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -11,6 +11,8 @@ const PRECACHE_URLS = [
   '/brand-wallet.png',
   '/app.js',
   '/pwa-portrait.js',
+  '/pluggy-tabs.js',
+  '/pluggy-institution-edit.js',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png',

@@ -158,9 +158,10 @@
       toggle.focus();
     }));
   });
-  document.addEventListener('click',(event)=>{
+  const tabRoot=pickers[0].closest('[data-ap-of-tab-content]') || document;
+  tabRoot.addEventListener('click',(event)=>{
     if(!event.target.closest('[data-pluggy-filter-picker]'))closeAll(null);
   });
-  document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeAll(null);});
+  tabRoot.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeAll(null);});
 })();
 </script>

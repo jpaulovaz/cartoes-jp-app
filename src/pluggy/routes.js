@@ -704,6 +704,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     return safeRenderView(res,'pluggy-item',{
       title:'AcerttaPay | Conexao Pluggy',item,
+      activeTab: ['links','history'].includes(String(req.query.tab||'')) ? String(req.query.tab) : 'overview',
       accounts:links.listAccounts(req.user.id,itemId),overview:links.itemOverview(req.user.id,itemId),
       runs:repo.runs(req.user.id,itemId),
       importPolicy:policies.getPolicy(req.user.id,itemId),

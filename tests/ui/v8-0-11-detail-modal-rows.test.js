@@ -430,13 +430,13 @@ test('8.0.11: month lock and endpoint paths remain intact under forward-name rev
   assert.match(detail, /data-variable-item-paid/);
 
 
-  assert.equal(JSON.parse(read('package.json')).version, '8.0.40');
+  assert.equal(JSON.parse(read('package.json')).version, '8.0.41');
 
 
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.40');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version, '8.0.41');
 
 
-  assert.match(read('public/sw.js'), /v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(read('public/sw.js'), /v8\.0\.41-pluggy-tabs-compact1/);
 
 
 });

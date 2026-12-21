@@ -1,3 +1,13 @@
+## Atualização 8.0.41 — Abas reais no Pluggy e cartões compactos
+
+A barra de navegação da instituição agora troca o conteúdo da mesma tela entre **Visão geral**, **Cartões e vínculos**, **Importação**, **Transações** e **Histórico**. A Visão geral permanece apenas com Atualização da conexão e Conta bancária. As rotas diretas, formulários POST e operações Pluggy continuam funcionando; a troca de abas usa GET e possui fallback por navegação tradicional. O editor da instituição permanece acessível em todas as abas.
+
+O hub mostra **três cards de instituições por linha no Desktop amplo** e reduz a quantidade nas telas menores. Os cartões de gestão de vínculos usam dimensões compactas, alinhadas a `/cards`, sem perder logotipos e controles. Foram removidos o bloco redundante Proteções mantidas em Compartilhamentos e os três chips do cabeçalho de instituição, **sem modificar as proteções reais**.
+
+**PATCH 8.0.40 → 8.0.41**, para aplicar somente sobre a 8.0.40 consolidada. Sem migrações, novas dependências, mudanças em `.env` ou alterações das regras financeiras. Reiniciar Node/PM2 e reabrir PWA após o deploy; novo cache `v8.0.41-pluggy-tabs-compact1`. Fluxos reais e compatibilidade Mobile/Tablet/Desktop exigem homologação na Pré-Produção. Ver `docs/releases/8.0.41.md`.
+
+---
+
 ## Atualização 8.0.40 — Integração fiel do protótipo Open Finance (todas as rotas `/pluggy`)
 
 Corrige as lacunas de fidelidade da versão 8.0.39: a experiência aprovada foi aplicada em **todo** o fluxo Open Finance, não apenas na lista de instituições. Entrada, detalhe de instituição, cartões/vínculos por conta, política e revisão de importação, transações, histórico, compartilhamentos, reconciliação e revisão de duplicidades usam agora a mesma hierarquia e o design system responsivo, com temas claro/escuro. As telas técnicas de diagnóstico permanecem acessíveis separadamente, com acabamento visual consistente.

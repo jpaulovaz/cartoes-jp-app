@@ -46,13 +46,13 @@ test('7.2.0 establishes the professional five-destination Mobile/PWA shell', () 
 
 
 
-  assert.equal(pkg.version, '8.0.40');
+  assert.equal(pkg.version, '8.0.41');
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.41-pluggy-tabs-compact1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.41-pluggy-tabs-compact1/);
 
 
   assert.match(header, /op-mobile-pro-v72/);

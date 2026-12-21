@@ -55,10 +55,12 @@ test('5.4 institution page puts card/link setup before import policy',()=>{
   const cards=view.indexOf('Contas e cartões financeiros');
 
 
-  const policy=view.indexOf('ap-of-item-import');
-
-
-  assert.ok(cards>=0&&policy>=0&&cards<policy,'cartões/vínculos devem aparecer antes da configuração de importação');
+  const nav=read('views/partials/pluggy/page-nav.ejs');
+  const cardsTab=nav.indexOf('data-tab="links"');
+  const importTab=nav.indexOf('data-tab="import"');
+  assert.ok(cards>=0&&cardsTab>=0&&importTab>cardsTab,'cartões/vínculos aparecem antes de importação nas abas');
+  assert.match(read('views/pluggy-import.ejs'),/data-ap-of-tab-content/);
+  assert.doesNotMatch(view,/ap-of-item-import/);
 
 
   assert.doesNotMatch(view,/Primeiro vincule os cartões encontrados/);
@@ -115,16 +117,16 @@ test('5.4 import policy progressively discloses month fields',()=>{
 test('5.4 version and PWA cache are aligned',()=>{
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.40');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.41');
 
 
   const sw=read('public/sw.js');
 
 
-  assert.match(sw,/acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(sw,/acerttapay-static-v8\.0\.41-pluggy-tabs-compact1/);
 
 
-  assert.match(sw,/acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(sw,/acerttapay-runtime-v8\.0\.41-pluggy-tabs-compact1/);
 
 
 });

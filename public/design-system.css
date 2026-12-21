@@ -736,7 +736,7 @@ html.dark .ap-of {
 .ap-of-filter:hover { border-color: var(--of-strong-line); color: var(--of-ink); }
 .ap-of-filter.is-active { background: var(--of-soft-green); border-color: var(--of-green); color: var(--of-green); }
 .ap-of-filter:focus-visible, .ap-of a:focus-visible, .ap-of button:focus-visible { outline: 3px solid var(--of-green); outline-offset: 2px; }
-.ap-of-institution-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.ap-of-institution-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
 .ap-of-institution {
   display: flex; flex-direction: column; gap: 0;
   padding: 20px;
@@ -970,7 +970,7 @@ html.dark[data-op-ui="v4"] .ap-of-home .op-pluggy-hero-v6.ap-of-pagehead {
 .ap-of.ap-of-account .ap-of-account-head-copy p+p { margin-top:5px; }
 .ap-of.ap-of-account .ap-of-account-intro-grid { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); align-items:start; gap:16px; }
 .ap-of.ap-of-account .ap-of-account-note { margin-top:14px; }
-.ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr)); align-items:start; gap:16px; }
 .ap-of.ap-of-account .ap-of-account-endings { margin-top:0; }
 .ap-of.ap-of-account .ap-of-account-endings .op-pluggy-ending-card { border:1px solid var(--of-line); background:var(--of-bg-soft); border-radius:15px; padding:14px; min-width:0; }
 .ap-of.ap-of-account .op-pluggy-credit-card-entry { max-width:100%; min-width:0; }
@@ -1049,7 +1049,7 @@ html.dark .ap-of-modal-overlay .ap-of-dialog { --of-surface:#142128;--of-ink:#f1
   .ap-of.ap-of-account .ap-of-account-head-main { align-items:flex-start; flex-direction:column; gap:8px; }
   .ap-of.ap-of-account .ap-of-account-institution-image { width:56px; height:56px; }
   .ap-of.ap-of-account .ap-of-account-brand-image { width:64px; height:45px; }
-  .ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:minmax(0,1fr); }
+  .ap-of.ap-of-account .ap-of-account-preview-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr)); }
   .ap-of.ap-of-shares .ap-of-share-row { align-items:flex-start; flex-wrap:wrap; gap:10px; }
   .ap-of.ap-of-shares .ap-of-share-symbol { flex-basis:40px; width:40px; height:40px; }
   .ap-of.ap-of-shares .ap-of-share-copy { flex-basis:calc(100% - 55px); }
@@ -1091,4 +1091,44 @@ html.dark .ap-of-modal-overlay .ap-of-dialog { --of-surface:#142128;--of-ink:#f1
 @media(max-width:700px){
   .ap-of.ap-of-diagnostics > .grid { grid-template-columns:minmax(0,1fr); }
   .ap-of-duplicate-dialog > section { max-height:95dvh; border-radius:17px 17px 0 0; }
+}
+
+/* AcerttaPay 8.0.41 — instituição: abas reais, sem links duplicados. */
+@media (min-width:769px) and (max-width:1120px) {
+  .ap-of-institution-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:768px) {
+  .ap-of-institution-grid { grid-template-columns:minmax(0,1fr); }
+}
+.ap-of-institution { padding:16px; min-height:220px; }
+.ap-of-institution-top { gap:10px; }
+.ap-of-mini-stats { gap:8px 10px; }
+.ap-of-institution-bottom { gap:7px; flex-wrap:wrap; }
+.ap-of.ap-of-workspace { display:flex; flex-direction:column; grid-template-columns:none; align-items:stretch; gap:18px; }
+.ap-of-workspace > :is(.ap-of-back,.ap-of-item-hero,.ap-of-page-nav,.ap-of-tab-content) { width:100%; min-width:0; }
+.ap-of-workspace .ap-of-item-hero { display:block; }
+.ap-of-workspace .ap-of-item-hero .ap-of-detail-logo { width:70px; height:70px; flex-basis:70px; padding:0; border:0; background:transparent; box-shadow:none; }
+.ap-of-workspace .ap-of-item-hero .ap-of-detail-logo img { width:100%;height:100%;object-fit:contain;background:transparent; }
+.ap-of-workspace .ap-of-tab-content { min-width:0; display:block; }
+.ap-of-workspace .ap-of-tab-panel[hidden],.ap-of-workspace .ap-of-tab-content[hidden] { display:none; }
+.ap-of-workspace .ap-of-tab-overview:not([hidden]) { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr); align-items:start; gap:16px; }
+.ap-of-workspace .ap-of-tab-overview > :is(.ap-of-item-sync,[data-ap-of-bank]) { grid-column:auto; min-width:0; }
+.ap-of-workspace .ap-of-tab-links:not([hidden]) { display:flex; flex-direction:column; gap:12px; }
+.ap-of-workspace .ap-of-tab-links .ap-of-item-links { width:100%; min-width:0; }
+.ap-of-workspace .ap-of-tab-history:not([hidden]) { display:block; }
+.ap-of-workspace .ap-of-tab-history > .ap-of-item-history { width:100%; }
+.ap-of-workspace .ap-of-tab-content.ap-of-import { display:grid; grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr); gap:16px; align-items:start; }
+.ap-of-workspace .ap-of-tab-content.ap-of-import > :is(.ap-of-import-policy,.ap-of-import-summary) { grid-column:auto; }
+.ap-of-workspace[data-ap-of-loading="true"] .ap-of-page-nav { cursor:progress; }
+.ap-of-workspace .ap-of-item-hero .op-page-hero__subtitle { overflow-wrap:anywhere; }
+.ap-of.ap-of-account .ap-of-account-endings .op-credit-card-scene { width:100%; max-width:355px; aspect-ratio:1.586 / 1; height:auto; }
+.ap-of.ap-of-account .ap-of-account-endings .op-pluggy-ending-card { max-width:370px; width:100%; }
+@media(max-width:1040px){
+  .ap-of-workspace .ap-of-tab-overview:not([hidden]) { grid-template-columns:minmax(0,1fr); }
+  .ap-of-workspace .ap-of-tab-content.ap-of-import { grid-template-columns:minmax(0,1fr); }
+  .ap-of-workspace .ap-of-tab-content.ap-of-import > :is(.ap-of-import-policy,.ap-of-import-summary) { grid-column:1; }
+}
+@media(max-width:700px){
+  .ap-of-workspace .ap-of-item-hero .ap-of-detail-logo { width:56px;height:56px;flex-basis:56px; }
+  .ap-of-institution { min-height:195px; }
 }

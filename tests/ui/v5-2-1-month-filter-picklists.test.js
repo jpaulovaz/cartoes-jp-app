@@ -25,13 +25,13 @@ const read=(file)=>fs.readFileSync(path.join(root,file),'utf8');
 test('5.4.1 aligns version and cache',()=>{
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.40');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.41');
 
 
-  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(read('public/sw.js'),/acerttapay-static-v8\.0\.41-pluggy-tabs-compact1/);
 
 
-  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(read('public/sw.js'),/acerttapay-runtime-v8\.0\.41-pluggy-tabs-compact1/);
 
 
 });

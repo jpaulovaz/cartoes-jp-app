@@ -16,15 +16,10 @@
 <% const plusOneMonth=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return value; let [y,m]=String(value).split('-').map(Number); m+=1; if(m>12){m=1;y+=1;} return String(y)+'-'+String(m).padStart(2,'0'); }; %>
 <% const firstConsideredMonth=selectedScope==='next'?plusOneMonth(effectiveReferenceMonth):effectiveReferenceMonth; %>
 
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-import mx-auto max-w-7xl pb-24 ap-ui-screen ap-ui-screen--pluggy-import">
-  <a href="/pluggy/items/<%= item.item_id %>" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> <%= item.institution_display_name %></a>
-  <header class="ap-of-editorial-head">
-    <div class="ap-of-eyebrow"><%= item.institution_display_name %> · Pluggy</div>
-    <h1>Importação de transações</h1>
-    <p>Defina a abrangência e a forma de importação. Revise as transações antes de confirmar alterações financeiras.</p>
-    <div class="ap-of-meta-row"><span class="ap-of-pill"><%= item.connector_name || 'Instituição bancária' %></span><span class="ap-of-pill">Última coleta: <%= readable(item.last_success_at) %></span></div>
-  </header>
+<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-workspace mx-auto max-w-7xl pb-24 ap-ui-screen ap-ui-screen--pluggy-import" data-ap-of-workspace data-ap-of-item-id="<%= item.item_id %>">
+  <%- include('partials/pluggy/institution-header',{item}) %>
   <%- include('partials/pluggy/page-nav',{item,active:'import'}) %>
+  <div class="ap-of-tab-content ap-of ap-of-import" data-ap-of-tab-content data-ap-of-view="import" aria-live="polite">
   <%- include('partials/pluggy-duplicate-review', { duplicateCases, openDuplicateReview, duplicateCloseHref:base, duplicateOpenHref:base+'?duplicidades=1' }) %>
 
   <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-policy rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-4">
@@ -232,8 +227,10 @@
       <% } %>
     </section>
   <% } %>
+  </div>
+  <%- include('partials/pluggy/institution-edit-modal',{item}) %>
 </div>
-<script>
+<script data-ap-of-tab-init>
   (function(){
     const form=document.querySelector('form[action$="/importacao/politica"]');
     if(!form)return;
@@ -311,7 +308,7 @@
       });});
       picker.addEventListener('keydown',function(event){if(event.key==='Escape'){close();toggle?.focus({preventScroll:true});}});
     });
-    document.addEventListener('click',function(event){pickerEntries.forEach(function(entry){if(!entry.picker.contains(event.target))entry.close();});});
+    (form.closest('[data-ap-of-tab-content]') || form).addEventListener('click',function(event){pickerEntries.forEach(function(entry){if(!entry.picker.contains(event.target))entry.close();});});
     referenceToggle&&referenceToggle.addEventListener('click',function(){referenceEditor&&referenceEditor.classList.toggle('hidden');});
     referenceAuto&&referenceAuto.addEventListener('click',function(){referenceInput.value='';updateReferenceLabel();referenceEditor&&referenceEditor.classList.add('hidden');});
     referenceInput.addEventListener('change',updateReferenceLabel);

@@ -1,0 +1,18 @@
+<a href="/pluggy" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Todas as instituições</a>
+<header class="op-page-hero op-fade-up op-pluggy-hero-v6 ap-of-item-hero" data-ap-of-institution-hero>
+  <div class="flex items-start gap-4 ap-of-detail-heading">
+    <div class="ap-of-detail-logo">
+      <img src="<%= item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg') %>" data-institution-logo data-fallback-src="<%= item.connector_image_url || '/institutions/default.svg' %>" alt="" aria-hidden="true" class="h-full w-full object-contain">
+    </div>
+    <div class="min-w-0 flex-1">
+      <span class="op-page-hero__eyebrow">Instituição conectada</span>
+      <div class="mt-3 flex items-center gap-2">
+        <h1 class="op-page-hero__title"><%= item.institution_display_name %></h1>
+        <button type="button" class="op-btn op-btn-ghost op-btn--compact !px-2" data-institution-name-open aria-label="Editar nome da instituição" title="Editar nome">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20l4.5-1 10.268-10.268a2.5 2.5 0 10-3.536-3.536L4.964 15.464 4 20z"/></svg>
+        </button>
+      </div>
+      <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • <%= String(item.remote_status || '').toUpperCase()==='DELETED' ? 'Desativada na Pluggy' : (item.remote_status || 'sem status') %></p>
+    </div>
+  </div>
+</header>

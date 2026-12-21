@@ -1,9 +1,10 @@
-<% /* Navegação do protótipo com rotas reais: sem novos endpoints. */ %>
 <% const ofBase='/pluggy/items/'+item.item_id; const ofTab=typeof active==='string'?active:'overview'; %>
-<nav class="ap-of-page-nav" aria-label="Seções da instituição">
-  <a href="<%= ofBase %>" class="<%= ofTab==='overview'?'is-active':'' %>" <%- ofTab==='overview'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">⌂</span> Visão geral</a>
-  <a href="<%= ofBase %>#cartoes-e-vinculos" class="<%= ofTab==='links'?'is-active':'' %>" <%- ofTab==='links'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">▤</span> Cartões e vínculos</a>
-  <a href="<%= ofBase %>/importacao" class="<%= ofTab==='import'?'is-active':'' %>" <%- ofTab==='import'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">⇧</span> Importação</a>
-  <a href="<%= ofBase %>/transacoes" class="<%= ofTab==='transactions'?'is-active':'' %>" <%- ofTab==='transactions'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">☷</span> Transações</a>
-  <a href="<%= ofBase %>#historico" class="<%= ofTab==='history'?'is-active':'' %>" <%- ofTab==='history'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">◷</span> Histórico</a>
+<nav class="ap-of-page-nav" aria-label="Seções da instituição" data-ap-of-navigation>
+  <a data-ap-of-tab-link data-tab="overview" href="<%= ofBase %>" class="<%= ofTab==='overview'?'is-active':'' %>" <%- ofTab==='overview'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">⌂</span> Visão geral</a>
+  <a data-ap-of-tab-link data-tab="links" href="<%= ofBase %>?tab=links" class="<%= ofTab==='links'?'is-active':'' %>" <%- ofTab==='links'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">▤</span> Cartões e vínculos</a>
+  <a data-ap-of-tab-link data-tab="import" href="<%= ofBase %>/importacao" class="<%= ofTab==='import'?'is-active':'' %>" <%- ofTab==='import'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">⇧</span> Importação</a>
+  <a data-ap-of-tab-link data-tab="transactions" href="<%= ofBase %>/transacoes" class="<%= ofTab==='transactions'?'is-active':'' %>" <%- ofTab==='transactions'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">☷</span> Transações</a>
+  <a data-ap-of-tab-link data-tab="history" href="<%= ofBase %>?tab=history" class="<%= ofTab==='history'?'is-active':'' %>" <%- ofTab==='history'?'aria-current="page"':'' %>><span class="ap-of-nav-icon" aria-hidden="true">◷</span> Histórico</a>
 </nav>
+<script src="/pluggy-institution-edit.js?v=8.0.41" defer></script>
+<script src="/pluggy-tabs.js?v=8.0.41" defer></script>

@@ -37,9 +37,12 @@ test('8.0.40: institution dashboard keeps real Pluggy logos, filters, and action
   assert.match(source.home,/institution_effective_logo_url/);
   assert.match(source.home,/\/pluggy\/compartilhamentos/);
 });
-test('8.0.40: institution view exposes full contextual flows with unchanged server operations',()=>{
-  for(const token of ['ap-of-item-hero','ap-of-item-sync','ap-of-item-links','ap-of-item-import','ap-of-item-history','data-ap-of-bank','/check','/sync/toggle','/remove','data-institution-name-open','id="cartoes-e-vinculos"','id="historico"','ap-of-history-table'])assert.ok(source.item.includes(token),token);
-  for(const token of ['#cartoes-e-vinculos','/importacao','/transacoes','#historico'])assert.ok(nav.includes(token),token);
+test('8.0.40 + 8.0.41: institution functionality stays in its correct tab, with shared editor',()=>{
+  for(const token of ['ap-of-tab-content','data-ap-of-tab-panel="overview"','data-ap-of-tab-panel="links"','data-ap-of-tab-panel="history"','ap-of-item-sync','ap-of-item-links','ap-of-item-history','data-ap-of-bank','/check','/sync/toggle','/remove','id="cartoes-e-vinculos"','id="historico"','ap-of-history-table'])assert.ok(source.item.includes(token),token);
+  for(const token of ['data-institution-name-open'])assert.ok(read('views/partials/pluggy/institution-header.ejs').includes(token),token);
+  for(const token of ['data-directory-search'])assert.ok(read('views/partials/pluggy/institution-edit-modal.ejs').includes(token),token);
+  assert.doesNotMatch(source.item,/ap-of-item-import/);
+  for(const token of ['?tab=links','/importacao','/transacoes','?tab=history'])assert.ok(nav.includes(token),token);
 });
 test('8.0.40: card/account management has transparent enlarged logos and retains all pickers',()=>{
   const v=source.account;
@@ -56,14 +59,15 @@ test('8.0.40: import policy is functional, rather than a static prototype',()=>{
 });
 test('8.0.40: transactions retain real filters and review controls',()=>{
   const v=source.transactions;
-  for(const t of ['ap-of-transactions','partials/pluggy/movements-panel','partials/pluggy/page-nav'])assert.ok(v.includes(t),t);
+  for(const t of ['ap-of-workspace','partials/pluggy/movements-panel','partials/pluggy/page-nav'])assert.ok(v.includes(t),t);
   assert.match(read('views/partials/pluggy/movements-panel.ejs'),/name="/);
 });
 test('8.0.40: sharing is fully redesigned with real rule data and safety context',()=>{
   const v=source.sharing;
-  for(const t of ['ap-of-share-center','ap-of-share-list','ap-of-share-row','ap-of-share-safeguards','ap-of-protection-note','data-reconcile-open','data-reconcile-modal','data-reconcile-preview-button','data-reconcile-confirm','data-reconcile-retry','data-reconcile-progress','data-reconcile-done','/reconcile/preview','/reconcile/execute','purchaseSharingCSRF'])assert.ok(v.includes(t),t);
+  for(const t of ['ap-of-share-center','ap-of-share-list','ap-of-share-row','data-reconcile-open','data-reconcile-modal','data-reconcile-preview-button','data-reconcile-confirm','data-reconcile-retry','data-reconcile-progress','data-reconcile-done','/reconcile/preview','/reconcile/execute','purchaseSharingCSRF'])assert.ok(v.includes(t),t);
   assert.match(v,/\(rules \|\| \[\]\)\.forEach/);
   assert.match(v,/Nenhum final compartilhado/);
+  assert.doesNotMatch(v,/ap-of-share-safeguards|Proteções mantidas/);
 });
 test('8.0.40: historic runs become visible but diagnostics remain technical',()=>{
   assert.match(source.item,/ap-of-history-table/);
@@ -85,9 +89,9 @@ test('8.0.40: only existing backend Pluggy routes are used',()=>{
 test('8.0.40: version, cache and release notes match',()=>{
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.40');
-  assert.equal(lock.version,'8.0.40');
-  assert.equal(lock.packages[''].version,'8.0.40');
-  assert.match(read('public/sw.js'),/v8\.0\.40-pluggy-full-prototype1/);
+  assert.equal(pkg.version,'8.0.41');
+  assert.equal(lock.version,'8.0.41');
+  assert.equal(lock.packages[''].version,'8.0.41');
+  assert.match(read('public/sw.js'),/v8\.0\.41-pluggy-tabs-compact1/);
   assert.match(read('docs/releases/8.0.40.md'),/8\.0\.39/);
 });

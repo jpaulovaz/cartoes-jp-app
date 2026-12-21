@@ -197,8 +197,9 @@ test('5.6 UI exposes cached official logo and editable display name',()=>{
   const routes=fs.readFileSync(path.join(root,'src/pluggy/routes.js'),'utf8');
   assert.match(list,/institution_effective_logo_url/);
   assert.match(list,/\/pluggy\/items\/.*\/logo/);
-  assert.match(item,/data-institution-name-open/);
-  assert.match(item,/Usar nome automático/);
+  assert.match(item,/partials\/pluggy\/institution-header/);
+  assert.match(fs.readFileSync(path.join(root,'views/partials/pluggy/institution-header.ejs'),'utf8'),/data-institution-name-open/);
+  assert.match(fs.readFileSync(path.join(root,'views/partials/pluggy/institution-edit-modal.ejs'),'utf8'),/Usar nome automático/);
   assert.match(routes,/\/items\/:itemId\/name/);
   assert.match(routes,/\/items\/:itemId\/logo/);
 });

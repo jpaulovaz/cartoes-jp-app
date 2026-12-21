@@ -146,8 +146,9 @@ test('5.7 UI uses official-directory picker and flip-card editor without institu
   assert.match(cards,/Limite disponível/);
   assert.match(read('public/app.css'),/prefers-reduced-motion/);
   assert.doesNotMatch(cards,/data-card-edit-button/);
-  assert.match(item,/data-directory-search/);
-  assert.match(item,/Usar identificação automática/);
+  assert.match(item,/partials\/pluggy\/institution-edit-modal/);
+  assert.match(read('views/partials/pluggy/institution-edit-modal.ejs'),/data-directory-search/);
+  assert.match(read('views/partials/pluggy/institution-edit-modal.ejs'),/Usar identificação automática/);
   assert.match(routes,/\/directory\/search/);
   assert.match(routes,/setManualInstitutionIdentity/);
   const productionSource=routes+'\n'+directory+'\n'+read('src/pluggy/repository.js');

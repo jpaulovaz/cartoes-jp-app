@@ -43,14 +43,16 @@ test('8.0.39: original add-institution POST and CSRF stay in place', () => {
   assert.match(main, /href="\/pluggy\/compartilhamentos"/);
 });
 test('8.0.39: institution navigation links only to existing endpoints and native anchors', () => {
-  for(const href of ['#cartoes-e-vinculos','/importacao','/transacoes','#historico']) assert.ok(nav.includes(href),href);
+  for(const href of ['?tab=links','/importacao','/transacoes','?tab=history']) assert.ok(nav.includes(href),href);
   assert.match(item, /id="cartoes-e-vinculos"/);
   assert.match(item, /id="historico"/);
   for(const route of ["router.get('/items/:itemId'","router.get('/items/:itemId/importacao'","router.get('/items/:itemId/transacoes'","router.get('/compartilhamentos'"]) assert.ok(routes.includes(route), route);
   for(const view of ['views/pluggy-item.ejs','views/pluggy-account.ejs','views/pluggy-import.ejs','views/pluggy-movements.ejs']) assert.match(read(view),/partials\/pluggy\/page-nav/);
 });
 test('8.0.39: sensitive forms and actions stay in their original templates', () => {
-  for (const token of ['/check','/sync/toggle','/remove','data-institution-name-open','data-directory-search']) assert.ok(item.includes(token),token);
+  for (const token of ['/check','/sync/toggle','/remove']) assert.ok(item.includes(token),token);
+  assert.match(read('views/partials/pluggy/institution-header.ejs'),/data-institution-name-open/);
+  assert.match(read('views/partials/pluggy/institution-edit-modal.ejs'),/data-directory-search/);
   for (const token of ['data-reconcile-preview-button','data-reconcile-confirm','data-reconcile-retry','data-reconcile-progress']) assert.ok(read('views/pluggy-shares.ejs').includes(token),token);
   for(const token of ['data-import-policy-picker','data-import-policy-menu','/politica']) assert.ok(read('views/pluggy-import.ejs').includes(token),token);
   for(const token of ['data-pluggy-card-picker','data-pluggy-person-picker','data-pluggy-classification-picker']) assert.ok(read('views/pluggy-account.ejs').includes(token),token);
@@ -58,7 +60,8 @@ test('8.0.39: sensitive forms and actions stay in their original templates', () 
 test('8.0.39: Open Finance styles scoped to two themes and responsive widths', () => {
   assert.match(style, /\.ap-of-home/);
   assert.match(style, /html\.dark \.ap-of/);
-  assert.match(style, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(style, /grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/);
+  assert.match(style, /@media \(min-width:769px\) and \(max-width:1120px\)/);
   assert.match(style, /@media \(max-width: 768px\)/);
   assert.match(style, /@media \(max-width: 390px\)/);
   assert.match(style, /\.ap-of-item \{ display:grid/);
@@ -66,8 +69,8 @@ test('8.0.39: Open Finance styles scoped to two themes and responsive widths', (
 test('8.0.39: version and PWA cache updated without dependencies or migrations', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.40');
-  assert.equal(lock.version,'8.0.40');
-  assert.equal(lock.packages[''].version,'8.0.40');
-  assert.match(read('public/sw.js'),/v8\.0\.40-pluggy-full-prototype1/);
+  assert.equal(pkg.version,'8.0.41');
+  assert.equal(lock.version,'8.0.41');
+  assert.equal(lock.packages[''].version,'8.0.41');
+  assert.match(read('public/sw.js'),/v8\.0\.41-pluggy-tabs-compact1/);
 });

@@ -319,13 +319,13 @@ test('8.0.5: actual recalculation updates pending and preserves excess payments 
 test('8.0.7: release metadata and cache are coherent', () => {
 
 
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.40');
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.41');
 
 
-  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.40');
+  assert.equal(JSON.parse(read('package-lock.json')).packages[''].version,'8.0.41');
 
 
-  assert.match(read('public/sw.js'),/v8\.0\.40-pluggy-full-prototype1/);
+  assert.match(read('public/sw.js'),/v8\.0\.41-pluggy-tabs-compact1/);
 
 
   assert.match(read('docs/releases/8.0.5.md'),/Falta receber/);

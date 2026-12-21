@@ -1,4 +1,4 @@
-/* AcerttaPay 8.0.52 - /settings: faithful prototype UI with production contracts.
+/* AcerttaPay 8.0.53 - /settings: faithful prototype UI with production contracts.
  * No mock state, fake persistence or copied global navigation.
  */
 (() => {
@@ -100,20 +100,30 @@ function categoriesView(){return `${headerFor('categorias','Classifique suas com
  <form class="asp-inline-editor" data-asp-form="category-inline" method="post" action="/purchase-categories/${encodeURIComponent(c.id)}/rename" hidden><input class="form-control" type="text" name="name" value="${esc(c.name)}" maxlength="60" required aria-label="Novo nome da categoria"><div class="asp-inline-buttons"><button class="asp-inline-action asp-confirm" type="submit" aria-label="Confirmar nome da categoria">${ico('check',18)}</button><button class="asp-inline-action" type="button" data-action="cancel-category-inline" aria-label="Cancelar edição">${ico('close',18)}</button></div><span class="asp-inline-error" role="alert" hidden></span></form></div>`).join(''):'<div class="empty">Nenhuma categoria cadastrada.</div>'}
  <div class="section-note">Categorias removidas deixam de aparecer nos novos lançamentos. Compras e recorrências existentes são preservadas.</div></section>`}
 function selectOptions(arr,active){return arr.map(x=>`<option value="${esc(x.value??x.code)}" ${(String(x.value??x.code)===String(active))?'selected':''}>${esc(x.label)}</option>`).join('')}
+function pixInlineField(id,label,control,display,help='',full=false){
+ return `<div class="field asp-pix-field${full?' full':''}" data-pix-field="${esc(id)}">
+ <span>${esc(label)}</span><div class="asp-pix-value-wrap">
+ <span class="asp-pix-value" data-pix-value>${esc(display||'Não informado')}</span>
+ <button class="btn xsmall quiet asp-pix-pencil" type="button" data-action="edit-pix-inline" aria-label="Editar ${esc(label)}" aria-expanded="false" title="Editar ${esc(label)}">${ico('edit',15)}</button>
+ <div class="asp-pix-editor" hidden>${control}
+ <div class="asp-inline-buttons"><button class="asp-inline-action asp-confirm" type="button" data-action="apply-pix-inline" aria-label="Confirmar ${esc(label)}" title="Confirmar">${ico('check',18)}</button><button class="asp-inline-action" type="button" data-action="cancel-pix-inline" aria-label="Cancelar edição de ${esc(label)}" title="Cancelar">${ico('close',18)}</button></div></div></div>${help}</div>`;
+}
 function pixView(){
  const keys=[['cpf','CPF'],['cnpj','CNPJ'],['email','E-mail'],['phone','Celular'],['evp','Chave aleatória']].map(([value,label])=>({value,label}));
+ const keyTypeName=keys.find(x=>x.value===state.pix.type)?.label||'Escolha o tipo';
+ const stateName=state.pixStates.find(x=>String(x.code)===String(state.pix.state))?.label||state.pix.state;
  return `${headerFor('pix','Seu recebimento compartilhado')}
  <section class="section-panel"><form method="post" action="/settings/pix" id="aspPixForm" autocomplete="on">
  <input type="hidden" name="id" value="${esc(state.personId)}"><input type="hidden" name="profile_section" value="pix"><input type="hidden" name="return_to" value="/settings#pix">
  <div class="panel-heading"><div><h3 class="panel-title">Disponibilizar Pix nesta conta</h3><p class="panel-description">Chave usada nos resumos e cobranças compartilhados.</p></div><input class="setting-switch asp-switch" type="checkbox" name="pix_enabled" value="1" aria-label="Disponibilizar Pix" ${state.pix.enabled?'checked':''} id="aspPixToggle"></div>
  <div class="panel-body"><div class="form-grid" id="aspPixFields" ${!state.pix.enabled?'hidden':''}>
- <label class="field"><span>Tipo da chave</span><select class="form-control" name="pix_key_type" id="aspPixType"><option value="">Escolha o tipo</option>${selectOptions(keys,state.pix.type)}</select></label>
- <label class="field"><span>Chave Pix</span><input class="form-control" name="pix_key_value" id="aspPixKey" value="${esc(state.pix.key)}" placeholder="Informe a chave" autocomplete="off"><small class="asp-field-help" id="aspPixHelp"></small></label>
- <label class="field"><span>Estado</span><select class="form-control" name="pix_state" id="aspPixState">${selectOptions(state.pixStates,state.pix.state)}</select></label>
- <label class="field"><span>Cidade</span><input class="form-control" name="pix_city" id="aspPixCity" value="${esc(state.pix.city)}" list="aspPixCities" autocomplete="address-level2"><datalist id="aspPixCities"></datalist></label>
- <label class="field full"><span>Nome exibido no Pix</span><input class="form-control" name="pix_label" value="${esc(state.pix.label)}" placeholder="Nome do recebedor"></label>
+ ${pixInlineField('type','Tipo da chave',`<select class="form-control" name="pix_key_type" id="aspPixType" data-op-rich-select aria-label="Tipo da chave Pix"><option value="">Escolha o tipo</option>${selectOptions(keys,state.pix.type)}</select>`,keyTypeName)}
+ ${pixInlineField('key','Chave Pix',`<input class="form-control" name="pix_key_value" id="aspPixKey" value="${esc(state.pix.key)}" placeholder="Informe a chave" autocomplete="off" aria-label="Chave Pix">`,state.pix.key,`<small class="asp-field-help" id="aspPixHelp"></small>`)}
+ ${pixInlineField('state','Estado',`<select class="form-control" name="pix_state" id="aspPixState" data-op-rich-select aria-label="Estado para Pix">${selectOptions(state.pixStates,state.pix.state)}</select>`,stateName)}
+ ${pixInlineField('city','Cidade',`<input class="form-control" name="pix_city" id="aspPixCity" value="${esc(state.pix.city)}" list="aspPixCities" autocomplete="address-level2" aria-label="Cidade para Pix"><datalist id="aspPixCities"></datalist>`,state.pix.city)}
+ ${pixInlineField('label','Nome exibido no Pix',`<input class="form-control" name="pix_label" value="${esc(state.pix.label)}" placeholder="Nome do recebedor" aria-label="Nome exibido no Pix">`,state.pix.label,'',true)}
  </div><div id="aspPixDisabledHint" class="section-note" ${state.pix.enabled?'hidden':''}>Ative o Pix para configurar uma chave de recebimento.</div>
- <div class="form-actions"><button class="btn primary" type="submit">Salvar Pix</button></div></div>
+ <div class="form-actions"><span class="asp-pix-save-hint">Confirme cada edição e depois salve as alterações.</span><button class="btn primary" type="submit">Salvar Pix</button></div></div>
  <div class="info-row"><span class="info-main"><strong>Resumo atual</strong><span class="info-sub">${state.pix.enabled?'Pix disponível para compartilhamentos':'Pix desativado'}</span></span><span class="info-value">${state.pix.enabled?`${esc(String(state.pix.type||'').toUpperCase())} · ${esc(maskPix(state.pix.key))}`:'Desligado'}</span></div></form></section>`;
 }
 function securityView(){const devices=state.devices||[];return `${headerFor('seguranca','Proteja o acesso à sua conta')}
@@ -302,15 +312,59 @@ function secretClearControl(action,clearField){
   input.disabled=true;textField.disabled=false;pending.hidden=true;confirm.hidden=true;
  }
 }
+function pixControl(field){return field?.querySelector('input:not([type="hidden"]),select')||null;}
+function pixDisplay(field){
+ const control=pixControl(field),value=field?.querySelector('[data-pix-value]');
+ if(!control||!value)return;
+ const text=control instanceof HTMLSelectElement?(control.selectedOptions[0]?.textContent||''):control.value;
+ value.textContent=String(text||'Não informado');
+}
+function closePixEditor(field,apply=false){
+ if(!field||!field.classList.contains('is-editing'))return;
+ const control=pixControl(field),snapshot=field.__pixSnapshot;
+ if(!apply&&control&&snapshot){
+  control.value=snapshot.value;
+  if(field.dataset.pixField==='state'){
+   const city=document.getElementById('aspPixCity');
+   if(city){city.value=snapshot.city||'';pixDisplay(city.closest('[data-pix-field]'));}
+  }
+  if(field.dataset.pixField==='state')control.dataset.pixUndoing='1';
+  control.dispatchEvent(new Event('change',{bubbles:true}));
+  delete control.dataset.pixUndoing;
+  if(typeof control.__opRichSync==='function')control.__opRichSync();
+ }
+ if(apply)pixDisplay(field);
+ field.classList.remove('is-editing');field.querySelector('.asp-pix-editor').hidden=true;
+ const pencil=field.querySelector('.asp-pix-pencil');pencil?.setAttribute('aria-expanded','false');
+ delete field.__pixSnapshot;
+ pencil?.focus({preventScroll:true});
+}
+function openPixEditor(field){
+ const form=field?.closest('#aspPixForm');if(!form||!form.querySelector('#aspPixToggle')?.checked)return;
+ form.querySelectorAll('.asp-pix-field.is-editing').forEach(row=>{if(row!==field)closePixEditor(row,false)});
+ const control=pixControl(field);if(!control)return;
+ field.__pixSnapshot={value:control.value,city:form.querySelector('#aspPixCity')?.value||''};
+ field.classList.add('is-editing');field.querySelector('.asp-pix-editor').hidden=false;
+ field.querySelector('.asp-pix-pencil')?.setAttribute('aria-expanded','true');
+ window.enhanceOpRichSelects?.(field);
+ const target=field.querySelector('.op-rich-select-toggle')||control;
+ target.focus({preventScroll:true});if(target===control&&typeof control.select==='function')control.select();
+}
 function bindPixFields(){const form=document.getElementById('aspPixForm');if(!form)return;
  const enabled=form.querySelector('#aspPixToggle'),fields=form.querySelector('#aspPixFields'),hint=form.querySelector('#aspPixDisabledHint');
  const key=form.querySelector('#aspPixKey'),keyType=form.querySelector('#aspPixType'),help=form.querySelector('#aspPixHelp');
  const st=form.querySelector('#aspPixState'),city=form.querySelector('#aspPixCity'),list=form.querySelector('#aspPixCities');
- const syncEnabled=()=>{fields.hidden=!enabled.checked;hint.hidden=enabled.checked;fields.querySelectorAll('input,select').forEach(el=>el.disabled=!enabled.checked)};
+ const syncEnabled=()=>{
+  if(!enabled.checked)fields.querySelectorAll('.asp-pix-field.is-editing').forEach(row=>closePixEditor(row,false));
+  fields.hidden=!enabled.checked;hint.hidden=enabled.checked;
+  fields.querySelectorAll('input,select').forEach(el=>el.disabled=!enabled.checked);
+  fields.querySelectorAll('.op-rich-select-toggle').forEach(el=>el.disabled=!enabled.checked);
+ };
  const syncKey=()=>{const info={cpf:['numeric','CPF com ou sem pontuação',14],cnpj:['numeric','CNPJ com ou sem pontuação',18],phone:['numeric','Informe DDD + número, com ou sem máscara.',15],email:['email','Informe o e-mail completo cadastrado no banco.',254],evp:['text','Cole a chave aleatória completa.',80]};const [mode,msg,max]=info[keyType.value]||['text','Informe sua chave Pix.',254];key.inputMode=mode;key.maxLength=max;help.textContent=msg};
- const syncCity=(force=false)=>{const options=(state.pixCities[st.value]||[]).map(x=>typeof x==='string'?x:x.name||x.label||x.value||'').filter(Boolean);list.replaceChildren(...options.map(text=>{const o=document.createElement('option');o.value=text;return o}));if(force&&options.length&&!options.includes(city.value))city.value=options[0]};
- enabled.addEventListener('change',syncEnabled);keyType.addEventListener('change',syncKey);st.addEventListener('change',()=>syncCity(true));
- syncEnabled();syncKey();syncCity(false);
+ const syncCity=(force=false)=>{const options=(state.pixCities[st.value]||[]).map(x=>typeof x==='string'?x:x.name||x.label||x.value||'').filter(Boolean);list.replaceChildren(...options.map(text=>{const o=document.createElement('option');o.value=text;return o}));if(force&&options.length&&!options.includes(city.value))city.value=options[0];pixDisplay(city.closest('[data-pix-field]'))};
+ enabled.addEventListener('change',syncEnabled);keyType.addEventListener('change',syncKey);st.addEventListener('change',()=>syncCity(st.dataset.pixUndoing!=='1'));
+ syncKey();syncCity(false);
+ window.enhanceOpRichSelects?.(form);syncEnabled();
 }
 function render(){
  const view={inicio:home,perfil:profileView,alertas:alertsView,categorias:categoriesView,pix:pixView,seguranca:securityView,pluggy:pluggyView,rede:networkView}[current]||home;
@@ -698,6 +752,7 @@ window.addEventListener('resize',()=>{
 });
 root.addEventListener('submit',async event=>{
  const form=event.target;
+ if(form.id==='aspPixForm'){if(form.querySelector('.asp-pix-field.is-editing')){event.preventDefault();toast('Confirme ou cancele a edição antes de salvar o Pix.',true)}return}
  if(form.matches('form[data-asp-form="category"]')){event.preventDefault();await submitCategory(form);return}
  if(form.matches('form[data-asp-form="profile-inline"]')){event.preventDefault();await submitInlineEditor(form,'profile');return}
  if(form.matches('form[data-asp-form="category-inline"]')){event.preventDefault();await submitInlineEditor(form,'category');return}
@@ -735,6 +790,9 @@ root.addEventListener('click',event=>{
  if(a==='close-overlay'){if(target===action)closeModal();return}
  if(a==='close-modal'){closeModal();return}
  if(a==='clear-search'){globalSearch='';const el=root.querySelector('#settingsQuery');if(el){el.value='';el.focus()}applySearch();return}
+ if(a==='edit-pix-inline'){openPixEditor(action.closest('[data-pix-field]'));return}
+ if(a==='apply-pix-inline'){closePixEditor(action.closest('[data-pix-field]'),true);return}
+ if(a==='cancel-pix-inline'){closePixEditor(action.closest('[data-pix-field]'),false);return}
  if(a==='edit-profile-inline'){openInlineEditor(action.closest('[data-profile-row]'),'profile');return}
  if(a==='cancel-profile-inline'){closeInlineEditor(action.closest('[data-profile-row]'),'profile');return}
  if(a==='edit-category-inline'){openInlineEditor(action.closest('[data-category-row]'),'category');return}
@@ -752,7 +810,7 @@ root.addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',()=>{fromHash();window.scrollTo({top:0,behavior:'instant'})});
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&!modalType){const row=root.querySelector('.asp-editable-row.is-editing, .asp-editable-category.is-editing');if(row){event.preventDefault();closeInlineEditor(row,row.matches('.asp-editable-row')?'profile':'category')}return}
+ if(event.key==='Escape'&&!modalType){const pixRow=root.querySelector('.asp-pix-field.is-editing');if(pixRow){event.preventDefault();closePixEditor(pixRow,false);return}const row=root.querySelector('.asp-editable-row.is-editing, .asp-editable-category.is-editing');if(row){event.preventDefault();closeInlineEditor(row,row.matches('.asp-editable-row')?'profile':'category')}return}
  if(event.key!=='Escape'||!modalType)return;
  event.preventDefault();closeModal();
 });

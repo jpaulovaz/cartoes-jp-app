@@ -308,7 +308,7 @@ body.asp-modal-open{overflow:hidden}
 }
 .ap-settings-prototype .asp-signature{resize:vertical;min-height:88px;max-height:170px;font:inherit}
 
-/* AcerttaPay 8.0.52: inline editing and consistent settings controls. */
+/* AcerttaPay 8.0.53: inline editing and consistent settings controls. */
 .ap-settings-prototype .asp-editable-row{flex-wrap:wrap}
 .ap-settings-prototype .asp-editable-row.is-editing>.info-value,
 .ap-settings-prototype .asp-editable-row.is-editing>.asp-pencil{display:none}
@@ -356,4 +356,70 @@ body.asp-modal-open{overflow:hidden}
 @media(max-width:360px){
  .ap-settings-prototype .asp-photo-summary{flex-wrap:wrap}
  .ap-settings-prototype .asp-photo-summary>.field{min-width:150px}
+}
+
+/* AcerttaPay 8.0.53 — Inline editors occupy the original value/name position. */
+.ap-settings-prototype .asp-editable-row.is-editing{
+ display:grid;grid-template-columns:minmax(92px,32%) minmax(0,1fr);gap:8px;align-items:center;
+}
+.ap-settings-prototype .asp-editable-row.is-editing>.info-main{grid-column:1;min-width:0}
+.ap-settings-prototype .asp-editable-row.is-editing>.asp-inline-editor{
+ grid-column:2;grid-row:1;width:100%;max-width:330px;justify-self:end;min-width:0;
+ margin:0;flex-wrap:nowrap;justify-content:flex-end;gap:6px;
+}
+.ap-settings-prototype .asp-editable-row.is-editing>.asp-inline-editor>.form-control{
+ flex:1 1 auto;min-width:0;max-width:none;width:100%;
+}
+.ap-settings-prototype .asp-editable-row[data-profile-row="phone"].is-editing>.asp-inline-editor{
+ max-width:580px;flex-wrap:wrap;justify-content:flex-end;
+}
+.ap-settings-prototype .asp-editable-row.is-editing .asp-inline-phone{
+ grid-template-columns:repeat(2,minmax(0,1fr));flex:1 1 270px;min-width:0;
+}
+.ap-settings-prototype .asp-inline-editor[hidden],.ap-settings-prototype .asp-pix-editor[hidden]{display:none!important}
+.ap-settings-prototype .asp-editable-category.is-editing{display:flex;flex-wrap:nowrap;align-items:center}
+.ap-settings-prototype .asp-editable-category.is-editing>small{display:none}
+.ap-settings-prototype .asp-editable-category.is-editing>.asp-inline-editor{
+ flex:1 1 0;width:auto;min-width:0;flex-basis:0;margin:0;flex-wrap:nowrap;gap:6px;
+}
+.ap-settings-prototype .asp-editable-category.is-editing .asp-inline-editor>.form-control{
+ flex:1 1 auto;width:100%;min-width:0;max-width:none;
+}
+/* Stronger, darker desativado button, including the icon. */
+.ap-settings-prototype .asp-push-button.is-inactive,
+.ap-settings-prototype .asp-push-button.is-inactive:hover{
+ background:#971a30;border-color:#971a30;color:#fff;
+}
+.ap-settings-prototype .asp-push-button.is-inactive:hover{background:#7c1327;border-color:#7c1327}
+/* Pix: values remain in their slots, pencils open in-place controls; final submit persists all fields. */
+.ap-settings-prototype .asp-pix-value-wrap{
+ display:flex;align-items:center;gap:7px;min-width:0;min-height:42px;
+ border:1px solid var(--line);border-radius:10px;padding:3px 5px 3px 11px;background:var(--field);
+}
+.ap-settings-prototype .asp-pix-value{flex:1;min-width:0;color:var(--text);font-size:12.5px;overflow-wrap:anywhere}
+.ap-settings-prototype .asp-pix-pencil{flex:none;min-width:33px;min-height:33px;padding:4px 8px}
+.ap-settings-prototype .asp-pix-field.is-editing .asp-pix-value-wrap{padding:0;border-color:var(--accent);background:var(--panel)}
+.ap-settings-prototype .asp-pix-field.is-editing .asp-pix-value,
+.ap-settings-prototype .asp-pix-field.is-editing .asp-pix-pencil{display:none}
+.ap-settings-prototype .asp-pix-editor{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.ap-settings-prototype .asp-pix-editor>.form-control,
+.ap-settings-prototype .asp-pix-editor>.op-rich-select-field{min-width:0;flex:1 1 auto;width:100%;max-width:none}
+.ap-settings-prototype .asp-pix-editor .asp-inline-buttons{padding-right:4px}
+.ap-settings-prototype .asp-pix-save-hint{margin-right:auto;color:var(--muted);font-size:11px;line-height:1.4;align-self:center}
+.ap-settings-prototype .asp-pix-field .asp-field-help{margin-top:5px}
+.ap-settings-prototype .asp-pix-field:not(.is-editing) .asp-field-help{display:none}
+.ap-settings-prototype .asp-pix-editor .op-rich-select-toggle{min-height:40px}
+@media(max-width:650px){
+ .ap-settings-prototype .asp-editable-row.is-editing{grid-template-columns:minmax(88px,32%) minmax(0,1fr)}
+ .ap-settings-prototype .asp-editable-row[data-profile-row="phone"].is-editing .asp-inline-phone{grid-template-columns:1fr}
+ .ap-settings-prototype .asp-editable-row.is-editing .asp-inline-action,
+ .ap-settings-prototype .asp-editable-category.is-editing .asp-inline-action,
+ .ap-settings-prototype .asp-pix-editor .asp-inline-action{width:31px;height:34px;min-height:34px}
+ .ap-settings-prototype .asp-editable-row.is-editing>.asp-inline-editor{gap:4px}
+ .ap-settings-prototype .asp-editable-category.is-editing>.asp-inline-editor{gap:4px}
+ .ap-settings-prototype .asp-pix-value-wrap{min-width:0}
+}
+@media(max-width:360px){
+ .ap-settings-prototype .asp-editable-row.is-editing{grid-template-columns:minmax(82px,34%) minmax(0,1fr)}
+ .ap-settings-prototype .asp-editable-row.is-editing .asp-inline-buttons{gap:3px}
 }

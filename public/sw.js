@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.59-share-whatsapp-capture1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.59-share-whatsapp-capture1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.60-share-native-capture1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.60-share-native-capture1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   '/brand-mark.svg',
   '/brand-wallet.png',
   '/app.js',
+  '/share-receipt-native-capture.js',
   '/settings-prototype.js',
   '/admin-prototype-catalog.js',
   '/admin-prototype.js',

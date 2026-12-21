@@ -266,7 +266,7 @@
         unlockTransition.dataset.stage = stage;
         unlockTransitionTitle.textContent = stage === 'success' ? 'Acesso liberado' : 'Verificando acesso';
         unlockTransitionDescription.textContent = stage === 'success'
-          ? 'Te levando de volta...'
+          ? 'Abrindo a p\u00e1gina anterior...'
           : method === 'passkey' ? 'Confirmando sua Passkey...' : 'Confirmando seu PIN...';
         unlockForm?.setAttribute('aria-busy', 'true');
         unlockInput?.blur();

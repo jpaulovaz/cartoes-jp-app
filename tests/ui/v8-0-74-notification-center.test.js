@@ -101,8 +101,8 @@ test('8.0.74: sem notificacoes a central exibe um estado vazio funcional', () =>
 test('8.0.74: versao, lockfile e cache PWA atualizados sem dependencias novas', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.76');
+  assert.equal(pkg.version,'8.0.77');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.76-notification-pwa-fullscreen1/);
+  assert.match(read('public/sw.js'),/v8\.0\.77-pin-unlock-transition1/);
 });

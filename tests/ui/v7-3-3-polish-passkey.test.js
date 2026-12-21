@@ -77,6 +77,7 @@ function buildPasskeyHarness({ cancel = false, gate = false } = {}) {
   const button = new Button();
   const messages = [];
   const requests = [];
+  const transitions = [];
   let credentialCalls = 0;
   const browser = { PublicKeyCredential: Credential, isSecureContext: true, location: { href: '/lock' } };
   const context = {
@@ -84,6 +85,8 @@ function buildPasskeyHarness({ cancel = false, gate = false } = {}) {
     PublicKeyCredential: Credential,
     passkeyButton: button,
     passkeyUnlockInFlight: false,
+    unlockTransitionActive: false,
+    unlockComplete: false,
     passkeyButtonLabel: 'Usar Passkey',
     unlockDisabled: gate,
     requiresReauth: false,
@@ -108,11 +111,14 @@ function buildPasskeyHarness({ cancel = false, gate = false } = {}) {
     serializePublicKeyCredential: () => ({ id: 'credential' }),
     clearHiddenAtMarker: () => {},
     broadcastPinState: () => {},
+    setUnlockTransition: (stage, method) => transitions.push({ stage, method }),
+    clearUnlockTransition: () => transitions.push({ stage: 'clear' }),
+    completeUnlock: (redirect) => { transitions.push({ stage: 'success' }); browser.location.href = redirect; },
     setPasskeyFeedback: (message, tone) => messages.push({ message, tone }),
     console: { warn: () => {} }
   };
   const handle = vm.runInNewContext(lock.slice(start, end) + '\nhandlePasskeyUnlock', context);
-  return { handle, context, button, browser, messages, requests, get credentialCalls() { return credentialCalls; } };
+  return { handle, context, button, browser, messages, requests, transitions, get credentialCalls() { return credentialCalls; } };
 }
 
 test('7.3.3 WebAuthn automatic success keeps the existing server challenge and verification flow', async () => {
@@ -121,6 +127,7 @@ test('7.3.3 WebAuthn automatic success keeps the existing server challenge and v
   assert.equal(harness.credentialCalls, 1);
   assert.deepEqual(harness.requests.map(({url}) => url), ['/lock/passkey/options', '/lock/passkey/verify']);
   assert.equal(harness.browser.location.href, '/summary/2026/12');
+  assert.deepEqual(harness.transitions, [{ stage: 'loading', method: 'passkey' }, { stage: 'success' }]);
   assert.equal(harness.button.disabled, false);
 });
 
@@ -131,6 +138,7 @@ test('7.3.3 cancelled automatic prompt leaves Passkey button and PIN available',
   assert.equal(harness.requests.length, 1);
   assert.equal(harness.button.disabled, false);
   assert.equal(harness.button.textContent, 'Usar Passkey');
+  assert.equal(harness.transitions.some((entry) => entry.stage === 'success'), false);
   assert.match(harness.messages.at(-1).message, /toque em Usar Passkey ou digite seu PIN/);
   const blocked = buildPasskeyHarness({ gate: true });
   await blocked.handle({ automatic: true });

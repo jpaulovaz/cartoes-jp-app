@@ -1,3 +1,7 @@
+## Atualizacao 8.0.77 - Animacao de verificacao e acesso confirmado no bloqueio
+
+PATCH **8.0.76 -> 8.0.77**. A tela `/lock` exibe uma animacao discreta enquanto verifica PIN/Passkey e so anuncia `Acesso liberado` apos resposta positiva do servidor. Navega sem atraso fixo para o destino anterior. Preserva PIN configuravel (4 a 6 digitos), bloqueio/cooldown, recuperacao Google, erros e sessao expirada; no envio de PIN sem suporte a `fetch` mantem a rota tradicional. Transicao responsiva com temas claro/escuro e movimento reduzido. Sem migrations, banco, dependencias ou alteracoes financeiras. Cache `v8.0.77-pin-unlock-transition1`; reiniciar Node/PM2, reabrir PWA e validar em Pre-Producao. Detalhes em `docs/releases/8.0.77.md`.
+
 ## Atualizacao 8.0.76 - Central de Alertas PWA em tela inteira e switch compacto
 
 PATCH **8.0.75 -> 8.0.76**. Corrige a Central de Alertas PWA para ocupar o viewport desde o topo, cobrindo a pagina e a navegacao inferiores. Remove os offsets calculados a partir da barra superior e do menu, que deixavam a pagina antiga visivel. O switch permanece no cabecalho com geometria fixa de 39 x 23 px, sem empurrar o titulo. Preserva safe-area, filtros, exclusao por gesto, controle push por navegador e fluxo de fechamento. Desktop intacto; sem migrations, novas dependencias ou alteracoes financeiras. Cache `v8.0.76-notification-pwa-fullscreen1`.

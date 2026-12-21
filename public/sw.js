@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.76-notification-pwa-fullscreen1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.76-notification-pwa-fullscreen1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.77-pin-unlock-transition1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.77-pin-unlock-transition1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

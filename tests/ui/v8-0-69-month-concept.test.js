@@ -73,6 +73,6 @@ test('layout proprio e cache PWA cobrem desktop e mobile sem alterar outras pagi
   assert.match(css, /body\.op-mobile-pro-v72 \.op-month-concept/);
   assert.match(css, /@media \(min-width: 1400px\)/);
   assert.match(css, /overflow-x: auto/);
-  assert.match(sw, /v8\.0\.76-notification-pwa-fullscreen1/);
+  assert.match(sw, /v8\.0\.77-pin-unlock-transition1/);
   assert.match(sw, /'\/month-concept.css'/);
 });

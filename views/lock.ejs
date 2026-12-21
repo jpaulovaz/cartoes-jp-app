@@ -103,6 +103,8 @@
             </div>
           <% } %>
 
+          <div id="lockUnlockFeedback" class="ap-access-alert ap-access-alert--error" role="alert" hidden></div>
+
           <header class="ap-access-intro">
             <h1 id="lockHeading">Sua sessão está bloqueada</h1>
             <p>Informe seu PIN para continuar usando o app.</p>
@@ -142,6 +144,19 @@
               <a href="/logout">Sair da conta</a>
             </div>
           </details>
+        </div>
+        <div id="lockUnlockTransition" class="ap-access-transition" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <div class="ap-access-transition-content">
+            <img src="/brand-mark.svg" alt="" class="ap-access-transition-brand" width="68" height="68">
+            <div class="ap-access-transition-mark" aria-hidden="true">
+              <span class="ap-access-transition-ring"></span>
+              <svg class="ap-access-transition-check" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M17 33l10 10 20-23" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <strong id="lockUnlockTransitionTitle">Verificando acesso</strong>
+            <p id="lockUnlockTransitionDescription">Confirmando seu PIN...</p>
+          </div>
         </div>
         <div class="ap-access-signature" aria-hidden="true"><span></span>AcerttaPay<span></span></div>
       </section>
@@ -205,6 +220,10 @@
       const unlockToggle = document.getElementById('lockPinVisibilityToggle');
       const unlockForm = document.getElementById('appUnlockForm');
       const unlockSubmit = document.getElementById('unlockSubmit');
+      const unlockTransition = document.getElementById('lockUnlockTransition');
+      const unlockTransitionTitle = document.getElementById('lockUnlockTransitionTitle');
+      const unlockTransitionDescription = document.getElementById('lockUnlockTransitionDescription');
+      const unlockFeedback = document.getElementById('lockUnlockFeedback');
       const pinPad = document.getElementById('lockPinPad');
       const guardNotice = document.getElementById('lockGuardNotice');
       const guardMessage = document.querySelector('[data-lock-guard-message]');
@@ -237,6 +256,127 @@
       let cooldownUntil = initialCooldownSeconds > 0 ? Date.now() + (initialCooldownSeconds * 1000) : 0;
       let countdownTimer = null;
       let syncChannel = null;
+      let unlockTransitionActive = false;
+      let unlockComplete = false;
+
+      function setUnlockTransition(stage, method = 'pin') {
+        if (!(unlockTransition instanceof HTMLElement)) return;
+        unlockTransitionActive = true;
+        unlockTransition.hidden = false;
+        unlockTransition.dataset.stage = stage;
+        unlockTransitionTitle.textContent = stage === 'success' ? 'Acesso liberado' : 'Verificando acesso';
+        unlockTransitionDescription.textContent = stage === 'success'
+          ? 'Abrindo a p\u00e1gina anterior...'
+          : method === 'passkey' ? 'Confirmando sua Passkey...' : 'Confirmando seu PIN...';
+        unlockForm?.setAttribute('aria-busy', 'true');
+        unlockInput?.blur();
+      }
+
+      function clearUnlockTransition() {
+        unlockTransitionActive = false;
+        if (unlockTransition instanceof HTMLElement) {
+          unlockTransition.hidden = true;
+          delete unlockTransition.dataset.stage;
+        }
+        unlockForm?.removeAttribute('aria-busy');
+      }
+
+      function showUnlockFeedback(message) {
+        if (!(unlockFeedback instanceof HTMLElement)) return;
+        unlockFeedback.textContent = String(message || 'N\u00e3o foi poss\u00edvel validar o acesso. Tente novamente.');
+        unlockFeedback.hidden = false;
+      }
+
+      function hideUnlockFeedback() {
+        if (!(unlockFeedback instanceof HTMLElement)) return;
+        unlockFeedback.hidden = true;
+        unlockFeedback.textContent = '';
+      }
+
+      function safeUnlockRedirect(raw, fallback = '/') {
+        // Never trust a response to navigate outside this application.
+        const candidate = String(raw || fallback || '/').trim();
+        if (!candidate.startsWith('/') || candidate.startsWith('//') || /[\\\r\n]/.test(candidate)) return '/';
+        try {
+          const parsed = new URL(candidate, window.location.origin);
+          if (parsed.origin !== window.location.origin) return '/';
+          return parsed.pathname + parsed.search + parsed.hash;
+        } catch (_error) {
+          return '/';
+        }
+      }
+
+      function completeUnlock(redirectTo) {
+        if (unlockComplete) return;
+        unlockComplete = true;
+        const destination = safeUnlockRedirect(redirectTo, nextUrl || '/');
+        clearHiddenAtMarker();
+        setUnlockTransition('success');
+        broadcastPinState('unlocked', { redirect: destination });
+        // One actual paint allows the success confirmation to be visible;
+        // no fixed delay is imposed before navigating to the real page.
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => { window.location.assign(destination); });
+        });
+      }
+
+      async function submitPinWithFeedback(event) {
+        if (unlockDisabled || requiresReauth || unlockComplete) {
+          event.preventDefault();
+          return;
+        }
+        const digits = normalizeDigits(unlockInput);
+        if (digits.length < pinMinLength) {
+          event.preventDefault();
+          unlockInput?.focus();
+          return;
+        }
+        hideUnlockFeedback();
+        // Without fetch, preserve the existing form submit and server redirect.
+        if (typeof window.fetch !== 'function') {
+          setUnlockTransition('loading', 'pin');
+          return;
+        }
+        event.preventDefault();
+        const formData = new URLSearchParams(new FormData(unlockForm));
+        setUnlockControlsDisabled(true);
+        setUnlockTransition('loading', 'pin');
+        try {
+          const response = await window.fetch(unlockForm.action, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+              'Accept': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+              'X-AcerttaPay-Async': '1'
+            },
+            body: formData.toString()
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (response.ok && payload.ok === true) {
+            completeUnlock(payload.redirect);
+            return;
+          }
+          if (payload.sessionExpired || payload.requiresReauth || Number(response.status) === 429) {
+            clearUnlockTransition();
+            window.location.assign(safeUnlockRedirect(payload.redirect, payload.sessionExpired ? '/login' : initialLockUrl));
+            return;
+          }
+          clearUnlockTransition();
+          setUnlockControlsDisabled(false);
+          if (unlockInput) {
+            unlockInput.value = '';
+            renderSlots(unlockSlots, unlockInput);
+          }
+          showUnlockFeedback(payload.message || 'PIN n\u00e3o confirmado. Confira os n\u00fameros e tente novamente.');
+          unlockInput?.focus();
+        } catch (_error) {
+          clearUnlockTransition();
+          setUnlockControlsDisabled(false);
+          showUnlockFeedback('N\u00e3o foi poss\u00edvel confirmar o acesso. Verifique sua conex\u00e3o e tente novamente.');
+        }
+      }
 
       function clearHiddenAtMarker() {
         try {
@@ -303,7 +443,7 @@
         if (unlockDisabled) return;
 
         const focusTarget = getInitialFocusTarget();
-        if (!focusTarget) return;
+        if (!focusTarget || unlockTransitionActive || unlockComplete) return;
 
         window.requestAnimationFrame(() => {
           focusInputField(focusTarget, { showKeyboard });
@@ -490,6 +630,7 @@
       }
 
       function handlePhysicalKeyboard(event) {
+        if (unlockTransitionActive || unlockComplete) return;
         if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
         const target = event.target;
         const isEditingField = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target?.isContentEditable;
@@ -656,7 +797,7 @@
 
       async function handlePasskeyUnlock({ automatic = false } = {}) {
         // Never start overlapping WebAuthn ceremonies or interfere with a PIN in progress.
-        if (passkeyUnlockInFlight || !(passkeyButton instanceof HTMLButtonElement) || passkeyButton.disabled) return;
+        if (passkeyUnlockInFlight || unlockTransitionActive || unlockComplete || !(passkeyButton instanceof HTMLButtonElement) || passkeyButton.disabled) return;
         if (automatic && (unlockDisabled || requiresReauth || passkeyRecoveryMode || document.visibilityState !== 'visible' || String(unlockInput?.value || '').trim())) return;
         if (!canUsePasskey()) {
           setPasskeyFeedback('Neste navegador ou endereço esse desbloqueio ainda não ficou disponível.', 'amber');
@@ -690,6 +831,7 @@
             throw new Error('Esse aparelho não confirmou o desbloqueio agora.');
           }
 
+          setUnlockTransition('loading', 'passkey');
           const verifyResponse = await fetch('/lock/passkey/verify', {
             method: 'POST',
             credentials: 'same-origin',
@@ -709,11 +851,9 @@
           }
 
           const redirectTo = verifyPayload.redirect || nextUrl || '/';
-          clearHiddenAtMarker();
-          setPasskeyFeedback('Pronto, deu para entrar com este aparelho.', 'emerald');
-          broadcastPinState('unlocked', { redirect: redirectTo });
-          window.location.href = redirectTo;
+          completeUnlock(redirectTo);
         } catch (error) {
+          if (!unlockComplete) clearUnlockTransition();
           // The browser may reject an automatic WebAuthn prompt without user activation.
           // Do not retry automatically or turn a cancellation into an error state.
           if (automatic) {
@@ -865,21 +1005,7 @@
       }
 
       if (unlockForm instanceof HTMLFormElement && unlockSubmit instanceof HTMLButtonElement) {
-        unlockForm.addEventListener('submit', (event) => {
-          if (unlockDisabled || requiresReauth) {
-            event.preventDefault();
-            return;
-          }
-          const digits = normalizeDigits(unlockInput);
-          if (digits.length < pinMinLength) {
-            event.preventDefault();
-            unlockInput.focus();
-            return;
-          }
-          clearHiddenAtMarker();
-          unlockSubmit.disabled = true;
-          unlockSubmit.textContent = 'Destravando...';
-        });
+        unlockForm.addEventListener('submit', submitPinWithFeedback);
       }
 
       document.getElementById('recoveryPinForm')?.addEventListener('submit', (event) => {
@@ -907,7 +1033,13 @@
         setUnlockControlsDisabled(false);
       }
 
-      window.addEventListener('pageshow', () => {
+      window.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+          unlockComplete = false;
+          clearUnlockTransition();
+          setUnlockControlsDisabled(unlockInitiallyDisabled);
+          probeUnlockState().catch(() => {});
+        }
         window.setTimeout(() => requestInitialFocus({ showKeyboard: true }), 30);
       });
 

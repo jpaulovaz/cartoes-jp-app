@@ -417,11 +417,26 @@
           imageTimeout: 0,
           width,
           height,
-          windowWidth: Math.max(width, getCaptureWidth(node)),
+          // Always rasterize the 860px receipt with desktop CSS media context.
+          // A mobile app viewport must not change line boxes in the exported PNG.
+          windowWidth: Math.max(1366, width),
           windowHeight: height,
           scrollX: 0,
           scrollY: 0,
           removeContainer: true,
+          onclone: (clonedDocument) => {
+            const receipt = clonedDocument.getElementById(node.id);
+            if (!receipt) return;
+            receipt.dataset.receiptTheme = 'light';
+            receipt.style.colorScheme = 'light';
+            receipt.style.setProperty('opacity', '1');
+            receipt.style.setProperty('animation', 'none');
+            receipt.style.setProperty('transition', 'none');
+            for (const element of receipt.querySelectorAll('*')) {
+              element.style.setProperty('animation', 'none');
+              element.style.setProperty('transition', 'none');
+            }
+          },
           ...attempt
         });
 

@@ -2922,19 +2922,23 @@ html.dark .op-surface-card table tbody th {
 }
 .share-summary-card--v5 .share-receipt__due {
   min-width: 0; padding: 20px 20px 19px 27px;
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 8px;
+  /* Fixed text rows prevent baseline drift in the html2canvas rasterization. */
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content;
+  justify-items: start; align-content: center; gap: 8px;
   background: linear-gradient(135deg, #02a48d, #006f62);
   border-radius: 17px 38px 38px 17px; color: #fff;
 }
-.share-summary-card--v5 .share-receipt__due-label { font-size: 18px; font-weight: 700; }
+.share-summary-card--v5 .share-receipt__due-label {
+  display: block; font-size: 18px; line-height: 23px; min-height: 23px; font-weight: 700;
+}
 .share-summary-card--v5 .share-receipt__due-value {
-  font-size: 32px; font-weight: 850; line-height: 1.05; letter-spacing: -0.04em;
-  color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
+  display: block; font-size: 32px; font-weight: 850; line-height: 38px; min-height: 38px;
+  letter-spacing: -0.04em; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums;
 }
 .share-summary-card--v5 .share-receipt__status {
-  display: inline-flex; align-items: center; max-width: 100%;
-  padding: 6px 12px; border-radius: 999px;
-  background: #daf8ed; color: #005749; font-size: 12px; line-height: 1.25; font-weight: 750;
+  display: flex; align-items: center; justify-content: center; max-width: 100%;
+  min-height: 29px; padding: 5px 12px; border-radius: 999px;
+  background: #daf8ed; color: #005749; font-size: 12px; line-height: 19px; font-weight: 750;
 }
 .share-summary-card--v5 .share-receipt__status--warning { background: #e7fff6; color: #06604b; }
 .share-summary-card--v5 .share-receipt__status--success { background: #effff9; color: #046443; }
@@ -2963,20 +2967,39 @@ html.dark .op-surface-card table tbody th {
   border-right: 1px solid #8db9bb; color: #05b69a;
 }
 .share-summary-card--v5 .share-receipt__pix-mark svg { width: 61px; height: 61px; }
-.share-summary-card--v5 .share-receipt__pix-info { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
-.share-summary-card--v5 .share-receipt__pix-title { font-size: 21px; line-height: 1.1; font-weight: 800; color: #092d31; }
+.share-summary-card--v5 .share-receipt__pix-info {
+  min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content; align-content: center; gap: 7px;
+}
+.share-summary-card--v5 .share-receipt__pix-title {
+  display: block; font-size: 21px; line-height: 27px; min-height: 27px;
+  font-weight: 800; color: #092d31;
+}
 .share-summary-card--v5 .share-receipt__pix-value {
-  font-size: 31px; line-height: 1.1; font-weight: 850; letter-spacing: -0.04em;
+  display: block; font-size: 31px; line-height: 37px; min-height: 37px;
+  font-weight: 850; letter-spacing: -0.04em;
   color: #007d69; font-variant-numeric: tabular-nums;
 }
 .share-summary-card--v5 .share-receipt__pix-detail {
-  display: flex; align-items: flex-start; gap: 7px; min-width: 0;
-  color: #28494c; font-size: 12.8px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere;
+  /* Two explicit columns keep icon and text on the same baseline in PNG exports. */
+  display: grid; grid-template-columns: 17px minmax(0, 1fr); align-items: center;
+  column-gap: 7px; min-height: 20px; min-width: 0;
+  color: #28494c; font-size: 12.8px; line-height: 19px;
+  font-weight: 600; overflow-wrap: anywhere;
 }
-.share-summary-card--v5 .share-receipt__pix-detail svg { width: 17px; height: 17px; flex: 0 0 17px; stroke: #027e6d; }
+.share-summary-card--v5 .share-receipt__pix-detail svg {
+  display: block; width: 17px; height: 17px; align-self: center;
+  stroke: #027e6d;
+}
+.share-summary-card--v5 .share-receipt__pix-detail > span {
+  display: block; min-width: 0; line-height: 19px;
+}
 .share-summary-card--v5 .share-receipt__pix-qr { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .share-summary-card--v5 .share-receipt__pix-qr img { display: block; width: 130px; height: 130px; object-fit: contain; background: #fff; }
-.share-summary-card--v5 .share-receipt__pix-qr small { font-size: 10px; font-weight: 700; color: #45686a; }
+.share-summary-card--v5 .share-receipt__pix-qr small {
+  display: block; font-size: 10px; line-height: 14px; min-height: 14px;
+  font-weight: 700; color: #45686a;
+}
 .share-summary-card--v5 .share-receipt__pix-qr-placeholder { font-size: 12px; line-height: 1.4; font-weight: 700; color: #45686a; }
 .share-summary-card--v5 .share-receipt__transactions {
   margin-top: 19px; border: 1px solid #8cc9c3; border-radius: 18px; overflow: hidden;
@@ -3009,12 +3032,17 @@ html.dark .op-surface-card table tbody th {
   background: #e1f7ef; color: #057765; border-radius: 11px;
 }
 .share-summary-card--v5 .share-receipt__transaction-icon svg { width: 24px; height: 24px; }
-.share-summary-card--v5 .share-receipt__transaction-copy { min-width: 0; display: grid; gap: 3px; }
+.share-summary-card--v5 .share-receipt__transaction-copy {
+  min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content; align-content: center; gap: 3px;
+}
 .share-summary-card--v5 .share-receipt__transaction-title {
-  font-size: 15px; line-height: 1.35; font-weight: 800; color: #092d31; overflow-wrap: anywhere;
+  display: block; font-size: 15px; line-height: 21px; font-weight: 800;
+  color: #092d31; overflow-wrap: anywhere;
 }
 .share-summary-card--v5 .share-receipt__transaction-card {
-  font-size: 12px; line-height: 1.35; font-weight: 600; color: #536e74; overflow-wrap: anywhere;
+  display: block; font-size: 12px; line-height: 17px; font-weight: 600;
+  color: #536e74; overflow-wrap: anywhere;
 }
 .share-summary-card--v5 .share-receipt__transaction-value {
   font-size: 16px; font-weight: 800; color: #092d31; line-height: 1.2;

@@ -1,180 +1,82 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR" class="light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= title || 'AcerttaPay | Primeira configuração' %></title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title><%= title || 'AcerttaPay | Primeira configuracao' %></title>
   <link rel="manifest" href="/manifest.json">
-  <script defer src="/pwa-portrait.js"></script>
+  <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#f6f8f7">
-  <script>
-    // Cor nativa fixa apenas no PWA Android instalado; abas do Chrome permanecem inalteradas.
-    if (/Android/i.test(navigator.userAgent || '')
-      && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
-      const pwaThemeMeta = document.querySelector('meta[name="theme-color"]');
-      if (pwaThemeMeta) pwaThemeMeta.setAttribute('content', '#000000');
-    }
-  </script>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="AcerttaPay">
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-  <link rel="shortcut icon" href="/favicon.ico">
-  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <script defer src="/pwa-portrait.js"></script>
+  <script>
+    (function(){
+      var theme='';try{theme=localStorage.getItem('theme')||'';}catch(_){}
+      var dark=theme==='dark'||(!theme&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.classList.toggle('dark',!!dark);
+      var meta=document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        if (/Android/i.test(navigator.userAgent || '') && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+          meta.setAttribute('content', '#000000');
+        } else { meta.setAttribute('content', dark ? '#0b1519' : '#f6f8f7'); }
+      }
+    })();
+  </script>
+  <script>
+    window.tailwind = window.tailwind || {};
+    tailwind.config = { darkMode:'class', theme:{extend:{fontFamily:{sans:['Inter','sans-serif']},colors:<%- include('partials/theme-palette') %>}} };
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: <%- include('partials/theme-palette') %> } } };
-    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  </script>
-  <link rel="stylesheet" href="/app.css" />
-  <link rel="stylesheet" href="/rebrand.css" />
-  <link rel="stylesheet" href="/design-system.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/rebrand.css">
+  <link rel="stylesheet" href="/design-system.css">
+  <link rel="stylesheet" href="/final-screens.css">
 </head>
-<body class="op-design-v716 op-rebrand-v73 op-auth-page font-sans">
-  <div class="mx-auto flex min-h-screen w-full max-w-7xl items-center justify-center px-4 py-6 sm:px-6 lg:px-8 ap-ui-screen ap-ui-screen--setup">
-    <div class="op-auth-card w-full overflow-hidden rounded-xl border border-white/70 bg-white/95 shadow-md backdrop-blur dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95">
-      <div class="grid xl:grid-cols-[1.1fr,0.9fr]">
-        <section class="relative overflow-hidden border-b border-ap-neutral-200/80 px-6 py-8 sm:px-8 lg:px-10 xl:border-b-0 xl:border-r dark:border-ap-neutral-700/80">
-          <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(7, 140, 120,0.16),transparent_42%),radial-gradient(circle_at_bottom_right,rgba(7, 140, 120,0.14),transparent_36%)]"></div>
-          <div class="relative z-10">
-            <div class="ap-auth-brand ap-auth-brand--left"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></div>
-
-            <div class="inline-flex items-center gap-2 rounded-full border border-ap-accent-200 bg-ap-accent-50 px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-700 dark:border-ap-accent-500/30 dark:bg-ap-accent-500/10 dark:text-ap-accent-200">
-              Primeira configuração
+<body class="af-setup op-rebrand-v73">
+  <main class="af-setup-stage">
+    <div class="af-setup-shell">
+      <div class="af-setup-brand"><img src="/brand-mark.svg" alt="" width="44" height="44"><strong>Acertta<span>Pay</span></strong></div>
+      <header class="af-setup-header">
+        <div class="af-setup-heading">
+          <span class="af-kicker">ACESSO INICIAL</span>
+          <h1>Configura&ccedil;&atilde;o inicial</h1>
+          <p>Defina o acesso Google e o primeiro administrador para come&ccedil;ar a usar o AcerttaPay.</p>
+        </div>
+        <div class="af-setup-status"><span class="af-status-dot <%= googleReady ? 'is-ready' : '' %>"></span><%= googleReady ? 'Google configurado' : 'Google pendente' %></div>
+      </header>
+      <% if (typeof error !== 'undefined' && error) { %><div class="af-form-notice is-error" role="alert"><%= error %></div><% } %>
+      <% if (typeof success !== 'undefined' && success) { %><div class="af-form-notice is-success" role="status"><%= success %></div><% } %>
+      <form action="/setup" method="post" id="afSetupForm" autocomplete="off">
+        <div class="af-setup-grid">
+          <section class="af-setup-card" aria-labelledby="afGoogleTitle">
+            <div class="af-card-heading"><span class="af-card-icon">G</span><div><h2 id="afGoogleTitle">Google OAuth</h2><p>Dados de autentica&ccedil;&atilde;o do aplicativo.</p></div></div>
+            <div class="af-form-stack">
+              <label class="af-field" for="afClientId"><span>Client ID</span><input id="afClientId" name="GOOGLE_CLIENT_ID" type="text" value="<%= form.GOOGLE_CLIENT_ID %>" spellcheck="false" autocomplete="off" placeholder="...apps.googleusercontent.com"></label>
+              <label class="af-field" for="afClientSecret"><span>Client Secret</span><span class="af-field-control"><input id="afClientSecret" name="GOOGLE_CLIENT_SECRET" type="password" value="<%= form.GOOGLE_CLIENT_SECRET %>" spellcheck="false" autocomplete="new-password" placeholder="<%= setupSecretConfigured ? 'Configurado: deixe vazio para manter' : 'Cole o segredo do Google' %>"><button type="button" class="af-field-reveal" aria-controls="afClientSecret" aria-pressed="false" data-af-reveal>Ver</button></span></label>
+              <label class="af-field" for="afCallback"><span>URL de retorno (Callback)</span><input id="afCallback" name="GOOGLE_CALLBACK_URL" type="url" value="<%= form.GOOGLE_CALLBACK_URL %>" spellcheck="false" autocomplete="off" placeholder="https://seu-dominio.com/auth/google/callback"></label>
             </div>
-
-            <h1 class="mt-5 max-w-2xl text-3xl font-bold tracking-tight text-ap-neutral-900 dark:text-white sm:text-4xl">
-              Prepare o ambiente para o primeiro login.
-            </h1>
-            <p class="mt-4 max-w-2xl ap-ui-body leading-7 text-ap-neutral-600 dark:text-ap-neutral-300">
-              Esta etapa configura o Google e cria o primeiro administrador. Depois disso, o acesso passa a usar somente o login Google.
-            </p>
-
-
-            <div class="mt-7 rounded-xl border border-ap-positive-200 bg-ap-positive-50/90 p-5 dark:border-ap-positive-500/25 dark:bg-ap-positive-500/10 ap-ui-card">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="inline-flex items-center rounded-full border border-ap-positive-300 bg-white px-2.5 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-positive-700 dark:border-ap-positive-400/30 dark:bg-ap-neutral-900/40 dark:text-ap-positive-200">
-                  <%= googleReady ? 'Google configurado' : 'Google pendente' %>
-                </span>
-              </div>
-              <p class="mt-3 text-sm leading-6 text-ap-positive-800 dark:text-ap-positive-100">
-                Use o mesmo e-mail Google que será o administrador inicial.
-              </p>
+            <div class="af-help-note"><span aria-hidden="true">i</span><p>A URL de retorno deve coincidir com o endere&ccedil;o autorizado no Google Cloud e normalmente termina em <code>/auth/google/callback</code>.</p></div>
+          </section>
+          <section class="af-setup-card" aria-labelledby="afAdminTitle">
+            <div class="af-card-heading"><span class="af-card-icon af-card-icon--people" aria-hidden="true">&#9678;</span><div><h2 id="afAdminTitle">Primeiro administrador</h2><p>Conta respons&aacute;vel pelo acesso inicial.</p></div></div>
+            <div class="af-form-stack">
+              <label class="af-field" for="afAdminName"><span>Nome</span><input id="afAdminName" name="admin_name" type="text" value="<%= form.admin_name %>" autocomplete="name" placeholder="Nome do administrador"><small>Opcional: sem preenchimento, usaremos o in&iacute;cio do e-mail.</small></label>
+              <label class="af-field" for="afAdminEmail"><span>E-mail Google do administrador</span><input id="afAdminEmail" name="admin_email" type="email" required value="<%= form.admin_email %>" autocomplete="email" placeholder="voce@dominio.com"><small>Use a conta Google que far&aacute; o primeiro login.</small></label>
             </div>
-          </div>
-        </section>
-
-        <section class="px-6 py-8 sm:px-8 lg:px-10">
-          <% if (typeof error !== 'undefined' && error) { %>
-            <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/25 dark:text-red-200 ap-ui-card">
-              <%= error %>
-            </div>
-          <% } %>
-
-          <% if (typeof success !== 'undefined' && success) { %>
-            <div class="mb-5 rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-4 py-3 text-sm font-semibold text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/25 dark:text-ap-positive-200 ap-ui-card">
-              <%= success %>
-            </div>
-          <% } %>
-
-          <form action="/setup" method="POST" class="space-y-6">
-            <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/80 p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/40 ap-ui-card">
-              <div class="flex items-start justify-between gap-4">
-                <div>
-                  <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-500 dark:text-ap-accent-300">Passo 1</div>
-                  <h2 class="mt-2 text-xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Google OAuth</h2>
-                  <p class="mt-2 text-sm leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">
-                    Client ID, Client Secret e URL de retorno.
-                  </p>
-                </div>
-                <span class="hidden rounded-full border border-ap-neutral-200 bg-white px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 sm:inline-flex">
-                  Entra na hora
-                </span>
-              </div>
-
-              <div class="mt-5 space-y-4">
-                <label class="block">
-                  <span class="mb-2 block text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100">Client ID</span>
-                  <input type="text" name="GOOGLE_CLIENT_ID" value="<%= form.GOOGLE_CLIENT_ID %>" autocomplete="off" spellcheck="false"
-                    class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-ap-neutral-800 outline-none transition focus:border-ap-accent-400 focus:ring-4 focus:ring-ap-accent-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-400 dark:focus:ring-ap-accent-500/15"
-                    placeholder="1234567890-abc.apps.googleusercontent.com">
-                  <span class="mt-2 block text-xs leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">Se definido no <code class="rounded bg-ap-neutral-100 px-1 py-0.5 dark:bg-ap-neutral-800">.env</code>, o valor aparece automaticamente.</span>
-                </label>
-
-                <label class="block">
-                  <span class="mb-2 block text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100">Client secret</span>
-                  <input type="password" name="GOOGLE_CLIENT_SECRET" value="<%= form.GOOGLE_CLIENT_SECRET %>" autocomplete="off" spellcheck="false"
-                    class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-ap-neutral-800 outline-none transition focus:border-ap-accent-400 focus:ring-4 focus:ring-ap-accent-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-400 dark:focus:ring-ap-accent-500/15"
-                    placeholder="Cole o segredo do Google aqui">
-                </label>
-
-                <label class="block">
-                  <span class="mb-2 block text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100">URL de retorno</span>
-                  <input type="url" name="GOOGLE_CALLBACK_URL" value="<%= form.GOOGLE_CALLBACK_URL %>" autocomplete="off" spellcheck="false"
-                    class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-ap-neutral-800 outline-none transition focus:border-ap-accent-400 focus:ring-4 focus:ring-ap-accent-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-400 dark:focus:ring-ap-accent-500/15"
-                    placeholder="https://seu-dominio.com/auth/google/callback">
-                  <span class="mt-2 block text-xs leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">Normalmente termina em <code class="rounded bg-ap-neutral-100 px-1 py-0.5 dark:bg-ap-neutral-800">/auth/google/callback</code>.</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/80 p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-950/40 ap-ui-card">
-              <div class="flex items-start justify-between gap-4">
-                <div>
-                  <div class="text-xs font-bold uppercase tracking-[0.12em] text-ap-accent-500 dark:text-ap-accent-300">Passo 2</div>
-                  <h2 class="mt-2 text-xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Admin inaugural</h2>
-                  <p class="mt-2 text-sm leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">
-                    Dados do primeiro administrador.
-                  </p>
-                </div>
-                <span class="hidden rounded-full border border-ap-neutral-200 bg-white px-3 py-1 ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-300 sm:inline-flex">
-                  Cria o acesso inicial
-                </span>
-              </div>
-
-              <div class="mt-5 grid gap-4 sm:grid-cols-2">
-                <label class="block sm:col-span-1">
-                  <span class="mb-2 block text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100">Nome</span>
-                  <input type="text" name="admin_name" value="<%= form.admin_name %>"
-                    class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-ap-neutral-800 outline-none transition focus:border-ap-accent-400 focus:ring-4 focus:ring-ap-accent-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-400 dark:focus:ring-ap-accent-500/15"
-                    placeholder="João Paulo">
-                  <span class="mt-2 block text-xs leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">Se deixar vazio, eu puxo o apelido a partir do e-mail.</span>
-                </label>
-
-                <label class="block sm:col-span-1">
-                  <span class="mb-2 block text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-100">E-mail Google do admin</span>
-                  <input type="email" name="admin_email" value="<%= form.admin_email %>" required
-                    class="w-full rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 text-sm font-semibold text-ap-neutral-800 outline-none transition focus:border-ap-accent-400 focus:ring-4 focus:ring-ap-accent-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-100 dark:focus:border-ap-accent-400 dark:focus:ring-ap-accent-500/15"
-                    placeholder="voce@dominio.com">
-                  <span class="mt-2 block text-xs leading-5 text-ap-neutral-500 dark:text-ap-neutral-400">Este e-mail será usado no primeiro login.</span>
-                </label>
-              </div>
-            </div>
-
-            <div class="rounded-xl border border-ap-neutral-200 bg-white p-5 dark:border-ap-neutral-700 dark:bg-ap-neutral-900/70 ap-ui-card">
-              <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div class="text-sm font-bold text-ap-neutral-900 dark:text-white">Concluir configuração</div>
-                </div>
-                <button type="submit"
-                  class="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-ap-accent-600 via-ap-accent-500 to-ap-accent-500 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-ap-accent-600/25 transition hover:-translate-y-0.5 hover:shadow-md hover:shadow-ap-accent-600/30">
-                  Salvar configuração
-                </button>
-              </div>
-            </div>
-          </form>
-        </section>
-      </div>
+            <div class="af-setup-warning"><span aria-hidden="true">&#10003;</span><p>O acesso administrativo ser&aacute; criado ao salvar. Depois disso, o login ser&aacute; realizado pelo Google.</p></div>
+          </section>
+        </div>
+        <footer class="af-setup-actions"><p>As credenciais s&atilde;o utilizadas somente pelo servidor.</p><div><button class="af-button af-button--secondary" type="reset">Desfazer altera&ccedil;&otilde;es</button><button class="af-button af-button--primary" type="submit">Salvar configura&ccedil;&atilde;o</button></div></footer>
+      </form>
     </div>
-  </div>
+  </main>
+  <script>
+    document.querySelectorAll('[data-af-reveal]').forEach(function(btn){btn.addEventListener('click',function(){var field=document.getElementById(btn.getAttribute('aria-controls'));if(!field)return;var show=field.type==='password';field.type=show?'text':'password';btn.textContent=show?'Ocultar':'Ver';btn.setAttribute('aria-pressed',String(show));});});
+  </script>
 </body>
 </html>

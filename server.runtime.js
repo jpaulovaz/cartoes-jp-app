@@ -3152,7 +3152,7 @@ function buildSetupFormSeed(overrides = {}) {
     admin_name: String(overrides.admin_name || '').trim(),
     admin_email: String(overrides.admin_email || '').trim(),
     GOOGLE_CLIENT_ID: String(overrides.GOOGLE_CLIENT_ID ?? getSettingValue('GOOGLE_CLIENT_ID') ?? '').trim(),
-    GOOGLE_CLIENT_SECRET: String(overrides.GOOGLE_CLIENT_SECRET ?? getSettingValue('GOOGLE_CLIENT_SECRET') ?? '').trim(),
+    GOOGLE_CLIENT_SECRET: '', // Never render the stored or submitted secret back into HTML.
     GOOGLE_CALLBACK_URL: String(overrides.GOOGLE_CALLBACK_URL ?? getSettingValue('GOOGLE_CALLBACK_URL') ?? '').trim()
   };
 }
@@ -3164,6 +3164,7 @@ function renderSetup(res, { error = null, success = null, form = {} } = {}) {
     success,
     form: buildSetupFormSeed(form),
     googleReady: isGoogleAuthConfigured(),
+    setupSecretConfigured: !!String(getSettingValue('GOOGLE_CLIENT_SECRET') || '').trim(),
     setupRequired: isInitialSetupRequired()
   });
 }
@@ -4652,6 +4653,7 @@ registerAuthRoutes(app, {
   normalizeEmail,
   GOOGLE_SETUP_KEYS,
   getSettingDefinition,
+  getSettingValue,
   sanitizeSettingValue,
   buildSeedValue,
   currentConfigTimestamp,

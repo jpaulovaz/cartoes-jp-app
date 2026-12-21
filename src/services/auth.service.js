@@ -6,6 +6,7 @@ function createAuthService(deps = {}) {
     normalizeEmail,
     GOOGLE_SETUP_KEYS,
     getSettingDefinition,
+    getSettingValue,
     sanitizeSettingValue,
     buildSeedValue,
     currentConfigTimestamp,
@@ -50,7 +51,10 @@ function createAuthService(deps = {}) {
     const nextSettings = {};
     GOOGLE_SETUP_KEYS.forEach((key) => {
       const definition = getSettingDefinition(key);
-      const sanitized = sanitizeSettingValue(definition, rawForm[key]);
+      const candidate = key === 'GOOGLE_CLIENT_SECRET' && !String(rawForm[key] || '').trim()
+        ? (typeof getSettingValue === 'function' ? getSettingValue(key) : '')
+        : rawForm[key];
+      const sanitized = sanitizeSettingValue(definition, candidate);
       nextSettings[key] = key === 'GOOGLE_CALLBACK_URL' && !String(sanitized || '').trim()
         ? buildSeedValue(definition)
         : sanitized;

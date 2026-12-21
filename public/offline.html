@@ -4,67 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f6f8f7">
-  <script>
-    // Cor nativa fixa apenas no PWA Android instalado; abas do Chrome permanecem inalteradas.
-    if (/Android/i.test(navigator.userAgent || '')
-      && window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
-      const pwaThemeMeta = document.querySelector('meta[name="theme-color"]');
-      if (pwaThemeMeta) pwaThemeMeta.setAttribute('content', '#000000');
-    }
-  </script>
-  <title>AcerttaPay | Sem conexão</title>
-  <style>
-    :root { color-scheme: light; --bg:#f6f8f7; --surface:#fff; --ink:#18262b; --muted:#667781; --line:#e1e9e6; --accent:#087e6c; --soft:#e3f5ee; }
-    @media (prefers-color-scheme: dark) { :root { color-scheme:dark; --bg:#0b1519; --surface:#142128; --ink:#edf6f4; --muted:#9bb0b5; --line:#2b3c42; --accent:#73dbc3; --soft:#173a35; } }
-    * { box-sizing:border-box; }
-    body { min-height:100vh; margin:0; padding:clamp(20px,4vw,56px); display:grid; place-items:center; background:var(--bg); color:var(--ink); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; }
-    main { width:min(100%,880px); }
-    .brand { display:flex; align-items:center; gap:9px; margin-bottom:25px; text-decoration:none; color:var(--ink); }
-    .brand img { width:40px; height:40px; }
-    .brand strong { font-size:1.45rem; font-weight:800; letter-spacing:-.06em; }
-    .brand strong span { color:var(--accent); }
-    .panel { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr); overflow:hidden; border:1px solid var(--line); border-radius:19px; background:var(--surface); box-shadow:0 12px 36px rgba(14,43,37,.04); }
-    .message { padding:clamp(24px,4vw,45px); }
-    .eyebrow { display:inline-flex; align-items:center; gap:8px; color:var(--accent); font-size:.72rem; font-weight:750; letter-spacing:.08em; text-transform:uppercase; }
-    .dot { width:8px; height:8px; border-radius:50%; background:var(--accent); }
-    h1 { margin:13px 0 12px; font-size:clamp(1.8rem,3.8vw,2.7rem); font-weight:790; line-height:1.1; letter-spacing:-.055em; }
-    p { margin:0; color:var(--muted); font-size:.91rem; line-height:1.65; }
-    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:26px; }
-    .btn { min-height:45px; display:inline-flex; align-items:center; justify-content:center; padding:11px 17px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font:700 .82rem inherit; font-family:inherit; text-decoration:none; cursor:pointer; }
-    .btn--primary { background:#087e6c; border-color:#087e6c; color:#fff; }
-    .btn:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-    .details { display:grid; align-content:center; gap:0; padding:25px; border-left:1px solid var(--line); background:color-mix(in srgb,var(--soft) 32%,var(--surface)); }
-    .detail { display:grid; gap:6px; padding:15px 0; border-bottom:1px solid var(--line); }
-    .detail:last-child { border:0; }
-    .detail small { color:var(--muted); font-size:.7rem; font-weight:650; }
-    .detail strong { overflow-wrap:anywhere; color:var(--ink); font-size:.83rem; font-weight:730; line-height:1.45; }
-    .note { margin:17px 3px 0; font-size:.76rem; }
-    @media (max-width:670px) { .panel { grid-template-columns:1fr; } .details { border-left:0; border-top:1px solid var(--line); padding:8px 23px; } .message { padding:27px 23px; } }
-  </style>
+  <title>AcerttaPay | Sem conex&atilde;o</title>
   <script defer src="/pwa-portrait.js"></script>
+  <script>
+    (function(){var theme='';try{theme=localStorage.getItem('theme')||'';}catch(_){}var dark=theme==='dark'||(!theme&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',dark);var meta=document.querySelector('meta[name="theme-color"]');if(meta){if (/Android/i.test(navigator.userAgent || '') && window.matchMedia('(display-mode: standalone)').matches) {meta.setAttribute('content', '#000000');}else{meta.setAttribute('content',dark?'#0b1519':'#f6f8f7');}}})();
+  </script>
+  <style>
+    :root{color-scheme:light;--bg:#eef7f4;--surface:#fff;--panel:#f7fcfa;--ink:#14312e;--muted:#607a75;--line:#c9e0d8;--accent:#078a75;--soft:#dcf5e9;}
+    html.dark{color-scheme:dark;--bg:#071a1e;--surface:#09262a;--panel:#0e3033;--ink:#f1faf7;--muted:#aac6c1;--line:#205456;--accent:#17d2a8;--soft:#10453d;}
+    *,*::before,*::after{box-sizing:border-box;}body{margin:0;min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at 10% 0%,#0ec19b1a,transparent 50%),var(--bg);color:var(--ink);font-family:Inter,system-ui,'Segoe UI',sans-serif;padding:max(15px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(15px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));}
+    main{width:min(100%,780px);}.brand{display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;color:var(--ink);margin-bottom:26px;}.brand img{width:45px;height:45px;object-fit:contain;}.brand strong{font-size:23px;letter-spacing:-.065em;}.brand strong span{color:var(--accent);}
+    .panel{position:relative;overflow:hidden;isolation:isolate;text-align:center;border:1px solid var(--line);background:var(--surface);border-radius:21px;padding:clamp(24px,5vw,48px);box-shadow:0 15px 50px #0000000c;}.panel::after{content:'';z-index:-1;position:absolute;right:-110px;bottom:-180px;width:430px;height:280px;background:radial-gradient(ellipse,#00c49d26,transparent 75%);border-radius:50%;transform:rotate(-25deg);}.network-icon{display:grid;place-items:center;width:65px;height:65px;margin:0 auto 23px;border:1px solid #bb6e7977;background:#dc6e7716;border-radius:16px;color:#d47c89;}.network-icon svg{width:36px;height:36px;stroke:currentColor;}.eyebrow{font-size:10px;color:var(--accent);font-weight:800;letter-spacing:.12em;}.panel h1{font-size:clamp(27px,4vw,37px);letter-spacing:-.045em;margin:10px 0;line-height:1.15;}.panel p{font-size:13px;color:var(--muted);max-width:490px;line-height:1.7;margin:0 auto;}.actions{display:flex;justify-content:center;flex-wrap:wrap;gap:11px;margin:26px 0 0;}.btn{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:10px;color:var(--ink);cursor:pointer;font-family:inherit;font-weight:750;font-size:12px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:11px 20px;}.btn--primary{background:#078f79;border-color:#078f79;color:#fff;}.btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:28px;padding-top:18px;border-top:1px solid var(--line);text-align:left;}.meta-item{min-width:0;padding:10px 15px;display:grid;gap:5px;}.meta-item:nth-child(even){border-left:1px solid var(--line);}.meta-item small{color:var(--muted);font-size:10px;}.meta-item strong{font-size:12px;overflow-wrap:anywhere;line-height:1.5;}.meta-item[hidden]{display:none;}.note{margin:16px auto 0;max-width:560px;color:var(--muted);font-size:11px;line-height:1.7;text-align:center;}
+    @media(max-width:520px){.brand{margin-bottom:18px;}.panel{padding:26px 18px;}.actions{display:grid;grid-template-columns:1fr;}.meta{grid-template-columns:1fr;}.meta-item{padding:9px 2px;}.meta-item:nth-child(even){border-left:0;}}
+  </style>
 </head>
 <body>
-  <main>
-    <a class="brand" href="/geral"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></a>
-    <section class="panel" aria-labelledby="offlineTitle">
-      <div class="message">
-        <span class="eyebrow"><span class="dot" aria-hidden="true"></span>Conexão indisponível</span>
-        <h1 id="offlineTitle">Você está sem internet</h1>
-        <p>Os dados financeiros não podem ser atualizados agora. Suas alterações não serão enviadas até que a conexão seja restabelecida.</p>
-        <div class="actions">
-          <button type="button" class="btn btn--primary" id="retryButton">Tentar novamente</button>
-          <a class="btn" id="lastPageButton" href="/geral">Visão Mensal</a>
-        </div>
-      </div>
-      <aside class="details" aria-label="Estado da conexão e dados locais">
-        <div class="detail"><small>Conexão</small><strong id="networkStatus" role="status">Sem internet</strong></div>
-        <div class="detail"><small>Última página</small><strong id="lastPageLabel">Não registrada</strong></div>
-        <div class="detail"><small>Último acesso</small><strong id="lastVisitLabel">Não registrado</strong></div>
-        <div class="detail" id="draftSummaryItem" hidden><small>Rascunho local</small><strong id="draftSummaryLabel">Rascunho guardado neste aparelho</strong></div>
-      </aside>
-    </section>
-    <p class="note">Para proteger seus dados, o AcerttaPay não confirma operações financeiras enquanto estiver offline.</p>
-  </main>
+<main>
+  <div class="brand"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></div>
+  <section class="panel" aria-labelledby="offlineTitle">
+    <span class="network-icon" aria-hidden="true"><svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a15 15 0 0 1 18 0M6 12a10 10 0 0 1 12 0m-9 3a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg></span>
+    <span class="eyebrow">CONEX&Atilde;O INDISPON&Iacute;VEL</span>
+    <h1 id="offlineTitle">Voc&ecirc; est&aacute; sem conex&atilde;o</h1>
+    <p>Verifique sua internet e tente novamente. Nenhuma opera&ccedil;&atilde;o financeira ser&aacute; confirmada enquanto estiver offline.</p>
+    <div class="actions"><button type="button" class="btn btn--primary" id="retryButton">Tentar novamente</button><a class="btn" id="lastPageButton" href="/geral">&Uacute;ltima p&aacute;gina</a></div>
+    <div class="meta"><div class="meta-item"><small>Estado da conex&atilde;o</small><strong id="networkStatus" role="status">Sem internet</strong></div><div class="meta-item"><small>&Uacute;ltima p&aacute;gina</small><strong id="lastPageLabel">N&atilde;o registrada</strong></div><div class="meta-item"><small>&Uacute;ltimo acesso</small><strong id="lastVisitLabel">N&atilde;o registrado</strong></div><div class="meta-item" id="draftSummaryItem" hidden><small>Registro local</small><strong id="draftSummaryLabel">Rascunho guardado neste aparelho</strong></div></div>
+  </section>
+  <p class="note">Ao voltar para a Visão Mensal ou outra página, confira a conexão. O aplicativo não envia alterações offline.</p>
+</main>
   <script>
     (() => {
       const STORAGE_KEY='acerttapay:last-visit';

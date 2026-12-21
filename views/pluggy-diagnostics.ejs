@@ -1,71 +1,55 @@
-<%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %>
-<% const brl = c => Number.isInteger(c) ? new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(c/100) : '—'; %>
-<% const readable = s => s ? new Date(s).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}) : 'não informado'; %>
-<div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-diagnostics mx-auto max-w-7xl pb-24 ap-ui-screen ap-ui-screen--pluggy-diagnostics">
-  <a href="/pluggy/items/<%= item.item_id %>" class="ap-of-back"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg> Voltar à instituição</a>
-  <header class="ap-of-editorial-head">
-      <div class="ap-of-eyebrow">Diagnóstico técnico · Área de manutenção</div>
-      <h1>Diagnóstico: <%= item.institution_display_name %></h1>
-      <p><%= item.connector_name %> · Estado da Pluggy: <%= item.remote_status || 'não informado' %> · Execução: <%= item.execution_status || 'não informada' %></p>
-      <div class="ap-of-meta-row"><span class="ap-of-pill"><%= stats.total %> transações armazenadas</span><span class="ap-of-pill"><%= accounts.length %> contas de crédito</span></div>
+<%- include('partials/header', { title: title || 'AcerttaPay | Diagnostico Pluggy' }) %>
+<link rel="stylesheet" href="/final-screens.css">
+<%
+  const brl = c => Number.isInteger(c) ? new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(c/100) : '\u2014';
+  const readable = s => s ? new Date(s).toLocaleString('pt-BR', {timeZone:'America/Sao_Paulo'}) : 'n\u00e3o informado';
+  const availableAccounts = Array.isArray(accounts) ? accounts : [];
+  const availableBills = Array.isArray(bills) ? bills : [];
+  const availableRuns = Array.isArray(runs) ? runs : [];
+  const knownCards = Array.isArray(stats.cards) ? stats.cards : [];
+  const knownStatuses = Array.isArray(stats.statuses) ? stats.statuses : [];
+%>
+<div class="af-diag op-pluggy-screen-v6 ap-of ap-of-diagnostics ap-ui-screen ap-ui-screen--pluggy-diagnostics">
+  <a class="af-diag-back" href="/pluggy/items/<%= encodeURIComponent(item.item_id) %>">&larr; Voltar &agrave; institui&ccedil;&atilde;o</a>
+  <header class="af-diag-hero ap-of-editorial-head">
+    <div class="af-diag-hero-top"><div class="af-diag-hero-icon" aria-hidden="true">&#9881;</div><div class="af-diag-hero-copy"><span class="af-diag-kicker">Diagnóstico técnico &middot; OPEN FINANCE</span><h1>Diagn&oacute;stico da institui&ccedil;&atilde;o</h1><p><%= item.institution_display_name %> &middot; <%= item.connector_name %></p></div></div>
+    <div class="af-diag-status"><span class="af-diag-dot"></span>Pluggy: <strong><%= item.remote_status || 'n\u00e3o informado' %></strong> <span class="af-diag-status-sep">|</span> Execu&ccedil;&atilde;o: <strong><%= item.execution_status || 'n\u00e3o informada' %></strong></div>
   </header>
-  <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-7 space-y-3">
-    <div class="flex flex-wrap gap-3 items-center justify-between">
-      <div>
-        <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Atualização da fonte</h2>
-        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Última atualização conhecida na Pluggy: <%= readable(item.remote_updated_at) %></p>
-        <p class="mt-1 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Última coleta completa no AcerttaPay: <%= readable(item.last_success_at) %></p>
-        <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Consentimento: <%= readable(item.consent_expires_at) %></p>
-      </div>
-      <form method="post" action="/pluggy/items/<%= item.item_id %>/check">
-        <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-        <button type="submit" class="op-btn op-btn-primary op-btn--compact" onclick="this.disabled=true;this.innerText='Consultando…';this.form.submit()">Verificar agora</button>
-      </form>
-    </div>
-    <% if (item.last_error) { %><p class="rounded-xl border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-800 dark:text-amber-200">A última consulta falhou (<%= item.last_error %>). O resultado da última coleta íntegra continua disponível.</p><% } %>
-    <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Esta tela exibe dados técnicos da fonte. A consulta não força atualização no banco e falhas parciais não autorizam remoções financeiras.</p>
+  <section class="af-diag-metrics" aria-label="Visao geral tecnica">
+    <div class="af-diag-metric"><span>Transa&ccedil;&otilde;es armazenadas</span><strong><%= stats.total %></strong></div>
+    <div class="af-diag-metric"><span>Contas encontradas</span><strong><%= availableAccounts.length %></strong></div>
+    <div class="af-diag-metric"><span>Faturas dispon&iacute;veis</span><strong><%= availableBills.length %></strong></div>
+    <div class="af-diag-metric"><span>Consultas registradas</span><strong><%= availableRuns.length %></strong></div>
   </section>
-  <section class="grid gap-4 lg:grid-cols-2">
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Contas encontradas</h2>
-      <% if (!accounts.length) { %><p class="text-sm text-ap-neutral-500">Nenhuma conta de crédito no snapshot.</p><% } %>
-      <% accounts.forEach(function(a) { %>
-        <div class="border-t border-ap-neutral-200 dark:border-ap-neutral-700 pt-3 text-sm text-ap-neutral-700 dark:text-ap-neutral-300">
-          <p class="font-bold"><%= a.name %> • <%= a.brand %> • final <%= a.last4 || '—' %></p>
-          <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Adicionais identificados no cadastro da conta: <%= a.additionalCards.length ? a.additionalCards.join(', ') : 'não informados' %></p>
-        </div>
-      <% }); %>
-    </div>
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Finais identificados nas transações</h2>
-      <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Finais históricos e de pagamentos não são automaticamente novos cartões.</p>
-      <div class="flex flex-wrap gap-2">
-        <% stats.cards.forEach(function(c) { %>
-          <span class="badge"><%= c.card_last4 || 'sem final' %> • <%= c.count %></span>
-        <% }); %>
-      </div>
-      <h3 class="pt-2 text-sm font-bold text-ap-neutral-800 dark:text-ap-neutral-200">Status das transações</h3>
-      <div class="flex flex-wrap gap-2">
-        <% stats.statuses.forEach(function(s) { %><span class="badge"><%= s.status || 'indefinido' %>: <%= s.count %></span><% }); %>
-      </div>
-    </div>
+  <section class="af-diag-card af-diag-update">
+    <div><h2>Atualiza&ccedil;&atilde;o da fonte</h2><p>Verifique o estado da integra&ccedil;&atilde;o sem alterar compras ou rateios.</p></div>
+    <form method="post" action="/pluggy/items/<%= encodeURIComponent(item.item_id) %>/check"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-primary op-btn--compact af-diag-button af-diag-button--primary" onclick="this.disabled=true;this.textContent='Consultando...';this.form.submit()">Verificar agora</button></form>
+    <div class="af-diag-times"><div><span>Atualiza&ccedil;&atilde;o Pluggy</span><strong><%= readable(item.remote_updated_at) %></strong></div><div><span>&Uacute;ltima coleta &iacute;ntegra</span><strong><%= readable(item.last_success_at) %></strong></div><div><span>Consentimento at&eacute;</span><strong><%= readable(item.consent_expires_at) %></strong></div></div>
+    <% if (item.last_error) { %><div class="af-diag-alert" role="status">A &uacute;ltima consulta falhou: <%= item.last_error %>. A coleta &iacute;ntegra anterior permanece dispon&iacute;vel.</div><% } %>
+    <p class="af-diag-note">A verifica&ccedil;&atilde;o consulta a fonte. Falhas parciais n&atilde;o autorizam remo&ccedil;&otilde;es financeiras.</p>
   </section>
-  <%- include('partials/pluggy/movements-panel', { item, movements, accounts, runs, filters, movementsTitle: 'Transações da Pluggy', movementsBasePath: '/pluggy/items/' + item.item_id + '/diagnostico' }) %>
-  <section class="grid gap-4 lg:grid-cols-2">
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Faturas disponíveis (até 24)</h2>
-      <% if (!bills.length) { %><p class="text-sm text-ap-neutral-500">Nenhuma fatura no snapshot.</p><% } %>
-      <% bills.forEach(function(b) { %>
-        <div class="flex justify-between gap-2 border-t border-ap-neutral-100 dark:border-ap-neutral-700 pt-2 text-sm"><span><%= b.account_name %> • vence <%= b.due_date ? b.due_date.slice(0,10).split('-').reverse().join('/') : '—' %></span><strong><%= brl(b.total_cents) %></strong></div>
-      <% }); %>
-    </div>
-    <div class="op-surface-card op-pluggy-panel-v6 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 space-y-3">
-      <h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Atividade das consultas</h2>
-      <% if (!runs.length) { %><p class="text-sm text-ap-neutral-500">Nenhuma verificação realizada.</p><% } %>
-      <% runs.forEach(function(run) { %>
-        <div class="border-t border-ap-neutral-100 dark:border-ap-neutral-700 pt-2 text-sm"><strong><%= run.status %></strong> • <%= readable(run.started_at) %><br><span class="text-xs text-ap-neutral-500"><%= run.transactions_count %> transações • <%= run.pages_count %> páginas<%= run.error_code ? ' • '+run.error_code : '' %></span></div>
-      <% }); %>
-    </div>
-  </section>
+  <div class="af-diag-columns">
+    <section class="af-diag-card"><h2>Contas encontradas</h2>
+      <% if (!availableAccounts.length) { %><p class="af-diag-empty">Nenhuma conta de cr&eacute;dito no snapshot.</p><% } %>
+      <div class="af-diag-data-list"><% availableAccounts.forEach(function(a){ %><div class="af-diag-data-item"><div class="af-diag-row"><strong><%= a.name %></strong><span>Final <%= a.last4 || '\u2014' %></span></div><p><%= a.brand || 'Bandeira n\u00e3o informada' %> &middot; Adicionais: <%= a.additionalCards && a.additionalCards.length ? a.additionalCards.join(', ') : 'n\u00e3o informados' %></p></div><% }); %></div>
+    </section>
+    <section class="af-diag-card"><h2>Finais e situa&ccedil;&otilde;es</h2><p class="af-diag-note">Finais hist&oacute;ricos n&atilde;o representam, sozinhos, novos cart&otilde;es.</p>
+      <div class="af-diag-subhead">Finais identificados nas transa&ccedil;&otilde;es</div>
+      <div class="af-diag-data-list"><% knownCards.forEach(function(c){ %><div class="af-diag-row"><span>Final <%= c.card_last4 || 'n\u00e3o informado' %></span><strong><%= c.count %></strong></div><% }); %><% if (!knownCards.length) { %><p class="af-diag-empty">Nenhum final identificado.</p><% } %></div>
+      <div class="af-diag-subhead">Status das transa&ccedil;&otilde;es</div>
+      <div class="af-diag-data-list"><% knownStatuses.forEach(function(s){ %><div class="af-diag-row"><span><%= s.status || 'indefinido' %></span><strong><%= s.count %></strong></div><% }); %><% if (!knownStatuses.length) { %><p class="af-diag-empty">Sem status registrados.</p><% } %></div>
+    </section>
+  </div>
+  <div class="af-diag-movements"><%- include('partials/pluggy/movements-panel', { item, movements, accounts, runs, filters, movementsTitle: 'Transacoes da Pluggy', movementsBasePath: '/pluggy/items/' + item.item_id + '/diagnostico' }) %></div>
+  <div class="af-diag-columns">
+    <section class="af-diag-card"><h2>Faturas dispon&iacute;veis <span class="af-diag-hint">at&eacute; 24</span></h2>
+      <% if (!availableBills.length) { %><p class="af-diag-empty">Nenhuma fatura no snapshot.</p><% } %>
+      <div class="af-diag-data-list"><% availableBills.forEach(function(b){ %><div class="af-diag-data-item"><div class="af-diag-row"><span><%= b.account_name %></span><strong><%= brl(b.total_cents) %></strong></div><p>Vencimento: <%= b.due_date ? String(b.due_date).slice(0,10).split('-').reverse().join('/') : '\u2014' %></p></div><% }); %></div>
+    </section>
+    <section class="af-diag-card"><h2>Atividade das consultas</h2>
+      <% if (!availableRuns.length) { %><p class="af-diag-empty">Nenhuma verifica&ccedil;&atilde;o realizada.</p><% } %>
+      <div class="af-diag-data-list"><% availableRuns.forEach(function(run){ %><div class="af-diag-data-item"><div class="af-diag-row"><strong><%= run.status %></strong><span><%= readable(run.started_at) %></span></div><p><%= run.transactions_count %> transa&ccedil;&otilde;es &middot; <%= run.pages_count %> p&aacute;ginas<%= run.error_code ? ' \u00b7 '+run.error_code : '' %></p></div><% }); %></div>
+    </section>
+  </div>
 </div>
 <%- include('partials/footer') %>

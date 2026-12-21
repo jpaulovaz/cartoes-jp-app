@@ -1,28 +1,20 @@
-<%- include("partials/header", { title: title || "AcerttaPay | Opa" }) %>
-
-<section class="mx-auto w-full max-w-3xl ap-ui-screen ap-ui-screen--error">
-  <div class="rounded-xl border border-rose-100/80 bg-white/95 p-6 dark:border-ap-neutral-800 dark:bg-ap-neutral-900/85 sm:p-8 ap-ui-card">
-    <div class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 dark:bg-rose-950/30 dark:text-rose-300 dark:ring-rose-900/40" aria-hidden="true">
-      <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.72 3h16.92a2 2 0 0 0 1.72-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
-      </svg>
-    </div>
-
-    <div class="mt-5 space-y-3">
-      <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-rose-500/80 dark:text-rose-300/80">Ajuste rápido</div>
-      <h1 class="ap-ui-page-title font-bold tracking-tight text-ap-neutral-900 dark:text-white"><%= errorTitle || 'Tem um detalhe pedindo atenção' %></h1>
-      <p class="text-sm font-medium leading-7 text-ap-neutral-600 dark:text-ap-neutral-300 sm:text-base"><%= errorMessage || 'Algo saiu do trilho por aqui.' %></p>
-    </div>
-
-    <div class="mt-6 flex flex-wrap gap-3">
-      <a href="<%= actionHref || '/' %>" class="inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-soft transition hover:-translate-y-0.5 hover:shadow-md dark:bg-white dark:text-ap-neutral-900">
-        <%= actionLabel || 'Voltar para o app' %>
-      </a>
-      <button type="button" onclick="window.history.back()" class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-200 bg-white px-5 py-3 text-sm font-bold text-ap-neutral-700 transition hover:-translate-y-0.5 hover:border-ap-neutral-300 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 dark:hover:border-ap-neutral-600 dark:hover:bg-ap-neutral-800">
-        Voltar uma casa
-      </button>
-    </div>
+<%- include('partials/header', { title: title || 'AcerttaPay | Opa' }) %>
+<link rel="stylesheet" href="/final-screens.css">
+<section class="af-error ap-ui-screen ap-ui-screen--error" aria-labelledby="afErrorTitle">
+  <div class="af-error-card">
+    <span class="af-error-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="m12 3 10 18H2L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></span>
+    <div class="af-error-copy"><span class="af-error-kicker">N&Atilde;O FOI POSS&Iacute;VEL CONTINUAR</span><h1 id="afErrorTitle"><%= errorTitle || 'Algo saiu do esperado' %></h1><p><%= errorMessage || 'N&atilde;o foi poss&iacute;vel abrir esta p&aacute;gina agora.' %></p></div>
+    <div class="af-error-actions"><a class="af-error-btn af-error-btn--primary" href="<%= actionHref || '/' %>"><%= actionLabel || 'Voltar para o app' %></a><button class="af-error-btn" type="button" id="afErrorBack" data-fallback="<%= actionHref || '/' %>">Voltar</button></div>
   </div>
 </section>
-
-<%- include("partials/footer") %>
+<script>
+(function(){
+  var button=document.getElementById('afErrorBack');if(!button)return;
+  button.addEventListener('click',function(){
+    var fallback=button.dataset.fallback||'/';
+    try{var ref=new URL(document.referrer);if(ref.origin===location.origin&&ref.pathname!==location.pathname&&history.length>1){history.back();return;}}catch(_){}
+    location.assign(fallback);
+  });
+})();
+</script>
+<%- include('partials/footer') %>

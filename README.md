@@ -1,3 +1,14 @@
+## Atualizacao 8.0.68 - Telas auxiliares de Setup, Diagnostico, Offline e Erro
+
+PATCH **8.0.67 -> 8.0.68**. Renovadas quatro interfaces ainda pendentes no inventario UI/UX, preservando todas as funcoes e contratos reais:
+
+- `/setup`: Google OAuth (Client ID, Client Secret e callback) e primeiro administrador (nome e email) em duas secoes compactas com explicacao curta sobre callback. Formulario continua enviando via POST `/setup`; o Client Secret salvo nao volta ao navegador e um campo vazio preserva a credencial preexistente no servidor. Nao muda autenticacao nem permissoes.
+- `/pluggy/items/:itemId/diagnostico`: resumo da fonte, datas, consentimento, verificacao manual, contas, finais de cartoes, status, tabela completa de transacoes/filtros, faturas e consultas em uma estrutura mais compacta. Mesmo CSRF e endpoint de verificacao. Rota tecnica, nao fluxo comum.
+- `/offline.html`: estado sem internet, tentar novamente, ultima pagina e ultimo acesso quando disponiveis, rascunho local em leitura e aviso de que nenhuma operacao financeira offline e confirmada. Preserva cache/service worker e dados locais.
+- `error.ejs`: visual coeso com alerta, mensagem dinamica e retorno seguro ao app, sem alterar fluxo de erros e tratamento da resposta.
+
+Os estilos estao isolados em `public/final-screens.css` e na propria pagina offline autocontida, sem empilhar estilos antigos. Atualizacao de cache PWA: `v8.0.68-final-aux-views1`. Sem migrations, mudanca de banco, novas dependencias ou alteracoes de `.env`. O PATCH deve ser aplicado apenas sobre a 8.0.67 consolidada; reiniciar Node/PM2 e reabrir PWA. Testes e limites em `docs/releases/8.0.68.md`.
+
 ## Atualizacao 8.0.67 - Acesso e desbloqueio fiéis aos conceitos aprovados
 
 PATCH **8.0.66 -> 8.0.67**. `/login` e `/lock` ganharam apresentações próprias e consistentes com o conceito aprovado: painel com ondas discretas, logo original, contraste claro/escuro e adaptação Desktop/Mobile/PWA. O Login conserva exclusivamente a autenticação Google e o link da Política de Privacidade. O Bloqueio mostra foto/nome do usuário, PIN conforme configuração (4 a 6 dígitos), Passkey quando disponível, detalhes de cooldown, opção de revelar PIN, recuperação por Google e saída da conta em **Outras opções**. A etapa de recuperação de PIN também recebeu a mesma identidade visual. Nenhum endpoint, regra de sessão, passkey, PIN, finanças, banco ou `.env` foi alterado. Sem nova dependência ou migration. Novo CSS isolado `public/auth-access.css`, cache PWA `v8.0.67-access-gate1`; reiniciar Node/PM2 e reabrir PWA. A homologação real de OAuth, PIN, passkeys, recuperação e PWA deve ocorrer em Pré-Produção. Detalhes em `docs/releases/8.0.67.md`.

@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.67-access-gate1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.67-access-gate1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.68-final-aux-views1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.68-final-aux-views1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   '/admin-prototype.css',
   '/design-system.css',
   '/auth-access.css',
+  '/final-screens.css',
   '/brand-mark.svg',
   '/brand-wallet.png',
   '/app.js',

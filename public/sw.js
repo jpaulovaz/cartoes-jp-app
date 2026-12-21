@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.73-month-batch-alignment1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.73-month-batch-alignment1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.74-notifications-redesign1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.74-notifications-redesign1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

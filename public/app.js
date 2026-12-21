@@ -3176,6 +3176,17 @@
 
   function setPushToggleState(button, statusEl, state) {
     if (!(button instanceof HTMLButtonElement)) return;
+    if (button.dataset.pushToggleVariant === 'switch') {
+      const enabled = state === 'enabled';
+      button.dataset.pushState = state;
+      button.disabled = state === 'loading' || state === 'unsupported' || state === 'blocked';
+      button.setAttribute('aria-checked', enabled ? 'true' : 'false');
+      button.setAttribute('aria-label', enabled ? 'Desativar alertas neste aparelho' : state === 'blocked' ? 'Alertas bloqueados pelo navegador' : 'Ativar alertas neste aparelho');
+      if (statusEl instanceof HTMLElement) {
+        statusEl.textContent = enabled ? 'Ativados neste navegador.' : state === 'blocked' ? 'Bloqueados no navegador.' : state === 'unsupported' ? 'Indisponíveis neste navegador.' : state === 'loading' ? 'Verificando permissão...' : 'Desativados neste navegador.';
+      }
+      return;
+    }
 
     const chosen = getToggleStateConfig(state, getPushToggleVariant(button));
     button.innerHTML = chosen.html;
@@ -3343,50 +3354,103 @@
     const center = document.querySelector('[data-notification-center]');
     if (!(center instanceof HTMLElement)) return;
 
+    const panel = center.querySelector('.ap-alert-center');
     const openButtons = Array.from(document.querySelectorAll('[data-push-center-open]')).filter((element) => element instanceof HTMLElement);
     const closeButtons = Array.from(center.querySelectorAll('[data-notification-center-close]')).filter((element) => element instanceof HTMLElement);
     const backdrop = center.querySelector('[data-notification-center-backdrop]');
-    const focusTarget = center.querySelector('[data-notification-center-close]');
+    const filters = Array.from(center.querySelectorAll('[data-notification-filter]'));
+    const entries = Array.from(center.querySelectorAll('[data-notification-entry]'));
+    const groups = Array.from(center.querySelectorAll('[data-notification-group]'));
+    const emptyFilter = center.querySelector('[data-notification-empty-filter]');
+    let opener = null;
+    let activeFilter = 'all';
 
-    function setExpanded(expanded) {
-      openButtons.forEach((button) => {
-        button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-      });
+    function isPhone() {
+      return document.documentElement.dataset.opDevice === 'phone';
     }
 
-    function openCenter() {
+    function updateMobileBounds() {
+      if (!isPhone()) return;
+      const appHeader = document.querySelector('body > header[data-op-topbar]');
+      const appFooter = document.querySelector('body > nav[data-op-bottom-nav]');
+      const headBottom = appHeader instanceof HTMLElement ? Math.max(0, appHeader.getBoundingClientRect().bottom) : 0;
+      const footTop = appFooter instanceof HTMLElement ? Math.min(window.innerHeight, appFooter.getBoundingClientRect().top) : window.innerHeight;
+      center.style.setProperty('--ap-alert-top', `${Math.round(headBottom)}px`);
+      center.style.setProperty('--ap-alert-bottom', `${Math.max(0, Math.round(window.innerHeight - footTop))}px`);
+    }
+
+    function setExpanded(expanded) {
+      openButtons.forEach((button) => button.setAttribute('aria-expanded', expanded ? 'true' : 'false'));
+    }
+
+    function applyFilter(filter) {
+      activeFilter = ['all', 'unread', 'actions'].includes(filter) ? filter : 'all';
+      filters.forEach((button) => {
+        const selected = button.dataset.notificationFilter === activeFilter;
+        button.classList.toggle('is-active', selected);
+        button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      });
+      let visibleTotal = 0;
+      entries.forEach((entry) => {
+        const visible = activeFilter === 'all'
+          || (activeFilter === 'unread' && entry.dataset.notificationRead === '0')
+          || (activeFilter === 'actions' && entry.dataset.notificationAction === '1');
+        entry.hidden = !visible;
+        if (visible) visibleTotal++;
+      });
+      groups.forEach((group) => {
+        group.hidden = !Array.from(group.querySelectorAll('[data-notification-entry]')).some((entry) => !entry.hidden);
+      });
+      if (emptyFilter instanceof HTMLElement) emptyFilter.hidden = visibleTotal > 0;
+    }
+
+    function openCenter(button) {
+      if (!center.classList.contains('hidden')) return;
+      opener = button instanceof HTMLElement ? button : document.activeElement;
+      updateMobileBounds();
+      if (panel instanceof HTMLElement) panel.setAttribute('aria-modal', isPhone() ? 'false' : 'true');
       center.classList.remove('hidden');
       center.setAttribute('aria-hidden', 'false');
       document.body.classList.add('op-notification-center-open');
+      applyFilter('all');
       setExpanded(true);
       window.requestAnimationFrame(() => {
-        if (focusTarget instanceof HTMLElement) focusTarget.focus();
+        const first = isPhone() ? center.querySelector('.ap-alert-back') : center.querySelector('.ap-alert-close');
+        if (first instanceof HTMLElement) first.focus();
       });
     }
 
     function closeCenter() {
+      if (center.classList.contains('hidden')) return;
       center.classList.add('hidden');
       center.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('op-notification-center-open');
       setExpanded(false);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      opener = null;
     }
 
-    openButtons.forEach((button) => {
-      button.addEventListener('click', () => openCenter());
+    openButtons.forEach((button) => button.addEventListener('click', () => openCenter(button)));
+    closeButtons.forEach((button) => button.addEventListener('click', closeCenter));
+    if (backdrop instanceof HTMLElement) backdrop.addEventListener('click', closeCenter);
+    filters.forEach((button) => button.addEventListener('click', () => applyFilter(button.dataset.notificationFilter)));
+    window.addEventListener('resize', () => {
+      if (!center.classList.contains('hidden')) updateMobileBounds();
     });
-
-    closeButtons.forEach((button) => {
-      button.addEventListener('click', () => closeCenter());
-    });
-
-    if (backdrop instanceof HTMLElement) {
-      backdrop.addEventListener('click', () => closeCenter());
-    }
-
     document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !center.classList.contains('hidden')) {
+      if (center.classList.contains('hidden')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
         closeCenter();
+        return;
       }
+      if (event.key !== 'Tab' || isPhone()) return;
+      const candidates = Array.from(center.querySelectorAll('button:not([disabled]), a[href], [tabindex="0"]'))
+        .filter((el) => el instanceof HTMLElement && el.getAttribute('tabindex') !== '-1' && !el.closest('[hidden]') && el.getClientRects().length);
+      if (!candidates.length) return;
+      const first = candidates[0], last = candidates[candidates.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
   }
 

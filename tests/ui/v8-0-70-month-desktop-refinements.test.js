@@ -88,10 +88,10 @@ test('8.0.70: alinhamento estavel, distribuicao e rateios/acoes preservados', ()
 
 test('8.0.70: versoes, PWA e dependencias coerentes', () => {
   const pkg=JSON.parse(read('package.json'));const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.73');
+  assert.equal(pkg.version,'8.0.74');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.73-month-batch-alignment1/);
+  assert.match(read('public/sw.js'),/v8\.0\.74-notifications-redesign1/);
   assert.match(read('public/sw.js'),/'\/month-concept\.css'/);
   assert.match(read('README.md'),/Atualiza[cç][aã]o 8\.0\.70/i);
 });

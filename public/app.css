@@ -3479,7 +3479,7 @@ html.dark .op-summary-share-action--whatsapp { color: #79dca9; }
   }
 }
 
-/* Central de notificacoes 8.0.74: drawer Desktop e tela de conteudo PWA.
+/* Central de notificacoes 8.0.75: drawer Desktop e tela de conteudo PWA.
    Tokens do design system original; estados e permissoes continuam em app.js. */
 .ap-alert-overlay {
   position: fixed;
@@ -3753,32 +3753,49 @@ html.dark .ap-alert-entry__icon--review { color: #f0c787; background: #3b3021; }
 .ap-alert-device__copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .ap-alert-device__copy strong { font-size: .76rem; font-weight: 760; color: var(--ap-ink); }
 .ap-alert-device__copy small { font-size: .66rem; color: var(--ap-muted); line-height: 1.35; }
-.ap-alert-switch {
+.ap-alert-header-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.ap-alert-header-toggle__label {
+  color: var(--ap-muted);
+  font-size: .73rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Mesmo formato do switch de Configuracoes: 39x23px, polegar 17px. */
+.ap-alert-header .setting-switch.ap-alert-switch {
   position: relative;
-  flex: 0 0 45px;
-  width: 45px;
-  height: 27px;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 39px;
+  width: 39px;
+  height: 23px;
   padding: 0;
-  border-radius: 99px;
   border: 1px solid var(--ap-line);
-  background: #acb9bb;
+  border-radius: 30px;
+  background: var(--ap-line);
   cursor: pointer;
 }
-.ap-alert-switch[data-push-state="enabled"] { background: #078c78; border-color: #078c78; }
-.ap-alert-switch:disabled { opacity: .55; cursor: not-allowed; }
+.ap-alert-header .ap-alert-switch[data-push-state="enabled"] { background: #078c78; border-color: #078c78; }
+.ap-alert-header .ap-alert-switch:disabled { opacity: .55; cursor: not-allowed; }
 .ap-alert-switch__thumb {
   display: block;
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 19px;
-  height: 19px;
+  top: 2px;
+  left: 2px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   background: white;
   box-shadow: 0 1px 3px rgba(0,0,0,.17);
   transition: transform .16s;
 }
-.ap-alert-switch[aria-checked="true"] .ap-alert-switch__thumb { transform: translateX(18px); }
+.ap-alert-switch[aria-checked="true"] .ap-alert-switch__thumb { transform: translateX(16px); }
+.ap-alert-switch:focus-visible { outline: 2px solid var(--ap-teal-deep); outline-offset: 3px; }
 .ap-alert-preferences {
   display: flex;
   align-items: center;
@@ -3801,7 +3818,8 @@ html.dark .ap-alert-entry__icon--review { color: #f0c787; background: #3b3021; }
 /* Smartphone/PWA: a central ocupa toda a area de conteudo, preservando
    a barra superior e a navegacao inferior reais (sem controles duplicados). */
 body.op-device-phone .ap-alert-overlay {
-  inset: var(--ap-alert-top, 0px) 0 var(--ap-alert-bottom, 0px);
+  inset: var(--ap-alert-top, 0px) auto var(--ap-alert-bottom, 0px) 0;
+  width: var(--ap-alert-width, 100%);
 }
 body.op-device-phone .ap-alert-backdrop { display: none; }
 body.op-device-phone .op-notification-center.ap-alert-center {
@@ -3820,6 +3838,7 @@ body.op-device-phone .ap-alert-header {
 }
 body.op-device-phone .ap-alert-back { display: inline-flex; }
 body.op-device-phone .ap-alert-close { display: none; }
+body.op-device-phone .ap-alert-header-toggle__label { font-size: .69rem; }
 body.op-device-phone .ap-alert-heading h2 { font-size: 1.22rem; }
 body.op-device-phone .ap-alert-heading p { font-size: .73rem; }
 body.op-device-phone .ap-alert-icon-button { width: 38px; height: 38px; flex-basis: 38px; }
@@ -3831,10 +3850,19 @@ body.op-device-phone .ap-alert-toolbar {
   gap: 5px;
   background: var(--ap-bg);
 }
-body.op-device-phone .ap-alert-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+body.op-device-phone .ap-alert-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+body.op-device-phone .ap-alert-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; min-width: 0; }
 body.op-device-phone .ap-alert-filter { width: 100%; font-size: .77rem; min-height: 38px; padding: 8px 4px; }
-body.op-device-phone .ap-alert-bulk { justify-content: flex-end; }
-body.op-device-phone .ap-alert-text-action { min-height: 31px; font-size: .71rem; }
+/* Acoes e Limpar lidas permanecem no Desktop; PWA usa apenas os dois filtros e leitura em lote. */
+body.op-device-phone .ap-alert-filter[data-notification-filter="actions"],
+body.op-device-phone .ap-alert-text-action--secondary { display: none; }
+body.op-device-phone .ap-alert-bulk { justify-content: flex-end; min-width: 0; }
+body.op-device-phone .ap-alert-text-action { min-height: 38px; max-width: 125px; font-size: .71rem; line-height: 1.25; text-align: right; white-space: normal; }
 body.op-device-phone .op-notification-center__body.ap-alert-list { padding: 0 14px 18px; }
 body.op-device-phone .ap-alert-group h3 { margin: 14px 0 9px; padding: 0; border: 0; font-size: .96rem; }
 body.op-device-phone .ap-alert-group__entries { gap: 8px; }
@@ -3857,6 +3885,64 @@ body.op-device-phone .op-notification-item.ap-alert-entry.op-notification-item--
 body.op-device-phone .op-notification-item.ap-alert-entry.is-unread:hover {
   background: color-mix(in srgb, var(--ap-teal-soft) 38%, var(--ap-surface));
   border-color: color-mix(in srgb, var(--ap-teal) 28%, var(--ap-line));
+}
+/* Touch swipe: a deliberate reveal, never delete on gesture alone. */
+.ap-alert-swipe-shell { display: contents; }
+.ap-alert-swipe-shell[hidden], body.op-device-phone .ap-alert-swipe-shell[hidden] { display: none; }
+.ap-alert-swipe-delete-form { display: none; }
+body.op-device-phone .ap-alert-swipe-shell {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 12px;
+  touch-action: pan-y;
+}
+body.op-device-phone .ap-alert-swipe-shell > .ap-alert-entry {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  margin: 0;
+  transition: transform .18s ease;
+}
+body.op-device-phone .ap-alert-swipe-shell.is-revealed > .ap-alert-entry {
+  transform: translateX(-84px);
+}
+body.op-device-phone .ap-alert-swipe-delete-form {
+  display: flex;
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 84px;
+  margin: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+body.op-device-phone .ap-alert-swipe-shell.is-revealed > .ap-alert-swipe-delete-form {
+  visibility: visible;
+  pointer-events: auto;
+}
+body.op-device-phone .ap-alert-swipe-delete {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 8px 4px;
+  border: 0;
+  background: #b8323d;
+  color: white;
+  font-size: .71rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+body.op-device-phone .ap-alert-swipe-delete svg { width: 19px; height: 19px; }
+body.op-device-phone .ap-alert-swipe-delete:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+@media (prefers-reduced-motion: reduce) {
+  body.op-device-phone .ap-alert-swipe-shell > .ap-alert-entry { transition: none; }
 }
 body.op-device-phone .ap-alert-entry__state { margin-top: 16px; flex-basis: 6px; width: 6px; height: 6px; }
 body.op-device-phone .op-notification-item__icon.ap-alert-entry__icon { width: 36px; height: 36px; flex-basis: 36px; }

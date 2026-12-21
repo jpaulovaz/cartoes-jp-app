@@ -61,6 +61,18 @@ function createNotificationsService(deps = {}) {
     };
   }
 
+  function deleteNotification(notificationId, userId) {
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
+      return { status: 400, body: { ok: false, error: 'invalid_notification' }, flash: { type: 'error', message: 'Aviso inválido.' } };
+    }
+    const result = repository.deleteNotificationForUser(notificationId, userId);
+    if (!result || Number(result.changes) !== 1) {
+      // Do not disclose the existence of another user's notification.
+      return { status: 404, body: { ok: false, error: 'notification_not_found' }, flash: { type: 'info', message: 'Este aviso não está mais disponível.' } };
+    }
+    return { status: 200, body: { ok: true, id: notificationId }, flash: { type: 'success', message: 'Notificação excluída.' } };
+  }
+
   function readNotification(notificationId, userId) {
     if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
       return { redirectTo: '/geral', flash: { type: 'error', message: 'Ops, esse aviso não é válido.' } };
@@ -102,6 +114,7 @@ function createNotificationsService(deps = {}) {
     unsubscribePush,
     markAllAsRead,
     clearRead,
+    deleteNotification,
     readNotification,
     openNotification,
     openLegacyNotification

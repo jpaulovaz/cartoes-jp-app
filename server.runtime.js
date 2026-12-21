@@ -4874,6 +4874,7 @@ app.use((req, res, next) => {
   res.locals.recentNotifications = [];
   res.locals.pushNotificationsEnabled = isPushConfigured();
   res.locals.pushPublicKey = getPushPublicKey();
+  res.locals.notificationCsrfToken = '';
   res.locals.bankAccountsEnabled = false;
   res.locals.appVersion = APP_VERSION;
   res.locals.cardBrandOptions = CARD_BRAND_OPTIONS;
@@ -4921,6 +4922,7 @@ app.use((req, res, next) => {
     res.locals.unreadNotificationCount = Number(notificationCounts.unread || 0);
     res.locals.readNotificationCount = Number(notificationCounts.read || 0);
     res.locals.recentNotifications = getRecentNotificationsPreview(req.user.id, 6);
+    res.locals.notificationCsrfToken = require('./src/pluggy/routes').createCsrfToken(req);
     const currentUser = req.currentUser || getUserRecord(req.user.id, { includeDeleted: false });
     req.currentUser = currentUser || null;
 
@@ -8072,6 +8074,13 @@ function markNotificationAsRead(notificationId, userId) {
   `).run(nowIso(), notificationId, userId);
 }
 
+function deleteNotificationForUser(notificationId, userId) {
+  return db.prepare(`
+    DELETE FROM notifications
+    WHERE id = ? AND user_id = ?
+  `).run(notificationId, userId);
+}
+
 function markAllNotificationsAsRead(userId) {
   return db.prepare(`
     UPDATE notifications
@@ -9054,7 +9063,8 @@ registerNotificationsRoutes(app, {
     SELECT * FROM notifications WHERE href=? AND user_id=? ORDER BY id DESC LIMIT 1
   `).get(href, userId),
   resolveNotificationDestination: (notification, userId) => notificationNavigationService.resolve(notification, userId),
-  markNotificationAsRead
+  markNotificationAsRead,
+  deleteNotificationForUser
 });
 
 function getContactDeletionBlockers() {

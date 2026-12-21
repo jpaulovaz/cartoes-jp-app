@@ -8,7 +8,8 @@ function createNotificationsRepository(deps = {}) {
     getNotificationForUser,
     getNotificationByHrefForUser,
     resolveNotificationDestination,
-    markNotificationAsRead
+    markNotificationAsRead,
+    deleteNotificationForUser
   } = deps;
 
   return {
@@ -20,7 +21,8 @@ function createNotificationsRepository(deps = {}) {
     getNotificationForUser,
     getNotificationByHrefForUser,
     resolveNotificationDestination,
-    markNotificationAsRead
+    markNotificationAsRead,
+    deleteNotificationForUser
   };
 }
 

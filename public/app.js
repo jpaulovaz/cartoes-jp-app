@@ -3359,7 +3359,7 @@
     const closeButtons = Array.from(center.querySelectorAll('[data-notification-center-close]')).filter((element) => element instanceof HTMLElement);
     const backdrop = center.querySelector('[data-notification-center-backdrop]');
     const filters = Array.from(center.querySelectorAll('[data-notification-filter]'));
-    const entries = Array.from(center.querySelectorAll('[data-notification-entry]'));
+    const entries = () => Array.from(center.querySelectorAll('[data-notification-entry]'));
     const groups = Array.from(center.querySelectorAll('[data-notification-group]'));
     const emptyFilter = center.querySelector('[data-notification-empty-filter]');
     let opener = null;
@@ -3375,6 +3375,8 @@
       const appFooter = document.querySelector('body > nav[data-op-bottom-nav]');
       const headBottom = appHeader instanceof HTMLElement ? Math.max(0, appHeader.getBoundingClientRect().bottom) : 0;
       const footTop = appFooter instanceof HTMLElement ? Math.min(window.innerHeight, appFooter.getBoundingClientRect().top) : window.innerHeight;
+      const viewportWidth = document.documentElement.clientWidth || window.visualViewport?.width || window.innerWidth;
+      center.style.setProperty('--ap-alert-width', `${Math.round(viewportWidth)}px`);
       center.style.setProperty('--ap-alert-top', `${Math.round(headBottom)}px`);
       center.style.setProperty('--ap-alert-bottom', `${Math.max(0, Math.round(window.innerHeight - footTop))}px`);
     }
@@ -3384,24 +3386,33 @@
     }
 
     function applyFilter(filter) {
-      activeFilter = ['all', 'unread', 'actions'].includes(filter) ? filter : 'all';
+      activeFilter = isPhone() && filter === 'actions' ? 'all' : (['all', 'unread', 'actions'].includes(filter) ? filter : 'all');
       filters.forEach((button) => {
         const selected = button.dataset.notificationFilter === activeFilter;
         button.classList.toggle('is-active', selected);
         button.setAttribute('aria-pressed', selected ? 'true' : 'false');
       });
       let visibleTotal = 0;
-      entries.forEach((entry) => {
+      entries().forEach((entry) => {
         const visible = activeFilter === 'all'
           || (activeFilter === 'unread' && entry.dataset.notificationRead === '0')
           || (activeFilter === 'actions' && entry.dataset.notificationAction === '1');
         entry.hidden = !visible;
+        const shell = entry.closest('[data-notification-swipe-shell]');
+        if (shell instanceof HTMLElement) shell.hidden = !visible;
         if (visible) visibleTotal++;
       });
       groups.forEach((group) => {
         group.hidden = !Array.from(group.querySelectorAll('[data-notification-entry]')).some((entry) => !entry.hidden);
       });
-      if (emptyFilter instanceof HTMLElement) emptyFilter.hidden = visibleTotal > 0;
+      if (emptyFilter instanceof HTMLElement) {
+        emptyFilter.hidden = visibleTotal > 0;
+        emptyFilter.textContent = entries().length
+          ? 'Nenhuma notifica\u00e7\u00e3o corresponde a este filtro.'
+          : 'Nenhuma notifica\u00e7\u00e3o nesta lista.';
+      }
+      const note = center.querySelector('[data-notification-preview-note]');
+      if (note instanceof HTMLElement) note.hidden = entries().length === 0;
     }
 
     function openCenter(button) {
@@ -3422,6 +3433,7 @@
 
     function closeCenter() {
       if (center.classList.contains('hidden')) return;
+      if (openSwipeShell) setSwipeRevealed(openSwipeShell, false);
       center.classList.add('hidden');
       center.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('op-notification-center-open');
@@ -3430,12 +3442,143 @@
       opener = null;
     }
 
+    // A notificacao, e nao a compra, e removida. O gesto apenas revela o botao.
+    const swipeShells = Array.from(center.querySelectorAll('[data-notification-swipe-shell]'));
+    let openSwipeShell = null;
+    let suppressSwipeClickUntil = 0;
+
+    function setSwipeRevealed(shell, revealed) {
+      if (!(shell instanceof HTMLElement)) return;
+      const open = Boolean(revealed) && isPhone();
+      if (open && openSwipeShell && openSwipeShell !== shell) setSwipeRevealed(openSwipeShell, false);
+      shell.classList.toggle('is-revealed', open);
+      const button = shell.querySelector('.ap-alert-swipe-delete');
+      if (button instanceof HTMLButtonElement) button.disabled = !open;
+      if (open) openSwipeShell = shell;
+      else if (openSwipeShell === shell) openSwipeShell = null;
+    }
+
+    function updateUnreadAfterDelete(shell) {
+      const entry = shell.querySelector('[data-notification-entry]');
+      if (!(entry instanceof HTMLElement) || entry.dataset.notificationRead !== '0') return;
+      const current = Math.max(0, Number(center.dataset.notificationUnreadCount) || 0);
+      const next = Math.max(0, current - 1);
+      center.dataset.notificationUnreadCount = String(next);
+      const heading = center.querySelector('.ap-alert-heading p');
+      if (heading instanceof HTMLElement) {
+        heading.textContent = next ? `${next} ${next === 1 ? 'n\u00e3o lida' : 'n\u00e3o lidas'}` : 'Seus avisos em um s\u00f3 lugar';
+      }
+      document.querySelectorAll('[data-push-center-icon]').forEach((icon) => {
+        if (!(icon instanceof HTMLElement)) return;
+        let badge = icon.querySelector('.op-utility-btn__badge');
+        if (next === 0) { if (badge) badge.remove(); return; }
+        if (!badge) { badge = document.createElement('span'); badge.className = 'op-utility-btn__badge'; icon.appendChild(badge); }
+        badge.textContent = next > 99 ? '99+' : String(next);
+      });
+      const markAll = center.querySelector('[data-notification-mark-all-form]');
+      if (markAll instanceof HTMLElement && next === 0) markAll.hidden = true;
+    }
+
+    swipeShells.forEach((shell) => {
+      if (!(shell instanceof HTMLElement)) return;
+      const entry = shell.querySelector('[data-notification-entry]');
+      const form = shell.querySelector('[data-notification-delete-form]');
+      let start = null;
+      let tracking = null;
+      let shifted = false;
+      shell.addEventListener('touchstart', (event) => {
+        if (!isPhone() || event.touches.length !== 1 || event.target.closest('.ap-alert-swipe-delete')) return;
+        const touch = event.touches[0];
+        start = { x: touch.clientX, y: touch.clientY };
+        tracking = null;
+        shifted = false;
+      }, { passive: true });
+      shell.addEventListener('touchmove', (event) => {
+        if (!start || !isPhone() || event.touches.length !== 1) return;
+        const touch = event.touches[0];
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        if (!tracking && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+          tracking = Math.abs(dx) > Math.abs(dy) * 1.3 ? 'horizontal' : 'vertical';
+        }
+        if (tracking !== 'horizontal') return;
+        shifted = Math.abs(dx) > 15;
+        event.preventDefault();
+      }, { passive: false });
+      shell.addEventListener('touchend', (event) => {
+        if (!start || tracking !== 'horizontal') { start = null; tracking = null; return; }
+        const end = event.changedTouches[0];
+        const dx = end ? end.clientX - start.x : 0;
+        start = null;
+        tracking = null;
+        if (shifted) suppressSwipeClickUntil = Date.now() + 400;
+        if (dx < -38) setSwipeRevealed(shell, true);
+        else if (dx > 38) setSwipeRevealed(shell, false);
+      }, { passive: true });
+      shell.addEventListener('touchcancel', () => { start = null; tracking = null; });
+      // Keyboard alternative without showing destructive controls on Desktop.
+      if (entry instanceof HTMLElement) {
+        entry.addEventListener('keydown', (event) => {
+          if (!isPhone() || event.target !== entry) return;
+          if (event.key === 'ArrowLeft' || event.key === 'Delete') {
+            event.preventDefault();
+            setSwipeRevealed(shell, true);
+            const button = shell.querySelector('.ap-alert-swipe-delete');
+            if (button instanceof HTMLElement) button.focus();
+          } else if (event.key === 'ArrowRight' || event.key === 'Escape') {
+            event.preventDefault();
+            setSwipeRevealed(shell, false);
+          }
+        });
+      }
+      if (form instanceof HTMLFormElement) {
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (!isPhone() || !shell.classList.contains('is-revealed')) return;
+          const button = form.querySelector('.ap-alert-swipe-delete');
+          if (button instanceof HTMLButtonElement) button.disabled = true;
+          try {
+            const response = await fetch(form.action, {
+              method: 'POST',
+              credentials: 'same-origin',
+              headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+              body: new URLSearchParams(new FormData(form))
+            });
+            const contentType = String(response.headers.get('content-type') || '');
+            const result = contentType.includes('application/json') ? await response.json() : null;
+            if (!response.ok || !result?.ok) throw new Error('N\u00e3o foi poss\u00edvel excluir este aviso. Atualize a lista e tente novamente.');
+            updateUnreadAfterDelete(shell);
+            if (openSwipeShell === shell) openSwipeShell = null;
+            const focusTarget = center.querySelector('[data-notification-filter="all"]');
+            shell.remove();
+            applyFilter(activeFilter);
+            if (focusTarget instanceof HTMLElement) focusTarget.focus();
+            if (typeof window.showAppToast === 'function') window.showAppToast('Notifica\u00e7\u00e3o exclu\u00edda.', { tone: 'success' });
+          } catch (error) {
+            if (button instanceof HTMLButtonElement) button.disabled = false;
+            const message = error?.message || 'Falha ao excluir aviso.';
+            if (typeof window.showAppToast === 'function') window.showAppToast(message, { tone: 'error' });
+            else if (typeof window.showAppAlert === 'function') window.showAppAlert({ title: 'Notifica\u00e7\u00f5es', message, tone: 'error' });
+            else console.error('[notifications] delete', error);
+          }
+        });
+      }
+    });
+    center.addEventListener('click', (event) => {
+      if (Date.now() < suppressSwipeClickUntil && event.target.closest('.ap-alert-entry')) {
+        event.preventDefault(); event.stopPropagation();
+      }
+    }, true);
+
     openButtons.forEach((button) => button.addEventListener('click', () => openCenter(button)));
     closeButtons.forEach((button) => button.addEventListener('click', closeCenter));
     if (backdrop instanceof HTMLElement) backdrop.addEventListener('click', closeCenter);
-    filters.forEach((button) => button.addEventListener('click', () => applyFilter(button.dataset.notificationFilter)));
+    filters.forEach((button) => button.addEventListener('click', () => {
+      if (openSwipeShell) setSwipeRevealed(openSwipeShell, false);
+      applyFilter(button.dataset.notificationFilter);
+    }));
     window.addEventListener('resize', () => {
-      if (!center.classList.contains('hidden')) updateMobileBounds();
+      if (!center.classList.contains('hidden')) { updateMobileBounds(); if (isPhone() && activeFilter === 'actions') applyFilter('all'); }
     });
     document.addEventListener('keydown', (event) => {
       if (center.classList.contains('hidden')) return;

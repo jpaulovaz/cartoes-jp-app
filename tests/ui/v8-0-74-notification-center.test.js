@@ -25,7 +25,7 @@ function renderAlertBlock(notifications, unread = 0, readCount = 0) {
   }
   js += 'out+=' + JSON.stringify(block.slice(offset)) + ';\nreturn out;';
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  return new Function('recentNotificationItems','unreadNotifications','readNotifications','pushPublicKey','esc',js)(notifications, unread, readCount, 'test-key', esc);
+  return new Function('recentNotificationItems','unreadNotifications','readNotifications','pushPublicKey','notificationCsrfToken','esc',js)(notifications, unread, readCount, 'test-key', 'csrf-sample', esc);
 }
 
 test('8.0.74: centra notificacoes no painel Desktop e preenche area PWA sem duplicar controles globais', () => {
@@ -102,8 +102,8 @@ test('8.0.74: sem notificacoes a central exibe um estado vazio funcional', () =>
 test('8.0.74: versao, lockfile e cache PWA atualizados sem dependencias novas', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.74');
+  assert.equal(pkg.version,'8.0.75');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.0\.74-notifications-redesign1/);
+  assert.match(read('public/sw.js'),/v8\.0\.75-notification-swipe1/);
 });

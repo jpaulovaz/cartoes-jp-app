@@ -58,6 +58,16 @@ function createNotificationsController(deps = {}) {
       return res.redirect(redirectBackOr(req, '/geral'));
     },
 
+    deleteNotification(req, res) {
+      const result = service.deleteNotification(Number(req.params.id), req.user.id);
+      res.set('Cache-Control', 'no-store');
+      const wantsJson = /application\/json/i.test(String(req.get?.('Accept') || ''))
+        || String(req.get?.('X-Requested-With') || '').toLowerCase() === 'xmlhttprequest';
+      if (wantsJson) return res.status(result.status).json(result.body);
+      applyFlash(req, result.flash);
+      return res.redirect(redirectBackOr(req, '/geral'));
+    },
+
     readNotification(req, res) {
       const result = service.readNotification(Number(req.params.id), req.user.id);
       applyFlash(req, result.flash);

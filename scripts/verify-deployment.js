@@ -26,7 +26,7 @@ const lock = JSON.parse(read('package-lock.json'));
 
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
 
-fail(pkg.version === '8.0.50', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.51', `versao inesperada: ${pkg.version}`);
 
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 
@@ -178,13 +178,13 @@ fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl s
 
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 
-fail(read('public/sw.js').includes('v8.0.50-settings-prototype-complete1'), 'cache PWA 8.0.50 nao foi atualizado');
+fail(read('public/sw.js').includes('v8.0.51-settings-fidelity1'), 'cache PWA 8.0.50 nao foi atualizado');
 
 
 
 fail(migration.includes('migratePurchaseCategoriesV712') && read('src/purchase-categories/schema-v712.js').includes('seed_key'), 'migration de identidade de categorias 7.12.0 ausente');
 
-fail(read('views/settings.ejs').includes('data-settings-panel="categories"') && read('views/settings.ejs').includes("include('partials/settings/categories-section'") && read('public/settings-social.js').includes("categories:[") && read('views/partials/settings/categories-section.ejs').includes('data-category-manager-open') && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'gestao de categorias em Settings 7.12.0 ausente');
+fail(read('views/settings.ejs').includes('id="apSettingsApp"') && read('public/settings-prototype.js').includes('data-modal="add-category"') && read('public/settings-prototype.js').includes('/purchase-categories') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'Categorias não estão integradas ao protótipo /settings');
 
 fail(!read('views/month.ejs').includes('op-month-categories-card'), 'cadastro administrativo de categorias ainda polui /month');
 
@@ -198,13 +198,13 @@ fail(read('public/app.css').includes('.op-manual-purchase-core-fields') && read(
 
 fail(!/body\.op-rebrand-v73 :is\([^)]*\.op-settings-content[^)]*\)\s*(?:>|\{|\[)/.test(read('public/rebrand.css')), 'wrapper de Settings voltou a herdar a superficie global');
 
-fail(read('public/app.js').includes("z-[10070]") && read('public/app.js').includes("appActionDialog = '1'") && read('views/settings.ejs').includes('[data-app-action-dialog][aria-hidden="false"]'), 'pilha de dialogs 7.12.3 ausente');
+fail(read('views/settings.ejs').includes('id="apSettingsModal"') && read('public/settings-prototype.js').includes('aria-modal="true"') && read('public/settings-prototype.css').includes('z-index:10080') && read('public/settings-prototype.js').includes('data-action="close-overlay"'), 'Modais do protótipo Settings sem camada e fechamento corretos');
 
 fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
 
 fail(read('views/partials/settings/pix-section.ejs').includes('ssv-card op-settings-pix-panel') && read('public/settings-social.css').includes('.ssv-form-grid') && read('views/partials/settings/pix-section.ejs').includes('name="pix_key_type"') && read('views/partials/settings/pix-section.ejs').includes('name="return_to"') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'formulario Pix 8.0.50 sem campos ou apresentacao canônica');
 
-fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
+fail(read('public/settings-prototype.js').includes('async function submitCategory(form)') && read('public/settings-prototype.js').includes('X-Requested-With') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'Mutações das categorias precisam usar os contratos JSON reais');
 
 fail(read('views/month.ejs').includes('op-mobile-pro-filter-state') && !read('views/month.ejs').includes('op-mobile-pro-chip-row') && read('public/app.css').includes('.op-mobile-pro-filter-btn.is-active'), 'filtros Mobile/PWA simplificados 7.13.1 ausentes');
 
@@ -368,5 +368,5 @@ if (errors.length) {
 
 }
 
-console.log('OK - pacote 8.0.50 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.51 e schema de deploy coerentes.');
 

@@ -1,3 +1,12 @@
+## Atualização 8.0.51 — /settings fiel ao protótipo aprovado (pendente de homologação)
+
+A versão 8.0.50 não foi homologada. Este PATCH substitui **a apresentação de todas as seções e modais de `/settings`** pelo conceito aprovado (`AcerttaPay_Settings_Prototipo_Navegavel(2).zip`): Visão geral, Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy. A capa e os fluxos internos usam a mesma geometria, controles, títulos e hierarquia visual, com integração ao tema e à navegação reais do AcerttaPay. A exceção do Perfil usa lápis individual para editar nome, e-mail e telefone.
+
+- Os parciais e modais visuais antigos não são mais renderizados em `/settings`; os endpoints e validações do backend são preservados.
+- Edição contextual real de perfil, recorte/foto, alertas, categorias, Pix, PIN, passkeys, credenciais e webhook Pluggy. Secrets e PIN não são injetados no HTML.
+- PATCH **8.0.50 → 8.0.51**; **sem migration, alteração financeira, `.env` ou nova dependência**. Cache PWA `v8.0.51-settings-fidelity1`.
+- Reiniciar Node/PM2 e fechar/reabrir o PWA após aplicar o incremental. **Pré-Produção pendente de homologação real**; ver `docs/releases/8.0.51.md` para testes, limitações e rollback.
+
 ## Atualização 8.0.50 — Configurações alinhadas integralmente ao protótipo aprovado
 
 - **Correção da entrega 8.0.49:** `/settings` agora aplica o conceito compacto em **todas as seções**, não apenas na tela inicial: Perfil, Minha Rede, Alertas, Categorias, Pix, Segurança e Pluggy.

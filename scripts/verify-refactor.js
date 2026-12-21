@@ -174,7 +174,7 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
 
-fail(pkg.version === '8.0.50', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.0.51', `Versão incorreta: ${pkg.version}`);
 
 const runtime = read('server.runtime.js');
 
@@ -262,7 +262,7 @@ fail(!/tax_number|document_number|payment_data_json|raw_payment_data/i.test(read
 
 fail(read('src/purchase-categories/schema-v712.js').includes('seed_key') && migration.includes('migratePurchaseCategoriesV712'), 'Identidade estavel de categorias 7.12.0 ausente');
 
-fail(read('views/settings.ejs').includes('data-settings-panel="categories"') && read('views/settings.ejs').includes("include('partials/settings/categories-section'") && read('public/settings-social.js').includes("categories:[") && read('views/partials/settings/categories-section.ejs').includes('data-category-manager-open') && read('views/partials/settings/categories-section.ejs').includes('data-category-remove-form'), 'Gestao de categorias em Settings 7.12.0 ausente');
+fail(read('views/settings.ejs').includes('id="apSettingsApp"') && read('public/settings-prototype.js').includes('data-modal="add-category"') && read('public/settings-prototype.js').includes('/purchase-categories') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'Categorias não estão integradas ao protótipo /settings');
 
 fail(!read('views/month.ejs').includes('op-month-categories-card'), 'Cadastro de categorias nao deve permanecer em /month');
 
@@ -276,13 +276,13 @@ fail(read('public/app.css').includes('.op-manual-purchase-core-fields') && read(
 
 fail(!/body\.op-rebrand-v73 :is\([^)]*\.op-settings-content[^)]*\)\s*(?:>|\{|\[)/.test(read('public/rebrand.css')), 'Wrapper de Settings voltou a herdar a superficie global');
 
-fail(appJs.includes("z-[10070]") && appJs.includes("appActionDialog = '1'") && read('views/settings.ejs').includes('[data-app-action-dialog][aria-hidden="false"]'), 'Pilha de dialogs 7.12.3 nao esta protegida');
+fail(read('views/settings.ejs').includes('id="apSettingsModal"') && read('public/settings-prototype.js').includes('aria-modal="true"') && read('public/settings-prototype.css').includes('z-index:10080') && read('public/settings-prototype.js').includes('data-action="close-overlay"'), 'Modais Settings sem camada e fechamento corretos');
 
 fail(!read('views/partials/settings/profile-section.ejs').includes('op-settings-context-note rounded-xl border border-ap-accent-100') && !read('views/partials/settings/profile-section.ejs').includes('op-settings-photo-note'), 'placeholders vazios do Perfil 7.12.3 voltaram');
 
 fail(read('views/partials/settings/pix-section.ejs').includes('ssv-card op-settings-pix-panel') && read('public/settings-social.css').includes('.ssv-form-grid') && read('views/partials/settings/pix-section.ejs').includes('name="pix_key_type"') && read('views/partials/settings/pix-section.ejs').includes('name="return_to"') && !read('views/partials/settings/pix-section.ejs').includes('op-settings-pix-switch-card'), 'formulario Pix 8.0.50 sem campos ou apresentacao canônica');
 
-fail(read('views/settings.ejs').includes('const submitMutation=async(form)=>') && read('views/settings.ejs').includes('keepScroll(savedScroll)') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'mutacao em-place de categorias 7.12.3 ausente');
+fail(read('public/settings-prototype.js').includes('async function submitCategory(form)') && read('public/settings-prototype.js').includes('X-Requested-With') && read('src/controllers/purchaseCategories.controller.js').includes('res.json({ ok: true'), 'Mutações das categorias precisam usar os contratos JSON reais');
 
 fail(read('views/month.ejs').includes('op-mobile-pro-filter-state') && !read('views/month.ejs').includes('op-mobile-pro-chip-row') && read('public/app.css').includes('.op-mobile-pro-filter-btn.is-active'), 'Filtros Mobile/PWA 7.13.1 nao estao simplificados');
 
@@ -472,7 +472,7 @@ fail(!catalogKeys.some((x) => /shared_debt|private_debt|monthly_pix/i.test(x)), 
 
 if (errors.length) {
 
-  console.error(`Falhas na versão 8.0.50 (${errors.length}):`);
+  console.error(`Falhas na versão 8.0.51 (${errors.length}):`);
 
   errors.forEach((x) => console.error('- ' + x));
 

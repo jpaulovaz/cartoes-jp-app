@@ -38,37 +38,45 @@
   <link rel="stylesheet" href="/app.css" />
   <link rel="stylesheet" href="/rebrand.css" />
   <link rel="stylesheet" href="/design-system.css" />
+  <link rel="stylesheet" href="/auth-access.css" />
 </head>
-<body class="op-design-v716 op-rebrand-v73 op-auth-page op-gate-page flex min-h-screen items-center justify-center p-4 font-sans sm:p-6">
-  <main class="op-gate-shell w-full max-w-md ap-ui-screen ap-ui-screen--login-oauth">
-    <section class="op-gate-card rounded-xl border border-ap-neutral-200 bg-white/95 px-6 py-8 shadow-lg shadow-ap-neutral-900/5 backdrop-blur dark:border-ap-neutral-700 dark:bg-ap-neutral-900/95 sm:px-8 sm:py-9">
-      <div class="ap-auth-brand"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></div>
+<body class="op-design-v716 op-rebrand-v73 ap-access-page ap-access-page--login font-sans">
+  <main class="ap-access-stage ap-ui-screen ap-ui-screen--login-oauth">
+    <section class="ap-access-panel ap-access-panel--login" aria-labelledby="loginHeading">
+      <div class="ap-access-panel-content">
+        <div class="ap-access-brand" aria-label="AcerttaPay">
+          <img src="/brand-mark.svg" alt="" width="88" height="88">
+          <strong>Acertta<span>Pay</span></strong>
+        </div>
 
-      <% if (typeof error !== 'undefined' && error) { %>
-        <div class="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-900/25 dark:text-red-200 ap-ui-card"><%= error %></div>
-      <% } %>
-      <% if (typeof notice !== 'undefined' && notice) { %>
-        <div class="mt-6 rounded-xl border border-ap-positive-200 bg-ap-positive-50 px-4 py-3 text-sm font-semibold text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/25 dark:text-ap-positive-200 ap-ui-card"><%= notice %></div>
-      <% } %>
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="ap-access-alert ap-access-alert--error" role="alert"><%= error %></div>
+        <% } %>
+        <% if (typeof notice !== 'undefined' && notice) { %>
+          <div class="ap-access-alert ap-access-alert--success" role="status"><%= notice %></div>
+        <% } %>
 
-      <div class="mt-7 text-center">
-        <h1 class="text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-white">Bem-vindo de volta</h1>
-        <p class="mt-2 text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">Use sua conta Google para entrar no AcerttaPay.</p>
+        <div class="ap-access-intro">
+          <h1 id="loginHeading">Bem-vindo ao AcerttaPay</h1>
+          <p>Entre com sua conta Google para continuar.</p>
+        </div>
+
+        <a href="/auth/google" class="ap-access-google" aria-label="Continuar com Google">
+          <svg width="24" height="24" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span>Continuar com Google</span>
+        </a>
+
+        <a class="ap-access-privacy" href="/privacy-policy">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+          Política de Privacidade
+        </a>
       </div>
-
-      <a href="/auth/google" class="op-login-google-cta mt-6 inline-flex w-full items-center justify-center gap-3 rounded-xl border border-ap-neutral-200 bg-white px-5 py-3 text-sm font-bold text-ap-neutral-800 shadow-sm transition hover:border-ap-accent-200 hover:bg-ap-accent-50 focus:outline-none focus:ring-2 focus:ring-ap-accent-200 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:hover:border-ap-accent-600 dark:hover:bg-ap-neutral-800">
-        <svg class="h-5 w-5 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-        </svg>
-        Continuar com Google
-      </a>
-
-      <div class="mt-6 text-center text-xs font-medium text-ap-neutral-400 dark:text-ap-neutral-500">
-        <a href="/privacy-policy" class="font-semibold text-ap-accent-700 hover:text-ap-accent-600 dark:text-ap-accent-300 dark:hover:text-ap-accent-200">Política de Privacidade</a>
-      </div>
+      <div class="ap-access-signature" aria-hidden="true"><span></span>AcerttaPay<span></span></div>
     </section>
   </main>
 </body>

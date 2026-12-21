@@ -45,101 +45,8 @@
   <link rel="stylesheet" href="/app.css" />
   <link rel="stylesheet" href="/rebrand.css" />
   <link rel="stylesheet" href="/design-system.css" />
-  <style>
-    .op-pin-slot { width: 12px; height: 12px; border-radius: 999px; border: 2px solid rgba(155, 176, 181, 0.55); }
-    .dark .op-pin-slot { border-color: rgba(155, 176, 181, 0.8); }
-    .op-pin-slot.is-filled { background: var(--ap-teal); border-color: var(--ap-teal); }
-    .dark .op-pin-slot.is-filled { background: var(--ap-teal); border-color: var(--ap-teal); }
-    .op-pin-key { min-height: 60px; }
-    .op-pin-key[disabled] { opacity: 0.5; cursor: not-allowed; transform: none !important; }
-    .op-lock-main {
-      padding-top: max(1rem, env(safe-area-inset-top, 0px));
-      padding-right: max(1rem, env(safe-area-inset-right, 0px));
-      padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
-      padding-left: max(1rem, env(safe-area-inset-left, 0px));
-    }
-    .op-lock-keypad-shell {
-      padding-bottom: max(0rem, env(safe-area-inset-bottom, 0px));
-    }
-    .op-passkey-feedback.hidden {
-      display: none;
-    }
-    body.op-mobile-native-keyboard .op-lock-keypad-shell {
-      display: none;
-    }
-    body.op-mobile-native-keyboard .op-lock-intro-copy,
-    body.op-mobile-native-keyboard .op-lock-pin-help {
-      display: none;
-    }
-    body.op-mobile-native-keyboard .op-lock-logo {
-      max-width: 148px;
-      margin-bottom: 0.8rem;
-    }
-    body.op-mobile-native-keyboard .op-lock-profile {
-      margin-bottom: 0.75rem;
-      padding: 0.75rem 0.8rem;
-      gap: 0.75rem;
-    }
-    body.op-mobile-native-keyboard .op-lock-profile-avatar {
-      width: 2.65rem;
-      height: 2.65rem;
-      border-radius: 1rem;
-    }
-    body.op-mobile-native-keyboard .op-lock-intro {
-      margin-bottom: 0.7rem;
-    }
-    body.op-mobile-native-keyboard .op-lock-form {
-      gap: 0.7rem;
-    }
-    body.op-mobile-native-keyboard .op-lock-pin-input {
-      padding-top: 0.8rem;
-      padding-bottom: 0.8rem;
-      font-size: 1.25rem;
-    }
-    body.op-mobile-native-keyboard .op-lock-slots {
-      margin-top: 0.55rem;
-    }
-    body.op-mobile-native-keyboard .op-lock-card-body {
-      padding-bottom: 0.95rem;
-    }
-    @media (max-width: 640px) {
-      .op-lock-main {
-        min-height: 100svh;
-        align-items: flex-start;
-        padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
-        padding-right: max(0.85rem, env(safe-area-inset-right, 0px));
-        padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
-        padding-left: max(0.85rem, env(safe-area-inset-left, 0px));
-      }
-      .op-lock-grid { gap: 0.85rem; }
-      .op-lock-card-body { padding: 1rem 1rem 1.1rem; }
-      .op-lock-logo { margin-bottom: 1rem; max-width: 170px; }
-      .op-lock-profile { margin-bottom: 0.85rem; gap: 0.75rem; padding: 0.85rem 0.9rem; border-radius: 20px; }
-      .op-lock-profile-avatar { width: 2.75rem; height: 2.75rem; border-radius: 1rem; }
-      .op-lock-profile-name { font-size: 1.375rem; line-height: 1.1; }
-      .op-lock-intro { margin-bottom: 0.85rem; }
-      .op-lock-intro-title { margin-top: 0.45rem; font-size: 1.375rem; line-height: 1.1; }
-      .op-lock-intro-copy { margin-top: 0.35rem; font-size: 0.875rem; line-height: 1.45; }
-      .op-lock-form { gap: 0.75rem; }
-      .op-lock-pin-input { padding-top: 0.85rem; padding-bottom: 0.85rem; font-size: 1.375rem; }
-      .op-lock-slots { margin-top: 0.6rem; }
-      .op-lock-pin-help { margin-top: 0.5rem; font-size: 0.72rem; line-height: 1.35; }
-      .op-lock-keypad-shell { gap: 0.6rem; padding-top: 0; }
-      .op-pin-key { min-height: 48px; }
-      .op-lock-actions { gap: 0.75rem; }
-      .op-lock-meta { margin-top: 0.85rem; font-size: 0.72rem; line-height: 1.4; }
-    }
-    @media (max-width: 640px) and (max-height: 860px) {
-      .op-lock-logo { max-width: 148px; margin-bottom: 0.85rem; }
-      .op-lock-profile { margin-bottom: 0.75rem; padding: 0.75rem 0.8rem; }
-      .op-lock-intro { margin-bottom: 0.7rem; }
-      .op-lock-intro-copy,
-      .op-lock-pin-help { display: none; }
-      .op-lock-keypad-shell { gap: 0.5rem; }
-      .op-pin-key { min-height: 44px; font-size: 1rem; }
-      .op-lock-card-body { padding-bottom: 1rem; }
-    }
-  </style>
+  <link rel="stylesheet" href="/auth-access.css" />
+
 </head>
 <%
   const pinState = (typeof appPinSecurity !== 'undefined' && appPinSecurity) ? appPinSecurity : {};
@@ -168,114 +75,119 @@
   const passkeyLock = (typeof appPasskeyLock !== 'undefined' && appPasskeyLock) ? appPasskeyLock : {};
   const passkeyUnlockEnabled = !!passkeyLock.enabled;
 %>
-<body class="op-design-v716 op-rebrand-v73 op-auth-page op-lock-screen-v4 min-h-screen font-sans">
-  <main class="op-lock-main op-lock-main-v4 mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center sm:p-6 ap-ui-screen ap-ui-screen--lock">
-    <div class="op-lock-grid grid w-full max-w-md gap-4 sm:gap-5">
-      <section class="op-auth-shell op-lock-shell-v4 w-full">
-        <div class="op-auth-card overflow-hidden ap-ui-card">
-          <section class="op-lock-card-body op-gate-card-body relative z-10 px-6 py-7 sm:px-8 sm:py-8">
-            <div class="op-lock-logo ap-auth-brand"><img src="/brand-mark.svg" alt=""><strong>Acertta<span>Pay</span></strong></div>
+<body class="op-design-v716 op-rebrand-v73 ap-access-page ap-access-page--lock font-sans">
+  <main class="ap-access-stage ap-ui-screen ap-ui-screen--lock">
+    <div class="ap-access-layout">
+      <section class="ap-access-panel ap-access-panel--lock" aria-labelledby="lockHeading">
+        <div class="ap-access-panel-content">
+          <div class="ap-access-brand" aria-label="AcerttaPay">
+            <img src="/brand-mark.svg" alt="" width="80" height="80">
+            <strong>Acertta<span>Pay</span></strong>
+          </div>
+          <div class="ap-access-identity">
+            <% if (displayPhoto) { %>
+              <img src="<%= displayPhoto %>" alt="" class="ap-access-avatar" width="44" height="44">
+            <% } else { %>
+              <span class="ap-access-avatar ap-access-avatar--initials" aria-hidden="true"><%= (displayName || 'V').charAt(0).toUpperCase() %></span>
+            <% } %>
+            <div class="ap-access-identity-info"><span class="ap-access-identity-eyebrow">Conta reconhecida</span><strong><%= displayName %></strong></div>
+          </div>
 
-            <div class="op-lock-profile op-gate-profile mt-6 text-center">
-              <% if (displayPhoto) { %>
-                <img src="<%= displayPhoto %>" alt="<%= displayName %>" class="op-lock-profile-avatar mx-auto h-12 w-12 rounded-full object-cover ring-2 ring-ap-neutral-200 dark:ring-ap-neutral-700">
-              <% } else { %>
-                <div class="op-lock-profile-avatar mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-ap-neutral-900 text-sm font-bold text-white dark:bg-amber-500 dark:text-ap-neutral-950"><%= (displayName || 'V').charAt(0).toUpperCase() %></div>
-              <% } %>
-              <h1 class="op-lock-profile-name mt-3 truncate text-base font-bold text-ap-neutral-900 dark:text-ap-neutral-50"><%= displayName %></h1>
+          <% if (flashMessage) { %>
+            <div class="ap-access-alert ap-access-alert--<%= flashType === 'success' ? 'success' : flashType === 'info' ? 'info' : 'error' %>" role="status"><%= flashMessage %></div>
+          <% } %>
+          <% if (guardNoticeTitle && guardNoticeMessage) { %>
+            <div id="lockGuardNotice" class="ap-access-alert ap-access-alert--<%= guardNoticeTone === 'danger' ? 'error' : guardNoticeTone === 'warning' ? 'warning' : 'info' %>" role="status">
+              <strong><%= guardNoticeTitle %></strong>
+              <p><span data-lock-guard-message><%= guardNoticeMessage %></span><% if (guardCooldownActive) { %><span data-lock-countdown><%= pinGuard.cooldownRemainingLabel ? ` (${pinGuard.cooldownRemainingLabel})` : '' %></span><% } %></p>
+            </div>
+          <% } %>
+
+          <header class="ap-access-intro">
+            <h1 id="lockHeading">Sua sessão está bloqueada</h1>
+            <p>Informe seu PIN para continuar usando o app.</p>
+          </header>
+
+          <form method="post" action="/lock/unlock" class="ap-access-unlock-form" id="appUnlockForm" autocomplete="off" novalidate>
+            <input type="hidden" name="next" value="<%= safeNext %>">
+            <label for="lockPinInput" class="ap-access-pin-label">Digite seu PIN</label>
+            <div class="ap-access-pin-control">
+              <input type="password" inputmode="numeric" enterkeyhint="done" autocomplete="one-time-code" pattern="[0-9]*" maxlength="<%= pinMaxLength %>" name="pin" id="lockPinInput" class="op-lock-pin-input ap-access-pin-input" placeholder="" required <%= passkeyUnlockEnabled ? '' : 'autofocus' %> aria-describedby="lockPinHelp<%= guardNoticeTitle && guardNoticeMessage ? ' lockGuardNotice' : '' %>" <%= unlockTemporarilyDisabled ? 'disabled' : '' %>>
+              <div id="lockPinSlots" class="op-lock-slots ap-access-pin-slots" aria-hidden="true"></div>
+            </div>
+            <div class="ap-access-pin-help-row">
+              <p id="lockPinHelp"><%= pinMinLength %> a <%= pinMaxLength %> números</p>
+              <button type="button" id="lockPinVisibilityToggle" class="ap-access-pin-visibility" <%= unlockTemporarilyDisabled ? 'disabled aria-disabled="true"' : '' %>>Ver</button>
             </div>
 
-            <% if (flashMessage) { %>
-              <div class="mt-5 rounded-xl border px-4 py-3 text-sm font-semibold <%= flashType === 'success' ? 'border-ap-positive-200 bg-ap-positive-50 text-ap-positive-700 dark:border-ap-positive-800 dark:bg-ap-positive-900/25 dark:text-ap-positive-200' : flashType === 'info' ? 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/25 dark:text-ap-accent-200' : 'border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/25 dark:text-red-200' %> ap-ui-card" aria-live="polite"><%= flashMessage %></div>
-            <% } %>
+            <button type="submit" id="unlockSubmit" class="ap-access-primary" <%= unlockTemporarilyDisabled ? 'disabled aria-disabled="true"' : '' %>>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="11" x="5" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              Desbloquear
+            </button>
 
-            <% if (guardNoticeTitle && guardNoticeMessage) { %>
-              <div id="lockGuardNotice" class="mt-5 rounded-xl border px-4 py-3 text-sm font-semibold <%= guardNoticeTone === 'danger' ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-900/25 dark:text-rose-200' : guardNoticeTone === 'warning' ? 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-900/25 dark:text-amber-100' : 'border-ap-accent-200 bg-ap-accent-50 text-ap-accent-700 dark:border-ap-accent-800 dark:bg-ap-accent-900/25 dark:text-ap-accent-200' %> ap-ui-card" aria-live="polite">
-                <div class="font-bold"><%= guardNoticeTitle %></div>
-                <p class="mt-1 leading-6"><span data-lock-guard-message><%= guardNoticeMessage %></span><% if (guardCooldownActive) { %><span data-lock-countdown class="font-bold"><%= pinGuard.cooldownRemainingLabel ? ` (${pinGuard.cooldownRemainingLabel})` : '' %></span><% } %></p>
-              </div>
+            <% if (passkeyUnlockEnabled) { %>
+              <div class="ap-access-divider" aria-hidden="true"><span></span>ou<span></span></div>
+              <button type="button" id="lockPasskeyButton" class="ap-access-passkey-button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 11a2 2 0 1 0-4 0v2m0 3v1m9-2V9a5 5 0 0 0-10 0"/><path d="M4 11V9a8 8 0 0 1 16 0v4m-9-9a9 9 0 0 1 9 9v3m-16-2v-3"/></svg>
+                Usar Passkey
+              </button>
             <% } %>
+          </form>
+          <p id="lockPasskeyFeedback" class="op-passkey-feedback hidden ap-access-feedback" aria-live="polite"></p>
 
-            <div class="op-lock-intro mt-6 text-center">
-              <h2 class="op-lock-intro-title text-2xl font-bold tracking-tight text-ap-neutral-900 dark:text-ap-neutral-50">Digite seu PIN</h2>
-              <p class="mt-2 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">para desbloquear o AcerttaPay</p>
+          <details class="ap-access-more">
+            <summary>Outras opções <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="ap-access-more-options">
+              <a href="/lock/reauth/google">Esqueci meu PIN</a>
+              <a href="/logout">Sair da conta</a>
             </div>
-
-            <form method="post" action="/lock/unlock" class="op-lock-form mt-5 grid gap-3" id="appUnlockForm" autocomplete="off" novalidate>
-              <input type="hidden" name="next" value="<%= safeNext %>">
-              <label class="block">
-                <span class="sr-only">PIN do app</span>
-                <div class="relative">
-                  <input type="password" inputmode="numeric" enterkeyhint="done" autocomplete="one-time-code" pattern="[0-9]*" maxlength="<%= pinMaxLength %>" name="pin" id="lockPinInput" class="op-lock-pin-input w-full rounded-xl border border-ap-neutral-300 bg-white px-14 py-3.5 text-center text-2xl font-bold tracking-[0.18em] text-ap-neutral-900 shadow-sm outline-none transition focus:border-ap-accent-400 focus:ring-2 focus:ring-ap-accent-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-accent-600 dark:focus:ring-ap-accent-900/30 disabled:cursor-not-allowed disabled:opacity-60" placeholder="••••" required <%= passkeyUnlockEnabled ? '' : 'autofocus' %> aria-describedby="lockPinHelp<%= guardNoticeTitle && guardNoticeMessage ? ' lockGuardNotice' : '' %>" <%= unlockTemporarilyDisabled ? 'disabled' : '' %>>
-                  <button type="button" id="lockPinVisibilityToggle" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.08em] text-ap-neutral-500" <%= unlockTemporarilyDisabled ? 'disabled aria-disabled="true"' : '' %>>Ver</button>
-                </div>
-                <div id="lockPinSlots" class="op-lock-slots mt-3"></div>
-                <p id="lockPinHelp" class="mt-2 text-center ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500"><%= pinMinLength %> a <%= pinMaxLength %> números</p>
-              </label>
-
-              <button type="submit" id="unlockSubmit" class="op-btn op-btn-primary w-full" <%= unlockTemporarilyDisabled ? 'disabled aria-disabled="true"' : '' %>>Desbloquear</button>
-
-              <% if (passkeyUnlockEnabled) { %>
-                <div class="flex items-center gap-3 py-1" aria-hidden="true"><span class="h-px flex-1 bg-ap-neutral-200 dark:bg-ap-neutral-700"></span><span class="ap-ui-caption font-bold uppercase tracking-[0.12em] text-ap-neutral-400">ou</span><span class="h-px flex-1 bg-ap-neutral-200 dark:bg-ap-neutral-700"></span></div>
-                <button type="button" id="lockPasskeyButton" class="op-btn op-btn-ghost w-full">Usar Passkey</button>
-              <% } %>
-            </form>
-
-            <p id="lockPasskeyFeedback" class="op-passkey-feedback hidden mt-3 text-center text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300" aria-live="polite"></p>
-
-            <details class="op-gate-more mt-5 border-t border-ap-neutral-200 pt-4 text-sm dark:border-ap-neutral-700">
-              <summary class="cursor-pointer select-none text-center font-semibold text-ap-neutral-500 hover:text-ap-neutral-800 dark:text-ap-neutral-400 dark:hover:text-ap-neutral-200">Outras opções</summary>
-              <div class="mt-3 grid gap-2 sm:grid-cols-2">
-                <a href="/lock/reauth/google" class="op-btn op-btn-ghost">Esqueci meu PIN</a>
-                <a href="/logout" class="op-btn op-btn-ghost">Sair da conta</a>
-              </div>
-            </details>
-          </section>
+          </details>
         </div>
+        <div class="ap-access-signature" aria-hidden="true"><span></span>AcerttaPay<span></span></div>
       </section>
 
       <% if (showRecoveryPanel) { %>
-        <section class="op-lock-recovery-card rounded-xl border border-ap-positive-200 bg-ap-positive-50/80 p-5 dark:border-ap-positive-900/70 dark:bg-ap-positive-900/20 sm:p-6 ap-ui-card">
+        <section class="ap-access-recovery">
           <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-positive-700 dark:text-ap-positive-300">Conta confirmada</div>
           <h3 class="mt-2 text-lg font-bold text-ap-neutral-900 dark:text-white">Agora você pode trocar ou desligar o PIN</h3>
           <p class="mt-2 text-sm font-medium leading-6 text-ap-neutral-600 dark:text-ap-neutral-300">Sua conta Google já foi confirmada. Esse passe fica aberto por alguns minutos para você trocar ou desligar essa trava sem precisar do PIN atual.</p>
 
-          <form method="post" action="/lock/recovery/setup" class="op-lock-recovery-form mt-4 grid gap-4 rounded-xl border border-white/80 bg-white/90 p-4 dark:border-ap-neutral-800 dark:bg-ap-neutral-950/70 ap-ui-card" autocomplete="off" id="recoveryPinForm">
+          <form method="post" action="/lock/recovery/setup" class="ap-access-recovery-form" autocomplete="off" id="recoveryPinForm">
             <input type="hidden" name="mode" value="create">
             <input type="hidden" name="next" value="<%= safeNext %>">
-            <label class="block">
+            <label class="ap-access-recovery-label">
               <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Novo PIN</span>
-              <div class="relative">
-                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= pinMaxLength %>" name="pin" id="recoveryPinInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-16 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
-                <button type="button" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500" data-pin-visibility-toggle="recoveryPinInput">Ver</button>
+              <div class="ap-access-recovery-field">
+                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= pinMaxLength %>" name="pin" id="recoveryPinInput" enterkeyhint="done" autocomplete="one-time-code" class="ap-access-recovery-input" placeholder="••••" required>
+                <button type="button" class="ap-access-recovery-visibility" data-pin-visibility-toggle="recoveryPinInput">Ver</button>
               </div>
               <div class="mt-3" data-pin-slots="recoveryPinInput" data-max-length="<%= pinMaxLength %>"></div>
             </label>
 
-            <label class="block">
+            <label class="ap-access-recovery-label">
               <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Confirmar novo PIN</span>
-              <div class="relative">
-                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= pinMaxLength %>" name="pin_confirm" id="recoveryPinConfirmInput" enterkeyhint="done" autocomplete="one-time-code" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-16 py-3.5 text-center text-lg font-bold tracking-[0.12em] text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20" placeholder="••••" required>
-                <button type="button" class="absolute inset-y-0 right-3 inline-flex items-center text-xs font-bold uppercase tracking-[0.12em] text-ap-neutral-500" data-pin-visibility-toggle="recoveryPinConfirmInput">Ver</button>
+              <div class="ap-access-recovery-field">
+                <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="<%= pinMaxLength %>" name="pin_confirm" id="recoveryPinConfirmInput" enterkeyhint="done" autocomplete="one-time-code" class="ap-access-recovery-input" placeholder="••••" required>
+                <button type="button" class="ap-access-recovery-visibility" data-pin-visibility-toggle="recoveryPinConfirmInput">Ver</button>
               </div>
               <div class="mt-3" data-pin-slots="recoveryPinConfirmInput" data-max-length="<%= pinMaxLength %>"></div>
             </label>
 
-            <label class="block">
+            <label class="ap-access-recovery-label">
               <span class="mb-2 block ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Tempo para travar novo</span>
-              <select name="pin_idle_seconds" class="w-full rounded-xl border border-ap-neutral-300 bg-white px-4 py-3.5 text-sm font-bold text-ap-neutral-900 shadow-sm transition-all outline-none focus:border-ap-neutral-400 focus:ring-2 focus:ring-ap-neutral-100 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-white dark:focus:border-ap-neutral-500 dark:focus:ring-ap-neutral-500/20">
+              <select name="pin_idle_seconds" class="ap-access-recovery-select">
                 <% pinIdleOptions.forEach((option) => { %>
                   <option value="<%= option.value %>" <%= option.selected ? 'selected' : '' %>><%= option.label %></option>
                 <% }) %>
               </select>
             </label>
 
-            <button type="submit" class="inline-flex items-center justify-center rounded-xl bg-ap-neutral-900 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-ap-neutral-900/15 transition-all hover:-translate-y-0.5 hover:bg-ap-neutral-800 dark:bg-amber-500 dark:text-ap-neutral-950 dark:hover:bg-amber-400">Guardar novo PIN</button>
+            <button type="submit" class="ap-access-recovery-submit">Guardar novo PIN</button>
           </form>
 
           <form method="post" action="/lock/recovery/disable" class="mt-4" id="recoveryDisableForm">
             <input type="hidden" name="next" value="<%= safeNext %>">
-            <button type="submit" class="inline-flex w-full items-center justify-center rounded-xl border border-rose-200 bg-white px-5 py-3 text-sm font-bold text-rose-700 transition-all hover:bg-rose-50 dark:border-rose-900 dark:bg-ap-neutral-950 dark:text-rose-300 dark:hover:bg-rose-900/20">Desligar PIN por enquanto</button>
+            <button type="submit" class="ap-access-recovery-disable">Desligar PIN por enquanto</button>
           </form>
         </section>
       <% } %>
@@ -408,6 +320,10 @@
       function renderSlots(container, input) {
         if (!(container instanceof HTMLElement) || !(input instanceof HTMLInputElement)) return;
         const digits = normalizeDigits(input);
+        if (container.id === 'lockPinSlots') {
+          container.innerHTML = `<div class="ap-access-pin-slot-row">${Array.from({ length: pinMaxLength }, (_, index) => `<span class="op-pin-slot ${index < digits.length ? 'is-filled' : ''} ${index === digits.length ? 'is-current' : ''} ${input.type === 'text' ? 'is-revealed' : ''}">${input.type === 'text' && index < digits.length ? digits[index] : ''}</span>`).join('')}</div>`;
+          return;
+        }
         container.innerHTML = `
           <div class="mx-auto flex w-fit items-center justify-center gap-2">${Array.from({ length: pinMaxLength }, (_, index) => `<span class="op-pin-slot ${index < digits.length ? 'is-filled' : ''}"></span>`).join('')}</div>
           <div class="mt-2 text-center ap-ui-meta font-bold uppercase tracking-[0.14em] text-ap-neutral-400 dark:text-ap-neutral-500">${digits.length}/${pinMaxLength} dígitos</div>
@@ -439,6 +355,8 @@
           if (button.disabled) return;
           target.type = target.type === 'password' ? 'text' : 'password';
           sync();
+          if (target === unlockInput) renderSlots(unlockSlots, unlockInput);
+          else updateSlotsForInput(target);
           target.focus();
           target.setSelectionRange?.(target.value.length, target.value.length);
         });
@@ -902,7 +820,6 @@
 
       if (unlockToggle instanceof HTMLButtonElement && unlockInput instanceof HTMLInputElement) {
         unlockToggle.setAttribute('data-pin-visibility-toggle', 'lockPinInput');
-        bindVisibilityToggle(unlockToggle);
       }
 
       document.querySelectorAll('[data-pin-slots]').forEach((container) => bindSlotContainer(container));

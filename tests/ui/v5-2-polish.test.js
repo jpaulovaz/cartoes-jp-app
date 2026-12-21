@@ -169,7 +169,8 @@ test('5.2.0 Gate removes the custom keypad and reduces login noise',()=>{
   const lock=read('views/lock.ejs');
 
 
-  assert.match(login,/Bem-vindo de volta/);
+  assert.match(login,/Bem-vindo ao AcerttaPay/);
+  assert.match(login,/ap-access-panel--login/);
 
 
   assert.match(login,/Continuar com Google/);

@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.65-sharing-attention-return1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.65-sharing-attention-return1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.66-contextual-notifications1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.66-contextual-notifications1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -167,9 +167,22 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, options));
 });
 
+function safePushNavigationHref(href) {
+  const raw = String(href || '/notifications').trim();
+  if (!raw.startsWith('/') || raw.startsWith('//') || /[\\\r\n]/.test(raw)) return '/geral';
+  if (/^\/notifications\/\d+\/open(?:[?#]|$)/.test(raw)) return raw;
+  // Pushes antigos eram publicados com links que podem ter ficado obsoletos.
+  // O backend valida a notificacao historica antes de abrir sua antiga acao.
+  if (/^\/(?:sharing\/|month(?:\/|$)|pluggy\/items\/|import\/pdf\/jobs\/|people\?friendRequest=)/.test(raw)) {
+    return `/notifications/legacy/open?target=${encodeURIComponent(raw)}`;
+  }
+  if (/^\/month$/.test(raw)) return '/geral';
+  return raw;
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const href = event.notification?.data?.href || '/notifications';
+  const href = safePushNavigationHref(event.notification?.data?.href);
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

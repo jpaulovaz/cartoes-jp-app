@@ -9,17 +9,9 @@ function createPurchaseSharingController(deps = {}) {
   function friendly(error, fallback) {
     return error?.message && !String(error.message).includes('_') ? error.message : fallback;
   }
-  function redirectBack(req, fallback = '/month') {
-    const raw = String(req.body?.return_to || req.query?.return_to || '').trim();
-    if (raw.startsWith('/') && !raw.startsWith('//')) return raw;
-    const referer = String(req.get?.('referer') || '').trim();
-    try {
-      if (referer) {
-        const parsed = new URL(referer, 'http://acerttapay.local');
-        if (parsed.origin === 'http://acerttapay.local' || parsed.host === String(req.get?.('host') || '')) return `${parsed.pathname}${parsed.search}`;
-      }
-    } catch (_) {}
-    return fallback;
+  function redirectBack(req, fallback = '/geral') {
+    const requested = safeReviewReturnPath(req.body?.return_to || req.query?.return_to);
+    return requested || refererReviewReturnPath(req) || safeReviewReturnPath(fallback) || '/geral';
   }
   // Apenas caminhos internos de paginas do app podem ser usados como retorno.
   // O referer e utilizado somente quando pertence ao mesmo host. A navegacao
@@ -105,7 +97,7 @@ function createPurchaseSharingController(deps = {}) {
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui reenviar essa compra.'));
       }
-      return res.redirect(redirectBack(req, '/month'));
+      return res.redirect(redirectBack(req, '/geral'));
     },
     resendPage(req, res) {
       const vm = service.getPendingResendReviews(req.user.id, String(req.params.groupId || ''));
@@ -132,7 +124,7 @@ function createPurchaseSharingController(deps = {}) {
       } catch (error) {
         setFlash(req, 'error', friendly(error, 'Não consegui contestar essa compra.'));
       }
-      return res.redirect(redirectBack(req, '/month'));
+      return res.redirect(redirectBack(req, '/geral'));
     },
     historicalPreview(req, res) {
       try {

@@ -62,7 +62,7 @@ function createNotificationsService(deps = {}) {
   }
 
   function readNotification(notificationId, userId) {
-    if (!notificationId) {
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
       return { redirectTo: '/geral', flash: { type: 'error', message: 'Ops, esse aviso não é válido.' } };
     }
 
@@ -72,21 +72,29 @@ function createNotificationsService(deps = {}) {
     }
 
     repository.markNotificationAsRead(notificationId, userId);
-    return {
-      redirectTo: notification.href || '/geral'
-    };
+    const action = repository.resolveNotificationDestination?.(notification, userId);
+    return { redirectTo: action?.href || '/geral', hasAction: !!action?.href };
   }
 
   function openNotification(notificationId, userId) {
     const result = readNotification(notificationId, userId);
-    if (result.flash) {
-      return result;
-    }
-
-    const targetHref = String(result.redirectTo || '').trim();
-    return {
-      redirectTo: targetHref && targetHref.startsWith('/') ? targetHref : '/geral'
+    if (result.flash) return result;
+    return result.hasAction ? { redirectTo: result.redirectTo } : {
+      redirectTo: '/geral',
+      flash: { type: 'info', message: 'Esse aviso é apenas informativo ou já foi resolvido.' }
     };
+  }
+
+  function openLegacyNotification(userId, legacyHref) {
+    const href = String(legacyHref || '').trim();
+    if (!href.startsWith('/') || href.startsWith('//') || href.length > 512 || /[\\\r\n]/.test(href)) {
+      return { redirectTo: '/geral' };
+    }
+    const notification = repository.getNotificationByHrefForUser?.(href, userId);
+    if (notification) return openNotification(Number(notification.id), userId);
+    // Pushes de rotinas nao persistidas podem apontar para uma competencia valida.
+    const { safeInternalHref } = require('./notificationNavigation.service');
+    return { redirectTo: safeInternalHref(href) || '/geral' };
   }
 
   return {
@@ -95,7 +103,8 @@ function createNotificationsService(deps = {}) {
     markAllAsRead,
     clearRead,
     readNotification,
-    openNotification
+    openNotification,
+    openLegacyNotification
   };
 }
 

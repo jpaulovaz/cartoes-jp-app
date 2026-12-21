@@ -6,6 +6,8 @@ function createNotificationsRepository(deps = {}) {
     markAllNotificationsAsRead,
     clearReadNotifications,
     getNotificationForUser,
+    getNotificationByHrefForUser,
+    resolveNotificationDestination,
     markNotificationAsRead
   } = deps;
 
@@ -16,6 +18,8 @@ function createNotificationsRepository(deps = {}) {
     markAllNotificationsAsRead,
     clearReadNotifications,
     getNotificationForUser,
+    getNotificationByHrefForUser,
+    resolveNotificationDestination,
     markNotificationAsRead
   };
 }

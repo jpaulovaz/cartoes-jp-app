@@ -273,7 +273,7 @@ function createPurchaseSharingService(deps = {}) {
     const msg = catalog('notification.purchase_share.removed', { descricao: source?.description || 'Uma compra', pessoa: owner?.name || 'um contato' }, 'Compra retirada', `${source?.description || 'Uma compra'} de ${owner?.name || 'um contato'} foi retirada.`);
     createNotification({ userId: projection.recipient_user_id, type: 'purchase_share_removed', title: msg.title,
       body: msg.body,
-      href: '/month', relatedType: 'purchase_share', relatedId: projection.id, groupKey: 'sharing_activity' });
+      href: null, relatedType: 'purchase_share', relatedId: projection.id, groupKey: 'sharing_activity' });
   }
 
   function materializeProjection(projection, source, { notify = true, deferReceived = false, forceDuplicateReview = true, reuseTxnId = null } = {}) {
@@ -674,7 +674,7 @@ function createPurchaseSharingService(deps = {}) {
     const msg = catalog('notification.purchase_share.resend_answer', { status: accepted ? 'aceito' : 'recusado', pessoa: recipient?.name || 'Seu contato', acao: accepted ? 'aceitou' : 'recusou' }, accepted ? 'Reenvio aceito' : 'Reenvio recusado', `${recipient?.name || 'Seu contato'} ${accepted ? 'aceitou' : 'recusou'} a compra reenviada.`);
     createNotification({ userId: p.owner_user_id, type: 'purchase_share_resend_answer', title: msg.title,
       body: msg.body,
-      href: '/month', relatedType: 'purchase_share', relatedId: p.id, groupKey: 'sharing_activity' });
+      href: null, relatedType: 'purchase_share', relatedId: p.id, groupKey: 'sharing_activity' });
   }
 
   function contest(recipientUserId, projectionId, scope = 'single') {

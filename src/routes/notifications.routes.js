@@ -11,6 +11,7 @@ function createNotificationsRouter(deps = {}) {
   router.post('/notifications/read-all', deps.ensureAuthenticated, controller.markAllAsRead);
   router.post('/notifications/clear-read', deps.ensureAuthenticated, controller.clearRead);
   router.post('/notifications/:id/read', deps.ensureAuthenticated, controller.readNotification);
+  router.get('/notifications/legacy/open', deps.ensureAuthenticated, controller.openLegacyNotification);
   router.get('/notifications/:id/open', deps.ensureAuthenticated, controller.openNotification);
 
   return router;

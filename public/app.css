@@ -3513,6 +3513,20 @@ html.dark .op-summary-share-action--whatsapp { color: #79dca9; }
   box-shadow: 0 7px 16px rgba(20, 33, 40, 0.048);
 }
 
+/* Avisos apenas informativos nao imitam links ao receber hover. */
+.op-notification-item--informative:hover {
+  transform: none;
+  cursor: default;
+  border-color: rgba(225, 233, 230, 0.95);
+  background: rgba(246, 248, 247, 0.92);
+  box-shadow: 0 6px 14px rgba(20, 33, 40, 0.03);
+}
+.op-notification-item__read-action {
+  min-height: 32px;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.75rem;
+}
+
 .op-notification-item.is-unread {
   border-color: rgba(21, 156, 132, 0.3);
   background: linear-gradient(180deg, rgba(236, 254, 255, 0.95), rgba(246, 248, 247, 0.96));
@@ -3539,6 +3553,12 @@ html.dark .op-notification-item {
 html.dark .op-notification-item:hover {
   border-color: rgba(21, 156, 132, 0.3);
   background: rgba(20, 33, 40, 0.98);
+}
+
+html.dark .op-notification-item--informative:hover {
+  border-color: rgba(43, 60, 66, 0.92);
+  background: rgba(20, 33, 40, 0.9);
+  box-shadow: 0 7px 16px rgba(11, 21, 25, 0.132);
 }
 
 html.dark .op-notification-item.is-unread {

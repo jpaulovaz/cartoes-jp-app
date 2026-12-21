@@ -61,11 +61,18 @@ function createNotificationsController(deps = {}) {
     readNotification(req, res) {
       const result = service.readNotification(Number(req.params.id), req.user.id);
       applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
+      // Marcar como lido nao executa a acao do aviso nem tira o usuario da tela.
+      return res.redirect(redirectBackOr(req, '/geral'));
     },
 
     openNotification(req, res) {
       const result = service.openNotification(Number(req.params.id), req.user.id);
+      applyFlash(req, result.flash);
+      return res.redirect(result.redirectTo);
+    },
+
+    openLegacyNotification(req, res) {
+      const result = service.openLegacyNotification(req.user.id, req.query?.target);
       applyFlash(req, result.flash);
       return res.redirect(result.redirectTo);
     }

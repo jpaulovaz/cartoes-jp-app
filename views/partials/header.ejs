@@ -416,7 +416,11 @@
             <% if (recentNotificationItems.length) { %>
               <div class="space-y-3">
                 <% recentNotificationItems.forEach((notification) => { const notificationUnread = Number(notification.is_read || 0) === 0; %>
-                  <a href="/notifications/<%= notification.id %>/open" class="op-notification-item <%= notificationUnread ? 'is-unread' : '' %>">
+                  <% if (notification.actionHref) { %>
+                    <a href="/notifications/<%= notification.id %>/open" class="op-notification-item <%= notificationUnread ? 'is-unread' : '' %>">
+                  <% } else { %>
+                    <div class="op-notification-item op-notification-item--informative <%= notificationUnread ? 'is-unread' : '' %>" role="group" aria-label="Aviso informativo">
+                  <% } %>
                     <div class="flex items-start gap-3">
                       <div class="op-notification-item__icon" aria-hidden="true">
                         <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.389 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0a3 3 0 11-6 0m6 0H9"></path></svg>
@@ -429,9 +433,20 @@
                         <p class="mt-1 text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400"><%= notification.body || 'Você tem uma nova notificação.' %></p>
                         <div class="mt-2 text-xs font-semibold text-ap-neutral-400 dark:text-ap-neutral-500"><%= formatDateBR(notification.created_at) %></div>
                       </div>
-                      <svg class="mt-1 h-4 w-4 shrink-0 text-ap-neutral-400 dark:text-ap-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                      <% if (notification.actionHref) { %>
+                        <svg class="mt-1 h-4 w-4 shrink-0 text-ap-neutral-400 dark:text-ap-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                      <% } %>
                     </div>
-                  </a>
+                  <% if (notification.actionHref) { %>
+                    </a>
+                  <% } else { %>
+                    <% if (notificationUnread) { %>
+                      <form method="POST" action="/notifications/<%= notification.id %>/read" class="mt-2 flex justify-end">
+                        <button type="submit" class="op-btn op-btn-ghost op-notification-item__read-action">Marcar como lida</button>
+                      </form>
+                    <% } %>
+                    </div>
+                  <% } %>
                 <% }) %>
               </div>
             <% } else { %>

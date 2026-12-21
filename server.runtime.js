@@ -43,6 +43,8 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const { createSessionStore } = require('./src/app/sessionStore');
 const db = require("./src/db");
 const { version: APP_VERSION } = require('./package.json');
+const { createNotificationNavigationRepository } = require('./src/repositories/notificationNavigation.repository');
+const { createNotificationNavigationService } = require('./src/services/notificationNavigation.service');
 const { buildMonthTransactionHref, parseFocusedTransactionId } = require('./src/services/transactionNavigation.service');
 const {
   BACKUP_FILE_PREFIX,
@@ -7706,7 +7708,10 @@ function createNotification({ userId, type, title, body = null, href = null, rel
   `).run(targetUser.id, type, finalTitle, finalBody, href, relatedType, relatedId, nowIso());
 
   const pushTag = relatedType && relatedId ? `${relatedType}:${relatedId}` : `${type}:${result.lastInsertRowid || nowIso()}`;
-  queuePushNotification(targetUser.id, { title: finalTitle, body: finalBody, href, tag: pushTag });
+  // O push deve sempre resolver o estado ATUAL do recurso ao ser aberto.
+  // O href antigo continua gravado apenas para auditoria e compatibilidade.
+  queuePushNotification(targetUser.id, { title: finalTitle, body: finalBody,
+    href: `/notifications/${result.lastInsertRowid}/open`, tag: pushTag });
 
   return result;
 }
@@ -8006,6 +8011,11 @@ function getNotificationCountsForUser(userId) {
   };
 }
 
+// Fonte unica de navegacao tanto para o sino quanto para /notifications/:id/open.
+const notificationNavigationService = createNotificationNavigationService({
+  repository: createNotificationNavigationRepository({ db })
+});
+
 function getRecentNotificationsPreview(userId, limit = 6) {
   const safeLimit = Math.max(1, Math.min(Number(limit) || 6, 10));
   return db.prepare(`
@@ -8014,7 +8024,10 @@ function getRecentNotificationsPreview(userId, limit = 6) {
     WHERE user_id = ?
     ORDER BY created_at DESC, id DESC
     LIMIT ?
-  `).all(userId, safeLimit);
+  `).all(userId, safeLimit).map((notification) => ({
+    ...notification,
+    actionHref: notificationNavigationService.resolve(notification, userId).href
+  }));
 }
 
 function getNotificationForUser(notificationId, userId) {
@@ -9012,6 +9025,10 @@ registerNotificationsRoutes(app, {
   clearReadNotifications,
   formatCountLabel,
   getNotificationForUser,
+  getNotificationByHrefForUser: (href, userId) => db.prepare(`
+    SELECT * FROM notifications WHERE href=? AND user_id=? ORDER BY id DESC LIMIT 1
+  `).get(href, userId),
+  resolveNotificationDestination: (notification, userId) => notificationNavigationService.resolve(notification, userId),
   markNotificationAsRead
 });
 
@@ -11647,7 +11664,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       icon: '💌',
       title: resolvedUnreadFriendAlert.title,
       description: resolvedUnreadFriendAlert.body,
-      href: newestFriendNotification.href || '/people'
+      href: '/people'
     });
   }
 
@@ -12345,7 +12362,7 @@ app.post("/recurring/:id/state", ensureAuthenticated, (req, res) => {
 
   if (!rule) {
     setFlash(req, "error", "Lançamento recorrente não encontrado.");
-    return res.redirect(redirectBackOr(req, "/month"));
+    return res.redirect(redirectBackOr(req, "/geral"));
   }
 
   const today = dayjs();
@@ -12382,7 +12399,7 @@ app.post("/recurring/:id/state", ensureAuthenticated, (req, res) => {
     setFlash(req, "error", "Ação inválida para lançamento recorrente.");
   }
 
-  return res.redirect(redirectBackOr(req, "/month"));
+  return res.redirect(redirectBackOr(req, "/geral"));
 });
 
 app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
@@ -12444,7 +12461,7 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
   const id = Number(req.params.id);
   const txn = getTransactionScopeRow(userId, id);
 
-  const respondError = (status, message, fallbackRedirect = txn ? `/month/${txn.year}/${txn.month}` : '/month') => {
+  const respondError = (status, message, fallbackRedirect = txn ? `/month/${txn.year}/${txn.month}` : '/geral') => {
     if (isAjaxLikeRequest(req)) {
       return res.status(status).json({ ok: false, error: message });
     }

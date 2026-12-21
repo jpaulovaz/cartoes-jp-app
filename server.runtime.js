@@ -46,6 +46,7 @@ const { version: APP_VERSION } = require('./package.json');
 const { createNotificationNavigationRepository } = require('./src/repositories/notificationNavigation.repository');
 const { createNotificationNavigationService } = require('./src/services/notificationNavigation.service');
 const { buildMonthTransactionHref, parseFocusedTransactionId } = require('./src/services/transactionNavigation.service');
+const { calculateMonthPageKpis } = require('./src/services/monthPageKpis.service');
 const {
   BACKUP_FILE_PREFIX,
   BACKUP_MANIFEST_FILENAME,
@@ -12185,12 +12186,17 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
 
   const sharedRows = [];
   const monthLedgerRows = buildMonthLedgerRows(txns, sharedRows, { sort, dir });
+  // Mesmos totais financeiros da pagina Resumo, independentes dos filtros da tabela.
+  const monthFinancialKpis = calculateMonthPageKpis(
+    buildMonthlyReviewViewModel(userId, month, year, { includeAnalytics: false })
+  );
 
   return safeRenderView(res, "month", {
     month,
     year,
     txns,
     monthLedgerRows,
+    monthFinancialKpis,
     people,
     cards,
     recurringRules,

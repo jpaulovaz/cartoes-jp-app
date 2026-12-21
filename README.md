@@ -1,13 +1,13 @@
-## Atualizacao 8.0.68 - Telas auxiliares de Setup, Diagnostico, Offline e Erro
+## Atualizacao 8.0.69 - Telas auxiliares de Setup, Diagnostico, Offline e Erro
 
-PATCH **8.0.67 -> 8.0.68**. Renovadas quatro interfaces ainda pendentes no inventario UI/UX, preservando todas as funcoes e contratos reais:
+PATCH **8.0.67 -> 8.0.69**. Renovadas quatro interfaces ainda pendentes no inventario UI/UX, preservando todas as funcoes e contratos reais:
 
 - `/setup`: Google OAuth (Client ID, Client Secret e callback) e primeiro administrador (nome e email) em duas secoes compactas com explicacao curta sobre callback. Formulario continua enviando via POST `/setup`; o Client Secret salvo nao volta ao navegador e um campo vazio preserva a credencial preexistente no servidor. Nao muda autenticacao nem permissoes.
 - `/pluggy/items/:itemId/diagnostico`: resumo da fonte, datas, consentimento, verificacao manual, contas, finais de cartoes, status, tabela completa de transacoes/filtros, faturas e consultas em uma estrutura mais compacta. Mesmo CSRF e endpoint de verificacao. Rota tecnica, nao fluxo comum.
 - `/offline.html`: estado sem internet, tentar novamente, ultima pagina e ultimo acesso quando disponiveis, rascunho local em leitura e aviso de que nenhuma operacao financeira offline e confirmada. Preserva cache/service worker e dados locais.
 - `error.ejs`: visual coeso com alerta, mensagem dinamica e retorno seguro ao app, sem alterar fluxo de erros e tratamento da resposta.
 
-Os estilos estao isolados em `public/final-screens.css` e na propria pagina offline autocontida, sem empilhar estilos antigos. Atualizacao de cache PWA: `v8.0.68-final-aux-views1`. Sem migrations, mudanca de banco, novas dependencias ou alteracoes de `.env`. O PATCH deve ser aplicado apenas sobre a 8.0.67 consolidada; reiniciar Node/PM2 e reabrir PWA. Testes e limites em `docs/releases/8.0.68.md`.
+Os estilos estao isolados em `public/final-screens.css` e na propria pagina offline autocontida, sem empilhar estilos antigos. Atualizacao de cache PWA: `v8.0.69-final-aux-views1`. Sem migrations, mudanca de banco, novas dependencias ou alteracoes de `.env`. O PATCH deve ser aplicado apenas sobre a 8.0.67 consolidada; reiniciar Node/PM2 e reabrir PWA. Testes e limites em `docs/releases/8.0.69.md`.
 
 ## Atualizacao 8.0.67 - Acesso e desbloqueio fiéis aos conceitos aprovados
 
@@ -1389,3 +1389,12 @@ Este projeto está sob a licença **MIT**. Veja o arquivo [LICENSE](LICENSE).
 ### AcerttaPay 8.0.22 — Cartões e atalho Nova compra no Desktop
 
 **Upgrade 8.0.21 → 8.0.22:** a página `/cards-overview` remove apenas o card redundante **Resumo do período** e recebe quatro atalhos na ordem **Gerenciar Cartões**, **Compras**, **Resumo** e **Análises**, com dimensões compactas do padrão de `/geral`. Permanecem o total de faturas, pagamentos e a listagem de cartões. Na página `/month`, **Nova compra** passa para a esquerda de **Selecionar em lote**, sobre a tabela, exclusivamente no Desktop. O Mobile/PWA de Compras permanece inalterado. Não houve mudança financeira nem migration. Reabrir o PWA após reiniciar o Node/PM2 para carregar `v8.0.22-cards-overview1`. Consulte `docs/releases/8.0.22.md`.
+
+
+## v8.0.69 — Compras (`/month`)
+
+Reorganiza a apresentacao de Compras por competencia com indicadores financeiros no topo, recorrencias com acesso ao gerenciamento existente, filtros completos e tabela integral compacta, no Desktop e Mobile/PWA. Nao modifica endpoints, regras de competencia, autorizacoes, rateios ou persistencia.
+
+Indicadores reutilizam os totais de `/summary` (periodo integral, sem depender dos filtros da tabela): Fatura do periodo, Minha parte = total dos cartoes menos rateios de terceiros, A receber = rateios de terceiros ainda nao pagos. Os valores sao calculados em centavos no service `src/services/monthPageKpis.service.js`.
+
+Novo CSS em `public/month-concept.css`, mantido isolado a pagina. Recorrencias, edicao, selecao em lote, novo lancamento, importacao e exportacao seguem as mesmas rotas e controles.

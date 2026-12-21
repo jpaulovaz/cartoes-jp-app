@@ -98,7 +98,7 @@ test('8.0.23: only requested desktop nav colors change, cards and mobile are pre
   const cards=read('views/cards-overview.ejs');
   assert.match(cards,/op-hero-link--summary op-cards-overview-link/);
   assert.doesNotMatch(month,/op-month-(?:import|export)-btn/);
-  assert.match(month,/op-month-quick-link/);
+  assert.match(month,/op-month-concept-quick/);
   assert.match(month,/op-month-mobile-shortcuts/);
   assert.match(read('public/app.css'),/\.op-month-historical-detail__participants/);
   assert.match(read('public/app.css'),/\.op-month-row--focused/);

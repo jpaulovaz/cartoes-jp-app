@@ -8,19 +8,19 @@ const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 const page = read('views/month.ejs');
 const css = read('public/app.css');
 
-test('8.0.21: desktop retains four compact navigational shortcuts; Nova compra moves to ledger (8.0.22)', () => {
-  const start = page.indexOf('op-month-hero-actions--grid');
-  const end = page.indexOf('<section class="op-mobile-pro-purchases"', start);
-  const nav = page.slice(start,end);
+test('8.0.69: desktop tem quatro atalhos e acoes em destaque sem duplicar o fluxo de compra', () => {
+  const start = page.indexOf('op-month-concept-hero');
+  const end = page.indexOf('<section class="op-month-concept-desktop-kpis"', start);
+  const hero = page.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.doesNotMatch(nav,/op-month-hero-primary|data-manual-modal-open/);
+  assert.match(hero,/op-month-concept-quick/);
+  const quick = hero.slice(hero.indexOf('<nav class="op-month-concept-quick"'));
+  assert.equal((quick.match(/<a href="\/(?:summary|analytics|import|month)/g)||[]).length,4);
+  assert.match(hero,/data-manual-modal-open/);
+  assert.match(hero,/data-month-batch-proxy/);
   assert.match(page,/op-month-ledger-actions[\s\S]*?data-manual-modal-open/);
-  assert.match(nav,/op-month-hero-quick-grid/);
-  assert.equal((nav.match(/class="op-btn op-btn--compact op-hero-link op-month-quick-link/g)||[]).length,2);
-  assert.equal((nav.match(/<a href="[^"]+" class="[^"]*op-month-quick-link/g)||[]).length,4);
-  for (const label of ['Resumo','Análises','Importar','Exportar']) assert.ok(nav.includes(`<span>${label}</span>`));
-  assert.match(css,/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-  assert.match(css,/min-height: 3\.5rem/);
+  assert.match(page,/id="monthEnterSelectionBtn"/);
+  assert.match(read('public/month-concept.css'),/op-month-concept-kpis/);
 });
 
 test('8.0.21: mobile shortcuts are reachable and recurring overview comes before search, with one real dialog', () => {

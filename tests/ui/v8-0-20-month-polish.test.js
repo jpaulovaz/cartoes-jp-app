@@ -55,48 +55,18 @@ function between(a, b) {
 
 
 
-test('8.0.20: navigation adopts /geral icon buttons without modifying Nova compra, export or filters', () => {
-
-
-  const nav = between('op-month-hero-actions--grid', '<section class="op-mobile-pro-purchases"');
-
-
-  assert.match(nav, /op-hero-link--summary[\s\S]*?<svg[\s\S]*?<span>Resumo<\/span>/);
-
-
-  assert.match(nav, /op-hero-link--analytics[\s\S]*?<svg[\s\S]*?<span>Análises<\/span>/);
-
-
-  assert.doesNotMatch(nav, />Insights<\/a>/);
-
-
-  assert.doesNotMatch(nav, /data-manual-modal-open/);
-
-
-  assert.match(month, /op-month-ledger-actions[\s\S]*?data-manual-modal-open[\s\S]*?op-btn-success/);
-
-
-  assert.match(nav, /href="\/import"[\s\S]*?op-month-quick-link/);
-
-
+test('8.0.69: atalhos de /month continuam acessiveis, com acoes e filtros preservados', () => {
+  const nav = between('op-month-concept-quick', '<section class="op-month-concept-desktop-kpis"');
+  for (const target of ['summary','analytics','import','export.csv']) assert.ok(nav.includes(target), target);
+  assert.match(nav, /href="\/summary\/<%= year %>\/<%= month %>"/);
+  assert.match(nav, /href="\/analytics\/<%= year %>\/<%= month %>"/);
   assert.match(nav, /href="\/month\/<%= year %>\/<%= month %>\/export\.csv"/);
-
-
-  assert.match(nav, /op-month-quick-link[\s\S]*?<span>Exportar<\/span>/);
-
-
-  assert.doesNotMatch(month, /Busca e filtros/);
-
-
-  assert.match(month, /Filtrar lançamentos/);
-
-
+  assert.match(month, /data-manual-modal-open/);
+  assert.match(month, /id="monthEnterSelectionBtn"/);
+  assert.match(month, /data-month-batch-proxy/);
+  assert.match(month, /id="monthFilterFields"/);
   assert.match(month, /data-mobile-pro-purchases/);
-
-
-  assert.match(css, /body\.op-mobile-pro-v72 \.op-screen--month > \.op-month-hero-v4\s*\{ display: none/);
-
-
+  assert.doesNotMatch(nav, />Insights<\/a>/);
 });
 
 

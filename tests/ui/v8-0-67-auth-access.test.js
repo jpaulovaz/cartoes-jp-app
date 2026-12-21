@@ -79,11 +79,11 @@ test('8.0.67: Both screens use the same isolated, responsive theme without stati
   assert.doesNotMatch(login + lock, /client_secret|google_client_secret|pin_hash/i);
 });
 
-test('8.0.68: current release preserves the auth stylesheet and rotates PWA cache', () => {
-  assert.equal(JSON.parse(read('package.json')).version,'8.0.68');
+test('8.0.69: current release preserves the auth stylesheet and rotates PWA cache', () => {
+  assert.equal(JSON.parse(read('package.json')).version,'8.0.69');
   const pl=JSON.parse(read('package-lock.json'));
-  assert.equal(pl.version,'8.0.68'); assert.equal(pl.packages[''].version,'8.0.68');
+  assert.equal(pl.version,'8.0.69'); assert.equal(pl.packages[''].version,'8.0.69');
   has(read('public/sw.js'),"'/auth-access.css'");
-  has(read('public/sw.js'),'v8.0.68-final-aux-views1');
+  has(read('public/sw.js'),'v8.0.69-month-concept1');
   has(read('public/sw.js'),"'/final-screens.css'");
 });

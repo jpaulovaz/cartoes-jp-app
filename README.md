@@ -1,3 +1,11 @@
+## Atualização 8.2.4 — Transição vertical dos formulários no Mobile/PWA (Pré-Produção)
+
+- Corrige a falha da 8.2.3: formulários preenchíveis ainda entravam pela direita. No Mobile/PWA, agora sobem de baixo para cima como o formulário Nova compra; o botão **Voltar** encerra a transição para baixo.
+- Abrange formulários aprovados de compras, contatos, Configurações, Pluggy, Controle Financeiro e Cartões, inclusive telefone em paisagem. Desktop continua com painéis laterais à direita.
+- Corrige precedência CSS para Recebimentos/Despesas, cujo CSS posterior antes anulava a animação. Atualiza a versão do cache PWA.
+- Mantidos `/import`, `/admin`, edições inline, fluxo bancário, rotas, regras financeiras, banco e migrations.
+- **8.2.4 entregue para homologação, NÃO instalada/homologada por confirmação do usuário.** Consulte `docs/releases/8.2.4.md` e `docs/CONTINUIDADE_FORMULARIOS_8.2.4.md`.
+
 ## Atualização 8.2.3 — Formulários Mobile/PWA e correções de sobreposição (Pré-Produção)
 
 - Corrigidos o editor de contato em `/people` e o espaçamento dos botões em `/pluggy/compartilhamentos`.

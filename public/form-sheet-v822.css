@@ -87,8 +87,9 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   from{transform:translate3d(34px,0,0);opacity:.92}
   to{transform:translate3d(0,0,0);opacity:1}
 }
+/* Full mobile forms rise from the bottom, matching Nova compra and the approved PWA reference. */
 @keyframes ap-form-sheet-mobile-enter{
-  from{transform:translate3d(100%,0,0);opacity:1}
+  from{transform:translate3d(0,100%,0);opacity:1}
   to{transform:translate3d(0,0,0);opacity:1}
 }
 @media(max-width:767px){
@@ -103,12 +104,12 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   .op-month-recurring-modal.ap-form-sheet>.op-month-recurring-modal__surface.ap-form-sheet__panel,
   .ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel{
     flex-basis:100vw;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
-    border:0;border-radius:0;box-shadow:none;animation:ap-form-sheet-mobile-enter .26s cubic-bezier(.2,.75,.25,1) both
+    border:0;border-radius:0;box-shadow:none;animation:ap-form-sheet-mobile-enter .28s cubic-bezier(.22,1,.36,1) both
   }
   [data-ap-form-sheet] .ap-form-sheet__panel--padded{padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px))}
   [data-manual-modal][data-ap-form-sheet] [data-local-draft-flow="manual_purchase"]>.op-manual-purchase-core-fields{grid-template-columns:1fr}
   .ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel{width:100vw;max-width:100vw;max-height:100dvh}
-  .ac-finance-drawer,.ap-wallet-drawer{animation:ap-form-sheet-mobile-enter .26s cubic-bezier(.2,.75,.25,1) both}
+  #ac-finance-drawer .ac-finance-drawer,[data-wallet-overlay] .ap-wallet-drawer{animation:ap-form-sheet-mobile-enter .28s cubic-bezier(.22,1,.36,1) both}
   .ac-finance-drawer>header,.ap-wallet-drawer-head{padding-top:calc(16px + env(safe-area-inset-top,0px))}
 }
 @media(prefers-reduced-motion:reduce){
@@ -131,7 +132,7 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
 
 /* Mobile navigation belongs inside the existing panel; never touches form values. */
 .ap-form-sheet__mobile-nav{display:none}
-@keyframes ap-form-sheet-mobile-exit{from{transform:translate3d(0,0,0);opacity:1}to{transform:translate3d(100%,0,0);opacity:1}}
+@keyframes ap-form-sheet-mobile-exit{from{transform:translate3d(0,0,0);opacity:1}to{transform:translate3d(0,100%,0);opacity:1}}
 @keyframes ap-form-choice-enter{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes ap-form-choice-exit{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,100%,0)}}
 @media(max-width:767px){
@@ -223,6 +224,32 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   [data-wallet-overlay] .ap-form-sheet__panel--leaving{animation:none!important}
 }
 
+/* Keep the already-approved Nova compra panel in the same bottom-up family.
+   Its layout and event handlers remain untouched; only the entrance moves vertically. */
+body.op-device-phone .op-global-purchase__sheet{
+  animation:ap-form-sheet-mobile-enter .28s cubic-bezier(.22,1,.36,1) both;
+}
+/* The ID-scoped finance and wallet animation in the Mobile block above
+   overrides the later-loaded legacy horizontal finance animation. */
+@media(min-width:768px){
+  body.op-device-phone #ac-finance-drawer .ac-finance-drawer,
+  body.op-device-phone [data-wallet-overlay] .ap-wallet-drawer{
+    animation:ap-form-sheet-mobile-enter .28s cubic-bezier(.22,1,.36,1) both;
+  }
+  body.op-device-phone :is([data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,.op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet) .ap-form-sheet__panel--leaving,
+  body.op-device-phone #ac-finance-drawer .ap-form-sheet__panel--leaving,
+  body.op-device-phone [data-wallet-overlay] .ap-form-sheet__panel--leaving{
+    animation:ap-form-sheet-mobile-exit .2s ease-in both!important;pointer-events:none;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body.op-device-phone .op-global-purchase__sheet,
+  #ac-finance-drawer .ac-finance-drawer,
+  [data-wallet-overlay] .ap-wallet-drawer{
+    animation:none;
+  }
+}
+
 /* Phone landscape is still Mobile/PWA even when its viewport is wider than 767px. */
 @media(min-width:768px){
   body.op-device-phone [data-ap-form-sheet],
@@ -235,7 +262,7 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   body.op-device-phone .op-month-recurring-modal.ap-form-sheet>.ap-form-sheet__panel,
   body.op-device-phone .ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel{
     flex-basis:100vw;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
-    border:0;border-radius:0;box-shadow:none;animation:ap-form-sheet-mobile-enter .26s cubic-bezier(.2,.75,.25,1) both
+    border:0;border-radius:0;box-shadow:none;animation:ap-form-sheet-mobile-enter .28s cubic-bezier(.22,1,.36,1) both
   }
   body.op-device-phone [data-ap-form-sheet]>.ap-form-sheet__layout{height:100dvh}
   body.op-device-phone :is([data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,.op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet) .ap-form-sheet__mobile-nav{

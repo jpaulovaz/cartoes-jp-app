@@ -115,6 +115,43 @@
     else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
   });
 
+  // The save button belongs to the edit form via its `form` attribute, but
+  // lives outside the <form>. The global submit indicator only sees descendants.
+  // Keep the normal POST/redirect; change only the immediate visual feedback.
+  const editForms = Array.from(overlay.querySelectorAll('[data-wallet-edit-form]'));
+  function restoreSaveButton(form) {
+    const panel = form.closest('[data-wallet-panel]');
+    const button = panel?.querySelector('[data-wallet-save]');
+    if (!button) return;
+    form.dataset.walletSubmitting = '0';
+    button.disabled = false;
+    button.classList.remove('is-saving');
+    button.removeAttribute('aria-busy');
+    button.textContent = button.dataset.walletSaveOriginal || 'Salvar alterações';
+    delete button.dataset.walletSaveOriginal;
+  }
+  editForms.forEach((form) => {
+    form.addEventListener('submit', (event) => {
+      if (event.defaultPrevented) return;
+      if (form.dataset.walletSubmitting === '1') {
+        event.preventDefault(); // A second Enter must not send a second POST.
+        return;
+      }
+      const button = form.closest('[data-wallet-panel]')?.querySelector('[data-wallet-save]');
+      if (!button) return;
+      form.dataset.walletSubmitting = '1';
+      button.dataset.walletSaveOriginal = button.textContent;
+      button.classList.add('is-saving');
+      button.setAttribute('aria-busy', 'true');
+      button.innerHTML = '<span class="ap-wallet-save-spinner" aria-hidden="true"></span><span role="status">Salvando alterações…</span>';
+      button.disabled = true;
+    });
+  });
+  // Browsers may restore the old DOM through the back-forward cache.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) editForms.forEach(restoreSaveButton);
+  });
+
   // Gradient variables are preview-only until the existing authorized update
   // route persists the validated color. NULL/empty restores auto-assigned tone.
   function gradient(hex) {

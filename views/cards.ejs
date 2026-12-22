@@ -151,12 +151,12 @@
               </div>
               <p>Pausar preserva o histórico e não bloqueia o cartão no banco.</p>
             </div>
-            <div class="ap-wallet-sticky-actions"><button class="ap-wallet-btn" type="button" data-wallet-close>Cancelar</button><button class="ap-wallet-btn ap-wallet-btn--primary" type="submit" form="ap-wallet-form-<%= c.id %>">Salvar alterações</button></div>
+            <div class="ap-wallet-sticky-actions"><button class="ap-wallet-btn" type="button" data-wallet-close>Cancelar</button><button class="ap-wallet-btn ap-wallet-btn--primary" type="submit" form="ap-wallet-form-<%= c.id %>" data-wallet-save data-loading-label="Salvando alterações…">Salvar alterações</button></div>
           <% } %>
         </section>
       <% }); %>
     </div>
   </aside>
 </div>
-<script defer src="/cards-wallet.js?v=8.1.0"></script>
+<script defer src="/cards-wallet.js?v=8.1.1"></script>
 <%- include('partials/footer') %>

@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.1.0-wallet-redesign1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.0-wallet-redesign1';
+const STATIC_CACHE = 'acerttapay-static-v8.1.1-wallet-save-feedback1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.1-wallet-save-feedback1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -15,8 +15,8 @@ const PRECACHE_URLS = [
   '/summary-v82.css?v=8.0.82',
   '/cards-overview-v83.css?v=8.0.83',
   '/cards-overview-v83.js?v=8.0.83',
-  '/cards-wallet.css?v=8.1.0',
-  '/cards-wallet.js?v=8.1.0',
+  '/cards-wallet.css?v=8.1.1',
+  '/cards-wallet.js?v=8.1.1',
   '/auth-access.css',
   '/final-screens.css',
   '/month-concept.css',

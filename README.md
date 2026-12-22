@@ -1,3 +1,7 @@
+## Atualização 8.1.1 — Feedback de salvamento de cartões
+
+Botão **Salvar alterações** em `/cards` apresenta indicador de processamento e bloqueia submissões duplicadas; utiliza o POST/redirect atual. Sem migration, novas dependências ou mudanças financeiras. Para detalhes: `docs/releases/8.1.1.md`.
+
 ## AcerttaPay 8.1.0 — Carteira de cartões
 
 Interface de `/cards` reconstruída conforme o protótipo aprovado: cartões físicos com chip metálico, busca, filtros, ordenação e editor lateral/tela PWA. Bandeira e seletores reutilizam os listboxes nativos do design system. Cores continuam automáticas na criação e podem ser personalizadas depois, por cartão e usuário.

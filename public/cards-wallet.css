@@ -108,3 +108,9 @@ body.ap-wallet-modal-open{overflow:hidden}
 
 /* Keep accessible-only labels visually hidden even when Tailwind CDN is unavailable. */
 .ap-wallet .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* 8.1.1: save progress for the external, form-associated editor action. */
+.ap-wallet-btn.is-saving{gap:9px;cursor:progress;opacity:.94}
+.ap-wallet-save-spinner{display:inline-block;flex:none;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:apWalletSaveSpin .7s linear infinite}
+@keyframes apWalletSaveSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ap-wallet-save-spinner{animation:none;border-right-color:currentColor}}

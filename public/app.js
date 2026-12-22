@@ -4114,6 +4114,14 @@
   }
 })();
 
+/* Se a navegacao terminar fora de Compras, descartar o estado transitorio da aba.
+ * Nenhuma compra e reenviada ou considerada salva por esta rotina. */
+(function () {
+  if (/^\/month\/\d{4}\/\d{1,2}\/?$/.test(window.location.pathname)) return;
+  try { window.sessionStorage.removeItem('acerttapay:month-action-transition:v1'); }
+  catch (_) { /* sessionStorage pode estar indisponivel */ }
+})();
+
 /* Feedback de ações financeiras: não modifica payload, destino nem regras de negócio. */
 (function () {
   const activeButtons = new Map();
@@ -4224,6 +4232,10 @@
     form.setAttribute('aria-busy', 'true');
     if (selected) startButton(selected, label || inferLabel(form, selected));
     else showProgress(label || inferLabel(form, submitter));
+    // /month: manter o aviso durante a navegacao POST, sem presumir sucesso.
+    if (String(form.method || 'POST').toUpperCase() !== 'GET') {
+      window.AcMonthActionContinuity?.beginSubmission(label || inferLabel(form, selected || submitter));
+    }
     return true;
   }
 
@@ -4236,6 +4248,7 @@
     state.disabledOthers.forEach(({ button, disabled }) => { button.disabled = disabled; });
     if (state.ariaBusy === null) form.removeAttribute('aria-busy');
     else form.setAttribute('aria-busy', state.ariaBusy);
+    window.AcMonthActionContinuity?.cancel();
   }
 
   // Chamadas programáticas a form.submit() não disparam submit: nesses fluxos,

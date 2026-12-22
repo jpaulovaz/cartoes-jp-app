@@ -1,3 +1,15 @@
+## Atualização 8.1.3 — Continuidade visual das ações em Compras
+
+Em `/month`, após a confirmação de uma gravação assíncrona, a interface apresenta
+**"Alterações salvas · Atualizando compras…"** até a nova página estar pronta.
+Nos formulários POST tradicionais, a mensagem permanece neutra até o servidor
+responder: não declara sucesso com base somente em um redirecionamento.
+Abrange mudanças individuais, em lote, rateios, categorias, movimentação,
+exclusões, recorrências e decisões de compartilhamento executadas em Compras.
+Mantém os filtros/competência, evita envios duplicados, permite recuperar o
+indicador no retorno pelo histórico e não faz novas operações financeiras.
+Sem migration ou dependências novas. [Notas de instalação](docs/releases/8.1.3.md).
+
 ## Atualização 8.1.2 — Progresso em ações sobre compras
 
 Padroniza o estado visual de processamento em criação, edição, rateios, categorias,
@@ -72,7 +84,7 @@ Correções adicionais: isolamento do campo de busca por categoria em `/analytic
 
 # AcerttaPay
 
-**Versão de código:** 8.1.2 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.1.3 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 

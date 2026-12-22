@@ -48,8 +48,8 @@ test('8.0.86: bank-style spacing, mobile legibility and cache/version are consis
   assert.match(css, /\.op-analytics-v7__flow-history > \.op-analytics-v7__chart-heading/);
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.1.2');
+  assert.equal(pkg.version, '8.1.3');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(read('public/sw.js'), /v8\.1\.2-purchase-action-feedback1/);
+  assert.match(read('public/sw.js'), /v8\.1\.3-month-action-continuity1/);
 });

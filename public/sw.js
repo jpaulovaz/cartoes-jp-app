@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.1.2-purchase-action-feedback1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.2-purchase-action-feedback1';
+const STATIC_CACHE = 'acerttapay-static-v8.1.3-month-action-continuity1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.3-month-action-continuity1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -20,6 +20,8 @@ const PRECACHE_URLS = [
   '/auth-access.css',
   '/final-screens.css',
   '/month-concept.css',
+  '/month-action-continuity.css',
+  '/month-action-continuity.js',
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',

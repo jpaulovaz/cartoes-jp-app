@@ -1,5 +1,7 @@
 <%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
 <link rel="stylesheet" href="/month-concept.css">
+<link rel="stylesheet" href="/month-action-continuity.css">
+<script defer src="/month-action-continuity.js"></script>
 
 <%
   function isSelfParticipant(person) {
@@ -1590,7 +1592,11 @@ Tente novamente em instantes.`,
           showAllocMessage(data.message || 'Ação concluída com sucesso.', 'success');
           finishMonthAction(true);
           exitSelectionMode();
-          window.setTimeout(() => window.location.reload(), 450);
+          if (window.AcMonthActionContinuity?.confirmAndNavigate) {
+            window.AcMonthActionContinuity.confirmAndNavigate();
+          } else {
+            window.location.reload();
+          }
           return true;
         } catch (error) {
           console.error(error);
@@ -1923,9 +1929,11 @@ Tente novamente em instantes.`,
                   }
                   showAllocMessage(data.message || 'Compra atualizada com sucesso.', 'success');
                   finishMonthAction(true);
-                  window.setTimeout(() => {
+                  if (window.AcMonthActionContinuity?.confirmAndNavigate) {
+                    window.AcMonthActionContinuity.confirmAndNavigate(data.redirect || `/month/${currentYear}/${currentMonth}`);
+                  } else {
                     window.location.href = data.redirect || `/month/${currentYear}/${currentMonth}`;
-                  }, 220);
+                  }
                   return false;
                 } catch (error) {
                   console.error(error);
@@ -2744,7 +2752,8 @@ Tente novamente em instantes.`,
               window.AcPurchaseActionFeedback?.showProgress('Enviando compras…');
               await executeShareHistory(txnIds, includeFuture);
               window.alert('Envio concluído.');
-              window.location.reload();
+              if (window.AcMonthActionContinuity?.confirmAndNavigate) window.AcMonthActionContinuity.confirmAndNavigate();
+              else window.location.reload();
             }
             return;
           }
@@ -2762,7 +2771,10 @@ Tente novamente em instantes.`,
               return [`Recebidas: ${r.created || 0}`, `Aguardando: ${r.pending || 0}`, `Em revisão: ${r.duplicate || 0}`, `Ignoradas: ${r.skipped || 0}`].join(' · ');
             }
           });
-          if (done) window.location.reload();
+          if (done) {
+            if (window.AcMonthActionContinuity?.confirmAndNavigate) window.AcMonthActionContinuity.confirmAndNavigate();
+            else window.location.reload();
+          }
         } catch (error) { showMessage(error.message || 'Não consegui enviar essas compras.', 'error'); }
         finally { window.AcPurchaseActionFeedback?.hideProgress(); }
       }
@@ -2773,7 +2785,7 @@ Tente novamente em instantes.`,
           const choice = await window.showActionDialog({ title: 'Contestar compra', message: item.description, options: [{ label: 'Somente esta', value: 'single', tone: 'danger' }, { label: 'Esta e próximas', value: 'future', tone: 'danger' }, { label: 'Cancelar', value: null, tone: 'cancel' }] });
           if (!choice) return; scope = choice;
         }
-        const form=document.createElement('form'); form.method='post'; form.action=`/sharing/projections/${item.share_projection_id}/contest`; form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="scope" value="${scope}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`; document.body.appendChild(form); window.AcPurchaseActionFeedback?.showProgress('Registrando contestação…'); form.submit();
+        const form=document.createElement('form'); form.method='post'; form.action=`/sharing/projections/${item.share_projection_id}/contest`; form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="scope" value="${scope}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`; document.body.appendChild(form); window.AcPurchaseActionFeedback?.showProgress('Registrando contestação…'); window.AcMonthActionContinuity?.beginSubmission('Registrando contestação…'); form.submit();
       }
 
       function openReadOnlyPurchaseDetails(txnId) {
@@ -2861,7 +2873,7 @@ Tente novamente em instantes.`,
           if(group?.groupId){
             const form=document.createElement('form');form.method='post';form.action=`/sharing/contests/${group.groupId}/resend`;
             form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`;
-            document.body.appendChild(form);window.AcPurchaseActionFeedback?.showProgress('Reenviando compra…');form.submit();
+            document.body.appendChild(form);window.AcPurchaseActionFeedback?.showProgress('Reenviando compra…');window.AcMonthActionContinuity?.beginSubmission('Reenviando compra…');form.submit();
           }
           return;
         }

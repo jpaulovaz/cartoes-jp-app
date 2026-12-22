@@ -60,7 +60,7 @@ test('8.0.81: quebra progressiva do Desktop ao PWA preserva valores e ações co
   assert.match(css,/\.ap-g81 \.feature-actions\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/\.ap-g81 \.cards-list\{grid-template-columns:1fr\}/);
   const sw=read('public/sw.js');
-  assert.ok(sw.includes('v8.1.2-purchase-action-feedback1'));
+  assert.ok(sw.includes('v8.1.3-month-action-continuity1'));
   assert.ok(sw.includes('/geral-v81.css?v=8.0.81'));
-  assert.equal(require('../../package.json').version,'8.1.2');
+  assert.equal(require('../../package.json').version,'8.1.3');
 });

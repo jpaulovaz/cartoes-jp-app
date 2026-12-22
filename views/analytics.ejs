@@ -93,6 +93,7 @@
 
         <div class="op-analytics-v7__two-column op-analytics-v7__two-column--overview">
           <section class="op-analytics-v7__chart-block">
+            <article class="op-analytics-v7__panel op-analytics-v7__panel--trend" aria-labelledby="analytics-overview-trend-title">
             <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading">
               <div><h2 id="analytics-overview-trend-title">Evolução dos gastos</h2><p>Histórico mensal da sua parte nas faturas</p></div>
               <div class="op-analytics-v7__range" aria-label="Período do gráfico de gastos">
@@ -101,13 +102,14 @@
                 <button type="button" data-analytics-range="12" class="is-active" aria-pressed="true">12m</button>
               </div>
             </header>
-            <article class="op-analytics-v7__panel op-analytics-v7__panel--trend" aria-labelledby="analytics-overview-trend-title">
+
               <div class="op-analytics-v7__graph" data-analytics-spend-chart></div>
             </article>
           </section>
           <section class="op-analytics-v7__chart-block">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h2 id="analytics-overview-category-title">Principais categorias</h2><p>Participação nos gastos de <%= selectedMonthName.toLowerCase() %></p></div></header>
             <article class="op-analytics-v7__panel op-analytics-v7__panel--categories" aria-labelledby="analytics-overview-category-title">
+            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h2 id="analytics-overview-category-title">Principais categorias</h2><p>Participação nos gastos de <%= selectedMonthName.toLowerCase() %></p></div></header>
+
             <% if(positiveCategories.length){ %>
             <div class="op-analytics-v7__top-categories">
               <% positiveCategories.slice(0,5).forEach((item) => { const amount = Number(item.total_cents || 0); %>
@@ -129,8 +131,9 @@
         <header class="op-analytics-v7__section-intro"><div><h2>Onde você gastou</h2><p>Distribuição por categoria e comparação com o mês anterior.</p></div><small><%= categoryTxnCount %> compras categorizadas · <%= categories.length %> categorias</small></header>
         <div class="op-analytics-v7__two-column op-analytics-v7__two-column--spending">
           <section class="op-analytics-v7__chart-block">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-spending-composition-title">Gastos por categoria</h3></div></header>
             <article class="op-analytics-v7__panel" aria-labelledby="analytics-spending-composition-title">
+            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-spending-composition-title">Gastos por categoria</h3></div></header>
+
             <% if(donutSlices.length){ %>
             <div class="op-analytics-v7__composition">
               <div class="op-analytics-v7__donut" role="img" aria-label="Distribuição dos gastos entre <%= donutSlices.length %> categorias" style="--ap-analytics-donut:conic-gradient(<%= donutGradient %>)"><div class="op-analytics-v7__donut-center"><small>Total nas categorias</small><strong><%= formatBRLFromCents(categoryTotal) %></strong><small><%= selectedPeriod %></small></div></div>
@@ -142,8 +145,9 @@
             </article>
           </section>
           <section class="op-analytics-v7__chart-block">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-spending-compare-title">O que mudou no mês</h3><p>Principais variações em relação a <%= compareLabel %></p></div></header>
             <article class="op-analytics-v7__panel" aria-labelledby="analytics-spending-compare-title">
+            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-spending-compare-title">O que mudou no mês</h3><p>Principais variações em relação a <%= compareLabel %></p></div></header>
+
             <% if(largestChanges.length){ %>
             <div class="op-analytics-v7__changes">
               <% const deltaMax = Math.max(1, ...largestChanges.map(item => Math.abs(Number(item.delta_cents || 0)))); %>
@@ -189,15 +193,17 @@
         <header class="op-analytics-v7__section-intro"><div><h2>Gastos por cartão</h2><p>Acompanhe a evolução e a participação dos seus cartões.</p></div></header>
         <div class="op-analytics-v7__card-workspace">
           <section class="op-analytics-v7__chart-block">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-card-trend-title" data-analytics-card-heading>Evolução das faturas</h3></div><span class="op-analytics-v7__small-note">12 meses</span></header>
             <article class="op-analytics-v7__panel op-analytics-v7__panel--card-trend" aria-labelledby="analytics-card-trend-title">
+            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-card-trend-title" data-analytics-card-heading>Evolução das faturas</h3></div><span class="op-analytics-v7__small-note">12 meses</span></header>
+
               <div class="op-analytics-v7__card-kpis" data-analytics-card-stats></div>
               <div class="op-analytics-v7__graph" data-analytics-card-chart></div>
             </article>
           </section>
           <section class="op-analytics-v7__chart-block">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading op-analytics-v7__panel-head--card-selector"><div><h3 id="analytics-card-list-title">Cartões no período</h3></div><button type="button" class="op-analytics-v7__card-clear" data-analytics-card-clear hidden>Limpar</button></header>
             <aside class="op-analytics-v7__panel op-analytics-v7__panel--card-selector" aria-labelledby="analytics-card-list-title">
+            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading op-analytics-v7__panel-head--card-selector"><div><h3 id="analytics-card-list-title">Cartões no período</h3></div><button type="button" class="op-analytics-v7__card-clear" data-analytics-card-clear hidden>Limpar</button></header>
+
               <p class="op-analytics-v7__card-selection-note" data-analytics-card-selection aria-live="polite">Todos os cartões</p>
               <div class="op-analytics-v7__card-list" data-analytics-card-list role="group" aria-label="Selecione um ou mais cartões para comparar no gráfico"></div>
             </aside>
@@ -214,12 +220,14 @@
         </div>
         <div class="op-analytics-v7__flow-workspace">
           <section class="op-analytics-v7__chart-block">
+            <article class="op-analytics-v7__panel op-analytics-v7__panel--flow-chart" aria-labelledby="analytics-flow-chart-title">
             <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-chart-title">Entradas × saídas</h3><p>Últimos 12 meses</p></div><a href="/detalhamento/<%= year %>/<%= month %>" class="op-btn op-btn-secondary op-btn--compact">Abrir painel do mês</a></header>
-            <article class="op-analytics-v7__panel op-analytics-v7__panel--flow-chart" aria-labelledby="analytics-flow-chart-title"><div class="op-analytics-v7__graph" data-analytics-flow-chart></div></article>
+<div class="op-analytics-v7__graph" data-analytics-flow-chart></div></article>
           </section>
           <section class="op-analytics-v7__chart-block">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-history-title">Evolução do fluxo</h3></div><span class="op-analytics-v7__small-note">12 meses</span></header>
             <article class="op-analytics-v7__panel op-analytics-v7__flow-history" aria-labelledby="analytics-flow-history-title">
+            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-history-title">Evolução do fluxo</h3></div><span class="op-analytics-v7__small-note">12 meses</span></header>
+
             <div class="op-analytics-v7__table-scroll" role="region" aria-label="Histórico do fluxo financeiro" tabindex="0"><table class="op-analytics-v7__table op-analytics-v7__table--flow-ledger"><thead><tr><th>Mês</th><th class="is-numeric">Entradas</th><th class="is-numeric">Saídas</th><th class="is-numeric">Resultado</th></tr></thead><tbody>
               <% flowHistory.slice().reverse().forEach(point => { const i=Number(point.income_cents||0); const o=Number(point.total_outflow_cents||0); const result=i-o; %>
                 <tr><td><a class="op-analytics-v7__history-link" href="/detalhamento/<%= point.year %>/<%= point.month %>"><%= (monthNames[Number(point.month)-1] || point.month) %>/<%= point.year %></a></td><td class="is-numeric"><%= formatBRLFromCents(i) %></td><td class="is-numeric"><%= formatBRLFromCents(o) %></td><td class="is-numeric op-analytics-v7__table-strong <%= result < 0 ? 'op-analytics-v7__result is-negative' : '' %>"><%= formatBRLFromCents(result) %></td></tr>

@@ -83,10 +83,10 @@ test('7.16.1 keeps the extracted design system on other routes without reaching 
 test('7.16.1 rotates the PWA cache for the bank reference hotfix', () => {
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.85-bank-visual-alignment1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.86-analytics-card-headings1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.85-bank-visual-alignment1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.86-analytics-card-headings1/);
 
 
 });

@@ -64,7 +64,7 @@ test('8.0.27: flow history adopts the monthly ledger style without changing mont
 test('8.0.27: spending chart and comparison share compact aligned headings on desktop',()=>{
 
 
-  assert.match(css,/\.op-analytics-v7__two-column--spending > \.op-analytics-v7__chart-block > \.op-analytics-v7__chart-heading \{\s*min-height:2\.65rem;\s*margin-bottom:\.24rem;/);
+  assert.match(css,/\.op-analytics-v7__two-column--spending > \.op-analytics-v7__chart-block > \.op-analytics-v7__panel > \.op-analytics-v7__chart-heading \{ min-height:3\.3rem;/);
 
 
   assert.match(view,/analytics-spending-composition-title/);

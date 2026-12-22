@@ -114,7 +114,7 @@ test('Estilos e cache são exclusivos de /summary, sem alterar outras páginas',
   assert.ok(header.includes("/^\\/summary(?:\\/|$)/.test(currentPath)"));
   assert.ok(header.includes('/summary-v82.css?v=8.0.82'));
   assert.ok(sw.includes('/summary-v82.css?v=8.0.82'));
-  assert.ok(sw.includes('v8.0.85-bank-visual-alignment1'));
+  assert.ok(sw.includes('v8.0.86-analytics-card-headings1'));
   assert.match(styles, /\.ap-summary-kpis/);
   assert.match(styles, /@media \(max-width: 767px\)/);
   assert.ok(!styles.includes('op-summary-primary-grid'));

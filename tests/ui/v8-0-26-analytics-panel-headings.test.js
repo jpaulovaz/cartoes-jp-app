@@ -58,7 +58,7 @@ const blocks=[
 ];
 
 
-test('8.0.27: every analytics chart and data panel has its title outside the card surface',()=>{
+test('8.0.86: every analytics chart and data panel has its title inside the original card',()=>{
 
 
   assert.equal((view.match(/<section class="op-analytics-v7__chart-block">/g)||[]).length,8);
@@ -79,19 +79,19 @@ test('8.0.27: every analytics chart and data panel has its title outside the car
     const scopeStart=view.lastIndexOf('<section class="op-analytics-v7__chart-block">',position);
 
 
-    const cardStart=view.indexOf(heading==='analytics-card-list-title' ? '<aside class="op-analytics-v7__panel' : '<article class="op-analytics-v7__panel',position);
+    const cardStart=view.lastIndexOf(heading==='analytics-card-list-title' ? '<aside class="op-analytics-v7__panel' : '<article class="op-analytics-v7__panel',position);
 
 
     const contentAt=view.indexOf(content,position);
 
 
-    assert.ok(scopeStart>0 && scopeStart<position && position<cardStart && cardStart<contentAt,`${heading}: heading before card and content`);
+    assert.ok(scopeStart>0 && scopeStart<cardStart && cardStart<position && position<contentAt,`${heading}: heading inside the card and before content`);
 
 
   }
 
 
-  assert.match(css,/\.op-analytics-v7__chart-heading \{ background:transparent; border:0; box-shadow:none;/);
+  assert.match(css,/\.op-analytics-v7__chart-heading \{ background:transparent; border:0; border-bottom:1px solid var\(--ap-line\);/);
 
 
   assert.match(css,/\.op-analytics-v7__chart-block \{ min-width:0;/);

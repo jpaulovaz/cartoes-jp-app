@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.0.85-bank-visual-alignment1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.85-bank-visual-alignment1';
+const STATIC_CACHE = 'acerttapay-static-v8.0.86-analytics-card-headings1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.0.86-analytics-card-headings1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

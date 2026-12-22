@@ -62,8 +62,8 @@ test('8.0.83: títulos relacionados ao menu, cache e versão consistentes',()=>{
   assert.match(read('views/partials/geral-month-card.ejs'),/Cartões do mês/);
   assert.doesNotMatch(read('views/month.ejs'),/Compras da compet&ecirc;ncia/);
   const pkg=JSON.parse(read('package.json')); const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.0.85');assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
+  assert.equal(pkg.version,'8.0.86');assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);
   for(const asset of ['/cards-overview-v83.css?v=8.0.83','/cards-overview-v83.js?v=8.0.83']) assert.ok(sw.includes(asset),asset);
   assert.match(header,/cards-overview-v83\.css\?v=8\.0\.83/);
-  assert.match(sw,/v8\.0\.85-bank-visual-alignment1/);
+  assert.match(sw,/v8\.0\.86-analytics-card-headings1/);
 });

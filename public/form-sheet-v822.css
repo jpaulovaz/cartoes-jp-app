@@ -1,0 +1,120 @@
+/* AcerttaPay 8.2.2 - One visual host for approved full-form dialogs.
+   This layer does not change form data, submit handlers or authorizations. */
+:root{--ap-form-sheet-width:495px;--ap-form-sheet-wide:720px;--ap-form-sheet-extra-wide:820px}
+
+/* The original owners still control visibility (.hidden, [hidden], inline display). */
+[data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,.op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet{
+  inset:0;align-items:stretch;justify-content:flex-end;place-items:normal;padding:0;overflow:hidden;
+}
+.op-month-recurring-modal.ap-form-sheet:not([hidden]){display:flex}
+[data-ap-form-sheet]>.ap-form-sheet__layout{
+  position:relative;width:100%;height:100dvh;max-width:none;min-height:0;
+  margin:0;padding:0;display:flex;align-items:stretch;justify-content:flex-end;pointer-events:none;
+}
+[data-ap-form-sheet]>.ap-form-sheet__panel,
+[data-ap-form-sheet] .ap-form-sheet__layout>.ap-form-sheet__panel,
+.ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel,
+.op-month-recurring-modal.ap-form-sheet>.op-month-recurring-modal__surface.ap-form-sheet__panel,
+.ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel{
+  position:relative;z-index:1;flex:0 1 var(--ap-form-sheet-width);
+  width:min(var(--ap-form-sheet-width),100vw);max-width:min(var(--ap-form-sheet-width),100vw);
+  height:100dvh;max-height:100dvh;min-height:0;margin:0;
+  background:var(--ap-surface);color:var(--ap-ink);border:0;border-left:1px solid var(--ap-line);
+  border-radius:0;box-shadow:-16px 0 50px rgba(0,0,0,.17);
+  overscroll-behavior:contain;animation:ap-form-sheet-enter .23s cubic-bezier(.22,1,.36,1) both;
+}
+[data-ap-form-sheet] .ap-form-sheet__panel--wide,
+.ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel--wide,
+.ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel.wide{
+  flex-basis:var(--ap-form-sheet-wide);width:min(var(--ap-form-sheet-wide),100vw);
+  max-width:min(var(--ap-form-sheet-wide),100vw);
+}
+.op-month-recurring-modal.ap-form-sheet>.op-month-recurring-modal__surface.ap-form-sheet__panel--extra-wide{
+  flex-basis:var(--ap-form-sheet-extra-wide);width:min(var(--ap-form-sheet-extra-wide),100vw);
+  max-width:min(var(--ap-form-sheet-extra-wide),100vw);
+}
+[data-ap-form-sheet] .ap-form-sheet__layout>.ap-form-sheet__panel{pointer-events:auto}
+[data-ap-form-sheet] .ap-form-sheet__panel--padded{padding:22px;overflow-y:auto}
+[data-ap-form-sheet]>.ap-form-sheet__panel:not(.ap-form-sheet__panel--padded),
+.ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel{overflow-y:auto}
+
+/* The large-screen purchase grid must adapt to the drawer's width, not the viewport's. */
+[data-manual-modal][data-ap-form-sheet] [data-local-draft-flow="manual_purchase"]{
+  display:flex;flex-direction:column;gap:15px;
+}
+[data-manual-modal][data-ap-form-sheet] [data-local-draft-flow="manual_purchase"]>.op-manual-purchase-core-fields{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+[data-manual-modal][data-ap-form-sheet] [data-local-draft-flow="manual_purchase"]>*{min-width:0;margin-top:0}
+[data-manual-modal][data-ap-form-sheet] .op-manual-modal__scroll{min-height:0;overflow-y:auto}
+
+/* A dynamic purchase editor replaces its className each time it opens. */
+[data-month-sheet-root][data-ap-form-sheet] .ap-form-sheet__layout>.ap-form-sheet__panel{min-width:0}
+[data-month-sheet-root][data-ap-form-sheet] [data-month-sheet-actions]{background:var(--ap-surface);border-color:var(--ap-line)}
+
+/* The shared palette applies in both themes, including the original 8.2.1 finance cards. */
+body.op-rebrand-v73 .ac-finance-v820{
+  --fin-surface:var(--ap-surface);--fin-line:var(--ap-line);
+  --fin-ink:var(--ap-ink);--fin-muted:var(--ap-muted)
+}
+body.op-rebrand-v73 .ac-finance-card{
+  background:var(--ap-surface);color:var(--ap-ink);border-color:var(--ap-line)
+}
+body.op-rebrand-v73 .ac-finance-drawer,
+body.op-rebrand-v73 .ac-finance-confirm,
+body.op-rebrand-v73 .ac-quick-sheet{
+  background:var(--ap-surface);color:var(--ap-ink)
+}
+body.op-rebrand-v73 .ac-finance-fields :is(input,select,textarea){
+  background:var(--ap-surface);border-color:var(--ap-line);color:var(--ap-ink)
+}
+body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
+  background:var(--ap-soft);color:var(--ap-ink);border-color:var(--ap-line)
+}
+
+/* The controls displayed by the settings module are rendered after the page loads. */
+.ap-settings-prototype .modal-overlay.ap-form-sheet{padding:0}
+.ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel{
+  width:min(var(--ap-form-sheet-width),100vw);max-width:min(var(--ap-form-sheet-width),100vw);
+  max-height:100dvh;background:var(--ap-surface);color:var(--ap-ink);
+  border-color:var(--ap-line);border-radius:0
+}
+.ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel.wide{
+  width:min(var(--ap-form-sheet-wide),100vw);max-width:min(var(--ap-form-sheet-wide),100vw)
+}
+
+@keyframes ap-form-sheet-enter{
+  from{transform:translate3d(34px,0,0);opacity:.92}
+  to{transform:translate3d(0,0,0);opacity:1}
+}
+@keyframes ap-form-sheet-mobile-enter{
+  from{transform:translate3d(100%,0,0);opacity:1}
+  to{transform:translate3d(0,0,0);opacity:1}
+}
+@media(max-width:767px){
+  :root{--ap-form-sheet-width:100vw;--ap-form-sheet-wide:100vw;--ap-form-sheet-extra-wide:100vw}
+  [data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,
+  .op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet{
+    padding:0;align-items:stretch;justify-content:flex-end
+  }
+  [data-ap-form-sheet]>.ap-form-sheet__panel,
+  [data-ap-form-sheet] .ap-form-sheet__layout>.ap-form-sheet__panel,
+  .ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel,
+  .op-month-recurring-modal.ap-form-sheet>.op-month-recurring-modal__surface.ap-form-sheet__panel,
+  .ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel{
+    flex-basis:100vw;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
+    border:0;border-radius:0;box-shadow:none;animation:ap-form-sheet-mobile-enter .26s cubic-bezier(.2,.75,.25,1) both
+  }
+  [data-ap-form-sheet] .ap-form-sheet__panel--padded{padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  [data-manual-modal][data-ap-form-sheet] [data-local-draft-flow="manual_purchase"]>.op-manual-purchase-core-fields{grid-template-columns:1fr}
+  .ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel{width:100vw;max-width:100vw;max-height:100dvh}
+  .ac-finance-drawer,.ap-wallet-drawer{animation:ap-form-sheet-mobile-enter .26s cubic-bezier(.2,.75,.25,1) both}
+  .ac-finance-drawer>header,.ap-wallet-drawer-head{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-ap-form-sheet] .ap-form-sheet__panel,
+  .ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel,
+  .op-month-recurring-modal.ap-form-sheet>.op-month-recurring-modal__surface.ap-form-sheet__panel,
+  .ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel,
+  .ac-finance-drawer,.ap-wallet-drawer{animation:none!important}
+}

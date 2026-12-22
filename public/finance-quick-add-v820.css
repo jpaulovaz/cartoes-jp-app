@@ -11,3 +11,22 @@ body.ac-quick-open{overflow:hidden}html.dark .ac-quick-sheet{background:var(--ap
 .ac-quick-sheet button[data-quick-action]{background:var(--ap-surface);border-color:var(--ap-line);color:var(--ap-ink)}
 .ac-quick-sheet button[data-quick-action]:hover,.ac-quick-sheet button[data-quick-action]:focus-visible{background:var(--ap-soft);border-color:var(--ap-teal)}
 .ac-quick-sheet .ac-quick-cancel{background:var(--ap-soft)!important;border-color:var(--ap-line)!important;color:var(--ap-ink)!important}
+
+/* 8.2.2: shared light/dark palette, readable full-row actions and clean alignment. */
+.ac-quick-sheet{border:1px solid var(--ap-line);border-bottom:0}
+.ac-quick-sheet button[data-quick-action]{
+  width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;
+  min-height:56px;text-align:left;padding:9px 14px;font-size:14px;
+  background:var(--ap-soft);border:1px solid var(--ap-line);color:var(--ap-ink)
+}
+.ac-quick-action-icon{width:36px;height:36px;display:grid;place-items:center;flex:none;
+  border-radius:10px;background:var(--ap-teal-soft);color:var(--ap-teal-deep)}
+.ac-quick-action-icon svg{width:20px;height:20px;display:block}
+.ac-quick-sheet button[data-quick-action]:is(:hover,:focus-visible){
+  background:var(--ap-teal-soft);border-color:var(--ap-teal)
+}
+.ac-quick-sheet .ac-quick-cancel{text-align:center;display:flex;justify-content:center;
+  align-items:center;background:var(--ap-surface);border-color:var(--ap-line)}
+.ac-quick-sheet{animation:ap-quick-rise .23s cubic-bezier(.2,.75,.25,1) both}
+@keyframes ap-quick-rise{from{transform:translateY(22px);opacity:.8}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.ac-quick-sheet{animation:none}}

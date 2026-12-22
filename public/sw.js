@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.2.1-finance-ui1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.2.1-finance-ui1';
+const STATIC_CACHE = 'acerttapay-static-v8.2.2-form-sheets1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.2.2-form-sheets1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -10,11 +10,12 @@ const PRECACHE_URLS = [
   '/settings-prototype.css',
   '/admin-prototype.css',
   '/design-system.css',
+  '/form-sheet-v822.css?v=8.2.2',
   '/detalhamento-v80.css?v=8.0.80',
-  '/finance-control-v820.css?v=8.2.1',
-  '/finance-control-v820.js?v=8.2.1',
-  '/finance-quick-add-v820.css?v=8.2.1',
-  '/finance-quick-add-v820.js?v=8.2.1',
+  '/finance-control-v820.css?v=8.2.2',
+  '/finance-control-v820.js?v=8.2.2',
+  '/finance-quick-add-v820.css?v=8.2.2',
+  '/finance-quick-add-v820.js?v=8.2.2',
   '/geral-v81.css?v=8.0.81',
   '/geral-v81.js',
   '/summary-v82.css?v=8.0.82',

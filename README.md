@@ -1,14 +1,12 @@
-## Atualização 8.2.1 — Ajustes de interface e integração do Controle Financeiro (Pré-Produção)
+## Atualizacao 8.2.2 - Formularios laterais e temas claros/escuros (Pre-Producao)
 
-**Baseline:** 8.2.0 consolidada. Mantém as regras financeiras homologadas e corrige:
-- Máscara monetária automática, datas digitáveis/coláveis com calendário, listboxes padronizados, botão Cancelar e feedback durante todas as operações;
-- Largura das colunas dos três cards, incluindo valores até R$ 99.999,99 sem invadir os ícones; subtítulos curtos;
-- Cores e superfícies do novo módulo nos temas claro e escuro, no Desktop e no Mobile/PWA, usando os tokens do design system;
-- Saldo previsto e total comprometido de `/detalhamento`, mais o Fluxo de `/analytics` (recebimentos e pagamentos pelas datas reais, pendentes à parte).
+Migracao dos formularios modais aprovados para painel lateral no Desktop e tela cheia animada no Mobile/PWA. Inclui Nova compra, edicao de compra/rateios, contatos e fotos, configuracoes de seguranca/Pluggy, vinculos, duplicidades/reconciliacao e resumo por e-mail. Corrige cores dos novos cards e formularios no tema claro **e** escuro, e padroniza o menu `+` do Mobile.
 
-**Sem migration, sem dependências novas e sem alterações em `/bank-account` ou na integração Pluggy.**
-A versão 8.2.0 foi homologada funcionalmente pelo usuário; a **8.2.1 requer testes e homologação em Pré-Produção**.
-Veja [instalação e rollback](docs/releases/8.2.1.md) e [continuidade](docs/CONTINUIDADE_NOVO_CONTROLE_FINANCEIRO_8.2.1.md).
+- Permanecem intactos os modais administrativos e de importacao, alem dos filtros e edicoes inline.
+- Nao muda rotas, banco, valores, competencias, recorrencias, Pluggy e `/bank-account`.
+- Nao requer migration, `npm install` ou rebuild Tailwind. Requer reinicio do processo e reabertura do PWA.
+- **Estado:** preparado para homologacao em Pre-Producao, sem validacao funcional em instalacao real.
+- Continuacao e instalacao: `docs/releases/8.2.2.md` e `docs/CONTINUIDADE_FORMULARIOS_8.2.2.md`.
 
 ## Atualização 8.2.0 — Novo Controle Financeiro (Pré-Produção)
 
@@ -146,7 +144,7 @@ Correções adicionais: isolamento do campo de busca por categoria em `/analytic
 
 # AcerttaPay
 
-**Versão de código:** 8.2.1 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.2.0 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 
@@ -173,7 +171,7 @@ A versão 8.0.81 moderniza `/geral` conforme o protótipo aprovado e mantém as 
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.2.1-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.2.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>

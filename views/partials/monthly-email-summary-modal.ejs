@@ -1,7 +1,7 @@
 <% const monthlySummaryRecipient = user && user.email ? user.email : 'seu e-mail de login'; %>
-<div data-monthly-email-modal aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
-  <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-    <div class="op-monthly-email-modal pointer-events-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
+<div data-monthly-email-modal data-ap-form-sheet aria-hidden="true" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-900/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6">
+  <div class="ap-form-sheet__layout pointer-events-none flex min-h-full items-end justify-center sm:items-center">
+    <div class="op-monthly-email-modal ap-form-sheet__panel pointer-events-auto flex w-full max-w-xl flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]">
       <div class="flex shrink-0 items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-6">
         <div>
           <p class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-accent-500 dark:text-ap-accent-300">Resumo no e-mail</p>

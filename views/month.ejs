@@ -181,9 +181,9 @@
       </div>
     </section>
 
-    <div id="monthRecurringDialog" class="op-month-recurring-modal" data-month-recurring-modal aria-hidden="true" hidden>
+    <div id="monthRecurringDialog" class="op-month-recurring-modal ap-form-sheet" data-month-recurring-modal aria-hidden="true" hidden>
       <div class="op-month-recurring-modal__backdrop" data-month-recurring-backdrop aria-hidden="true"></div>
-      <section class="op-month-recurring-modal__surface" role="dialog" aria-modal="true" aria-labelledby="monthRecurringDialogTitle" tabindex="-1">
+      <section class="op-month-recurring-modal__surface ap-form-sheet__panel ap-form-sheet__panel--extra-wide" role="dialog" aria-modal="true" aria-labelledby="monthRecurringDialogTitle" tabindex="-1">
         <header class="op-month-recurring-modal__header">
           <span class="op-month-recurring-overview__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.8 9A7 7 0 0 1 18.7 7L20 12M4 12l1.3 5A7 7 0 0 0 18.2 15"/></svg>
@@ -254,10 +254,10 @@
       </section>
     </div>
 
-    <div id="modalManual" data-manual-modal aria-hidden="true"
+    <div id="modalManual" data-manual-modal data-ap-form-sheet aria-hidden="true"
       class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
-      <div class="pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-        <div class="pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
+      <div class="ap-form-sheet__layout pointer-events-none flex min-h-full items-end justify-center sm:items-center">
+        <div class="ap-form-sheet__panel pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
         <div class="flex shrink-0 justify-between items-center border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
           <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white">Nova compra</h2>
           <button type="button" data-manual-modal-close
@@ -1285,11 +1285,12 @@
 
         const root = document.createElement('div');
         root.setAttribute('data-month-sheet-root', '');
+        root.setAttribute('data-ap-form-sheet', '');
         root.className = 'fixed inset-0 z-[9999] hidden';
         root.innerHTML = `
           <div class="absolute inset-0 bg-ap-neutral-950/60 backdrop-blur-sm" data-month-sheet-backdrop></div>
-          <div class="relative z-10 flex min-h-full items-end justify-center p-2 sm:items-center sm:p-4">
-            <div class="flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700" data-month-sheet-surface>
+          <div class="ap-form-sheet__layout relative z-10 flex min-h-full items-end justify-center p-2 sm:items-center sm:p-4">
+            <div class="ap-form-sheet__panel flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700" data-month-sheet-surface>
               <div class="shrink-0 border-b border-ap-neutral-200 px-4 py-4 sm:px-5 dark:border-ap-neutral-800" data-month-sheet-header>
                 <div class="flex items-center justify-between gap-3">
                   <div>
@@ -1372,7 +1373,8 @@
         state.busy = false;
         const surfaceSizeClass = size === 'people' ? 'sm:max-w-6xl' : (size === 'wide' ? 'sm:max-w-5xl' : 'sm:max-w-lg');
         state.onClose = typeof onClose === 'function' ? onClose : null;
-        state.surface.className = `flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full ${surfaceSizeClass} flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700`;
+        state.surface.className = `ap-form-sheet__panel flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full ${surfaceSizeClass} flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700`;
+        state.surface.classList.toggle('ap-form-sheet__panel--wide', size !== 'default');
         state.header.className = 'shrink-0 border-b border-ap-neutral-200 px-4 py-4 sm:px-5 dark:border-ap-neutral-800';
         state.body.className = `min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5 ${size === 'people' ? 'xl:px-6 xl:py-5' : ''}`.trim();
         state.actions.className = 'shrink-0 flex flex-col gap-2 border-t border-ap-neutral-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-ap-neutral-800 dark:bg-ap-neutral-900/95 sm:px-5 sm:py-4';

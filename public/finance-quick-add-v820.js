@@ -6,7 +6,16 @@
  let bypass=false,lastFocus=null;
  const menu=document.createElement('div');
  menu.className='ac-quick-menu';menu.hidden=true;
- menu.innerHTML=`<button type="button" class="ac-quick-shade" data-quick-close aria-label="Fechar"></button><section class="ac-quick-sheet" role="dialog" aria-modal="true" aria-label="Novo lançamento" tabindex="-1"><div class="ac-quick-bar"></div><h2>O que deseja criar?</h2><button type="button" data-quick-action="purchase">Nova compra</button><button type="button" data-quick-action="receipt">Novo recebimento</button><button type="button" data-quick-action="fixed">Nova despesa fixa</button><button type="button" data-quick-action="variable">Nova despesa variável</button><button type="button" class="ac-quick-cancel" data-quick-close>Cancelar</button></section>`;
+ const quickIcon = (kind) => {
+  const paths = {
+    purchase:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
+    receipt:'<path d="M12 3v14m-4-4 4 4 4-4"/><path d="M4 19h16"/>',
+    fixed:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h4"/>',
+    variable:'<path d="M7 3h10l4 4v14H3V7z"/><path d="M7 12h10M7 16h7"/>'
+  };
+  return `<span class="ac-quick-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[kind]||''}</svg></span>`;
+};
+menu.innerHTML=`<button type="button" class="ac-quick-shade" data-quick-close aria-label="Fechar"></button><section class="ac-quick-sheet" role="dialog" aria-modal="true" aria-label="Novo lançamento" tabindex="-1"><div class="ac-quick-bar"></div><h2>O que deseja criar?</h2><button type="button" data-quick-action="purchase">${quickIcon('purchase')}<span>Nova compra</span></button><button type="button" data-quick-action="receipt">${quickIcon('receipt')}<span>Novo recebimento</span></button><button type="button" data-quick-action="fixed">${quickIcon('fixed')}<span>Nova despesa fixa</span></button><button type="button" data-quick-action="variable">${quickIcon('variable')}<span>Nova despesa variável</span></button><button type="button" class="ac-quick-cancel" data-quick-close>Cancelar</button></section>`;
  document.body.appendChild(menu);
  const close=()=>{menu.hidden=true;document.body.classList.remove('ac-quick-open');lastFocus?.focus?.({preventScroll:true})};
  document.addEventListener('click',e=>{

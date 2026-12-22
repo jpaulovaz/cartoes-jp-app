@@ -27,23 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          // AcerttaPay semantic color system; shared by light/dark utility classes.
-          colors: <%- include('theme-palette') %>,
-          boxShadow: {
-            soft: '0 4px 14px rgba(20, 33, 40, 0.06)',
-            strong: '0 8px 24px rgba(20, 33, 40, 0.1)'
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="stylesheet" href="/tailwind-utilities-v3.css?v=8.1.4" />
 
   <script>
     (function () {

@@ -1,3 +1,16 @@
+## Atualização 8.1.4 — Tailwind pré-compilado (sem CDN)
+
+Substitui a execução de `cdn.tailwindcss.com` nas páginas do AcerttaPay por
+`/tailwind-utilities-v3.css`, compilado antecipadamente com Tailwind 3.4.19.
+A paleta é compartilhada com `views/partials/theme-palette.ejs`, preservando os
+temas e os estilos das páginas homologadas. A tela `/setup` perde somente um
+bloco de configuração Tailwind que nunca executava. O CSS compilado acompanha
+este pacote e **não exige Tailwind instalado no servidor**; recompile apenas
+se classes utilitárias ou paleta forem modificadas, seguindo
+`docs/releases/8.1.4.md`.
+
+Não altera serviços, competências, transações, banco ou regras financeiras.
+
 ## Atualização 8.1.3 — Continuidade visual das ações em Compras
 
 Em `/month`, após a confirmação de uma gravação assíncrona, a interface apresenta

@@ -1,8 +1,9 @@
-const STATIC_CACHE = 'acerttapay-static-v8.1.3-month-action-continuity1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.3-month-action-continuity1';
+const STATIC_CACHE = 'acerttapay-static-v8.1.4-tailwind-static1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.4-tailwind-static1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
+  '/tailwind-utilities-v3.css?v=8.1.4',
   '/app.css',
   '/rebrand.css',
   '/people-social.css',

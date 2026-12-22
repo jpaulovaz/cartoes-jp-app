@@ -198,9 +198,9 @@ test('8.1.2: programmed POST confirmation preserves chosen submitter and handles
 test('8.1.2: release versions and PWA cache agree', () => {
   const pkg = require(path.join(root,'package.json'));
   const lock = require(path.join(root,'package-lock.json'));
-  assert.equal(pkg.version, '8.1.3');
+  assert.equal(pkg.version, '8.1.4');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(read('public/sw.js'), /v8\.1\.3-month-action-continuity1/);
+  assert.match(read('public/sw.js'), /v8\.1\.4-tailwind-static1/);
   assert.match(read('public/app.css'), /\.op-action-progress/);
 });

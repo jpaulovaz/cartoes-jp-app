@@ -125,10 +125,10 @@ test('8.1.3: versao, lockfile e cache com novos assets estao sincronizados', () 
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.1.3');
+  assert.equal(pkg.version, '8.1.4');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(sw, /v8\.1\.3-month-action-continuity1/);
+  assert.match(sw, /v8\.1\.4-tailwind-static1/);
   assert.match(sw, /'\/month-action-continuity\.js'/);
   assert.match(sw, /'\/month-action-continuity\.css'/);
 });

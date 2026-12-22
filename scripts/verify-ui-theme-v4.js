@@ -54,7 +54,7 @@ const sw = read('public/sw.js');
 
 const pkg = JSON.parse(read('package.json'));
 
-check(pkg.version === '8.1.3', 'Versão inesperada');
+check(pkg.version === '8.1.4', 'Versão inesperada');
 
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
 
@@ -66,11 +66,11 @@ for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/s
 
   const html = read(file);
 
-  check(/include\(['"](?:partials\/)?theme-palette['"]\)/.test(html), `Paleta não compartilhada: ${file}`);
-
   check(html.includes('href="/rebrand.css"'), `Tema base ausente: ${file}`);
 
   check(html.includes('href="/design-system.css"'), `Design system ausente: ${file}`);
+
+  check(!html.includes('cdn.tailwindcss.com') && !html.includes('tailwind.config ='), `Tailwind runtime obsoleto: ${file}`);
 
 }
 
@@ -131,7 +131,7 @@ check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;
 
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
 
-check(sw.includes('v8.1.3-month-action-continuity1') && sw.includes("'/design-system.css'") && sw.includes('/detalhamento-v80.css?v=8.0.80'), 'Cache PWA/design system não atualizado');
+check(sw.includes('v8.1.4-tailwind-static1') && sw.includes("'/design-system.css'") && sw.includes('/detalhamento-v80.css?v=8.0.80'), 'Cache PWA/design system não atualizado');
 
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 
@@ -139,35 +139,19 @@ check(!bankView.includes('ap-ui-screen') && !bankView.includes('ap-ui-card'), 'C
 
 check(detail.includes('Contas hoje') && detail.includes('dv80-bank-inner') && read('public/detalhamento-v80.css').includes('dv80-bank-inner'), 'Contas hoje nao tem composicao responsiva');
 
-// Parse the shared Tailwind configuration in all five render contexts. This
-
-// catches malformed EJS injection without requiring a browser or native deps.
-
-for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/setup.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
-
-  const source = read(file);
-
-  const match = source.match(/tailwind\.config\s*=\s*\{[\s\S]*?\};/);
-
-  check(!!match, `Configuração Tailwind não encontrada: ${file}`);
-
-  if (!match) continue;
-
-  const config = match[0].replace(/<%-\s*include\(['"](?:partials\/)?theme-palette['"]\)\s*%>/g, palette.trim());
-
-  try { new Function('tailwind', config)({}); }
-
-  catch (error) { errors.push(`Configuração Tailwind inválida em ${file}: ${error.message}`); }
-
+// Tailwind 3 is compiled in the build stage and no longer executes in the browser.
+const config = require('../tailwind.config.cjs');
+const utilityCss = read('public/tailwind-utilities-v3.css');
+check(config.darkMode === 'class', 'Tailwind sem modo escuro por classe');
+check(JSON.stringify(config.theme.extend.colors).includes('#0b1519'), 'Paleta Tailwind nao utiliza o tema existente');
+check(utilityCss.includes('.text-ap-neutral-800') && utilityCss.includes('.dark\\:text-ap-neutral-200'), 'Classes essenciais ausentes no CSS estatico');
+for (const file of ['views/partials/header.ejs','views/login_oauth.ejs','views/lock.ejs','views/privacy-policy.ejs']) {
+  check(read(file).includes('tailwind-utilities-v3.css?v=8.1.4'), `Tailwind CSS estatico nao utilizado: ${file}`);
 }
+check(sw.includes("'/tailwind-utilities-v3.css?v=8.1.4'"), 'Cache PWA nao inclui Tailwind compilado');
 
 if (errors.length) {
-
   console.error(errors.join('\n'));
-
   process.exit(1);
-
 }
-
-console.log(`OK - tema Executivo 8.1.3: ${files.length} EJS, 5 contextos Tailwind, tokens, design system canônico e componentes unificados, sem fundos navy legados.`);
-
+console.log(`OK - tema Executivo 8.1.4: ${files.length} EJS, CSS Tailwind 3 compilado, design system e componentes preservados.`);

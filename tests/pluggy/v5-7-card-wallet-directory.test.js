@@ -135,13 +135,14 @@ test('5.7 directory refresh keeps manual server selection and refreshes its offi
   }finally{db.close();}
 });
 
-test('5.7 UI uses official-directory picker and flip-card editor without institution hardcodes',()=>{
+test('5.7 UI uses official-directory picker and contextual card editor without institution hardcodes',()=>{
   const cards=read('views/cards.ejs');
   const item=read('views/pluggy-item.ejs');
   const routes=read('src/pluggy/routes.js');
   const directory=read('src/pluggy/openfinance-directory.js');
-  assert.match(cards,/data-card-flip-open/);
-  assert.match(cards,/op-credit-card-back/);
+  assert.match(read('views/partials/credit-card-front.ejs'),/data-card-flip-open/);
+  assert.match(cards,/data-wallet-drawer/);
+  assert.match(cards,/data-op-rich-select/);
   assert.match(read('src/services/cards.service.js'),/XXXX XXXX XXXX/);
   assert.match(cards,/Limite disponível/);
   assert.match(read('public/app.css'),/prefers-reduced-motion/);

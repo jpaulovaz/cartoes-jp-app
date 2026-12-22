@@ -7,7 +7,7 @@ function selectDashboardCardPreview(cards, limit = 5) {
   const safeLimit = Number.isInteger(limit) && limit >= 0 ? limit : 5;
   const dueKey = (card) => {
     const date = String(card?.due_date || '');
-    return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '9999-12-31';
+    return /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : '9999-12-31';
   };
   return [...safeCards].sort((a, b) => {
     const aOpen = Number(a?.remaining_cents || 0) > 0;

@@ -3,6 +3,12 @@ const { normalizePluggyDisplayText, normalizeInstitutionDisplayText } = require(
 function createCardsRepository(deps = {}) {
   const { db, normalizeDayNumber, normalizeCardBrand, findCardByNameForUser } = deps;
 
+  const hasVisualColor = (() => {
+    try { return db.prepare('PRAGMA table_info(cards)').all().some((column) => column.name === 'visual_color'); }
+    catch (_) { return false; }
+  })();
+  const visualColumn = hasVisualColor ? 'visual_color' : 'NULL AS visual_color';
+
   function cleanLast4(value) {
     const digits = String(value || '').replace(/\D/g, '');
     return digits.length === 4 ? digits : '';
@@ -133,7 +139,7 @@ function createCardsRepository(deps = {}) {
 
   function getCardsForPage(userId) {
     const cards = db.prepare(`
-      SELECT id,name,due_day,close_day,holiday_scope,brand,last4,COALESCE(active,1) AS active
+      SELECT id,name,due_day,close_day,holiday_scope,brand,last4,COALESCE(active,1) AS active,${visualColumn}
       FROM cards
       WHERE user_id=?
       ORDER BY COALESCE(active,1) DESC,name,id
@@ -142,7 +148,7 @@ function createCardsRepository(deps = {}) {
   }
 
   function findCardById(userId, cardId) {
-    return db.prepare(`SELECT id,name,due_day,close_day,holiday_scope,brand,last4,COALESCE(active,1) AS active
+    return db.prepare(`SELECT id,name,due_day,close_day,holiday_scope,brand,last4,COALESCE(active,1) AS active,${visualColumn}
       FROM cards WHERE id=? AND user_id=?`).get(cardId, userId);
   }
 
@@ -151,9 +157,14 @@ function createCardsRepository(deps = {}) {
     return card ? decorateCard(card, userId) : null;
   }
 
-  function updateCard(userId, cardId, { name, dueDay, closeDay, brand, last4 }) {
-    return db.prepare('UPDATE cards SET name=?,due_day=?,close_day=?,brand=?,last4=? WHERE id=? AND user_id=?')
-      .run(name, dueDay, closeDay, brand, last4 || null, cardId, userId);
+  function updateCard(userId, cardId, { name, dueDay, closeDay, brand, last4, visualColor }) {
+    // Supports the isolated legacy schema used by older regression fixtures.
+    if (!hasVisualColor) {
+      return db.prepare('UPDATE cards SET name=?,due_day=?,close_day=?,brand=?,last4=? WHERE id=? AND user_id=?')
+        .run(name, dueDay, closeDay, brand, last4 || null, cardId, userId);
+    }
+    return db.prepare('UPDATE cards SET name=?,due_day=?,close_day=?,brand=?,last4=?,visual_color=? WHERE id=? AND user_id=?')
+      .run(name, dueDay, closeDay, brand, last4 || null, visualColor || null, cardId, userId);
   }
 
   function createCard(userId, { name, dueDay, closeDay, brand, last4 }) {

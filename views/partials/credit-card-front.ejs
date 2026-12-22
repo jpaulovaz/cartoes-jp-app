@@ -4,7 +4,7 @@
   const cardFaceEnlargedLogos = typeof enlargedLogos !== 'undefined' && !!enlargedLogos;
   const cardFaceBrandMeta = getCardBrandMeta(cardFace.display_brand);
 %>
-<section class="op-credit-card-face op-credit-card-front <%= cardFaceEnlargedLogos ? 'op-credit-card-front--enlarged-logos' : '' %>" aria-label="<%= cardFace.name %>">
+<section class="op-credit-card-face op-credit-card-front <%= cardFaceEnlargedLogos ? 'op-credit-card-front--enlarged-logos' : '' %>" <%- cardFace.visual_color_style ? `style="${cardFace.visual_color_style}"` : '' %> aria-label="<%= cardFace.name %>">
   <% if (cardFaceEditable) { %>
     <button type="button" class="op-credit-card-edit" data-card-flip-open aria-label="Editar <%= cardFace.name %>" title="Editar cartão">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4.2L19 9.2 14.8 5 4 15.8V20Zm12.3-13.5 1.2-1.2a1.4 1.4 0 0 1 2 0l.2.2a1.4 1.4 0 0 1 0 2l-1.2 1.2-2.2-2.2Z" fill="currentColor"/></svg>
@@ -26,7 +26,7 @@
     <% } %>
   </div>
 
-  <div class="op-credit-card-chip" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="op-credit-card-chip" aria-hidden="true"><svg viewBox="0 0 52 39" focusable="false" aria-hidden="true"><rect x="1.2" y="1.2" width="49.6" height="36.6" rx="6.5" fill="#d8bb72" stroke="#fff0b4" stroke-width="1.5"/><path d="M19 2v12l7 5-7 6v12M33 2v12l-7 5 7 6v12M2 13h17l7 6-7 7H2m48-13H33l-7 6 7 7h17" fill="none" stroke="#8c7842" stroke-width="1.75"/><path d="M1.5 19h17M33 19h17" stroke="#f2d995" stroke-width=".9"/></svg></div>
   <div class="op-credit-card-number"><%= cardFace.masked_number %></div>
 
   <div class="op-credit-card-bottomline">

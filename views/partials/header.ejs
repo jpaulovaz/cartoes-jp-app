@@ -147,6 +147,9 @@
   <% if (typeof currentPath === 'string' && /^\/cards-overview(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/cards-overview-v83.css?v=8.0.83" />
   <% } %>
+  <% if (typeof currentPath === 'string' && /^\/cards(?:\/|$)/.test(currentPath)) { %>
+    <link rel="stylesheet" href="/cards-wallet.css?v=8.1.0" />
+  <% } %>
   <script>
     window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested).replace(/</g, '\\u003c') %>;
   </script>

@@ -14945,3 +14945,7 @@ html[data-op-ui="v4"] .am-screen .am-file-field input[type="file"]:focus-visible
   .am-message-grid > div:nth-child(3){display:none}
   .am-message-grid > .am-row-edit{grid-row:3}
 }
+
+/* Realistic contact-chip SVG must fit on all card previews, including
+   Pluggy technical screens that reuse the shared credit-card-front partial. */
+.op-credit-card-chip svg{display:block;grid-column:1/-1;grid-row:1/-1;width:100%;height:100%}

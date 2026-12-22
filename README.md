@@ -1,3 +1,11 @@
+## AcerttaPay 8.1.0 — Carteira de cartões
+
+Interface de `/cards` reconstruída conforme o protótipo aprovado: cartões físicos com chip metálico, busca, filtros, ordenação e editor lateral/tela PWA. Bandeira e seletores reutilizam os listboxes nativos do design system. Cores continuam automáticas na criação e podem ser personalizadas depois, por cartão e usuário.
+
+**Base:** 8.0.86 consolidada. [Notas e instalação 8.1.0](docs/releases/8.1.0.md). **Migration obrigatória**: `npm run migrate` cria a coluna opcional `cards.visual_color`. O valor NULL preserva a paleta automática histórica. Nenhuma compra, rateio, competência ou regra de Pluggy é modificada.
+
+Correções adicionais: isolamento do campo de busca por categoria em `/analytics`; revisão da ordem de prévia das faturas em `/detalhamento` (abertas por vencimento, seguidas das quitadas).
+
 # AcerttaPay 8.0.86 — Refinamento visual de Análises
 
 **Base de instalação:** 8.0.85 consolidada. **Destino:** Pré-Produção; homologação pendente. [Notas da versão](docs/releases/8.0.86.md).
@@ -52,11 +60,11 @@
 
 # AcerttaPay
 
-**Versão de código:** 8.0.86 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.1.0 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 
-**Comece aqui:** [executar localmente](#como-rodar-localmente) · [variáveis de ambiente](#variaveis-de-ambiente) · [instalação completa](docs/deployment/FULL_INSTALL.md) · [segurança](#boas-praticas-de-seguranca) · [notas de versões](docs/releases/8.0.81.md).
+**Comece aqui:** [executar localmente](#como-rodar-localmente) · [variáveis de ambiente](#variaveis-de-ambiente) · [instalação completa](docs/deployment/FULL_INSTALL.md) · [segurança](#boas-praticas-de-seguranca) · [notas de versões](docs/releases/8.1.0.md).
 
 **Operação:** nunca incluir `.env`, bancos reais, sessões ou credenciais nos pacotes. Backup consistente do SQLite e testes precedem qualquer ação destrutiva. A modernização visual de `/detalhamento` nesta versão não modifica banco, cálculos ou serviços de compartilhamento.
 
@@ -79,7 +87,7 @@ A versão 8.0.81 moderniza `/geral` conforme o protótipo aprovado e mantém as 
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.0.81-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.1.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>

@@ -29,6 +29,22 @@ function createCardsService(deps = {}) {
     return ((n * 7 + 3) % 8) + 1;
   }
 
+  // Do not derive a color from the institution logo. Users may override the
+  // automatically assigned tone with a strictly validated HEX preference.
+  function normalizeVisualColor(value) {
+    const text = String(value == null ? '' : value).trim();
+    if (!text) return null;
+    return /^#[0-9a-fA-F]{6}$/.test(text) ? text.toUpperCase() : undefined;
+  }
+
+  function gradientStyle(value) {
+    const color = normalizeVisualColor(value);
+    if (!color) return '';
+    const rgb = [1,3,5].map((i) => parseInt(color.slice(i,i+2), 16));
+    const tint = (amount) => '#' + rgb.map((channel) => Math.round(channel + (amount > 0 ? 255 - channel : channel) * amount).toString(16).padStart(2, '0')).join('');
+    return `--card-a:${tint(-.67)};--card-b:${tint(-.33)};--card-c:${tint(.04)}`;
+  }
+
   function presentCard(card) {
     const last4 = card.effective_last4 || '';
     const dynamicDue = !!card.pluggy_due_date;
@@ -36,6 +52,8 @@ function createCardsService(deps = {}) {
     return {
       ...card,
       visual_tone: palette(card.palette_seed || card.id),
+      visual_color: normalizeVisualColor(card.visual_color) || '',
+      visual_color_style: gradientStyle(card.visual_color),
       masked_number: `XXXX XXXX XXXX ${last4 || 'XXXX'}`,
       display_brand: card.effective_brand || '',
       display_close: (card.close_day || dayFromDate(card.pluggy_closing_date)) ? `Dia ${card.close_day || dayFromDate(card.pluggy_closing_date)}` : 'A definir',
@@ -96,6 +114,12 @@ function createCardsService(deps = {}) {
       return { redirectTo: '/cards', flash: { type: 'info', message: 'Esse cartão é gerenciado pelo AcerttaPay.' } };
     }
 
+    const submittedColor = body.visual_color_changed === '1'
+      ? normalizeVisualColor(body.visual_color)
+      : normalizeVisualColor(currentCard.visual_color);
+    if (submittedColor === undefined) {
+      return { redirectTo: '/cards', flash: { type: 'error', message: 'Escolha uma cor válida para o cartão.' } };
+    }
     const name = String(body.name || currentCard.name || '').trim() || currentCard.name;
     if (repository.findCardByNameForUser(userId, name, cardId)) {
       return { redirectTo: '/cards', flash: { type: 'error', message: 'Já existe um cartão com esse nome.' } };
@@ -111,7 +135,8 @@ function createCardsService(deps = {}) {
       dueDay: currentCard.pluggy_due_date ? currentCard.due_day : repository.normalizeDayNumber(body.due_day),
       closeDay: currentCard.pluggy_closing_date ? currentCard.close_day : repository.normalizeDayNumber(body.close_day),
       brand: currentCard.pluggy_brand ? currentCard.brand : (repository.normalizeCardBrand(body.brand) || null),
-      last4: currentCard.pluggy_last4 ? currentCard.last4 : manualLast4
+      last4: currentCard.pluggy_last4 ? currentCard.last4 : manualLast4,
+      visualColor: submittedColor
     });
 
     return { redirectTo: '/cards', flash: { type: 'success', message: `${name} foi atualizado.` } };

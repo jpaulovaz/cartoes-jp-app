@@ -79,7 +79,7 @@ test('6.2 rebrands analytics around useful financial questions',()=>{
 
 
 
-test('6.2 mobile card edit actions move outside the physical card face',()=>{
+test('6.2 mobile card edit actions stay outside the physical card face',()=>{
 
 
   const view=read('views/cards.ejs');
@@ -88,7 +88,8 @@ test('6.2 mobile card edit actions move outside the physical card face',()=>{
   const css=read('public/app.css');
 
 
-  assert.match(view,/op-credit-card-mobile-actions/);
+  assert.match(view,/ap-wallet-status-actions/);
+  assert.match(view,/ap-wallet-sticky-actions/);
 
 
   assert.match(view,/Salvar alterações/);
@@ -97,10 +98,10 @@ test('6.2 mobile card edit actions move outside the physical card face',()=>{
   assert.match(view,/Remover cartão/);
 
 
-  assert.match(css,/\.op-credit-card-back-actions\{display:none!important\}/);
+  assert.match(read('public/cards-wallet.css'),/ap-wallet-drawer/);
 
 
-  assert.match(css,/\.op-credit-card-scene\.is-flipped \+ \.op-credit-card-mobile-actions/);
+  assert.match(read('public/cards-wallet.css'),/@media\(max-width:640px\)/);
 
 
 });

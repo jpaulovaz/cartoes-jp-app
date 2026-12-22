@@ -1,218 +1,162 @@
-<%- include("partials/header", { title: "AcerttaPay | Carteira de cartões" }) %>
-
-<div class="op-screen op-screen--cards op-cards-screen-v4 op-cards-screen-v5 op-cards-screen-v57 mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--cards">
-  <section class="op-page-hero op-fade-up mb-5">
+<%- include('partials/header', { title: 'AcerttaPay | Meus cartões' }) %>
+<%
+  const walletCards = Array.isArray(cards) ? cards : [];
+  const walletPalette = [
+    ['#0B9986','Verde'], ['#0878B8','Azul'], ['#274CC8','Azul intenso'],
+    ['#7841BA','Roxo'], ['#B63791','Rosa'], ['#C6494F','Vermelho'],
+    ['#DC891F','Âmbar'], ['#515A65','Grafite']
+  ];
+%>
+<div class="op-screen op-screen--cards ap-wallet ap-ui-screen ap-ui-screen--cards" data-wallet-root>
+  <div class="ap-wallet-head">
     <div>
-      <span class="op-page-hero__eyebrow">Carteira</span>
-      <h1 class="op-page-hero__title mt-3">Cartões</h1>
-      <div class="op-page-hero__meta mt-3"><span class="badge"><%= cards ? cards.length : 0 %> cartão(ões)</span></div>
+      <h1>Meus cartões</h1>
+      <p>Cartões locais, vinculados e recebidos</p>
+    </div>
+    <button type="button" class="op-btn op-btn-primary ap-wallet-primary" data-wallet-add>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>Adicionar cartão
+    </button>
+  </div>
+
+  <section class="ap-wallet-toolbar" aria-label="Buscar e organizar cartões">
+    <label class="ap-wallet-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4.4 4.4"/></svg>
+      <input aria-label="Buscar cartão, instituição ou final" type="search" data-wallet-search autocomplete="off" placeholder="Buscar cartão, instituição ou final">
+    </label>
+    <div class="ap-wallet-segmented" role="group" aria-label="Situação dos cartões">
+      <button type="button" data-wallet-status="all" class="is-active" aria-pressed="true">Todos</button>
+      <button type="button" data-wallet-status="active" aria-pressed="false">Ativos</button>
+      <button type="button" data-wallet-status="paused" aria-pressed="false">Pausados</button>
+    </div>
+    <div class="ap-wallet-select-wrap">
+      <label class="sr-only" for="ap-wallet-origin">Origem</label>
+      <select id="ap-wallet-origin" data-wallet-origin data-op-rich-select aria-label="Filtrar por origem">
+        <option value="all">Todas as origens</option><option value="pluggy">Pluggy</option><option value="manual">Manuais</option><option value="shared">Recebidos</option>
+      </select>
+    </div>
+    <div class="ap-wallet-select-wrap">
+      <label class="sr-only" for="ap-wallet-sort">Ordenação</label>
+      <select id="ap-wallet-sort" data-wallet-sort data-op-rich-select aria-label="Ordenar cartões">
+        <option value="name">Nome A–Z</option><option value="due">Vencimento</option><option value="status">Ativos primeiro</option>
+      </select>
     </div>
   </section>
 
-  <div class="mb-4 flex justify-end">
-    <button type="button" class="op-btn op-btn-primary op-btn--compact" data-card-modal-open>+ Adicionar cartão</button>
-  </div>
-
-  <div id="card-form-modal" class="hidden fixed inset-0 z-[10030] bg-ap-neutral-950/60 px-3 py-3 backdrop-blur-sm sm:px-4 sm:py-6" aria-hidden="true" data-card-modal>
-    <div class="flex min-h-full items-end justify-center sm:items-center">
-      <section class="w-full max-w-2xl overflow-hidden rounded-xl border border-ap-neutral-200 bg-white shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900" role="dialog" aria-modal="true" aria-labelledby="card-form-title">
-        <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 dark:border-ap-neutral-700 sm:px-5">
-          <div><p class="text-xs font-bold uppercase tracking-[0.08em] text-ap-neutral-400">Carteira</p><h2 id="card-form-title" class="mt-1 text-lg font-bold text-ap-neutral-900 dark:text-white">Adicionar cartão</h2></div>
-          <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-card-modal-close aria-label="Fechar">Fechar</button>
-        </div>
-        <form method="post" action="/cards" class="max-h-[calc(100dvh-9rem)] overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
-          <div class="grid gap-4 sm:grid-cols-2">
-            <label class="sm:col-span-2 block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Nome
-              <input name="name" class="op-input mt-1 block w-full" placeholder="Ex: Cartão principal" required maxlength="90">
-            </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Final (opcional)
-              <input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" class="op-input mt-1 block w-full" placeholder="0111">
-            </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Bandeira (opcional)
-              <div class="op-card-brand-picker relative mt-1" data-card-brand-picker>
-                <input type="hidden" name="brand" value="" data-card-brand-input>
-                <button type="button" class="op-rich-select-toggle" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display>Não informar</span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
-                <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
-                  <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
-                  <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
-                </div>
-              </div>
-            </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Fechamento
-              <input name="close_day" type="number" min="1" max="31" class="op-input mt-1 block w-full" placeholder="Dia">
-            </label>
-            <label class="block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400">Vencimento
-              <input name="due_day" type="number" min="1" max="31" class="op-input mt-1 block w-full" placeholder="Dia">
-            </label>
-          </div>
-          <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" class="op-btn op-btn-ghost" data-card-modal-close>Cancelar</button>
-            <button type="submit" class="op-btn op-btn-primary">Salvar cartão</button>
-          </div>
-        </form>
-      </section>
-    </div>
-  </div>
-
-  <% if (!cards || !cards.length) { %>
-    <div class="op-surface-card rounded-xl border border-ap-neutral-200 bg-white p-6 text-sm text-ap-neutral-500 dark:border-ap-neutral-700 dark:bg-ap-neutral-800 dark:text-ap-neutral-400">Nenhum cartão cadastrado.</div>
+  <div class="ap-wallet-results"><span data-wallet-count aria-live="polite"><%= walletCards.length %> cartão(ões)</span><button type="button" data-wallet-clear hidden>Limpar filtros</button></div>
+  <% if (!walletCards.length) { %>
+    <section class="ap-wallet-empty">Nenhum cartão cadastrado. Adicione seu primeiro cartão para começar.</section>
   <% } %>
-
-  <div class="op-credit-card-grid">
-    <% cards.forEach(function(c){ const brandMeta=getCardBrandMeta(c.display_brand); %>
-      <article class="op-credit-card-entry <%= c.active ? '' : 'is-paused' %>" data-credit-card-entry>
-        <div class="op-credit-card-scene" data-card-scene>
+  <section class="op-credit-card-grid ap-wallet-grid" data-wallet-grid aria-label="Cartões cadastrados">
+    <% walletCards.forEach((c) => { %>
+      <article class="op-credit-card-entry ap-wallet-entry <%= c.active ? '' : 'is-paused' %>" data-wallet-card
+        data-wallet-id="<%= c.id %>" data-wallet-name="<%= [c.name,c.pluggy_institution_name,c.pluggy_account_name,c.effective_last4].filter(Boolean).join(' ') %>"
+        data-wallet-active="<%= c.active ? 'active' : 'paused' %>" data-wallet-origin="<%= c.synthetic_card ? 'shared' : (c.pluggy_linked ? 'pluggy' : 'manual') %>"
+        data-wallet-due="<%= c.due_day || (c.display_due.match(/\d+/) || [999])[0] %>">
+        <div class="op-credit-card-scene ap-wallet-scene">
           <div class="op-credit-card-inner op-credit-card--tone-<%= c.visual_tone %>">
             <%- include("partials/credit-card-front", { c, editable: true, enlargedLogos: true }) %>
-
-            <% if(c.synthetic_card){ const share=c.sharing_details||{}; %>
-              <section class="op-credit-card-face op-credit-card-back" aria-label="Vincular cartões de <%= c.name %>">
-                <div class="op-credit-card-back-head"><strong>Vincular cartões</strong><button type="button" data-card-flip-close aria-label="Voltar para a frente">Voltar</button></div>
-                <div class="op-credit-card-edit-form">
-                  <% if(!(share.ownerCards||[]).length){ %>
-                    <div class="op-credit-card-readonly"><span>Cartões de origem</span><strong>Nenhum vínculo</strong></div>
-                  <% } %>
-                  <% (share.ownerCards||[]).forEach(function(sourceCard){ %>
-                    <form method="post" action="/sharing/cards/mapping" class="space-y-2 rounded-xl border border-ap-neutral-200 p-3 dark:border-ap-neutral-700"><input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
-                      <input type="hidden" name="owner_user_id" value="<%= share.owner_user_id %>">
-                      <input type="hidden" name="owner_card_id" value="<%= sourceCard.owner_card_id %>">
-                      <div class="flex items-center justify-between gap-3"><strong class="truncate"><%= sourceCard.name %></strong><span class="text-xs text-ap-neutral-500"><%= sourceCard.effective_due_date ? sourceCard.effective_due_date.slice(0,10).split('-').reverse().join('/') : 'A definir' %></span></div>
-                      <select name="recipient_card_id" class="op-input w-full" onchange="this.form.submit()" aria-label="Cartão local para <%= sourceCard.name %>">
-                        <option value="">Cartão virtual / não vinculado</option>
-                        <% (share.localCards||[]).forEach(function(localCard){ %><option value="<%= localCard.id %>" <%= Number(sourceCard.recipient_card_id||0)===Number(localCard.id)?'selected':'' %>><%= localCard.name %></option><% }); %>
-                      </select>
-                    </form>
-                  <% }); %>
-                </div>
-                <div class="op-credit-card-back-actions"><button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Voltar</button></div>
-              </section>
-            <% } else { %>
-              <section class="op-credit-card-face op-credit-card-back" aria-label="Editar <%= c.name %>">
-                <div class="op-credit-card-back-head"><strong>Editar cartão</strong><button type="button" data-card-flip-close aria-label="Voltar para a frente">Voltar</button></div>
-
-                <form id="card-edit-<%= c.id %>" method="post" action="/cards/<%= c.id %>/update" class="op-credit-card-edit-form">
-                  <label>Nome<input name="name" value="<%= c.name %>" maxlength="90" required></label>
-
-                  <% if(!c.pluggy_last4){ %>
-                    <label>Final<input name="last4" value="<%= c.last4 || '' %>" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0111"></label>
-                  <% } else { %>
-                    <div class="op-credit-card-readonly"><span>Final</span><strong><%= c.pluggy_last4 %></strong><small>Pluggy</small></div>
-                  <% } %>
-
-                  <% if(!c.pluggy_brand){ const selectedBrandOption=(cardBrandOptions || []).find(option => option.value===c.brand); %>
-                    <label>Bandeira
-                      <div class="op-card-brand-picker relative" data-card-brand-picker>
-                        <input type="hidden" name="brand" value="<%= c.brand || '' %>" data-card-brand-input>
-                        <button type="button" class="op-rich-select-toggle op-rich-select-toggle--filter" data-card-brand-toggle aria-haspopup="listbox" aria-expanded="false"><span class="min-w-0 flex-1 truncate text-left font-semibold" data-card-brand-display><%= selectedBrandOption ? selectedBrandOption.label : 'Não informar' %></span><span class="op-rich-select-chevron" aria-hidden="true">⌄</span></button>
-                        <div class="op-rich-select-menu hidden" data-card-brand-menu role="listbox" aria-label="Bandeira">
-                          <button type="button" class="op-rich-select-option" data-card-brand-option data-value=""><span class="font-semibold">Não informar</span></button>
-                          <% (cardBrandOptions || []).forEach((brandOption) => { %><button type="button" class="op-rich-select-option" data-card-brand-option data-value="<%= brandOption.value %>"><span class="font-semibold"><%= brandOption.label %></span></button><% }) %>
-                        </div>
-                      </div>
-                    </label>
-                  <% } else { %>
-                    <div class="op-credit-card-readonly"><span>Bandeira</span><strong><%= brandMeta ? brandMeta.label : c.pluggy_brand %></strong><small>Pluggy</small></div>
-                  <% } %>
-
-                  <% if(c.close_is_dynamic){ %>
-                    <div class="op-credit-card-readonly"><span>Fechamento</span><strong><%= c.display_close %></strong><small>Pluggy</small></div>
-                  <% } else { %>
-                    <label>Fechamento<input name="close_day" type="number" min="1" max="31" value="<%= c.close_day || '' %>" placeholder="Dia"></label>
-                  <% } %>
-
-                  <% if(c.due_is_dynamic){ %>
-                    <div class="op-credit-card-readonly"><span>Vencimento</span><strong><%= c.display_due %></strong><small>Pluggy</small></div>
-                  <% } else { %>
-                    <label>Vencimento<input name="due_day" type="number" min="1" max="31" value="<%= c.due_day || '' %>" placeholder="Dia"></label>
-                  <% } %>
-                </form>
-
-                <div class="op-credit-card-back-actions">
-                  <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
-                  <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover</button></form>
-                  <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
-                  <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar</button>
-                </div>
-              </section>
-            <% } %>
           </div>
         </div>
-
-        <% if(!c.synthetic_card){ %>
-          <div class="op-credit-card-mobile-actions" aria-label="Ações do cartão <%= c.name %>">
-            <div class="op-credit-card-mobile-actions__row">
-              <form method="post" action="/cards/<%= c.id %>/toggle"><button type="submit" class="op-credit-card-action <%= c.active ? 'is-pause' : 'is-resume' %>"><%= c.active ? 'Pausar' : 'Reativar' %></button></form>
-              <button type="button" class="op-credit-card-action is-cancel" data-card-flip-close>Cancelar</button>
-            </div>
-            <button type="submit" form="card-edit-<%= c.id %>" class="op-credit-card-action is-save">Salvar alterações</button>
-            <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="op-credit-card-action is-delete">Remover cartão</button></form>
-          </div>
-        <% } %>
-
-        <div class="op-credit-card-meta <%= c.available_limit_label ? 'has-limit' : '' %>">
+        <div class="ap-wallet-meta op-credit-card-meta <%= c.available_limit_label ? 'has-limit' : '' %>">
           <div><span>Fechamento</span><strong><%= c.display_close %></strong></div>
           <div><span>Vencimento</span><strong><%= c.display_due %></strong></div>
-          <% if(c.available_limit_label){ %><div class="op-credit-card-meta__limit"><span>Limite disponível</span><strong><%= c.available_limit_label %></strong></div><% } %>
-          <div class="op-credit-card-meta__status"><span>Status</span><strong class="<%= c.active ? 'is-active' : 'is-paused' %>"><%= c.active ? 'Ativo' : 'Em pausa' %></strong></div>
+          <% if (c.available_limit_label) { %><div><span>Limite disponível</span><strong><%= c.available_limit_label %></strong></div><% } %>
+          <div><span>Status</span><strong class="<%= c.active ? 'is-active' : 'is-paused' %>"><%= c.active ? 'Ativo' : 'Em pausa' %></strong></div>
         </div>
       </article>
     <% }); %>
-  </div>
+  </section>
+  <p class="ap-wallet-no-results" data-wallet-no-results hidden>Nenhum cartão corresponde aos filtros.</p>
 </div>
 
-<script>
-(() => {
-  const modal=document.querySelector('[data-card-modal]');
-  const opener=document.querySelector('[data-card-modal-open]');
-  if(modal&&opener){
-    const closers=Array.from(modal.querySelectorAll('[data-card-modal-close]'));
-    const setOpen=(open)=>{modal.classList.toggle('hidden',!open);modal.setAttribute('aria-hidden',open?'false':'true');document.body.classList.toggle('overflow-hidden',open);if(open)setTimeout(()=>modal.querySelector('input[name="name"]')?.focus(),0);};
-    opener.addEventListener('click',()=>setOpen(true));
-    closers.forEach(button=>button.addEventListener('click',()=>setOpen(false)));
-    modal.addEventListener('click',event=>{if(event.target===modal)setOpen(false);});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal.getAttribute('aria-hidden')==='false')setOpen(false);});
-  }
+<div class="ap-wallet-overlay" data-wallet-overlay hidden>
+  <button class="ap-wallet-shade" data-wallet-close type="button" aria-label="Fechar editor"></button>
+  <aside class="ap-wallet-drawer" role="dialog" aria-modal="true" aria-label="Gerenciar cartão" tabindex="-1" data-wallet-drawer>
+    <div class="ap-wallet-drawer-head">
+      <div><h2 data-wallet-drawer-title>Editar cartão</h2><p data-wallet-drawer-desc>Dados e situação do cartão</p></div>
+      <button type="button" class="ap-wallet-close" data-wallet-close aria-label="Fechar">×</button>
+    </div>
+    <div class="ap-wallet-drawer-scroll">
+      <section data-wallet-panel="add" class="ap-wallet-editor" hidden>
+        <div class="ap-wallet-editor-note">O novo cartão recebe uma cor automaticamente. Você poderá alterá-la depois de salvar.</div>
+        <form id="ap-wallet-add-form" method="post" action="/cards" class="ap-wallet-form">
+          <div class="ap-wallet-fields">
+            <label class="ap-wallet-wide">Nome do cartão<input name="name" required maxlength="90" placeholder="Ex.: Cartão principal" autocomplete="off"></label>
+            <label>Final (opcional)<input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 dígitos"></label>
+            <label>Bandeira
+              <select name="brand" data-op-rich-select aria-label="Bandeira do cartão"><option value="">Não informar</option><% (cardBrandOptions || []).forEach((brand) => { %><option value="<%= brand.value %>"><%= brand.label %></option><% }); %></select>
+            </label>
+            <label>Fechamento — dia do mês<input type="number" name="close_day" min="1" max="31" inputmode="numeric" placeholder="Dia"></label>
+            <label>Vencimento — dia do mês<input type="number" name="due_day" min="1" max="31" inputmode="numeric" placeholder="Dia"></label>
+          </div>
+        </form>
+        <div class="ap-wallet-sticky-actions"><button type="button" class="ap-wallet-btn" data-wallet-close>Cancelar</button><button type="submit" form="ap-wallet-add-form" class="ap-wallet-btn ap-wallet-btn--primary">Adicionar cartão</button></div>
+      </section>
 
-  const brandPickers=[];
-  document.querySelectorAll('[data-card-brand-picker]').forEach(picker=>{
-    const input=picker.querySelector('[data-card-brand-input]');
-    const toggle=picker.querySelector('[data-card-brand-toggle]');
-    const display=picker.querySelector('[data-card-brand-display]');
-    const menu=picker.querySelector('[data-card-brand-menu]');
-    const options=Array.from(picker.querySelectorAll('[data-card-brand-option]'));
-    const close=()=>{menu?.classList.add('hidden');toggle?.setAttribute('aria-expanded','false');};
-    brandPickers.push({picker,close});
-    toggle?.addEventListener('click',()=>{
-      const opening=!!menu?.classList.contains('hidden');
-      brandPickers.forEach(entry=>{if(entry.picker!==picker)entry.close();});
-      menu?.classList.toggle('hidden',!opening);
-      toggle?.setAttribute('aria-expanded',opening?'true':'false');
-      if(opening){(options.find(option=>String(option.dataset.value||'')===String(input?.value||''))||options[0])?.focus({preventScroll:true});}
-    });
-    options.forEach(option=>option.addEventListener('click',()=>{
-      if(input)input.value=option.dataset.value||'';
-      if(display)display.textContent=String(option.textContent||'').trim();
-      close();toggle?.focus({preventScroll:true});
-    }));
-    picker.addEventListener('keydown',event=>{if(event.key==='Escape'){close();toggle?.focus({preventScroll:true});}});
-  });
-  document.addEventListener('click',event=>brandPickers.forEach(entry=>{if(!entry.picker.contains(event.target))entry.close();}));
-
-  document.querySelectorAll('[data-credit-card-entry]').forEach(entry=>{
-    const scene=entry.querySelector('[data-card-scene]');
-    if(!scene)return;
-    const open=entry.querySelector('[data-card-flip-open]');
-    const close=Array.from(entry.querySelectorAll('[data-card-flip-close]'));
-    const setFlipped=(flipped)=>{
-      scene.classList.toggle('is-flipped',flipped);
-      if(flipped)setTimeout(()=>entry.querySelector('.op-credit-card-back input:not([type="hidden"]), .op-credit-card-back select')?.focus(),120);
-      else open?.focus();
-    };
-    open?.addEventListener('click',()=>setFlipped(true));
-    close.forEach(button=>button.addEventListener('click',()=>setFlipped(false)));
-    entry.addEventListener('keydown',event=>{if(event.key==='Escape'&&scene.classList.contains('is-flipped'))setFlipped(false);});
-  });
-})();
-</script>
-
-<%- include("partials/footer") %>
+      <% walletCards.forEach((c) => { const brandMeta = getCardBrandMeta(c.display_brand); const share = c.sharing_details || {}; %>
+        <section data-wallet-panel="<%= c.id %>" class="ap-wallet-editor" hidden>
+          <div class="ap-wallet-preview op-credit-card-scene">
+            <div class="op-credit-card-inner op-credit-card--tone-<%= c.visual_tone %>" data-wallet-preview>
+              <%- include('partials/credit-card-front', { c, editable: false, enlargedLogos: true }) %>
+            </div>
+          </div>
+          <% if (c.synthetic_card) { %>
+            <div class="ap-wallet-editor-note">Cartão recebido. Os vínculos são configurados individualmente por cartão de origem.</div>
+            <div class="ap-wallet-mapping">
+              <% (share.ownerCards || []).forEach((source) => { %>
+                <form method="post" action="/sharing/cards/mapping" data-wallet-map-form>
+                  <input type="hidden" name="_csrf" value="<%= purchaseSharingCSRF %>">
+                  <input type="hidden" name="owner_user_id" value="<%= share.owner_user_id %>">
+                  <input type="hidden" name="owner_card_id" value="<%= source.owner_card_id %>">
+                  <strong><%= source.name %></strong>
+                  <small><%= source.effective_due_date ? source.effective_due_date.slice(0,10).split('-').reverse().join('/') : 'A definir' %></small>
+                  <select data-op-rich-select name="recipient_card_id" aria-label="Cartão local para <%= source.name %>">
+                    <option value="">Cartão virtual / não vinculado</option>
+                    <% (share.localCards || []).forEach((localCard) => { %><option value="<%= localCard.id %>" <%= Number(source.recipient_card_id || 0) === Number(localCard.id) ? 'selected' : '' %>><%= localCard.name %></option><% }); %>
+                  </select>
+                  <button type="submit" class="ap-wallet-btn ap-wallet-map-save">Salvar vínculo</button>
+                </form>
+              <% }); %>
+              <% if (!(share.ownerCards || []).length) { %><p>Nenhum cartão de origem disponível.</p><% } %>
+            </div>
+          <% } else { %>
+            <div class="ap-wallet-color-panel" data-wallet-colors>
+              <h3>Cor do cartão</h3>
+              <div class="ap-wallet-color-list" role="group" aria-label="Escolher cor do cartão">
+                <% walletPalette.forEach(([color,label]) => { %><button type="button" class="ap-wallet-swatch" data-wallet-color="<%= color %>" aria-label="<%= label %>" aria-pressed="<%= c.visual_color === color ? 'true' : 'false' %>" style="--swatch:<%= color %>"></button><% }); %>
+                <label class="ap-wallet-color-custom" title="Escolher outra cor"><input type="color" data-wallet-color-custom value="<%= c.visual_color || '#0B9986' %>" aria-label="Escolher cor personalizada"><span aria-hidden="true">◉</span></label>
+                <button type="button" class="ap-wallet-color-reset" data-wallet-color-auto aria-label="Restaurar cor automática">Automática</button>
+              </div>
+            </div>
+            <form method="post" action="/cards/<%= c.id %>/update" id="ap-wallet-form-<%= c.id %>" class="ap-wallet-form" data-wallet-edit-form>
+              <input type="hidden" name="visual_color" data-wallet-color-input value="<%= c.visual_color || '' %>">
+              <input type="hidden" name="visual_color_changed" data-wallet-color-changed value="0">
+              <div class="ap-wallet-fields">
+                <label class="ap-wallet-wide">Nome do cartão<input name="name" value="<%= c.name %>" maxlength="90" required></label>
+                <% if (!c.pluggy_last4) { %>
+                  <label>Final (opcional)<input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" value="<%= c.last4 || '' %>" placeholder="4 dígitos"></label>
+                <% } else { %><div class="ap-wallet-locked"><span>Final</span><strong><%= c.pluggy_last4 %></strong><small>Definido pelo Pluggy</small></div><% } %>
+                <% if (!c.pluggy_brand) { %>
+                  <label>Bandeira<select name="brand" data-op-rich-select aria-label="Bandeira"><option value="">Não informar</option><% (cardBrandOptions || []).forEach((brand) => { %><option value="<%= brand.value %>" <%= String(c.brand || '') === String(brand.value) ? 'selected' : '' %>><%= brand.label %></option><% }); %></select></label>
+                <% } else { %><div class="ap-wallet-locked"><span>Bandeira</span><strong><%= brandMeta ? brandMeta.label : c.pluggy_brand %></strong><small>Definida pelo Pluggy</small></div><% } %>
+                <% if (!c.close_is_dynamic) { %><label>Fechamento — dia do mês<input name="close_day" type="number" min="1" max="31" value="<%= c.close_day || '' %>" inputmode="numeric"></label><% } else { %><div class="ap-wallet-locked"><span>Fechamento — dia do mês</span><strong><%= c.display_close %></strong><small>Definido pelo Pluggy</small></div><% } %>
+                <% if (!c.due_is_dynamic) { %><label>Vencimento — dia do mês<input name="due_day" type="number" min="1" max="31" value="<%= c.due_day || '' %>" inputmode="numeric"></label><% } else { %><div class="ap-wallet-locked"><span>Vencimento — dia do mês</span><strong><%= c.display_due %></strong><small>Definido pelo Pluggy</small></div><% } %>
+              </div>
+            </form>
+            <div class="ap-wallet-status">
+              <h3>Situação do cartão</h3>
+              <div class="ap-wallet-status-actions">
+                <form method="post" action="/cards/<%= c.id %>/toggle"><button class="ap-wallet-btn" type="submit"><%= c.active ? 'Pausar cartão' : 'Reativar cartão' %></button></form>
+                <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="ap-wallet-btn ap-wallet-btn--danger">Remover cartão</button></form>
+              </div>
+              <p>Pausar preserva o histórico e não bloqueia o cartão no banco.</p>
+            </div>
+            <div class="ap-wallet-sticky-actions"><button class="ap-wallet-btn" type="button" data-wallet-close>Cancelar</button><button class="ap-wallet-btn ap-wallet-btn--primary" type="submit" form="ap-wallet-form-<%= c.id %>">Salvar alterações</button></div>
+          <% } %>
+        </section>
+      <% }); %>
+    </div>
+  </aside>
+</div>
+<script defer src="/cards-wallet.js?v=8.1.0"></script>
+<%- include('partials/footer') %>

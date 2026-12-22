@@ -838,6 +838,11 @@ function runMigrations() {
     db.exec("ALTER TABLE cards ADD COLUMN brand TEXT;");
   }
 
+  // 8.1.0: visual preference only; NULL preserves the original automatic palette.
+  if (!columnExists("cards", "visual_color")) {
+    db.exec("ALTER TABLE cards ADD COLUMN visual_color TEXT;");
+  }
+
   if (!columnExists("people", "phone")) {
     db.exec("ALTER TABLE people ADD COLUMN phone TEXT;");
   }

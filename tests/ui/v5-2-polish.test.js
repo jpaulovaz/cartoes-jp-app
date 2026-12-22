@@ -142,13 +142,14 @@ test('5.2.0 moves card creation into an app modal',()=>{
   const cards=read('views/cards.ejs');
 
 
-  assert.match(cards,/data-card-modal-open/);
+  assert.match(cards,/data-wallet-add/);
+  assert.match(cards,/data-wallet-panel="add"/);
 
 
   assert.match(cards,/role="dialog" aria-modal="true"/);
 
 
-  assert.match(cards,/\+ Adicionar cartão/);
+  assert.match(cards,/Adicionar cartão/);
 
 
   assert.doesNotMatch(cards,/form\.scrollIntoView/);

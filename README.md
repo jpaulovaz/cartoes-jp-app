@@ -1,3 +1,7 @@
+## Atualização 8.2.8 — Notificações e menu Mais no PWA
+
+A Central de Notificações Mobile/PWA passa ao painel inferior arredondado, com tracinho, rolagem interna, título e botão fechar, preservando filtros, push, leitura e gesto de exclusão. O menu Mais agora entra de baixo e sai para baixo, sem movimento lateral; a alternância claro/escuro mostra apenas sol ou lua. Desktop, formulários inline, banco e regras financeiras permanecem inalterados. Sem migration ou mudança de dependências; reiniciar o aplicativo e reabrir o PWA após instalação. Ver `docs/releases/8.2.8.md`.
+
 ## Atualização 8.2.7 — Campo de data nativo e sobreposição financeira (Pré-Produção)
 
 - **Baseline:** 8.2.6 consolidada. **Estado:** patch implementado/testado parcialmente; instalação e homologação dependem de validação do usuário.

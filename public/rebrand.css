@@ -735,6 +735,53 @@ body.op-rebrand-v73 .op-share-screen-v5 :is(.op-btn,.op-icon-btn) { box-shadow: 
   body.op-rebrand-v73.op-device-phone .op-mobile-more__utility { display: flex; align-items: center; justify-content: space-between; flex: 1; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ap-line); border-radius: 10px; color: var(--ap-ink); font-size: .78rem; font-weight: 690; }
   body.op-rebrand-v73.op-device-phone .op-mobile-more__utility--danger { color: var(--ap-danger); }
   body.op-rebrand-v73.op-device-phone .op-mobile-more__utility svg { width: 17px; height: 17px; }
+
+}
+
+/* Menu Mais: tema com um unico SVG e animacao vertical identica aos formularios. */
+html:not(.dark) [data-mobile-theme-glyph="sun"],
+html.dark [data-mobile-theme-glyph="moon"] { display: none; }
+@keyframes ap-more-sheet-rise {
+  from { transform: translate3d(0, 38px, 0); opacity: .78; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@keyframes ap-more-sheet-lower {
+  from { transform: translate3d(0, 0, 0); opacity: 1; }
+  to { transform: translate3d(0, 38px, 0); opacity: 0; }
+}
+@keyframes ap-more-sheet-rise-centered {
+  from { transform: translate3d(-50%, 38px, 0); opacity: .78; }
+  to { transform: translate3d(-50%, 0, 0); opacity: 1; }
+}
+@keyframes ap-more-sheet-lower-centered {
+  from { transform: translate3d(-50%, 0, 0); opacity: 1; }
+  to { transform: translate3d(-50%, 38px, 0); opacity: 0; }
+}
+@keyframes ap-more-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ap-more-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
+body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more__sheet {
+  animation: ap-more-sheet-rise 340ms cubic-bezier(.2,.8,.2,1) both;
+}
+body.op-rebrand-v73.op-device-phone .op-mobile-more.is-leaving .op-mobile-more__sheet {
+  animation: ap-more-sheet-lower 210ms ease-in both;
+}
+body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more__backdrop {
+  animation: ap-more-backdrop-in 340ms ease-out both;
+}
+body.op-rebrand-v73.op-device-phone .op-mobile-more.is-leaving .op-mobile-more__backdrop {
+  animation: ap-more-backdrop-out 210ms ease-in both;
+}
+@media (min-width: 768px) {
+  body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more__sheet {
+    animation-name: ap-more-sheet-rise-centered;
+  }
+  body.op-rebrand-v73.op-device-phone .op-mobile-more.is-leaving .op-mobile-more__sheet {
+    animation-name: ap-more-sheet-lower-centered;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.op-rebrand-v73.op-device-phone .op-mobile-more .op-mobile-more__sheet,
+  body.op-rebrand-v73.op-device-phone .op-mobile-more .op-mobile-more__backdrop { animation: none; }
 }
 @media (min-width: 768px) {
   body.op-rebrand-v73.op-device-phone #mobile-appearance-menu:not(.hidden) { display: block !important; }

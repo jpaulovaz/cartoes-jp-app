@@ -3368,13 +3368,15 @@
     const emptyFilter = center.querySelector('[data-notification-empty-filter]');
     let opener = null;
     let activeFilter = 'all';
+    let closeTimer = null;
+    const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     function isPhone() {
       return document.documentElement.dataset.opDevice === 'phone';
     }
 
-    // No PWA, a Central ocupa o viewport inteiro por CSS, sem offsets
-    // derivados de barras que podem sair de cena durante a rolagem.
+    // No PWA, a Central usa o mesmo painel inferior dos formularios,
+    // mantendo filtros, gestos e acoes sem redirecionar a navegacao.
 
     function setExpanded(expanded) {
       openButtons.forEach((button) => button.setAttribute('aria-expanded', expanded ? 'true' : 'false'));
@@ -3411,29 +3413,44 @@
     }
 
     function openCenter(button) {
-      if (!center.classList.contains('hidden')) return;
-      opener = button instanceof HTMLElement ? button : document.activeElement;
+      if (!center.classList.contains('hidden') && !center.classList.contains('is-closing')) return;
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      if (center.classList.contains('hidden')) opener = button instanceof HTMLElement ? button : document.activeElement;
+      center.classList.remove('is-closing', 'hidden');
       if (panel instanceof HTMLElement) panel.setAttribute('aria-modal', 'true');
-      center.classList.remove('hidden');
       center.setAttribute('aria-hidden', 'false');
       document.body.classList.add('op-notification-center-open');
       applyFilter('all');
       setExpanded(true);
       window.requestAnimationFrame(() => {
-        const first = isPhone() ? center.querySelector('.ap-alert-back') : center.querySelector('.ap-alert-close');
-        if (first instanceof HTMLElement) first.focus();
+        const first = center.querySelector('.ap-alert-close');
+        if (!center.classList.contains('is-closing') && first instanceof HTMLElement) first.focus({ preventScroll: true });
       });
     }
 
-    function closeCenter() {
-      if (center.classList.contains('hidden')) return;
-      if (openSwipeShell) setSwipeRevealed(openSwipeShell, false);
+    function finishClose() {
+      closeTimer = null;
       center.classList.add('hidden');
+      center.classList.remove('is-closing');
       center.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('op-notification-center-open');
-      setExpanded(false);
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
       opener = null;
+    }
+
+    function closeCenter() {
+      if (center.classList.contains('hidden') || center.classList.contains('is-closing')) return;
+      if (openSwipeShell) setSwipeRevealed(openSwipeShell, false);
+      setExpanded(false);
+      if (!isPhone() || reduceMotion()) {
+        finishClose();
+        return;
+      }
+      center.classList.add('is-closing');
+      closeTimer = window.setTimeout(finishClose, 230);
     }
 
     // A notificacao, e nao a compra, e removida. O gesto apenas revela o botao.

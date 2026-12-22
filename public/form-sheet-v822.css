@@ -118,3 +118,148 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   .ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel,
   .ac-finance-drawer,.ap-wallet-drawer{animation:none!important}
 }
+
+/* 8.2.3: approved form migration, genuine mobile choice sheets and stacking repairs.
+   Keep existing save/close handlers and backend authorizations untouched. */
+#contactModal[data-ap-form-sheet]{z-index:10090} /* Desktop chrome is 90/91; PWA is 100 */
+#profilePhotoCropModal[data-ap-form-sheet]{z-index:10095} /* crop floats above contact edit */
+[data-reconcile-modal].ap-of-modal-overlay .ap-of-dialog-actions{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px;
+  margin-top:18px;min-width:0
+}
+[data-reconcile-modal].ap-of-modal-overlay .ap-of-dialog-actions>.op-btn{flex:0 0 auto;min-width:104px}
+
+/* Mobile navigation belongs inside the existing panel; never touches form values. */
+.ap-form-sheet__mobile-nav{display:none}
+@keyframes ap-form-sheet-mobile-exit{from{transform:translate3d(0,0,0);opacity:1}to{transform:translate3d(100%,0,0);opacity:1}}
+@keyframes ap-form-choice-enter{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes ap-form-choice-exit{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,100%,0)}}
+@media(max-width:767px){
+  [data-ap-form-sheet] .ap-form-sheet__mobile-nav,
+  .ap-settings-prototype .modal-overlay.ap-form-sheet .ap-form-sheet__mobile-nav,
+  .op-month-recurring-modal.ap-form-sheet .ap-form-sheet__mobile-nav,
+  .ap-of-duplicate-dialog.ap-form-sheet .ap-form-sheet__mobile-nav{
+    display:flex;position:relative;z-index:4;flex:none;align-items:center;
+    min-height:calc(53px + env(safe-area-inset-top,0px));
+    padding:calc(7px + env(safe-area-inset-top,0px)) 15px 7px;
+    background:var(--ap-surface);border-bottom:1px solid var(--ap-line);
+  }
+  .ap-form-sheet__mobile-back{
+    display:inline-flex;align-items:center;justify-content:flex-start;gap:7px;
+    min-height:40px;padding:5px 9px 5px 0;border:0;border-radius:9px;
+    color:var(--ap-ink);background:transparent;font-size:14px;font-weight:650;cursor:pointer
+  }
+  .ap-form-sheet__mobile-back:focus-visible{outline:2px solid var(--ap-teal);outline-offset:2px}
+  .ap-form-sheet__mobile-back:disabled{opacity:.45;cursor:not-allowed}
+  .ap-form-sheet__mobile-back svg{width:21px;height:21px;flex:none}
+  [data-ap-form-sheet] .ap-form-sheet__panel--leaving,
+  .ap-settings-prototype .modal-overlay.ap-form-sheet .ap-form-sheet__panel--leaving,
+  .op-month-recurring-modal.ap-form-sheet .ap-form-sheet__panel--leaving,
+  .ap-of-duplicate-dialog.ap-form-sheet .ap-form-sheet__panel--leaving{
+    animation:ap-form-sheet-mobile-exit .2s ease-in both!important;pointer-events:none
+  }
+  /* Keep the content accessible with the keyboard visible and on phones with home indicators. */
+  [data-ap-form-sheet] .ap-form-sheet__panel,
+  .op-month-recurring-modal.ap-form-sheet>.ap-form-sheet__panel{min-height:0}
+  .ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel{overflow-y:auto}
+  [data-reconcile-modal].ap-of-modal-overlay .ap-of-dialog-actions{gap:10px}
+  [data-reconcile-modal].ap-of-modal-overlay .ap-of-dialog-actions>.op-btn{min-width:0;flex:1 1 100%}
+  /* Contextual choice dialogs use the same bottom-up sheet as the global +.
+     Limited to routes approved for migration; admin and import stay unchanged. */
+  body.ap-form-v823-scope [data-app-action-dialog]:not(.hidden){
+    display:flex;align-items:flex-end;justify-content:center;z-index:10078
+  }
+  body.ap-form-v823-scope [data-app-action-dialog] > .relative{
+    display:flex;align-items:flex-end;justify-content:center;width:100%;min-height:0;
+    padding:0!important;align-self:flex-end
+  }
+  body.ap-form-v823-scope [data-app-action-dialog] [data-dialog-surface]{
+    position:relative;flex:1 1 auto;min-width:0;width:100%;max-width:560px!important;
+    max-height:calc(100dvh - 14px - env(safe-area-inset-top,0px));
+    overflow-y:auto;overscroll-behavior:contain;
+    border-radius:22px 22px 0 0!important;border:1px solid var(--ap-line);border-bottom:0;
+    background:var(--ap-surface);color:var(--ap-ink);
+    box-shadow:0 -12px 45px rgba(0,0,0,.19);
+    animation:ap-form-choice-enter .26s cubic-bezier(.22,1,.36,1) both
+  }
+  body.ap-form-v823-scope [data-app-action-dialog] [data-dialog-surface]::before{
+    content:'';display:block;width:38px;height:4px;border-radius:50px;
+    background:var(--ap-line);margin:11px auto 0
+  }
+  body.ap-form-v823-scope [data-app-action-dialog] [data-dialog-surface] [data-dialog-buttons]{
+    padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))
+  }
+  body.ap-form-v823-scope [data-app-action-dialog] [data-dialog-buttons] button{
+    min-height:46px;border-radius:10px;text-align:left
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .ap-form-sheet__panel--leaving,
+  body.ap-form-v823-scope [data-app-action-dialog] [data-dialog-surface]{animation:none!important}
+}
+
+/* Existing financial and card editors participate in the same Mobile return flow. */
+@media(max-width:767px){
+  #ac-finance-drawer .ap-form-sheet__mobile-nav,
+  [data-wallet-overlay] .ap-form-sheet__mobile-nav{
+    display:flex;align-items:center;flex:none;min-height:calc(53px + env(safe-area-inset-top,0px));
+    padding:calc(7px + env(safe-area-inset-top,0px)) 15px 7px;
+    background:var(--ap-surface);border-bottom:1px solid var(--ap-line)
+  }
+  #ac-finance-drawer .ac-finance-drawer>header,
+  [data-wallet-overlay] .ap-wallet-drawer-head{padding-top:15px}
+  #ac-finance-drawer .ap-form-sheet__panel--leaving,
+  [data-wallet-overlay] .ap-form-sheet__panel--leaving{
+    animation:ap-form-sheet-mobile-exit .2s ease-in both!important;pointer-events:none
+  }
+  /* Panels already padded at the outer level should not double the safe-area top. */
+  [data-ap-form-sheet] .ap-form-sheet__panel--padded:has(.ap-form-sheet__mobile-nav){padding-top:0}
+  [data-ap-form-sheet] .ap-form-sheet__panel--padded>.ap-form-sheet__mobile-nav{
+    margin-left:-16px;margin-right:-16px;margin-bottom:15px
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #ac-finance-drawer .ap-form-sheet__panel--leaving,
+  [data-wallet-overlay] .ap-form-sheet__panel--leaving{animation:none!important}
+}
+
+/* Phone landscape is still Mobile/PWA even when its viewport is wider than 767px. */
+@media(min-width:768px){
+  body.op-device-phone [data-ap-form-sheet],
+  body.op-device-phone .ap-settings-prototype .modal-overlay.ap-form-sheet,
+  body.op-device-phone .op-month-recurring-modal.ap-form-sheet,
+  body.op-device-phone .ap-of-duplicate-dialog.ap-form-sheet{padding:0;align-items:stretch;justify-content:flex-end}
+  body.op-device-phone [data-ap-form-sheet]>.ap-form-sheet__panel,
+  body.op-device-phone [data-ap-form-sheet] .ap-form-sheet__layout>.ap-form-sheet__panel,
+  body.op-device-phone .ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-form-sheet__panel,
+  body.op-device-phone .op-month-recurring-modal.ap-form-sheet>.ap-form-sheet__panel,
+  body.op-device-phone .ap-of-duplicate-dialog.ap-form-sheet>.ap-form-sheet__panel{
+    flex-basis:100vw;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
+    border:0;border-radius:0;box-shadow:none;animation:ap-form-sheet-mobile-enter .26s cubic-bezier(.2,.75,.25,1) both
+  }
+  body.op-device-phone [data-ap-form-sheet]>.ap-form-sheet__layout{height:100dvh}
+  body.op-device-phone :is([data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,.op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet) .ap-form-sheet__mobile-nav{
+    display:flex;align-items:center;flex:none;min-height:calc(53px + env(safe-area-inset-top,0px));
+    padding:calc(7px + env(safe-area-inset-top,0px)) 15px 7px;
+    background:var(--ap-surface);border-bottom:1px solid var(--ap-line)
+  }
+  body.op-device-phone .ac-finance-drawer,body.op-device-phone .ap-wallet-drawer{width:100vw;max-width:100vw;height:100dvh}
+  body.op-device-phone #ac-finance-drawer .ap-form-sheet__mobile-nav,
+  body.op-device-phone [data-wallet-overlay] .ap-form-sheet__mobile-nav{
+    display:flex;align-items:center;flex:none;padding:10px 15px;min-height:53px;
+    background:var(--ap-surface);border-bottom:1px solid var(--ap-line)
+  }
+  body.op-device-phone.ap-form-v823-scope [data-app-action-dialog]:not(.hidden){display:flex;align-items:flex-end;justify-content:center;z-index:10078}
+  body.op-device-phone.ap-form-v823-scope [data-app-action-dialog]>.relative{
+    width:100%;min-height:0;padding:0!important;align-self:flex-end;align-items:flex-end
+  }
+  body.op-device-phone.ap-form-v823-scope [data-app-action-dialog] [data-dialog-surface]{
+    position:relative;width:100%;max-width:560px!important;max-height:calc(100dvh - 14px);
+    overflow-y:auto;border-radius:22px 22px 0 0!important;border:1px solid var(--ap-line);border-bottom:0;
+    background:var(--ap-surface);color:var(--ap-ink);
+    animation:ap-form-choice-enter .26s cubic-bezier(.22,1,.36,1) both
+  }
+  body.op-device-phone.ap-form-v823-scope [data-app-action-dialog] [data-dialog-surface]::before{
+    content:'';display:block;width:38px;height:4px;border-radius:50px;background:var(--ap-line);margin:10px auto 0
+  }
+}

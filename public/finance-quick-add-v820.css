@@ -30,3 +30,14 @@ body.ac-quick-open{overflow:hidden}html.dark .ac-quick-sheet{background:var(--ap
 .ac-quick-sheet{animation:ap-quick-rise .23s cubic-bezier(.2,.75,.25,1) both}
 @keyframes ap-quick-rise{from{transform:translateY(22px);opacity:.8}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.ac-quick-sheet{animation:none}}
+
+/* 8.2.3: bottom-up, clean selection sheet as shown in the Mobile reference. */
+.ac-quick-sheet{border-radius:22px 22px 0 0;max-height:calc(100dvh - env(safe-area-inset-top,0px) - 14px);overflow-y:auto;overscroll-behavior:contain}
+.ac-quick-sheet .ac-quick-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ac-quick-sheet .ac-quick-head h2{margin:0}
+.ac-quick-sheet .ac-quick-dismiss{display:inline-grid!important;place-items:center;flex:none;
+  width:39px;min-height:39px!important;padding:4px!important;border-radius:50%!important;
+  background:var(--ap-surface)!important;color:var(--ap-ink)!important;border:1px solid var(--ap-line)!important;
+  font-size:22px!important;line-height:1;cursor:pointer}
+.ac-quick-sheet.is-closing{animation:ap-form-choice-exit .2s ease-in both;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.ac-quick-sheet.is-closing{animation:none}}

@@ -1,3 +1,11 @@
+## Atualização 8.2.3 — Formulários Mobile/PWA e correções de sobreposição (Pré-Produção)
+
+- Corrigidos o editor de contato em `/people` e o espaçamento dos botões em `/pluggy/compartilhamentos`.
+- Mobile/PWA: menus de escolha como bottom sheets animados e formulários como páginas animadas com Voltar, incluindo Controle Financeiro e Cartões.
+- Preservados `/import`, `/admin`, edições inline e todas as regras de negócio. Sem migrations, dependências novas ou alterações no banco.
+- Instruções completas, limites de testes e rollback em `docs/releases/8.2.3.md`; contexto para novo chat em `docs/CONTINUIDADE_FORMULARIOS_8.2.3.md`.
+- **8.2.3 ainda depende de homologação em Pré-Produção**; a 8.2.1 foi a última versão com homologação explicitamente confirmada.
+
 ## Atualizacao 8.2.2 - Formularios laterais e temas claros/escuros (Pre-Producao)
 
 Migracao dos formularios modais aprovados para painel lateral no Desktop e tela cheia animada no Mobile/PWA. Inclui Nova compra, edicao de compra/rateios, contatos e fotos, configuracoes de seguranca/Pluggy, vinculos, duplicidades/reconciliacao e resumo por e-mail. Corrige cores dos novos cards e formularios no tema claro **e** escuro, e padroniza o menu `+` do Mobile.

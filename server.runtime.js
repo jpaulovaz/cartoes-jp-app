@@ -13897,6 +13897,7 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
 }
 
 registerSummaryRoutes(app, {
+  getCardsPage: userId => sharedCardVisualService.getCardsPage(userId),
   ensureAuthenticated,
   safeRenderView,
   formatBRLFromCents,

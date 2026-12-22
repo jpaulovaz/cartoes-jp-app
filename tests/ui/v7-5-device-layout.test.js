@@ -83,5 +83,5 @@ test('7.5.0 device CSS no longer treats touch as a phone and styles both landsca
   assert.doesNotMatch(rebrand, /\(pointer: coarse\)|\(pointer: fine\)|\(hover: hover\)/);
   assert.match(appCss, /AcerttaPay 7\.2\.0[^]*?@media all \{/);
   assert.match(app, /body\.classList\.toggle\('op-mobile-pro-v72', isPhone\)/);
-  assert.match(cardsOverview, /op-screen--cards-overview/);
+  assert.match(cardsOverview, /data-c83-page/);
 });

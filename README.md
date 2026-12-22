@@ -1,4 +1,10 @@
-# AcerttaPay 8.0.82 — Consolidação visual do Resumo
+# AcerttaPay 8.0.83 — Cartões e faturas
+
+- Nova visão `/cards-overview` conforme o protótipo aprovado: resumo, progresso, filtros, ordenação e detalhes por cartão, com bandeira/final reais.
+- Títulos atualizados em Compras (`Compras do mês`) e Visão Mensal (`Panorama mensal`); cartões do mês no radar.
+- Sem migrations ou mudanças nos cálculos financeiros.
+
+
 
 **Base:** 8.0.81 consolidada. **Estado:** implementação preparada para Pré-Produção, homologação pendente.
 

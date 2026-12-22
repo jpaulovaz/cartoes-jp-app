@@ -30,9 +30,26 @@ function createSummaryService(deps = {}) {
   function getCardsOverviewPage(userId, params = {}) {
     const parsed = parseParams(params);
     if (parsed.badRequest) return parsed;
-    return {
-      viewModel: repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: false })
-    };
+    // Esta pagina reutiliza o mesmo cadastro visual de /cards, inclusive
+    // a bandeira e o final efetivos de contas Pluggy e cartoes historicos.
+    const viewModel = repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: false });
+    const visuals = typeof deps.getCardsPage === 'function'
+      ? (deps.getCardsPage(userId)?.cards || []) : [];
+    const byId = new Map(visuals.map((card) => [Number(card.id), card]));
+    const registered = new Map((viewModel.cards || []).map((card) => [Number(card.id), card]));
+    const cardsPanel = (viewModel.cardsPanel || []).map((row) => {
+      const original = registered.get(Number(row.card_id)) || {};
+      const visual = byId.get(Number(row.card_id)) || {};
+      const last4 = String(visual.effective_last4 || original.last4 || '').replace(/\D/g, '');
+      return {
+        ...row,
+        display_brand: visual.display_brand || original.brand || '',
+        display_last4: last4.length === 4 ? last4 : '',
+        is_synthetic: !!(visual.synthetic_card || original.is_synthetic),
+        pluggy_linked: !!visual.pluggy_linked
+      };
+    });
+    return { viewModel: { ...viewModel, cardsPanel } };
   }
 
   function saveCardStatements(userId, params = {}, body = {}) {

@@ -15,7 +15,7 @@ const css = read('public/geral-v81.css');
 
 test('8.0.81: a nova Visão Mensal é a estrutura principal, sem contagem redundante no título', () => {
   assert.match(home, /<main class="[^"]*ap-g81"/);
-  assert.match(home, /<h1>Suas competências<\/h1>/);
+  assert.match(home, /<h1>Panorama mensal<\/h1>/);
   assert.doesNotMatch(home, /competências no radar|itens no radar/i);
   assert.match(home, /data-geral-section=/);
   assert.match(home, /data-geral-periods/);
@@ -73,7 +73,7 @@ test('8.0.81: ajustes PWA e cache seguem a versão, sem novo CSS global', () => 
   assert.match(header, /href="\/geral-v81\.css\?v=8\.0\.81"/);
   assert.match(home, /src="\/geral-v81\.js"/);
   assert.match(script, /scrollIntoView/);
-  assert.match(sw, /v8\.0\.82-summary-overview1/);
+  assert.match(sw, /v8\.0\.83-cards-overview-redesign1/);
   assert.match(sw, /\/geral-v81\.css\?v=8\.0\.81/);
   assert.match(sw, /\/geral-v81\.js/);
 });
@@ -88,7 +88,7 @@ test('8.0.81: chip aberto de Detalhamento removido, indicador fechado preservado
 test('8.0.81: versão e lockfile sincronizados', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.0.82');
+  assert.equal(pkg.version, '8.0.83');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
 });

@@ -31,68 +31,27 @@ const css = read('public/app.css');
 
 
 
-test('8.0.22: cards overview removes only the redundant analytics card; financial amounts and invoices stay', () => {
-
-
-  assert.doesNotMatch(cards, /op-mobile-pro-analytics-card|op-mobile-pro-analytics-grid|Resumo do período|Abrir resumo completo/);
-
-
-  for (const text of ['op-mobile-pro-balance-card', 'Total nas faturas', 'op-mobile-pro-card-list', 'op-mobile-pro-invoice', 'formatBRLFromCents(totals.total)', 'formatBRLFromCents(totals.paid)', 'formatBRLFromCents(totals.remaining)']) assert.ok(cards.includes(text), text);
-
-
+test('8.0.83: Cartões mantém os três indicadores, lista e detalhamento da fatura', () => {
+  const styles = read('public/cards-overview-v83.css');
+  for (const item of ['Total nas faturas','Pago','Restante','invoice-grid','data-c83-card','data-c83-template', 'formatBRLFromCents']) {
+    assert.ok(cards.includes(item) || styles.includes(item), item);
+  }
+  assert.doesNotMatch(cards, /op-mobile-pro-analytics-card|Abrir resumo completo/);
+  assert.match(styles, /\.co83 \.invoice-grid/);
+  assert.match(styles, /grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(styles, /body\.op-device-phone \.co83 \.invoice-grid\{grid-template-columns:1fr/);
 });
 
-
-
-
-
-test('8.0.22: four card shortcuts in correct priority and with canonical month links', () => {
-
-
-  const header = cards.slice(cards.indexOf('op-cards-overview-head'), cards.indexOf('<section class="op-mobile-pro-balance-card'));
-
-
-  assert.ok(header.length > 0);
-
-
-  assert.equal((header.match(/op-cards-overview-link/g)||[]).length, 4);
-
-
-  const links = [...header.matchAll(/<a href="([^"]+)"[^>]*op-cards-overview-link[^>]*>[\s\S]*?<span>([^<]+)<\/span>\s*<\/a>/g)].map(m=>({url:m[1],label:m[2]}));
-
-
-  assert.deepEqual(links,[
-
-
-    {url:'/cards',label:'Gerenciar Cartões'},
-
-
-    {url:'/month/<%= year %>/<%= month %>',label:'Compras'},
-
-
-    {url:'/summary/<%= year %>/<%= month %>',label:'Resumo'},
-
-
-    {url:'/analytics/<%= year %>/<%= month %>',label:'Análises'}
-
-
-  ]);
-
-
-  assert.doesNotMatch(header,/Resumo no e-mail|op-mobile-pro-quiet-action/);
-
-
-  assert.match(css,/\.op-screen--cards-overview \.op-cards-overview-quick-grid[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
-
-
-  assert.match(css,/body\.op-mobile-pro-v72 \.op-screen--cards-overview \.op-cards-overview-quick-grid/);
-
-
+test('8.0.83: quatro atalhos mantidos em ordem e com destinos reais', () => {
+  const paths = ['/cards','/month/<%= year %>/<%= month %>', '/summary/<%= year %>/<%= month %>', '/analytics/<%= year %>/<%= month %>'];
+  const head=cards.slice(cards.indexOf('class="pagehead"'), cards.indexOf('class="overview panel"'));
+  const starts=paths.map(item=>head.indexOf('href="'+item+'"'));
+  assert.ok(starts.every(item=>item>=0), JSON.stringify(starts));
+  assert.deepEqual(starts,[...starts].sort((a,b)=>a-b));
+  assert.doesNotMatch(head,/Resumo no e-mail/);
+  assert.match(cards,/href="\/summary\/<%= year %>\/<%= month %>#summary-cards"/);
+  assert.match(cards,/href="\/month\/<%= year %>\/<%= month %>\?f_card=/);
 });
-
-
-
-
 
 test('8.0.22: only one desktop Nova compra in ledger, before batch; mobile plus untouched', () => {
 

@@ -158,7 +158,7 @@ test('8.0.81: cards carregados depois preservam operações, permissões e pagin
   assert.ok(home.includes('data-geral-load-more'));
   assert.ok(home.includes('data-geral-error'));
   assert.doesNotMatch(home, /competências no radar/i, 'contagem redundante foi removida');
-  for (const label of ['Total nas faturas','Pago','Restante','Cartões desta competência']) {
+  for (const label of ['Total nas faturas','Pago','Restante','Cartões do mês']) {
     assert.ok(period.includes(label), label);
   }
 });

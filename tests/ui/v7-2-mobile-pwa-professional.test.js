@@ -205,13 +205,13 @@ test('7.2.0 provides purpose-built mobile Home, Purchases, Cards and Summary sur
   assert.match(cards, /Total nas faturas/);
 
 
-  assert.match(cards, /Faturas do período/);
+  assert.match(cards, /Faturas por cartão/);
 
 
   assert.doesNotMatch(cards, /Resumo do período/);
 
 
-  assert.match(cards, /Gerenciar Cartões/);
+  assert.match(cards, /Gerenciar cartões/);
 
 
 });

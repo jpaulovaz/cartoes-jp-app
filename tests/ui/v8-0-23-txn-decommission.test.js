@@ -96,7 +96,8 @@ test('8.0.23: closed month opens read-only sheet, purchase details and historica
 
 test('8.0.23: only requested desktop nav colors change, cards and mobile are preserved', () => {
   const cards=read('views/cards-overview.ejs');
-  assert.match(cards,/op-hero-link--summary op-cards-overview-link/);
+  assert.match(cards,/class="page-buttons"/);
+  assert.match(cards,/href="\/summary\//);
   assert.doesNotMatch(month,/op-month-(?:import|export)-btn/);
   assert.match(month,/op-month-concept-quick/);
   assert.match(month,/op-month-mobile-shortcuts/);

@@ -17,7 +17,7 @@
     modal.classList.toggle('hidden',!open);
     modal.setAttribute('aria-hidden',open?'false':'true');
     document.body.classList.toggle('overflow-hidden',open);
-    if(open)setTimeout(function(){search?.focus();},0);
+    if(open && !window.matchMedia('(max-width:767px)').matches && !document.body.classList.contains('op-device-phone'))setTimeout(function(){search?.focus();},0);
   }
   function closeResults(){results?.classList.add('hidden');}
   function escapeHtml(value){return String(value||'').replace(/[&<>'"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch];});}

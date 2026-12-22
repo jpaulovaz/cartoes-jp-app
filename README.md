@@ -1,3 +1,10 @@
+## Atualização 8.2.6 — Formulários suaves e barra PWA com 7 atalhos (Pré-Produção)
+
+- **Mobile/PWA:** corrige o salto dos formulários causado pelo teclado automático durante a abertura; os campos só recebem foco quando o usuário toca ou navega por teclado. A entrada vertical usa movimento curto e suave, com indicador superior visual, no padrão dos menus `+` e `Mais`.
+- **Barra inferior:** `Painel · Compras · Cartões · + · Resumo · Visão Mensal · Mais`. Três atalhos de cada lado, com labels completos em 320/360/390 px, página ativa correta, safe-area e temas claro/escuro.
+- **Desktop:** preserva painéis à direita e seus formulários. Sem mudança em regras financeiras, banco, Pluggy backend, migrations, dependências npm, `/import`, `/admin` ou edições inline.
+- **Estado:** 8.2.6 implementada e testada parcialmente em cenário isolado; pendente instalação e homologação Mobile/PWA real. Consulte `docs/releases/8.2.6.md` e `docs/CONTINUIDADE_FORMULARIOS_8.2.6.md`.
+
 ## Atualização 8.2.5 — Formulários Mobile/PWA no padrão Nova compra (Pré-Produção)
 
 - Corrige a diferença visual ainda presente na 8.2.4: formulários que apenas deslizavam para cima, mas continuavam como páginas Desktop de altura fixa e com barra "Voltar" redundante, passam a usar o **painel inferior do PWA** como referência: cantos superiores arredondados (24 px), altura adaptável, cabeçalho único, controles compactos, superfícies da paleta e entrada/saída suave.

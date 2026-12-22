@@ -100,12 +100,12 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
 }
 [data-reconcile-modal].ap-of-modal-overlay .ap-of-dialog-actions>.op-btn{flex:0 0 auto;min-width:104px}
 @keyframes ap-form-sheet-mobile-enter{
-  from{transform:translate3d(0,100%,0)}
-  to{transform:translate3d(0,0,0)}
+  from{transform:translate3d(0,48px,0);opacity:.94}
+  to{transform:translate3d(0,0,0);opacity:1}
 }
 @keyframes ap-form-sheet-mobile-exit{
-  from{transform:translate3d(0,0,0)}
-  to{transform:translate3d(0,100%,0)}
+  from{transform:translate3d(0,0,0);opacity:1}
+  to{transform:translate3d(0,50px,0);opacity:0}
 }
 @keyframes ap-form-choice-enter{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes ap-form-choice-exit{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,100%,0)}}
@@ -138,7 +138,7 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
     border:1px solid var(--ap-line);border-bottom:0;border-radius:24px 24px 0 0;
     background:var(--ap-surface);color:var(--ap-ink);
     box-shadow:0 -10px 42px rgba(0,0,0,.14);
-    animation:ap-form-sheet-mobile-enter .3s cubic-bezier(.22,1,.36,1) both;
+    animation:ap-form-sheet-mobile-enter .38s cubic-bezier(.18,.75,.25,1) both;
   }
   /* Existing viewport-height classes must not force the form to fill the screen. */
   .ap-settings-prototype .modal-overlay.ap-form-sheet>.dialog.ap-pwa-sheet,
@@ -260,13 +260,13 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   .ap-pwa-sheet[data-ap-pwa-kind="bank"]{padding:17px;overflow-y:auto}
   /* Shared viewport-aware close animation; original handler runs after it. */
   .ap-pwa-sheet.ap-form-sheet__panel--leaving{
-    animation:ap-form-sheet-mobile-exit .20s ease-in both;pointer-events:none;
+    animation:ap-form-sheet-mobile-exit .19s ease-in both;pointer-events:none;
   }
   /* The original buttons need no extra Voltar bar: the PWA Nova compra has one X. */
   .ap-form-sheet__mobile-nav{display:none}
   /* Preserve the approved Nova compra PWA motion unchanged. */
   body.op-device-phone .op-global-purchase__sheet{
-    animation:ap-form-sheet-mobile-enter .30s cubic-bezier(.22,1,.36,1) both;
+    animation:ap-form-sheet-mobile-enter .38s cubic-bezier(.18,.75,.25,1) both;
   }
   /* The +/- choice dialog is a different component: keep its short bottom sheet. */
   body.ap-form-v823-scope [data-app-action-dialog]:not(.hidden){
@@ -328,7 +328,7 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
     margin:0 auto;overflow:auto;display:flex;flex-direction:column;
     border:1px solid var(--ap-line);border-bottom:0;border-radius:24px 24px 0 0;
     background:var(--ap-surface);box-shadow:0 -10px 42px rgba(0,0,0,.14);
-    animation:ap-form-sheet-mobile-enter .30s cubic-bezier(.22,1,.36,1) both;
+    animation:ap-form-sheet-mobile-enter .38s cubic-bezier(.18,.75,.25,1) both;
   }
   body.op-device-phone .ap-pwa-sheet .ap-pwa-heading{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--ap-line)}
   body.op-device-phone .ap-pwa-sheet .ap-pwa-heading>.flex{width:100%}
@@ -339,7 +339,7 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   body.op-device-phone .ap-pwa-sheet .ap-pwa-secondary-cancel{display:none}
   body.op-device-phone .ap-pwa-sheet .ap-pwa-primary-action:not(.ap-pwa-danger-action){background:var(--ap-action-bg);color:#fff;border-color:var(--ap-action-bg)}
   body.op-device-phone .ap-pwa-sheet.ap-form-sheet__panel--leaving{
-    animation:ap-form-sheet-mobile-exit .2s ease-in both;
+    animation:ap-form-sheet-mobile-exit .19s ease-in both;
   }
   body.op-device-phone .ap-form-sheet__mobile-nav{display:none}
   body.op-device-phone .op-global-purchase__sheet{animation:ap-form-sheet-mobile-enter .30s cubic-bezier(.22,1,.36,1) both}
@@ -350,4 +350,29 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
   body.ap-form-v823-scope [data-app-action-dialog] [data-dialog-surface]{
     animation:none;
   }
+}
+
+/* 8.2.6: same compact handle as the + and Mais sheets; visual only, no drag gesture. */
+@media(max-width:767px){
+  .ap-pwa-sheet::before,
+  body.op-device-phone .op-global-purchase__sheet::before{
+    content:'';display:block;align-self:center;flex:0 0 4px;
+    width:40px;height:4px;margin:10px auto 0;border-radius:100px;
+    background:var(--ap-muted);opacity:.45;pointer-events:none;
+  }
+  body.op-device-phone .op-global-purchase__backdrop{
+    animation:ap-sheet-backdrop-in .25s ease-out both;
+  }
+}
+@media(min-width:768px){
+  body.op-device-phone .ap-pwa-sheet::before,
+  body.op-device-phone .op-global-purchase__sheet::before{
+    content:'';display:block;align-self:center;flex:0 0 4px;
+    width:40px;height:4px;margin:10px auto 0;border-radius:100px;
+    background:var(--ap-muted);opacity:.45;pointer-events:none;
+  }
+}
+@keyframes ap-sheet-backdrop-in{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  body.op-device-phone .op-global-purchase__backdrop{animation:none}
 }

@@ -274,10 +274,9 @@ function openContactComposeModal(trigger = null) {
   }
   resetContactForm();
   setContactModalVisibility(true, { returnFocus: false });
-  window.requestAnimationFrame(() => {
-    const name = getField('contact', 'Name');
-    name?.focus();
-  });
+  if (!window.matchMedia('(max-width:767px)').matches && !document.body.classList.contains('op-device-phone')) {
+    window.requestAnimationFrame(() => getField('contact', 'Name')?.focus());
+  }
 }
 
 function closeContactComposeModal(options = {}) {
@@ -451,11 +450,13 @@ function editContactFromButton(button) {
   if (badge) badge.classList.remove('hidden');
 
   setContactModalVisibility(true, { returnFocus: false });
-  window.requestAnimationFrame(() => {
-    const nameField = getField('contact', 'Name');
-    nameField?.focus();
-    nameField?.select?.();
-  });
+  if (!window.matchMedia('(max-width:767px)').matches && !document.body.classList.contains('op-device-phone')) {
+    window.requestAnimationFrame(() => {
+      const nameField = getField('contact', 'Name');
+      nameField?.focus();
+      nameField?.select?.();
+    });
+  }
 }
 
 function resetContactForm() {

@@ -1,20 +1,20 @@
-const STATIC_CACHE = 'acerttapay-static-v8.2.5-pwa-native-forms1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.2.5-pwa-native-forms1';
+const STATIC_CACHE = 'acerttapay-static-v8.2.6-pwa-soft-nav7-1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.2.6-pwa-soft-nav7-1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
   '/tailwind-utilities-v3.css?v=8.1.4',
   '/app.css',
-  '/rebrand.css',
+  '/rebrand.css?v=8.2.6',
   '/people-social.css',
   '/settings-prototype.css',
   '/admin-prototype.css',
   '/design-system.css',
-  '/form-sheet-v822.css?v=8.2.5',
-  '/form-sheet-v823.js?v=8.2.5',
+  '/form-sheet-v822.css?v=8.2.6',
+  '/form-sheet-v823.js?v=8.2.6',
   '/detalhamento-v80.css?v=8.0.80',
   '/finance-control-v820.css?v=8.2.2',
-  '/finance-control-v820.js?v=8.2.2',
+  '/finance-control-v820.js?v=8.2.6',
   '/finance-quick-add-v820.css?v=8.2.3',
   '/finance-quick-add-v820.js?v=8.2.3',
   '/geral-v81.css?v=8.0.81',
@@ -32,7 +32,7 @@ const PRECACHE_URLS = [
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.2.1',
+  '/app.js?v=8.2.6',
   '/share-receipt-native-capture.js',
   '/sharing-duplicate-review.css',
   '/sharing-duplicate-review.js',

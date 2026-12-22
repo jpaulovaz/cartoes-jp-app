@@ -223,7 +223,9 @@ function showModal(type,context=null){
   document.body.classList.add('asp-modal-open');
   const dialog=root.querySelector('#apSettingsModal [role="dialog"]');
   const first=dialog?.querySelector('input:not([type=hidden]),select,button');
-  (first||dialog)?.focus({preventScroll:true});
+  const phoneDialog=window.matchMedia('(max-width:767px)').matches || document.body.classList.contains('op-device-phone');
+  // Keep accessible focus on a non-editable control, without opening the keyboard.
+  (phoneDialog ? dialog?.querySelector('[data-action="close-modal"]') || dialog : first || dialog)?.focus({preventScroll:true});
   if (typeof window.enhanceOpRichSelects==='function') window.enhanceOpRichSelects(dialog);
 }
 function closeModal(){if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=''}photoCrop=null;modalType='';modalContext=null;root.querySelector('#apSettingsModal').innerHTML='';document.body.classList.remove('asp-modal-open')}

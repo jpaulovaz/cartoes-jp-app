@@ -1673,7 +1673,10 @@
         [cardSelect, categorySelect].forEach((select) => {
           if (typeof select.__opRichSync === 'function') select.__opRichSync();
         });
-        if (amountInput instanceof HTMLInputElement) focusManualAmount(amountInput);
+        // On phones, the sheet opens completely before the user chooses a field.
+        // Do not trigger the soft keyboard automatically during the entrance.
+        const phoneForm = document.body.classList.contains('op-device-phone') || window.matchMedia('(max-width:767px)').matches;
+        if (!phoneForm && amountInput instanceof HTMLInputElement) focusManualAmount(amountInput);
       } catch (error) {
         setError(error?.message || 'Não consegui abrir Nova compra.');
       } finally {
@@ -3763,11 +3766,19 @@
   }
 
   function applyActiveNavState() {
-    const activeKey = detectNavKey(window.location.pathname || '/');
-    if (!activeKey) return;
+    const pathname = window.location.pathname || '/';
+    const activeKey = detectNavKey(pathname);
+    // Bottom PWA shortcuts are independently highlighted; Desktop keeps its own keys.
+    const bottomKey = /^\/summary(?:\/|$)/.test(pathname) ? 'summary'
+      : /^\/geral(?:\/|$)/.test(pathname) ? 'geral'
+      : /^\/month(?:\/|$)/.test(pathname) ? 'month'
+      : /^\/cards-overview(?:\/|$)/.test(pathname) ? 'cards-overview'
+      : (/^\/detalhamento(?:\/|$)/.test(pathname) || /^\/txn(?:\/|$)/.test(pathname) || pathname === '/') ? 'painel' : '';
+    if (!activeKey && !bottomKey) return;
 
     document.querySelectorAll('[data-nav-key]').forEach((link) => {
-      link.classList.toggle('is-active', link.dataset.navKey === activeKey);
+      const selected = link.closest('[data-op-bottom-nav]') ? bottomKey : activeKey;
+      link.classList.toggle('is-active', !!selected && link.dataset.navKey === selected);
     });
 
     const activeBottomLink = document.querySelector('.op-bottom-nav__link.is-active');

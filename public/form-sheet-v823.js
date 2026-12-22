@@ -20,6 +20,8 @@
     '[aria-label="Fechar revisão"]'
   ].join(',');
   const tracked = new WeakMap();
+  const lastExplicitFocus = new WeakMap();
+  let lastTabNavigation = -10000;
   const addClass = (node,name) => {if(!node.classList.contains(name)) node.classList.add(name);};
   const mobile = () => window.matchMedia('(max-width: 767px)').matches ||
     document.body.classList.contains('op-device-phone') || document.documentElement.classList.contains('op-device-phone');
@@ -87,6 +89,11 @@
     // Month editor recreates its className on every open: restore presentation.
     if (prior?.panel === panel) {
       addClass(panel,'ap-pwa-sheet');
+      const open = visible(root);
+      if (open !== prior.wasVisible) {
+        prior.wasVisible = open;
+        if (open) prior.openAt = performance.now();
+      }
       const close = prepareHeader(panel);
       markActions(panel,!!close);
       return;
@@ -97,7 +104,7 @@
     panel.querySelector(':scope > .ap-form-sheet__mobile-nav')?.remove();
     const closer = prepareHeader(panel);
     markActions(panel,!!closer);
-    const state = {panel,leaving:false,releasing:false};
+    const state = {panel,leaving:false,releasing:false,wasVisible:visible(root),openAt:visible(root)?performance.now():0};
     tracked.set(root,state);
     root.addEventListener('click',event => {
       if (state.releasing || state.leaving || !mobile() || reduced() || !visible(root)) return;
@@ -115,6 +122,36 @@
       },195);
     },true);
   }
+
+  // The legacy forms may call .focus() when they open. On Mobile/PWA suppress
+  // only the initial programmatic focus of editable fields: otherwise Android
+  // opens the keyboard mid-animation and 100dvh causes an abrupt jump.
+  // A tap, Tab navigation or deliberate interaction inside the sheet still works.
+  function directUserFocus(event) {
+    if (!(event.target instanceof Element)) return;
+    const root = event.target.closest(rootSelector);
+    if (root) lastExplicitFocus.set(root,performance.now());
+  }
+  document.addEventListener('pointerdown',directUserFocus,true);
+  document.addEventListener('keydown',event => {
+    if (event.key === 'Tab') lastTabNavigation = performance.now();
+    if (event.key === 'Tab' || event.key === 'Enter' || event.key === ' ') directUserFocus(event);
+  },true);
+  document.addEventListener('focusin',event => {
+    if (!mobile() || !(event.target instanceof HTMLElement)) return;
+    if (!event.target.matches('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),textarea,select,[contenteditable="true"]')) return;
+    const root = event.target.closest(rootSelector);
+    if (!root || !visible(root)) return;
+    let state = tracked.get(root);
+    if (!state) {enhance(root);state = tracked.get(root);}
+    if (!state) return;
+    const now = performance.now();
+    if (!state.wasVisible) {state.wasVisible=true;state.openAt=now;}
+    if (now - (lastExplicitFocus.get(root) || -10000) < 650 || now - lastTabNavigation < 650) return;
+    if (now - state.openAt > 1600) return;
+    event.target.blur();
+  },true);
+
   const scan = node => {
     if (!(node instanceof Element)) return;
     if (node.matches(rootSelector)) enhance(node);
@@ -127,8 +164,8 @@
       if (change.type === 'attributes') {
         // Only /month recreates panel/header classes while opening. Ignore all
         // other UI class changes to avoid observing unrelated page animations.
-        if (!change.target.matches('[data-month-sheet-surface],[data-month-sheet-header]')) continue;
-        const root = change.target.closest(rootSelector);
+        if (!change.target.matches(rootSelector+', [data-month-sheet-surface], [data-month-sheet-header]')) continue;
+        const root = change.target.matches(rootSelector) ? change.target : change.target.closest(rootSelector);
         if (root) roots.add(root);
       } else {
         for (const node of change.addedNodes) {
@@ -142,6 +179,6 @@
     }
     roots.forEach(enhance);
   });
-  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','aria-hidden','style']});
   window.addEventListener('pagehide',()=>observer.disconnect(),{once:true});
 })();

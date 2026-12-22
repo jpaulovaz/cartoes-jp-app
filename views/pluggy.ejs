@@ -153,7 +153,7 @@
   const setOpen=function(open){
     modal.classList.toggle('hidden',!open);
     modal.setAttribute('aria-hidden',open?'false':'true');
-    if(open)setTimeout(function(){first?.focus();},0);
+    if(open && !window.matchMedia('(max-width:767px)').matches && !document.body.classList.contains('op-device-phone'))setTimeout(function(){first?.focus();},0);
   };
   openers.forEach(function(button){button.addEventListener('click',function(){setOpen(true);});});
   closers.forEach(function(button){button.addEventListener('click',function(){setOpen(false);});});

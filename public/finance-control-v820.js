@@ -68,7 +68,10 @@
  function openDrawer(title,html,buttonsHtml,ctx){
   if(view.isClosed)return alertClosed();
   form.onchange=null;
-  pending=ctx;previousFocus=document.activeElement;drawer.querySelector('h2').textContent=title;fields.innerHTML=html;actions.innerHTML=buttonsHtml;window.enhanceOpRichSelects?.(fields);errorNode.hidden=true;drawer.hidden=false;document.body.classList.add('ac-finance-modal-open');drawer.querySelector('input:not([type="hidden"]),select,textarea')?.focus({preventScroll:true});
+  pending=ctx;previousFocus=document.activeElement;drawer.querySelector('h2').textContent=title;fields.innerHTML=html;actions.innerHTML=buttonsHtml;window.enhanceOpRichSelects?.(fields);errorNode.hidden=true;drawer.hidden=false;document.body.classList.add('ac-finance-modal-open');
+  // Mobile/PWA: do not summon the keyboard while the sheet is rising.
+  if(!window.matchMedia('(max-width:767px)').matches && !document.body.classList.contains('op-device-phone'))
+   drawer.querySelector('input:not([type="hidden"]),select,textarea')?.focus({preventScroll:true});
  }
  function closeDrawer(){if(submitBusy)return;drawer.hidden=true;pending=null;document.body.classList.remove('ac-finance-modal-open');previousFocus?.focus?.({preventScroll:true});}
  function alertClosed(){if(typeof window.showAppToast==='function')window.showAppToast('Este mês está fechado.',{tone:'error'});else window.alert('Este mês está fechado.');}

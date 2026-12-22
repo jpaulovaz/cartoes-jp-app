@@ -1,3 +1,11 @@
+## Atualização 8.1.2 — Progresso em ações sobre compras
+
+Padroniza o estado visual de processamento em criação, edição, rateios, categorias,
+movimentações, exclusões, decisões de duplicidade, compartilhamentos e importações.
+Os botões mostram um indicador e rótulo contextual **somente após validação e confirmação**.
+As rotas POST, valores de decisões, controles financeiros e respostas do servidor não mudam.
+Sem novas dependências ou migrations; [detalhes da versão](docs/releases/8.1.2.md).
+
 ## Atualização 8.1.1 — Feedback de salvamento de cartões
 
 Botão **Salvar alterações** em `/cards` apresenta indicador de processamento e bloqueia submissões duplicadas; utiliza o POST/redirect atual. Sem migration, novas dependências ou mudanças financeiras. Para detalhes: `docs/releases/8.1.1.md`.
@@ -64,7 +72,7 @@ Correções adicionais: isolamento do campo de busca por categoria em `/analytic
 
 # AcerttaPay
 
-**Versão de código:** 8.1.0 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.1.2 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 

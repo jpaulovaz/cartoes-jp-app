@@ -73,7 +73,7 @@ test('8.0.81: ajustes PWA e cache seguem a versão, sem novo CSS global', () => 
   assert.match(header, /href="\/geral-v81\.css\?v=8\.0\.81"/);
   assert.match(home, /src="\/geral-v81\.js"/);
   assert.match(script, /scrollIntoView/);
-  assert.match(sw, /v8\.1\.1-wallet-save-feedback1/);
+  assert.match(sw, /v8\.1\.2-purchase-action-feedback1/);
   assert.match(sw, /\/geral-v81\.css\?v=8\.0\.81/);
   assert.match(sw, /\/geral-v81\.js/);
 });
@@ -88,7 +88,7 @@ test('8.0.81: chip aberto de Detalhamento removido, indicador fechado preservado
 test('8.0.81: versão e lockfile sincronizados', () => {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.1.1');
+  assert.equal(pkg.version, '8.1.2');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
 });

@@ -9,7 +9,7 @@
     </div>
     <div class="op-global-purchase__body">
       <p class="op-global-purchase__error" data-global-purchase-error role="alert" hidden></p>
-      <form action="/txn/manual" method="POST" data-auto-first-due-form data-local-draft-flow="manual_purchase" data-global-purchase-form class="op-global-purchase__form">
+      <form action="/txn/manual" method="POST" data-auto-first-due-form data-local-draft-flow="manual_purchase" data-global-purchase-form data-no-submit-state="1" class="op-global-purchase__form">
         <div class="op-global-purchase__two">
           <label>Data da compra<input type="date" name="date" required data-manual-date-input></label>
           <div class="op-global-purchase__select-field"><label for="op-global-purchase-card">Cartão</label><select id="op-global-purchase-card" name="card_id" required data-manual-card-select data-op-rich-select aria-label="Cartão"><option value="">Carregando cartões…</option></select></div>

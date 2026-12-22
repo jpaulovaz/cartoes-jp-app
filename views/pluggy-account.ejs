@@ -226,7 +226,8 @@
       close();
       if(option.dataset.createCard!==undefined){
         toggle.disabled=true;
-        if(typeof form.requestSubmit==='function')form.requestSubmit();else form.submit();
+        if(typeof form.requestSubmit==='function')form.requestSubmit();
+        else {window.AcPurchaseActionFeedback?.showProgress('Salvando associação…');form.submit();}
       }
     });});
     document.addEventListener('click',function(event){if(!picker.contains(event.target))close();});

@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.1.1-wallet-save-feedback1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.1-wallet-save-feedback1';
+const STATIC_CACHE = 'acerttapay-static-v8.1.2-purchase-action-feedback1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.2-purchase-action-feedback1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

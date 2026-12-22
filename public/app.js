@@ -1710,8 +1710,7 @@
       submitting = true;
       setError('');
       if (submitButton instanceof HTMLButtonElement) {
-        submitButton.disabled = true;
-        submitButton.textContent = 'Salvando…';
+        window.AcPurchaseActionFeedback?.startButton(submitButton, 'Salvando compra…');
       }
       try {
         const response = await fetch(form.action, {
@@ -1749,7 +1748,7 @@
       } finally {
         submitting = false;
         if (submitButton instanceof HTMLButtonElement) {
-          submitButton.textContent = 'Salvar compra';
+          window.AcPurchaseActionFeedback?.stopButton(submitButton);
           submitButton.disabled = !cardSelect.value;
         }
       }
@@ -3694,6 +3693,7 @@
     if (!needsScope && !needsConfirm) return;
 
     event.preventDefault();
+    const selectedSubmitter = event.submitter || null;
 
     (async () => {
       if (needsScope) {
@@ -3725,10 +3725,12 @@
       }
 
       form.dataset.scopeFlowHandled = '1';
+      window.AcPurchaseActionFeedback?.beginForm(form, selectedSubmitter);
       HTMLFormElement.prototype.submit.call(form);
       delete form.dataset.scopeFlowHandled;
     })().catch((error) => {
       console.error(error);
+      window.AcPurchaseActionFeedback?.stopForm(form);
       delete form.dataset.scopeFlowHandled;
     });
   }, true);
@@ -4112,66 +4114,162 @@
   }
 })();
 
+/* Feedback de ações financeiras: não modifica payload, destino nem regras de negócio. */
 (function () {
-  function setButtonBusyState(button, isBusy) {
-    if (!(button instanceof HTMLElement)) return;
-    if (isBusy) {
-      if (!button.dataset.originalHtml) {
-        button.dataset.originalHtml = button.innerHTML;
-      }
-      const loadingLabel = button.dataset.loadingLabel || 'Processando...';
-      button.disabled = true;
-      button.classList.add('op-button-loading');
-      button.innerHTML = `<span class="op-submit-spinner" aria-hidden="true"></span><span>${loadingLabel}</span>`;
-      button.style.display = button.style.display || 'inline-flex';
-      button.style.alignItems = 'center';
-      button.style.justifyContent = 'center';
-      button.style.gap = '0.55rem';
-      return;
-    }
+  const activeButtons = new Map();
+  const activeForms = new Map();
+  let progressNode = null;
 
-    if (button.dataset.originalHtml) {
-      button.innerHTML = button.dataset.originalHtml;
-      delete button.dataset.originalHtml;
-    }
-    button.disabled = false;
-    button.classList.remove('op-button-loading');
+  function inferLabel(form, submitter) {
+    const explicit = String(submitter?.dataset?.loadingLabel || form?.dataset?.loadingLabel || '').trim();
+    if (explicit) return explicit;
+    const action = String(form?.getAttribute?.('action') || '').toLowerCase();
+    if (/\/txn\/manual(?:\/|$)/.test(action)) return 'Salvando compra…';
+    if (/\/bulk\/alloc|\/txn\/[^/]+\/alloc/.test(action)) return 'Salvando divisão…';
+    if (/\/bulk\/category|\/txn\/[^/]+\/category/.test(action)) return 'Salvando categoria…';
+    if (/\/bulk\/move/.test(action)) return 'Movendo compras…';
+    if (/\/bulk\/delete|\/txn\/[^/]+\/delete|\/card\/[^/]+\/delete/.test(action)) return 'Excluindo compras…';
+    if (/\/txn\/[^/]+\/edit/.test(action)) return 'Salvando alterações…';
+    if (/\/pluggy\/duplicidades|\/sharing\/duplicates/.test(action)) return 'Resolvendo duplicidade…';
+    if (/\/sharing\/contests\/[^/]+\/resend/.test(action)) return 'Reenviando compra…';
+    if (/\/sharing\/projections\/[^/]+\/contest/.test(action)) return 'Registrando contestação…';
+    if (/\/sharing\/(contests|resends)\/[^/]+\/respond/.test(action)) return 'Registrando decisão…';
+    if (/\/sharing\//.test(action)) return 'Enviando compras…';
+    if (/\/recurring\//.test(action)) return 'Atualizando recorrência…';
+    if (/\/pluggy\/items\/.+\/(endings|create-person|link)/.test(action)) return 'Salvando associação…';
+    if (/\/import\/pdf/.test(action)) return 'Enviando fatura…';
+    if (/\/import|\/importacao\//.test(action)) return 'Importando compras…';
+    const text = String(submitter?.textContent || submitter?.value || '').trim().toLowerCase();
+    if (/exclu|apagar|remover/.test(text)) return 'Excluindo…';
+    if (/salvar|guardar|gravar/.test(text)) return 'Salvando alterações…';
+    return 'Processando…';
   }
+
+  function startButton(button, label = 'Processando…') {
+    if (!(button instanceof HTMLButtonElement) && !(button instanceof HTMLInputElement)) return false;
+    if (activeButtons.has(button)) return false;
+    const original = {
+      disabled: button.disabled,
+      html: button instanceof HTMLButtonElement ? button.innerHTML : null,
+      value: button instanceof HTMLInputElement ? button.value : null,
+      ariaBusy: button.getAttribute('aria-busy')
+    };
+    activeButtons.set(button, original);
+    button.disabled = true;
+    button.classList.add('op-button-loading');
+    button.setAttribute('aria-busy', 'true');
+    if (button instanceof HTMLButtonElement) {
+      const spinner = document.createElement('span');
+      spinner.className = 'op-submit-spinner';
+      spinner.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.textContent = String(label || 'Processando…');
+      button.replaceChildren(spinner, text);
+    } else {
+      button.value = String(label || 'Processando…');
+    }
+    return true;
+  }
+
+  function stopButton(button) {
+    const state = activeButtons.get(button);
+    if (!state) return;
+    activeButtons.delete(button);
+    if (button instanceof HTMLButtonElement) button.innerHTML = state.html;
+    else if (button instanceof HTMLInputElement) button.value = state.value;
+    button.disabled = state.disabled;
+    button.classList.remove('op-button-loading');
+    if (state.ariaBusy === null) button.removeAttribute('aria-busy');
+    else button.setAttribute('aria-busy', state.ariaBusy);
+  }
+
+  function showProgress(label = 'Processando…') {
+    if (!progressNode) {
+      progressNode = document.createElement('div');
+      progressNode.className = 'op-action-progress';
+      progressNode.setAttribute('role', 'status');
+      progressNode.setAttribute('aria-live', 'polite');
+      const spinner = document.createElement('span');
+      spinner.className = 'op-submit-spinner';
+      spinner.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.setAttribute('data-action-progress-label', '');
+      progressNode.append(spinner, text);
+    }
+    progressNode.querySelector('[data-action-progress-label]').textContent = String(label || 'Processando…');
+    if (!progressNode.isConnected) document.body.appendChild(progressNode);
+  }
+
+  function hideProgress() {
+    if (progressNode?.isConnected) progressNode.remove();
+  }
+
+  function submitButtonsOf(form) {
+    return Array.from(form.elements || []).filter((element) =>
+      (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) &&
+      (element.type === 'submit' || element.type === 'image'));
+  }
+
+  function beginForm(form, submitter = null, label = null) {
+    if (!(form instanceof HTMLFormElement) || activeForms.has(form)) return false;
+    const buttons = submitButtonsOf(form);
+    const selected = buttons.includes(submitter) ? submitter : buttons.find((button) => !button.disabled);
+    const disabledOthers = [];
+    buttons.forEach((button) => {
+      if (button === selected) return;
+      disabledOthers.push({ button, disabled: button.disabled });
+      button.disabled = true;
+    });
+    activeForms.set(form, { selected, disabledOthers, ariaBusy: form.getAttribute('aria-busy') });
+    form.setAttribute('aria-busy', 'true');
+    if (selected) startButton(selected, label || inferLabel(form, selected));
+    else showProgress(label || inferLabel(form, submitter));
+    return true;
+  }
+
+  function stopForm(form) {
+    const state = activeForms.get(form);
+    if (!state) return;
+    activeForms.delete(form);
+    if (state.selected) stopButton(state.selected);
+    else hideProgress();
+    state.disabledOthers.forEach(({ button, disabled }) => { button.disabled = disabled; });
+    if (state.ariaBusy === null) form.removeAttribute('aria-busy');
+    else form.setAttribute('aria-busy', state.ariaBusy);
+  }
+
+  // Chamadas programáticas a form.submit() não disparam submit: nesses fluxos,
+  // beginForm deve ser invocado apenas após a confirmação do usuário.
+  window.AcPurchaseActionFeedback = Object.freeze({
+    startButton, stopButton, beginForm, stopForm, showProgress, hideProgress, inferLabel
+  });
 
   function bindSubmitLoadingStates() {
     document.addEventListener('submit', (event) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement)) return;
-      if (form.dataset.noSubmitState === '1') return;
-      if (form.method && form.method.toUpperCase() === 'GET' && form.dataset.submitState !== 'force') return;
-
-      if (event.defaultPrevented) return;
-
-      const submitButtons = Array.from(form.querySelectorAll('button[type="submit"], input[type="submit"]'));
-      if (!submitButtons.length) return;
-
+      if (form.dataset.noSubmitState === '1' || form.matches('[data-wallet-edit-form]')) return;
+      if (form.method?.toUpperCase() === 'GET' && form.dataset.submitState !== 'force') return;
+      if (activeForms.has(form)) {
+        event.preventDefault();
+        return;
+      }
+      const submitter = event.submitter || null;
+      // Avaliar defaultPrevented DEPOIS dos handlers de confirmação/validação.
+      // Nunca mostrar busy quando outro handler cancela um envio (ex.: MFA, offline).
       window.setTimeout(() => {
-        submitButtons.forEach((button) => {
-          if (button instanceof HTMLButtonElement) {
-            setButtonBusyState(button, true);
-          } else if (button instanceof HTMLInputElement) {
-            if (!button.dataset.originalValue) {
-              button.dataset.originalValue = button.value;
-            }
-            button.disabled = true;
-            button.classList.add('op-button-loading');
-            button.value = button.dataset.loadingLabel || 'Processando...';
-          }
-        });
+        if (!event.defaultPrevented && !activeForms.has(form)) beginForm(form, submitter);
       }, 0);
     }, true);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bindSubmitLoadingStates);
-  } else {
-    bindSubmitLoadingStates();
-  }
+  window.addEventListener('pageshow', () => {
+    Array.from(activeForms.keys()).forEach(stopForm);
+    Array.from(activeButtons.keys()).forEach(stopButton);
+    hideProgress();
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindSubmitLoadingStates);
+  else bindSubmitLoadingStates();
 })();
 
 (function () {

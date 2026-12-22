@@ -1312,10 +1312,12 @@
           subtitle: root.querySelector('[data-month-sheet-subtitle]'),
           body: root.querySelector('[data-month-sheet-body]'),
           actions: root.querySelector('[data-month-sheet-actions]'),
+          busy: false,
           onClose: null
         };
 
         const closeMonthSheet = () => {
+          if (monthSheetState.busy) return;
           monthSheetState.root.classList.add('hidden');
           document.body.classList.remove('overflow-hidden');
           const handler = monthSheetState.onClose;
@@ -1340,8 +1342,32 @@
         return monthSheetState;
       }
 
+      // O carregamento começa após validação e escolha do alcance (não durante o diálogo).
+      function beginMonthAction(label) {
+        const state = monthSheetState;
+        if (!state || state.busy) return;
+        state.busy = true;
+        const button = state.actions.querySelector('button');
+        if (button && window.AcPurchaseActionFeedback) {
+          window.AcPurchaseActionFeedback.startButton(button, label);
+        } else {
+          window.AcPurchaseActionFeedback?.showProgress(label);
+        }
+      }
+
+      function finishMonthAction(success = false) {
+        const state = monthSheetState;
+        if (!state) return;
+        state.busy = false;
+        if (success) return; // Manter feedback até o redirecionamento ou fechamento do painel.
+        const button = state.actions.querySelector('button');
+        if (button) window.AcPurchaseActionFeedback?.stopButton(button);
+        window.AcPurchaseActionFeedback?.hideProgress();
+      }
+
       function openMonthSheet({ title = 'Ações', subtitle = '', body = null, actions = [], onClose = null, size = 'default' } = {}) {
         const state = ensureMonthSheet();
+        state.busy = false;
         const surfaceSizeClass = size === 'people' ? 'sm:max-w-6xl' : (size === 'wide' ? 'sm:max-w-5xl' : 'sm:max-w-lg');
         state.onClose = typeof onClose === 'function' ? onClose : null;
         state.surface.className = `flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full ${surfaceSizeClass} flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700`;
@@ -1384,7 +1410,9 @@
                 state.close();
               }
             } finally {
-              button.disabled = !!action.disabled;
+              if (!state.busy && !button.classList.contains('op-button-loading')) {
+                button.disabled = !!action.disabled;
+              }
             }
           });
           state.actions.appendChild(button);
@@ -1535,6 +1563,12 @@ Tente novamente em instantes.`,
       }
 
       async function postBulkAction(url, payload) {
+        const loadingLabel = /\/bulk\/alloc/.test(url) ? 'Salvando divisão…'
+          : /\/bulk\/category/.test(url) ? 'Salvando categoria…'
+          : /\/bulk\/move/.test(url) ? 'Movendo compras…'
+          : /\/bulk\/delete/.test(url) ? 'Excluindo compras…'
+          : 'Processando compras…';
+        beginMonthAction(loadingLabel);
         try {
           const response = await fetch(url, {
             method: 'POST',
@@ -1554,11 +1588,13 @@ Tente novamente em instantes.`,
           }
 
           showAllocMessage(data.message || 'Ação concluída com sucesso.', 'success');
+          finishMonthAction(true);
           exitSelectionMode();
           window.setTimeout(() => window.location.reload(), 450);
           return true;
         } catch (error) {
           console.error(error);
+          finishMonthAction(false);
           showAllocMessage(error.message || 'Não foi possível concluir a ação.', 'error');
           return false;
         }
@@ -1869,6 +1905,7 @@ Tente novamente em instantes.`,
                 const payload = new URLSearchParams(new FormData(form));
                 payload.set('apply_scope', scope);
 
+                beginMonthAction('Salvando compra…');
                 try {
                   const response = await fetch(`/txn/${item.id}/edit`, {
                     method: 'POST',
@@ -1885,12 +1922,14 @@ Tente novamente em instantes.`,
                     throw new Error((data && data.error) || (data && data.message) || 'Não consegui salvar essa edição agora.');
                   }
                   showAllocMessage(data.message || 'Compra atualizada com sucesso.', 'success');
+                  finishMonthAction(true);
                   window.setTimeout(() => {
                     window.location.href = data.redirect || `/month/${currentYear}/${currentMonth}`;
                   }, 220);
                   return false;
                 } catch (error) {
                   console.error(error);
+                  finishMonthAction(false);
                   showAllocMessage(error.message || 'Não consegui salvar essa edição agora.', 'error');
                   return false;
                 }
@@ -2695,11 +2734,14 @@ Tente novamente em instantes.`,
           includeFuture = scope === 'future';
         }
         try {
+          window.AcPurchaseActionFeedback?.showProgress('Preparando envio…');
           const data = await runSharePreview(txnIds, includeFuture);
+          window.AcPurchaseActionFeedback?.hideProgress();
           const s = data || {};
           const message = [`Para enviar: ${s.processable || 0}`, `Já enviadas: ${s.alreadySent || 0}`, `Sem amizade: ${s.noFriendship || 0}`, `Em revisão: ${s.contested || 0}`].join(' · ');
           if (!window.showSharingExecutionDialog) {
             if ((s.processable || 0) > 0 && window.confirm(message)) {
+              window.AcPurchaseActionFeedback?.showProgress('Enviando compras…');
               await executeShareHistory(txnIds, includeFuture);
               window.alert('Envio concluído.');
               window.location.reload();
@@ -2722,6 +2764,7 @@ Tente novamente em instantes.`,
           });
           if (done) window.location.reload();
         } catch (error) { showMessage(error.message || 'Não consegui enviar essas compras.', 'error'); }
+        finally { window.AcPurchaseActionFeedback?.hideProgress(); }
       }
 
       async function contestReceived(item) {
@@ -2730,7 +2773,7 @@ Tente novamente em instantes.`,
           const choice = await window.showActionDialog({ title: 'Contestar compra', message: item.description, options: [{ label: 'Somente esta', value: 'single', tone: 'danger' }, { label: 'Esta e próximas', value: 'future', tone: 'danger' }, { label: 'Cancelar', value: null, tone: 'cancel' }] });
           if (!choice) return; scope = choice;
         }
-        const form=document.createElement('form'); form.method='post'; form.action=`/sharing/projections/${item.share_projection_id}/contest`; form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="scope" value="${scope}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`; document.body.appendChild(form); form.submit();
+        const form=document.createElement('form'); form.method='post'; form.action=`/sharing/projections/${item.share_projection_id}/contest`; form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="scope" value="${scope}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`; document.body.appendChild(form); window.AcPurchaseActionFeedback?.showProgress('Registrando contestação…'); form.submit();
       }
 
       function openReadOnlyPurchaseDetails(txnId) {
@@ -2818,7 +2861,7 @@ Tente novamente em instantes.`,
           if(group?.groupId){
             const form=document.createElement('form');form.method='post';form.action=`/sharing/contests/${group.groupId}/resend`;
             form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`;
-            document.body.appendChild(form);form.submit();
+            document.body.appendChild(form);window.AcPurchaseActionFeedback?.showProgress('Reenviando compra…');form.submit();
           }
           return;
         }

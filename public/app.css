@@ -2716,6 +2716,47 @@ html.dark .op-surface-card table tbody th {
   cursor: wait;
 }
 
+.op-button-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.op-action-progress {
+  position: fixed;
+  z-index: 100500;
+  left: 50%;
+  bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  max-width: calc(100vw - 2rem);
+  border: 1px solid var(--op-border);
+  border-radius: 0.85rem;
+  padding: 0.85rem 1.15rem;
+  background: var(--ap-surface, #ffffff);
+  color: var(--op-primary-ink);
+  box-shadow: 0 12px 38px rgba(20,33,40,.22);
+  font-size: 0.875rem;
+  font-weight: 650;
+  pointer-events: none;
+  white-space: nowrap;
+}
+html.dark .op-action-progress {
+  border-color: var(--op-border-dark);
+  background: var(--ap-surface, #142128);
+  color: #f1f5f9;
+}
+@media (min-width: 768px) {
+  .op-action-progress { bottom: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .op-button-loading .op-submit-spinner,
+  .op-action-progress .op-submit-spinner { animation-duration: 1.6s; }
+}
+
 .share-summary-card {
   isolation: isolate;
 }

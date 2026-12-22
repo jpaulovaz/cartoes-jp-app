@@ -26,7 +26,7 @@ const lock = JSON.parse(read('package-lock.json'));
 
 fail(pkg.name === 'acerttapay-app', `package name inesperado: ${pkg.name}`);
 
-fail(pkg.version === '8.0.84', `versao inesperada: ${pkg.version}`);
+fail(pkg.version === '8.0.83', `versao inesperada: ${pkg.version}`);
 
 fail(lock?.packages?.['']?.version === pkg.version, 'package-lock nao corresponde a versao do package.json');
 
@@ -175,11 +175,10 @@ fail(read('views/partials/footer.ejs').includes('bottomBankAccountsEnabled') && 
 const bankAccountView = read('views/bank-account.ejs');
 
 fail(bankAccountView.includes('class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2'), 'Conta Bancaria nao corresponde a referencia visual aprovada');
-fail(bankAccountView.includes('ap-bank-eyebrow') && bankAccountView.includes('ap-bank-kpi--featured') && read('views/partials/header.ejs').includes('/bank-account-v84.css?v=8.0.84') && read('public/sw.js').includes('/bank-account-v84.css?v=8.0.84'), 'layout /bank-account 8.0.84 ausente');
 
 fail(!bankAccountView.includes('ap-ui-screen') && !bankAccountView.includes('ap-ui-card'), 'Conta Bancaria recebeu novamente o escopo visual extraido');
 
-fail(read('public/sw.js').includes('v8.0.84-bank-account-redesign1') && read('public/sw.js').includes('/detalhamento-v80.css?v=8.0.80'), 'cache PWA 8.0.81 sem assets das telas novas');
+fail(read('public/sw.js').includes('v8.0.83-cards-overview-redesign1') && read('public/sw.js').includes('/detalhamento-v80.css?v=8.0.80'), 'cache PWA 8.0.81 sem assets das telas novas');
 
 
 
@@ -369,5 +368,5 @@ if (errors.length) {
 
 }
 
-console.log('OK - pacote 8.0.84 e schema de deploy coerentes.');
+console.log('OK - pacote 8.0.83 e schema de deploy coerentes.');
 

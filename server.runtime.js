@@ -140,11 +140,13 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerMonthToolsRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes, registerPurchaseSharingRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerMonthToolsRoutes, registerFinanceControlRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes, registerPurchaseSharingRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
 const { applyMonthCardVisuals } = require('./src/services/monthCardVisuals.service');
 const { selectDashboardCardPreview } = require('./src/services/dashboardPreview.service');
 const { createBankAccountsService } = require('./src/services/bankAccounts.service');
+const { createFinanceControlService } = require('./src/services/financeControl.service');
+const financeControlService = createFinanceControlService({db});
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
 
@@ -10729,6 +10731,8 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   }
 
   const bankAccountsToday = bankAccountService.accountsToday(userId);
+  const financeControl = financeControlService.monthView(userId,currentYear,currentMonth);
+  const financeCsrfToken = require('./src/pluggy/routes').createCsrfToken(req);
 
   return safeRenderView(res, "detalhamento", {
     title: "Meu Detalhamento",
@@ -10747,7 +10751,9 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     dashboardRecentPurchases,
     // Identity only for genuine brand icons in dashboard rows (also historical cards).
     visibleCards: visibleCards.map(({ id, brand, last4 }) => ({ id, brand, last4 })),
-    bankAccountsToday
+    bankAccountsToday,
+    financeControl,
+    financeCsrfToken
   });
 });
 
@@ -12648,6 +12654,7 @@ registerMonthToolsRoutes(app, {
   ensureAuthenticated, db, isMonthClosed, getMonthLockMessage,
   getFriendlyErrorDetails, purchaseSharingService
 });
+registerFinanceControlRoutes(app, { db, service:financeControlService, ensureAuthenticated,csrfCheck:require('./src/pluggy/routes').csrfCheck });
 
 // ===== PÁGINA DE ADMIN (GERENCIAR USUÁRIOS) =====
 registerAdminCoreRoutes(app, {

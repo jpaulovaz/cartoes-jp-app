@@ -51,9 +51,9 @@
                     <div class="dv80-intro-copy">
                         <span class="dv80-eyebrow">VISÃO DO PERÍODO</span>
                         <h1>Seu painel financeiro</h1>
-                        <p>Acompanhe os compromissos, pagamentos e movimentos da competência.</p>
+                        <p>Acompanhe seus gastos e recebimentos do mês.</p>
                     </div>
-                    <div class="dv80-header-actions" aria-label="Ações da competência">
+                    <div class="dv80-header-actions" aria-label="Ações do mês">
                         <% if (isClosed) { %>
                             <span class="dv80-month-state is-closed"><span aria-hidden="true">●</span> Mês fechado</span>
                         <% } %>
@@ -72,7 +72,7 @@
                     </div>
                 </header>
 
-                <section class="dv80-overview" aria-label="Resumo financeiro da competência">
+                <section class="dv80-overview" aria-label="Resumo financeiro do mês">
                     <div class="dv80-balance" data-progress-card="cards">
                         <div class="dv80-balance-top">
                             <span class="dv80-smallcaps">SALDO PREVISTO</span>
@@ -82,7 +82,7 @@
                             </button>
                         </div>
                         <strong class="dv80-balance-value" aria-label="Saldo previsto indisponível">—</strong>
-                        <p class="dv80-balance-caption">Aguardando o novo controle de recebimentos e despesas.</p>
+                        <p class="dv80-balance-caption"></p>
                         <div class="dv80-balance-divider"></div>
                         <div class="dv80-progress-top"><span>Minha parte nos cartões · pagamentos</span><strong><%= mobileCardPaidPct %>% pago</strong></div>
                         <div class="dv80-progress-track" role="progressbar" aria-label="Sua parte nos cartões já paga" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= mobileCardPaidPct %>"><span style="width:<%= mobileCardPaidPct %>%"></span></div>
@@ -94,10 +94,10 @@
                     </div>
                     <div class="dv80-metrics">
                         <% [
-                            ['Entradas', null, 'Aguardando novos recebimentos'],
-                            ['Despesas do mês', null, 'Aguardando novas despesas'],
+                            ['Entradas', financeControl.summary.receipts.total, 'Recebido neste mês'],
+                            ['Despesas do mês', financeControl.summary.fixed.total + financeControl.summary.variables.total, 'Fora dos cartões'],
                             ['Cartões · sua parte', cardTotalCents, 'Rateios considerados'],
-                            ['Total comprometido', null, 'Aguardando novos lançamentos']
+                            ['Total comprometido', null, '—']
                         ].forEach(([label, valueCents, description]) => { const available = valueCents !== null; const visibleValue = available ? formatBRLFromCents(valueCents) : '—'; %>
                             <div class="dv80-metric">
                                 <span class="dv80-metric-title"><%= label %></span>
@@ -303,15 +303,9 @@
                     <div class="dv80-section-heading">
                         <span class="dv80-eyebrow">CONTROLE DO MÊS</span>
                         <h2 id="dv80-month-heading">Recebimentos e despesas</h2>
-                        <p>O novo controle financeiro será apresentado aqui após a definição das regras.</p>
                     </div>
+                    <%- include('partials/finance-control-v820') %>
                     <div class="dv80-finance-grid">
-                        <div class="dv80-finance-panel dv80-finance-placeholder ap-ui-card" role="status">
-                            <div class="dv80-finance-panel-body">
-                                <p><strong>Em preparação:</strong> Recebimentos, Despesas Fixas e Despesas Variáveis.</p>
-                                <p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Nenhum valor de entradas e despesas será estimado enquanto o novo controle não estiver disponível.</p>
-                            </div>
-                        </div>
                     <div class="dv80-tools-heading"><span class="dv80-eyebrow">FERRAMENTAS</span><h2>Ferramentas do mês</h2></div>
                     <div class="dv80-finance-stack">
                         <div class="dv80-finance-panel dv80-finance-panel--calc">

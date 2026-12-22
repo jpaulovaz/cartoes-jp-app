@@ -1220,6 +1220,10 @@ function runMigrations() {
   const pluggyMigration = migratePluggyAll(db);
   console.log(`✅ Pluggy consolidado: ${pluggyMigration.steps.join(' → ')}`);
 
+  const { migrateFinanceControlV820 } = require('../src/db/financeControlV820');
+  migrateFinanceControlV820(db);
+  console.log('Controle financeiro 8.2.0: tabelas prontas');
+
   const { migrateBankAccountsV714 } = require('../src/bank-accounts/schema-v714');
   const bankMigration = migrateBankAccountsV714(db);
   console.log(`✅ Conta Bancária V1: ${bankMigration.tables.join(', ')}`);

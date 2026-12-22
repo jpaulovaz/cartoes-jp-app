@@ -1,3 +1,15 @@
+## Atualização 8.2.0 — Novo Controle Financeiro (Pré-Produção)
+
+**Baseline:** 8.1.5 consolidada. Implementa **Recebimentos, Despesas Fixas e Despesas Variáveis** em `/detalhamento`, com três cards de mesma altura no Desktop, formulários laterais, listagens próprias e botão `+` global no Mobile. Linguagem clean, sem textos explicativos ou termos técnicos desnecessários.
+
+- Recebimentos e despesas eventuais individuais; despesas fixas com recorrência mensal, duração, pausas, reajustes e pagamento integral. Meses fechados permanecem protegidos.
+- Categorias compartilhadas com compras; conta Pluggy nos recebimentos apenas como referência informativa.
+- **Nova migration aditiva obrigatória:** `npm run migrate` (tabelas `fin_v2_*`). Nenhuma tabela antiga é apagada nem dependência npm adicionada.
+- **`/bank-account` não foi modificado.** Restante de cartões, compras e compartilhamentos preservado.
+- **Estado:** pacote preparado para avaliação, NÃO homologado em Pré-Produção. A execução full-stack e a suíte geral dependerão de ambiente com dependências instaladas.
+
+**Leia:** [Regras funcionais](docs/features/novo-controle-financeiro.md) · [Instalação/testes/rollback](docs/releases/8.2.0.md) · [Continuidade para próximo chat](docs/CONTINUIDADE_NOVO_CONTROLE_FINANCEIRO_8.2.0.md).
+
 ## Atualização 8.1.5 — Descontinuação de Entradas e Saídas (Pré-Produção)
 
 **Baseline:** 8.1.4 consolidada. Este PATCH encerra o módulo antigo de Entradas e
@@ -122,7 +134,7 @@ Correções adicionais: isolamento do campo de busca por categoria em `/analytic
 
 # AcerttaPay
 
-**Versão de código:** 8.1.3 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.2.0 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 
@@ -149,7 +161,7 @@ A versão 8.0.81 moderniza `/geral` conforme o protótipo aprovado e mantém as 
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.1.0-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.2.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>

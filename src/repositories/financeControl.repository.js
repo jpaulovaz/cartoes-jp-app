@@ -15,6 +15,25 @@ function createFinanceControlRepository(db) {
       WHERE user_id=? AND enabled=1 AND remote_present=1 ORDER BY institution_name,name,account_id`).all(userId);},
     bank(userId,itemId,accountId) {return prepare(`SELECT 1 AS found FROM pluggy_bank_accounts WHERE user_id=? AND item_id=? AND account_id=? AND enabled=1 AND remote_present=1`).get(userId,itemId,accountId);},
     listOneoffs(userId,month) {return prepare(`SELECT * FROM fin_v2_oneoffs WHERE user_id=? AND event_date>=? AND event_date<? ORDER BY event_date,id`).all(userId,`${month}-01`,monthNext(month));},
+    unpaidVariables(userId,start,end){
+      return prepare(`SELECT substr(event_date,1,7) AS month_key,SUM(amount_cents) AS amount_cents
+        FROM fin_v2_oneoffs WHERE user_id=? AND kind='variable' AND paid_at IS NULL
+          AND event_date>=? AND event_date<? GROUP BY substr(event_date,1,7)`)
+        .all(userId,`${start}-01`,`${end}-01`);
+    },
+    cashMovements(userId,start,end){
+      // Date of actual receipt or payment, never the planned due month.
+      return prepare(`
+        SELECT substr(event_date,1,7) AS month_key,'income' AS kind,SUM(amount_cents) AS amount_cents
+          FROM fin_v2_oneoffs WHERE user_id=? AND kind='receipt' AND event_date>=? AND event_date<? GROUP BY substr(event_date,1,7)
+        UNION ALL
+        SELECT substr(paid_at,1,7) AS month_key,'paid_variable' AS kind,SUM(amount_cents) AS amount_cents
+          FROM fin_v2_oneoffs WHERE user_id=? AND kind='variable' AND paid_at IS NOT NULL AND paid_at>=? AND paid_at<? GROUP BY substr(paid_at,1,7)
+        UNION ALL
+        SELECT substr(paid_at,1,7) AS month_key,'paid_fixed' AS kind,SUM(amount_cents) AS amount_cents
+          FROM fin_v2_fixed_payments WHERE user_id=? AND paid_at>=? AND paid_at<? GROUP BY substr(paid_at,1,7)
+      `).all(userId,`${start}-01`,`${end}-01`,userId,`${start}-01`,`${end}-01`,userId,`${start}-01`,`${end}-01`);
+    },
     oneoff(userId,id) {return prepare('SELECT * FROM fin_v2_oneoffs WHERE user_id=? AND id=?').get(userId,id);},
     createOneoff(userId,data) {const t=now();return exec(`INSERT INTO fin_v2_oneoffs(user_id,kind,description,amount_cents,event_date,category_id,bank_item_id,bank_account_id,note,paid_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,userId,data.kind,data.description,data.amount_cents,data.event_date,data.category_id,data.bank_item_id,data.bank_account_id,data.note,null,t,t).lastInsertRowid;},
     updateOneoff(userId,id,data) {return exec(`UPDATE fin_v2_oneoffs SET description=?,amount_cents=?,event_date=?,category_id=?,bank_item_id=?,bank_account_id=?,note=?,updated_at=? WHERE user_id=? AND id=?`,data.description,data.amount_cents,data.event_date,data.category_id,data.bank_item_id,data.bank_account_id,data.note,now(),userId,id).changes;},

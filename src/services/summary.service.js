@@ -14,9 +14,11 @@ function createSummaryService(deps = {}) {
   function getAnalyticsPage(userId, params = {}) {
     const parsed = parseParams(params);
     if (parsed.badRequest) return parsed;
-    return {
-      viewModel: repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: true })
-    };
+    const viewModel = repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: true });
+    // Cash flow is sourced only from the new financial module. Card analytics stays independent.
+    const financeCashFlow = typeof deps.getFinanceCashFlow === 'function'
+      ? deps.getFinanceCashFlow(userId, parsed.year, parsed.month) : null;
+    return { viewModel: { ...viewModel, financeCashFlow } };
   }
 
   function getSummaryPage(userId, params = {}) {

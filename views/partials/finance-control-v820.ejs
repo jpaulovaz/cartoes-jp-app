@@ -1,14 +1,14 @@
 <% const financialCards = [
-  {kind:'receipt',rows:financeControl.receipts,s:financeControl.summary.receipts,title:'Recebimentos',label:'Total recebido'},
-  {kind:'fixed',rows:financeControl.fixed,s:financeControl.summary.fixed,title:'Despesas Fixas',label:'Total do mês'},
-  {kind:'variable',rows:financeControl.variables,s:financeControl.summary.variables,title:'Despesas Variáveis',label:'Total do mês'}
+  {kind:'receipt',rows:financeControl.receipts,s:financeControl.summary.receipts,title:'Recebimentos',subtitle:'Entradas deste mês',label:'Total recebido'},
+  {kind:'fixed',rows:financeControl.fixed,s:financeControl.summary.fixed,title:'Despesas Fixas',subtitle:'Compromissos mensais',label:'Total do mês'},
+  {kind:'variable',rows:financeControl.variables,s:financeControl.summary.variables,title:'Despesas Variáveis',subtitle:'Gastos ocasionais',label:'Total do mês'}
 ]; %>
 <section class="ac-finance-v820" id="ac-finance-control" data-finance-control data-month="<%= financeControl.month %>" data-closed="<%= financeControl.isClosed?'1':'0' %>" aria-label="Recebimentos e despesas">
   <div class="ac-finance-v820-grid">
     <% financialCards.forEach(function(card){const amount=formatBRLFromCents(card.s.total);%>
       <article class="ac-finance-card" data-finance-card="<%=card.kind%>">
         <header class="ac-finance-head">
-          <div class="ac-finance-heading"><h3><%=card.title%></h3></div>
+          <div class="ac-finance-heading"><h3><%=card.title%></h3><p><%=card.subtitle%></p></div>
           <button type="button" class="ac-finance-new" data-finance-new="<%=card.kind%>" <%=financeControl.isClosed?'disabled':''%>>+ Novo</button>
         </header>
         <div class="ac-finance-metrics">

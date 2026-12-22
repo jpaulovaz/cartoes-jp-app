@@ -12463,6 +12463,7 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
 
 registerSummaryRoutes(app, {
   getCardsPage: userId => sharedCardVisualService.getCardsPage(userId),
+  getFinanceCashFlow: (userId, year, month) => financeControlService.cashFlow(userId, year, month),
   ensureAuthenticated,
   safeRenderView,
   formatBRLFromCents,

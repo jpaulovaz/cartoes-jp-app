@@ -5,4 +5,9 @@
 .ac-quick-sheet h2{font-size:18px;font-weight:780;margin:0 0 10px}
 .ac-quick-sheet button:not(.ac-quick-shade){text-align:left;border:1px solid var(--ap-line,#dce5e0);border-radius:11px;padding:14px;font-size:14px;font-weight:650;background:transparent;color:inherit;min-height:48px}
 .ac-quick-sheet button:not(.ac-quick-shade):hover{border-color:#0b8765}.ac-quick-sheet .ac-quick-cancel{text-align:center!important;margin-top:5px}
-body.ac-quick-open{overflow:hidden}html.dark .ac-quick-sheet{background:#152923;color:#e9f3ee}
+body.ac-quick-open{overflow:hidden}html.dark .ac-quick-sheet{background:var(--ap-surface);color:var(--ap-ink)}
+
+/* 8.2.1: match the normal app navigation and button surfaces in both themes. */
+.ac-quick-sheet button[data-quick-action]{background:var(--ap-surface);border-color:var(--ap-line);color:var(--ap-ink)}
+.ac-quick-sheet button[data-quick-action]:hover,.ac-quick-sheet button[data-quick-action]:focus-visible{background:var(--ap-soft);border-color:var(--ap-teal)}
+.ac-quick-sheet .ac-quick-cancel{background:var(--ap-soft)!important;border-color:var(--ap-line)!important;color:var(--ap-ink)!important}

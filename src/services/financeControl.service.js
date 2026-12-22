@@ -94,6 +94,34 @@ function createFinanceControlService({db,repository}={}){
   }
   fail('Ação inválida.');
  }
- return {monthView,saveOneoff,deleteOneoff,payOneoff,createFixed,editFixed,fixedCommand,localDate};
+ function cashFlow(userId,year,month){
+  const last=parseMonth(`${year}-${String(month).padStart(2,'0')}`);
+  const start=shiftMonth(last,-11),end=shiftMonth(last,1);
+  const movementMap=new Map();
+  for(const row of repo.cashMovements(userId,start,end)){
+   const key=row.month_key;
+   if(!movementMap.has(key))movementMap.set(key,{income:0,paid:0});
+   if(row.kind==='income')movementMap.get(key).income+=Number(row.amount_cents||0);
+   else movementMap.get(key).paid+=Number(row.amount_cents||0);
+  }
+  const variablePending=new Map(repo.unpaidVariables(userId,start,end).map(r=>[r.month_key,Number(r.amount_cents||0)]));
+  const plans=repo.plans(userId).map(plan=>({plan,versions:repo.versions(userId,plan.id),
+   payments:repo.payments(userId,plan.id),pauses:repo.pauses(userId,plan.id),overrides:repo.overrides(userId,plan.id)}));
+  const points=[];
+  for(let i=0;i<12;i++){
+   const key=shiftMonth(start,i),[y,m]=key.split('-').map(Number);
+   const realized=movementMap.get(key)||{income:0,paid:0};
+   let pending=variablePending.get(key)||0;
+   for(const ctx of plans){
+    if(!includesMonth(ctx.plan,key))continue;
+    const item=buildFixed(ctx.plan,key,ctx);
+    if(item&&!item.paused&&!item.paid_at)pending+=Number(item.amount_cents||0);
+   }
+   points.push({year:y,month:m,key,income_cents:realized.income,total_outflow_cents:realized.paid,
+    result_cents:realized.income-realized.paid,pending_cents:pending});
+  }
+  return {points,current:points[11]};
+ }
+ return {monthView,cashFlow,saveOneoff,deleteOneoff,payOneoff,createFixed,editFixed,fixedCommand,localDate};
 }
 module.exports={createFinanceControlService,FinanceError,parseMonth,parseDate,toMoney,shiftMonth,dueDate,endExclusive};

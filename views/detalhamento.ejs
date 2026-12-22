@@ -30,6 +30,11 @@
             ? cardHealthDetailModuleSummary.current.previewCards
             : (Array.isArray(cardHealthDetailModuleSummary?.current?.cards) ? cardHealthDetailModuleSummary.current.cards : []);
         const mobileRecentRows = Array.isArray(dashboardRecentPurchases) ? dashboardRecentPurchases : [];
+        const financialReceivedCents = Number(financeControl.summary.receipts.total || 0);
+        const financialExpensesCents = Number(financeControl.summary.fixed.total || 0) + Number(financeControl.summary.variables.total || 0);
+        const financialCommittedCents = financialExpensesCents + Number(cardTotalCents || 0);
+        const financialBalanceCents = financialReceivedCents - financialCommittedCents;
+        const balanceLabel = formatBRLFromCents(financialBalanceCents);
         const mobileCardPaidPct = clampProgressPct(cardProgress.progressPct || 0);
         const formatMobileDate = (value) => {
             if (!value) return '';
@@ -81,7 +86,7 @@
                                 <svg data-sensitive-icon="hidden" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M9.5 5.8A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a16 16 0 0 1-3 3.8M6.3 6.3C3.5 8.1 2 12 2 12s3.8 6.5 10 6.5c1.6 0 3.1-.4 4.3-1"/></svg>
                             </button>
                         </div>
-                        <strong class="dv80-balance-value" aria-label="Saldo previsto indisponível">—</strong>
+                        <strong class="dv80-balance-value <%= financialBalanceCents<0?'is-negative':'' %>" data-sensitive-text data-sensitive-visible-value="<%=balanceLabel%>" data-sensitive-masked-value="<%=buildMaskedMoneyLabel(balanceLabel)%>"><%=balanceLabel%></strong>
                         <p class="dv80-balance-caption"></p>
                         <div class="dv80-balance-divider"></div>
                         <div class="dv80-progress-top"><span>Minha parte nos cartões · pagamentos</span><strong><%= mobileCardPaidPct %>% pago</strong></div>
@@ -97,7 +102,7 @@
                             ['Entradas', financeControl.summary.receipts.total, 'Recebido neste mês'],
                             ['Despesas do mês', financeControl.summary.fixed.total + financeControl.summary.variables.total, 'Fora dos cartões'],
                             ['Cartões · sua parte', cardTotalCents, 'Rateios considerados'],
-                            ['Total comprometido', null, '—']
+                            ['Total comprometido', financialCommittedCents, 'Despesas + sua parte nos cartões']
                         ].forEach(([label, valueCents, description]) => { const available = valueCents !== null; const visibleValue = available ? formatBRLFromCents(valueCents) : '—'; %>
                             <div class="dv80-metric">
                                 <span class="dv80-metric-title"><%= label %></span>

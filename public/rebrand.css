@@ -3475,3 +3475,10 @@ html.dark .op-global-purchase__form select:not([data-op-rich-select]) { color-sc
 html.dark .op-global-purchase__error { background: #371e21; color: #ffd5cc; border-color: #7b4347; }
 @media (max-width: 355px) { .op-global-purchase__two { gap: 9px; } .op-global-purchase__body { padding-inline: 13px; } }
 
+
+/* 8.2.1: pending expenses are tracked separately from realized cash flow. */
+.op-analytics-v7__flow-workspace .op-analytics-v7__flow-history .op-analytics-v7__table{font-variant-numeric:tabular-nums}
+.op-analytics-v7__flow-workspace .op-analytics-v7__flow-history .op-analytics-v7__table td:not(:first-child),.op-analytics-v7__flow-workspace .op-analytics-v7__flow-history .op-analytics-v7__table th:not(:first-child){text-align:right;white-space:nowrap}
+.op-analytics-v7__kpis.ap-finance-flow-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:850px){.op-analytics-v7__kpis.ap-finance-flow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:425px){.op-analytics-v7__kpis.ap-finance-flow-kpis{gap:8px}}

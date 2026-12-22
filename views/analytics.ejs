@@ -33,7 +33,10 @@
     donutOffset += categoryTotal > 0 ? (slice.cents / categoryTotal) * 100 : 0;
     return `${slice.color} ${start.toFixed(3)}% ${donutOffset.toFixed(3)}%`;
   }).join(', ');
-  const payloadJson = JSON.stringify({monthlyTrend, cardTrendByCard}).replace(/</g,'\\u003c');
+  const flowSource = typeof financeCashFlow === 'object' && financeCashFlow ? financeCashFlow : {};
+  const flowTrend = Array.isArray(flowSource.points) ? flowSource.points : [];
+  const currentFlow = flowTrend[flowTrend.length-1] || {income_cents:0,total_outflow_cents:0,result_cents:0,pending_cents:0};
+  const payloadJson = JSON.stringify({monthlyTrend, cardTrendByCard, flowTrend}).replace(/</g,'\\u003c');
   const percentText = (amount, total) => total > 0 ? `${(Number(amount || 0) * 100 / total).toLocaleString('pt-BR',{ maximumFractionDigits: 1 })}%` : '0%';
   const signedPercent = (value) => value === null ? 'Sem base de comparação' : `${value > 0 ? '+' : ''}${value}%`;
   const deltaTone = (cents) => Number(cents) > 0 ? 'is-up' : (Number(cents) < 0 ? 'is-down' : 'is-flat');
@@ -205,10 +208,30 @@
       </section>
 
       <section id="analytics-panel-flow" data-op-tab-panel="flow" role="tabpanel" aria-labelledby="analytics-tab-flow" hidden>
-        <header class="op-analytics-v7__section-intro"><div><h2>Fluxo financeiro</h2><p>Este relatório voltará com o novo controle de recebimentos e despesas.</p></div></header>
-        <div class="op-analytics-v7__panel ap-ui-card" role="status" style="padding:24px">
-          <h3>Fluxo financeiro em preparação</h3>
-          <p class="mt-2">Os totais e o gráfico de entradas, saídas e resultado estão indisponíveis temporariamente. Os demais gráficos de compras, cartões e categorias permanecem disponíveis.</p>
+        <header class="op-analytics-v7__section-intro"><div><h2>Fluxo financeiro</h2><p>Valores recebidos e pagos, pelas datas reais.</p></div></header>
+        <div class="op-analytics-v7__kpis ap-finance-flow-kpis">
+          <% [['Recebido',currentFlow.income_cents],['Pago',currentFlow.total_outflow_cents],['Resultado',currentFlow.result_cents],['Pendente',currentFlow.pending_cents]].forEach(([label,cents])=>{ %>
+          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label"><%=label%> · <%=selectedMonthName%></span><strong class="<%=cents<0?'is-negative':''%>"><%=formatBRLFromCents(cents)%></strong></article>
+          <% }); %>
+        </div>
+        <div class="op-analytics-v7__flow-workspace">
+          <section class="op-analytics-v7__chart-block">
+            <article class="op-analytics-v7__panel">
+              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-chart-title">Recebimentos e pagamentos</h3><p>Últimos 12 meses</p></div></header>
+              <div class="op-analytics-v7__graph" data-analytics-flow-chart aria-labelledby="analytics-flow-chart-title"></div>
+            </article>
+          </section>
+          <section class="op-analytics-v7__chart-block">
+            <article class="op-analytics-v7__panel op-analytics-v7__flow-history">
+              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3>Histórico mensal</h3></div></header>
+              <div class="op-analytics-v7__table-scroll"><table class="op-analytics-v7__table">
+                <thead><tr><th>Mês</th><th>Recebido</th><th>Pago</th><th>Resultado</th><th>Pendente</th></tr></thead>
+                <tbody><% flowTrend.forEach(point=>{ %>
+                  <tr><td><%=monthNames[point.month-1]%>/<%=point.year%></td><td><%=formatBRLFromCents(point.income_cents)%></td><td><%=formatBRLFromCents(point.total_outflow_cents)%></td><td><%=formatBRLFromCents(point.result_cents)%></td><td><%=formatBRLFromCents(point.pending_cents)%></td></tr>
+                <% }); %></tbody>
+              </table></div>
+            </article>
+          </section>
         </div>
       </section>
     </div>

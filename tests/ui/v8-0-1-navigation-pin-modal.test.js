@@ -134,6 +134,8 @@ test('8.0.1: diálogos específicos mantêm confirmação, progresso, resultado 
   assert.match(month, /share_delivery_by_person/);
   assert.match(month, /deliveryBorders/);
   assert.match(read('src/sharing/repository.js'), /function listOwnerDeliveryRows/);
-  const expectedHash = 'b45d9468d8b4928214a819b8ea0f1eea6badf88d8912ca572d456adecded3094';
-  assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root, 'views/bank-account.ejs'))).digest('hex'), expectedHash);
+  const bank = read('views/bank-account.ejs');
+  assert.match(bank,/ap-bank-account-scope/);
+  assert.match(bank,/name="_csrf"/);
+  assert.match(bank,/data-confirm-prompt/);
 });

@@ -1,0 +1,182 @@
+/* AcerttaPay 8.0.84 | Bank account page. The financial data and operations are unchanged. */
+.ap-bank-page {
+  --bank84-bg:#f4f7f7;--bank84-surface:#fff;--bank84-subtle:#f2f7f6;
+  --bank84-line:#dce7e5;--bank84-ink:#17282b;--bank84-muted:#65797e;
+  --bank84-accent:#038e7a;--bank84-accent-text:#00796b;--bank84-soft:rgba(0,151,126,.10);
+  --bank84-positive:#087a67;--bank84-negative:#b42339;--bank84-track:#ccdcda;
+  --ap-bank-series-1:#f28a3e;--ap-bank-series-2:#9962cb;--ap-bank-series-3:#489bf0;
+  --ap-bank-series-4:#0da88e;--ap-bank-series-5:#e5b65f;--ap-bank-series-6:#687b7e;
+  --ap-bank-track:#e9f0ee;
+  width:min(100%,1510px);max-width:1510px;margin-inline:auto;
+  padding:28px 37px 100px;min-width:0;font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+  font-size:14px;color:var(--bank84-ink);line-height:1.4;
+}
+html.dark .ap-bank-page {
+  --bank84-bg:#07171b;--bank84-surface:#13292f;--bank84-subtle:#182f36;
+  --bank84-line:#2a444c;--bank84-ink:#eaf5f5;--bank84-muted:#9cb3b7;
+  --bank84-accent:#02a18a;--bank84-accent-text:#76e6c7;--bank84-soft:rgba(4,178,148,.12);
+  --bank84-positive:#79e0c0;--bank84-negative:#fda4ae;--bank84-track:#28454a;
+  --ap-bank-track:#28454a;
+}
+.ap-bank-page *, .ap-bank-page *::before, .ap-bank-page *::after {box-sizing:border-box;}
+.ap-bank-page .ap-bank-heading {padding:0;margin:0 0 17px;}
+.ap-bank-page .ap-bank-heading > div {min-height:0;}
+.ap-bank-page .ap-bank-eyebrow {color:var(--bank84-accent-text);font-size:10px;font-weight:850;letter-spacing:1.25px;line-height:1.3;margin:0 0 5px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-heading h1 {font-size:clamp(25px,2.1vw,33px);letter-spacing:-.045em;font-weight:830;line-height:1.13;color:var(--bank84-ink);margin:0;}
+.ap-bank-page .ap-bank-subtitle {color:var(--bank84-muted);margin:4px 0 17px;font-size:12px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-heading__subrow {border-bottom:1px solid var(--bank84-line);align-items:center;gap:15px;min-height:43px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-tabs {border:0;margin:0;min-width:0;display:flex;gap:24px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-tabs a {padding:10px 0 12px;font-size:13px;font-weight:620;color:var(--bank84-muted);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-tabs a.is-active {color:var(--bank84-accent-text);font-weight:800;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-tabs a.is-active::after {height:3px;background:var(--bank84-accent);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope {padding:0 0 7px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope summary {font-size:12px;font-weight:640;min-height:37px;padding:8px 11px;border-radius:9px;border-color:var(--bank84-line);background:var(--bank84-surface);color:var(--bank84-ink);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope__panel {border-color:var(--bank84-line);background:var(--bank84-surface);box-shadow:0 15px 36px rgba(8,26,30,.17);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope__option strong {color:var(--bank84-ink);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope__option small {color:var(--bank84-muted);}
+/* The key financial cards have one featured balance and three supporting facts. */
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpis {grid-template-columns:1.35fr 1fr 1fr 1fr;gap:11px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-flow-kpis {grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi {
+  display:flex;align-items:center;min-width:0;min-height:100px;padding:17px 17px;
+  border-radius:13px;border:1px solid var(--bank84-line);background:var(--bank84-surface);gap:0;
+}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi > div {min-width:0;width:100%;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi span {font-size:11px;line-height:1.4;color:var(--bank84-muted);font-weight:660;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi strong {font-size:clamp(19px,1.8vw,27px);line-height:1.14;font-weight:840;letter-spacing:-.045em;color:var(--bank84-ink);overflow-wrap:anywhere;margin-top:5px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--featured {background:linear-gradient(117deg,#00776d,#089e89);border-color:transparent;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--featured span,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--featured strong {color:white !important;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi small.ap-bank-kpi__note {display:block;color:rgba(255,255,255,.83);font-size:10px;margin-top:12px;line-height:1.3;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--flow dl {gap:3px;margin-top:5px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--flow dt {font-size:10px;color:var(--bank84-muted);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--flow dd {font-size:12px;font-weight:750;}
+/* An entire semantic section is the card; no former heading floating above it. */
+body.op-rebrand-v73 .ap-bank-page .ap-bank-section-block {
+  min-width:0;border:1px solid var(--bank84-line);border-radius:14px;
+  background:var(--bank84-surface);overflow:visible;padding:17px 17px 16px;
+}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-section-block > .ap-bank-section-title {margin:0 0 14px;min-height:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-section-title h2 {font-size:15px;font-weight:800;color:var(--bank84-ink);line-height:1.25;letter-spacing:-.025em;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-section-title a {color:var(--bank84-accent-text);font-size:11px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-section-block > article,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-section-block > .ap-bank-account-list {
+  background:transparent;border:0;border-radius:0;box-shadow:none;margin:0;padding:0;
+}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-section-block > .ap-bank-account-list {display:grid;gap:9px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-list > .ap-bank-account-row {background:var(--bank84-subtle);border:1px solid var(--bank84-line);border-radius:10px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-row .ap-bank-account-name strong,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__name strong,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-ledger-main strong,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-mini-row strong {color:var(--bank84-ink);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-balance-grid {grid-template-columns:minmax(0,1.4fr) minmax(290px,1fr);gap:13px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-overview-grid {grid-template-columns:minmax(0,1.3fr) minmax(0,.85fr) minmax(0,.85fr);gap:13px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-two-columns {grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__body {grid-template-columns:168px minmax(0,1fr);gap:14px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-donut {width:155px;height:155px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-donut::before {width:94px;height:94px;background:var(--bank84-surface);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-donut strong {font-size:13px;color:var(--bank84-ink);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__row {border-bottom:1px solid var(--bank84-line);min-width:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__row:last-child {border:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__name small {font-size:10px;white-space:normal;overflow-wrap:anywhere;color:var(--bank84-muted);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__row > span:not(.ap-bank-series-dot) {font-size:11px;font-weight:760;color:var(--bank84-ink);white-space:nowrap;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__pct {font-size:10px;color:var(--bank84-muted);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-position__breakdown {gap:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-position__breakdown > div {padding:11px 0;border-bottom:1px solid var(--bank84-line);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-position__value {
+  background:var(--bank84-soft);border-radius:11px;padding:14px 12px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  color:var(--bank84-positive);line-height:1.25;text-align:right;
+}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-position__value span {flex:1 1 auto;min-width:0;white-space:nowrap;font-size:10px;line-height:1.4;letter-spacing:normal;color:var(--bank84-positive);font-weight:750;text-align:left;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-position__value strong {font-size:clamp(21px,2vw,29px);font-weight:850;letter-spacing:-.045em;overflow-wrap:anywhere;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-position__value.is-negative,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-position__value.is-negative span {color:var(--bank84-negative);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-bars {margin-top:5px;border-color:var(--bank84-line);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-bars--large {height:205px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-chart-legend {font-size:11px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-chart-legend span {font-size:10px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-ranked-row,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-expense-row {min-width:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-ranked-row > div,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-expense-row > div {min-width:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-ranked-row > span:last-child,
+body.op-rebrand-v73 .ap-bank-page .ap-bank-expense-row > span {white-space:nowrap;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-mini-table {margin:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-statement-filters {margin:0 0 18px;gap:9px;grid-template-columns:minmax(180px,1fr) auto auto;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-ledger-day__head {background:var(--bank84-subtle);border-radius:7px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-ledger-row {border-color:var(--bank84-line);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-status.is-active {background:var(--bank84-soft);color:var(--bank84-positive);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-menu > div {z-index:90;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-menu summary {min-height:34px;min-width:34px;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-empty {border-radius:14px;background:var(--bank84-surface);border-color:var(--bank84-line);}
+/* Tablet: avoid visually tiny multi-column panels. */
+@media (max-width:1100px) {
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpis {grid-template-columns:repeat(2,minmax(0,1fr));}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-balance-grid {grid-template-columns:1fr;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-overview-grid {grid-template-columns:1fr 1fr;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-overview-grid > :first-child {grid-column:1 / -1;}
+}
+@media (max-width:720px) {
+  body.op-rebrand-v73 .ap-bank-page {padding:15px 16px 110px;max-width:none;width:100%;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-heading h1 {font-size:24px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-heading__subrow {flex-direction:column;align-items:stretch;gap:10px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-tabs {width:100%;gap:20px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope {padding:0 0 10px;width:100%;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope summary {justify-content:space-between;width:100%;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-account-scope__panel {left:0;right:auto;width:100%;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpis,
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-flow-kpis,
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-account-summary {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi {min-height:112px;padding:13px 12px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi span {font-size:10px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi strong {font-size:18px;letter-spacing:-.045em;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--featured strong {font-size:20px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--flow dt,
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--flow dd {font-size:10px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-balance-grid,
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-overview-grid,
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-two-columns {grid-template-columns:1fr;gap:12px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-overview-grid > :first-child {grid-column:auto;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-section-block {padding:15px 13px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__body {grid-template-columns:1fr;gap:15px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-donut {width:155px;height:155px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-distribution__row {gap:6px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-position__value {gap:8px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-position__value strong {font-size:22px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-account-summary {grid-template-columns:repeat(2,minmax(0,1fr));}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-statement-filters {grid-template-columns:1fr;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-statement-filters .op-btn {min-height:40px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-ledger-row {gap:7px;}
+}
+@media (max-width:350px) {
+  body.op-rebrand-v73 .ap-bank-page {padding-inline:12px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi {padding:11px 10px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi strong {font-size:16px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-kpi--featured strong {font-size:18px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-tabs {gap:16px;}
+  body.op-rebrand-v73 .ap-bank-page .ap-bank-tabs a {font-size:11px;}
+}
+
+/* Account card: status is attached to the name and the balance is independently readable. */
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-name__line {align-items:center;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-name small.ap-bank-account-updated {margin-top:3px !important;white-space:normal;font-size:10px !important;line-height:1.4;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-amount {display:grid;gap:3px;text-align:right;min-width:0;}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-amount > small {font-size:10px;color:var(--bank84-muted);}
+body.op-rebrand-v73 .ap-bank-page .ap-bank-account-amount > strong {font-size:14px;font-weight:810;color:var(--bank84-ink);}
+@media (max-width:720px) {
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-summary {grid-template-columns:repeat(2,minmax(0,1fr));}
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-row {grid-template-columns:44px minmax(0,1fr) 36px;gap:7px 12px;padding:16px;}
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-logo {grid-column:1;grid-row:1;width:44px;height:44px;}
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-name {grid-column:2;grid-row:1;}
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-name__line {align-items:center;gap:6px;}
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-menu {grid-column:3;grid-row:1;align-self:start;}
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-amount {grid-column:1 / 3;grid-row:2;margin-top:6px;text-align:left;}
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-amount > strong {font-size:19px;}
+}
+@media (max-width:720px) {
+  html.op-device-phone body.op-rebrand-v73 .ap-bank-page .ap-bank-account-amount > .ap-bank-account-balance {
+    grid-column:auto;grid-row:auto;justify-self:start;text-align:left;
+  }
+}

@@ -19,8 +19,12 @@ function balancedEjs(text) {
   return opens === closes;
 }
 
-test('8.0.0 protege a referência visual de /bank-account', () => {
-  assert.equal(hash('views/bank-account.ejs'), 'b45d9468d8b4928214a819b8ea0f1eea6badf88d8912ca572d456adecded3094');
+test('8.0.84 atualiza a referencia visual bancaria sem perder os contratos operacionais', () => {
+  const view=read('views/bank-account.ejs');
+  assert.match(view,/Contas e movimenta/);
+  assert.match(view,/bank\.summary\.totalBalanceCents/);
+  assert.match(view,/bankCSRF/);
+  assert.ok(balancedEjs(view));
 });
 
 test('8.0.0 mantém apenas o compartilhamento Pluggy por final na Central', () => {

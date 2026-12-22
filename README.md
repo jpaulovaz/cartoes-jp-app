@@ -1,3 +1,18 @@
+# AcerttaPay 8.0.84 - Conta Bancaria
+
+Reforma visual de `/bank-account` aprovada para Desktop e Mobile/PWA: cabecalho limpo,
+indicadores compactos, distribuicao do saldo, posicao apos cartoes, fluxo, extrato
+e gerenciamento. As operacoes Pluggy, os calculos e as permissoes permanecem nos
+servicos e repositorios originais. Sem migration nem novas dependencias.
+
+**Instalacao:** aplicar o incremental sobre a 8.0.83 consolidada, revisar o diff,
+reiniciar Node/PM2 e reabrir o PWA para atualizar o Service Worker.
+
+**Rollback:** restaurar os arquivos da 8.0.83 e reiniciar Node/PM2; nenhuma
+reversao de banco e necessaria.
+
+---
+
 # AcerttaPay 8.0.83 — Cartões e faturas
 
 - Nova visão `/cards-overview` conforme o protótipo aprovado: resumo, progresso, filtros, ordenação e detalhes por cartão, com bandeira/final reais.

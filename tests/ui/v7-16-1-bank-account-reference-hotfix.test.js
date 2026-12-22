@@ -46,35 +46,18 @@ const sw = read('public/sw.js');
 
 
 
-test('7.16.1 restores bank-account exactly to the approved 7.14.6 visual reference', () => {
-
-
-  assert.equal(
-
-
-    sha256(bank),
-
-
-    'b45d9468d8b4928214a819b8ea0f1eea6badf88d8912ca572d456adecded3094',
-
-
-    'views/bank-account.ejs diverged from the approved reference'
-
-
-  );
-
-
-  assert.match(bank, /class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2/);
-
-
+test('8.0.84 replaces the historical fixed-layout hash with the approved functional reference', () => {
+  assert.match(bank, /Contas e movimenta/);
+  assert.match(bank, /data-bank-account-v2/);
+  assert.match(bank, /ap-bank-kpi--featured/);
+  assert.match(bank, /ap-bank-account-scope/);
+  assert.match(bank, /bankCSRF/);
+  assert.match(bank, /isAllAccountsSelected/);
+  assert.match(bank, /bank.positionAfterCardsCents/);
+  assert.match(bank, /bank.futurePending/);
+  assert.match(bank, /bank.grouped/);
   assert.doesNotMatch(bank, /ap-ui-screen|ap-ui-card/);
-
-
 });
-
-
-
-
 
 test('7.16.1 keeps the extracted design system on other routes without reaching the bank reference', () => {
 

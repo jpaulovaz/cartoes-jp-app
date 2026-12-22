@@ -19,8 +19,13 @@ function balancedEjs(text) {
   return opens === closes;
 }
 
-test('8.0.0 protege a referência visual de /bank-account', () => {
-  assert.equal(hash('views/bank-account.ejs'), 'b45d9468d8b4928214a819b8ea0f1eea6badf88d8912ca572d456adecded3094');
+test('8.0.85 preserva os contratos da página bancária sem congelar seu layout', () => {
+  const bank=read('views/bank-account.ejs');
+  assert.match(bank,/ap-bank-heading__icon/);
+  assert.match(bank,/ap-bank-account-scope/);
+  assert.match(bank,/ap-bank-account-logo/);
+  assert.match(bank,/bank\.accountDistribution/);
+  assert.match(bank,/ap-bank-section-title/);
 });
 
 test('8.0.0 mantém apenas o compartilhamento Pluggy por final na Central', () => {

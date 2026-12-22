@@ -1,3 +1,15 @@
+# AcerttaPay 8.0.85 — Ajuste visual conservador de Conta Bancária
+
+**Base de instalação:** 8.0.83 consolidada (a 8.0.84 deve ser revertida antes). **Destino:** Pré-Produção; homologação pendente. [Notas de instalação e validação](docs/releases/8.0.85.md). [Notas de instalação e validação](docs/releases/8.0.85.md).
+
+- Mantida a composição original das três abas de `/bank-account`, incluindo ícones, disposição, métricas, gráficos, extrato, logos e operações.
+- Títulos das seções com painéis individuais foram colocados **dentro dos próprios cards**, sem criar superfícies adicionais.
+- Superfícies dos cards recebem tonalidade discreta harmonizada com as demais páginas, em tema claro/escuro.
+- Espaçamentos entre cards de no mínimo 16 px no Desktop e 14 px no PWA; controles e cálculos preservados.
+- Sem migration, dependência nova ou mudança financeira. Reiniciar Node/PM2 e reabrir PWA após aplicar.
+
+---
+
 # AcerttaPay 8.0.83 — Cartões e faturas
 
 - Nova visão `/cards-overview` conforme o protótipo aprovado: resumo, progresso, filtros, ordenação e detalhes por cartão, com bandeira/final reais.
@@ -30,7 +42,7 @@
 
 # AcerttaPay
 
-**Versão de código:** 8.0.81 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.0.85 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 

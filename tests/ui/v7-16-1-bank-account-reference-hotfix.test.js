@@ -46,35 +46,15 @@ const sw = read('public/sw.js');
 
 
 
-test('7.16.1 restores bank-account exactly to the approved 7.14.6 visual reference', () => {
-
-
-  assert.equal(
-
-
-    sha256(bank),
-
-
-    'b45d9468d8b4928214a819b8ea0f1eea6badf88d8912ca572d456adecded3094',
-
-
-    'views/bank-account.ejs diverged from the approved reference'
-
-
-  );
-
-
+test('8.0.85 retains the approved bank layout and core elements while moving titles inside cards', () => {
   assert.match(bank, /class="op-screen ap-bank-page mx-auto max-w-7xl space-y-4 pb-28" data-bank-account-v2/);
-
-
   assert.doesNotMatch(bank, /ap-ui-screen|ap-ui-card/);
-
-
+  for (const icon of ['ap-bank-heading__icon','ap-bank-kpi__icon','ap-bank-account-logo']) assert.ok(bank.includes(icon), icon);
+  for (const section of ['ap-bank-kpis','ap-bank-balance-grid','ap-bank-overview-grid','ap-bank-flow-kpis','ap-bank-account-summary']) assert.ok(bank.includes(section), section);
+  assert.match(bank, /<article class="ap-bank-distribution op-surface-card">\s*<div class="ap-bank-section-title">/);
+  assert.match(bank, /<article class="ap-bank-flow-card op-surface-card">\s*<div class="ap-bank-section-title/);
+  assert.match(bank, /name="_csrf" value="<%= bankCSRF %>"/);
 });
-
-
-
-
 
 test('7.16.1 keeps the extracted design system on other routes without reaching the bank reference', () => {
 
@@ -103,10 +83,10 @@ test('7.16.1 keeps the extracted design system on other routes without reaching 
 test('7.16.1 rotates the PWA cache for the bank reference hotfix', () => {
 
 
-  assert.match(sw, /acerttapay-static-v8\.0\.50-settings-prototype-complete1/);
+  assert.match(sw, /acerttapay-static-v8\.0\.85-bank-visual-alignment1/);
 
 
-  assert.match(sw, /acerttapay-runtime-v8\.0\.50-settings-prototype-complete1/);
+  assert.match(sw, /acerttapay-runtime-v8\.0\.85-bank-visual-alignment1/);
 
 
 });

@@ -94,8 +94,8 @@
 
     <section class="ap-bank-balance-grid">
       <section class="ap-bank-section-block">
-        <div class="ap-bank-section-title"><h2>Distribuição do saldo</h2></div>
         <article class="ap-bank-distribution op-surface-card">
+          <div class="ap-bank-section-title"><h2>Distribuição do saldo</h2></div>
           <div class="ap-bank-distribution__body">
             <div class="ap-bank-donut" style="<%= donutStyle %>"><div><strong><%= fmtBank(bank.summary.totalBalanceCents) %></strong><span>Total</span></div></div>
             <div class="ap-bank-distribution__legend">
@@ -113,8 +113,8 @@
         </article>
       </section>
       <section class="ap-bank-section-block">
-        <div class="ap-bank-section-title"><h2>Posição após cartões</h2></div>
         <article class="ap-bank-position op-surface-card">
+          <div class="ap-bank-section-title"><h2>Posição após cartões</h2></div>
           <div class="ap-bank-position__breakdown" aria-label="Composição da posição após cartões">
             <div><span>Saldo atual em contas</span><strong><%= fmtBank(bank.summary.totalBalanceCents) %></strong></div>
             <div><span>Cartões ainda em aberto</span><strong class="is-debit">− <%= fmtBank(bank.cardsOpenCents) %></strong></div>
@@ -127,8 +127,8 @@
 
     <section class="ap-bank-overview-grid">
       <section class="ap-bank-section-block">
-        <div class="ap-bank-section-title ap-bank-section-title--split"><h2>Fluxo do mês</h2><div class="ap-bank-chart-legend"><span class="is-credit">Entradas</span><span class="is-debit">Saídas</span></div></div>
         <article class="ap-bank-flow-card op-surface-card">
+          <div class="ap-bank-section-title ap-bank-section-title--split"><h2>Fluxo do mês</h2><div class="ap-bank-chart-legend"><span class="is-credit">Entradas</span><span class="is-debit">Saídas</span></div></div>
           <div class="ap-bank-bars" aria-label="Fluxo diário de <%= monthNameBank(bank.month) %>">
             <% (bank.dailyFlow||[]).forEach(day=>{ const creditPct=Math.max(day.creditsCents?3:0,(Number(day.creditsCents||0)/bank.dailyFlowMax)*100); const debitPct=Math.max(day.debitsCents?3:0,(Number(day.debitsCents||0)/bank.dailyFlowMax)*100); %>
               <div class="ap-bank-bar-day" title="Dia <%= day.day %>: entradas <%= fmtBank(day.creditsCents) %>, saídas <%= fmtBank(day.debitsCents) %>"><div class="ap-bank-bar-pair"><i class="is-credit" style="height:<%= creditPct %>%"></i><i class="is-debit" style="height:<%= debitPct %>%"></i></div><small><%= day.day %></small></div>
@@ -137,8 +137,8 @@
         </article>
       </section>
       <section class="ap-bank-section-block">
-        <div class="ap-bank-section-title"><h2>Principais categorias</h2></div>
-        <article class="ap-bank-compact-list op-surface-card"><div class="ap-bank-ranked-list">
+        <article class="ap-bank-compact-list op-surface-card">
+          <div class="ap-bank-section-title"><h2>Principais categorias</h2></div><div class="ap-bank-ranked-list">
           <% (bank.categories||[]).forEach((c,idx)=>{ const pct=(Number(c.total_cents||0)/categoryMax)*100; %>
             <div class="ap-bank-ranked-row"><span class="ap-bank-category-icon"><%= idx+1 %></span><div><strong><%= c.categoryLabel %></strong><i><b style="width:<%= pct %>%"></b></i></div><span><%= fmtBank(c.total_cents) %></span></div>
           <% }); %>
@@ -146,8 +146,8 @@
         </div></article>
       </section>
       <section class="ap-bank-section-block">
-        <div class="ap-bank-section-title"><h2>Maiores gastos do mês</h2></div>
-        <article class="ap-bank-compact-list op-surface-card"><div class="ap-bank-ranked-list">
+        <article class="ap-bank-compact-list op-surface-card">
+          <div class="ap-bank-section-title"><h2>Maiores gastos do mês</h2></div><div class="ap-bank-ranked-list">
           <% (bank.topExpenses||[]).slice(0,4).forEach(t=>{ %>
             <div class="ap-bank-expense-row"><img src="<%= t.logoPath %>" alt="" loading="lazy"><div><strong><%= t.title %></strong><small><%= t.display_institution %> · <%= t.categoryLabel %></small></div><span><%= fmtBank(Math.abs(Number(t.amount_cents||0))) %></span></div>
           <% }); %>
@@ -157,8 +157,8 @@
     </section>
 
     <section class="ap-bank-section-block">
-      <div class="ap-bank-section-title ap-bank-section-title--split"><h2>Movimentações recentes</h2><a href="<%= bankTabHref('flow') %>">Ver extrato completo</a></div>
-      <article class="ap-bank-recent op-surface-card"><div class="ap-bank-mini-table">
+      <article class="ap-bank-recent op-surface-card">
+        <div class="ap-bank-section-title ap-bank-section-title--split"><h2>Movimentações recentes</h2><a href="<%= bankTabHref('flow') %>">Ver extrato completo</a></div><div class="ap-bank-mini-table">
         <% (bank.recentTransactions||[]).forEach(t=>{ %>
           <div class="ap-bank-mini-row"><span><%= compactDate(t.transaction_date) %></span><div class="ap-bank-tx-title"><img src="<%= t.logoPath %>" alt="" loading="lazy"><div><strong><%= t.title %></strong><small><%= t.display_institution %> · <%= t.categoryLabel %></small></div></div><strong class="<%= t.type==='CREDIT'?'is-credit':'is-debit' %>"><%= t.type==='CREDIT'?'+':'−' %> <%= fmtBank(Math.abs(Number(t.amount_cents||0))) %></strong></div>
         <% }); %>
@@ -175,8 +175,8 @@
     </section>
 
     <section class="ap-bank-section-block">
-      <div class="ap-bank-section-title ap-bank-section-title--split"><h2>Fluxo do mês</h2><div class="ap-bank-chart-legend"><span class="is-credit">Entradas</span><span class="is-debit">Saídas</span></div></div>
-      <article class="ap-bank-flow-card op-surface-card"><div class="ap-bank-bars ap-bank-bars--large" aria-label="Fluxo diário de <%= monthNameBank(bank.month) %>">
+      <article class="ap-bank-flow-card op-surface-card">
+        <div class="ap-bank-section-title ap-bank-section-title--split"><h2>Fluxo do mês</h2><div class="ap-bank-chart-legend"><span class="is-credit">Entradas</span><span class="is-debit">Saídas</span></div></div><div class="ap-bank-bars ap-bank-bars--large" aria-label="Fluxo diário de <%= monthNameBank(bank.month) %>">
         <% (bank.dailyFlow||[]).forEach(day=>{ const creditPct=Math.max(day.creditsCents?3:0,(Number(day.creditsCents||0)/bank.dailyFlowMax)*100); const debitPct=Math.max(day.debitsCents?3:0,(Number(day.debitsCents||0)/bank.dailyFlowMax)*100); %>
           <div class="ap-bank-bar-day" title="Dia <%= day.day %>: entradas <%= fmtBank(day.creditsCents) %>, saídas <%= fmtBank(day.debitsCents) %>"><div class="ap-bank-bar-pair"><i class="is-credit" style="height:<%= creditPct %>%"></i><i class="is-debit" style="height:<%= debitPct %>%"></i></div><small><%= day.day %></small></div>
         <% }); %>
@@ -184,17 +184,20 @@
     </section>
 
     <section class="ap-bank-two-columns">
-      <section class="ap-bank-section-block"><div class="ap-bank-section-title"><h2>Principais categorias</h2></div><article class="ap-bank-compact-list op-surface-card"><div class="ap-bank-ranked-list"><% (bank.categories||[]).forEach((c,idx)=>{ const pct=(Number(c.total_cents||0)/categoryMax)*100; %><div class="ap-bank-ranked-row"><span class="ap-bank-category-icon"><%= idx+1 %></span><div><strong><%= c.categoryLabel %></strong><i><b style="width:<%= pct %>%"></b></i></div><span><%= fmtBank(c.total_cents) %></span></div><% }); %><% if (!(bank.categories||[]).length) { %><p class="ap-bank-muted">Sem saídas categorizadas no período.</p><% } %></div></article></section>
-      <section class="ap-bank-section-block"><div class="ap-bank-section-title"><h2>Maiores gastos do mês</h2></div><article class="ap-bank-compact-list op-surface-card"><div class="ap-bank-ranked-list"><% (bank.topExpenses||[]).slice(0,5).forEach(t=>{ %><div class="ap-bank-expense-row"><img src="<%= t.logoPath %>" alt="" loading="lazy"><div><strong><%= t.title %></strong><small><%= t.display_institution %> · <%= t.categoryLabel %></small></div><span><%= fmtBank(Math.abs(Number(t.amount_cents||0))) %></span></div><% }); %><% if (!(bank.topExpenses||[]).length) { %><p class="ap-bank-muted">Sem saídas no período.</p><% } %></div></article></section>
+      <section class="ap-bank-section-block"><article class="ap-bank-compact-list op-surface-card">
+  <div class="ap-bank-section-title"><h2>Principais categorias</h2></div><div class="ap-bank-ranked-list"><% (bank.categories||[]).forEach((c,idx)=>{ const pct=(Number(c.total_cents||0)/categoryMax)*100; %><div class="ap-bank-ranked-row"><span class="ap-bank-category-icon"><%= idx+1 %></span><div><strong><%= c.categoryLabel %></strong><i><b style="width:<%= pct %>%"></b></i></div><span><%= fmtBank(c.total_cents) %></span></div><% }); %><% if (!(bank.categories||[]).length) { %><p class="ap-bank-muted">Sem saídas categorizadas no período.</p><% } %></div></article></section>
+      <section class="ap-bank-section-block"><article class="ap-bank-compact-list op-surface-card">
+  <div class="ap-bank-section-title"><h2>Maiores gastos do mês</h2></div><div class="ap-bank-ranked-list"><% (bank.topExpenses||[]).slice(0,5).forEach(t=>{ %><div class="ap-bank-expense-row"><img src="<%= t.logoPath %>" alt="" loading="lazy"><div><strong><%= t.title %></strong><small><%= t.display_institution %> · <%= t.categoryLabel %></small></div><span><%= fmtBank(Math.abs(Number(t.amount_cents||0))) %></span></div><% }); %><% if (!(bank.topExpenses||[]).length) { %><p class="ap-bank-muted">Sem saídas no período.</p><% } %></div></article></section>
     </section>
 
     <% if ((bank.futurePending||[]).length) { %>
-      <section class="ap-bank-section-block"><div class="ap-bank-section-title"><h2>Despesas futuras</h2></div><article class="ap-bank-pending op-surface-card"><div><% bank.futurePending.forEach(t=>{ %><div class="ap-bank-expense-row ap-bank-future-row"><img src="<%= t.logoPath %>" alt="" loading="lazy"><div><strong><%= t.title %></strong><small><%= t.display_institution %> · previsto para <%= new Date(t.transaction_date).toLocaleDateString('pt-BR',{timeZone:'UTC'}) %></small></div><span class="ap-bank-pending-value"><small>Previsto</small><strong>− <%= fmtBank(Math.abs(Number(t.amount_cents||0))) %></strong></span></div><% }); %></div></article></section>
+      <section class="ap-bank-section-block"><article class="ap-bank-pending op-surface-card">
+  <div class="ap-bank-section-title"><h2>Despesas futuras</h2></div><div><% bank.futurePending.forEach(t=>{ %><div class="ap-bank-expense-row ap-bank-future-row"><img src="<%= t.logoPath %>" alt="" loading="lazy"><div><strong><%= t.title %></strong><small><%= t.display_institution %> · previsto para <%= new Date(t.transaction_date).toLocaleDateString('pt-BR',{timeZone:'UTC'}) %></small></div><span class="ap-bank-pending-value"><small>Previsto</small><strong>− <%= fmtBank(Math.abs(Number(t.amount_cents||0))) %></strong></span></div><% }); %></div></article></section>
     <% } %>
 
     <section class="ap-bank-section-block">
-      <div class="ap-bank-section-title"><h2>Extrato</h2></div>
       <article class="ap-bank-statement op-surface-card">
+        <div class="ap-bank-section-title"><h2>Extrato</h2></div>
         <form method="get" action="<%= bankBase %>" class="ap-bank-statement-filters">
           <input type="hidden" name="tab" value="flow">
           <% scopedAccountIds.forEach(id=>{ %><input type="hidden" name="accounts" value="<%= id %>"><% }); %>

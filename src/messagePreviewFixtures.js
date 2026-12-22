@@ -1,28 +1,6 @@
 const BASE_MESSAGE_PREVIEW_FIXTURES = {
   'whatsapp.summary.open.caption': { pessoa: 'Maria', periodo: '12/2026', valor_restante: 'R$ 150,00' },
   'whatsapp.summary.auto.second.pix_only': { pix_payload: '000201PIX-EXEMPLO' },
-  'notification.monthly_finance.income.single': {
-    descricao: 'freela da semana',
-    valor: 'R$ 280,00'
-  },
-  'notification.monthly_finance.expense.single.pay': {
-    descricao: 'internet de casa',
-    valor: 'R$ 119,90'
-  },
-  'notification.monthly_finance.expense.single.due': {
-    descricao: 'academia',
-    valor: 'R$ 89,90'
-  },
-  'notification.monthly_finance.income.multi': {
-    n_entradas: '2 entradas',
-    valor_total: 'R$ 850,00',
-    previsao_descricoes: 'freela e reembolso'
-  },
-  'notification.monthly_finance.expense.multi': {
-    n_saidas: '3 saidas',
-    valor_total: 'R$ 420,70',
-    previsao_descricoes: 'internet, academia e mercado'
-  },
   'push.card_due_today.single.first.partial': {
     cartao: 'Nubank',
     valor_restante: 'R$ 320,45'
@@ -132,10 +110,6 @@ const ADDITIONAL_MESSAGE_PREVIEW_FIXTURES = {
     n_pedidos: "3 pedidos",
   },
   "dashboard.friendship.unread": {
-    titulo_reaproveitado: "Hoje entra freela da semana",
-    body_reaproveitado: "freela da semana está no radar de hoje com R$ 280,00.",
-  },
-  "dashboard.monthly_finance.today": {
     titulo_reaproveitado: "Hoje entra freela da semana",
     body_reaproveitado: "freela da semana está no radar de hoje com R$ 280,00.",
   },

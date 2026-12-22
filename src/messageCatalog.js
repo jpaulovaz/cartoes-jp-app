@@ -28,83 +28,6 @@ const BASE_MESSAGE_CATALOG = [
     variables: [ { name: 'pix_payload', required: true, fields: ['body'] } ]
   },
   {
-    catalogId: 'NTF-009',
-    messageKey: 'notification.monthly_finance.income.single',
-    channel: 'Central de avisos do app + Push',
-    previewRenderer: 'notification',
-    category: 'Finanças mensais',
-    flow: 'Agenda financeira do mês',
-    purpose: 'Entrada prevista para hoje com um item',
-    defaultTitle: 'Hoje entra {descricao}',
-    defaultBody: '{descricao} esta no radar de hoje com {valor}.',
-    variables: [
-      { name: 'descricao', required: true, fields: ['title', 'body'] },
-      { name: 'valor', required: true, fields: ['body'] }
-    ]
-  },
-  {
-    catalogId: 'NTF-010',
-    messageKey: 'notification.monthly_finance.expense.single.pay',
-    channel: 'Central de avisos do app + Push',
-    previewRenderer: 'notification',
-    category: 'Finanças mensais',
-    flow: 'Agenda financeira do mês',
-    purpose: 'Saída marcada para hoje com um item',
-    defaultTitle: 'Hoje sai {descricao}',
-    defaultBody: '{descricao} esta marcado para hoje com {valor}.',
-    variables: [
-      { name: 'descricao', required: true, fields: ['title', 'body'] },
-      { name: 'valor', required: true, fields: ['body'] }
-    ]
-  },
-  {
-    catalogId: 'NTF-011',
-    messageKey: 'notification.monthly_finance.expense.single.due',
-    channel: 'Central de avisos do app + Push',
-    previewRenderer: 'notification',
-    category: 'Finanças mensais',
-    flow: 'Agenda financeira do mês',
-    purpose: 'Saída vencendo hoje com um item',
-    defaultTitle: 'Hoje vence {descricao}',
-    defaultBody: '{descricao} bate hoje com {valor} no radar.',
-    variables: [
-      { name: 'descricao', required: true, fields: ['title', 'body'] },
-      { name: 'valor', required: true, fields: ['body'] }
-    ]
-  },
-  {
-    catalogId: 'NTF-012',
-    messageKey: 'notification.monthly_finance.income.multi',
-    channel: 'Central de avisos do app + Push',
-    previewRenderer: 'notification',
-    category: 'Finanças mensais',
-    flow: 'Agenda financeira do mês',
-    purpose: 'Entradas previstas para hoje com vários itens',
-    defaultTitle: 'Hoje tem entradas do mês',
-    defaultBody: '{n_entradas} somam {valor_total}[ por conta de {previsao_descricoes}].',
-    variables: [
-      { name: 'n_entradas', required: true, fields: ['body'] },
-      { name: 'valor_total', required: true, fields: ['body'] },
-      { name: 'previsao_descricoes', required: false, fields: ['body'] }
-    ]
-  },
-  {
-    catalogId: 'NTF-013',
-    messageKey: 'notification.monthly_finance.expense.multi',
-    channel: 'Central de avisos do app + Push',
-    previewRenderer: 'notification',
-    category: 'Finanças mensais',
-    flow: 'Agenda financeira do mês',
-    purpose: 'Saídas previstas para hoje com vários itens',
-    defaultTitle: 'Hoje tem saídas do mês',
-    defaultBody: '{n_saidas} somam {valor_total}[ por conta de {previsao_descricoes}].',
-    variables: [
-      { name: 'n_saidas', required: true, fields: ['body'] },
-      { name: 'valor_total', required: true, fields: ['body'] },
-      { name: 'previsao_descricoes', required: false, fields: ['body'] }
-    ]
-  },
-  {
     catalogId: 'PUSH-001A',
     messageKey: 'push.card_due_today.single.first.partial',
     channel: 'Push automático (somente push)',
@@ -916,21 +839,6 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     category: "Aba Geral / alertas",
     flow: "Rede de contatos",
     purpose: "Novidade de amizade não lida",
-    defaultTitle: "{titulo_reaproveitado}",
-    defaultBody: "{body_reaproveitado}",
-    variables: [
-      { name: "titulo_reaproveitado", required: true, fields: ["title"] },
-      { name: "body_reaproveitado", required: true, fields: ["body"] },
-    ]
-  },
-  {
-    catalogId: "GER-011",
-    messageKey: "dashboard.monthly_finance.today",
-    channel: "Card de alerta na visão geral",
-    previewRenderer: "dashboard_alert",
-    category: "Aba Geral / alertas",
-    flow: "Agenda financeira do mês",
-    purpose: "Entradas/saídas do dia",
     defaultTitle: "{titulo_reaproveitado}",
     defaultBody: "{body_reaproveitado}",
     variables: [

@@ -39,7 +39,6 @@ function normalizeSections(rawSections = {}) {
     overview: source.overview !== false,
     cards: source.cards !== false,
     analytics: source.analytics !== false,
-    financeFlow: source.financeFlow !== false,
     people: source.people !== false
   };
   if (!Object.values(sections).some(Boolean)) sections.overview = true;

@@ -1,0 +1,12 @@
+src/routes/finances.routes.js
+src/controllers/finances.controller.js
+src/services/finances.service.js
+src/repositories/finances.repository.js
+src/financeCarryDeletion.js
+src/financeCarryRename.js
+src/financeExpression.js
+scripts/repair-finance-carry-keys-v8-0-14.py
+scripts/repair-finance-carry-keys-v8-0-14-manifest.json
+tests/ui/v8-0-14-finance-carry.test.js
+tests/ui/v8-0-9-detail-finance.test.js
+tests/finance_carry_repair_v814_test.py

@@ -6,7 +6,7 @@ function createAuthRepository(deps = {}) {
     markAppSetupCompleted
   } = deps;
 
-  function completeInitialSetup({ safeAdminEmail, safeAdminName, nextSettings, now, defaultFinanceCategories = [] }) {
+  function completeInitialSetup({ safeAdminEmail, safeAdminName, nextSettings, now }) {
     return db.transaction(() => {
       Object.entries(nextSettings).forEach(([key, value]) => {
         appSettingsUpsert.run(key, String(value ?? ''), now, null);
@@ -36,8 +36,6 @@ function createAuthRepository(deps = {}) {
         throw new Error('Não consegui preparar o admin inicial agora.');
       }
 
-      const insertCat = db.prepare('INSERT OR IGNORE INTO finance_categories (user_id, name) VALUES (?, ?)');
-      defaultFinanceCategories.forEach((category) => insertCat.run(adminId, category));
       ensurePurchaseCategoriesForUser(adminId);
       markAppSetupCompleted(true, adminId);
 

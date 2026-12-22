@@ -4,7 +4,7 @@ const { createNotificationsRouter } = require('./notifications.routes');
 const { createAdminMessagesRouter } = require('./adminMessages.routes');
 const { createAdminCoreRouter } = require('./adminCore.routes');
 const { createCardsRouter } = require('./cards.routes');
-const { createFinancesRouter } = require('./finances.routes');
+const { createMonthToolsRouter } = require('./monthTools.routes');
 const { createImportRouter } = require('./import.routes');
 const { createSummaryRouter } = require('./summary.routes');
 const { createPeopleRouter } = require('./people.routes');
@@ -41,8 +41,8 @@ function registerCardsRoutes(app, deps = {}) {
   app.use(createCardsRouter(deps));
 }
 
-function registerFinancesRoutes(app, deps = {}) {
-  app.use(createFinancesRouter(deps));
+function registerMonthToolsRoutes(app, deps = {}) {
+  app.use(createMonthToolsRouter(deps));
 }
 
 function registerImportRoutes(app, deps = {}) {
@@ -95,7 +95,7 @@ module.exports = {
   registerAdminCoreRoutes,
   registerAdminMessagesRoutes,
   registerCardsRoutes,
-  registerFinancesRoutes,
+  registerMonthToolsRoutes,
   registerImportRoutes,
   registerSummaryRoutes,
   registerPeopleRoutes,
@@ -112,7 +112,7 @@ module.exports = {
   createAdminCoreRouter,
   createAdminMessagesRouter,
   createCardsRouter,
-  createFinancesRouter,
+  createMonthToolsRouter,
   createImportRouter,
   createSummaryRouter,
   createPeopleRouter,

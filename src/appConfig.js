@@ -420,16 +420,6 @@ const SETTING_DEFINITIONS = [
     autoReload: true
   },
   {
-    key: 'MONTHLY_FINANCE_DATE_ALERT_ENABLED',
-    section: 'push',
-    label: 'Datas do mês ligadas',
-    helper: 'Liga ou pausa os alertas automáticos de grana que entra e grana que sai. Eles criam aviso interno e tentam push quando o sininho estiver pronto.',
-    input: 'switch',
-    defaultValue: '1',
-    required: false,
-    autoReload: true
-  },
-  {
     key: 'CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES',
     section: 'push',
     label: 'Intervalo de varredura',

@@ -54,7 +54,7 @@ const sw = read('public/sw.js');
 
 const pkg = JSON.parse(read('package.json'));
 
-check(pkg.version === '8.1.4', 'Versão inesperada');
+check(pkg.version === '8.1.5', 'Versão inesperada');
 
 for (const family of ['ap-neutral', 'ap-accent', 'ap-positive']) {
 
@@ -105,13 +105,12 @@ for (const component of ['dv80-attention', 'dv80-finance-panel', 'dv80-finance-p
   check(detail.includes(component) && read('public/detalhamento-v80.css').includes(component), `Componente não consolidado: ${component}`);
 
 }
-check(themeCss.includes('ap-finance-head__action') && detail.includes('ap-finance-row'), 'Editores financeiros originais não preservados');
-
-for (const action of ["openFinanceCreator('income')", "openFinanceCreator('expense')", "saveNotes('math'", "saveNotes('text'", "saveMath(", "openVariableEditor(", "deleteRow("]) {
-
-  check(detail.includes(action), `Ação financeira perdida: ${action}`);
-
+check(detail.includes('Aguardando novos recebimentos') && detail.includes('Aguardando novas despesas'), 'Indicadores financeiros descontinuados nao foram sinalizados');
+check(detail.includes('dv80-month-control') && detail.includes('Recebimentos, Despesas Fixas e Despesas Variáveis'), 'Area reservada ao novo controle financeiro ausente');
+for (const action of ["saveNotes('math'", "saveNotes('text'", "calculatePad()", "toggleLock('open')", "toggleLock('close')"]) {
+  check(detail.includes(action), `Ferramenta independente perdida: ${action}`);
 }
+check(!detail.includes('openFinanceCreator(') && !detail.includes('openVariableEditor('), 'Editor financeiro legado ainda presente');
 
 check(!/op-detalhamento-finance-card--(?:income|expense|calc|notes) \.op-detalhamento-panel-head\s*\{[^}]*gradient/s.test(appCss), 'Cabeçalho financeiro ainda usa gradiente');
 
@@ -131,7 +130,7 @@ check(themeCss.includes('height: 44px;') && themeCss.includes('min-height: 44px;
 
 check(themeCss.includes('text-align: right !important;'), 'Coluna direita das parcerias sem alinhamento');
 
-check(sw.includes('v8.1.4-tailwind-static1') && sw.includes("'/design-system.css'") && sw.includes('/detalhamento-v80.css?v=8.0.80'), 'Cache PWA/design system não atualizado');
+check(sw.includes('v8.1.5-retire-monthly-finances1') && sw.includes("'/design-system.css'") && sw.includes('/detalhamento-v80.css?v=8.0.80'), 'Cache PWA/design system não atualizado');
 
 check(bankView.includes('Conta Bancária') && bankView.includes('Visão geral') && bankView.includes('Fluxo'), 'Pagina Conta Bancaria nao segue o shell atual');
 
@@ -154,4 +153,4 @@ if (errors.length) {
   console.error(errors.join('\n'));
   process.exit(1);
 }
-console.log(`OK - tema Executivo 8.1.4: ${files.length} EJS, CSS Tailwind 3 compilado, design system e componentes preservados.`);
+console.log(`OK - tema Executivo 8.1.5: ${files.length} EJS, CSS Tailwind 3 compilado, design system e componentes preservados.`);

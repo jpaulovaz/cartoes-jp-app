@@ -9,8 +9,6 @@
   const positiveCategories = categories.filter(item => Number(item.total_cents || 0) > 0);
   const monthlyTrend = Array.isArray(analyticsSource.monthlyTrend) ? analyticsSource.monthlyTrend : [];
   const cardTrendByCard = Array.isArray(analyticsSource.cardTrendByCard) ? analyticsSource.cardTrendByCard : [];
-  const flowTrend = Array.isArray(analyticsSource.flowTrend) ? analyticsSource.flowTrend : [];
-  const financeTotals = financeAnalytics && financeAnalytics.totals ? financeAnalytics.totals : { incomeCents: 0, expenseCents: 0, netCents: 0 };
   const currentSpendCents = Number(graphKpis.totalSpentCents || 0);
   const previousPoint = monthlyTrend.length > 1 ? monthlyTrend[monthlyTrend.length - 2] : null;
   const previousSpendCents = Number(previousPoint && previousPoint.total_cents || 0);
@@ -21,15 +19,10 @@
   const categoryMax = Math.max(1, ...positiveCategories.map(item => Number(item.total_cents || 0)));
   const categoryTxnCount = categories.reduce((sum, item) => sum + Number(item.txn_count || 0), 0);
   const largestChanges = [...categories].filter(item => Number(item.delta_cents || 0) !== 0).sort((a,b) => Math.abs(Number(b.delta_cents)) - Math.abs(Number(a.delta_cents))).slice(0, 3);
-  const incomeCents = Number(financeTotals.incomeCents || 0);
-  const outOfCardExpenseCents = Number(financeTotals.expenseCents || 0);
-  const totalOutflowCents = outOfCardExpenseCents + currentSpendCents;
-  const netCents = incomeCents - totalOutflowCents;
   const monthNames = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const selectedMonthName = monthNames[Number(month)-1] || String(month).padStart(2,'0');
   const currentLabel = `${selectedMonthName} de ${year}`;
   const compareLabel = previousPoint ? `${monthNames[Number(previousPoint.month)-1] || 'mês anterior'}`.toLowerCase() : 'mês anterior';
-  const flowHistory = flowTrend.slice(-12);
   const colorSlots = ['#078c78','#3f9c90','#80b5aa','#c0aa81','#9baeb2','#d3bf9c','#dee8e5'];
   const donutSlices = positiveCategories.slice(0,6).map((item,i) => ({ label: item.label, cents: Number(item.total_cents || 0), color: colorSlots[i] }));
   const tailCents = positiveCategories.slice(6).reduce((sum,item) => sum + Number(item.total_cents || 0), 0);
@@ -40,7 +33,7 @@
     donutOffset += categoryTotal > 0 ? (slice.cents / categoryTotal) * 100 : 0;
     return `${slice.color} ${start.toFixed(3)}% ${donutOffset.toFixed(3)}%`;
   }).join(', ');
-  const payloadJson = JSON.stringify({monthlyTrend, cardTrendByCard, flowTrend}).replace(/</g,'\\u003c');
+  const payloadJson = JSON.stringify({monthlyTrend, cardTrendByCard}).replace(/</g,'\\u003c');
   const percentText = (amount, total) => total > 0 ? `${(Number(amount || 0) * 100 / total).toLocaleString('pt-BR',{ maximumFractionDigits: 1 })}%` : '0%';
   const signedPercent = (value) => value === null ? 'Sem base de comparação' : `${value > 0 ? '+' : ''}${value}%`;
   const deltaTone = (cents) => Number(cents) > 0 ? 'is-up' : (Number(cents) < 0 ? 'is-down' : 'is-flat');
@@ -212,30 +205,10 @@
       </section>
 
       <section id="analytics-panel-flow" data-op-tab-panel="flow" role="tabpanel" aria-labelledby="analytics-tab-flow" hidden>
-        <header class="op-analytics-v7__section-intro"><div><h2>Fluxo financeiro</h2><p>Entradas e saídas do período, incluindo sua parte nos cartões.</p></div></header>
-        <div class="op-analytics-v7__kpis op-analytics-v7__kpis--flow">
-          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label">Entradas</span><strong><%= formatBRLFromCents(incomeCents) %></strong><small>Caixa do mês</small></article>
-          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label">Saídas</span><strong><%= formatBRLFromCents(totalOutflowCents) %></strong><small>Cartões + despesas fora do cartão</small></article>
-          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label">Resultado</span><strong class="op-analytics-v7__result <%= netCents < 0 ? 'is-negative' : '' %>"><%= formatBRLFromCents(netCents) %></strong><small>Entradas menos saídas</small></article>
-        </div>
-        <div class="op-analytics-v7__flow-workspace">
-          <section class="op-analytics-v7__chart-block">
-            <article class="op-analytics-v7__panel op-analytics-v7__panel--flow-chart" aria-labelledby="analytics-flow-chart-title">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-chart-title">Entradas × saídas</h3><p>Últimos 12 meses</p></div><a href="/detalhamento/<%= year %>/<%= month %>" class="op-btn op-btn-secondary op-btn--compact">Abrir painel do mês</a></header>
-<div class="op-analytics-v7__graph" data-analytics-flow-chart></div></article>
-          </section>
-          <section class="op-analytics-v7__chart-block">
-            <article class="op-analytics-v7__panel op-analytics-v7__flow-history" aria-labelledby="analytics-flow-history-title">
-            <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-history-title">Evolução do fluxo</h3></div><span class="op-analytics-v7__small-note">12 meses</span></header>
-
-            <div class="op-analytics-v7__table-scroll" role="region" aria-label="Histórico do fluxo financeiro" tabindex="0"><table class="op-analytics-v7__table op-analytics-v7__table--flow-ledger"><thead><tr><th>Mês</th><th class="is-numeric">Entradas</th><th class="is-numeric">Saídas</th><th class="is-numeric">Resultado</th></tr></thead><tbody>
-              <% flowHistory.slice().reverse().forEach(point => { const i=Number(point.income_cents||0); const o=Number(point.total_outflow_cents||0); const result=i-o; %>
-                <tr><td><a class="op-analytics-v7__history-link" href="/detalhamento/<%= point.year %>/<%= point.month %>"><%= (monthNames[Number(point.month)-1] || point.month) %>/<%= point.year %></a></td><td class="is-numeric"><%= formatBRLFromCents(i) %></td><td class="is-numeric"><%= formatBRLFromCents(o) %></td><td class="is-numeric op-analytics-v7__table-strong <%= result < 0 ? 'op-analytics-v7__result is-negative' : '' %>"><%= formatBRLFromCents(result) %></td></tr>
-              <% }); %>
-            </tbody></table></div>
-            <% if (!flowHistory.length) { %><div class="op-analytics-v7__empty">Ainda não existem dados de fluxo para comparar.</div><% } %>
-            </article>
-          </section>
+        <header class="op-analytics-v7__section-intro"><div><h2>Fluxo financeiro</h2><p>Este relatório voltará com o novo controle de recebimentos e despesas.</p></div></header>
+        <div class="op-analytics-v7__panel ap-ui-card" role="status" style="padding:24px">
+          <h3>Fluxo financeiro em preparação</h3>
+          <p class="mt-2">Os totais e o gráfico de entradas, saídas e resultado estão indisponíveis temporariamente. Os demais gráficos de compras, cartões e categorias permanecem disponíveis.</p>
         </div>
       </section>
     </div>

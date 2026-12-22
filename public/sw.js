@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.1.4-tailwind-static1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.4-tailwind-static1';
+const STATIC_CACHE = 'acerttapay-static-v8.1.5-retire-monthly-finances1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.1.5-retire-monthly-finances1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -26,14 +26,14 @@ const PRECACHE_URLS = [
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js',
+  '/app.js?v=8.1.5',
   '/share-receipt-native-capture.js',
   '/sharing-duplicate-review.css',
   '/sharing-duplicate-review.js',
   '/sharing-group-review.css',
   '/sharing-group-review.js',
   '/settings-prototype.js',
-  '/admin-prototype-catalog.js',
+  '/admin-prototype-catalog.js?v=8.1.5',
   '/admin-prototype.js',
   '/pwa-portrait.js',
   '/pluggy-tabs.js',

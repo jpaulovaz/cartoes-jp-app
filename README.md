@@ -1,3 +1,28 @@
+## Atualização 8.1.5 — Descontinuação de Entradas e Saídas (Pré-Produção)
+
+**Baseline:** 8.1.4 consolidada. Este PATCH encerra o módulo antigo de Entradas e
+Saídas em `/detalhamento` e prepara a implantação do novo conceito de
+**Recebimentos, Despesas Fixas e Despesas Variáveis** (ainda NÃO implementado).
+
+- Remove os formulários, listagens, rotas de gravação e propagação do modelo antigo;
+  a rotina automática de alerta financeiro mensal também é desativada.
+- Mantém **todos os componentes de `/detalhamento`** necessários ao novo controle,
+  mas exibe `—` quando o saldo ou total depende de lançamentos ainda inexistentes.
+  O indicador **Cartões · sua parte** continua usando os valores reais dos cartões.
+- As abas de gastos, cartões e categorias de `/analytics` ficam intactas.
+  A aba **Fluxo** mostra um aviso de indisponibilidade em vez de totais falsos.
+- O resumo mensal por e-mail conserva cartões, compras, categorias, pessoas e CSV;
+  a seção antiga de fluxo e o saldo previsto deixam de ser exibidos.
+- Anotações e fechamento/reabertura de competências seguem funcionando através
+  de `/month-tools/notes/:year/:month` e `/month-tools/toggle-close`.
+- **`/bank-account`, Pluggy e suas operações NÃO são modificados.**
+- A estrutura das tabelas antigas permanece por compatibilidade. A limpeza de
+  seus registros em Pré-Produção é **separada e exclusivamente por comando
+  explícito**, com dry-run padrão, backup WAL consistente, transação e rollback.
+
+Consulte [o procedimento e as limitações](docs/releases/8.1.5.md). Nenhuma limpeza
+é iniciada por `git pull`, `npm run migrate` ou restart.
+
 ## Atualização 8.1.4 — Tailwind pré-compilado (sem CDN)
 
 Substitui a execução de `cdn.tailwindcss.com` nas páginas do AcerttaPay por
@@ -462,7 +487,6 @@ CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES=10
 CARD_DUE_PUSH_ENABLED=1
 CARD_DUE_PUSH_MAX_SENDS_PER_DAY=1
 CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES=0
-MONTHLY_FINANCE_DATE_ALERT_ENABLED=1
 
 # Gere uma vez por ambiente: openssl rand -base64 32
 PLUGGY_ENCRYPTION_KEY=...
@@ -479,7 +503,6 @@ PLUGGY_ENCRYPTION_KEY=...
 - `INACTIVITY_TIMEOUT_MINUTES` → expiração da sessão por inatividade;
 - `CARD_DUE_PUSH_TIMEZONE`, `CARD_DUE_PUSH_HOUR`, `CARD_DUE_PUSH_MINUTE` e `CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES` → agenda compartilhada das rotinas automáticas;
 - `CARD_DUE_PUSH_ENABLED`, `CARD_DUE_PUSH_MAX_SENDS_PER_DAY` e `CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES` → rotina de vencimento da fatura;
-- `MONTHLY_FINANCE_DATE_ALERT_ENABLED` → liga ou pausa os alertas automáticos das datas do mês;
 - `PLUGGY_ENCRYPTION_KEY` → chave local de 32 bytes em Base64 usada para proteger Client Secret e secrets pessoais de webhook Pluggy salvos no banco. Não deve ser trocada após cadastrar credenciais;
 
 </details>

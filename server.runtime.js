@@ -140,7 +140,7 @@ const {
   buildImportPreviewFromBuffer,
   applyImportPreview
 } = require('./src/messageCsvService');
-const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerFinancesRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes, registerPurchaseSharingRoutes } = require('./src/routes');
+const { registerAuthRoutes, registerSecurityRoutes, registerNotificationsRoutes, registerAdminCoreRoutes, registerAdminMessagesRoutes, registerCardsRoutes, registerMonthToolsRoutes, registerImportRoutes, registerSummaryRoutes, registerPeopleRoutes, registerSocialShareRoutes, registerMonthlyEmailSummaryRoutes, registerPurchaseCategoriesRoutes, registerPluggyWebhookRoutes, registerPluggyWebhookConfigRoutes, registerBankAccountsRoutes, registerPurchaseSharingRoutes } = require('./src/routes');
 const { createCardsService } = require('./src/services/cards.service');
 const { applyMonthCardVisuals } = require('./src/services/monthCardVisuals.service');
 const { selectDashboardCardPreview } = require('./src/services/dashboardPreview.service');
@@ -558,9 +558,6 @@ let googleAuthConfigured = false;
 let scheduledDuePushSweepRunning = false;
 let duePushSchedulerInitialHandle = null;
 let duePushSchedulerIntervalHandle = null;
-let scheduledMonthlyFinanceAlertSweepRunning = false;
-let financeDateAlertSchedulerInitialHandle = null;
-let financeDateAlertSchedulerIntervalHandle = null;
 let purchaseAttentionSweepRunning = false;
 let purchaseAttentionSchedulerInitialHandle = null;
 let purchaseAttentionSchedulerIntervalHandle = null;
@@ -713,13 +710,6 @@ function getCardDueTodayPushRuntimeConfig() {
     duePushEnabled: getSettingBoolean('CARD_DUE_PUSH_ENABLED', true),
     maxSendsPerDay: Math.max(0, Number(getSettingInt('CARD_DUE_PUSH_MAX_SENDS_PER_DAY', 1) || 0)),
     repeatIntervalMinutes: Math.max(0, Number(getSettingInt('CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES', 0) || 0))
-  };
-}
-
-function getMonthlyFinanceDateAlertRuntimeConfig() {
-  return {
-    enabled: getSettingBoolean('MONTHLY_FINANCE_DATE_ALERT_ENABLED', true),
-    ...getAutomaticAlertScheduleRuntimeConfig()
   };
 }
 
@@ -2037,26 +2027,6 @@ function clearCardDueTodayPushScheduler() {
   }
 }
 
-function clearFinanceDateAlertScheduler() {
-  if (financeDateAlertSchedulerInitialHandle) clearTimeout(financeDateAlertSchedulerInitialHandle);
-  if (financeDateAlertSchedulerIntervalHandle) clearInterval(financeDateAlertSchedulerIntervalHandle);
-  financeDateAlertSchedulerInitialHandle = null;
-  financeDateAlertSchedulerIntervalHandle = null;
-}
-
-function restartFinanceDateAlertScheduler() {
-  clearFinanceDateAlertScheduler();
-  if (!getMonthlyFinanceDateAlertRuntimeConfig().enabled) return;
-  const cadence = getAutomaticAlertScheduleRuntimeConfig();
-  const intervalMs = Math.max(1, cadence.checkIntervalMinutes) * 60 * 1000;
-  financeDateAlertSchedulerInitialHandle = setTimeout(() => {
-    runMonthlyFinanceDateAlertSweep().catch((error) => console.error('[finance-date]', error.message));
-  }, 15000);
-  financeDateAlertSchedulerIntervalHandle = setInterval(() => {
-    runMonthlyFinanceDateAlertSweep().catch((error) => console.error('[finance-date]', error.message));
-  }, intervalMs);
-}
-
 function clearPurchaseAttentionScheduler() {
   if (purchaseAttentionSchedulerInitialHandle) clearTimeout(purchaseAttentionSchedulerInitialHandle);
   if (purchaseAttentionSchedulerIntervalHandle) clearInterval(purchaseAttentionSchedulerIntervalHandle);
@@ -2194,7 +2164,6 @@ function refreshRuntimeSettings({ restartScheduler = true } = {}) {
   configureGoogleStrategy();
   if (restartScheduler) {
     restartCardDueTodayPushScheduler();
-    restartFinanceDateAlertScheduler();
     restartPurchaseAttentionScheduler();
     restartRecurringScheduler();
     restartDatabaseMaintenanceScheduler();
@@ -2229,7 +2198,6 @@ function buildPushAdminState() {
   const infrastructureConfig = getPushInfrastructureRuntimeConfig();
   const scheduleConfig = getAutomaticAlertScheduleRuntimeConfig();
   const cardDueConfig = getCardDueTodayPushRuntimeConfig();
-  const monthlyFinanceConfig = getMonthlyFinanceDateAlertRuntimeConfig();
   const pushReady = isPushConfigured();
 
   const buildRoutineMeta = ({ key, title, description, scopeLabel, enabled, usesInternalNotification, channelLabel, helperText, fieldKeys }) => {
@@ -2284,19 +2252,6 @@ function buildPushAdminState() {
       channelLabel: 'Push web',
       helperText: cardDueHelper,
       fieldKeys: ['CARD_DUE_PUSH_ENABLED', 'CARD_DUE_PUSH_MAX_SENDS_PER_DAY', 'CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES']
-    }),
-    buildRoutineMeta({
-      key: 'monthly_finance_date',
-      title: 'Datas do mês',
-      description: 'Lembra o dia marcado da grana que entra e da grana que sai.',
-      scopeLabel: 'Entradas e saídas do mês',
-      enabled: !!monthlyFinanceConfig.enabled,
-      usesInternalNotification: true,
-      channelLabel: 'Aviso interno + push web',
-      helperText: pushReady
-        ? 'Usa a agenda automática e envia push web quando o navegador estiver disponível.'
-        : 'Sem VAPID, os avisos internos do aplicativo continuam disponíveis.',
-      fieldKeys: ['MONTHLY_FINANCE_DATE_ALERT_ENABLED']
     }),
     buildRoutineMeta({
       key: 'pluggy_review_reminders',
@@ -2518,7 +2473,6 @@ refreshRuntimeSettings({ restartScheduler: false });
 
 const BOOTSTRAP_SESSION_SECRET = getSettingText('SESSION_SECRET', 'chave-secreta-padrao');
 const BOOTSTRAP_PORT = getSettingInt('PORT', 3000);
-const DEFAULT_FINANCE_CATEGORIES = ['Prestação Apartamento', 'Luz', 'Internet', 'Condomínio', 'Tim'];
 const DEFAULT_PURCHASE_CATEGORIES = [
   'Mercado',
   'Açougue',
@@ -3221,7 +3175,6 @@ function safeRenderView(res, view, locals = {}) {
 const USER_NOTIFICATION_PREFERENCE_GROUPS = Object.freeze([
   { key: 'friendship_activity', title: 'Amizades', description: 'Convites, aceitações e novidades de amizades.' },
   { key: 'card_due_today', title: 'Vencimento da fatura', description: 'Lembretes no dia do vencimento.' },
-  { key: 'finance_date_alerts', title: 'Datas do mês', description: 'Avisos sobre suas entradas e saídas.' },
   { key: 'pluggy_review_reminders', title: 'Compras Pluggy para revisar', description: 'Novas possíveis duplicidades e lembrete diário enquanto houver revisão pendente.' },
   { key: 'unassigned_purchase_reminders', title: 'Compras sem pessoas', description: 'Avisa quando uma compra fica sem pessoa e relembra diariamente até você distribuir.' }
 ]);
@@ -3251,7 +3204,7 @@ function getUserNotificationPreferences(userId) {
   if (!safeUserId) return getDefaultUserNotificationPreferences(null);
 
   const row = db.prepare(`
-    SELECT user_id, friendship_activity, card_due_today, finance_date_alerts,
+    SELECT user_id, friendship_activity, card_due_today,
            pluggy_review_reminders, unassigned_purchase_reminders, updated_at
     FROM user_notification_preferences
     WHERE user_id = ?
@@ -3290,13 +3243,12 @@ function upsertUserNotificationPreferences(userId, overrides = {}) {
 
   db.prepare(`
     INSERT INTO user_notification_preferences (
-      user_id, friendship_activity, card_due_today, finance_date_alerts,
+      user_id, friendship_activity, card_due_today,
       pluggy_review_reminders, unassigned_purchase_reminders, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       friendship_activity = excluded.friendship_activity,
       card_due_today = excluded.card_due_today,
-      finance_date_alerts = excluded.finance_date_alerts,
       pluggy_review_reminders = excluded.pluggy_review_reminders,
       unassigned_purchase_reminders = excluded.unassigned_purchase_reminders,
       updated_at = excluded.updated_at
@@ -3304,7 +3256,6 @@ function upsertUserNotificationPreferences(userId, overrides = {}) {
     next.user_id,
     next.friendship_activity,
     next.card_due_today,
-    next.finance_date_alerts,
     next.pluggy_review_reminders,
     next.unassigned_purchase_reminders,
     next.updated_at
@@ -3337,7 +3288,6 @@ function resolveNotificationPreferenceGroupKey({ groupKey = null, type = null, t
   const safeTitle = String(title || '').trim().toLowerCase();
 
   if (safeType === 'friend_request' || safeType === 'friendship_update') return 'friendship_activity';
-  if (safeType === 'monthly_finance_date' || safeRelatedType === 'monthly_finance') return 'finance_date_alerts';
   if (safeType === 'pluggy_duplicate_review' || safeType === 'pluggy_duplicate_reminder') return 'pluggy_review_reminders';
   if (safeType === 'purchase_unassigned_new' || safeType === 'purchase_unassigned_reminder') return 'unassigned_purchase_reminders';
 
@@ -4686,7 +4636,6 @@ registerAuthRoutes(app, {
   sanitizeSettingValue,
   buildSeedValue,
   currentConfigTimestamp,
-  DEFAULT_FINANCE_CATEGORIES,
   refreshRuntimeSettings,
   getFriendlyErrorMessage,
   isGoogleAuthConfigured,
@@ -5231,950 +5180,6 @@ function coerceMoneyValueToCents(rawValue, fallback = 0) {
 function firstTwoNames(value) {
   const parts = String(value || "").trim().split(/\s+/).filter(Boolean);
   return parts.slice(0, 2).join(" ") || "Você";
-}
-
-const FINANCE_TYPES = ["income", "expense"];
-const FINANCE_TYPE_SET = new Set(FINANCE_TYPES);
-const FINANCE_AMOUNT_MODES = ["fixed", "variable"];
-const FINANCE_AMOUNT_MODE_SET = new Set(FINANCE_AMOUNT_MODES);
-const FINANCE_SCHEDULE_KINDS = ["receive", "due", "pay"];
-const FINANCE_SCHEDULE_KIND_SET = new Set(FINANCE_SCHEDULE_KINDS);
-
-function normalizeFinanceDayOfMonth(value) {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed >= 1 && parsed <= 31 ? parsed : null;
-}
-
-function normalizeFinanceScheduleKind(value, financeType = null) {
-  const safeType = normalizeFinanceType(financeType);
-  const normalized = String(value || "").trim().toLowerCase();
-
-  if (safeType === 'income') {
-    return 'receive';
-  }
-
-  if (safeType === 'expense') {
-    if (normalized === 'pay' || normalized === 'due') return normalized;
-    return 'due';
-  }
-
-  return FINANCE_SCHEDULE_KIND_SET.has(normalized) ? normalized : null;
-}
-
-function resolveFinanceScheduleKind(finance = {}) {
-  const dayOfMonth = normalizeFinanceDayOfMonth(finance?.day_of_month);
-  if (!dayOfMonth) return null;
-  return normalizeFinanceScheduleKind(finance?.schedule_kind, finance?.type);
-}
-
-function computeMonthlyFinanceEffectiveDate(year, month, dayOfMonth) {
-  const safeYear = Number(year || 0);
-  const safeMonth = Number(month || 0);
-  const safeDay = normalizeFinanceDayOfMonth(dayOfMonth);
-  if (!safeYear || safeMonth < 1 || safeMonth > 12 || !safeDay) return '';
-
-  const base = dayjs(`${safeYear}-${String(safeMonth).padStart(2, '0')}-01`);
-  if (!base.isValid()) return '';
-  const resolvedDay = Math.min(safeDay, base.daysInMonth());
-  return `${safeYear}-${String(safeMonth).padStart(2, '0')}-${String(resolvedDay).padStart(2, '0')}`;
-}
-
-function formatMonthDayLabel(value) {
-  const safeValue = String(value || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(safeValue)) return '';
-  const parsed = dayjs(safeValue);
-  return parsed.isValid() ? parsed.format('DD/MM') : '';
-}
-
-function formatMonthYearLabel(value) {
-  const safeValue = String(value || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(safeValue)) return '';
-  const parsed = dayjs(safeValue);
-  return parsed.isValid() ? parsed.format('MM/YY') : '';
-}
-
-function buildFixedFinanceScheduleChipLabel(finance = {}, { effectiveDate = '' } = {}) {
-  const dayOfMonth = normalizeFinanceDayOfMonth(finance?.day_of_month);
-  if (!dayOfMonth) return '';
-
-  const paddedDay = String(dayOfMonth).padStart(2, '0');
-  const type = normalizeFinanceType(finance?.type);
-  const scheduleKind = resolveFinanceScheduleKind(finance);
-
-  if (type === 'income') return `Entra dia ${paddedDay}`;
-  if (scheduleKind === 'pay') return `Pago dia ${paddedDay}`;
-  return `Vence dia ${paddedDay}`;
-}
-
-function buildVariableFinanceScheduleSummary(finance = {}, { todayDateKey = '', contextYear = null, contextMonth = null } = {}) {
-  const type = normalizeFinanceType(finance?.type);
-  const items = Array.isArray(finance?.items) ? finance.items : [];
-  if (!items.length) return { label: '', tone: 'default' };
-
-  const datedItems = items
-    .map((item) => ({
-      ...item,
-      date_key: normalizeFinanceItemDate(item?.item_date),
-      amount_cents: Math.max(0, Number(item?.amount_cents || 0) || 0),
-      is_paid: normalizeFinancePaidFlag(item?.is_paid)
-    }))
-    .filter((item) => item.date_key && item.amount_cents > 0)
-    .sort((a, b) => String(a.date_key).localeCompare(String(b.date_key)));
-
-  if (!datedItems.length) return { label: '', tone: 'default' };
-
-  const relevantItems = type === 'expense'
-    ? datedItems.filter((item) => item.is_paid !== 1)
-    : datedItems;
-
-  if (!relevantItems.length) {
-    return type === 'expense'
-      ? { label: 'Tudo pago na listinha', tone: 'success' }
-      : { label: `Último em ${formatMonthDayLabel(datedItems[datedItems.length - 1].date_key)}`, tone: 'default' };
-  }
-
-  const todayItems = todayDateKey ? relevantItems.filter((item) => item.date_key === todayDateKey) : [];
-  if (todayItems.length) {
-    return {
-      label: todayItems.length === 1 ? 'Tem 1 hoje' : `Tem ${todayItems.length} hoje`,
-      tone: type === 'expense' ? 'warning' : 'info'
-    };
-  }
-
-  const referenceDate = (() => {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(String(todayDateKey || ''))) return todayDateKey;
-    if (contextYear && contextMonth) return `${contextYear}-${String(contextMonth).padStart(2, '0')}-01`;
-    return '';
-  })();
-
-  let nextItem = null;
-  if (referenceDate) {
-    nextItem = relevantItems.find((item) => item.date_key >= referenceDate) || null;
-  }
-  if (!nextItem) nextItem = relevantItems[0] || null;
-
-  if (nextItem) {
-    return {
-      label: `Próximo em ${formatMonthDayLabel(nextItem.date_key)}`,
-      tone: 'default'
-    };
-  }
-
-  return { label: '', tone: 'default' };
-}
-
-function decorateMonthlyFinancesForView(finances = [], { year = null, month = null, todayDateKey = '' } = {}) {
-  const safeYear = Number(year || 0);
-  const safeMonth = Number(month || 0);
-  return (Array.isArray(finances) ? finances : []).map((finance) => {
-    const amountMode = normalizeFinanceAmountMode(finance?.amount_mode);
-    const decorated = { ...finance };
-
-    if (amountMode === 'fixed') {
-      const dayOfMonth = normalizeFinanceDayOfMonth(finance?.day_of_month);
-      const effectiveDate = dayOfMonth ? computeMonthlyFinanceEffectiveDate(safeYear, safeMonth, dayOfMonth) : '';
-      decorated.schedule_meta = {
-        kind: 'fixed',
-        hasSchedule: !!dayOfMonth,
-        chipLabel: buildFixedFinanceScheduleChipLabel(finance, { effectiveDate }),
-        effectiveDate,
-        effectiveDateLabel: formatMonthDayLabel(effectiveDate),
-        isToday: !!effectiveDate && effectiveDate === todayDateKey,
-        buttonLabel: dayOfMonth ? buildFixedFinanceScheduleChipLabel(finance, { effectiveDate }) : 'Adicionar dia',
-        helperLabel: ''
-      };
-      return decorated;
-    }
-
-    decorated.schedule_meta = {
-      kind: 'variable',
-      ...(buildVariableFinanceScheduleSummary(finance, { todayDateKey, contextYear: safeYear, contextMonth: safeMonth }))
-    };
-    return decorated;
-  });
-}
-
-function resolveMonthlyFinanceAlertHref(type, year, month) {
-  const safeType = normalizeFinanceType(type) || 'expense';
-  return `/detalhamento/${Number(year || 0)}/${Number(month || 0)}${safeType === 'income' ? '#grana-entra' : '#grana-sai'}`;
-}
-
-function buildMonthlyFinanceOccurrencePreview(items = []) {
-  const names = Array.from(new Set((Array.isArray(items) ? items : [])
-    .map((item) => String(item?.description || '').trim())
-    .filter(Boolean)));
-  if (!names.length) return '';
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]} e ${names[1]}`;
-  return `${names[0]}, ${names[1]} e mais ${names.length - 2}`;
-}
-
-function buildMonthlyFinanceDateNotificationPayload(type, items = [], { year = null, month = null, dateKey = null } = {}) {
-  const safeType = normalizeFinanceType(type) || 'expense';
-  const list = Array.isArray(items) ? items.filter(Boolean) : [];
-  const totalCents = list.reduce((sum, item) => sum + Math.max(0, Number(item?.amount_cents || 0) || 0), 0);
-  const href = resolveMonthlyFinanceAlertHref(safeType, year, month);
-
-  if (list.length === 1) {
-    const item = list[0];
-    const label = String(item?.description || '').trim() || (safeType === 'income' ? 'essa entrada' : 'essa saída');
-    const safeKind = String(item?.schedule_kind || 'due').trim();
-    const messageKey = safeType === 'income'
-      ? 'notification.monthly_finance.income.single'
-      : safeKind === 'pay'
-        ? 'notification.monthly_finance.expense.single.pay'
-        : 'notification.monthly_finance.expense.single.due';
-    const fallbackTitle = safeType === 'income'
-      ? `Hoje entra ${label}`
-      : safeKind === 'pay'
-        ? `Hoje sai ${label}`
-        : `Hoje vence ${label}`;
-    const fallbackBody = safeType === 'income'
-      ? `${label} está no radar de hoje com ${formatBRLFromCents(item.amount_cents)}.`
-      : safeKind === 'pay'
-        ? `${label} está marcado para hoje com ${formatBRLFromCents(item.amount_cents)}.`
-        : `${label} bate hoje com ${formatBRLFromCents(item.amount_cents)} no radar.`;
-    const resolved = resolveCatalogText(messageKey, {
-      descricao: label,
-      valor: formatBRLFromCents(item.amount_cents)
-    }, {
-      fallbackTitle,
-      fallbackBody
-    });
-
-    return {
-      title: resolved.title,
-      body: resolved.body,
-      href,
-      payloadMeta: { type: safeType, dateKey, totalCents, count: 1, scheduleKind: safeKind }
-    };
-  }
-
-  const preview = buildMonthlyFinanceOccurrencePreview(list);
-  const messageKey = safeType === 'income'
-    ? 'notification.monthly_finance.income.multi'
-    : 'notification.monthly_finance.expense.multi';
-  const fallbackTitle = safeType === 'income' ? 'Hoje tem entradas do mês' : 'Hoje tem saídas do mês';
-  const fallbackBody = `${formatCountLabel(list.length, safeType === 'income' ? 'entrada' : 'saída', safeType === 'income' ? 'entradas' : 'saídas')} somam ${formatBRLFromCents(totalCents)}${preview ? ` por conta de ${preview}` : ''}.`;
-  const resolved = resolveCatalogText(messageKey, {
-    n_entradas: safeType === 'income' ? formatCountLabel(list.length, 'entrada', 'entradas') : '',
-    n_saidas: safeType === 'expense' ? formatCountLabel(list.length, 'saida', 'saidas') : '',
-    valor_total: formatBRLFromCents(totalCents),
-    previsao_descricoes: preview
-  }, {
-    fallbackTitle,
-    fallbackBody
-  });
-
-  return {
-    title: resolved.title,
-    body: resolved.body,
-    href,
-    payloadMeta: { type: safeType, dateKey, totalCents, count: list.length }
-  };
-}
-
-function buildMonthlyFinanceDashboardAlert(type, items = [], { year = null, month = null, dateKey = null } = {}) {
-  const payload = buildMonthlyFinanceDateNotificationPayload(type, items, { year, month, dateKey });
-  const resolved = resolveCatalogText('dashboard.monthly_finance.today', {
-    titulo_reaproveitado: payload.title,
-    body_reaproveitado: payload.body
-  }, {
-    fallbackTitle: payload.title,
-    fallbackBody: payload.body
-  });
-  return {
-    type: normalizeFinanceType(type) === 'expense' ? 'warning' : 'info',
-    icon: normalizeFinanceType(type) === 'expense' ? '🧾' : '✨',
-    title: resolved.title,
-    description: resolved.body,
-    href: payload.href
-  };
-}
-
-
-function normalizeFinanceType(value) {
-  const normalized = String(value || "").trim().toLowerCase();
-  return FINANCE_TYPE_SET.has(normalized) ? normalized : null;
-}
-
-function normalizeFinanceAmountMode(value) {
-  const normalized = String(value || "").trim().toLowerCase();
-  return FINANCE_AMOUNT_MODE_SET.has(normalized) ? normalized : "fixed";
-}
-
-function sanitizeFinanceDescription(value) {
-  const normalized = String(value || "").replace(/\s+/g, " ").trim();
-  if (!normalized) {
-    throw new Error("Dá um nome para esse item antes de salvar.");
-  }
-  return normalized.slice(0, 120);
-}
-
-function normalizeFinanceItemDate(value) {
-  const normalized = String(value || "").trim();
-  return /^\d{4}-\d{2}-\d{2}$/.test(normalized) ? "" + normalized : "";
-}
-
-function normalizeFinancePaidFlag(value) {
-  if (value === true || value === 1) return 1;
-  const normalized = String(value ?? '').trim().toLowerCase();
-  return ['1', 'true', 'sim', 'yes', 'on'].includes(normalized) ? 1 : 0;
-}
-
-function normalizePositiveInteger(value) {
-  const parsed = Number(value);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : 0;
-}
-
-function sanitizeVariableFinanceItems(items) {
-  if (!Array.isArray(items)) return [];
-
-  const normalizedItems = [];
-  for (const rawItem of items.slice(0, 120)) {
-    const itemId = normalizePositiveInteger(rawItem?.id ?? rawItem?.item_id);
-    const itemDate = normalizeFinanceItemDate(rawItem?.item_date ?? rawItem?.date);
-    const itemSource = String(rawItem?.item_source ?? rawItem?.source ?? "")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 120);
-    const rawAmount = Number(rawItem?.amount_cents ?? rawItem?.amountCents ?? rawItem?.amount ?? 0);
-    const amountCents = Number.isFinite(rawAmount) ? Math.max(0, Math.round(rawAmount)) : 0;
-    const isPaid = normalizeFinancePaidFlag(rawItem?.is_paid ?? rawItem?.isPaid);
-
-    if (!itemDate && !itemSource && amountCents === 0) continue;
-
-    if (!itemDate || !itemSource || amountCents <= 0) {
-      throw new Error("Em vários lançamentos, preencha data, origem e valor certinhos.");
-    }
-
-    normalizedItems.push({
-      id: itemId || null,
-      item_date: itemDate,
-      item_source: itemSource,
-      amount_cents: amountCents,
-      is_paid: isPaid
-    });
-  }
-
-  return normalizedItems;
-}
-
-function sumFinanceItemCents(items) {
-  return (Array.isArray(items) ? items : []).reduce((sum, item) => sum + Number(item?.amount_cents || 0), 0);
-}
-
-function normalizeMonthlyFinanceCarryKey(value) {
-  const normalized = String(value || '').trim();
-  return normalized ? normalized.slice(0, 64) : '';
-}
-
-function createMonthlyFinanceCarryKey() {
-  if (typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return crypto.randomBytes(16).toString('hex');
-}
-
-function getPreviousMonthYear(month, year) {
-  let prevMonth = Number(month) - 1;
-  let prevYear = Number(year);
-  if (prevMonth < 1) {
-    prevMonth = 12;
-    prevYear -= 1;
-  }
-  return { month: prevMonth, year: prevYear };
-}
-
-function getNextMonthYear(month, year) {
-  let nextMonth = Number(month) + 1;
-  let nextYear = Number(year);
-  if (nextMonth > 12) {
-    nextMonth = 1;
-    nextYear += 1;
-  }
-  return { month: nextMonth, year: nextYear };
-}
-
-function normalizeMonthlyFinanceScheduleRow(row) {
-  const normalizedDay = normalizeFinanceDayOfMonth(row?.day_of_month);
-  return {
-    ...row,
-    amount_mode: normalizeFinanceAmountMode(row?.amount_mode),
-    carry_key: normalizeMonthlyFinanceCarryKey(row?.carry_key),
-    day_of_month: normalizedDay,
-    schedule_kind: normalizedDay ? normalizeFinanceScheduleKind(row?.schedule_kind, row?.type) : null
-  };
-}
-
-function getFutureFixedFinanceRowsByCarryKey(userId, carryKey, month, year) {
-  const resolvedCarryKey = normalizeMonthlyFinanceCarryKey(carryKey);
-  if (!resolvedCarryKey) return [];
-
-  return db.prepare(`
-    SELECT id, month, year, type, amount_mode, carry_key, day_of_month, schedule_kind
-    FROM monthly_finances
-    WHERE user_id = ? AND carry_key = ?
-      AND (year > ? OR (year = ? AND month > ?))
-    ORDER BY year ASC, month ASC, id ASC
-  `).all(userId, resolvedCarryKey, Number(year), Number(year), Number(month))
-    .map((row) => normalizeMonthlyFinanceScheduleRow(row))
-    .filter((row) => row.amount_mode === 'fixed');
-}
-
-function getContiguousFutureLegacyFixedFinanceRows(userId, sourceFinance) {
-  const sourceType = normalizeFinanceType(sourceFinance?.type);
-  const sourceAmountMode = normalizeFinanceAmountMode(sourceFinance?.amount_mode);
-  const sourceDescription = String(sourceFinance?.description ?? '').trim();
-  const sourceMonth = Number(sourceFinance?.month || 0);
-  const sourceYear = Number(sourceFinance?.year || 0);
-  const sourceCategoryId = sourceFinance?.category_id == null ? null : Number(sourceFinance.category_id);
-
-  if (sourceAmountMode !== 'fixed' || !sourceType || !sourceMonth || !sourceYear || !sourceDescription) {
-    return [];
-  }
-
-  const selectLegacyRows = db.prepare(`
-    SELECT id, month, year, type, amount_mode, carry_key, day_of_month, schedule_kind
-    FROM monthly_finances
-    WHERE user_id = ? AND month = ? AND year = ? AND type = ? AND amount_mode = 'fixed'
-      AND ((? IS NULL AND category_id IS NULL) OR category_id = ?)
-      AND TRIM(COALESCE(description, '')) = ?
-      AND (carry_key IS NULL OR TRIM(carry_key) = '')
-    ORDER BY id ASC
-  `);
-
-  const rows = [];
-  let cursor = getNextMonthYear(sourceMonth, sourceYear);
-
-  for (let depth = 0; depth < 120; depth += 1) {
-    const candidates = selectLegacyRows.all(
-      userId,
-      cursor.month,
-      cursor.year,
-      sourceType,
-      sourceCategoryId,
-      sourceCategoryId,
-      sourceDescription
-    );
-
-    if (candidates.length !== 1) {
-      break;
-    }
-
-    rows.push(normalizeMonthlyFinanceScheduleRow(candidates[0]));
-    cursor = getNextMonthYear(cursor.month, cursor.year);
-  }
-
-  return rows;
-}
-
-function syncFutureLegacyFixedFinanceScheduleFromRow(userId, sourceFinance, {
-  nextDayOfMonth = null,
-  nextScheduleKind = null,
-  nextCarryKey = ''
-} = {}) {
-  if (normalizeFinanceAmountMode(sourceFinance?.amount_mode) !== 'fixed') {
-    return 0;
-  }
-
-  const resolvedNextDay = normalizeFinanceDayOfMonth(nextDayOfMonth);
-  if (!resolvedNextDay) {
-    return 0;
-  }
-
-  const resolvedNextKind = normalizeFinanceScheduleKind(nextScheduleKind, sourceFinance?.type);
-  const previousDay = normalizeFinanceDayOfMonth(sourceFinance?.day_of_month);
-  const previousKind = previousDay ? normalizeFinanceScheduleKind(sourceFinance?.schedule_kind, sourceFinance?.type) : null;
-  const sourceCarryKey = normalizeMonthlyFinanceCarryKey(sourceFinance?.carry_key);
-  const resolvedNextCarryKey = normalizeMonthlyFinanceCarryKey(nextCarryKey || sourceCarryKey);
-
-  const rowsById = new Map();
-  for (const row of getFutureFixedFinanceRowsByCarryKey(userId, sourceCarryKey, sourceFinance?.month, sourceFinance?.year)) {
-    rowsById.set(Number(row.id || 0), row);
-  }
-  for (const row of getContiguousFutureLegacyFixedFinanceRows(userId, sourceFinance)) {
-    rowsById.set(Number(row.id || 0), row);
-  }
-
-  const targetRows = Array.from(rowsById.values()).sort((a, b) => {
-    const yearDiff = Number(a.year || 0) - Number(b.year || 0);
-    if (yearDiff !== 0) return yearDiff;
-    const monthDiff = Number(a.month || 0) - Number(b.month || 0);
-    if (monthDiff !== 0) return monthDiff;
-    return Number(a.id || 0) - Number(b.id || 0);
-  });
-
-  if (!targetRows.length) {
-    return 0;
-  }
-
-  const updateRow = db.prepare(`
-    UPDATE monthly_finances
-    SET day_of_month = ?, schedule_kind = ?, carry_key = COALESCE(NULLIF(TRIM(carry_key), ''), ?)
-    WHERE id = ? AND user_id = ?
-  `);
-
-  let updatedCount = 0;
-
-  db.transaction(() => {
-    for (const row of targetRows) {
-      if (row.amount_mode !== 'fixed') {
-        continue;
-      }
-
-      const rowDay = normalizeFinanceDayOfMonth(row.day_of_month);
-      const rowKind = rowDay ? normalizeFinanceScheduleKind(row.schedule_kind, row.type) : null;
-      const matchesPreviousSchedule = previousDay
-        && rowDay === previousDay
-        && (rowKind || null) === (previousKind || null);
-      const matchesNextScheduleWithoutCarryKey = !normalizeMonthlyFinanceCarryKey(row.carry_key)
-        && rowDay === resolvedNextDay
-        && (rowKind || null) === (resolvedNextKind || null);
-      const shouldUpdate = !rowDay || matchesPreviousSchedule || matchesNextScheduleWithoutCarryKey;
-
-      if (!shouldUpdate) {
-        continue;
-      }
-
-      const result = updateRow.run(
-        resolvedNextDay,
-        resolvedNextKind,
-        resolvedNextCarryKey || null,
-        row.id,
-        userId
-      );
-
-      if (Number(result.changes || 0) > 0) {
-        updatedCount += 1;
-      }
-    }
-  })();
-
-  return updatedCount;
-}
-
-function syncMonthlyFinanceCarryForward(userId, month, year) {
-  const { month: prevMonth, year: prevYear } = getPreviousMonthYear(month, year);
-
-  const previousRows = db.prepare(`
-    SELECT id, type, category_id, description, amount_mode, carry_key, day_of_month, schedule_kind
-    FROM monthly_finances
-    WHERE user_id = ? AND month = ? AND year = ?
-      AND carry_key IS NOT NULL AND TRIM(carry_key) <> ''
-    ORDER BY id ASC
-  `).all(userId, prevMonth, prevYear).map((row) => ({
-    ...row,
-    amount_mode: normalizeFinanceAmountMode(row.amount_mode),
-    carry_key: normalizeMonthlyFinanceCarryKey(row.carry_key),
-    day_of_month: normalizeFinanceDayOfMonth(row.day_of_month),
-    schedule_kind: normalizeFinanceDayOfMonth(row.day_of_month) ? normalizeFinanceScheduleKind(row.schedule_kind, row.type) : null
-  })).filter((row) => row.carry_key);
-
-  if (!previousRows.length) {
-    return 0;
-  }
-
-  const currentRows = db.prepare(`
-    SELECT id, type, amount_mode, carry_key, day_of_month, schedule_kind
-    FROM monthly_finances
-    WHERE user_id = ? AND month = ? AND year = ?
-      AND carry_key IS NOT NULL AND TRIM(carry_key) <> ''
-  `).all(userId, month, year).map((row) => ({
-    ...row,
-    amount_mode: normalizeFinanceAmountMode(row.amount_mode),
-    carry_key: normalizeMonthlyFinanceCarryKey(row.carry_key),
-    day_of_month: normalizeFinanceDayOfMonth(row.day_of_month),
-    schedule_kind: normalizeFinanceDayOfMonth(row.day_of_month) ? normalizeFinanceScheduleKind(row.schedule_kind, row.type) : null
-  })).filter((row) => row.carry_key);
-
-  const currentRowsByCarryKey = new Map(currentRows.map((row) => [row.carry_key, row]));
-  const currentCarryKeys = new Set(currentRowsByCarryKey.keys());
-
-  const blockedCarryKeys = new Set(
-    db.prepare(`
-      SELECT carry_key
-      FROM monthly_finance_carry_exceptions
-      WHERE user_id = ? AND (year < ? OR (year = ? AND month <= ?))
-    `).all(userId, year, year, month)
-      .map((row) => normalizeMonthlyFinanceCarryKey(row.carry_key))
-      .filter(Boolean)
-  );
-
-  const insertClone = db.prepare(`
-    INSERT OR IGNORE INTO monthly_finances (user_id, month, year, type, category_id, description, formula, amount_cents, amount_mode, carry_key, day_of_month, schedule_kind, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, '', 0, ?, ?, ?, ?, ?)
-  `);
-  const updateExistingSchedule = db.prepare(`
-    UPDATE monthly_finances
-    SET day_of_month = ?, schedule_kind = ?
-    WHERE id = ? AND user_id = ?
-  `);
-
-  const currentNowIso = nowIso();
-  let insertedCount = 0;
-  let updatedCount = 0;
-
-  db.transaction(() => {
-    for (const row of previousRows) {
-      if (blockedCarryKeys.has(row.carry_key)) {
-        continue;
-      }
-
-      const currentRow = currentRowsByCarryKey.get(row.carry_key) || null;
-      if (currentRow) {
-        const previousDay = normalizeFinanceDayOfMonth(row.day_of_month);
-        const currentDay = normalizeFinanceDayOfMonth(currentRow.day_of_month);
-        const previousKind = previousDay ? normalizeFinanceScheduleKind(row.schedule_kind, row.type) : null;
-        const currentKind = currentDay ? normalizeFinanceScheduleKind(currentRow.schedule_kind, currentRow.type) : null;
-
-        const shouldBackfillSchedule = currentRow.amount_mode === 'fixed'
-          && previousDay
-          && ((!currentDay) || (currentDay === previousDay && previousKind && currentKind !== previousKind));
-
-        if (shouldBackfillSchedule) {
-          const result = updateExistingSchedule.run(previousDay, previousKind, currentRow.id, userId);
-          if (Number(result.changes || 0) > 0) {
-            currentRowsByCarryKey.set(row.carry_key, {
-              ...currentRow,
-              day_of_month: previousDay,
-              schedule_kind: previousKind
-            });
-            updatedCount += 1;
-          }
-        }
-        continue;
-      }
-
-      const result = insertClone.run(
-        userId,
-        month,
-        year,
-        row.type,
-        row.category_id ?? null,
-        row.description ?? '',
-        row.amount_mode,
-        row.carry_key,
-        row.day_of_month,
-        row.schedule_kind,
-        currentNowIso
-      );
-
-      if (Number(result.changes || 0) > 0) {
-        currentCarryKeys.add(row.carry_key);
-        currentRowsByCarryKey.set(row.carry_key, {
-          id: Number(result.lastInsertRowid || 0),
-          type: row.type,
-          amount_mode: row.amount_mode,
-          carry_key: row.carry_key,
-          day_of_month: row.day_of_month,
-          schedule_kind: row.schedule_kind
-        });
-        insertedCount += 1;
-      }
-    }
-  })();
-
-  return insertedCount + updatedCount;
-}
-
-function ensureMonthlyFinanceScaffold(userId, month, year) {
-  const alreadyInitialized = !!db.prepare(`
-    SELECT 1
-    FROM scratchpad
-    WHERE user_id = ? AND month = ? AND year = ?
-    LIMIT 1
-  `).get(userId, month, year);
-
-  if (alreadyInitialized) return;
-
-  let prevMonth = month - 1;
-  let prevYear = year;
-  if (prevMonth < 1) {
-    prevMonth = 12;
-    prevYear -= 1;
-  }
-
-  const currentCounts = new Map(
-    db.prepare(`
-      SELECT type, COUNT(*) AS total
-      FROM monthly_finances
-      WHERE user_id = ? AND month = ? AND year = ?
-      GROUP BY type
-    `).all(userId, month, year).map((row) => [row.type, Number(row.total || 0)])
-  );
-
-  const discontinuedCarryKeys = new Set(db.prepare(`
-    SELECT carry_key FROM monthly_finance_carry_exceptions
-    WHERE user_id = ? AND (year < ? OR (year = ? AND month <= ?))
-  `).all(userId, year, year, month).map((row) => normalizeMonthlyFinanceCarryKey(row.carry_key)));
-
-  const selectPrevious = db.prepare(`
-    SELECT type, category_id, description, amount_mode, carry_key, day_of_month, schedule_kind
-    FROM monthly_finances
-    WHERE user_id = ? AND month = ? AND year = ? AND type = ?
-      AND carry_key IS NOT NULL AND TRIM(carry_key) <> ''
-    ORDER BY id ASC
-  `);
-
-  const insertClone = db.prepare(`
-    INSERT INTO monthly_finances (user_id, month, year, type, category_id, description, formula, amount_cents, amount_mode, carry_key, day_of_month, schedule_kind, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, '', 0, ?, ?, ?, ?, ?)
-  `);
-
-  const nowIso = new Date().toISOString();
-
-  db.transaction(() => {
-    for (const type of FINANCE_TYPES) {
-      if ((currentCounts.get(type) || 0) > 0) continue;
-
-      // Legacy month initialization must never clone keyless rows: without a
-      // carry_key there is no persisted identity to honor an earlier deletion.
-      const previousRows = selectPrevious.all(userId, prevMonth, prevYear, type);
-      for (const row of previousRows) {
-        if (!normalizeMonthlyFinanceCarryKey(row.carry_key)) continue;
-        if (discontinuedCarryKeys.has(normalizeMonthlyFinanceCarryKey(row.carry_key))) continue;
-        insertClone.run(
-          userId,
-          month,
-          year,
-          type,
-          row.category_id ?? null,
-          row.description ?? "",
-          normalizeFinanceAmountMode(row.amount_mode),
-          normalizeMonthlyFinanceCarryKey(row.carry_key) || null,
-          normalizeFinanceDayOfMonth(row.day_of_month),
-          row.day_of_month ? normalizeFinanceScheduleKind(row.schedule_kind, type) : null,
-          nowIso
-        );
-      }
-    }
-  })();
-}
-
-function getFinanceItemsByFinanceId(userId, financeId) {
-  return db.prepare(`
-    SELECT id, finance_id, item_date, item_source, amount_cents, is_paid, paid_at
-    FROM monthly_finance_items
-    WHERE finance_id = ? AND user_id = ?
-    ORDER BY CASE WHEN item_date IS NULL OR item_date = '' THEN 1 ELSE 0 END, item_date ASC, id ASC
-  `).all(financeId, userId);
-}
-
-function getFinanceItemsMap(userId, financeIds) {
-  if (!Array.isArray(financeIds) || financeIds.length === 0) {
-    return new Map();
-  }
-
-  const placeholders = financeIds.map(() => '?').join(', ');
-  const rows = db.prepare(`
-    SELECT id, finance_id, item_date, item_source, amount_cents, is_paid, paid_at
-    FROM monthly_finance_items
-    WHERE user_id = ? AND finance_id IN (${placeholders})
-    ORDER BY CASE WHEN item_date IS NULL OR item_date = '' THEN 1 ELSE 0 END, item_date ASC, id ASC
-  `).all(userId, ...financeIds);
-
-  const byFinance = new Map();
-  for (const row of rows) {
-    if (!byFinance.has(row.finance_id)) {
-      byFinance.set(row.finance_id, []);
-    }
-    byFinance.get(row.finance_id).push(row);
-  }
-
-  return byFinance;
-}
-
-function syncVariableFinanceAggregate(userId, financeId) {
-  const totalCents = Number(db.prepare(`
-    SELECT COALESCE(SUM(amount_cents), 0) AS total
-    FROM monthly_finance_items
-    WHERE finance_id = ? AND user_id = ?
-  `).get(financeId, userId)?.total || 0);
-
-  db.prepare(`
-    UPDATE monthly_finances
-    SET formula = '', amount_cents = ?
-    WHERE id = ? AND user_id = ?
-  `).run(totalCents, financeId, userId);
-
-  return totalCents;
-}
-
-function hydrateMonthlyFinances(userId, finances) {
-  const normalizedFinances = Array.isArray(finances)
-    ? finances.map((finance) => ({
-      ...finance,
-      amount_mode: normalizeFinanceAmountMode(finance.amount_mode),
-      day_of_month: normalizeFinanceDayOfMonth(finance?.day_of_month),
-      schedule_kind: normalizeFinanceDayOfMonth(finance?.day_of_month) ? normalizeFinanceScheduleKind(finance?.schedule_kind, finance?.type) : null,
-      is_paid: normalizeFinancePaidFlag(finance?.is_paid),
-      paid_at: finance?.paid_at || null
-    }))
-    : [];
-
-  const itemsByFinance = getFinanceItemsMap(userId, normalizedFinances.map((finance) => finance.id));
-  const dirtyVariableRows = [];
-
-  for (const finance of normalizedFinances) {
-    const items = (itemsByFinance.get(finance.id) || []).map((item) => ({
-      ...item,
-      is_paid: normalizeFinancePaidFlag(item?.is_paid),
-      paid_at: item?.paid_at || null
-    }));
-    finance.items = items;
-    finance.item_count = items.length;
-
-    if (finance.amount_mode === 'variable') {
-      const totalCents = sumFinanceItemCents(items);
-      if (Number(finance.amount_cents || 0) !== totalCents || String(finance.formula || '').trim()) {
-        dirtyVariableRows.push({ id: finance.id, totalCents });
-      }
-      finance.amount_cents = totalCents;
-      finance.formula = '';
-    }
-  }
-
-  if (dirtyVariableRows.length) {
-    const updateTotal = db.prepare(`
-      UPDATE monthly_finances
-      SET formula = '', amount_cents = ?
-      WHERE id = ? AND user_id = ?
-    `);
-
-    db.transaction((rows) => {
-      for (const row of rows) {
-        updateTotal.run(row.totalCents, row.id, userId);
-      }
-    })(dirtyVariableRows);
-  }
-
-  return normalizedFinances;
-}
-
-function getFinanceByIdForUser(userId, financeId) {
-  const finance = db.prepare(`
-    SELECT *
-    FROM monthly_finances
-    WHERE id = ? AND user_id = ?
-  `).get(financeId, userId);
-
-  if (!finance) return null;
-  finance.amount_mode = normalizeFinanceAmountMode(finance.amount_mode);
-  finance.day_of_month = normalizeFinanceDayOfMonth(finance?.day_of_month);
-  finance.schedule_kind = finance.day_of_month ? normalizeFinanceScheduleKind(finance?.schedule_kind, finance?.type) : null;
-  finance.is_paid = normalizeFinancePaidFlag(finance?.is_paid);
-  finance.paid_at = finance?.paid_at || null;
-  return finance;
-}
-
-function serializeFinanceForApi(userId, financeId) {
-  const finance = getFinanceByIdForUser(userId, financeId);
-  if (!finance) return null;
-
-  if (finance.amount_mode === 'variable') {
-    finance.items = getFinanceItemsByFinanceId(userId, financeId).map((item) => ({
-      ...item,
-      is_paid: normalizeFinancePaidFlag(item?.is_paid),
-      paid_at: item?.paid_at || null
-    }));
-    finance.item_count = finance.items.length;
-    finance.amount_cents = syncVariableFinanceAggregate(userId, financeId);
-    finance.formula = '';
-  } else {
-    finance.items = [];
-    finance.item_count = 0;
-  }
-
-  return finance;
-}
-
-function buildFinancePaymentState(finance = {}) {
-  const isVariable = normalizeFinanceAmountMode(finance?.amount_mode) === 'variable';
-  const totalCents = Math.max(0, Number(finance?.amount_cents || 0));
-
-  if (!isVariable) {
-    const isPaid = normalizeFinancePaidFlag(finance?.is_paid) === 1;
-    const paidCents = isPaid ? totalCents : 0;
-    const totalItemCount = totalCents > 0 ? 1 : 0;
-    const paidItemCount = isPaid && totalItemCount ? 1 : 0;
-    return {
-      mode: 'fixed',
-      isPaid,
-      totalItemCount,
-      paidItemCount,
-      totalCents,
-      paidCents,
-      remainingCents: Math.max(0, totalCents - paidCents),
-      progressPct: totalCents > 0 ? Math.max(0, Math.min(100, Math.round((paidCents / totalCents) * 100))) : 0,
-      isComplete: totalCents > 0 && paidCents >= totalCents
-    };
-  }
-
-  const items = Array.isArray(finance?.items) ? finance.items : [];
-  const paidItems = items.filter((item) => normalizeFinancePaidFlag(item?.is_paid) === 1);
-  const paidCents = paidItems.reduce((sum, item) => sum + Math.max(0, Number(item?.amount_cents || 0)), 0);
-  const totalItemCount = items.length;
-  const paidItemCount = paidItems.length;
-  return {
-    mode: 'variable',
-    isPaid: totalItemCount > 0 && paidItemCount === totalItemCount,
-    totalItemCount,
-    paidItemCount,
-    totalCents,
-    paidCents,
-    remainingCents: Math.max(0, totalCents - paidCents),
-    progressPct: totalCents > 0 ? Math.max(0, Math.min(100, Math.round((paidCents / totalCents) * 100))) : 0,
-    isComplete: totalCents > 0 && paidCents >= totalCents
-  };
-}
-
-function buildExpensePaymentProgress(userId, month, year, hydratedFinances = null) {
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-  const finances = Array.isArray(hydratedFinances)
-    ? hydratedFinances
-    : hydrateMonthlyFinances(userId, db.prepare(`
-      SELECT *
-      FROM monthly_finances
-      WHERE user_id = ? AND month = ? AND year = ? AND type = 'expense'
-      ORDER BY id ASC
-    `).all(userId, safeMonth, safeYear));
-
-  const expenseFinances = finances.filter((finance) => finance?.type === 'expense');
-  const summary = {
-    totalCents: 0,
-    paidCents: 0,
-    remainingCents: 0,
-    progressPct: 0,
-    totalItemCount: 0,
-    paidItemCount: 0,
-    fixedCount: 0,
-    variableParentCount: 0,
-    isComplete: false,
-    hasValue: false
-  };
-
-  expenseFinances.forEach((finance) => {
-    const state = buildFinancePaymentState(finance);
-    summary.totalCents += Math.max(0, Number(finance?.amount_cents || 0));
-    summary.paidCents += Math.max(0, Number(state.paidCents || 0));
-    summary.totalItemCount += Math.max(0, Number(state.totalItemCount || 0));
-    summary.paidItemCount += Math.max(0, Number(state.paidItemCount || 0));
-    if (state.mode === 'variable') summary.variableParentCount += 1;
-    else summary.fixedCount += 1;
-  });
-
-  summary.remainingCents = Math.max(0, summary.totalCents - summary.paidCents);
-  summary.progressPct = summary.totalCents > 0
-    ? Math.max(0, Math.min(100, Math.round((summary.paidCents / summary.totalCents) * 100)))
-    : 0;
-  summary.isComplete = summary.totalCents > 0 && summary.paidCents >= summary.totalCents;
-  summary.hasValue = summary.totalCents > 0;
-  summary.label = summary.totalCents > 0
-    ? `Pago ${formatBRLFromCents(summary.paidCents)} de ${formatBRLFromCents(summary.totalCents)} · ${summary.progressPct}%`
-    : 'Sem saídas no mês.';
-  return summary;
 }
 
 function buildSelfCardPaymentProgress(userId, month, year, { ownerPersonId = null, totalCents = null } = {}) {
@@ -7791,252 +6796,6 @@ async function runPurchaseAttentionSweep(options = {}) {
   } finally {
     purchaseAttentionSweepRunning = false;
   }
-}
-
-function normalizeDateAlertUserIds(userIds = null) {
-  const ids = Array.isArray(userIds) ? userIds : userIds == null ? [] : [userIds];
-  const unique = [...new Set(ids.map((value) => Number(value || 0)).filter((id) => id > 0))];
-  return unique.length ? unique : null;
-}
-
-function getUsersWithMonthlyFinanceAlertCandidates(month, year) {
-  const safeMonth = Number(month || 0);
-  const safeYear = Number(year || 0);
-  if (!safeMonth || !safeYear) return [];
-
-  const previous = getPreviousMonthYear(safeMonth, safeYear);
-  const targetPrefix = `${safeYear}-${String(safeMonth).padStart(2, '0')}`;
-  const rows = db.prepare(`
-    SELECT DISTINCT user_id
-    FROM monthly_finances
-    WHERE (month = ? AND year = ?) OR (month = ? AND year = ?)
-    UNION
-    SELECT DISTINCT mf.user_id
-    FROM monthly_finance_items fi
-    JOIN monthly_finances mf ON mf.id = fi.finance_id AND mf.user_id = fi.user_id
-    WHERE substr(COALESCE(fi.item_date, ''), 1, 7) = ?
-    ORDER BY user_id ASC
-  `).all(safeMonth, safeYear, previous.month, previous.year, targetPrefix);
-
-  return rows.map((row) => Number(row.user_id || 0)).filter(Boolean);
-}
-
-function materializeMonthlyFinanceStructureForUsers(userIds, month, year) {
-  const normalizedUserIds = normalizeDateAlertUserIds(userIds) || [];
-  normalizedUserIds.forEach((userId) => {
-    ensureMonthlyFinanceScaffold(userId, Number(month), Number(year));
-    syncMonthlyFinanceCarryForward(userId, Number(month), Number(year));
-  });
-}
-
-function getMonthlyFinanceBucketsForDate(dateKey, { userIds = null, month = null, year = null } = {}) {
-  const safeDateKey = String(dateKey || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(safeDateKey)) return new Map();
-
-  const safeYear = Number(year || safeDateKey.slice(0, 4));
-  const safeMonth = Number(month || safeDateKey.slice(5, 7));
-  if (!safeYear || !safeMonth) return new Map();
-
-  const filteredUserIds = normalizeDateAlertUserIds(userIds);
-  const userFilterSql = filteredUserIds ? ` AND mf.user_id IN (${filteredUserIds.map(() => '?').join(', ')})` : '';
-
-  const fixedRows = db.prepare(`
-    SELECT mf.id AS finance_id, mf.user_id, mf.type, mf.description, mf.amount_cents,
-           mf.day_of_month, mf.schedule_kind, mf.is_paid
-    FROM monthly_finances mf
-    WHERE mf.month = ?
-      AND mf.year = ?
-      AND mf.amount_mode = 'fixed'
-      AND COALESCE(mf.amount_cents, 0) > 0
-      AND COALESCE(mf.day_of_month, 0) > 0
-      ${userFilterSql}
-    ORDER BY mf.id ASC
-  `).all(safeMonth, safeYear, ...(filteredUserIds || []));
-
-  const itemRows = db.prepare(`
-    SELECT fi.id AS item_id, fi.finance_id, fi.user_id, fi.item_date, fi.item_source,
-           fi.amount_cents, fi.is_paid, mf.type, mf.description
-    FROM monthly_finance_items fi
-    JOIN monthly_finances mf ON mf.id = fi.finance_id AND mf.user_id = fi.user_id
-    WHERE mf.month = ?
-      AND mf.year = ?
-      AND mf.amount_mode = 'variable'
-      AND fi.item_date = ?
-      AND COALESCE(fi.amount_cents, 0) > 0
-      ${userFilterSql}
-    ORDER BY fi.id ASC
-  `).all(safeMonth, safeYear, safeDateKey, ...(filteredUserIds || []));
-
-  const buckets = new Map();
-  const append = (userId, type, payload) => {
-    const safeUserId = Number(userId || 0);
-    const safeType = normalizeFinanceType(type);
-    if (!safeUserId || !safeType) return;
-    if (!buckets.has(safeUserId)) {
-      buckets.set(safeUserId, { userId: safeUserId, income: [], expense: [] });
-    }
-    buckets.get(safeUserId)[safeType].push(payload);
-  };
-
-  fixedRows.forEach((row) => {
-    const effectiveDate = computeMonthlyFinanceEffectiveDate(safeYear, safeMonth, row.day_of_month);
-    if (effectiveDate !== safeDateKey) return;
-    if (normalizeFinanceType(row.type) === 'expense' && normalizeFinancePaidFlag(row.is_paid) === 1) return;
-
-    append(row.user_id, row.type, {
-      source_kind: 'fixed_finance',
-      source_ref: String(row.finance_id),
-      finance_id: Number(row.finance_id || 0) || null,
-      finance_item_id: null,
-      description: String(row.description || '').trim() || (normalizeFinanceType(row.type) === 'income' ? 'entrada do mês' : 'saída do mês'),
-      amount_cents: Math.max(0, Number(row.amount_cents || 0) || 0),
-      schedule_kind: resolveFinanceScheduleKind(row)
-    });
-  });
-
-  itemRows.forEach((row) => {
-    if (normalizeFinanceType(row.type) === 'expense' && normalizeFinancePaidFlag(row.is_paid) === 1) return;
-    append(row.user_id, row.type, {
-      source_kind: 'variable_item',
-      source_ref: String(row.item_id),
-      finance_id: Number(row.finance_id || 0) || null,
-      finance_item_id: Number(row.item_id || 0) || null,
-      description: String(row.item_source || row.description || '').trim() || (normalizeFinanceType(row.type) === 'income' ? 'entrada do mês' : 'saída do mês'),
-      amount_cents: Math.max(0, Number(row.amount_cents || 0) || 0),
-      schedule_kind: normalizeFinanceType(row.type) === 'income' ? 'receive' : 'pay'
-    });
-  });
-
-  return buckets;
-}
-
-function hasMonthlyFinanceAlertLog({ userId, sourceKind, sourceRef, type, dateKey }) {
-  const safeUserId = Number(userId || 0);
-  const safeType = normalizeFinanceType(type);
-  const safeDateKey = String(dateKey || '').trim();
-  const safeSourceKind = String(sourceKind || '').trim();
-  const safeSourceRef = String(sourceRef || '').trim();
-  if (!safeUserId || !safeType || !safeSourceKind || !safeSourceRef || !/^\d{4}-\d{2}-\d{2}$/.test(safeDateKey)) return false;
-
-  const row = db.prepare(`
-    SELECT id
-    FROM monthly_finance_alert_logs
-    WHERE user_id = ? AND source_kind = ? AND source_ref = ? AND type = ? AND date_key = ?
-    LIMIT 1
-  `).get(safeUserId, safeSourceKind, safeSourceRef, safeType, safeDateKey);
-
-  return !!row;
-}
-
-function recordMonthlyFinanceAlertLog({ userId, sourceKind, sourceRef, type, dateKey, payload = null }) {
-  const safeUserId = Number(userId || 0);
-  const safeType = normalizeFinanceType(type);
-  const safeDateKey = String(dateKey || '').trim();
-  const safeSourceKind = String(sourceKind || '').trim();
-  const safeSourceRef = String(sourceRef || '').trim();
-  if (!safeUserId || !safeType || !safeSourceKind || !safeSourceRef || !/^\d{4}-\d{2}-\d{2}$/.test(safeDateKey)) return false;
-
-  const info = db.prepare(`
-    INSERT OR IGNORE INTO monthly_finance_alert_logs (user_id, source_kind, source_ref, type, date_key, payload_json, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(safeUserId, safeSourceKind, safeSourceRef, safeType, safeDateKey, payload ? JSON.stringify(payload) : null, nowIso());
-
-  return Number(info.changes || 0) > 0;
-}
-
-async function deliverMonthlyFinanceDateAlertsForDate(dateKey, { userIds = null } = {}) {
-  const safeDateKey = String(dateKey || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(safeDateKey)) return 0;
-
-  const safeYear = Number(safeDateKey.slice(0, 4));
-  const safeMonth = Number(safeDateKey.slice(5, 7));
-  let candidateUserIds = normalizeDateAlertUserIds(userIds);
-  if (!candidateUserIds) {
-    candidateUserIds = getUsersWithMonthlyFinanceAlertCandidates(safeMonth, safeYear);
-  }
-  if (!candidateUserIds || !candidateUserIds.length) return 0;
-
-  materializeMonthlyFinanceStructureForUsers(candidateUserIds, safeMonth, safeYear);
-  const buckets = getMonthlyFinanceBucketsForDate(safeDateKey, { userIds: candidateUserIds, month: safeMonth, year: safeYear });
-  let deliveredCount = 0;
-
-  candidateUserIds.forEach((userId) => {
-    const bucket = buckets.get(userId) || { income: [], expense: [] };
-
-    ['income', 'expense'].forEach((type) => {
-      const freshItems = (Array.isArray(bucket[type]) ? bucket[type] : []).filter((item) => !hasMonthlyFinanceAlertLog({
-        userId,
-        sourceKind: item.source_kind,
-        sourceRef: item.source_ref,
-        type,
-        dateKey: safeDateKey
-      }));
-
-      if (!freshItems.length) return;
-
-      const payload = buildMonthlyFinanceDateNotificationPayload(type, freshItems, {
-        year: safeYear,
-        month: safeMonth,
-        dateKey: safeDateKey
-      });
-
-      const result = createNotification({
-        userId,
-        type: 'monthly_finance_date',
-        title: payload.title,
-        body: payload.body,
-        href: payload.href,
-        relatedType: 'monthly_finance',
-        relatedId: freshItems.length === 1
-          ? Number(freshItems[0].finance_item_id || freshItems[0].finance_id || 0) || null
-          : null,
-        groupKey: 'finance_date_alerts'
-      });
-
-      if (result) {
-        freshItems.forEach((item) => {
-          recordMonthlyFinanceAlertLog({
-            userId,
-            sourceKind: item.source_kind,
-            sourceRef: item.source_ref,
-            type,
-            dateKey: safeDateKey,
-            payload: {
-              amountCents: item.amount_cents,
-              description: item.description,
-              scheduleKind: item.schedule_kind
-            }
-          });
-        });
-        deliveredCount += 1;
-      }
-    });
-  });
-
-  return deliveredCount;
-}
-
-async function runMonthlyFinanceDateAlertSweep() {
-  const config = getMonthlyFinanceDateAlertRuntimeConfig();
-  if (!config.enabled || scheduledMonthlyFinanceAlertSweepRunning) return;
-  scheduledMonthlyFinanceAlertSweepRunning = true;
-
-  try {
-    const config = getMonthlyFinanceDateAlertRuntimeConfig();
-    const now = dayjs().tz(config.timezone || 'America/Sao_Paulo');
-    const scheduledAt = now.startOf('day').hour(config.hour || 8).minute(config.minute || 0);
-    const dateKey = now.format('YYYY-MM-DD');
-    if (now.isBefore(scheduledAt)) return;
-    await deliverMonthlyFinanceDateAlertsForDate(dateKey);
-  } catch (error) {
-    console.error('Falha no sweep das datas do mês:', error?.message || error);
-  } finally {
-    scheduledMonthlyFinanceAlertSweepRunning = false;
-  }
-}
-
-async function runDateDrivenAlertSweep() {
-  await runMonthlyFinanceDateAlertSweep();
 }
 
 function getNotificationCountsForUser(userId) {
@@ -11582,9 +10341,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   const currentMonth = parseInt(month);
   const currentYear = parseInt(year);
 
-  ensureMonthlyFinanceScaffold(userId, currentMonth, currentYear);
-  syncMonthlyFinanceCarryForward(userId, currentMonth, currentYear);
-
   const owner = getSelfPerson(userId) || ensureSelfPerson(userId, req.user?.name || req.user?.email, req.user?.email);
   if (!owner) return res.status(400).send("Ajuste seu perfil em Minha Rede antes de seguir por aqui.");
 
@@ -11604,23 +10360,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
       )
   `).get(userId, owner.id, currentMonth, currentYear, currentMonth, currentYear);
 
-  const rawFinances = hydrateMonthlyFinances(userId, db.prepare(`
-    SELECT *
-    FROM monthly_finances
-    WHERE user_id = ? AND month = ? AND year = ?
-    ORDER BY CASE type WHEN 'income' THEN 0 ELSE 1 END, id ASC
-  `).all(userId, currentMonth, currentYear));
-  const decorateFinanceTodayKey = currentYear === dashboardAlertContext.now.year() && currentMonth === (dashboardAlertContext.now.month() + 1)
-    ? dashboardAlertContext.dateKey
-    : '';
-  const finances = decorateMonthlyFinancesForView(rawFinances, {
-    year: currentYear,
-    month: currentMonth,
-    todayDateKey: decorateFinanceTodayKey
-  });
-
-  const categories = db.prepare("SELECT * FROM finance_categories WHERE user_id = ? AND is_active = 1").all(userId);
-
   let notes = db.prepare("SELECT * FROM scratchpad WHERE user_id = ? AND month = ? AND year = ?").get(userId, currentMonth, currentYear);
   if (!notes) {
     db.prepare("INSERT INTO scratchpad (user_id, month, year, content_text, content_math) VALUES (?, ?, ?, '', '')")
@@ -11632,7 +10371,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   const visibleCards = getVisibleCardsForMonth(userId, currentMonth, currentYear);
   const cards = getActiveCards(userId).map(({ id, name, close_day, due_day, brand, last4 }) => ({ id, name, close_day, due_day, brand, last4 }));
   const purchaseCategories = getPurchaseCategories(userId);
-  const expensePaymentProgress = buildExpensePaymentProgress(userId, currentMonth, currentYear, finances);
 
   const cardTotalsRows = db.prepare(`
     SELECT t.card_id, SUM(t.amount_cents) AS total_cents
@@ -11811,12 +10549,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   }
 
   const today = dashboardAlertContext.now;
-  const todayFinanceBucket = getMonthlyFinanceBucketsForDate(dashboardAlertContext.dateKey, {
-    userIds: [userId],
-    month: currentMonth,
-    year: currentYear
-  }).get(userId) || { income: [], expense: [] };
-
   const cardHealthDetailModuleSummary = buildCardHealthDetailModuleSummary(userId, currentMonth, currentYear, {
     visibleCards,
     statementByCard,
@@ -11872,21 +10604,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   const isCurrentReferenceMonth = currentYear === today.year() && currentMonth === (today.month() + 1);
 
   if (isCurrentReferenceMonth) {
-    if ((todayFinanceBucket.income || []).length) {
-      alerts.push(buildMonthlyFinanceDashboardAlert('income', todayFinanceBucket.income, {
-        year: currentYear,
-        month: currentMonth,
-        dateKey: dashboardAlertContext.dateKey
-      }));
-    }
-
-    if ((todayFinanceBucket.expense || []).length) {
-      alerts.push(buildMonthlyFinanceDashboardAlert('expense', todayFinanceBucket.expense, {
-        year: currentYear,
-        month: currentMonth,
-        dateKey: dashboardAlertContext.dateKey
-      }));
-    }
     const closingTodayCards = getActiveCards(userId).filter(card => {
       const closeDay = normalizeDayNumber(card.close_day);
       return closeDay && Math.min(closeDay, today.daysInMonth()) === today.date();
@@ -12019,15 +10736,12 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
     month: currentMonth,
     owner,
     cardTotalCents: cardTotal ? cardTotal.total : 0,
-    finances,
-    categories,
     notes,
     formatBRLFromCents,
     isClosed,
     alerts,
     cards,
     purchaseCategories,
-    expensePaymentProgress,
     cardPaymentProgress,
     cardHealthDetailModuleSummary,
     dashboardRecentPurchases,
@@ -13364,53 +12078,6 @@ function buildAnalyticsBreakdown(items, { idKey = 'id', labelKey = 'label', tota
   }));
 }
 
-function normalizeFinanceAnalyticsLabel(rawLabel, fallback) {
-  const label = String(rawLabel || '').trim();
-  return label || fallback;
-}
-
-function aggregateFinanceAnalyticsRows(rows, type) {
-  const safeRows = Array.isArray(rows) ? rows : [];
-  const fallbackLabel = type === 'income' ? 'Outras entradas' : 'Outras saídas';
-  const grouped = new Map();
-
-  safeRows.forEach((row) => {
-    const amountCents = Math.max(0, Number(row?.amount_cents || 0));
-    if (amountCents <= 0) return;
-    const label = normalizeFinanceAnalyticsLabel(row?.description || row?.category_name, fallbackLabel);
-    const key = label.toLocaleLowerCase('pt-BR');
-    const current = grouped.get(key) || {
-      label,
-      total_cents: 0,
-      row_count: 0,
-      item_count: 0,
-      amount_mode: normalizeFinanceAmountMode(row?.amount_mode)
-    };
-    current.total_cents += amountCents;
-    current.row_count += 1;
-    current.item_count += normalizeFinanceAmountMode(row?.amount_mode) === 'variable'
-      ? Math.max(1, Number(row?.item_count || 0))
-      : 1;
-    grouped.set(key, current);
-  });
-
-  const normalized = Array.from(grouped.values()).sort((a, b) => {
-    const centsDiff = Number(b.total_cents || 0) - Number(a.total_cents || 0);
-    if (centsDiff !== 0) return centsDiff;
-    return String(a.label || '').localeCompare(String(b.label || ''), 'pt-BR', { sensitivity: 'base' });
-  });
-
-  const totalAllCents = normalized.reduce((acc, item) => acc + Number(item.total_cents || 0), 0);
-  const maxCents = normalized.reduce((best, item) => Math.max(best, Number(item.total_cents || 0)), 0);
-
-  return normalized.map((item, index) => ({
-    ...item,
-    position: index + 1,
-    share_pct: totalAllCents > 0 ? Math.round((Number(item.total_cents || 0) / totalAllCents) * 100) : 0,
-    intensity_pct: maxCents > 0 ? Math.max(8, Math.round((Number(item.total_cents || 0) / maxCents) * 100)) : 0
-  }));
-}
-
 function getCardMonthlyTrend(userId, month, year, span = 6, { personId = null } = {}) {
   const refs = [];
   for (let offset = Math.max(0, Number(span || 6)) - 1; offset >= 0; offset -= 1) {
@@ -13511,96 +12178,6 @@ function getCardMonthlyTrend(userId, month, year, span = 6, { personId = null } 
     });
 
   return { refs, cards };
-}
-
-function getMonthlyFinanceAnalytics(userId, month, year, span = 6) {
-  const currentRows = hydrateMonthlyFinances(userId, db.prepare(`
-    SELECT mf.*, fc.name AS category_name
-    FROM monthly_finances mf
-    LEFT JOIN finance_categories fc ON fc.id = mf.category_id AND fc.user_id = mf.user_id
-    WHERE mf.user_id = ? AND mf.month = ? AND mf.year = ?
-    ORDER BY CASE mf.type WHEN 'income' THEN 0 ELSE 1 END, mf.id ASC
-  `).all(userId, month, year));
-
-  const incomeRows = currentRows.filter((row) => row?.type === 'income' && Number(row?.amount_cents || 0) > 0);
-  const expenseRows = currentRows.filter((row) => row?.type === 'expense' && Number(row?.amount_cents || 0) > 0);
-
-  const incomeCents = incomeRows.reduce((acc, row) => acc + Number(row?.amount_cents || 0), 0);
-  const expenseCents = expenseRows.reduce((acc, row) => acc + Number(row?.amount_cents || 0), 0);
-
-  const refs = [];
-  for (let offset = Math.max(0, Number(span || 6)) - 1; offset >= 0; offset -= 1) {
-    refs.push(shiftMonth(year, month, -offset));
-  }
-
-  let trendRows = [];
-  if (refs.length > 0) {
-    const conditions = refs.map(() => '(mf.month = ? AND mf.year = ?)').join(' OR ');
-    const params = refs.flatMap((ref) => [ref.month, ref.year]);
-    trendRows = hydrateMonthlyFinances(userId, db.prepare(`
-      SELECT mf.*, fc.name AS category_name
-      FROM monthly_finances mf
-      LEFT JOIN finance_categories fc ON fc.id = mf.category_id AND fc.user_id = mf.user_id
-      WHERE mf.user_id = ? AND (${conditions})
-    `).all(userId, ...params));
-  }
-
-  const buckets = new Map(refs.map((ref) => [
-    `${ref.year}-${String(ref.month).padStart(2, '0')}`,
-    {
-      month: ref.month,
-      year: ref.year,
-      label: `${String(ref.month).padStart(2, '0')}/${ref.year}`,
-      income_cents: 0,
-      expense_cents: 0,
-      net_cents: 0,
-      is_current: ref.month === Number(month) && ref.year === Number(year)
-    }
-  ]));
-
-  trendRows.forEach((row) => {
-    const key = `${row.year}-${String(row.month).padStart(2, '0')}`;
-    const bucket = buckets.get(key);
-    if (!bucket) return;
-    const amountCents = Math.max(0, Number(row?.amount_cents || 0));
-    if (row?.type === 'income') bucket.income_cents += amountCents;
-    if (row?.type === 'expense') bucket.expense_cents += amountCents;
-  });
-
-  const trend = refs.map((ref) => {
-    const key = `${ref.year}-${String(ref.month).padStart(2, '0')}`;
-    const point = buckets.get(key) || {
-      month: ref.month,
-      year: ref.year,
-      label: `${String(ref.month).padStart(2, '0')}/${ref.year}`,
-      income_cents: 0,
-      expense_cents: 0,
-      net_cents: 0,
-      is_current: ref.month === Number(month) && ref.year === Number(year)
-    };
-    point.net_cents = Number(point.income_cents || 0) - Number(point.expense_cents || 0);
-    return point;
-  });
-
-  const topIncome = aggregateFinanceAnalyticsRows(incomeRows, 'income');
-  const topExpense = aggregateFinanceAnalyticsRows(expenseRows, 'expense');
-  const positiveNetMonths = trend.filter((point) => Number(point.net_cents || 0) >= 0 && (Number(point.income_cents || 0) > 0 || Number(point.expense_cents || 0) > 0)).length;
-
-  return {
-    totals: {
-      incomeCents,
-      expenseCents,
-      netCents: incomeCents - expenseCents,
-      incomeRowCount: incomeRows.length,
-      expenseRowCount: expenseRows.length,
-      positiveNetMonths
-    },
-    incomeSources: topIncome,
-    expenseSources: topExpense,
-    trend,
-    topIncome: topIncome[0] || null,
-    topExpense: topExpense[0] || null
-  };
 }
 
 function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
@@ -13755,7 +12332,6 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
     };
   }
 
-  const financeAnalytics = getMonthlyFinanceAnalytics(userId, month, year, 12);
   const peopleBreakdown = buildAnalyticsBreakdown(personPanel, {
     idKey: 'person_id',
     labelKey: 'person_name',
@@ -13821,26 +12397,10 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
     return Number(point?.total_cents || 0) > Number(best?.total_cents || 0) ? point : best;
   }, null);
   const personalTrendMap = new Map(personalMonthlyTrend.map((point) => [point.key, point]));
-  const flowTrend = (financeAnalytics?.trend || []).map((point) => {
-    const key = `${point.year}-${String(point.month).padStart(2, '0')}`;
-    const personalPoint = personalTrendMap.get(key);
-    const ownCardCents = Number(personalPoint?.own_card_cents ?? personalPoint?.total_cents ?? 0);
-    const personalSpendCents = ownCardCents;
-    const outsideExpenseCents = Number(point.expense_cents || 0);
-    const totalOutflowCents = outsideExpenseCents + personalSpendCents;
-    return {
-      ...point,
-      card_cents: ownCardCents,
-      personal_spend_cents: personalSpendCents,
-      total_outflow_cents: totalOutflowCents,
-      net_cents: Number(point.income_cents || 0) - totalOutflowCents
-    };
-  });
   const analyticsCharts = {
     categories: personalCategories,
     categoryComparisons,
     monthlyTrend: personalMonthlyTrend,
-    flowTrend,
     kpis: {
       totalSpentCents: personalTotalSpendCents,
       ownCardSpentCents: personalCardShareCents,
@@ -13885,7 +12445,6 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
     personPanel,
     peopleBreakdown,
     cardBreakdown,
-    financeAnalytics,
     analyticsCharts,
     cardMonthlyTrend,
     selfPerson,
@@ -14084,31 +12643,10 @@ registerSocialShareRoutes(app, {
 
 // --- ROTAS DO detalhamento ---
 
-registerFinancesRoutes(app, {
-  ensureAuthenticated,
-  db,
-  serializeFinanceForApi,
-  isMonthClosed,
-  normalizeFinanceType,
-  normalizeFinanceAmountMode,
-  sanitizeFinanceDescription,
-  sanitizeVariableFinanceItems,
-  normalizeFinanceDayOfMonth,
-  normalizeFinanceScheduleKind,
-  sumFinanceItemCents,
-  createMonthlyFinanceCarryKey,
-  getFriendlyErrorMessage,
-  getFriendlyErrorDetails,
-  getFinanceByIdForUser,
-  getFinanceItemsByFinanceId,
-  normalizePositiveInteger,
-  normalizeFinancePaidFlag,
-  buildExpensePaymentProgress,
-  normalizeMonthlyFinanceCarryKey,
-  syncFutureLegacyFixedFinanceScheduleFromRow,
-  getMonthLockMessage,
-  nowIso,
-  purchaseSharingService
+// Anotações e fechamento da competência independem do módulo financeiro descontinuado.
+registerMonthToolsRoutes(app, {
+  ensureAuthenticated, db, isMonthClosed, getMonthLockMessage,
+  getFriendlyErrorDetails, purchaseSharingService
 });
 
 // ===== PÁGINA DE ADMIN (GERENCIAR USUÁRIOS) =====
@@ -14222,8 +12760,6 @@ app.post("/admin/add-user", ensureAuthenticated, async (req, res) => {
       .run(safeEmail, safeName || safeEmail.split('@')[0], safeRole, canImport, dayjs().toISOString());
 
     const newUser = db.prepare("SELECT id, email, name, role, can_import FROM users WHERE email = ?").get(safeEmail);
-    const insertCat = db.prepare("INSERT OR IGNORE INTO finance_categories (user_id, name) VALUES (?, ?)");
-    DEFAULT_FINANCE_CATEGORIES.forEach(cat => insertCat.run(newUser.id, cat));
     ensurePurchaseCategoriesForUser(newUser.id);
 
     let success = `Acesso para ${safeEmail} criado com sucesso!`;
@@ -14426,7 +12962,6 @@ function createApp() {
 
 function startSchedulers() {
   startCardDueTodayPushScheduler();
-  restartFinanceDateAlertScheduler();
   restartPurchaseAttentionScheduler();
   restartRecurringScheduler();
   restartDatabaseMaintenanceScheduler();
@@ -14437,7 +12972,6 @@ function startSchedulers() {
 
 function stopSchedulers() {
   clearCardDueTodayPushScheduler();
-  clearFinanceDateAlertScheduler();
   clearRecurringScheduler();
   clearDatabaseMaintenanceScheduler();
   clearBackupScheduler();

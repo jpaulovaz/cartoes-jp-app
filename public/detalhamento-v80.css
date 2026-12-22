@@ -190,6 +190,7 @@ html.dark .ap-dv80 .dv80-btn-primary{background:#008976;color:white}
 /* Finance sections use the original EJS forms and handlers; only the real panel structure is modernized. */
 .ap-dv80 .dv80-month-control{margin-top:30px}
 .ap-dv80 .dv80-finance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.ap-dv80 .dv80-finance-placeholder{grid-column:1 / -1}
 .ap-dv80 .dv80-finance-stack{display:contents}
 .ap-dv80 .dv80-tools-heading{grid-column:1 / -1;margin:12px 0 -4px}
 .ap-dv80 .dv80-tools-heading h2{color:var(--text);font-size:20px;letter-spacing:-.6px;margin:4px 0 0;font-weight:760}

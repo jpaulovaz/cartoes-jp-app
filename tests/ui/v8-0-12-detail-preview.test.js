@@ -75,7 +75,7 @@ test('8.0.12: recent purchases query returns five ordered by date and retains ow
 test('8.0.12: the real mobile EJS renders five cards and five purchases with existing links', () => {
   const vm = require('node:vm');
   const template = read('views/detalhamento.ejs');
-  const setupStart = template.indexOf('    <% \n        let incCents');
+  const setupStart = template.indexOf('    <% \n        let prevM');
   const setupEnd = template.indexOf('    %>', setupStart) + '    %>'.length;
   const mobileStart = template.indexOf('<header class="dv80-intro"');
   const mobileEnd = template.indexOf('<div id="modalManualDetalhamento"', mobileStart);

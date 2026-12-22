@@ -10,7 +10,6 @@ function createAuthService(deps = {}) {
     sanitizeSettingValue,
     buildSeedValue,
     currentConfigTimestamp,
-    DEFAULT_FINANCE_CATEGORIES,
     refreshRuntimeSettings,
     getFriendlyErrorMessage,
     isGoogleAuthConfigured,
@@ -73,8 +72,7 @@ function createAuthService(deps = {}) {
       safeAdminEmail,
       safeAdminName,
       nextSettings,
-      now,
-      defaultFinanceCategories: DEFAULT_FINANCE_CATEGORIES
+      now
     });
 
     refreshRuntimeSettings();

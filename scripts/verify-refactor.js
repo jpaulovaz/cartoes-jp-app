@@ -72,6 +72,7 @@ const required = [
 
   'views/admin.ejs', 'views/admin-messages.ejs',
 
+  'src/routes/monthTools.routes.js', 'src/services/monthTools.service.js', 'src/repositories/monthTools.repository.js', 'docs/releases/8.1.5.md',
   'src/pix.js', 'src/brazil-locations.js', 'src/routes/socialShare.routes.js',
 
   'src/messageCatalog.js', 'src/services/databaseMaintenance.service.js',
@@ -108,7 +109,7 @@ const required = [
 
   'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'docs/releases/8.0.1.md', 'docs/releases/8.0.2.md', 'docs/releases/8.0.3.md', 'docs/releases/8.0.4.md', 'docs/releases/8.0.5.md', 'docs/releases/8.0.7.md', 'tests/ui/v8-0-6-summary-mobile-visual.test.js', 'tests/ui/v8-0-5-summary-pending.test.js', 'tests/ui/v8-0-4-summary-desktop-polish.test.js', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js',
 
-  'src/financeExpression.js', 'src/financeCarryDeletion.js', 'src/financeCarryRename.js', 'tests/ui/v8-0-14-finance-carry.test.js', 'scripts/repair-finance-carry-keys-v8-0-14.py', 'scripts/repair-finance-carry-keys-v8-0-14-manifest.json', 'tests/finance_carry_repair_v814_test.py', 'docs/releases/8.0.14.md', 'tests/ui/v8-0-9-detail-finance.test.js', 'docs/releases/8.0.9.md', 'docs/releases/8.0.10.md', 'tests/ui/v8-0-10-detail-polish.test.js', 'docs/releases/8.0.11.md', 'tests/ui/v8-0-11-detail-modal-rows.test.js', 'src/services/dashboardPreview.service.js', 'docs/releases/8.0.12.md', 'tests/ui/v8-0-12-detail-preview.test.js', 'docs/releases/8.0.14.md', 'docs/releases/8.0.15.md', 'docs/releases/8.0.18.md', 'docs/releases/8.0.19.md', 'docs/releases/8.0.20.md', 'docs/releases/8.0.21.md', 'docs/releases/8.0.22.md', 'docs/releases/8.0.23.md', 'tests/ui/v8-0-22-cards-month-nav.test.js', 'tests/ui/v8-0-21-month-compact-batch.test.js', 'tests/finance/v8-0-19-geral-historical-summary-consistency.test.js', 'tests/ui/v8-0-16-geral-summary-cards.test.js', 'src/repositories/geralRadar.repository.js', 'src/services/geralRadar.service.js', 'tests/ui/v8-0-15-geral-radar.test.js', 'tests/ui/v8-0-13-detail-descriptions.test.js',
+    'docs/releases/8.0.14.md',  'docs/releases/8.0.9.md', 'docs/releases/8.0.10.md', 'tests/ui/v8-0-10-detail-polish.test.js', 'docs/releases/8.0.11.md', 'tests/ui/v8-0-11-detail-modal-rows.test.js', 'src/services/dashboardPreview.service.js', 'docs/releases/8.0.12.md', 'tests/ui/v8-0-12-detail-preview.test.js', 'docs/releases/8.0.14.md', 'docs/releases/8.0.15.md', 'docs/releases/8.0.18.md', 'docs/releases/8.0.19.md', 'docs/releases/8.0.20.md', 'docs/releases/8.0.21.md', 'docs/releases/8.0.22.md', 'docs/releases/8.0.23.md', 'tests/ui/v8-0-22-cards-month-nav.test.js', 'tests/ui/v8-0-21-month-compact-batch.test.js', 'tests/finance/v8-0-19-geral-historical-summary-consistency.test.js', 'tests/ui/v8-0-16-geral-summary-cards.test.js', 'src/repositories/geralRadar.repository.js', 'src/services/geralRadar.service.js', 'tests/ui/v8-0-15-geral-radar.test.js', 'tests/ui/v8-0-13-detail-descriptions.test.js',
 
   'src/sharing/schema-v800.js', 'src/sharing/repository.js', 'src/sharing/service.js', 'src/controllers/purchaseSharing.controller.js', 'src/routes/purchaseSharing.routes.js',
 
@@ -117,6 +118,8 @@ const required = [
 ];
 
 const deleted = [
+  'src/routes/finances.routes.js', 'src/controllers/finances.controller.js', 'src/services/finances.service.js', 'src/repositories/finances.repository.js',
+  'src/financeCarryDeletion.js', 'src/financeCarryRename.js', 'src/financeExpression.js',
 
   'views/shared-debts.ejs', 'views/people-compras-comigo.ejs',
 
@@ -174,7 +177,7 @@ if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
 
 const pkg = JSON.parse(read('package.json'));
 
-fail(pkg.version === '8.1.4', `Versão incorreta: ${pkg.version}`);
+fail(pkg.version === '8.1.5', `Versão incorreta: ${pkg.version}`);
 
 const runtime = read('server.runtime.js');
 

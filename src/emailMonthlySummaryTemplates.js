@@ -148,17 +148,9 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
   const cardsSummary = summarizeCards(viewModel.cardsPanel);
   const peopleSummary = summarizePeople(viewModel.personPanel);
   const analytics = viewModel.analyticsCharts || {};
-  const financeAnalytics = viewModel.financeAnalytics || {};
-  const financeTotals = financeAnalytics.totals || {};
   const kpis = analytics.kpis || {};
   const personalSpentCents = toSafeNumber(kpis.totalSpentCents);
-  const personalPaidCents = toSafeNumber(kpis.totalPaidCardsCents);
   const personalRemainingCents = toSafeNumber(kpis.totalRemainingCardsCents);
-  const ownCardSpentCents = toSafeNumber(kpis.ownCardSpentCents || personalSpentCents);
-  const ownPaidCardsCents = toSafeNumber(kpis.ownPaidCardsCents || personalPaidCents);
-  const outsideExpenseCents = toSafeNumber(financeTotals.expenseCents);
-  const incomeCents = toSafeNumber(financeTotals.incomeCents);
-  const estimatedNetCents = incomeCents - outsideExpenseCents - personalSpentCents;
   const statusLabel = viewModel.isClosed ? 'Mes fechado' : 'Mes aberto';
   const safeRecipientName = String(recipientName || '').trim();
   const headingName = safeRecipientName ? `Oi, ${safeRecipientName}!` : 'Oi!';
@@ -172,15 +164,13 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
     overview: sections.overview !== false,
     cards: sections.cards !== false,
     analytics: sections.analytics !== false,
-    financeFlow: sections.financeFlow !== false,
     people: sections.people !== false
   };
 
   const introCardItems = [
     buildKpiCard('Cartoes no mes', formatBRLFromCents(cardsSummary.totalCents), `${cardsSummary.count} cartao(oes) proprio(s) no radar`),
     buildKpiCard('Ja pago', formatBRLFromCents(cardsSummary.paidCents), `${formatBRLFromCents(cardsSummary.remainingCents)} ainda falta`),
-    buildKpiCard('Meu mes', formatBRLFromCents(personalSpentCents), `${formatBRLFromCents(personalRemainingCents)} pendente para voce`),
-    buildKpiCard('Saldo previsto', formatBRLFromCents(estimatedNetCents), `${statusLabel} - entradas menos saidas mapeadas`)
+    buildKpiCard('Meu mes', formatBRLFromCents(personalSpentCents), `${formatBRLFromCents(personalRemainingCents)} pendente para voce`)
   ];
   const introCards = buildKpiGrid(introCardItems);
 
@@ -220,18 +210,6 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
     `${categoryHtml}<div style="margin-top:14px;">${renderSimpleTable(['Mes', 'Gastos', 'Status'], trendRows)}</div>`
   ) : '';
 
-  const flowRows = [
-    ['Entradas do mes', formatBRLFromCents(incomeCents), `${toSafeNumber(financeTotals.incomeRowCount)} item(ns)`],
-    ['Saidas fora do cartao', formatBRLFromCents(outsideExpenseCents), `${toSafeNumber(financeTotals.expenseRowCount)} item(ns)`],
-    ['Cartoes - meu pedaco', formatBRLFromCents(ownCardSpentCents), `${formatBRLFromCents(ownPaidCardsCents)} ja pago`],
-    ['Saldo previsto', formatBRLFromCents(estimatedNetCents), estimatedNetCents >= 0 ? 'Ficou no azul' : 'Pediu freio de mao']
-  ];
-  const financeHtml = enabledSections.financeFlow ? renderSection(
-    'Entradas e saidas fora do cartao',
-    'Para enxergar o mes sem deixar as despesas avulsas no ponto cego.',
-    renderSimpleTable(['Bloco', 'Valor', 'Nota'], flowRows)
-  ) : '';
-
   const peopleRows = (Array.isArray(viewModel.personPanel) ? viewModel.personPanel : [])
     .filter((item) => toSafeNumber(item.total_cents) > 0)
     .slice(0, 10)
@@ -263,7 +241,6 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
         ${overviewHtml}
         ${cardsHtml}
         ${analyticsHtml}
-        ${financeHtml}
         ${peopleHtml}
         ${ctaHtml}
         ${appLinkHtml}
@@ -280,12 +257,10 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attac
     ...buildTextLines('Retrato do mes', enabledSections.overview ? [
       `Cartoes proprios: ${formatBRLFromCents(cardsSummary.totalCents)}`,
       `Ja pago: ${formatBRLFromCents(cardsSummary.paidCents)}`,
-      `Meu mes: ${formatBRLFromCents(personalSpentCents)}`,
-      `Saldo previsto: ${formatBRLFromCents(estimatedNetCents)}`
+      `Meu mes: ${formatBRLFromCents(personalSpentCents)}`
     ] : []),
     ...buildTextLines('Cartoes', enabledSections.cards ? cardRows.map((row) => `${row[0]} - total ${row[1]}, pago ${row[2]}, falta ${row[3]}`) : []),
     ...buildTextLines('Categorias', enabledSections.analytics ? (analytics.categories || []).slice(0, 5).map((item) => `${item.label}: ${formatBRLFromCents(item.total_cents)}`) : []),
-    ...buildTextLines('Fluxo financeiro', enabledSections.financeFlow ? flowRows.map((row) => `${row[0]}: ${row[1]} (${row[2]})`) : []),
     ...buildTextLines('Divisão por pessoa', enabledSections.people ? peopleRows.map((row) => `${row[0]} - total ${row[1]}`) : []),
     attachments.transactionsCsv && csvMeta ? '' : '',
     attachments.transactionsCsv && csvMeta ? `CSV anexado: ${csvMeta.filename} com ${csvMeta.rowCount} linha(s).` : '',

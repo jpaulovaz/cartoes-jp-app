@@ -50,9 +50,6 @@ const sandbox = {
   getLocalPersonPaymentMap: () => new Map([[1,1500],[2,2400]]),
   computeDueDate: () => '2026-12-15',
   dayjs: (value) => ({ valueOf: () => Date.parse(value) }),
-  getMonthlyFinanceAnalytics: () => ({
-    trend: [{ year: 2026, month: 12, income_cents: 25000, expense_cents: 10000 }]
-  }),
   buildAnalyticsBreakdown: (rows) => ({ count: rows.length }),
   isSelfPersonRow: (person) => person.id === 1,
   getSelfPerson: () => people[0],
@@ -89,8 +86,7 @@ assert.equal(model.analyticsCharts.kpis.totalSpentCents, 6000);
 assert.equal(model.analyticsCharts.kpis.totalPaidCardsCents, 2500);
 assert.equal(model.analyticsCharts.kpis.totalRemainingCardsCents, 7500);
 assert.equal(model.personalFinancialSnapshot.totalCents, 6000);
-assert.equal(model.analyticsCharts.flowTrend[0].total_outflow_cents, 16000);
-assert.equal(model.analyticsCharts.flowTrend[0].net_cents, 9000);
+assert.equal(Object.hasOwn(model.analyticsCharts, 'flowTrend'), false);
 assert.equal(model.isClosed, false);
 assert.equal(model.previousSummaryRef.month, 11);
 assert.equal(model.nextSummaryRef.month, 1);

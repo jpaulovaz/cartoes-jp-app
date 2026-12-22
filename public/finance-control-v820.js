@@ -1,4 +1,4 @@
-/* AcerttaPay 8.2.1 - financial cards and drawer. Business rules are server-side. */
+/* AcerttaPay 8.2.7 - native financial date fields and correct modal stacking. Business rules are server-side. */
 (() => {
  'use strict';
  const root=document.querySelector('[data-finance-control]');
@@ -11,11 +11,12 @@
  const drawer=document.getElementById('ac-finance-drawer'),confirm=document.getElementById('ac-finance-confirm');
  const form=document.getElementById('ac-finance-form'),fields=drawer.querySelector('[data-finance-fields]'),actions=drawer.querySelector('[data-finance-actions]');
  const errorNode=drawer.querySelector('[data-finance-error]');
+ // Mount overlays at document root to avoid being trapped beneath Desktop navigation.
+ document.body.append(drawer,confirm);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=c=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(c||0)/100);
  const fmtInput=c=>money(c);
  const shortDate=d=>d?`${d.slice(8,10)}/${d.slice(5,7)}`:'—';
- const displayDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(String(iso||''))?`${iso.slice(8,10)}/${iso.slice(5,7)}/${iso.slice(0,4)}`:'';
  function parseDateField(value){
   const raw=String(value||'').trim(),br=raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/),iso=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const date=br?`${br[3]}-${br[2]}-${br[1]}`:iso?raw:'';
@@ -23,7 +24,8 @@
   const d=new Date(date+'T12:00:00Z');
   return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===date?date:null;
  }
- const dateInput=(name,value)=>`<span class="ac-finance-date-wrap"><input type="text" name="${name}" value="${esc(displayDate(value))}" placeholder="DD/MM/AAAA" inputmode="numeric" autocomplete="off" data-finance-date required maxlength="10"><span class="ac-finance-calendar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></span><input type="date" class="ac-finance-native-picker" data-finance-picker aria-label="Escolher data no calendário" value="${esc(value||'')}" tabindex="-1"></span>`;
+ // Restore the compact native date picker used before 8.2.1. Browser owns the calendar icon.
+ const dateInput=(name,value)=>input(name,'date',value||'','required');
  const maskValue=input=>{
   const digits=String(input.value).replace(/\D/g,'').slice(0,14);
   const cents=Number(digits||'0');
@@ -158,10 +160,6 @@
  form.addEventListener('input',event=>{
   const el=event.target;
   if(el.matches('[data-finance-money]'))maskValue(el);
-  if(el.matches('[data-finance-date]')){const picker=el.closest('.ac-finance-date-wrap')?.querySelector('[data-finance-picker]');const value=parseDateField(el.value);if(picker&&value)picker.value=value;}
- });
- form.addEventListener('change',event=>{
-  if(event.target.matches('[data-finance-picker]')){const input=event.target.closest('.ac-finance-date-wrap')?.querySelector('[data-finance-date]');if(input)input.value=displayDate(event.target.value);}
  });
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(submitBusy||!pending)return;

@@ -29,7 +29,7 @@
 .ac-finance-footer{display:flex;justify-content:space-between;align-items:center;padding:12px 13px;margin-top:auto;font-size:10px;color:var(--fin-muted);gap:8px;min-height:49px}
 .ac-finance-pager{display:flex;align-items:center;gap:5px}.ac-finance-pager button{border:1px solid var(--fin-line);background:transparent;border-radius:6px;width:27px;height:27px;color:var(--fin-ink)}
 .ac-finance-pager button:disabled{opacity:.3}.ac-finance-footer small{font-size:10px}
-.ac-finance-overlay[hidden]{display:none!important}.ac-finance-overlay{position:fixed;inset:0;z-index:9100;display:flex;justify-content:flex-end}
+.ac-finance-overlay[hidden]{display:none!important}.ac-finance-overlay{position:fixed;inset:0;z-index:10110;display:flex;justify-content:flex-end}
 .ac-finance-shade{position:absolute;inset:0;background:rgba(5,16,14,.46);border:0;width:100%;height:100%}
 .ac-finance-drawer{width:min(495px,100vw);height:100dvh;position:relative;background:var(--surface,var(--ap-surface,#fff));color:var(--text,var(--ap-ink,#22332f));box-shadow:-15px 0 50px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;animation:acfinSlide .18s ease-out}
 .ac-finance-drawer>header{padding:23px 20px;border-bottom:1px solid var(--line,var(--ap-line,#ddd));display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -50,7 +50,7 @@
 .ac-finance-dialog-actions .primary,.ac-finance-confirm .ac-finance-affirm{background:var(--ap-action-bg,#087c61);border-color:var(--ap-action-bg,#087c61);color:#fff}
 .ac-finance-dialog-actions button:disabled,.ac-finance-confirm button:disabled{opacity:.55;cursor:wait}
 .ac-finance-dialog-actions .destructive{color:var(--ap-danger,#b23b43)}
-.ac-finance-overlay-confirm{justify-content:center;align-items:center;z-index:9150}
+.ac-finance-overlay-confirm{justify-content:center;align-items:center;z-index:10111}
 .ac-finance-confirm{position:relative;width:min(390px,calc(100% - 30px));background:var(--surface,var(--ap-surface,#fff));color:var(--text,var(--ap-ink,#22332f));padding:23px;border-radius:15px;box-shadow:0 22px 60px #0003;text-align:center}
 .ac-finance-confirm h2{font-weight:780;font-size:18px}.ac-finance-confirm p{font-size:12px;color:var(--text-muted,var(--ap-muted,#738078));margin:8px 0 20px}.ac-finance-confirm>div{display:flex;gap:10px}.ac-finance-confirm button{flex:1}
 body.ac-finance-modal-open{overflow:hidden}@keyframes acfinSlide{from{transform:translateX(25px);opacity:.6}to{transform:translateX(0);opacity:1}}
@@ -70,14 +70,12 @@ body.op-device-phone .ac-finance-new{display:none!important}
 .ac-finance-drawer .ac-finance-fields .op-rich-select-field{width:100%;min-width:0}
 .ac-finance-drawer .ac-finance-fields .op-rich-select-toggle{width:100%;min-height:43px;border-color:var(--line,var(--ap-line));background:var(--surface,var(--ap-surface));color:var(--text,var(--ap-ink))}
 .ac-finance-drawer .ac-finance-fields .op-rich-select-menu{z-index:9600}
-.ac-finance-drawer .ac-finance-date-wrap{position:relative;display:flex;align-items:center;width:100%}
-.ac-finance-drawer .ac-finance-date-wrap input[type=text]{padding-right:49px}
-.ac-finance-drawer .ac-finance-date-wrap .ac-finance-calendar{position:absolute;right:5px;top:4px;width:37px;min-height:35px;border:0;border-radius:8px;background:var(--ap-soft);color:var(--ap-ink);cursor:pointer;padding:0}
-.ac-finance-drawer .ac-finance-date-wrap .ac-finance-native-picker{position:absolute;right:0;top:0;width:43px;height:100%;min-height:0;opacity:0;cursor:pointer;padding:0;border:0}
-.ac-finance-drawer .ac-finance-date-wrap .ac-finance-native-picker::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
-.ac-finance-drawer .ac-finance-date-wrap:focus-within .ac-finance-calendar{outline:2px solid var(--ap-teal);outline-offset:1px}
 .ac-finance-dialog-actions .primary:hover,.ac-finance-confirm .ac-finance-affirm:hover{background:var(--ap-action-hover);border-color:var(--ap-action-hover)}
 .ac-finance-loading-indicator{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;margin-right:7px;animation:ac-fin-spin .75s linear infinite}
 @keyframes ac-fin-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ac-finance-loading-indicator{animation:none;border-right-color:currentColor}}
 @media(max-width:355px){.ac-finance-row .fin-value{min-width:90px;font-size:9.5px}.ac-finance-row .fin-actions button{min-width:23px;min-height:27px}.ac-finance-row .fin-actions{gap:2px}}
+
+/* 8.2.7 - single native date input; browser retains its compact calendar icon. */
+.ac-finance-drawer .ac-finance-fields input[type="date"]{min-width:0;appearance:auto;-webkit-appearance:auto;color-scheme:light}
+html.dark .ac-finance-drawer .ac-finance-fields input[type="date"],body.op-rebrand-v73[data-theme="dark"] .ac-finance-drawer .ac-finance-fields input[type="date"]{color-scheme:dark}

@@ -1,3 +1,11 @@
+## Atualização 8.2.7 — Campo de data nativo e sobreposição financeira (Pré-Produção)
+
+- **Baseline:** 8.2.6 consolidada. **Estado:** patch implementado/testado parcialmente; instalação e homologação dependem de validação do usuário.
+- **Recebimentos e Despesas Variáveis:** restaurado o calendário nativo de data (`type=date`), no Desktop e no Mobile/PWA, substituindo o controle de texto/ícone sobreposto. O registro da data de pagamento usa a mesma aparência nativa.
+- **Sobreposição:** os três formulários financeiros são montados diretamente no `body` e possuem camada acima da navegação Desktop, sem alterar o drawer Desktop nem o bottom-sheet Mobile/PWA.
+- Sem alterações financeiras, migração, dados, categorias ou Pluggy. Reiniciar Node/PM2 e reabrir o PWA para atualizar cache.
+- Testes, limitações e rollback: `docs/releases/8.2.7.md`.
+
 ## Atualização 8.2.6 — Formulários suaves e barra PWA com 7 atalhos (Pré-Produção)
 
 - **Mobile/PWA:** corrige o salto dos formulários causado pelo teclado automático durante a abertura; os campos só recebem foco quando o usuário toca ou navega por teclado. A entrada vertical usa movimento curto e suave, com indicador superior visual, no padrão dos menus `+` e `Mais`.

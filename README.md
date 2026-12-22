@@ -1,3 +1,10 @@
+## Atualização 8.2.5 — Formulários Mobile/PWA no padrão Nova compra (Pré-Produção)
+
+- Corrige a diferença visual ainda presente na 8.2.4: formulários que apenas deslizavam para cima, mas continuavam como páginas Desktop de altura fixa e com barra "Voltar" redundante, passam a usar o **painel inferior do PWA** como referência: cantos superiores arredondados (24 px), altura adaptável, cabeçalho único, controles compactos, superfícies da paleta e entrada/saída suave.
+- Abrange os formulários previamente aprovados em compras, contatos, Configurações, Pluggy, reconciliação, Financeiro e Cartões. Mantém handlers e validações originais; não altera a função Nova compra PWA de referência.
+- Desktop mantém painéis à direita; `/import`, `/admin` e edições inline não entram na migração. Sem mudanças no banco, dependências ou serviços financeiros.
+- **8.2.5 implementada e testada parcialmente; aguardando instalação/homologação.** Testes novos 13/13; suíte geral contém 158 falhas, incluindo 11 testes antigos que exigem a antiga apresentação/versão. Consulte `docs/releases/8.2.5.md` e `docs/CONTINUIDADE_FORMULARIOS_8.2.5.md`.
+
 ## Atualização 8.2.4 — Transição vertical dos formulários no Mobile/PWA (Pré-Produção)
 
 - Corrige a falha da 8.2.3: formulários preenchíveis ainda entravam pela direita. No Mobile/PWA, agora sobem de baixo para cima como o formulário Nova compra; o botão **Voltar** encerra a transição para baixo.

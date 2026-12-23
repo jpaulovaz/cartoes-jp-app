@@ -104,6 +104,7 @@ function createPeopleController(deps = {}) {
     renderSettingsPage(req, res) {
       return safeRenderView(res, 'settings', {
         ...service.getPeoplePageViewModel(req),
+        installDatabaseAdmin: !!deps.isMariaDbInstallAdmin?.(req.user?.id),
         title: 'AcerttaPay | Configurações'
       });
     },

@@ -12,7 +12,7 @@
     { key:'messages',title:'Mensagens do app',group:'Comunicação',icon:'messages',desc:'Catálogo de mensagens' },
     { key:'backup',title:'Backup e restauração',group:'Operação avançada',icon:'archive',desc:'Rotina e recuperação' },
     { key:'statementPdf',title:'Fatura em PDF com IA',group:'Operação avançada',icon:'file',desc:'Provedores de leitura' },
-    { key:'database',title:'Banco e manutenção',group:'Sistema',icon:'database',desc:'SQLite e VACUUM' },
+    { key:'database',title:'Banco e manutenção',group:'Sistema',icon:'database',desc:'SQLite e MariaDB' },
     { key:'system',title:'Sistema',group:'Sistema',icon:'settings',desc:'Porta e desempenho' }
   ];
   const groupOrder = ['Operação','Acesso e segurança','Comunicação','Operação avançada','Sistema'];
@@ -65,11 +65,11 @@
     google:'Credenciais e endereço de retorno da autenticação.',security:'Proteção de sessões e encerramento por inatividade.',
     whatsapp:'Integração para envio de mensagens pelo WhatsApp.',email:'SMTP, remetente e convites por e-mail.',
     push:'Notificações push, VAPID e rotinas automáticas.',backup:'Rotina, destinos e recuperação de backups.',
-    statementPdf:'Leitura de faturas PDF e limites dos provedores.',database:'Estado do SQLite e ações de manutenção.',
+    statementPdf:'Leitura de faturas PDF e limites dos provedores.',database:'Estado do SQLite e conexão MariaDB.',
     system:'Parâmetros do servidor e desempenho.'
   }[section] || activeNav.desc;
 %>
-<link rel="stylesheet" href="/admin-prototype.css?v=8.0.56">
+<link rel="stylesheet" href="/admin-prototype.css?v=8.4.0">
 <div id="adminV2" class="op-page-shell admin-v2 ap-ui-screen ap-ui-screen--admin" data-admin-ui="8.0.56" data-admin-section="<%= section %>">
   <header class="intro">
     <div><div class="overline">Área administrativa</div><h1>Controle do aplicativo</h1><p>Configurações e operação com a linguagem visual do AcerttaPay.</p></div>
@@ -104,7 +104,7 @@
         <% if (section === 'push' && pushPanel) { %><%- include('partials/admin-v2/push', { pushPanel, ico }) %><% } %>
         <% if (section === 'backup' && backupPanel) { %><%- include('partials/admin-v2/backup', { backupPanel, ico }) %><% } %>
       <% } %>
-      <% if (section === 'database' && databasePanel) { %><%- include('partials/admin-v2/database', { databasePanel, ico }) %><% } %>
+      <% if (section === 'database' && databasePanel) { %><%- include('partials/admin-v2/database', { databasePanel, ico }) %><%- include('partials/admin-v2/mariadb', { mariaDbSetup, ico }) %><% } %>
     </main>
   </div>
   <div class="au-drawer-cover" data-au-drawer-cover hidden></div>

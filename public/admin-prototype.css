@@ -387,3 +387,19 @@ html[data-op-ui="v4"] .admin-v2 input.setting-switch,.admin-v2 input.setting-swi
 .admin-v2 .status-cell .description{display:block;margin:0;color:var(--muted);font-size:11px;line-height:1.45;overflow-wrap:anywhere}
 .admin-v2 .section-title .au-actions{margin-left:auto;flex-shrink:0}
 @media(max-width:760px){.admin-v2 .section-title:has([data-au-user-new]){align-items:flex-start;flex-wrap:wrap}.admin-v2 .section-title:has([data-au-user-new]) .au-actions{margin:0 0 0 auto}.admin-v2 .intro{flex-wrap:wrap}.admin-v2 .intro>a.btn{margin-left:auto}}
+/* E06 — MariaDB installation settings. Reuse Admin cards, form fields and actions. */
+.admin-v2 .ap-mariadb-config .ap-db-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.admin-v2 .ap-mariadb-config .ap-db-status>div{border:1px solid var(--line);border-radius:11px;padding:12px 14px;min-width:0}
+.admin-v2 .ap-mariadb-config .ap-db-status span,.admin-v2 .ap-mariadb-config .ap-db-status strong{display:block}
+.admin-v2 .ap-mariadb-config .ap-db-status span{color:var(--muted);font-size:11px;margin-bottom:2px}
+.admin-v2 .ap-mariadb-config .ap-db-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-v2 .ap-mariadb-config .ap-db-fields label{display:flex;flex-direction:column;min-width:0;gap:6px}
+.admin-v2 .ap-mariadb-config .ap-db-fields label>span{font-weight:650;color:var(--ink)}
+.admin-v2 .ap-mariadb-config .ap-db-fields .ap-db-wide{grid-column:1/-1}
+.admin-v2 .ap-mariadb-config input,.admin-v2 .ap-mariadb-config textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);resize:vertical}
+.admin-v2 .ap-mariadb-config small,.admin-v2 .ap-mariadb-config .ap-db-help{font-size:11px;color:var(--muted)}
+.admin-v2 .ap-mariadb-config .ap-db-help{margin:14px 0 10px}
+.admin-v2 .ap-mariadb-config .ap-db-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+@media(max-width:600px){.admin-v2 .ap-mariadb-config .ap-db-fields{grid-template-columns:1fr}.admin-v2 .ap-mariadb-config .ap-db-status{grid-template-columns:1fr}.admin-v2 .ap-mariadb-config .ap-db-actions .btn{flex:1;white-space:normal}}
+.admin-v2 .ap-mariadb-config .ap-db-confirm{max-width:420px;margin-top:14px}
+.admin-v2 .ap-mariadb-config .ap-db-confirm label{display:flex;flex-direction:column;gap:6px;font-weight:650}

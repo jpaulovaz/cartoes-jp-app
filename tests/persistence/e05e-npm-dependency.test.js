@@ -14,7 +14,9 @@ const cloned = obj => JSON.parse(JSON.stringify(obj));
 test('E05-E: pacote npm verdadeiro declara driver exato e lockfile integro', () => {
   const result = verifyLock(pkg, lock);
   assert.equal(result.driverVersion, PIN);
-  assert.equal(result.applicationVersion, '8.3.15');
+  // O verificador reporta a versao atual; o pin 8.3.15 era da release anterior.
+  assert.equal(result.applicationVersion, pkg.version);
+  assert.equal(lock.version, pkg.version);
   assert.equal(result.addedGraphEntriesVerified, 7);
 });
 

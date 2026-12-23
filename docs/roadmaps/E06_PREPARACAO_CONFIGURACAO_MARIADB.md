@@ -1,6 +1,6 @@
-# E06 — Proposta de configuração administrativa MariaDB (pré-desenho, NÃO implementada)
+# E06 — Desenho da configuração administrativa MariaDB (E06-A implementada no Lab)
 
-**Status:** proposta técnica para discussão e aprovação antes de modificar `/settings`, banco ou autenticação. 23/12/2026. Branch `mariadb_implementar` (Laboratório). **Não concede autorização para migrar dados nem ativar MariaDB.**
+**Status:** desenho inicial aprovado em 23/12/2026; E06-A implementada na 8.4.0, ainda aguardando testes/homologação no Odroid. Integração da engine permanece bloqueada. Branch `mariadb_implementar` (Laboratório). **Não concede autorização para migrar dados nem ativar MariaDB.**
 
 ## Objetivo e experiência do usuário
 
@@ -33,3 +33,7 @@
 ## Relação com E05-D
 
 E05-D testa **as cinco consultas SQL já usadas nos repositories reais** de Notificações e Pessoas/Perfil no MariaDB, mas não muda a engine nem grava dados permanentes. `scripts/mariadb-e05d-repository-parity.js --check` é leitura; `--exercise-temp` usa somente três tabelas `TEMPORARY` no scratch, com dados sintéticos e `DROP TEMPORARY TABLE`. Esse teste não habilita nenhuma opção da interface acima.
+
+## Implementação E06-A
+
+O recorte realizado está documentado em `RELATORIO_E06A.md`. Nem todos os estados finais deste desenho estão implementados: verificar compatibilidade do esquema, migrar, ativar, manutenção coordenada e rotação ainda são futuros. O E06-A permite apenas salvar uma configuração protegida e testar TLS por comandos somente leitura, com administrador designado e confirmação adicional.

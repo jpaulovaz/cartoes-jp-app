@@ -2452,7 +2452,7 @@ function buildAdminNavigation() {
           : section.group === 'operations' ? 'Operação'
             : 'Sistema'
     })),
-    { key: 'database', title: 'Banco e manutenção', description: 'Estado e manutenção do SQLite.', group: 'Sistema' }
+    { key: 'database', title: 'Banco e manutenção', description: 'SQLite ativo e configuração MariaDB.', group: 'Sistema' }
   ];
 }
 
@@ -2464,6 +2464,12 @@ function buildAdminOverviewStats() {
     importEnabledUsers: rows.filter((row) => Number(row.can_import ?? 1) !== 0).length
   };
 }
+
+// E06: Configuração de instalação, isolada do motor operacional SQLite.
+const { createMariaDbConfigService } = require('./src/services/mariadbConfig.service');
+const { isMariaDbInstallationAdmin } = require('./src/controllers/mariadbConfig.controller');
+const mariaDbConfigurationService = createMariaDbConfigService({ appRoot: __dirname });
+const isMariaDbInstallAdmin = userId => isMariaDbInstallationAdmin(userId, isAdminUser);
 
 function buildDatabaseAdminState() {
   const state = databaseMaintenanceService.getState();
@@ -3021,6 +3027,13 @@ function ensureDefaultOwnerPerson(userId, preferredName, preferredEmail = null) 
 
 function renderAdmin(res, { error = null, success = null, activeSection = 'overview' } = {}) {
   const sectionKey = normalizeAdminSectionKey(activeSection);
+  if (sectionKey === 'database' && res?.req?.session?.mariaDbNotice) {
+    const notice = res.req.session.mariaDbNotice;
+    delete res.req.session.mariaDbNotice;
+    if (notice.type === 'error') error = notice.message;
+    else success = notice.message;
+  }
+  if (sectionKey === 'database') setNoStoreHeaders(res);
   const isSettingsSection = SETTING_SECTIONS.some((section) => section.key === sectionKey);
   const needsEmailPanel = sectionKey === 'email' || sectionKey === 'access';
   const overviewPushPanel = sectionKey === 'overview' ? buildPushAdminState() : null;
@@ -3039,6 +3052,12 @@ function renderAdmin(res, { error = null, success = null, activeSection = 'overv
     emailState: needsEmailPanel ? buildEmailAdminState(res?.req, { timeZone: getBackupRuntimeConfig().timeZone }) : null,
     pushPanel: sectionKey === 'push' ? buildPushAdminState() : null,
     databasePanel: sectionKey === 'database' ? buildDatabaseAdminState() : null,
+    mariaDbSetup: sectionKey === 'database' && isMariaDbInstallAdmin(res?.req?.user?.id)
+      ? { ...mariaDbConfigurationService.state(),
+          setupCodeReady: String(process.env.ACERTTAPAY_MARIADB_SETUP_CODE || '').length >= 20
+            && String(process.env.ACERTTAPAY_MARIADB_SETUP_CODE || '').length <= 128,
+          csrf: require('./src/pluggy/routes').createCsrfToken(res.req) }
+      : null,
     totalConfigItems: SETTING_DEFINITIONS.length,
     autoReloadCount: SETTING_DEFINITIONS.filter((item) => !item.restartRequired).length,
     restartRequiredCount: SETTING_DEFINITIONS.filter((item) => item.restartRequired).length
@@ -8447,6 +8466,7 @@ registerPurchaseCategoriesRoutes(app, {
 });
 
 registerPeopleRoutes(app, {
+  isMariaDbInstallAdmin,
   // E03-B: leituras assíncronas do perfil/Pix/fotos, com SQLite ativo.
   persistence: createPersistence({ connection: db }),
   ensureAuthenticated,
@@ -12764,6 +12784,11 @@ registerAdminCoreRoutes(app, {
 
 
 
+
+// E06: somente administradores designados; nenhuma conexão criada no registro.
+app.use('/admin/database/mariadb', require('./src/routes/mariadbConfig.routes').createMariaDbConfigRouter({
+  ensureAuthenticated, isAdminUser, service: mariaDbConfigurationService
+}));
 
 registerAdminMessagesRoutes(app, {
   ensureAuthenticated,

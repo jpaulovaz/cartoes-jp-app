@@ -91,6 +91,7 @@
       headerSecretPrevious: !!spWebhooks.headerSecretPreviousConfigured,
       signingSecretPrevious: !!spWebhooks.signingSecretPreviousConfigured,
       csrf: String(typeof pluggyCSRF !== 'undefined' ? pluggyCSRF : '') },
+    installDatabaseAdmin: !!(typeof installDatabaseAdmin !== 'undefined' && installDatabaseAdmin),
     pushPublicKey: String(typeof pushPublicKey !== 'undefined' ? pushPublicKey : '')
   };
 %>
@@ -103,5 +104,5 @@
   <div id="apSettingsToast" class="toast" role="status" aria-live="polite"></div>
   <script id="apSettingsState" type="application/json"><%- JSON.stringify(spState).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026').replace(/[\u2028\u2029]/g, c => c === '\u2028' ? '\\u2028' : '\\u2029') %></script>
 </div>
-<script defer src="/settings-prototype.js?v=8.0.54"></script>
+<script defer src="/settings-prototype.js?v=8.4.0"></script>
 <%- include("partials/footer") %>

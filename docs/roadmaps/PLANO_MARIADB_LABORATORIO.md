@@ -1,12 +1,20 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
-> **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**  
-> Referência do pacote: **AcerttaPay 8.3.15**, branch `mariadb_implementar`; baseline consolidada 8.3.13 e lockfile verdadeiro fornecido pelo Odroid conferidos.  
-> **Estado atualizado em 23/12/2026:** E00–E03 homologadas nos recortes anteriores; E04-C validada no scratch (93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers, 45 testes SQL); E05-B/C/D homologadas **tecnicamente** no MariaDB real de testes com driver 3.5.6, TLS, transações, duas sessões e cinco SELECTs reais; **E05-E 8.3.14 instalada no Odroid, `npm ci` finalizado, mas verificador `--installed` e 1/155 teste falharam por bug de carregamento do pacote via diretório; PATCH 8.3.15 corrige apenas a verificação e aguarda instalação.**  
-> **Banco operacional:** SQLite. **Nunca migrado:** `acerttapay_lab`. Nenhuma seleção de engine MariaDB no startup.  
-> **Próximo teste:** confirmar `--installed` corrigido na 8.3.15, 170 testes direcionados esperados no Odroid, PM2/navegação. **E06 apenas proposta de UI/credenciais**, não implementada.
+> **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
+> **Referência da nova entrega:** AcerttaPay **8.4.0 E06-A**, branch `mariadb_implementar`, baseline completa consolidada 8.3.15 verificada por comparação dos 9 arquivos do incremental.
+> **Última homologação recebida em 23/12/2026:** E05-E 8.3.15, 157/157 persistência + 13/13 notificações, `E05E_LOCKFILE_PASS`, `E05E_LOCAL_DRIVER_PASS`, PM2 online, Git limpo. E04-C e E05-B/C/D validadas nos ensaios reais anteriores.
+> **Estado E06-A:** implementação de interface de conexão MariaDB (configuração criptografada, admin designado, TLS e CSRF), **ainda não instalada/testada no Odroid**. Banco operacional **continua SQLite**. `acerttapay_lab` não sofreu migração nem DDL.
 
-Este plano acompanha cada pacote incremental e substitui qualquer estado histórico conflitante abaixo. As migrations/código da baseline consolidada são a fonte operacional da verdade. Alterações em schemas, dados ou segredos exigem autorização separada.
+## Estado vigente — E06-A (8.4.0)
+
+- **Autorização:** o usuário autorizou em 23/12/2026 prosseguir com E06 conforme proposta anterior (formulário administrativo, teste TLS, armazenamento protegido, identificação do motor ativo, sem migração/ativação).
+- **Local da UI:** Configurações → Banco de dados (atalho condicionado ao operador da instalação) abre a seção administrativa existente Banco e manutenção, preservando a manutenção SQLite já existente.
+- **Fronteira administrativa:** somente usuário com `role=admin` **e** ID igual a `ACERTTAPAY_MARIADB_ADMIN_USER_ID`. Para salvar/testar, exige `ACERTTAPAY_MARIADB_SETUP_CODE` adicional, CSRF da sessão e limite de cinco tentativas em dez minutos. Usuários comuns não recebem informação sobre configuração de instalação.
+- **Segredos:** arquivo AES-256-GCM com autenticação, fora do repositório/webroot/banco, `0700` na pasta, `0600` no arquivo. Chave de 32 bytes base64 armazenada em variável `ACERTTAPAY_MARIADB_SETTINGS_KEY`. Chave/código/credenciais nunca entram no ZIP; salvar só se todas as precondições forem cumpridas. Não há migração ou rollback de dados.
+- **Teste:** serviço usa conector npm `mariadb@3.5.6`, TLS com `rejectUnauthorized: true`, verifica base de destino, servidor MariaDB e cipher da sessão; **somente SELECT/SHOW**, com encerramento de conexão/pool. Testar não salva automaticamente.
+- **Estado:** E06-A entregue após testes da montagem, mas **não instalado nem homologado**. Não há interface para migrar/ativar: E07/E08 separadas.
+- **Limitações:** cofre local em uma instância; proteção contra DNS rebinding e auditoria de segurança completa exigirão revisão antes de Produção. Rotação de chave, compatibilidade de esquema por UI e acesso multi-instância ficam para entregas futuras.
+- **Detalhes e testes:** `docs/roadmaps/RELATORIO_E06A.md` e `docs/releases/8.4.0.md`.
 
 ## Estado vigente — correção E05-E 8.3.15 (verificação do driver, sem banco)
 

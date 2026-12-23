@@ -376,3 +376,46 @@ body.op-rebrand-v73 .ac-quick-sheet button[data-quick-action]{
 @media(prefers-reduced-motion:reduce){
   body.op-device-phone .op-global-purchase__backdrop{animation:none}
 }
+
+/* 8.2.9 P08: the /month participant sheet must never scroll its outer shell.
+   Only [data-month-sheet-body] may scroll when exact values add rows. */
+@media(max-width:767px){
+  [data-month-sheet-root][data-ap-form-sheet] [data-month-sheet-surface]{
+    overflow:clip;min-height:0;
+  }
+  [data-month-sheet-root][data-ap-form-sheet] [data-month-sheet-body]{
+    overflow-y:auto;overscroll-behavior:contain;min-height:0;
+  }
+}
+body.op-device-phone [data-month-sheet-root][data-ap-form-sheet] [data-month-sheet-surface]{
+  overflow:clip;min-height:0;
+}
+body.op-device-phone [data-month-sheet-root][data-ap-form-sheet] [data-month-sheet-body]{
+  overflow-y:auto;overscroll-behavior:contain;min-height:0;
+}
+/* Phone in landscape may be classified as a large viewport by the app shell.
+   Protect this particular sheet on short touch-first viewports as well. */
+@media(max-height:500px) and (pointer:coarse){
+  [data-month-sheet-root][data-ap-form-sheet] [data-month-sheet-surface]{
+    overflow:clip;min-height:0;
+  }
+  [data-month-sheet-root][data-ap-form-sheet] [data-month-sheet-body]{
+    overflow-y:auto;overscroll-behavior:contain;min-height:0;
+  }
+}
+/* P06: clear, full-width centered primary actions inside mobile form sheets.
+   Lists in the Mais navigation menu are intentionally not affected. */
+@media(max-width:767px){
+ .ap-pwa-sheet .ap-pwa-primary-action,
+ .ap-pwa-sheet .ac-finance-dialog-actions button.primary,
+ .op-global-purchase__sheet .op-global-purchase__submit{
+   width:100%;min-width:0;display:inline-flex;align-items:center;justify-content:center;
+   gap:.5rem;text-align:center;min-height:46px;
+ }
+}
+body.op-device-phone .ap-pwa-sheet .ap-pwa-primary-action,
+body.op-device-phone .ap-pwa-sheet .ac-finance-dialog-actions button.primary,
+body.op-device-phone .op-global-purchase__sheet .op-global-purchase__submit{
+ width:100%;min-width:0;display:inline-flex;align-items:center;justify-content:center;
+ gap:.5rem;text-align:center;min-height:46px;
+}

@@ -1,20 +1,20 @@
-const STATIC_CACHE = 'acerttapay-static-v8.2.8-notifications-more1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.2.8-notifications-more1';
+const STATIC_CACHE = 'acerttapay-static-v8.2.9-due-finance-ui1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.2.9-due-finance-ui1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
   '/tailwind-utilities-v3.css?v=8.1.4',
   '/app.css?v=8.2.8',
-  '/rebrand.css?v=8.2.8',
+  '/rebrand.css?v=8.2.9',
   '/people-social.css',
   '/settings-prototype.css',
   '/admin-prototype.css',
   '/design-system.css',
-  '/form-sheet-v822.css?v=8.2.6',
+  '/form-sheet-v822.css?v=8.2.9',
   '/form-sheet-v823.js?v=8.2.6',
   '/detalhamento-v80.css?v=8.0.80',
   '/finance-control-v820.css?v=8.2.7',
-  '/finance-control-v820.js?v=8.2.7',
+  '/finance-control-v820.js?v=8.2.9',
   '/finance-quick-add-v820.css?v=8.2.3',
   '/finance-quick-add-v820.js?v=8.2.3',
   '/geral-v81.css?v=8.0.81',

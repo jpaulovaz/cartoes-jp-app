@@ -71,3 +71,10 @@
 - Regra de utilização dos novos dados no saldo global, futuros gráficos de `/analytics` ou conciliação com extratos Pluggy.
 - Limpeza efetiva das tabelas antigas em Pré-Produção: procedimento da **8.1.5**, dry-run/backup e confirmação própria; **não acontece neste pacote**.
 - A migration impõe limite operacional provisório de **240 meses** para duração; avaliar produto se houver necessidade maior.
+
+## 9. Alertas de vencimento (PATCH 8.2.9)
+
+- Despesas Fixas e Variáveis **pendentes**: notificar 3 dias antes e no vencimento, respeitando as preferências do usuário.
+- Ignorar pagas, pausadas, encerradas e meses fechados; não gerar alertas retroativos. Dedup por despesa, ocorrência, vencimento e etapa.
+- Central de Notificações usa link com mês/ID; push depende da infraestrutura já configurada. O sistema não muda os valores, datas ou status do controle financeiro.
+- Migration aditiva idempotente `src/db/financeDueAlertV829.js`; requer `npm run migrate` antes de iniciar 8.2.9. Homologação real em Pré-Produção pendente.

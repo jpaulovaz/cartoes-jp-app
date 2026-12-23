@@ -1,3 +1,11 @@
+## Atualização 8.2.9 - Alertas financeiros, rateios PWA e refinamentos (Pré-Produção)
+
+- **P01:** lembretes de Despesas Fixas e Variáveis pendentes 3 dias antes e no vencimento, com dedup persistente e nova preferência de notificação. **Exige `npm run migrate`** (tabela/coluna aditivas).
+- **P03-P07:** ferramentas multiline modernizadas sem mudar cálculos; Fluxo do mês sem overflow; menu Mais sem Resumo/Visão Mensal duplicados; botões de ação PWA centralizados; ícone hambúrguer.
+- **P08:** contêiner do editor de rateios `/month` fixo no PWA; rolagem somente no conteúdo ao alternar Partes iguais/Valor definido. Necessária homologação no Android real.
+- **P02 fica fora:** textos/toasts aguardam inventário A001-A239 preenchido pelo usuário. **Não há alteração desses avisos neste PATCH.**
+- **Estado:** implementado e testado parcialmente, não instalado/homologado. Veja `docs/releases/8.2.9.md` e `docs/CONTINUIDADE_8.2.9.md`. Sem novas dependências npm; reiniciar processo e reabrir PWA após migration.
+
 ## Atualização 8.2.8 — Notificações e menu Mais no PWA
 
 A Central de Notificações Mobile/PWA passa ao painel inferior arredondado, com tracinho, rolagem interna, título e botão fechar, preservando filtros, push, leitura e gesto de exclusão. O menu Mais agora entra de baixo e sai para baixo, sem movimento lateral; a alternância claro/escuro mostra apenas sol ou lua. Desktop, formulários inline, banco e regras financeiras permanecem inalterados. Sem migration ou mudança de dependências; reiniciar o aplicativo e reabrir o PWA após instalação. Ver `docs/releases/8.2.8.md`.

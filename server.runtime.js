@@ -146,6 +146,7 @@ const { applyMonthCardVisuals } = require('./src/services/monthCardVisuals.servi
 const { selectDashboardCardPreview } = require('./src/services/dashboardPreview.service');
 const { createBankAccountsService } = require('./src/services/bankAccounts.service');
 const { createFinanceControlService } = require('./src/services/financeControl.service');
+const { createFinanceDueAlertService } = require('./src/services/financeDueAlert.service');
 const financeControlService = createFinanceControlService({db});
 const { createPurchaseAttentionService } = require('./src/services/purchaseAttention.service');
 const { resolvePluggyCategoryForUser } = require('./src/pluggy/categories-v711');
@@ -561,6 +562,9 @@ let scheduledDuePushSweepRunning = false;
 let duePushSchedulerInitialHandle = null;
 let duePushSchedulerIntervalHandle = null;
 let purchaseAttentionSweepRunning = false;
+let financeDueAlertSweepRunning = false;
+let financeDueAlertSchedulerInitialHandle = null;
+let financeDueAlertSchedulerIntervalHandle = null;
 let purchaseAttentionSchedulerInitialHandle = null;
 let purchaseAttentionSchedulerIntervalHandle = null;
 let recurringSweepRunning = false;
@@ -2167,6 +2171,7 @@ function refreshRuntimeSettings({ restartScheduler = true } = {}) {
   if (restartScheduler) {
     restartCardDueTodayPushScheduler();
     restartPurchaseAttentionScheduler();
+    restartFinanceDueAlertScheduler();
     restartRecurringScheduler();
     restartDatabaseMaintenanceScheduler();
     restartBackupScheduler();
@@ -3177,6 +3182,7 @@ function safeRenderView(res, view, locals = {}) {
 const USER_NOTIFICATION_PREFERENCE_GROUPS = Object.freeze([
   { key: 'friendship_activity', title: 'Amizades', description: 'Convites, aceitações e novidades de amizades.' },
   { key: 'card_due_today', title: 'Vencimento da fatura', description: 'Lembretes no dia do vencimento.' },
+  { key: 'finance_due_reminders', title: 'Vencimento de despesas', description: 'Avisos três dias antes e no dia do vencimento de despesas pendentes.' },
   { key: 'pluggy_review_reminders', title: 'Compras Pluggy para revisar', description: 'Novas possíveis duplicidades e lembrete diário enquanto houver revisão pendente.' },
   { key: 'unassigned_purchase_reminders', title: 'Compras sem pessoas', description: 'Avisa quando uma compra fica sem pessoa e relembra diariamente até você distribuir.' }
 ]);
@@ -3207,7 +3213,7 @@ function getUserNotificationPreferences(userId) {
 
   const row = db.prepare(`
     SELECT user_id, friendship_activity, card_due_today,
-           pluggy_review_reminders, unassigned_purchase_reminders, updated_at
+           pluggy_review_reminders, unassigned_purchase_reminders, finance_due_reminders, updated_at
     FROM user_notification_preferences
     WHERE user_id = ?
     LIMIT 1
@@ -3246,13 +3252,14 @@ function upsertUserNotificationPreferences(userId, overrides = {}) {
   db.prepare(`
     INSERT INTO user_notification_preferences (
       user_id, friendship_activity, card_due_today,
-      pluggy_review_reminders, unassigned_purchase_reminders, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?)
+      pluggy_review_reminders, unassigned_purchase_reminders, finance_due_reminders, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(user_id) DO UPDATE SET
       friendship_activity = excluded.friendship_activity,
       card_due_today = excluded.card_due_today,
       pluggy_review_reminders = excluded.pluggy_review_reminders,
       unassigned_purchase_reminders = excluded.unassigned_purchase_reminders,
+      finance_due_reminders = excluded.finance_due_reminders,
       updated_at = excluded.updated_at
   `).run(
     next.user_id,
@@ -3260,6 +3267,7 @@ function upsertUserNotificationPreferences(userId, overrides = {}) {
     next.card_due_today,
     next.pluggy_review_reminders,
     next.unassigned_purchase_reminders,
+    next.finance_due_reminders,
     next.updated_at
   );
 
@@ -3292,6 +3300,7 @@ function resolveNotificationPreferenceGroupKey({ groupKey = null, type = null, t
   if (safeType === 'friend_request' || safeType === 'friendship_update') return 'friendship_activity';
   if (safeType === 'pluggy_duplicate_review' || safeType === 'pluggy_duplicate_reminder') return 'pluggy_review_reminders';
   if (safeType === 'purchase_unassigned_new' || safeType === 'purchase_unassigned_reminder') return 'unassigned_purchase_reminders';
+  if (safeType === 'finance_due_reminder') return 'finance_due_reminders';
 
   return null;
 }
@@ -6763,6 +6772,32 @@ function createNotification({ userId, type, title, body = null, href = null, rel
     href: `/notifications/${result.lastInsertRowid}/open`, tag: pushTag });
 
   return result;
+}
+
+const financeDueAlertService = createFinanceDueAlertService({
+  db, createNotification, isUserNotificationGroupEnabled, formatMoney:formatBRLFromCents
+});
+function runFinanceDueAlertSweep() {
+  if (financeDueAlertSweepRunning) return null;
+  const cadence = getAutomaticAlertScheduleRuntimeConfig();
+  const zoned = getZonedDateParts(cadence.timezone);
+  if (zoned.minutesOfDay < cadence.hour * 60 + cadence.minute) return null;
+  financeDueAlertSweepRunning = true;
+  try { return financeDueAlertService.run({ todayKey:zoned.dateKey }); }
+  catch(error) { console.error('[finance-due-reminders]', error?.message || error); return null; }
+  finally { financeDueAlertSweepRunning = false; }
+}
+function clearFinanceDueAlertScheduler() {
+  if (financeDueAlertSchedulerInitialHandle) clearTimeout(financeDueAlertSchedulerInitialHandle);
+  if (financeDueAlertSchedulerIntervalHandle) clearInterval(financeDueAlertSchedulerIntervalHandle);
+  financeDueAlertSchedulerInitialHandle = null;
+  financeDueAlertSchedulerIntervalHandle = null;
+}
+function restartFinanceDueAlertScheduler() {
+  clearFinanceDueAlertScheduler();
+  const cadence = getAutomaticAlertScheduleRuntimeConfig();
+  financeDueAlertSchedulerInitialHandle = setTimeout(runFinanceDueAlertSweep, 15000);
+  financeDueAlertSchedulerIntervalHandle = setInterval(runFinanceDueAlertSweep, Math.max(1,cadence.checkIntervalMinutes)*60000);
 }
 
 const purchaseAttentionService = createPurchaseAttentionService({
@@ -12971,6 +13006,7 @@ function createApp() {
 function startSchedulers() {
   startCardDueTodayPushScheduler();
   restartPurchaseAttentionScheduler();
+  restartFinanceDueAlertScheduler();
   restartRecurringScheduler();
   restartDatabaseMaintenanceScheduler();
   restartBackupScheduler();
@@ -12980,6 +13016,8 @@ function startSchedulers() {
 
 function stopSchedulers() {
   clearCardDueTodayPushScheduler();
+  clearFinanceDueAlertScheduler();
+  clearPurchaseAttentionScheduler();
   clearRecurringScheduler();
   clearDatabaseMaintenanceScheduler();
   clearBackupScheduler();

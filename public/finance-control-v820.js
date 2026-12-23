@@ -203,5 +203,13 @@
  }
 
  const params=new URLSearchParams(location.search),newType=params.get('finance_new');
+ const focusKind=params.get('finance_kind'),focusId=Number(params.get('finance_id'));
  if(newType&&labels[newType]){history.replaceState(null,'',location.pathname);window.setTimeout(()=>openNew(newType),80)}
+ else if(['fixed','variable'].includes(focusKind)&&Number.isSafeInteger(focusId)&&focusId>0){
+  const row=findRecord(focusKind,focusId);
+  if(row&&!view.isClosed){
+   history.replaceState(null,'',location.pathname);
+   window.setTimeout(()=>focusKind==='fixed'?openFixed(row):openOneoff(focusKind,row),80);
+  }
+ }
 })();

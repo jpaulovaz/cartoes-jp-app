@@ -3543,3 +3543,31 @@ html.dark .op-global-purchase__error { background: #371e21; color: #ffd5cc; bord
 .op-analytics-v7__kpis.ap-finance-flow-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:850px){.op-analytics-v7__kpis.ap-finance-flow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:425px){.op-analytics-v7__kpis.ap-finance-flow-kpis{gap:8px}}
+
+/* 8.2.9 P03 — visual refresh only: original multiline parser, event handlers and persistence remain intact. */
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-tools-heading{margin-bottom:1px}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-tools-heading p{color:var(--ap-muted);font-size:.8rem;line-height:1.45;margin:.4rem 0 0}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-finance-panel{border:1px solid color-mix(in srgb,var(--ap-teal) 38%,var(--ap-line));border-radius:17px;box-shadow:var(--ap-shadow);background:var(--ap-surface);overflow:hidden}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-finance-panel-head{padding:17px 19px;border-bottom:1px solid var(--ap-line);background:color-mix(in srgb,var(--ap-teal) 8%,var(--ap-surface))}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .ap-finance-head__label{min-width:0;gap:12px;align-items:center}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .ap-finance-head__icon{width:40px;height:40px;flex:0 0 40px;background:var(--ap-teal-soft);border-radius:11px}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .ap-finance-head__icon svg{width:21px;height:21px}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-tool-copy{display:flex;flex-direction:column;min-width:0;gap:4px}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-tool-copy h5{font-size:1rem;line-height:1.2;color:var(--ap-ink)}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-tool-copy small{color:var(--ap-muted);font-size:.72rem;font-weight:500;line-height:1.35}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-finance-panel-body{padding:17px 19px 18px}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:155px;border:1px solid var(--ap-line);background:var(--ap-soft);color:var(--ap-ink);border-radius:13px;padding:14px 15px;line-height:1.65;font-size:.89rem;box-shadow:none}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-finance-panel--calc textarea{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;min-height:160px}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-finance-panel--notes textarea{min-height:160px;font-family:inherit}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern textarea:focus-visible{border-color:var(--ap-teal);outline:2px solid color-mix(in srgb,var(--ap-teal) 22%,transparent);outline-offset:1px}
+body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern #calc-result{display:block;text-align:right;margin-top:14px;padding:13px 15px;border:1px solid color-mix(in srgb,var(--ap-teal) 30%,var(--ap-line));border-radius:12px;background:color-mix(in srgb,var(--ap-teal) 14%,var(--ap-surface));color:var(--ap-teal-deep);font-size:1.06rem;font-weight:790;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media(max-width:767px){body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-finance-panel-head{padding:14px 15px}body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern .dv80-finance-panel-body{padding:14px 15px 16px}body.op-rebrand-v73 .ap-dv80 .dv80-tools-modern textarea{min-height:170px}}
+
+/* 8.2.9 P04 — keep all four banking KPIs; grow only the monthly flow card. */
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow{display:flex;flex-direction:column;align-items:stretch;gap:.45rem;min-width:0}
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow .ap-bank-kpi__icon{align-self:flex-start;flex:none}
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow > div{width:100%;min-width:0}
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dl{display:grid;gap:.44rem;margin-top:.35rem}
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dl > div{display:block;min-width:0}
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dt{font-size:.71rem;color:var(--ap-muted);margin-bottom:2px}
+html.op-device-phone body.op-rebrand-v73 .ap-bank-kpi--flow dd{display:block;max-width:100%;margin:0;font-size:clamp(.84rem,3.6vw,.94rem);line-height:1.28;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:780;letter-spacing:-.025em}

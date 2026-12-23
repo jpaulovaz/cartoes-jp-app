@@ -310,12 +310,12 @@
                         <h2 id="dv80-month-heading">Recebimentos e despesas</h2>
                     </div>
                     <%- include('partials/finance-control-v820') %>
-                    <div class="dv80-finance-grid">
-                    <div class="dv80-tools-heading"><span class="dv80-eyebrow">FERRAMENTAS</span><h2>Ferramentas do mês</h2></div>
+                    <div class="dv80-finance-grid dv80-tools-modern">
+                    <div class="dv80-tools-heading"><span class="dv80-eyebrow">FERRAMENTAS</span><h2>Ferramentas do mês</h2><p>Cálculos rápidos e anotações para organizar o seu mês.</p></div>
                     <div class="dv80-finance-stack">
                         <div class="dv80-finance-panel dv80-finance-panel--calc">
                             <div class="dv80-finance-panel-head">
-                                <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2m4 0h2m-8 4h2m4 0h2" stroke-linecap="round"/></svg></span><h5>Conta rápida</h5></div>
+                                <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2m4 0h2m-8 4h2m4 0h2" stroke-linecap="round"/></svg></span><span class="dv80-tool-copy"><h5>Conta rápida</h5><small>Faça contas livres, misturando descrições e valores.</small></span></div>
                             </div>
                             <div class="dv80-finance-panel-body">
                                 <textarea id="calc-pad" <%= isClosed ? 'disabled' : '' %> class="w-full font-mono text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="5" placeholder="Ex: 50 + 20" oninput="calculatePad()" onchange="saveNotes('math', this.value)"><%= notes.content_math %></textarea>
@@ -325,7 +325,7 @@
 
                         <div class="dv80-finance-panel dv80-finance-panel--notes">
                             <div class="dv80-finance-panel-head">
-                                <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><h5>Anotações do mês</h5></div>
+                                <div class="ap-finance-head__label"><span class="ap-finance-head__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="dv80-tool-copy"><h5>Anotações do mês</h5><small>Registre recados, lembretes e decisões deste mês.</small></span></div>
                             </div>
                             <div class="dv80-finance-panel-body">
                                 <textarea <%= isClosed ? 'disabled' : '' %> class="w-full text-sm bg-ap-neutral-50 dark:bg-ap-neutral-900 dark:text-ap-neutral-200 border border-ap-neutral-200 dark:border-ap-neutral-700 rounded-xl p-4 focus:ring-2 focus:ring-ap-accent-500 outline-none disabled:opacity-60" rows="8" placeholder="Registre recados, lembretes e decisões deste mês..." onchange="saveNotes('text', this.value)"><%= notes.content_text %></textarea>

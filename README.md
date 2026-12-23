@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.10` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B:** ensaio com conector oficial preparado, ainda não executado no servidor.
+**Versão de código documentada:** `8.3.11` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B:** ensaio com o conector oficial iniciado no Odroid; correção TLS 8.3.11 entregue para resolver incompatibilidade antes do SQL, aguardando novo teste real.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,15 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches:** a branch `mariadb_implementar` foi confirmada no Odroid pelo usuario. A sincronizacao da `main` e eventuais merges entre branches ainda dependem de verificacao no GitHub; nenhum merge foi executado por esta entrega.
 
 ---
+
+## Laboratório MariaDB — correção E05-B (8.3.11)
+
+- **8.3.10 instalada no Odroid:** 126/126 testes de persistência e 13/13 de notificações aprovados; PM2 iniciou a versão 8.3.10. O driver `mariadb@3.5.6` foi instalado isoladamente em `/tmp/acerttapay-e05b-driver` e sua resolução Node foi confirmada.
+- **Falha real no teste:** tanto `--check` quanto `--exercise-tx` interromperam antes de consultar o MariaDB com `Cannot assign to read only property 'rejectUnauthorized' of object '#<Object>'`. A fábrica E05-B usava `Object.freeze()` sobre as opções TLS, incompatível com a normalização do conector.
+- **8.3.11:** remove somente o congelamento das opções, mantendo `ssl.rejectUnauthorized: true`, a CA opcional e as restrições de scratch. Adiciona regressões de normalização e isolamento de objetos TLS. A conexão real continua **pendente de reexecução e comprovação no Odroid**; se houver erro de certificado, não desabilitar TLS/validação.
+- **Sem ativação:** SQLite operacional e `acerttapay_lab` intocados; sem DDL, migrations ou dependência do driver no `package.json` nesta etapa. O plano completo permanece em `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`.
+
+[Relatório de correção E05-B](docs/roadmaps/RELATORIO_E05B.md) · [Release 8.3.11](docs/releases/8.3.11.md) · [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
 ## Laboratório MariaDB — E05-B (8.3.10), conector oficial em scratch
 

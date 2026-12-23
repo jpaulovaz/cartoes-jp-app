@@ -1,5 +1,16 @@
 # Relatório E05-B — Conector MariaDB: validação técnica isolada
 
+## E05-B — evidência real e correção 8.3.11 (23/12/2026)
+
+- Usuário instalou 8.3.10 em `mariadb_implementar` (`git pull` até `b649579`): 126/126 testes de persistência, 13/13 notificações aprovados; PM2 iniciou 8.3.10. Não há evidência de estabilidade prolongada ou homologação do driver real.
+- Instalou o driver oficial `mariadb@3.5.6` **em pasta temporária fora do aplicativo**; `require.resolve('mariadb')` funcionou.
+- O ensaio `--check` e, depois, `--exercise-tx` falharam antes de executar SQL com `Cannot assign to read only property 'rejectUnauthorized' of object '#<Object>'`. Origem confirmada na fábrica: `ssl: Object.freeze({rejectUnauthorized:true,...})`.
+- Correção PATCH 8.3.11: entregar a `driver.createPool` um objeto `ssl` novo e modificável, preservar `rejectUnauthorized:true`, CA opcional, escopo scratch, sem fallback de certificado. Adicionar regressão para normalização e isolamento entre instâncias.
+- **Testes 8.3.11 na montagem:** 17/17 regressões E05-B aprovadas, 141 testes direcionados/136 aprovados/5 ignorados/0 falhas; suíte geral 1.238/1.043 aprovados/189 falhas/6 ignorados (não aprovada); verify:summary e verify:summary-ui passaram, outros verificadores históricos falharam.
+- **Não declarar E05-B homologada** sem `E05B_READONLY_PASS` e `E05B_TEMPORARY_TX_PASS` executados no Odroid com o driver real e confirmação de TLS. Se ocorrer falha TLS, corrigir cadeia/hostname, nunca `rejectUnauthorized:false` ou `NODE_TLS_REJECT_UNAUTHORIZED=0`.
+- Nenhum acesso do aplicativo ao MariaDB foi ativado, nenhum dado financeiro migrado, SQLite e `acerttapay_lab` mantidos intactos. O pool permanece estritamente opt-in, limitado ao scratch validado.
+
+
 **Versão:** AcerttaPay 8.3.10 · **Branch:** `mariadb_implementar` · **Ambiente:** Laboratório, somente scratch.
 
 ## Evidências de entrada

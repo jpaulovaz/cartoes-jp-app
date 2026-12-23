@@ -45,8 +45,11 @@ function createScratchPool(config, { driver } = {}) {
     insertIdAsNumber: false,
     decimalAsNumber: false,
     rowsAsArray: false,
-    ssl: Object.freeze({ rejectUnauthorized: true,
-      ...(config.sslCa ? { ca: config.sslCa } : {}) })
+    // The official connector normalizes TLS options in place. A frozen
+    // object throws before opening a connection (E05-B real-driver finding).
+    // Keep strict certificate validation enabled; only allow normalization.
+    ssl: { rejectUnauthorized: true,
+      ...(config.sslCa ? { ca: config.sslCa } : {}) }
   };
   return driver.createPool(options);
 }

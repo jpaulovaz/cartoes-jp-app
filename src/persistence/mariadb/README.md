@@ -79,3 +79,7 @@ instancias e rollback de jobs/guards ainda precisam de provas separadas.
 ## E04-C — Experimento NO PAD (8.3.8)
 
 `node scripts/mariadb-e04c-candidate.js --output /tmp/acerttapay-e04c` gera DDL exclusivo para **novo scratch** `acerttapay_e04c_scratch` (`utf8mb4_nopad_bin`), 3 triggers, 29 + 16 ensaios em `ROLLBACK` e introspecção. Não executa SQL, não altera o banco E04-A/B e não habilita a engine MariaDB. Os SQLs são candidatos, não migrations. Seguir `docs/releases/8.3.8.md`.
+
+### E05-B — correção de normalização TLS (8.3.11)
+
+A fábrica fornece um novo objeto `ssl` modificável a cada `createScratchPool()` porque o conector oficial MariaDB 3.5.6 normaliza opções TLS e falha com `Object.freeze()`. A correção **não** define `rejectUnauthorized:false`: mantém `rejectUnauthorized:true`, `sslCa` opcional e escopo exclusivamente `acerttapay_e04c_scratch`. O teste no servidor continua obrigatório para comprovar a autenticação TLS e identidade do servidor; nunca ignorar falhas de certificados.

@@ -9,6 +9,27 @@
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
 
+## Estado vigente — correção E05-B 8.3.11 (23/12/2026)
+
+**Fonte:** dados do Odroid fornecidos pelo responsável. Baseline técnica do PATCH: AcerttaPay 8.3.10, `package.json` e `package-lock.json` coincidentes; incremento anterior 12/12 arquivos idênticos após reaplicação. Branch `mariadb_implementar`.
+
+- **E04-C concluída nos ensaios sintéticos reais:** 93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers e `utf8mb4_nopad_bin`; 29+16 verificações sintéticas, ambos rollback completo.
+- **8.3.10 instalada:** usuário executou 126/126 testes de persistência e 13/13 notificações aprovados no Odroid; PM2 iniciou versão 8.3.10. O driver oficial 3.5.6 foi instalado fora do projeto em `/tmp/acerttapay-e05b-driver`, com resolução Node confirmada.
+- **Falha no primeiro ensaio real E05-B:** `--check` e `--exercise-tx` falharam antes de SQL: `Cannot assign to read only property 'rejectUnauthorized'`. A fábrica 8.3.10 usava `Object.freeze` em `options.ssl`; o conector normaliza a propriedade. Nenhum dado foi alterado por esses comandos.
+- **8.3.11 implementada para corrigir:** remover apenas o congelamento de `ssl` e acrescentar regressões. **`rejectUnauthorized: true` permanece**, CA opcional preservada, pool continua opt-in e fixo em `acerttapay_e04c_scratch`. Ainda não comprova handshake/verificação de identidade real; reexecutar após instalar o PATCH, sem desabilitar TLS.
+- **Testes 8.3.11 na montagem:** direcionados 141/136 aprovados/5 ignorados/0 falhas; suíte geral 1.238/1.043 aprovados/189 falhas/6 ignorados (não aprovada). Os verificadores de resumo passaram e os históricos de implantação, refatoração, tema e rebrand continuam falhando.
+- **E05-B pendente de homologação real:** `E05B_READONLY_PASS` é a condição para testar `--exercise-tx`, e `E05B_TEMPORARY_TX_PASS` será exigido para concluir os contratos. Não ligar `ACERTTAPAY_DB_ENGINE=mariadb`, não migrar dados e não aplicar DDL ao `acerttapay_lab`.
+- **E05-C futura:** incorporar dependência oficial com lockfile válido depois do ensaio, decidir TLS/identidade do serviço e novas etapas de adaptação. SQLite operacional é preservado, assim como sessão, migrations SQLite, financeiro e Pluggy.
+
+### Instruções seguintes (Laboratório)
+
+1. Publicar o PATCH incremental 8.3.11 na branch `mariadb_implementar`, atualizar o Odroid, executar os testes direcionados (esperado: 141/141 com driver SQLite nativo) e reiniciar o PM2 do Laboratório.
+2. No terminal de teste, definir somente as variáveis E05-B (não colocar senha em arquivos/commits). `unset ACERTTAPAY_E05B_CA_FILE` se não houver CA real; nunca usar caminho fictício. O driver `mariadb@3.5.6` permanece em `/tmp/acerttapay-e05b-driver/node_modules`.
+3. Rodar `NODE_PATH=/tmp/acerttapay-e05b-driver/node_modules node scripts/mariadb-e05b-live-smoke.js --check` e interromper em caso de falha de certificado ou qualquer outra. Só depois de `E05B_READONLY_PASS` executar `--exercise-tx` (somente tabela TEMPORÁRIA da sessão, com limpeza).
+4. Registrar saídas sem segredos, `unset ACERTTAPAY_E05B_PASSWORD` após os testes; não executar migrations ou qualquer SQL manual no MariaDB real. Se falhar, analisar antes de alterar segurança ou gerar novo pacote.
+
+### Histórico de estados anteriores
+
 ## Estado vigente — E05-B em teste real (8.3.10)
 
 **Fonte da verdade:** baseline 8.3.9 validada contra o incremental entregue; branch `mariadb_implementar`, somente Laboratório.

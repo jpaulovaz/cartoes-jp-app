@@ -65,6 +65,38 @@ test('E05-B: factory forces TLS verification and exact big integers', () => {
   assert.equal(d.calls[0].multipleStatements,false);
   assert.equal(d.calls[0].database,SCRATCH);
 });
+
+test('E05-B/8.3.11: TLS config permits driver normalization without weakening verification', () => {
+  let seen;
+  const driver = {createPool(options) {
+    // mariaDB 3.5.6 adjusts ssl.rejectUnauthorized while normalizing TLS.
+    // This assignment used to throw when the option was Object.freeze'd.
+    options.ssl.rejectUnauthorized = true;
+    seen = options;
+    return {getConnection: async()=>null, end: async()=>{}};
+  }};
+  createScratchPool(options, {driver});
+  assert.equal(seen.ssl.rejectUnauthorized, true);
+  assert.equal(Object.isFrozen(seen.ssl), false);
+  assert.equal(seen.database, SCRATCH);
+});
+
+test('E05-B/8.3.11: each pool receives a separate, mutable TLS config retaining the CA', () => {
+  const suppliedCa = Buffer.from('synthetic-test-ca');
+  const made = [];
+  const driver = {createPool(opts) { made.push(opts); return {end: async()=>{}}; }};
+  const withCa = {...options, sslCa:suppliedCa};
+  createScratchPool(withCa, {driver});
+  createScratchPool(withCa, {driver});
+  assert.notEqual(made[0].ssl, made[1].ssl);
+  assert.equal(made[0].ssl.rejectUnauthorized, true);
+  assert.equal(made[1].ssl.rejectUnauthorized, true);
+  assert.deepEqual(made[0].ssl.ca, suppliedCa);
+  assert.deepEqual(made[1].ssl.ca, suppliedCa);
+  made[0].ssl.rejectUnauthorized = true;
+  assert.equal(made[1].ssl.rejectUnauthorized, true);
+});
+
 test('E05-B: missing official driver fails before pool use', () => {
   assert.throws(()=>createScratchPool(options),/DRIVER_REQUIRED/);
 });

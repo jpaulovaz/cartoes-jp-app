@@ -1797,3 +1797,10 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
 
 
 </details>
+
+
+### Laboratório MariaDB — 8.3.13 (E05-D)
+
+A E05-C foi validada no Odroid com duas conexões reais TLS, isolamento, BigInt, commit e rollback, sem escrita permanente. O PATCH 8.3.13 acrescenta um ensaio **opt-in** das cinco leituras SQL existentes em Notificações e Pessoas/Perfil contra o MariaDB descartável `acerttapay_e04c_scratch`: `--check` somente leitura e `--exercise-temp` com tabelas TEMPORARY e dados sintéticos. O SQLite continua operacional, e o esquema de `acerttapay_lab` não é utilizado.
+
+A configuração administrativa MariaDB permanece **proposta**, em `docs/roadmaps/E06_PREPARACAO_CONFIGURACAO_MARIADB.md`. O plano canônico de continuidade está em `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`. O driver continua externo ao aplicativo até produzir o lockfile real pelo npm (o registro está indisponível aqui).

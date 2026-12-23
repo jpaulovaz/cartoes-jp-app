@@ -91,3 +91,9 @@ instancias e rollback de jobs/guards ainda precisam de provas separadas.
 ### E05-B — correção de normalização TLS (8.3.11)
 
 A fábrica fornece um novo objeto `ssl` modificável a cada `createScratchPool()` porque o conector oficial MariaDB 3.5.6 normaliza opções TLS e falha com `Object.freeze()`. A correção **não** define `rejectUnauthorized:false`: mantém `rejectUnauthorized:true`, `sslCa` opcional e escopo exclusivamente `acerttapay_e04c_scratch`. O teste no servidor continua obrigatório para comprovar a autenticação TLS e identidade do servidor; nunca ignorar falhas de certificados.
+
+## E05-D (8.3.13) — SQL real dos repositories, sem trocar de engine
+
+`node scripts/mariadb-e05d-repository-parity.js --check` executa **cinco SELECTs reais** de Notificações/Pessoas/Perfil no scratch E04-C, com TLS e duas conexões; a opção `--exercise-temp` é **opt-in** e exercita os mesmos SQLs com dados sintéticos em tabelas temporárias de sessão (`notifications`, `people`, `users`). Testa `user_id`, IDs BigInt, status `deleted`, perfil `self`/Pix, ordenação de notificações e isolamento entre conexões; não escreve em nenhuma tabela permanente.
+
+O driver `mariadb@3.5.6` continua **externo** ao projeto, disponível no Odroid pelo `NODE_PATH` temporário. O gerador de lockfile legítimo não pôde ser executado aqui devido ao DNS do registro npm (`EAI_AGAIN`). A aplicação continua iniciando **somente em SQLite**. E06 está apenas em desenho, ver `docs/roadmaps/E06_PREPARACAO_CONFIGURACAO_MARIADB.md`.

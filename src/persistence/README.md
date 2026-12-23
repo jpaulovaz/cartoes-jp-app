@@ -1,6 +1,8 @@
 # E02-A - contrato experimental de persistencia (Laboratorio)
 
-**Estado E03-A:** adaptador SQLite injetado no repository de notificacoes para
+**Estado E03-B:** o módulo Pessoas/Perfil/Pix passa a ter três novas consultas `queryOne()` e seis ações de interface usando leitura por Promise; fotos e Pix mantêm gravações síncronas. A E04-P executa somente inventário de tipos e constraints, sem DDL.
+
+**Estado E03-A (histórico):** adaptador SQLite injetado no repository de notificacoes para
 SELECTs por href/ID. Os GETs de abertura e o POST de marcar lido aguardam a
 leitura via Promise e capturam rejeicoes em Express 4. Os UPDATEs e demais
 operacoes continuam pelo caminho legado `src/db.js` (`better-sqlite3`) com
@@ -29,8 +31,9 @@ propria nem cria um pool. A instancia deve ser explicitamente injetada. Os
 resultados mantem `null`, inteiros de centavos e tipos retornados pelo driver.
 
 Os metodos possuem assinatura async para consumidores novos, **mas usam o driver
-sincrono**, portanto **NAO sao I/O nao bloqueante**. Nenhum repository legado
-foi migrado; os testes incluem apenas um repository read-only de exemplo.
+sincrono**, portanto **NAO sao I/O nao bloqueante**. Os repositories de notificacoes e Pessoas/Perfil foram integrados apenas
+para SELECTs pontuais por usuario. As gravacoes ainda sao legadas e
+permanecem sincrona e transacionalmente inalteradas.
 
 **Transacoes:** sem implementacao neste modulo. E02-C introduziu `requireAsyncTransactionSupport(persistence)` para bloquear chamadas que exijam transacoes async quando o motor nao as fornece. A trava nao inicia transacoes nem substitui `db.transaction()`.  E proibido usar um callback
 `async` dentro de `better-sqlite3.transaction(...)` e assumir que o contexto

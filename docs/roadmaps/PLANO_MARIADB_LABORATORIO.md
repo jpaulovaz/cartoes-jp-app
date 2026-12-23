@@ -3,11 +3,25 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendencias complementares abertas); E01-A/B/C/D auditorias concluidas; E02-A/B/C **homologadas no Laboratorio**; E03-A implementada no PATCH 8.3.4, aguardando instalacao/homologacao. MariaDB nao ativado.
-> **Proximo marco:** instalar e homologar E03-A no Laboratorio. Nao ativar MariaDB nem copiar dados.
+> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada; E01-A/B/C/D concluidas; E02-A/B/C e E03-A **homologadas no Laboratorio**; E03-B consolidada + preflight E04-P implementados no PATCH 8.3.5, ainda pendentes de instalacao/homologacao no Odroid. SQLite ativo; MariaDB nao ativado.
+> **Proximo marco:** instalar e homologar a 8.3.5 no Laboratorio; depois definir E04 (esquema MariaDB) e adaptador de forma independente, sem iniciar migracao real.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
+
+## Estado vigente — E03-B consolidada + E04-P preliminar (8.3.5)
+
+**Este bloco substitui todos os estados anteriores no início do documento.** Etapas anteriores mantidas por rastreabilidade histórica.
+
+- **Baseline funcional homologada no Lab:** 8.3.4 E03-A, branch `mariadb_implementar`, commit `028f8f1` aplicado pelo usuário. Persistência 45/45 e notificações 13/13 no Odroid; usuário informou "Validações OK!". O último status PM2 estava online aos 7 segundos do reinício manual; não afirmar disponibilidade prolongada sem outro status.
+- **E03-B consolidada: APROVADA e IMPLEMENTADA no PATCH 8.3.5.** Três consultas SQL de leitura no `people.repository` (`getEditablePerson`, perfil `self` Pix e snapshot da foto do usuário) disponibilizadas pelo adaptador async injetado em `registerPeopleRoutes`. Fluxos: upload/remover foto contato, upload/restaurar/ocultar foto perfil, salvar configuração Pix. Service aguarda as leituras; o controller da rota Pix e callbacks de foto tratam rejeições em Express 4, impedem resposta duplicada e mantêm a limpeza de upload temporário. APIs síncronas antigas preservadas.
+- **Nenhuma alteração financeira:** gravacoes do modulo Pessoas e configuracao Pix continuam com `better-sqlite3` sincrono. Nenhum `await` foi inserido dentro de `db.transaction`. Não houve alteração de triggers, meses, valores, parcelas, rateios, Pluggy, sessões, banco ou webhooks.
+- **E04-P: PREPARAÇÃO SEM DDL.** `scripts/mariadb-schema-preflight.js` analisa matriz E01-C externa/opt-in, gera perfil estrutural sem dados e sem conexão. Coleta de E01-C de referência: 93 tabelas, 1.016 colunas, 191 índices (inclui automáticos), 85 FKs declaradas, 23 tabelas com CHECK, três índices únicos parciais, uma coluna BLOB. Checagem de tipo/collation e SQL de triggers/índices permanece obrigatória antes de migrations MariaDB.
+- **Modo acelerado aprovado pelo usuário:** agrupar trabalho por domínios coerentes e preparar E04 sem criar nem usar tabelas MariaDB; preservar revisões, testes, integridade, checkpoints e rollback simples por PATCH. Em fases futuras, operações financeiras exigirão contrato transacional equivalente; este pacote não habilita escrita MariaDB.
+- **Status operacional:** 8.3.5 preparada para entrega. **Não presumir instalada ou homologada**; provas de testes estão em `docs/roadmaps/RELATORIO_E03B.md`, com limitações. MariaDB 11.8.9 `192.168.0.124:3315`, `acerttapay_lab`, não usado pelo AcerttaPay.
+- **E00 pendências antes de transportar dados reais:** TLS com verificação de identidade/cadeia, senha da conta app diferente do root e variáveis efetivas PM2; não registrar segredos.
+- **Instalação/retorno:** aplicar somente sobre baseline 8.3.4 consolidada, validar testes Node e navegador, conferir PM2 e Git. Reverter patch/commit para 8.3.4 se necessário (sem migração). Não criar banco nem rodar `npm run migrate` por esta etapa.
+- **Próximo marco após homologação:** E04-A esquema/migrations MariaDB isolados em banco de teste DESCARTÁVEL (sem conectar banco real do Laboratório); aprovar revisão de collations, constraints, triggers e dados sintéticos; E03 futura conversão de mais módulos por marcos com a nova persistência. Não habilitar engine MariaDB no runtime antes da preparação integral.
 
 ## Estado vigente — E03-A implementada, aguardando homologação (8.3.4)
 

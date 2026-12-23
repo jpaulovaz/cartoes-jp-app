@@ -8447,6 +8447,8 @@ registerPurchaseCategoriesRoutes(app, {
 });
 
 registerPeopleRoutes(app, {
+  // E03-B: leituras assíncronas do perfil/Pix/fotos, com SQLite ativo.
+  persistence: createPersistence({ connection: db }),
   ensureAuthenticated,
   profilePhotoUpload,
   safeRenderView,

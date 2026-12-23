@@ -1,12 +1,8 @@
-function createPeopleRepository(deps = {}) {
-  const { db } = deps;
+'use strict';
 
-  function withTransaction(fn) {
-    return db.transaction(fn)();
-  }
-
-  function getEditablePerson(userId, personId) {
-    return db.prepare(`
+// E03-B: compartilhar as MESMAS consultas entre consumidores legados
+// sincronos e as novas leituras Promise. Nenhum UPDATE foi convertido.
+const EDITABLE_PERSON_SQL = `
       SELECT id, name, phone, email, photo_url,
              COALESCE(active, 1) AS active,
              COALESCE(is_owner, 0) AS is_owner,
@@ -16,15 +12,41 @@ function createPeopleRepository(deps = {}) {
       WHERE id = ? AND user_id = ?
         AND COALESCE(status, CASE WHEN COALESCE(active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'
       LIMIT 1
-    `).get(personId, userId);
+    `;
+const SELF_PIX_SQL = `SELECT id, name, pix_enabled, pix_key_type, pix_key_value,
+      pix_city, pix_state, pix_label FROM people WHERE user_id = ?
+      AND COALESCE(profile_kind, CASE WHEN COALESCE(is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) = 'self'
+      AND COALESCE(status, 'active') <> 'deleted' LIMIT 1`;
+const PROFILE_PHOTO_SOURCE_SQL = `
+      SELECT id, profile_photo_url, google_photo_url
+      FROM users WHERE id = ? AND COALESCE(status, 'active') <> 'deleted' LIMIT 1
+    `;
+
+function createPeopleRepository(deps = {}) {
+  const { db, persistence } = deps;
+
+  function withTransaction(fn) {
+    return db.transaction(fn)();
+  }
+
+  function getEditablePerson(userId, personId) {
+    return db.prepare(EDITABLE_PERSON_SQL).get(personId, userId);
   }
 
   function getSelfPixProfile(userId) {
-    return db.prepare(`SELECT id, name, pix_enabled, pix_key_type, pix_key_value,
-      pix_city, pix_state, pix_label FROM people WHERE user_id = ?
-      AND COALESCE(profile_kind, CASE WHEN COALESCE(is_owner, 0) = 1 THEN 'self' ELSE 'contact' END) = 'self'
-      AND COALESCE(status, 'active') <> 'deleted' LIMIT 1`).get(userId);
+    return db.prepare(SELF_PIX_SQL).get(userId);
   }
+
+  // Novo contrato opt-in. Fallback nos services conserva dependencias antigas.
+  const getEditablePersonAsync = persistence
+    ? (userId, personId) => persistence.queryOne(EDITABLE_PERSON_SQL, [personId, userId])
+    : null;
+  const getSelfPixProfileAsync = persistence
+    ? (userId) => persistence.queryOne(SELF_PIX_SQL, [userId])
+    : null;
+  const getProfilePhotoSourceAsync = persistence
+    ? (userId) => persistence.queryOne(PROFILE_PHOTO_SOURCE_SQL, [userId])
+    : null;
 
   function updateSelfPixProfile(userId, p) {
     return db.prepare(`UPDATE people SET pix_enabled = ?, pix_key_type = ?, pix_key_value = ?,
@@ -138,7 +160,11 @@ function createPeopleRepository(deps = {}) {
   return {
     withTransaction,
     getEditablePerson,
-    getSelfPixProfile, updateSelfPixProfile,
+    ...(getEditablePersonAsync ? { getEditablePersonAsync } : {}),
+    getSelfPixProfile,
+    ...(getSelfPixProfileAsync ? { getSelfPixProfileAsync } : {}),
+    ...(getProfilePhotoSourceAsync ? { getProfilePhotoSourceAsync } : {}),
+    updateSelfPixProfile,
     updatePersonPhoto,
     updateUserProfilePhoto,
     updateUserProfileSignature,

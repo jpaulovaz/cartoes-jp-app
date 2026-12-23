@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.4` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C homologadas** no Laboratório; **E03-A implementada**, aguardando instalação e homologação.
+**Versão de código documentada:** `8.3.5` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A homologadas** no Laboratório; **E03-B consolidada implementada**, aguardando instalação e homologação.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -13,7 +13,7 @@ Aplicação de controle financeiro pessoal e compartilhado para **cartões, comp
 | **`desenvolvimento`** | Desenvolvimento habitual e integração para Pré-Produção | Base para melhorias usuais; não receber o MariaDB incompleto. |
 | **`mariadb_implementar`** *(criada)* | Desenvolvimento experimental do suporte SQLite + MariaDB | Criada a partir de `desenvolvimento`, com ambiente, dados e serviços exclusivamente de Laboratório. |
 
-**Fluxo previsto:** conferir a `desenvolvimento` atual → promovê-la à `main` por Pull Request/merge revisado → utilizar a branch criada `mariadb_implementar` a partir de `desenvolvimento` → implementar e testar **uma etapa por vez no Laboratório** → integrar por Pull Request a `desenvolvimento` somente após homologação do Laboratório → avaliar separadamente a promoção posterior à `main`.
+**Fluxo previsto:** conferir a `desenvolvimento` atual → promovê-la à `main` por Pull Request/merge revisado → utilizar a branch criada `mariadb_implementar` a partir de `desenvolvimento` → implementar e testar **entregas por marcos funcionais no Laboratório** → integrar por Pull Request a `desenvolvimento` somente após homologação do Laboratório → avaliar separadamente a promoção posterior à `main`.
 
 > **Importante:** uma branch Git isola **código, não dados**. O Laboratório deverá ter banco SQLite e MariaDB próprios, `.env`, sessões, uploads, porta/domínio, diretórios, chaves e jobs isolados, sem conexão com Produção ou Pré-Produção. Não habilitar integrações reais durante os ensaios. Nunca atualizar `main` por `reset --hard` ou `push --force` apenas para alinhá-la à `desenvolvimento`.
 
@@ -29,13 +29,23 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 
 ---
 
+## Laboratório MariaDB — E03-B consolidada + preparação E04 (8.3.5)
+
+- **E03-A homologada em 23/12/2026:** 45/45 testes de persistência e 13/13 notificações aprovados no Odroid, usuário confirmou validação funcional. PM2 online no reinício; estabilidade prolongada da 8.3.4 não foi medida nessa última verificação.
+- **E03-B implementação aprovada para o plano acelerado:** consultas read-only por `user_id`/ID na área de Pessoas, fotos de contato, foto de perfil e Pix. Essas ações passam a aguardar Promise na camada de persistência e a tratar exceções em Express 4. Os UPDATEs/INSERTs permanecem sincronizados pelo SQLite e não foram migrados. Métodos síncronos são mantidos para consumidores antigos.
+- **E04-P pré-análise (não é E04 concluída):** `scripts/mariadb-schema-preflight.js` verifica uma matriz estrutural E01-C e lista famílias de tipos, `UNIQUE` parciais, FKs, CHECKs, TEXT/BLOB e índices `BINARY`. Não se conecta ao banco, não cria DDL nem acessa dados de linhas. O relatório técnico não substitui migrations nem testes com MariaDB.
+- **Ainda indisponível:** seleção MariaDB, pool/driver, sessão compartilhada, migrations MariaDB, migração assistida, manutenção global, múltiplas instâncias. `ACERTTAPAY_DB_ENGINE` deve continuar ausente ou `sqlite`.
+- **Plano acelerado:** trabalho por módulos e blocos completos, preservando as validações financeiras, testes e homologação a cada PATCH. Branch exclusiva `mariadb_implementar`; nenhuma promoção para desenvolvimento/main nesta etapa.
+- **Estado:** 8.3.5 **implementada na cópia de trabalho; não instalada/homologada no Odroid**.
+- [Relatório E03-B](docs/roadmaps/RELATORIO_E03B.md) · [Projeto estrutural E04-P](docs/roadmaps/E04_PRECHECK_DESENHO.md) · [Release 8.3.5](docs/releases/8.3.5.md).
+
 ## Laboratório MariaDB — E03-A (8.3.4)
 
 - **Etapas homologadas:** E02-A, E02-B e E02-C. A E02-C passou em **43/43 testes no Odroid N2**, com confirmação funcional pelo usuário; o PM2 registrou paradas controladas (`SIGINT`, saída `0`) e `unstable restarts = 0`.
 - **Terceira integração real:** o POST `/notifications/:id/read` agora utiliza `readNotificationAsync`, com SELECT por ID/`user_id` na interface de persistência. A marcação de leitura continua por `markNotificationAsRead` síncrono existente. Destinos, flash, `redirectBackOr` e isolamento entre usuários permanecem inalterados.
 - **Controllers em Express 4:** POST marcar como lida, GET abrir por ID e GET abrir aviso antigo passam por um limite único que aguarda Promises, captura falhas e impede redirecionamento depois de resposta enviada.
 - **Compatibilidade:** métodos síncronos antigos e fallback sem adaptador permanecem. Não criamos transações assíncronas, mudamos regras financeiras, sessões, Pluggy, schema ou banco operacional.
-- **Estado:** E03-A implementada e testada localmente; aguardando instalação/homologação no Laboratório. **MariaDB continua sem uso pelo aplicativo**.
+- **Estado histórico:** E03-A foi homologada no Laboratório em 23/12/2026 (58/58 testes no Odroid e validação funcional pelo usuário). **MariaDB continua sem uso pelo aplicativo**.
 - [Relatório E03-A](docs/roadmaps/RELATORIO_E03A.md) · [Release 8.3.4](docs/releases/8.3.4.md) · [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
 ## Laboratório MariaDB — E02-C (8.3.3)

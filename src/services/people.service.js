@@ -4,6 +4,20 @@ const { buildPhoneFieldState } = require('../phone');
 function createPeopleService(deps = {}) {
   const repository = deps.repository || createPeopleRepository(deps);
 
+  // E03-B: leitura por Promise, sem mudar as gravacoes legadas sincrona.
+  // Injeções antigas continuam validas sem a nova camada.
+  function findEditablePerson(userId, personId) {
+    return typeof repository.getEditablePersonAsync === 'function'
+      ? repository.getEditablePersonAsync(userId, personId)
+      : repository.getEditablePerson(userId, personId);
+  }
+
+  function findPhotoSource(userId) {
+    return typeof repository.getProfilePhotoSourceAsync === 'function'
+      ? repository.getProfilePhotoSourceAsync(userId)
+      : deps.getUserRecord(userId, { includeDeleted: false });
+  }
+
   function getPeoplePageViewModel(req) {
     return deps.buildPeoplePageViewModel(req);
   }
@@ -21,7 +35,8 @@ function createPeopleService(deps = {}) {
     }
 
     try {
-      const previousUser = deps.getUserRecord(userId, { includeDeleted: false });
+      const previousUser = await findPhotoSource(userId);
+      if (!previousUser) throw new Error('PROFILE_NOT_AVAILABLE');
       repository.updateUserProfilePhoto(userId, uploadedPath, 'manual');
       if (currentUser) {
         currentUser.profile_photo_url = uploadedPath;
@@ -38,7 +53,13 @@ function createPeopleService(deps = {}) {
   async function uploadPersonPhoto({ userId, personId, file, error }) {
     const uploadedPath = file ? `/uploads/profile-photos/${file.filename}` : '';
     const redirectTo = '/people#network-list';
-    const person = repository.getEditablePerson(userId, personId);
+    let person;
+    try {
+      person = await findEditablePerson(userId, personId);
+    } catch (readError) {
+      if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
+      return { redirectTo, flash: { type: 'error', message: 'Não foi possível consultar o contato.' } };
+    }
     if (!person || deps.isSelfPersonRow(person)) {
       if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
       return { redirectTo, flash: { type: 'error', message: 'Contato não encontrado para atualização da foto.' } };
@@ -61,9 +82,9 @@ function createPeopleService(deps = {}) {
 
   async function removePersonPhoto({ userId, personId }) {
     const redirectTo = '/people#network-list';
-    const person = repository.getEditablePerson(userId, personId);
-    if (!person || deps.isSelfPersonRow(person)) return { redirectTo, flash: { type: 'error', message: 'Contato não encontrado.' } };
     try {
+      const person = await findEditablePerson(userId, personId);
+      if (!person || deps.isSelfPersonRow(person)) return { redirectTo, flash: { type: 'error', message: 'Contato não encontrado.' } };
       const previous = person.photo_url || '';
       repository.updatePersonPhoto(userId, personId, null);
       if (previous) await deps.removeManagedProfilePhoto(previous);
@@ -76,7 +97,8 @@ function createPeopleService(deps = {}) {
   async function useDefaultProfilePhoto({ userId, req, currentUser }) {
     const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#profile-photo');
     try {
-      const previousUser = deps.getUserRecord(userId, { includeDeleted: false });
+      const previousUser = await findPhotoSource(userId);
+      if (!previousUser) throw new Error('PROFILE_NOT_AVAILABLE');
       repository.updateUserProfilePhoto(userId, null, 'default');
       if (currentUser) {
         currentUser.profile_photo_url = '';
@@ -100,7 +122,8 @@ function createPeopleService(deps = {}) {
   async function removeProfilePhoto({ userId, req, currentUser }) {
     const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#profile-photo');
     try {
-      const previousUser = deps.getUserRecord(userId, { includeDeleted: false });
+      const previousUser = await findPhotoSource(userId);
+      if (!previousUser) throw new Error('PROFILE_NOT_AVAILABLE');
       repository.updateUserProfilePhoto(userId, null, 'none');
       if (currentUser) {
         currentUser.profile_photo_url = '';
@@ -186,9 +209,8 @@ function createPeopleService(deps = {}) {
     return { redirectTo, ...(isSelf ? { identity: { name, email: email || '', phone: normalizedPhone.nationalValue || '', country: normalizedPhone.countryCode || country, phoneDisplay: normalizedPhone.display || '' } } : {}), flash: { type: 'success', message: isSelf ? 'Seu perfil foi salvo.' : 'Contato salvo.' } };
   }
 
-  function savePixProfile({ userId, body = {} }) {
+  function finishPixProfileSave({ userId, body = {} }, current) {
     const redirectTo = '/settings#pix';
-    const current = repository.getSelfPixProfile(userId);
     if (!current) return { redirectTo, flash: { type: 'error', message: 'Perfil não encontrado para salvar o Pix.' } };
     const enabled = deps.normalizePixToggle(body.pix_enabled);
     const validation = deps.validatePixProfile({
@@ -214,6 +236,17 @@ function createPeopleService(deps = {}) {
     return { redirectTo, flash: { type: 'success', message: enabled
       ? 'Chave Pix salva para inclusão nos resumos compartilhados pelo WhatsApp.'
       : 'Seu Pix foi desligado.' } };
+  }
+
+  function savePixProfile({ userId, body = {} }) {
+    return finishPixProfileSave({ userId, body }, repository.getSelfPixProfile(userId));
+  }
+
+  async function savePixProfileAsync({ userId, body = {} }) {
+    const current = typeof repository.getSelfPixProfileAsync === 'function'
+      ? await repository.getSelfPixProfileAsync(userId)
+      : repository.getSelfPixProfile(userId);
+    return finishPixProfileSave({ userId, body }, current);
   }
 
   function sendFriendRequest({ userId, personId }) {
@@ -471,6 +504,7 @@ function createPeopleService(deps = {}) {
     saveNotificationPreferences,
     savePerson,
     savePixProfile,
+    savePixProfileAsync,
     sendFriendRequest,
     cancelFriendRequest,
     respondFriendRequest,

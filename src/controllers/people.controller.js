@@ -26,6 +26,27 @@ function createPeopleController(deps = {}) {
     });
   }
 
+  // Express 4 nao propaga rejeicoes de callbacks async do multer.
+  // Retornar erro controlado, sem segundo envio, e limpar uploads orfaos.
+  async function respondToAsyncPhoto(req, res, operation, fallback) {
+    try {
+      const result = await operation();
+      if (res.headersSent || res.writableEnded) return;
+      return respondToPhotoUpload(req, res, result, fallback);
+    } catch (error) {
+      console.error('[people-photo] Operacao nao concluida:', error?.message || error);
+      if (req.file?.filename) {
+        try { await deps.removeManagedProfilePhoto(`/uploads/profile-photos/${req.file.filename}`); }
+        catch (cleanupError) { console.error('[people-photo] Falha ao limpar upload:', cleanupError?.message || cleanupError); }
+      }
+      if (res.headersSent || res.writableEnded) return;
+      return respondToPhotoUpload(req, res, {
+        redirectTo: fallback,
+        flash: { type: 'error', message: 'Não foi possível concluir a operação de foto.' }
+      }, fallback);
+    }
+  }
+
   function logPhotoUpload(req, error, scope) {
     const bytes = Number(req.file?.size || 0);
     const mimetype = String(req.file?.mimetype || '');
@@ -38,53 +59,39 @@ function createPeopleController(deps = {}) {
 
   return {
     uploadProfilePhoto(req, res) {
-      profilePhotoUpload.single('profile_photo')(req, res, async (error) => {
+      profilePhotoUpload.single('profile_photo')(req, res, (error) => {
         logPhotoUpload(req, error, 'perfil');
-        const result = await service.uploadProfilePhoto({
-          userId: req.user.id,
-          req,
-          file: req.file,
-          error,
-          currentUser: req.user
-        });
-        return respondToPhotoUpload(req, res, result, '/settings#profile-photo');
+        return respondToAsyncPhoto(req, res, () => service.uploadProfilePhoto({
+          userId: req.user.id, req, file: req.file, error, currentUser: req.user
+        }), '/settings#profile-photo');
       });
     },
 
     uploadPersonPhoto(req, res) {
-      profilePhotoUpload.single('profile_photo')(req, res, async (error) => {
+      profilePhotoUpload.single('profile_photo')(req, res, (error) => {
         logPhotoUpload(req, error, 'contato');
-        const result = await service.uploadPersonPhoto({
-          userId: req.user.id,
-          personId: Number(req.params.id),
-          file: req.file,
-          error
-        });
-        return respondToPhotoUpload(req, res, result, '/people#network-list');
+        return respondToAsyncPhoto(req, res, () => service.uploadPersonPhoto({
+          userId: req.user.id, personId: Number(req.params.id), file: req.file, error
+        }), '/people#network-list');
       });
     },
 
-    async removePersonPhoto(req, res) {
-      const result = await service.removePersonPhoto({ userId: req.user.id, personId: Number(req.params.id) });
-      return respondToPhotoUpload(req, res, result, '/people#network-list');
+    removePersonPhoto(req, res) {
+      return respondToAsyncPhoto(req, res, () => service.removePersonPhoto({
+        userId: req.user.id, personId: Number(req.params.id)
+      }), '/people#network-list');
     },
 
-    async useDefaultProfilePhoto(req, res) {
-      const result = await service.useDefaultProfilePhoto({
-        userId: req.user.id,
-        req,
-        currentUser: req.user
-      });
-      return redirectWithResult(req, res, result, '/settings#profile-photo');
+    useDefaultProfilePhoto(req, res) {
+      return respondToAsyncPhoto(req, res, () => service.useDefaultProfilePhoto({
+        userId: req.user.id, req, currentUser: req.user
+      }), '/settings#profile-photo');
     },
 
-    async removeProfilePhoto(req, res) {
-      const result = await service.removeProfilePhoto({
-        userId: req.user.id,
-        req,
-        currentUser: req.user
-      });
-      return redirectWithResult(req, res, result, '/settings#profile-photo');
+    removeProfilePhoto(req, res) {
+      return respondToAsyncPhoto(req, res, () => service.removeProfilePhoto({
+        userId: req.user.id, req, currentUser: req.user
+      }), '/settings#profile-photo');
     },
 
     renderPeoplePage(req, res) {
@@ -131,9 +138,21 @@ function createPeopleController(deps = {}) {
       return redirectWithResult(req, res, result);
     },
 
-    savePixProfile(req, res) {
-      const result = service.savePixProfile({ userId: req.user.id, body: req.body });
-      return redirectWithResult(req, res, result, '/settings#pix');
+    async savePixProfile(req, res) {
+      try {
+        const result = await (typeof service.savePixProfileAsync === 'function'
+          ? service.savePixProfileAsync({ userId: req.user.id, body: req.body })
+          : service.savePixProfile({ userId: req.user.id, body: req.body }));
+        if (res.headersSent || res.writableEnded) return;
+        return redirectWithResult(req, res, result, '/settings#pix');
+      } catch (error) {
+        console.error('[people-pix] Falha ao consultar perfil:', error?.message || error);
+        if (res.headersSent || res.writableEnded) return;
+        return redirectWithResult(req, res, {
+          redirectTo: '/settings#pix',
+          flash: { type: 'error', message: 'Não foi possível salvar a configuração Pix.' }
+        }, '/settings#pix');
+      }
     },
 
     sendFriendRequest(req, res) {

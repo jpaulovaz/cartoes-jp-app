@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.9` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C candidato NO PAD preparado**, ainda não executado no MariaDB.
+**Versão de código documentada:** `8.3.10` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B:** ensaio com conector oficial preparado, ainda não executado no servidor.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,16 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches:** a branch `mariadb_implementar` foi confirmada no Odroid pelo usuario. A sincronizacao da `main` e eventuais merges entre branches ainda dependem de verificacao no GitHub; nenhum merge foi executado por esta entrega.
 
 ---
+
+## Laboratório MariaDB — E05-B (8.3.10), conector oficial em scratch
+
+- **E04-C validada no MariaDB 11.8.9:** `acerttapay_e04c_scratch` com 93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers, `utf8mb4_nopad_bin`, 0 collations divergentes. Ensaios **29/29 + 16/16**, ambos `ROLLBACK_COMPLETE`.
+- **E05-A instalada no Odroid:** 111/111 testes de persistência e 13/13 de notificações aprovados, PM2 8.3.9 iniciado. Não implica conexão com MariaDB pelo aplicativo.
+- **E05-B:** `src/persistence/mariadb/scratchPool.js` + `scripts/mariadb-e05b-live-smoke.js` para verificar o conector oficial MariaDB **somente** em `acerttapay_e04c_scratch`, sem habilitar o engine no AcerttaPay. TLS com verificação de certificado e identidade, inteiros exatos e SQL transacional. `--check` só lê; `--exercise-tx` cria uma tabela **TEMPORÁRIA da sessão**, exercita commit/rollback e remove a tabela. Não há alterações no banco `acerttapay_lab` nem nos dados SQLite.
+- **Limite de instalação:** o registro npm estava inacessível ao gerar este pacote, portanto o `mariadb@3.5.6` é instalado **separadamente e sem alterar o lockfile**, somente para executar o ensaio no Odroid. A inclusão definitiva da dependência e do lockfile ficará para quando a instalação puder ser reproduzida e validada; não existe conector no bootstrap.
+- **Próximo marco após testes reais:** E05-C — declarar o driver com lockfile completo e corrigir diferenças de comportamento encontradas; não iniciar migração nem configurar MariaDB via interface antes das etapas seguintes.
+
+[Relatório E05-B](docs/roadmaps/RELATORIO_E05B.md) · [Instruções de teste](docs/releases/8.3.10.md) · [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
 ## Laboratorio MariaDB - E05-A opt-in (8.3.9)
 

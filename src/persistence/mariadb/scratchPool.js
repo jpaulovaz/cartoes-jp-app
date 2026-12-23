@@ -1,0 +1,54 @@
+'use strict';
+
+/**
+ * E05-B: ONLY an opt-in pool for disposable scratch E04-C.
+ * Not imported by bootstrap. Does not create connections on import.
+ * All TLS hostname verification remains enabled (never rejectUnauthorized:false).
+ */
+const SCRATCH = 'acerttapay_e04c_scratch';
+
+function assertScratchOptions(config) {
+  if (!config || typeof config !== 'object' || Array.isArray(config)) {
+    throw new TypeError('E05B_OPTIONS_REQUIRED');
+  }
+  const { host, port, user, password, database, sslCa } = config;
+  if (database !== SCRATCH) throw new Error('E05B_SCRATCH_ONLY');
+  if (typeof host !== 'string' || !host.trim() || /[\s\/?#@]/.test(host)) {
+    throw new Error('E05B_INVALID_HOST');
+  }
+  if (!Number.isInteger(Number(port)) || Number(port) < 1 || Number(port) > 65535) {
+    throw new Error('E05B_INVALID_PORT');
+  }
+  if (typeof user !== 'string' || !user.trim()) throw new Error('E05B_USER_REQUIRED');
+  if (typeof password !== 'string' || !password.length) throw new Error('E05B_PASSWORD_REQUIRED');
+  if (sslCa !== undefined && (!sslCa || !(typeof sslCa === 'string' || Buffer.isBuffer(sslCa)))) {
+    throw new Error('E05B_INVALID_CA');
+  }
+}
+
+function createScratchPool(config, { driver } = {}) {
+  assertScratchOptions(config);
+  if (!driver || typeof driver.createPool !== 'function') {
+    throw new TypeError('E05B_DRIVER_REQUIRED');
+  }
+  const options = {
+    host: config.host,
+    port: Number(config.port),
+    user: config.user,
+    password: config.password,
+    database: SCRATCH,
+    connectionLimit: 2,
+    connectTimeout: 7000,
+    socketTimeout: 20000,
+    multipleStatements: false,
+    bigIntAsNumber: false,
+    insertIdAsNumber: false,
+    decimalAsNumber: false,
+    rowsAsArray: false,
+    ssl: Object.freeze({ rejectUnauthorized: true,
+      ...(config.sslCa ? { ca: config.sslCa } : {}) })
+  };
+  return driver.createPool(options);
+}
+
+module.exports = { SCRATCH, assertScratchOptions, createScratchPool };

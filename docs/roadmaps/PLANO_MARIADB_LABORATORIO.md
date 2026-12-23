@@ -3,11 +3,28 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00/E01, E02 e E03 validadas; E04-A/B testadas no scratch; E04-C 8.3.8 instalada e banco descartavel criado, aguardando DDL e ensaios; E05-A 8.3.9 implementada e testada com pool simulado, aguardando instalacao. SQLite operacional. Homologação global do MariaDB **não realizada**. Banco operacional permanece SQLite.
-> **Proximo marco: executar o DDL e ensaios E04-C no scratch ja criado; validar E05-A no Odroid.** Candidato estrutural NO PAD e testes sintéticos gerados/validados estaticamente. MariaDB operacional do app segue desativado; E05 ainda não iniciada. Não executar DDL no `acerttapay_lab`.
+> **Estado verificado em 23/12/2026:** E00–E03 concluídas no Laboratório; **E04-C validada no MariaDB descartável** (93/1.018/85/38/3, NO PAD, 29+16 ensaios, rollback); **E05-A instalada e 124/124 testes aprovados no Odroid**; **E05-B 8.3.10 implementada e testada com doubles, aguardando conector real no Odroid**. SQLite continua operacional, MariaDB do aplicativo não ativado.
+> **Próximo marco:** executar E05-B (`--check`, depois `--exercise-tx`) no scratch E04-C, com driver `mariadb@3.5.6` instalado somente para teste e TLS certificado/identidade verificados. Nenhum DDL no `acerttapay_lab`.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
+
+## Estado vigente — E05-B em teste real (8.3.10)
+
+**Fonte da verdade:** baseline 8.3.9 validada contra o incremental entregue; branch `mariadb_implementar`, somente Laboratório.
+
+- **E04-C CONCLUÍDA em scratch:** usuário executou no MariaDB 11.8.9 `acerttapay_e04c_scratch` a criação das 93 tabelas, 3 triggers, 1.018 colunas, 85 FKs, 38 CHECKs, 0 colunas texto com collation inesperada, MEDIUMBLOB presente; executou SQL sintético `E04C_REFERENCE_29_PASS` e `E04C_NOPAD_PARITY_PASS` com 29+16 testes e `ROLLBACK_COMPLETE` em ambos. Foi validada apenas equivalência dos cenários sintéticos, **não** migração/uso financeiro completo.
+- **E05-A 8.3.9 instalada/testada:** `git pull` para commit `02a6a3d` e 111/111 testes de persistência + 13/13 de notificações aprovados, sem ignorados; PM2 8.3.9 iniciado. O MariaDB ainda **não** é motor do aplicativo.
+- **E05-B 8.3.10 IMPLEMENTADA, TESTADA LOCALMENTE E EMPACOTADA, NÃO TESTADA NO MARIADB REAL:** fábrica TLS de pool opt-in restrita por igualdade de nome `acerttapay_e04c_scratch`; execução CLI padrão somente leitura; opção `--exercise-tx` exige decisão do operador e usa apenas uma tabela temporária de sessão. Inteiros `BIGINT`, transações `COMMIT` e `ROLLBACK`, limpeza e tratamento de erro cobertos por testes com doubles. Falhas de TLS/certificado/hostname devem impedir a conexão, sem bypass de certificado.
+- **Testes de montagem E05-B:** 15/15 novos testes aprovados, dirigida persistência 121 aprovados/5 ignorados/0 falhas, notificações 13/13 aprovadas; suíte geral 1.236 com 1.041 aprovados, 189 falhas e 6 ignorados (mesma contagem histórica). Resumo/UI aprovados; demais verificadores históricos não verdes. Driver real pendente.
+- **Bloqueio técnico:** não foi possível obter `mariadb@3.5.6` do registro npm no ambiente de montagem (`EAI_AGAIN`); sem integração do driver no `package.json` nem `package-lock.json`, que permanecem coerentes na versão 8.3.10. No Lab, instalação de driver somente para teste (`npm install --prefix /tmp/acerttapay-e05b-driver --no-save --package-lock=false mariadb@3.5.6`) é requisito apenas em `/tmp` com `NODE_PATH` do ensaio; não instalar o driver no `node_modules` operacional do AcerttaPay. **Não dizer que o driver real foi testado antes da execução no Odroid**. A próxima entrega validará dependência definitiva e lockfile sem fabricar metadados.
+- **Fora de escopo:** nenhuma instalação em `desenvolvimento`/`main`, nenhuma importação/migração, nenhuma mudança na configuração MariaDB pela UI, nenhum DDL no `acerttapay_lab`, nenhuma alteração em métodos financeiros e nenhuma seleção `ACERTTAPAY_DB_ENGINE=mariadb`.
+- **Segurança pendente:** confirmar certificado/identidade TLS, credencial exclusiva não compartilhada com root e variáveis efetivas do ambiente antes de dados reais. Não transmitir senhas nem certificados privados.
+- **Próxima execução:** instalar 8.3.10, rodar regressões Node e o ensaio CLI E05-B no scratch já testado; registrar êxito/erros sem segredos e evoluir E05-C.
+
+Ver `docs/roadmaps/RELATORIO_E05B.md` e `docs/releases/8.3.10.md`.
+
+### Histórico (preservado)
 
 ## Estado vigente - E05-A implementada (8.3.9), E04-C em teste
 

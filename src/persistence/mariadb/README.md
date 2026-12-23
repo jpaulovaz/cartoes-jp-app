@@ -1,3 +1,7 @@
+## E05-B — Ensaio opt-in do conector oficial (8.3.10)
+
+`src/persistence/mariadb/scratchPool.js` cria pool apenas quando chamado com driver explícito e configuração completa; bloqueia qualquer schema diferente de `acerttapay_e04c_scratch`. TLS obrigatório, valida cadeia/identidade, BigInt exato, sem multi-statements. `scripts/mariadb-e05b-live-smoke.js --check` executa somente leitura, verifica TLS, tabelas, colunas, FKs, CHECKs, triggers e collation. `--exercise-tx` (opt-in) testa escrita exclusivamente numa tabela **TEMPORÁRIA da sessão** com rollback/commit, ao final DROP TEMPORARY e pool.end. Não existe driver carregado no servidor e o SQLite permanece ativo. **O driver real não pôde ser testado na montagem (npm EAI_AGAIN).**
+
 ## E05-A (8.3.9) - adaptador de persistencia experimental
 
 Novo `adapter.js` implementa o contrato `queryOne/queryAll/execute` e transacao `withTransaction` com pool recebido por injecao. Nao usa `.env`, nao importa nem instala driver, nao cria pool e nao habilita MariaDB no `server.js`. O app continua com SQLite; tests E05-A simulam o pool. `bigIntAsNumber`, `insertIdAsNumber` e `decimalAsNumber` devem permanecer desabilitados ao configurar o conector real para evitar perda de centavos/IDs. A normalizacao de conversoes JSON/DATE/collation e de tipos de parametros sera validada com o conector real.

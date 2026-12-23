@@ -1,3 +1,7 @@
+## Atualização pós-ensaio (23/12/2026)
+
+Usuário executou o SQL no MariaDB 11.8.9 no scratch exclusivo `acerttapay_e04c_scratch`. A introspecção retornou **93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers, 0 colunas textuais fora de `utf8mb4_nopad_bin`**. Retornos de testes: `E04C_REFERENCE_29_PASS` (29) e `E04C_NOPAD_PARITY_PASS` (16), ambos `ROLLBACK_COMPLETE`. A E04-C foi **validada nos casos sintéticos**, sem homologação global do aplicativo no MariaDB.
+
 # E04-C — Equivalência estrutural NO PAD em MariaDB (8.3.8)
 
 **Estado:** IMPLEMENTADA e testada localmente; ensaio no MariaDB 11.8.9 do usuário ainda pendente. Exclusivamente Laboratório, branch `mariadb_implementar`.

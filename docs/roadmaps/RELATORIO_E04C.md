@@ -30,3 +30,7 @@ Os testes novos são `tests/persistence/e04c-nopad-schema.test.js` e devem ser e
 ## Próximo marco
 
 Após validação do novo scratch, confrontar os limites/UNIQUE e corrigir diferenças, definir migrations MariaDB de inicialização separadas dos scripts SQLite e planejar E05 adaptador assíncrono transacional. Manter E00 segurança TLS/PM2 como gates prévios a dados reais.
+
+## Evidencia de instalacao recebida depois do PATCH 8.3.8 (23/12/2026)
+
+Usuario confirmou 86/86 testes de persistencia e 13/13 de notificacoes aprovados no Odroid, Git limpo e PM2 8.3.8 inicializado. `acerttapay_e04c_scratch` foi criado com `utf8mb4_nopad_bin`, mas o log recebido ainda NAO contempla a aplicacao do esquema SQL, as tres triggers, a introspeccao nem os ensaios de 29 + 16 casos. E04-C nao esta homologada estruturalmente no MariaDB ate receber esses resultados. Nenhuma inferencia de ativacao MariaDB no aplicativo.

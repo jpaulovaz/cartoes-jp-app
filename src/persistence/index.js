@@ -4,6 +4,7 @@ const { resolveEngine, SQLITE_ENGINE } = require('./engine');
 const { createSqlitePersistence } = require('./sqlite');
 const { assertPersistenceContract } = require('./contracts');
 const { requireAsyncTransactionSupport } = require('./transactionPolicy');
+const { createMariaDbPersistence } = require('./mariadb/adapter');
 
 /**
  * Ponto de entrada opt-in. Nao e utilizado pelos repositories legados.
@@ -18,4 +19,4 @@ function createPersistence({ engine, connection } = {}) {
   throw new Error('Motor de banco nao implementado.');
 }
 
-module.exports = { createPersistence, resolveEngine, assertPersistenceContract, requireAsyncTransactionSupport };
+module.exports = { createPersistence, createMariaDbPersistence, resolveEngine, assertPersistenceContract, requireAsyncTransactionSupport };

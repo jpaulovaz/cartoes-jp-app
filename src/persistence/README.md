@@ -1,3 +1,13 @@
+## E05-A - adaptador MariaDB opt-in (Laboratorio, 8.3.9)
+
+`createMariaDbPersistence({pool})` e exportado pelo indice e aceita somente pool explicito. A fabrica NAO cria pool, NAO importa o conector, NAO altera a inicializacao, NAO aceita MariaDB via `ACERTTAPAY_DB_ENGINE` e NAO conecta a nenhum servidor por iniciativa propria. Os testes E05-A usam um pool simulado.
+
+Metodos `queryOne/queryAll/execute` preservam resultados e BigInt, `withTransaction` fixa uma conexao, aguarda o callback antes de `commit`, reverte em excecao e devolve a conexao. Transacoes aninhadas, consultas fora do `tx` no mesmo contexto e SQL pendente no termino do callback sao bloqueados. Sem retries automaticos. Contrato ainda nao validado no MariaDB real; nao usar em operacoes financeiras ou para ativar engine.
+
+Proximo gate E05-B: incluir driver MariaDB no `package.json` **e lockfile coerente**, criar pool com TLS verificado e testar no scratch E04-C, inclusive rollback real, perda de conexao e BigInt. Nao adicionar dependencia manual sem lockfile confirmado.
+
+---
+
 # E02-A - contrato experimental de persistencia (Laboratorio)
 
 **Estado E03-B:** o módulo Pessoas/Perfil/Pix passa a ter três novas consultas `queryOne()` e seis ações de interface usando leitura por Promise; fotos e Pix mantêm gravações síncronas. A E04-P executa somente inventário de tipos e constraints, sem DDL.

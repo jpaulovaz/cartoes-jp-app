@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.3.8-copy-month-drawers1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.8-copy-month-drawers1';
+const STATIC_CACHE = 'acerttapay-static-v8.3.9-copy-month-drawers1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.9-copy-month-drawers1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

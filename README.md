@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.8` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C candidato NO PAD preparado**, ainda não executado no MariaDB.
+**Versão de código documentada:** `8.3.9` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C candidato NO PAD preparado**, ainda não executado no MariaDB.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,14 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches:** a branch `mariadb_implementar` foi confirmada no Odroid pelo usuario. A sincronizacao da `main` e eventuais merges entre branches ainda dependem de verificacao no GitHub; nenhum merge foi executado por esta entrega.
 
 ---
+
+## Laboratorio MariaDB - E05-A opt-in (8.3.9)
+
+- **E04-C no Odroid:** 86/86 testes de persistencia, 13/13 de notificacoes, PM2 8.3.8 inicializado, Git limpo. Banco `acerttapay_e04c_scratch` criado; a execucao do DDL e dos 45 testes SQL ainda precisa ser confirmada. Nao presumir que criar o banco executou o esquema.
+- **E05-A:** `src/persistence/mariadb/adapter.js` fornece `queryOne/queryAll/execute` e `withTransaction` para **pool injetado**, sem importar driver, sem credenciais, sem abrir conexoes no startup, sem alterar `createPersistence`/`resolveEngine`. Inclui testes simulados de rollback, conexao fixa, BigInt e isolamento de escopo. A integracao com o conector real fica para E05-B.
+- **Sem ativacao:** `ACERTTAPAY_DB_ENGINE=mariadb` continua explicitamente bloqueado. Sem migrations, dados reais ou alteracao dos endpoints financeiros. SQLite permanece unico mecanismo do aplicativo.
+- **E05-B:** introduzir dependencia `mariadb` com lockfile valido e testes reais de leitura/transacao no scratch apos E04-C; TLS com verificacao de identidade, escopo por IP, sem usar `acerttapay_lab` nesta fase.
+- [Relatorio E05-A](docs/roadmaps/RELATORIO_E05A.md) | [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md) | [Release 8.3.9](docs/releases/8.3.9.md).
 
 ## Laboratório MariaDB — E04-C NO PAD e equivalência (8.3.8)
 

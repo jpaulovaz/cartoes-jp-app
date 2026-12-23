@@ -1,3 +1,9 @@
+## Atualizacao E05-A (8.3.9; somente Laboratorio)
+
+O adaptador experimental de MariaDB adiciona `withTransaction(work)` para **pool injetado**. Os testes com doubles verificam begin/commit/rollback/release, conexao fixa, rejeicao de nested, raiz fora do tx e callback encerrado com query ainda pendente. Nenhum driver ou conexao MariaDB real foi usado nesses testes. O SQLite nao recebe withTransaction e continua protegido pelo contrato anterior. Antes de usar MariaDB em operacoes reais, validar com o driver Node oficial, InnoDB, isolamento, conflitos, erros de commit, desconexoes, locks e comparacao financeira no scratch, com CA e verificacao de identidade TLS.
+
+---
+
 # E02-C — Limites e contrato de transacoes (sem execucao async)
 
 **Status:** contrato documentado e trava de capacidade implementada em `src/persistence/transactionPolicy.js`. **Nao existe `withTransaction()` no adaptador SQLite, nem transacoes async operacionais.** Nenhum fluxo financeiro mudou sua estrategia. SQLite continua ativo; MariaDB ainda nao participa do runtime.

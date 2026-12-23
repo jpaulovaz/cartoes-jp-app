@@ -3,11 +3,20 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00 e E01-A/B/C/D validadas; E02-A/B/C e E03-A/B **homologadas no Laboratório**; E04-A criada em scratch, E04-B **validada no MariaDB descartável** (3 triggers, 29/29 ensaios), E04-C **8.3.8 implementada/testada apenas localmente**, aguardando instalação e ensaio no segundo scratch. Homologação global do MariaDB **não realizada**. Banco operacional permanece SQLite.
-> **Próximo marco: executar o ensaio E04-C (8.3.8) em novo scratch.** Candidato estrutural NO PAD e testes sintéticos gerados/validados estaticamente. MariaDB operacional do app segue desativado; E05 ainda não iniciada. Não executar DDL no `acerttapay_lab`.
+> **Estado do projeto MariaDB (23/12/2026):** E00/E01, E02 e E03 validadas; E04-A/B testadas no scratch; E04-C 8.3.8 instalada e banco descartavel criado, aguardando DDL e ensaios; E05-A 8.3.9 implementada e testada com pool simulado, aguardando instalacao. SQLite operacional. Homologação global do MariaDB **não realizada**. Banco operacional permanece SQLite.
+> **Proximo marco: executar o DDL e ensaios E04-C no scratch ja criado; validar E05-A no Odroid.** Candidato estrutural NO PAD e testes sintéticos gerados/validados estaticamente. MariaDB operacional do app segue desativado; E05 ainda não iniciada. Não executar DDL no `acerttapay_lab`.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
+
+## Estado vigente - E05-A implementada (8.3.9), E04-C em teste
+
+- **8.3.8 instalada no Odroid em `mariadb_implementar`**: 86 testes de persistencia e 13 de notificacoes aprovados, Git limpo e PM2 iniciou 8.3.8. Banco `acerttapay_e04c_scratch` foi criado; **o log ainda nao comprova a criacao das 93 tabelas, tres triggers e os 45 testes sintenticos**. E04-C aguardando SQL real.
+- **8.3.9 E05-A (LAB, IMPLEMENTADA, NAO INSTALADA/HOMOLOGADA):** novo adaptador opt-in `src/persistence/mariadb/adapter.js` para pool explicitamente injetado, interfaces async e `withTransaction` com conexao fixa, rollback e liberacao. Nao cria pool, nao le credenciais, nao faz conexao nem altera `createPersistence`/`resolveEngine` em startup. Testes simulados no `tests/persistence/e05a-mariadb-adapter.test.js` nao substituem conector real.
+- **Conector real ainda pendente:** ambiente de montagem nao acessa registry npm para gerar lockfile verificavel. Por isso E05-A **nao adicionou** dependencia `mariadb`. E05-B fara a integracao do pacote npm oficial com lockfile, CA e TLS de identidade, e testes reais apenas em scratch. SQLite mantido, engine MariaDB continua bloqueado.
+- **Nao tocar:** `acerttapay_lab`, `data/app.db`, PM2 de outros ambientes, migrations SQLite e integracoes externas. Em E04-C os SQLs sao DDL no scratch descartavel, nunca repetidos se houver falha parcial.
+- **Proxima acao do usuario E04-C:** verificar zero tabelas no scratch ja criado; executar na ordem `E04C_Schema_New_Scratch_ONLY.sql`, `E04C_Triggers_New_Scratch_ONLY.sql`, `E04C_Readonly_Check.sql` e depois `E04C_Reference_29_ROLLBACK.sql` e `E04C_Nopad_Parity_ROLLBACK.sql`. Se falhar, parar sem `--force` ou repeticao. Registrar contagens e PASS/ROLLBACK.
+- **Proxima acao 8.3.9:** aplicar incremental somente sobre baseline 8.3.8 consolidada e rodar testes de persistencia/notificacoes. Nao mudar `ACERTTAPAY_DB_ENGINE`. A homologacao do aplicativo MariaDB, migracao de dados, manutencao e multi-instancia continuam FUTURAS.
 
 ## Estado mais recente — E04-C (8.3.8, Laboratório; aguardando ensaio MariaDB)
 

@@ -1,3 +1,11 @@
+## E05-A (8.3.9) - adaptador de persistencia experimental
+
+Novo `adapter.js` implementa o contrato `queryOne/queryAll/execute` e transacao `withTransaction` com pool recebido por injecao. Nao usa `.env`, nao importa nem instala driver, nao cria pool e nao habilita MariaDB no `server.js`. O app continua com SQLite; tests E05-A simulam o pool. `bigIntAsNumber`, `insertIdAsNumber` e `decimalAsNumber` devem permanecer desabilitados ao configurar o conector real para evitar perda de centavos/IDs. A normalizacao de conversoes JSON/DATE/collation e de tipos de parametros sera validada com o conector real.
+
+O adaptador de leitura rejeita SQL de escrita/DDL e instrucoes separadas por ponto e virgula; o adaptador `execute` aceita somente INSERT, UPDATE e DELETE. O contrato exige que todas as consultas em transacoes sejam executadas no objeto `tx` (mesma conexao). A E05-B validara comportamento real, sem ativar engine, em scratch; `acerttapay_lab` intocado. E04-C (schema NO PAD) ainda aguarda resultado de DDL e testes no banco descartavel.
+
+---
+
 # E04-A — Esquema candidato MariaDB (Laboratorio)
 
 **Nao e migration aprovada, nem ativa o MariaDB no AcerttaPay.**

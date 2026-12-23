@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.6` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A gerador de esquema candidato implementado**, pendente de teste SQL no MariaDB descartável.
+**Versão de código documentada:** `8.3.7` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers candidatas e ensaio sintético preparados**, ainda pendentes de teste no MariaDB 11.8.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -29,12 +29,20 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 
 ---
 
+## Laboratório MariaDB — E04-B proteções e testes sintéticos (8.3.7)
+
+- **E04-A verificada pelo usuário no MariaDB 11.8.9:** `acerttapay_e04_scratch` retornou 93/93 tabelas, 1.018/1.018 colunas, 85/85 FKs e 38/38 CHECKs, com nenhuma trigger nessa fase. No Odroid, 69/69 testes de persistência e 13/13 de notificações aprovados; PM2 inicializou 8.3.6.
+- **E04-B gerador:** `scripts/mariadb-e04b-candidate.js --output /tmp/acerttapay-e04b` gera exatamente as três triggers vigentes e 29 cenários sintéticos com rollback. **Não conecta ao MariaDB.** Não habilita o banco no aplicativo e não substitui migrations operacionais.
+- **Segurança:** DDL qualificado somente para `acerttapay_e04_scratch`, sem DROP/REPLACE; aplicação manual uma vez somente após conferência. Nunca usar no `acerttapay_lab`.
+- **Equivalência pendente:** testes reais no scratch, depois validar `utf8mb4_nopad_bin` vs `utf8mb4_bin`, concorrência e integridade transacional antes de usar MariaDB.
+- [Relatório E04-B](docs/roadmaps/RELATORIO_E04B.md) · [Instalação e ensaio 8.3.7](docs/releases/8.3.7.md).
+
 ## Laboratorio MariaDB — E04-A candidato de esquema (8.3.6)
 
 - **E03-B (8.3.5) homologada no Laboratorio:** usuario confirmou telas, 60/60 testes de persistencia e 13/13 de notificacoes aprovados no Odroid; branch `mariadb_implementar`, commit `e082da0`.
 - **E04-A entregue como gerador de esquema CANDIDATO, nao migration pronta:** `scripts/mariadb-schema-candidate.js --output /tmp/acerttapay-e04a` gera SQL QUALIFICADO exclusivamente para o banco descartavel `acerttapay_e04_scratch`; NUNCA conecta nem executa SQL automaticamente.
 - **Cobertura estatica:** 93 tabelas, 1.016 colunas, 167 defaults mapeados ao codigo, 85 FKs, 38 CHECKs candidatos, os 3 indices UNIQUE parciais tratados de forma especial. Referencia auditavel em `src/persistence/mariadb/schema-snapshot.json`.
-- **Bloqueios de equivalencia:** 3 triggers essenciais ainda nao convertidas; verificar semantica de CHECKs, collations/limites de VARCHAR e SQL real no MariaDB 11.8 antes de qualquer carga. Apenas experimentar com DADOS SINTETICOS e banco descartavel. Nenhum DDL, dado ou acesso foi efetuado no `acerttapay_lab`.
+- **Estado E04-A:** DDL testado no scratch MariaDB 11.8.9 pelo usuario (93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs); testes de comportamento das 3 triggers são entregues somente na E04-B. Ainda pendem collation, limites de VARCHAR e demais equivalências. Apenas experimentar com DADOS SINTETICOS e banco descartavel. Nenhum DDL, dado ou acesso foi efetuado no `acerttapay_lab`.
 - **SQLite operacional permanece inalterado:** nao habilitar `ACERTTAPAY_DB_ENGINE=mariadb`; sem mudancas financeiras, session, Pluggy, migrations SQLite ou runtime.
 - [Relatorio E04-A](docs/roadmaps/RELATORIO_E04A.md) · [Release 8.3.6](docs/releases/8.3.6.md) · [Manual do candidato](src/persistence/mariadb/README.md).
 
@@ -45,7 +53,7 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 - **E04-P pré-análise (não é E04 concluída):** `scripts/mariadb-schema-preflight.js` verifica uma matriz estrutural E01-C e lista famílias de tipos, `UNIQUE` parciais, FKs, CHECKs, TEXT/BLOB e índices `BINARY`. Não se conecta ao banco, não cria DDL nem acessa dados de linhas. O relatório técnico não substitui migrations nem testes com MariaDB.
 - **Ainda indisponível:** seleção MariaDB, pool/driver, sessão compartilhada, migrations MariaDB, migração assistida, manutenção global, múltiplas instâncias. `ACERTTAPAY_DB_ENGINE` deve continuar ausente ou `sqlite`.
 - **Plano acelerado:** trabalho por módulos e blocos completos, preservando as validações financeiras, testes e homologação a cada PATCH. Branch exclusiva `mariadb_implementar`; nenhuma promoção para desenvolvimento/main nesta etapa.
-- **Estado:** 8.3.5 **implementada na cópia de trabalho; não instalada/homologada no Odroid**.
+- **Estado histórico atualizado:** 8.3.5 homologada no Odroid (60/60 persistência, 13/13 notificações e telas confirmadas).
 - [Relatório E03-B](docs/roadmaps/RELATORIO_E03B.md) · [Projeto estrutural E04-P](docs/roadmaps/E04_PRECHECK_DESENHO.md) · [Release 8.3.5](docs/releases/8.3.5.md).
 
 ## Laboratório MariaDB — E03-A (8.3.4)

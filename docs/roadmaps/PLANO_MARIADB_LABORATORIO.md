@@ -3,11 +3,20 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade e E01-A/B/C/D validadas; E02-A/B/C e E03-A/B **homologadas no Laboratorio**. E04-A **candidato de schema gerado e testado estaticamente**, ainda sem ensaio de DDL no MariaDB. SQLite ativo; MariaDB nao selecionavel.
+> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade e E01-A/B/C/D validadas; E02-A/B/C e E03-A/B **homologadas no Laboratorio**. E04-A **candidato de schema executado e auditado no scratch pelo usuario**; E04-B **gerador de triggers e suite sintetica preparados**, aguardando ensaio real no MariaDB. SQLite ativo; MariaDB nao selecionavel.
 > **Proximo marco:** executar e auditar DDL gerado somente no esquema DESCARTAVEL `acerttapay_e04_scratch`, corrigir incompatibilidades e reproduzir as 3 triggers de protecao, antes de homologar a E04. Nunca conectar o aplicativo ao MariaDB nesta etapa.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
+
+## Estado mais recente — E04-B (8.3.7, Laboratório)
+
+- **E04-A validada estruturalmente no MariaDB 11.8.9:** usuario executou DDL somente em `acerttapay_e04_scratch` e conferiu 93 tabelas, 1.018 colunas (2 geradas), 85 FKs, 38 CHECKs e 0 triggers. SQLite ativo e `acerttapay_lab` preservados. Testes no Odroid 82/82 aprovados. Esta validacao nao confirma semantica de todas as restricoes.
+- **E04-B implementada como gerador e testes:** converte as tres triggers vigentes do SQLite para SQL candidato MariaDB e prepara 29 testes sinteticos com rollback, bloqueio de DDL fora do scratch e comparacao binaria/NULL-safe para `transactions`. Codigo de geracao nao abre MariaDB e nao altera o runtime.
+- **E04-B ainda exige teste real:** confirmar 0 triggers e aplicar uma unica vez no scratch, validar 3 triggers e executar ensaio sintetico. A instalacao das triggers nao foi executada neste ambiente de montagem; **não esta homologada**.
+- **Bloqueios subsequentes:** collation `utf8mb4_bin` com PAD SPACE difere do SQLite `BINARY`, investigar `utf8mb4_nopad_bin` antes de schema final; concorrencia/guard transacional; semantica CHECK; comprimentos VARCHAR; transacoes multi-instancia.
+- **Proximo passo apos E04-B:** E04-C resolver divergencias e validar esquema recreavel/aditivo, ainda SEM dados reais, SEM ativar engine MariaDB no app.
+- Referencias: `docs/roadmaps/RELATORIO_E04B.md`, `docs/releases/8.3.7.md`.
 
 ## Estado mais recente — E04-A estrutural (8.3.6)
 

@@ -35,3 +35,31 @@ Em E04-B, testar apenas num **banco novo e descartavel**, com usuario separado o
 Nao executar SQL no `acerttapay_lab`, nao habilitar engine MariaDB, nao rodar `npm run migrate` em MariaDB.
 
 Apos o ensaio no scratch, o script `scripts/mariadb-schema-readonly-check.sql` confere **sem escrita** contagens de tabelas, colunas (inclui 2 geradas), FKs, CHECKs e triggers. Atingir essas contagens nao prova equivalencia funcional; os testes de comportamento continuam obrigatorios.
+
+## E04-B — equivalencia das protecoes (8.3.7, somente Laboratorio)
+
+A baseline E04-A foi testada no MariaDB 11.8.9 pelo usuario, com 93 tabelas,
+1.018 colunas incluindo duas geradas, 85 FKs e 38 CHECKs. O novo gerador
+`scripts/mariadb-e04b-candidate.js` prepara, sem conexao, **tres triggers**
+para o mesmo scratch `acerttapay_e04_scratch` e **29 cenarios sinteticos**
+com rollback. Os nomes e mensagens originais foram preservados. A categoria
+local em compras Pluggy continua editavel; os campos financeiros continuam
+bloqueados sem a autorizacao transacional de guarda.
+
+```sh
+node scripts/mariadb-e04b-candidate.js --output /tmp/acerttapay-e04b
+node --test tests/persistence/e04b-mariadb-triggers.test.js
+```
+
+Os dois SQL gerados NAO sao executados pelo aplicativo. A instalacao das
+triggers no banco scratch exige execucao MANUAL e inspeccao previa. Executar
+os testes sinteticos somente depois da confirmacao das tres triggers. Usar
+`mariadb` sem `--force` e a conta com permissao de CREATE TRIGGER no scratch.
+O roteiro de comandos e cuidado com falhas esta em `docs/releases/8.3.7.md`.
+
+**Nao usar em `acerttapay_lab`**, nem editar `ACERTTAPAY_DB_ENGINE`, nem migrar
+registros reais. Ainda nao sao migrations MariaDB homologadas. Em especial,
+`utf8mb4_bin` tem semantica PAD SPACE: o proximo projeto de schema precisa
+avaliar `utf8mb4_nopad_bin` para indices textuais, com testes de dados futuros.
+Truncamento de VARCHAR, validacao de certificação TLS, concorrencia entre
+instancias e rollback de jobs/guards ainda precisam de provas separadas.

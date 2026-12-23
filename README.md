@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.12` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B:** ensaio com o conector oficial iniciado no Odroid; correção TLS 8.3.11 entregue para resolver incompatibilidade antes do SQL, aguardando novo teste real.
+**Versão de código documentada:** `8.3.14` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B/C/D:** ensaios com conector oficial MariaDB 3.5.6 homologados tecnicamente no scratch, com TLS, transações, duas conexões, isolamento e cinco consultas reais. **E05-E 8.3.14:** dependência oficial pinada e lockfile npm fornecido pelo Odroid integrados para instalação reprodutível no Laboratório; aguarda `npm ci` e validação no Odroid.
 
 ## Laboratório MariaDB — E05-C (8.3.12)
 
@@ -1804,3 +1804,14 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
 A E05-C foi validada no Odroid com duas conexões reais TLS, isolamento, BigInt, commit e rollback, sem escrita permanente. O PATCH 8.3.13 acrescenta um ensaio **opt-in** das cinco leituras SQL existentes em Notificações e Pessoas/Perfil contra o MariaDB descartável `acerttapay_e04c_scratch`: `--check` somente leitura e `--exercise-temp` com tabelas TEMPORARY e dados sintéticos. O SQLite continua operacional, e o esquema de `acerttapay_lab` não é utilizado.
 
 A configuração administrativa MariaDB permanece **proposta**, em `docs/roadmaps/E06_PREPARACAO_CONFIGURACAO_MARIADB.md`. O plano canônico de continuidade está em `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`. O driver continua externo ao aplicativo até produzir o lockfile real pelo npm (o registro está indisponível aqui).
+
+
+### Laboratório MariaDB — 8.3.14 (E05-E: dependência reproduzível)
+
+- O usuário gerou `package.json` e `package-lock.json` autênticos via npm 10 no Odroid a partir da 8.3.13; foram conferidos e a aplicação foi versionada em 8.3.14.
+- O pacote inclui `mariadb@3.5.6` **exato** em `dependencies` e lockfile npm v3 com integridade para sete entradas adicionais. É a primeira versão com o driver como dependência regular do aplicativo.
+- `node scripts/verify-mariadb-e05e-dependency.js --check` verifica offline o lockfile e o bloqueio do MariaDB no startup. Depois de `npm ci` no Laboratório, `--installed` verifica a instalação real **sem abrir uma conexão**.
+- A importação da nova dependência **não altera a engine operacional**: SQLite é o padrão, `ACERTTAPAY_DB_ENGINE=mariadb` continua rejeitado. As rotas, migrations, sessões, financeiro e Pluggy não foram modificados.
+- Os ensaios de SQL MariaDB continuam restritos a `acerttapay_e04c_scratch` com TLS e tabelas temporárias, mediante comando expresso. O banco `acerttapay_lab` e os dados SQLite não são envolvidos.
+- O npm comunicou **21 alertas de segurança** (3 baixos, 4 moderados, 12 altos e 2 críticos) durante a geração do lockfile. O detalhamento dos advisories não foi fornecido; nenhuma correção automática de dependências foi aplicada. É necessário classificar esses alertas antes de promover alterações de dependências a outros ambientes.
+- A documentação canônica e as instruções de continuidade permanecem em `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`; ver `docs/roadmaps/RELATORIO_E05E.md` e `docs/releases/8.3.14.md`.

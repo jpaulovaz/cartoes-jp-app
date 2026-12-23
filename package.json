@@ -1,6 +1,6 @@
 {
   "name": "acerttapay-app",
-  "version": "8.3.13",
+  "version": "8.3.14",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -37,6 +37,7 @@
     "express-session": "^1.18.1",
     "html2canvas": "^1.4.1",
     "libphonenumber-js": "^1.12.40",
+    "mariadb": "3.5.6",
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^6.10.1",
     "passport": "^0.7.0",

@@ -1,12 +1,21 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**  
-> Referência consolidada: **AcerttaPay 8.3.12** no Laboratório, branch `mariadb_implementar`, `package.json` e `package-lock.json` conferidos.  
-> **Estado atualizado em 23/12/2026:** E00–E03 homologadas nos recortes anteriores; E04-C validada em MariaDB scratch com 93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers e 45 ensaios SQL (29+16) com rollback; E05-B e E05-C **homologadas tecnicamente** no scratch com driver MariaDB 3.5.6 real, TLS, BigInt, transações, duas conexões e isolamento; **E05-D 8.3.13 implementada/testada localmente**, aguardando ensaio dos SQLs reais no Odroid.  
+> Referência do pacote: **AcerttaPay 8.3.14**, branch `mariadb_implementar`; baseline consolidada 8.3.13 e lockfile verdadeiro fornecido pelo Odroid conferidos.  
+> **Estado atualizado em 23/12/2026:** E00–E03 homologadas nos recortes anteriores; E04-C validada no scratch (93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers, 45 testes SQL); E05-B/C/D homologadas **tecnicamente** no MariaDB real de testes com driver 3.5.6, TLS, transações, duas sessões e cinco SELECTs reais; **E05-E 8.3.14 implementada/testada na montagem, aguardando instalação e validação no Odroid**.  
 > **Banco operacional:** SQLite. **Nunca migrado:** `acerttapay_lab`. Nenhuma seleção de engine MariaDB no startup.  
 > **Próximo teste:** E05-D `--check` (cinco SELECTs reais) e `--exercise-temp` (fixtures isoladas, sem tabela permanente). **E06 apenas proposta de UI/credenciais**, não implementada.
 
 Este plano acompanha cada pacote incremental e substitui qualquer estado histórico conflitante abaixo. As migrations/código da baseline consolidada são a fonte operacional da verdade. Alterações em schemas, dados ou segredos exigem autorização separada.
+
+## Estado vigente — E05-E 8.3.14 (integração de dependência, NÃO ativação da engine)
+
+- **Resultado E05-D comprovado no Odroid:** usuário aplicou 8.3.13 (commit `e4c251f`), executou 144/144 testes de persistência e 13/13 de notificações, PM2 iniciou a versão. `E05D_READONLY_REPOSITORIES_PASS` e `E05D_TEMP_REPOSITORY_PARITY_PASS {realRepositoryMethods:5,isolation:true,bigInt:true,tempOnly:true} TEMP_ONLY_CLEANUP_COMPLETE` passaram no MariaDB scratch com TLS. Não foi realizada migração.
+- **E05-E 8.3.14 implementada localmente:** incorporados `package.json` e `package-lock.json` autênticos gerados via npm no Odroid, com `mariadb@3.5.6` pinado, sete novas entradas de dependências e integridades verificadas; versões atualizadas em manifestos e Service Worker. Script offline `scripts/verify-mariadb-e05e-dependency.js` e regressões não acessam banco. A instalação real com `npm ci` **ainda deve ser executada e comprovada no Odroid**.
+- **SQLite continua único motor ativo:** `resolveEngine('mariadb')` rejeita explicitamente; nenhum controller, repository financeiro, worker, migration, sessão, segredo, esquema ou DDL foi modificado por E05-E. A presença do driver instalado não significa que a engine MariaDB está pronta para operar.
+- **Alertas npm:** saída fornecida do Odroid indica 21 vulnerabilidades (3 baixas/4 moderadas/12 altas/2 críticas). Esta contagem não indica causas nem novos problemas atribuíveis ao driver; falta relatório por pacote/advisory e avaliação de exposição real. Não rodar `npm audit fix --force`; tratar em trabalho separado antes de promoção a desenvolvimento/produção.
+- **Próximos comandos na branch do Laboratório:** aplicar 8.3.14, validar lock offline, instalar via `npm ci` (janela controlada), validar `--installed`, executar testes dirigidos, PM2 e UI; executar `npm audit` para classificar alertas sem atualizar bibliotecas. Se houver erro em `npm ci`, interromper sem ligar MariaDB.
+- **E06 ainda apenas desenho** em `docs/roadmaps/E06_PREPARACAO_CONFIGURACAO_MARIADB.md`. Antes de UI de configuração: definir fronteira de superadmin da instalação, armazenamento seguro de segredos, permissões e controle do fluxo de migração. Não habilitar MariaDB nem gravar credenciais no SQLite sem aprovação específica.
 
 ## Estado vigente — E05-D 8.3.13
 

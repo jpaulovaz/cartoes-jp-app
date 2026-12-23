@@ -37,3 +37,11 @@ E05-D testa **as cinco consultas SQL já usadas nos repositories reais** de Noti
 ## Implementação E06-A
 
 O recorte realizado está documentado em `RELATORIO_E06A.md`. Nem todos os estados finais deste desenho estão implementados: verificar compatibilidade do esquema, migrar, ativar, manutenção coordenada e rotação ainda são futuros. O E06-A permite apenas salvar uma configuração protegida e testar TLS por comandos somente leitura, com administrador designado e confirmação adicional.
+
+## Decisão aprovada para instalação e pareamento (23/12/2026; desenho, sem endpoints)
+
+O wizard deve oferecer três caminhos: **instalação SQLite**; **MariaDB direto ou migração de um SQLite existente pelo módulo administrativo**; **conectar à instância AcerttaPay já operando em MariaDB**, informando URL, realizando autenticação administrativa na origem e autorizando a associação. No servidor de origem, a opção **Permitir pareamento** estará sempre desativada por padrão, só poderá ser ativada por um administrador e **expira 30 minutos após habilitação**, podendo ser desativada antecipadamente. Checagem de validade será no servidor, não somente em JavaScript visual. O canal de pareamento será autenticado e criptografado entre servidores, sem envio de segredo MariaDB no navegador; credenciais recebidas irão para cofre próprio. Após pareamento, a nova instância conecta-se diretamente ao mesmo MariaDB, não faz proxy via instância original. Necessário compartilhar sessões, uploads e coordenar jobs em E09. Sem nenhum botão/endpoint fictício antes de implementação e testes.
+
+## E06-B — Etapa de proteção e inspeção (8.4.1)
+
+Instalada E06-A e validada pelo operador: 183/183 testes dirigidos, salvar e testar conexão TLS MariaDB 11.8.9. Na E06-B foram implementados backup sem `.env`, restauração que ignora `.env` legado e inspeção estrutural somente leitura. Não confundir inspeção de metadados com autorização de migração. Detalhes `RELATORIO_E06B.md` e plano mestre.

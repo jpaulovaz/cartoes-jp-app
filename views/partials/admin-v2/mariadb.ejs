@@ -32,10 +32,11 @@
           <% if (mariaDbSetup.caConfigured) { %><small>CA personalizada protegida e armazenada. O certificado não é exibido novamente.</small><% } %>
         </label>
       </div>
-      <div class="ap-db-help">A verificação usa TLS com validação de identidade. Não executa migrations, não muda o banco ativo e não grava dados no MariaDB.</div>
+      <div class="ap-db-help">A conexão usa TLS com validação de identidade. "Verificar estrutura" consulta somente os metadados da configuração salva; um banco vazio é esperado antes da migração. Nenhuma dessas ações modifica dados ou altera o SQLite ativo.</div>
       <div class="ap-db-confirm"><label><span>Código de confirmação da instalação</span><input name="setupCode" type="password" autocomplete="off" required maxlength="128" placeholder="Confirme para salvar ou testar"></label></div>
       <div class="au-actions ap-db-actions">
         <button type="submit" class="btn" formaction="/admin/database/mariadb/test" <%= !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Testar conexão</button>
+        <button type="submit" class="btn" formaction="/admin/database/mariadb/compatibility" <%= !mariaDbSetup.configured || !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Verificar estrutura</button>
         <button type="submit" class="btn primary" <%= !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Salvar configuração</button>
       </div>
     </form>

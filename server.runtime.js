@@ -70,6 +70,7 @@ const {
   triggerLabel,
   validateZipEntries
 } = require("./src/backupEngine");
+const { RESTORABLE_SESSION_FILES, assertAllowedBackupFiles } = require("./src/security/backupFilePolicy");
 const {
   SETTING_SECTIONS,
   SETTING_DEFINITIONS,
@@ -1632,14 +1633,14 @@ async function createServerBackup({ triggerKind = 'manual', createdByUserId = nu
     await ensureDir(path.dirname(dbSnapshotPath));
     await db.backup(dbSnapshotPath);
 
-    await copyFileIfExists(path.join(__dirname, '.env'), path.join(filesRoot, '.env'));
-
-    const sessionFiles = ['sessions.sqlite', 'sessions.sqlite-shm', 'sessions.sqlite-wal'];
-    for (const fileName of sessionFiles) {
+    // E06-B: secrets in .env, even unrelated ones, must never leave the installation.
+    // Back up only the SQLite snapshot and the explicitly approved session files.
+    for (const fileName of RESTORABLE_SESSION_FILES) {
       await copyFileIfExists(path.join(__dirname, fileName), path.join(filesRoot, fileName));
     }
 
     const manifest = await collectBackupManifestEntries(filesRoot, backupName);
+    assertAllowedBackupFiles(manifest.files);
     manifest.triggerKind = triggerKind;
     manifest.createdByUserId = createdByUserId || null;
     manifestJson = JSON.stringify(manifest);
@@ -1801,8 +1802,9 @@ async function restoreServerBackupFromZip({ zipPath, uploadedFilename, restoredB
       sourceDb.close();
     }
 
-    const restorableFiles = ['sessions.sqlite', 'sessions.sqlite-shm', 'sessions.sqlite-wal', '.env'];
-    for (const fileName of restorableFiles) {
+    // E06-B: legacy archives may contain .env, but never restore it.
+    // The installation's active secrets, tokens and MariaDB key remain local.
+    for (const fileName of RESTORABLE_SESSION_FILES) {
       const sourcePath = path.join(workspace, 'files', fileName);
       const targetPath = path.join(__dirname, fileName);
       const exists = await copyFileIfExists(sourcePath, targetPath);

@@ -6,6 +6,7 @@
   <div class="dl-row"><span class="dl-key">Google Drive</span><span class="dl-value"><%=backupPanel.googleConnected?'Conectado'+(backupPanel.googleEmail?' · '+backupPanel.googleEmail:''):'Não conectado'%></span></div>
   <div class="dl-row"><span class="dl-key">Retenção</span><span class="dl-value"><%=backupPanel.keepCountLabel%></span></div>
   <div class="dl-row"><span class="dl-key">Pastas locais</span><span class="dl-value"><%=backupPanel.localPrimaryDisplay%><br><%=backupPanel.localSecondaryDisplay%></span></div>
+  <p class="au-notice-line">Os novos backups protegem somente banco e sessões. O .env e as chaves privadas não são incluídos nem restaurados; mantenha cópia separada e segura da configuração do servidor.</p>
   <div class="au-actions" style="margin-top:14px">
     <form method="POST" action="/admin/backup/run"><button type="submit" class="btn primary" <%=backupPanel.running||backupPanel.restoring?'disabled':''%>>Executar backup</button></form>
     <a class="btn" href="<%=backupPanel.guideUrl%>"><%-ico('download',15)%> Guia PDF</a>

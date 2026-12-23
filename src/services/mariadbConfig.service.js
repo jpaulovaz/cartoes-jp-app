@@ -2,6 +2,7 @@
 
 const net = require('node:net');
 const { createMariaDbConfigRepository } = require('../repositories/mariadbConfig.repository');
+const { inspectMariaDbCandidate } = require('../repositories/mariadbCompatibility.repository');
 
 const UNSAFE_DATABASES = new Set(['mysql', 'information_schema', 'performance_schema', 'sys']);
 
@@ -60,6 +61,31 @@ function createMariaDbConfigService({ repository, env = process.env, appRoot, dr
     repo.write({ ...config, savedAt: now().toISOString(), updatedBy: Number(actorUserId) });
     return { configured: true };
   }
+  // E06-B: reads only the saved installation configuration. It cannot execute DDL.
+  async function inspectCompatibility() {
+    const config = validateConfig({}, loadPrevious());
+    const mariadb = driver || require('mariadb');
+    let pool;
+    let connection;
+    try {
+      pool = mariadb.createPool({ host: config.host, port: config.port, user: config.user,
+        password: config.password, database: config.database, connectionLimit: 1,
+        connectTimeout: 6000, socketTimeout: 12000, multipleStatements: false,
+        bigIntAsNumber: false, insertIdAsNumber: false, decimalAsNumber: false,
+        ssl: { rejectUnauthorized: true, ...(config.sslCa ? { ca: config.sslCa } : {}) } });
+      connection = await pool.getConnection();
+      const rows = await connection.query('SELECT DATABASE() AS selected_database, VERSION() AS server_version');
+      const tlsRows = await connection.query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+      if (String(rows?.[0]?.selected_database || '') !== config.database ||
+          !/mariadb/i.test(String(rows?.[0]?.server_version || '')) || !tlsRows?.[0]?.Value) {
+        throw new Error('E06B_TLS_OR_DATABASE_VERIFICATION_FAILED');
+      }
+      return await inspectMariaDbCandidate(connection, config.database);
+    } finally {
+      try { if (connection) await connection.release(); } finally { if (pool) await pool.end(); }
+    }
+  }
+
   async function test(body) {
     const config = validateConfig(body, loadPrevious());
     const mariadb = driver || require('mariadb');
@@ -83,7 +109,7 @@ function createMariaDbConfigService({ repository, env = process.env, appRoot, dr
       try { if (connection) await connection.release(); } finally { if (pool) await pool.end(); }
     }
   }
-  return Object.freeze({ state, save, test });
+  return Object.freeze({ state, save, test, inspectCompatibility });
 }
 
 module.exports = { createMariaDbConfigService, validateConfig };

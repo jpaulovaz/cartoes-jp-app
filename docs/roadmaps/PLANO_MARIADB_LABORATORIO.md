@@ -1,9 +1,19 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da nova entrega:** AcerttaPay **8.4.0 E06-A**, branch `mariadb_implementar`, baseline completa consolidada 8.3.15 verificada por comparação dos 9 arquivos do incremental.
+> **Referência da nova entrega:** AcerttaPay **8.4.1 E06-B**, branch `mariadb_implementar`, sobre baseline 8.4.0 completa verificada por comparação dos 23 arquivos do incremental.
 > **Última homologação recebida em 23/12/2026:** E05-E 8.3.15, 157/157 persistência + 13/13 notificações, `E05E_LOCKFILE_PASS`, `E05E_LOCAL_DRIVER_PASS`, PM2 online, Git limpo. E04-C e E05-B/C/D validadas nos ensaios reais anteriores.
-> **Estado E06-A:** implementação de interface de conexão MariaDB (configuração criptografada, admin designado, TLS e CSRF), **ainda não instalada/testada no Odroid**. Banco operacional **continua SQLite**. `acerttapay_lab` não sofreu migração nem DDL.
+> **Estado E06-A:** HOMOLOGADA pelo usuário no Laboratório (183/183 testes, configuração salva e TLS confirmado pelo navegador). **Estado E06-B:** implementada/testada na montagem, ainda não instalada/homologada. Banco operacional **continua SQLite**. `acerttapay_lab` não sofreu migração nem DDL.
+
+## Estado vigente — E06-B (8.4.1, aguardando homologação no Odroid)
+
+- **E06-A já homologada pelo usuário no Laboratório em 23/12/2026:** atualização 8.4.0 com 183/183 testes Node aprovados, login do administrador designado ID 1, credenciais MariaDB salvas em cofre AES-256-GCM e teste real da conexão com TLS MariaDB 11.8.9 retornando sucesso. SQLite continua operacional; `acerttapay_lab` ainda não contém dados migrados.
+- **E06-B está implementada neste PATCH, não instalada/homologada no servidor:** novos backups excluem `.env` e arquivos de segredos da instalação via allowlist; restauração de backups antigos ignora `.env` mesmo quando embutido no ZIP. Arquivos de backup anteriores podem expor segredos: não apagar/alterar automaticamente, conferir e proteger. O cofre criptografado continua fora do repositório.
+- **Verificação de estrutura:** botão no `/admin?section=database` usa TLS, o administrador designado, CSRF e código adicional; consulta somente `information_schema` do banco salvo e o classifica vazio/candidato/incompleto. Meta de referência E04-C: 93 tabelas, 1.018 colunas, 85 FKs, 38 CHECK, 3 triggers, collation NO PAD. Mesmo um candidato completo **não habilita MariaDB ou autoriza migração**; visibilidade limitada da conta DML pode exigir inspeção com privilégio de catálogo apropriado.
+- **Wizard aprovado para futuro:** (1) SQLite novo; (2) MariaDB novo/direto ou migração SQLite existente via admin; (3) vincular uma nova instalação a outra já MariaDB por URL e autorização administrativa. O servidor de origem terá a opção **Permitir pareamento**, desligada por padrão, habilitada por administrador e expira automaticamente em 30 minutos; pode desabilitar antes. O navegador não receberá credenciais MariaDB; um canal autenticado entre servidores realizará troca segura, e a instância nova se conectará diretamente ao banco comum. **Nenhum wizard/pareamento funcional está ativo nesta entrega.** E09 deve compartilhar sessões, arquivos e execução coordenada de jobs.
+- **Segurança pendente:** o `.env` foi preenchido no Laboratório para configuração administrativa; até instalar E06-B, backup interno pode copiá-lo. Após instalar, arquivos antigos continuam sensíveis; recomendar avaliação e eventual rotação específica com o operador, sem exclusão automática. Revisar também vulnerabilidades npm antes de promoção de ambiente. **Risco adicional:** `restoreServerBackupFromZip()` marca restore ativo antes de chamar `createServerBackup()` que recusa restore ativo; fluxo preexistente de backup de segurança/restauração requer investigação e teste sintético antes de E07/E08 (não modificado neste PATCH).
+- **Próximos marcos:** homologar E06-B no navegador e Odroid, definir E07 dry-run/reconciliação, depois E08 manutenção/corte com autorização explícita. Sem migrations MariaDB, conexão operacional ou alteração em Produção/Pré-Produção.
+- **Rastreabilidade:** `docs/roadmaps/RELATORIO_E06B.md` e `docs/releases/8.4.1.md`. Pacote ZIP incremental deve incluir este plano mestre atualizado.
 
 ## Estado vigente — E06-A (8.4.0)
 

@@ -60,6 +60,37 @@ function createMariaDbConfigController({ service, isAdminUser, env = process.env
         return redirect(req, res, 'error', 'Não foi possível salvar. Revise os campos e a proteção local das credenciais.');
       }
     },
+    async compatibility(req, res) {
+      if (!admin(req, res)) return;
+      if (!limit(req.user.id)) return res.status(429).send('Limite de tentativas atingido. Aguarde antes de tentar novamente.');
+      if (!verifyOperatorCode(req)) return res.status(403).send('Confirmação administrativa inválida. Nenhuma alteração realizada.');
+      try {
+        const result = await service.inspectCompatibility();
+        console.info('[mariadb-settings] readonly structure inspection', {
+          actor: Number(req.user.id), status: result.status
+        });
+        if (res.headersSent || res.writableEnded) return;
+        if (result.status === 'empty') {
+          return redirect(req, res, 'success',
+            'Conexão TLS confirmada. O banco MariaDB está vazio (0/93 tabelas); o esquema ainda não foi instalado. Nenhuma alteração foi realizada.');
+        }
+        const c = result.counts;
+        const summary = `${c.tables}/93 tabelas, ${c.columns}/1018 colunas, ${c.foreignKeys}/85 chaves estrangeiras, ${c.checks}/38 restrições e ${c.triggers}/3 triggers.`;
+        if (result.status === 'candidate') {
+          return redirect(req, res, 'success',
+            `Estrutura candidata identificada: ${summary} Esta verificação não autoriza migração ou ativação do MariaDB.`);
+        }
+        return redirect(req, res, 'error',
+          `Estrutura incompleta ou divergente: ${summary} Não execute migração antes da revisão técnica.`);
+      } catch {
+        console.warn('[mariadb-settings] readonly structure inspection', {
+          actor: Number(req.user.id), status: 'failed'
+        });
+        if (res.headersSent || res.writableEnded) return;
+        return redirect(req, res, 'error',
+          'Não foi possível verificar a estrutura. Confira o acesso ao catálogo do MariaDB, o TLS e as permissões; nenhuma alteração foi realizada.');
+      }
+    },
     async test(req, res) {
       if (!admin(req, res)) return;
       if (!limit(req.user.id)) return res.status(429).send('Limite de tentativas atingido. Aguarde antes de tentar novamente.');

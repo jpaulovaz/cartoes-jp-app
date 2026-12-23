@@ -403,3 +403,6 @@ html[data-op-ui="v4"] .admin-v2 input.setting-switch,.admin-v2 input.setting-swi
 @media(max-width:600px){.admin-v2 .ap-mariadb-config .ap-db-fields{grid-template-columns:1fr}.admin-v2 .ap-mariadb-config .ap-db-status{grid-template-columns:1fr}.admin-v2 .ap-mariadb-config .ap-db-actions .btn{flex:1;white-space:normal}}
 .admin-v2 .ap-mariadb-config .ap-db-confirm{max-width:420px;margin-top:14px}
 .admin-v2 .ap-mariadb-config .ap-db-confirm label{display:flex;flex-direction:column;gap:6px;font-weight:650}
+
+/* E06-B: each administrative MariaDB action stays touch-sized on narrow PWA screens. */
+@media(max-width:600px){.admin-v2 .ap-mariadb-config .ap-db-actions .btn{flex:1 1 100%;min-height:42px;text-align:center;justify-content:center}}

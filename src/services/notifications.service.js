@@ -97,6 +97,29 @@ function createNotificationsService(deps = {}) {
     };
   }
 
+  // E02-C: apenas o SELECT da abertura por ID usa a nova interface.
+  // A escrita de is_read continua no repository sincrono existente.
+  // A compatibilidade com consumidores sincronos e mantida.
+  async function openNotificationAsync(notificationId, userId) {
+    if (typeof repository.getNotificationForUserAsync !== 'function') {
+      return openNotification(notificationId, userId);
+    }
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
+      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso inválido.' } };
+    }
+    const notification = await repository.getNotificationForUserAsync(notificationId, userId);
+    if (!notification) {
+      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso não encontrado.' } };
+    }
+    repository.markNotificationAsRead(notificationId, userId);
+    const action = repository.resolveNotificationDestination?.(notification, userId);
+    if (action?.href) return { redirectTo: action.href };
+    return {
+      redirectTo: '/geral',
+      flash: { type: 'info', message: 'Esse aviso é apenas informativo ou já foi resolvido.' }
+    };
+  }
+
   function validatedLegacyHref(legacyHref) {
     const href = String(legacyHref || '').trim();
     return href.startsWith('/') && !href.startsWith('//') && href.length <= 512 && !/[\\\r\n]/.test(href)
@@ -138,6 +161,7 @@ function createNotificationsService(deps = {}) {
     deleteNotification,
     readNotification,
     openNotification,
+    openNotificationAsync,
     openLegacyNotification,
     openLegacyNotificationAsync
   };

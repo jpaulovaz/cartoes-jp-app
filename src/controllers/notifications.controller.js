@@ -75,10 +75,20 @@ function createNotificationsController(deps = {}) {
       return res.redirect(redirectBackOr(req, '/geral'));
     },
 
-    openNotification(req, res) {
-      const result = service.openNotification(Number(req.params.id), req.user.id);
-      applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
+    async openNotification(req, res) {
+      try {
+        const result = typeof service.openNotificationAsync === 'function'
+          ? await service.openNotificationAsync(Number(req.params.id), req.user.id)
+          : service.openNotification(Number(req.params.id), req.user.id);
+        applyFlash(req, result.flash);
+        return res.redirect(result.redirectTo);
+      } catch (error) {
+        // Express 4: falhas de Promise nao sao encaminhadas automaticamente.
+        // Nao expor dados de outros usuarios nem responder duas vezes.
+        console.error('[notifications] Falha na leitura de aviso por ID:', error?.message || error);
+        if (res.headersSent) return;
+        return res.redirect('/geral');
+      }
     },
 
     async openLegacyNotification(req, res) {

@@ -30,7 +30,7 @@ Os metodos possuem assinatura async para consumidores novos, **mas usam o driver
 sincrono**, portanto **NAO sao I/O nao bloqueante**. Nenhum repository legado
 foi migrado; os testes incluem apenas um repository read-only de exemplo.
 
-**Transacoes:** sem implementacao neste modulo. E proibido usar um callback
+**Transacoes:** sem implementacao neste modulo. E02-C introduziu `requireAsyncTransactionSupport(persistence)` para bloquear chamadas que exijam transacoes async quando o motor nao as fornece. A trava nao inicia transacoes nem substitui `db.transaction()`.  E proibido usar um callback
 `async` dentro de `better-sqlite3.transaction(...)` e assumir que o contexto
 sera mantido apos `await`. Antes de introduzir `withTransaction`, definir
 propriedade da conexao, serializacao de operacoes, retries, nested/rollback e

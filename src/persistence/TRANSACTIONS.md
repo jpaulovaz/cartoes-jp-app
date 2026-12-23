@@ -1,6 +1,8 @@
-# E02-B — Contrato de transacoes (desenho; NAO implementado)
+# E02-C — Limites e contrato de transacoes (sem execucao async)
 
-**Status:** projeto tecnico para etapas seguintes. Nao existe `withTransaction()` neste pacote e nenhum fluxo financeiro mudou de estrategia transacional. SQLite continua ativo; MariaDB ainda nao participa do runtime.
+**Status:** contrato documentado e trava de capacidade implementada em `src/persistence/transactionPolicy.js`. **Nao existe `withTransaction()` no adaptador SQLite, nem transacoes async operacionais.** Nenhum fluxo financeiro mudou sua estrategia. SQLite continua ativo; MariaDB ainda nao participa do runtime.
+
+A funcao `requireAsyncTransactionSupport(persistence)` falha explicitamente com codigo `ACERTTAPAY_ASYNC_TRANSACTION_UNAVAILABLE` para o adaptador SQLite. Isso impede que novos consumidores confundam o retorno `Promise` das consultas com garantia de transacao assíncrona. O teste deve continuar falhando fechado ate ser implementado um adaptador verdadeiramente transacional.
 
 ## Problema identificado
 
@@ -10,7 +12,7 @@ terminar. O adaptador atual oferece metodos que retornam Promises mas executam
 SQLite sincrono dentro deles. **E proibido** utilizar esta combinacao para
 migrar transacoes de compras, pagamentos, parcelas, rateios ou Pluggy.
 
-## Contrato futuro (a validar em E02-C / E03)
+## Contrato futuro (a validar nas fases seguintes, antes de escritas)
 
 1. Um `withTransaction(work, options)` devera fornecer um `tx` com `queryOne`,
    `queryAll` e `execute` usando **a mesma conexao reservada** durante todo o

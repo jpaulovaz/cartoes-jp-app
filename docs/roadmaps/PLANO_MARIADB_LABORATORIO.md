@@ -3,13 +3,25 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendencias complementares abertas); E01-A/B/C/D auditorias concluidas; E02-A homologada no Laboratorio com 10/10 testes reais e navegacao; E02-B implementada no PATCH 8.3.2, aguardando instalacao/homologacao. MariaDB nao ativado.
-> **Proximo marco:** instalar e homologar E02-B no Laboratorio. Nao ativar MariaDB nem copiar dados.
+> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendencias complementares abertas); E01-A/B/C/D auditorias concluidas; E02-A homologada no Laboratorio com 10/10 testes reais e navegacao; E02-B instalada/homologada no Laboratorio (32/32 testes do Odroid, PM2 estavel, navegacao real confirmada); E02-C implementada no PATCH 8.3.3, aguardando instalacao/homologacao. MariaDB nao ativado.
+> **Proximo marco:** testar e homologar E02-C no Laboratorio. Nao ativar MariaDB nem copiar dados.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
 
-## Estado vigente — E02-B implementada e aguardando homologacao (8.3.2)
+## Estado vigente — E02-C implementada, aguardando homologacao (8.3.3)
+
+**Esta secao e a referencia atual; manter o historico E02-B abaixo para rastreabilidade.**
+
+- **Baseline verificada:** pacote completo 8.3.0 + incrementais 8.3.1 e 8.3.2; `package.json`/lockfile = 8.3.2 antes da modificacao; nova entrega 8.3.3. Branch `mariadb_implementar` exclusiva do Laboratorio.
+- **E02-A e E02-B HOMOLOGADAS:** E02-A 10/10; E02-B 19/19 testes persistencia, 13/13 testes de notificacoes, total 32/32 no Odroid; PM2 online sem reinicios adicionais apos 7min, `git status --short` limpo. Usuario confirmou no navegador que aviso antigo abre o destino e fica marcado como lido.
+- **E02-C IMPLEMENTADA, aguardando instalacao e homologacao:** nova consulta `SELECT * FROM notifications WHERE id=? AND user_id=? LIMIT 1` usa adaptador da E02-A em `/notifications/:id/open`. O `UPDATE` de marcar como lido ainda usa codigo SQLite sincrono. API sincrona anterior e rota POST de leitura preservadas.
+- **Contrato transacional E02-C:** guarda `requireAsyncTransactionSupport(persistence)` falha fechada no adaptador SQLite, com codigo `ACERTTAPAY_ASYNC_TRANSACTION_UNAVAILABLE`. Nao implementa transacoes async, nao substitui `better-sqlite3.transaction()` nem permite callback async no driver sincrono. Detalhes: `src/persistence/TRANSACTIONS.md`.
+- **Sem impacto financeiro/DB:** nenhuma migration, DDL, DML de migracao, novo segredo, pacote npm ou acesso MariaDB. Motor operacional continua SQLite.
+- **E00 seguranca complementar pendente:** identidade TLS do MariaDB, senha distinta do root e ambiente efetivo PM2; checar antes de qualquer transferencia de dados. MariaDB 11.8.9 em `192.168.0.124:3315`, banco `acerttapay_lab`, sem tabelas do app na ultima conferencia.
+- **Proxima acao:** aplicar o PATCH 8.3.3 sobre 8.3.2, executar testes no Odroid, validar a abertura por ID e a marcacao de leitura, estabilidade PM2 e Git limpo; somente depois homologar e delimitar E03.
+
+## Historico E02-B — implementada antes da homologacao (8.3.2)
 
 **Esta secao prevalece sobre o historico de E02-A que vem abaixo.**
 

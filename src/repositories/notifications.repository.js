@@ -22,6 +22,15 @@ function createNotificationsRepository(deps = {}) {
     )
     : null;
 
+  // E02-C: segunda leitura real pela mesma conexao SQLite ja injetada.
+  // Rota /notifications/:id/open; a marcacao de lido NAO foi migrada.
+  const getNotificationForUserAsync = deps.persistence
+    ? async (notificationId, userId) => deps.persistence.queryOne(
+      'SELECT * FROM notifications WHERE id = ? AND user_id = ? LIMIT 1',
+      [notificationId, userId]
+    )
+    : null;
+
   return {
     isPushConfigured,
     upsertPushSubscription,
@@ -29,6 +38,7 @@ function createNotificationsRepository(deps = {}) {
     markAllNotificationsAsRead,
     clearReadNotifications,
     getNotificationForUser,
+    ...(getNotificationForUserAsync ? { getNotificationForUserAsync } : {}),
     getNotificationByHrefForUser,
     ...(getNotificationByHrefForUserAsync ? { getNotificationByHrefForUserAsync } : {}),
     resolveNotificationDestination,

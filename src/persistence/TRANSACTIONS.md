@@ -52,3 +52,7 @@ migrar transacoes de compras, pagamentos, parcelas, rateios ou Pluggy.
 **Gate:** implementar a primeira transacao somente depois de aprovar o contrato
 especifico e comprovar sua atomicidade em SQLite sintético; a equivalencia em
 MariaDB devera ser validada separadamente antes de habilitar qualquer escrita.
+
+## E05-C (8.3.12) — Transação MariaDB falhou: não confirmar
+
+No adaptador experimental MariaDB, `withTransaction()` marca a unidade transacional como comprometida se qualquer SQL falhar, inclusive quando o callback tratar a rejeição e tentar prosseguir. Nesses casos há rollback obrigatório e erro `ACERTTAPAY_MARIADB_TRANSACTION_QUERY_FAILED`; o erro original fica em `statementCause`. O contrato evita commits parciais silenciosos. Ainda não afeta o SQLite nem autoriza operações financeiras MariaDB. A política de concorrência e falhas está sendo validada somente com tabelas temporárias no scratch.

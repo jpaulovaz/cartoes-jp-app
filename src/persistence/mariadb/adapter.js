@@ -16,6 +16,7 @@ const ERROR_NESTED = 'ACERTTAPAY_MARIADB_NESTED_TRANSACTION';
 const ERROR_SCOPE = 'ACERTTAPAY_MARIADB_TRANSACTION_SCOPE';
 const ERROR_UNAWAITED = 'ACERTTAPAY_MARIADB_UNAWAITED_QUERY';
 const ERROR_INACTIVE = 'ACERTTAPAY_MARIADB_TRANSACTION_CLOSED';
+const ERROR_TAINTED = 'ACERTTAPAY_MARIADB_TRANSACTION_QUERY_FAILED';
 const context = new AsyncLocalStorage();
 
 function typedError(code, message) {
@@ -136,6 +137,10 @@ function createMariaDbPersistence({ pool } = {}) {
       await connection.beginTransaction();
       let active = true;
       const pending = new Set();
+      // A rejected statement must poison the transaction even if the caller
+      // catches and suppresses its Promise. Otherwise a later COMMIT could
+      // persist only part of a financial operation after an SQL failure.
+      let rejectedStatement = null;
 
       function track(operation) {
         if (!active) {
@@ -145,7 +150,13 @@ function createMariaDbPersistence({ pool } = {}) {
         pending.add(promise);
         // Both branches consume the tracking completion without hiding the
         // original rejection from the caller or adding an unhandled promise.
-        promise.then(() => pending.delete(promise), () => pending.delete(promise));
+        promise.then(
+          () => pending.delete(promise),
+          error => {
+            pending.delete(promise);
+            if (!rejectedStatement) rejectedStatement = error;
+          }
+        );
         return promise;
       }
       const tx = Object.freeze({
@@ -163,6 +174,11 @@ function createMariaDbPersistence({ pool } = {}) {
         if (pending.size) {
           await Promise.allSettled([...pending]);
           throw typedError(ERROR_UNAWAITED, 'Transaction callback returned with pending SQL operations.');
+        }
+        if (rejectedStatement) {
+          const error = typedError(ERROR_TAINTED, 'MariaDB transaction contains a failed SQL statement; rollback required.');
+          error.statementCause = rejectedStatement;
+          throw error;
         }
         active = false;
         await connection.commit();
@@ -196,5 +212,5 @@ function createMariaDbPersistence({ pool } = {}) {
 
 module.exports = {
   createMariaDbPersistence,
-  ERROR_NESTED, ERROR_SCOPE, ERROR_UNAWAITED, ERROR_INACTIVE
+  ERROR_NESTED, ERROR_SCOPE, ERROR_UNAWAITED, ERROR_INACTIVE, ERROR_TAINTED
 };

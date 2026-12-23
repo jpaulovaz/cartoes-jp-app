@@ -3,11 +3,24 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado verificado em 23/12/2026:** E00–E03 concluídas no Laboratório; **E04-C validada no MariaDB descartável** (93/1.018/85/38/3, NO PAD, 29+16 ensaios, rollback); **E05-A instalada e 124/124 testes aprovados no Odroid**; **E05-B 8.3.10 implementada e testada com doubles, aguardando conector real no Odroid**. SQLite continua operacional, MariaDB do aplicativo não ativado.
-> **Próximo marco:** executar E05-B (`--check`, depois `--exercise-tx`) no scratch E04-C, com driver `mariadb@3.5.6` instalado somente para teste e TLS certificado/identidade verificados. Nenhum DDL no `acerttapay_lab`.
+> **Estado verificado em 23/12/2026:** E00–E03 concluídas no Laboratório; **E04-C validada no MariaDB descartável** (93/1.018/85/38/3, NO PAD, 29+16 ensaios, rollback); **E05-B homologada tecnicamente em scratch com driver real** na 8.3.11 (141/141 Node, TLS, BigInt e transações); **E05-C 8.3.12 implementada e aguardando ensaio real**. SQLite continua operacional, MariaDB do aplicativo não ativado.
+> **Próximo marco:** executar E05-C (`--check`, depois `--exercise-isolation`) no scratch E04-C, com driver `mariadb@3.5.6` já instalado somente para teste. Nenhum DDL permanente ou migração no `acerttapay_lab`.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
+
+## Estado vigente — E05-C 8.3.12 (23/12/2026; execução no Odroid pendente)
+
+- **Baseline do PATCH:** 8.3.11 consolidada, `package.json` e `package-lock.json` coincidentes; todos os 10 arquivos do incremental anterior conferidos contra a árvore completa reconstruída. Branch exclusiva `mariadb_implementar`.
+- **E05-B agora VALIDADA NO MARIADB REAL:** usuário aplicou 8.3.11 (Git `1ef8775`); 128/128 testes persistência e 13/13 notificações aprovados no Odroid. `E05B_READONLY_PASS` retornou TLS ativo, 93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, três triggers; `E05B_TEMPORARY_TX_PASS` aprovou leitura, BigInt, insertId, rollback, commit e limpeza da tabela temporária. Aplicativo continuou operando sobre SQLite. Não foi testada a estabilidade prolongada do PM2 nem o uso de MariaDB pelo aplicativo.
+- **E05-C IMPLEMENTADA e aguardando ensaio real:** novo `scripts/mariadb-e05c-live-isolation.js` exige destino `acerttapay_e04c_scratch` via a mesma fábrica segura, verifica duas conexões físicas e TLS; `--check` somente leitura, `--exercise-isolation` opcional cria e remove duas tabelas temporárias independentes de sessão, testando isolamento, `BIGINT`, binds nomeados, rollback e commit. Sem escritas em tabelas persistentes.
+- **Correção transacional:** no `src/persistence/mariadb/adapter.js`, mesmo erro SQL absorvido pelo callback passa a inviabilizar `COMMIT` e provoca `ROLLBACK` (`ACERTTAPAY_MARIADB_TRANSACTION_QUERY_FAILED`). Os consumidores SQLite não foram alterados.
+- **Testes de montagem E05-C:** 10/10 testes específicos aprovados; persistência 138/133 aprovados/5 ignorados/0 falhas; notificações 13/13 aprovados. Suíte geral 1.248/1.053 aprovados/189 falhas (as mesmas falhas nominais do registro anterior)/6 ignorados, não aprovada. `verify:summary`/`verify:summary-ui` aprovados e os demais verificadores históricos falharam.
+- **Dependência pendente por bloqueio externo:** `mariadb@3.5.6` existe apenas em `/tmp/acerttapay-e05b-driver/node_modules` no Odroid; registro npm inacessível na montagem (`EAI_AGAIN`). **Não** fabricar metadados, editar manualmente hashes de integridade ou inserir dependência com lockfile incompleto. Incorporar dependência/lockfile somente em futuro pacote reprodutível.
+- **Próximo teste no Odroid:** instalar PATCH, executar regressões e `NODE_PATH=/tmp/acerttapay-e05b-driver/node_modules node scripts/mariadb-e05c-live-isolation.js --check`; apenas após PASS e credenciais E05-B reconfiguradas, executar `--exercise-isolation`, confirmar `TEMP_ONLY_CLEANUP_COMPLETE`. Nenhum `npm run migrate`, DDL ou alteração em `acerttapay_lab`.
+- **Próximas frentes:** teste de concorrência/guards e semântica da aplicação com dados sintéticos, adaptação por módulos e integração do driver real com lockfile, antes de configuração UI e migrador. **Nunca** selecionar engine MariaDB no runtime atual; dados financeiros e proteção Pluggy permanecem no SQLite operacional.
+
+### Histórico
 
 ## Estado vigente — correção E05-B 8.3.11 (23/12/2026)
 

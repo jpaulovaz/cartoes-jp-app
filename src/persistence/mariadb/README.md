@@ -1,3 +1,11 @@
+## E05-C — Isolamento simultâneo e rollback obrigatório (8.3.12)
+
+- `scripts/mariadb-e05c-live-isolation.js --check` verifica em **duas conexões físicas simultâneas** que TLS, identidade do banco e estrutura correspondem ao scratch; nenhuma escrita.
+- `--exercise-isolation` é opt-in e cria **apenas tabelas TEMPORÁRIAS da sessão** nas duas conexões. Verifica invisibilidade entre sessões, centavos `BIGINT`, binds nomeados, commit/rollback, elimina as tabelas temporárias e encerra o pool.
+- `adapter.js` agora obriga rollback se **qualquer statement SQL em `withTransaction()` falhar**, mesmo que o callback capture o erro. Assim não é possível confirmar uma transação parcialmente executada. Novo código: `ACERTTAPAY_MARIADB_TRANSACTION_QUERY_FAILED`.
+- O driver `mariadb@3.5.6` continua apenas em `/tmp/acerttapay-e05b-driver`, no Odroid. Não há dependência no lockfile: o registry npm da montagem continua inacessível. Não houve conexão com MariaDB neste pacote de construção. Engine do aplicativo continua SQLite.
+- Nenhuma tabela real, schema operacional, lógica financeira, migrations, frontend, sessões ou PM2 é modificado pelo script.
+
 ## E05-B — Ensaio opt-in do conector oficial (8.3.10)
 
 `src/persistence/mariadb/scratchPool.js` cria pool apenas quando chamado com driver explícito e configuração completa; bloqueia qualquer schema diferente de `acerttapay_e04c_scratch`. TLS obrigatório, valida cadeia/identidade, BigInt exato, sem multi-statements. `scripts/mariadb-e05b-live-smoke.js --check` executa somente leitura, verifica TLS, tabelas, colunas, FKs, CHECKs, triggers e collation. `--exercise-tx` (opt-in) testa escrita exclusivamente numa tabela **TEMPORÁRIA da sessão** com rollback/commit, ao final DROP TEMPORARY e pool.end. Não existe driver carregado no servidor e o SQLite permanece ativo. **O driver real não pôde ser testado na montagem (npm EAI_AGAIN).**

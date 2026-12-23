@@ -2,7 +2,13 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.11` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B:** ensaio com o conector oficial iniciado no Odroid; correção TLS 8.3.11 entregue para resolver incompatibilidade antes do SQL, aguardando novo teste real.
+**Versão de código documentada:** `8.3.12` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B:** ensaio com o conector oficial iniciado no Odroid; correção TLS 8.3.11 entregue para resolver incompatibilidade antes do SQL, aguardando novo teste real.
+
+## Laboratório MariaDB — E05-C (8.3.12)
+
+A E05-B foi **validada em 23/12/2026 no Odroid com o conector oficial**: 128/128 testes de persistência + 13/13 notificações, `E05B_READONLY_PASS` com TLS e esquema completo, `E05B_TEMPORARY_TX_PASS` com leitura, `BIGINT`, insertId, rollback, commit e limpeza temporária. Isto não ativa MariaDB no AcerttaPay.
+
+A **E05-C** adiciona ensaio isolado de **duas conexões simultâneas**, dados TEMPORÁRIOS independentes, rollback e segurança transacional; também impede commit quando o código captura uma falha SQL dentro de `withTransaction()`. Driver segue fora de `package.json` até existir lockfile gerado e verificado pelo npm. O ensaio E05-C real no Odroid continua **pendente**. Os documentos canônicos estão em `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md` e `docs/roadmaps/RELATORIO_E05C.md`.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

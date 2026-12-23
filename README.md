@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A versão 8.3.0 foi entregue para validação; sua instalação/homologação depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.1` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. A 8.3.1 não foi instalada/homologada pelo usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -11,9 +11,9 @@ Aplicação de controle financeiro pessoal e compartilhado para **cartões, comp
 |---|---|---|
 | **`main`** | Linha estável destinada à Produção | Recebe somente conteúdo validado e autorizado. Não usar para experimentar banco. |
 | **`desenvolvimento`** | Desenvolvimento habitual e integração para Pré-Produção | Base para melhorias usuais; não receber o MariaDB incompleto. |
-| **`laboratorio/mariadb`** *(a criar)* | Desenvolvimento experimental do suporte SQLite + MariaDB | Criada a partir de `desenvolvimento`, com ambiente, dados e serviços exclusivamente de Laboratório. |
+| **`mariadb_implementar`** *(criada)* | Desenvolvimento experimental do suporte SQLite + MariaDB | Criada a partir de `desenvolvimento`, com ambiente, dados e serviços exclusivamente de Laboratório. |
 
-**Fluxo previsto:** conferir a `desenvolvimento` atual → promovê-la à `main` por Pull Request/merge revisado → criar `laboratorio/mariadb` a partir de `desenvolvimento` → implementar e testar **uma etapa por vez no Laboratório** → integrar por Pull Request a `desenvolvimento` somente após homologação do Laboratório → avaliar separadamente a promoção posterior à `main`.
+**Fluxo previsto:** conferir a `desenvolvimento` atual → promovê-la à `main` por Pull Request/merge revisado → utilizar a branch criada `mariadb_implementar` a partir de `desenvolvimento` → implementar e testar **uma etapa por vez no Laboratório** → integrar por Pull Request a `desenvolvimento` somente após homologação do Laboratório → avaliar separadamente a promoção posterior à `main`.
 
 > **Importante:** uma branch Git isola **código, não dados**. O Laboratório deverá ter banco SQLite e MariaDB próprios, `.env`, sessões, uploads, porta/domínio, diretórios, chaves e jobs isolados, sem conexão com Produção ou Pré-Produção. Não habilitar integrações reais durante os ensaios. Nunca atualizar `main` por `reset --hard` ou `push --force` apenas para alinhá-la à `desenvolvimento`.
 
@@ -23,11 +23,19 @@ Aplicação de controle financeiro pessoal e compartilhado para **cartões, comp
 
 O documento cobre arquitetura e contratos financeiros, inventário SQL, persistência dual, migration, manutenção, cópia e reconciliação integral, corte **definitivo** para MariaDB, multi-instância, sessões, arquivos compartilhados, Pluggy/jobs, testes, segurança, backup/restore, aprovação e estado atualizado para continuidade.
 
-**Decisões aprovadas:** instalação nova continua usando **SQLite**; MariaDB será opcional; a migração ocorrerá apenas por comando administrativo, com manutenção global e validação; **não haverá retorno automático a SQLite após a ativação do MariaDB**. Nesta fase **nenhum banco foi migrado e nenhuma etapa de implementação MariaDB começou**.
+**Decisões aprovadas:** instalação nova continua usando **SQLite**; MariaDB será opcional; a migração ocorrerá apenas por comando administrativo, com manutenção global e validação; **não haverá retorno automático a SQLite após a ativação do MariaDB**. E00 (conectividade) e E01-A/B/C/D (auditorias) foram executadas no Laboratório. A E02-A introduz apenas a fronteira de persistência SQLite; **nenhum dado foi migrado e nenhuma conexão MariaDB foi habilitada no aplicativo**.
 
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Laboratório MariaDB — E02-A (8.3.1)
+
+- **Branch:** `mariadb_implementar`; **destino:** somente Laboratório. `main` e `desenvolvimento` não recebem este PATCH.
+- **Novidade interna:** módulo `src/persistence` com `queryOne`, `queryAll` e `execute`, retornando Promises; SQLite usa o driver síncrono existente e conexão injetada. Não significa I/O não bloqueante nem implementa transações assíncronas.
+- **Segurança:** a variável opcional `ACERTTAPAY_DB_ENGINE` ausente ou `sqlite` conserva o comportamento atual. Qualquer outro motor (inclusive `mariadb`) falha explicitamente antes das migrations; não há fallback silencioso.
+- **Compatibilidade:** nenhum repository operacional, cálculo, migration, sessão, scheduler ou integração foi migrado. Nenhuma mudança de schema, dependência npm ou cache PWA; o novo módulo ainda não é usado pelas rotas atuais.
+- **Teste e continuidade:** [relatório E02-A](docs/roadmaps/RELATORIO_E02A.md), [release 8.3.1](docs/releases/8.3.1.md) e [plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md). Ainda exige testes com o driver nativo e homologação do Laboratório.
 
 ## Histórico recente: atualização 8.3.0 — Linguagem, seleção de mês em imagens e drawers Desktop (Pré-Produção)
 

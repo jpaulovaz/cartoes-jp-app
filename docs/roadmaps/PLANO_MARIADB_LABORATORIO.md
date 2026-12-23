@@ -3,11 +3,231 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB:** planejamento documental; **nenhuma etapa de implementação iniciada, nenhuma migração executada, nenhum banco MariaDB ativado**.  
-> **Próximo marco:** E00 — preparar branch e ambiente físico/lógico isolado.  
+> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendências complementares abertas); E01-A/B/C/D concluídas como auditorias; E02-A aprovada e implementada em PATCH 8.3.1 para o Laboratorio; instalacao/homologacao pendentes. MariaDB nao ativado.  
+> **Próximo marco:** instalar e homologar a E02-A no Laboratorio; depois discutir E02-B. Nao ativar MariaDB nem copiar dados.  
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
+
+## Estado vigente — E02-A implementada e empacotada para Laboratorio (23/12/2026)
+
+**Esta seção é a posição atual e prevalece sobre os registros históricos posteriores.**
+
+- **Baseline de referência:** AcerttaPay **8.3.0**; pacote completo `cartoes-jp-app-new-baseline.zip` (package.json/lockfile 8.3.0), branch laboratorial **`mariadb_implementar`**. PATCH **8.3.1 E02-A** implementado sobre esta baseline, ainda nao instalado/homologado.
+- **Banco ativo:** SQLite `data/app.db`. Servidor MariaDB 11.8.9 remoto `192.168.0.124:3315`, banco `acerttapay_lab`, autenticação `acerttapay_lab_app` verificada com conexão TLS. **MariaDB ainda sem tabelas do AcerttaPay ou dados migrados**, conforme última verificação fornecida.
+- **E00:** conectividade validada; pendências complementares de identidade TLS, confirmação de senha exclusiva, variáveis efetivas PM2 e exclusão de `app.db` raiz do Git (regra `/app.db` adicionada ao `.gitignore` no PATCH 8.3.1; verificacao de aplicacao pendente).
+- **E01-A:** 93 tabelas, 1.016 colunas, 46.653 registros na coleta, 85 referências FK, 191 índices, 3 triggers, 23 tabelas CHECK; quick_check OK, zero violações FKs.
+- **E01-B:** 27 `_cents` sem tipos anômalos, 176 TEXT indexados sem >768 bytes, 239 datas em formatos reconhecidos, nenhuma colisão textual identificada pela heurística; três índices únicos parciais pendentes de equivalência. Maior BLOB: 572.441 bytes -> pelo menos MEDIUMBLOB.
+- **E01-C:** as 93 tabelas e 1.016 colunas rastreadas no código completo 8.3.0; 3 triggers e 3 índices únicos parciais com predicados definidos. Startup executa migrations SQLite e sessões usam store SQLite; múltiplas instâncias requerem trabalho adicional.
+- **E01-D: CONCLUÍDA E ANALISADA:** 636/636 colunas TEXT verificadas e cruzadas com matriz E01-C, nenhuma >65.535 bytes, máximo 21.423 bytes em `pluggy_openfinance_organisations.organisations_json`. Propor MEDIUMTEXT para JSON de crescimento variável, com limites funcionais, índices e collations decididos por coluna. Ver `docs/roadmaps/RELATORIO_E01D.md`.
+- **E02-A:** aprovada pelo usuario e implementada no PATCH 8.3.1 (apenas Laboratorio): `src/persistence` com interface de consultas, adaptador SQLite com conexao injetada, bloqueio explicito para engine ainda nao suportado, testes sinteticos e docs. **Nao altera repositories de negocio nem executa migracoes de dados; nao cria tabela MariaDB.**
+- **Proximo marco:** aplicar 8.3.1 sobre 8.3.0 na branch `mariadb_implementar`, verificar testes com `better-sqlite3` real no Odroid e homologar SQLite. Planejar E02-B apenas apos resultado; nenhum corte para MariaDB aprovado.
+
+## E02-A — Escopo aprovado e implementado no Laboratorio (8.3.1)
+
+**Objetivo:** criar uma fronteira técnica de acesso ao banco para adaptação incremental, mantendo SQLite como engine único em funcionamento e sem tocar nas regras financeiras.
+
+**Escopo aprovado (implementado conforme o relatorio da E02-A):**
+
+1. Introduzir módulo de persistência isolado em `src/persistence/`, com contratos explícitos de consulta de uma linha, lista e comando; retornos padronizados e injeção de conexão para testes. Não tentar simular `.prepare()` de `better-sqlite3` no MariaDB.
+2. Adicionar implementação SQLite usando o driver atual, **sem alegar que envolver a chamada síncrona em Promise a torna não bloqueante**. Especificar interfaces async para consumidores novos, enquanto os consumidores legados continuam operando sem alterações.
+3. Manter `src/db.js`, inicialização, migrations, sessões, rotas financeiras e tasks Pluggy com exatamente o mesmo comportamento. Nenhuma conexão MariaDB, nenhuma interface de cadastro MariaDB e nenhuma mudança na seleção do banco nessa etapa.
+4. Criar testes com base SQLite sintética: consultas, parâmetros, `NULL`, inteiro em centavos, retorno de IDs, múltiplos usuários, falhas de consulta e integração básica com um repositório **somente de leitura**. Quando houver migração real de repository, selecionar um não financeiro e preservar sua interface pública.
+5. Documentar semântica de transações: `better-sqlite3` usa callbacks síncronos; não inserir `await` dentro de `db.transaction()` e presumir que a transação continua aberta. Definir o contrato de transação async e de conexão fixada na etapa apropriada, antes de adaptar o primeiro service transacional.
+6. Adicionar teste de regressão que garanta **SQLite padrão** e falha fechada se houver tentativa de selecionar `mariadb` antes de existir suporte validado.
+7. Entregar como PATCH incremental com SemVer, diff, testes relatados fielmente, instalação e rollback. Aplicação **somente no Laboratório** `mariadb_implementar`, após aprovação explícita.
+
+**Critérios de aceite E02-A:** SQLite idêntico funcionalmente; nenhum DDL/DML inesperado no startup; nenhuma conexão com MariaDB; suites específicas aprovadas; testes e limites reportados (incluindo falhas herdadas); dados de usuários não exportados; scripts de compatibilidade não modificam produção/pré-produção. Falhas impedem promoção de etapa.
+
+**Fora do escopo E02-A:** migrador, manutenção global, cópia de dados, migrations MariaDB, senha/configuração na interface, compartilhamento de sessões, lock de schedulers, suporte real do engine MariaDB, corte definitivo e rollback de engine. Essas funções têm etapas posteriores.
+
+**Aprovacao registrada:** usuario autorizou expressamente a E02-A em 23/12/2026. **A implementacao 8.3.1 nao implica instalacao ou homologacao.** Evidencias e limites em `docs/roadmaps/RELATORIO_E02A.md` e `docs/releases/8.3.1.md`. A decisao de que nao havera reversao para SQLite apos ativacao MariaDB permanece valida somente para o futuro corte E08.
+
+**Criterios ainda pendentes em Lab:** testar contra `better-sqlite3` nativo e instancia real, conferir configuracao PM2 e segredo/TLS do MariaDB, encerrar revisao da regressao de startup. Nao iniciar E02-B ate discutir seu escopo. As transacoes async, migrador e UI de banco permanecem fora do codigo.
+
+---
+
+## Registros históricos preservados
+
+O conteúdo abaixo é histórico do plano anterior, incluído para continuidade. Instruções antigas de repetir E01-D ou de solicitar a baseline novamente **não se aplicam** ao estado vigente descrito acima.
+
+## Histórico — Situação registrada após E01-C (23/12/2026)
+
+**Esta seção prevalece sobre estados históricos inferiores.** Não presuma que ações descritas como pendentes em registros anteriores continuem pendentes.
+
+- Branch do Laboratório: **`mariadb_implementar`**, 8.3.0 confirmado pelo diagnóstico no Odroid N2.
+- MariaDB remoto **11.8.9**, `192.168.0.124:3315`, `acerttapay_lab`, usuário restrito `acerttapay_lab_app` autenticado; sessão com TLS. MariaDB permanece sem dados/tabelas migrados.
+- E01-A executada no SQLite **`data/app.db`**: **93 tabelas, 46.653 registros (coleta pontual), 85 entradas de FK, 191 índices, 3 triggers, 23 tabelas com CHECK**. Integridade rápida **ok**; violações de FKs **zero**.
+- Riscos especialmente relevantes: **3 índices únicos parciais**, semântica de collation `BINARY` versus `utf8mb4_uca1400_ai_ci`, **3 triggers de proteção**, integridade de `_cents` e chaves compostas Pluggy, 1.047 `.prepare()` e 95 `.transaction()` no scanner.
+- Relatório técnico completo: `docs/roadmaps/RELATORIO_E01.md`; original da coleta: `E01_Inventario_Estrutural.json` e `E01_Resumo.md` (conservar fora de Git se contiver dados ou metadados sensíveis).
+- **E01-B executada no Laboratório e analisada:** 93 tabelas, nenhuma variação de contagem desde E01-A, 27 `_cents` sem tipos anômalos, 176 textos indexados sem entradas >768 bytes, 239 datas sem formatos divergentes, zero triagens de colisão, zero PK textual NULL; 3 índices únicos parciais ainda exigem tradução. O cache de logos tem BLOB de até 572.441 bytes: usar ao menos MEDIUMBLOB no destino. Ver relatório `AcerttaPay_MariaDB_Relatorio_E01B_8.3.0.md`.
+
+**Comando histórico da coleta E01-B já realizada (não é necessário repetir):**
+
+```bash
+cd /opt/cartoes-jp-app
+python3 /tmp/AcerttaPay_E01B_Perfil_SQLite_Somente_Leitura.py \
+  --project /opt/cartoes-jp-app \
+  --db /opt/cartoes-jp-app/data/app.db \
+  --inventory /tmp/acerttapay-e01/E01_Inventario_Estrutural.json \
+  --output /tmp/acerttapay-e01b
+```
+
+**Gate atualizado:** E01-C foi concluída sobre o pacote completo 8.3.0. Para avançar à implementação E02, concluir E01-D e demais validações, obter aprovação explícita e preservar a possibilidade de rollback por etapa antes do corte de engine. O SQLite continua como banco ativo e fonte de verdade. **Não executar `npm run migrate`, `CREATE TABLE`, importações ou mudanças de conexão nesta etapa.**
+
+
+### Consolidação das evidências E01-B (23/12/2026)
+
+- Arquivos recebidos: `E01B_Resumo.md`, `E01B_Perfil_Agregado.json`, gerados pelo SQLite em modo somente leitura no Laboratório.
+- **Resultado:** zero alertas automáticos nos 27 campos de centavos, 176 colunas textuais indexadas, 239 campos de data, chaves primárias textuais e triagem de colisões. Nenhuma mudança de contagem desde a E01-A.
+- **Descoberta concreta:** `pluggy_institution_logo_cache.body` possui 111 BLOBs, maior com **572.441 bytes**, exigindo ao menos `MEDIUMBLOB` no MariaDB.
+- **Predicados identificados na referência de código 8.3.0:** `people` -> `profile_kind = 'self'`; `purchase_categories` -> `seed_key IS NOT NULL AND seed_key <> ''`; `monthly_finances` -> `carry_key IS NOT NULL`. São regras, não somente nomes de índices.
+- **Atenção Pluggy:** a trigger vigente vem da migração 7.1 e permite edição da categoria local. `pluggy_financial_write_guards` depende de transação atômica. Exigir equivalência no destino.
+- **Limitações registradas na E01-B:** a collation MariaDB não foi testada com dados de linha e os formatos de data não foram validados semanticamente. Naquele momento, a fonte de código era remontada; **essa pendência foi resolvida na E01-C com o pacote completo enviado**.
+- **Gate E01-B (histórico, já atendido):** confrontar baseline consolidada na E01-C. **O gate atual é E01-D**, seguido de decisão sobre E02-A. Não executar DDL/DML, importação ou `npm run migrate`.
+
+---
+
+## Atualização E01-C — pacote completo 8.3.0 recebido (23/12/2026)
+
+**Esta atualização prevalece sobre instruções históricas que pedem novamente a baseline ou tratam E01-C como pendente.** A branch informada e diagnosticada é **`mariadb_implementar`**; não usar comandos antigos que tentem recriá-la. O ZIP entregue não contém `.git` e não demonstra commit remoto; validar o Git no servidor antes de commits.
+
+**Baseline:** `cartoes-jp-app-new-baseline.zip`, SHA-256 `4b51e474e2c9d5f3b4e95fa13d953b9eb111d737b6d673c0ca40ed7a7974cd72`. `package.json`, `package-lock.json` e lock raiz = **8.3.0**; **752 entradas, 701 arquivos**; sem `.env` e sem banco real. SQLite em operação, MariaDB ainda vazio.
+
+**E01-C: CONCLUÍDA (investigação estática).** O esquema real E01-A contém **93 tabelas e 1.016 colunas**, todas rastreadas nas `CREATE TABLE`/`ALTER TABLE` do código 8.3.0, incluindo as três colunas Pluggy criadas em loop. Existem **191 índices** (124 explícitos, 67 SQLite automáticos), **85 FKs** (sem ciclos entre tabelas declaradas), **3 triggers**, **23 tabelas com CHECK**. Uma nomenclatura de índice é histórica e tolerada (`idx_recurring_exceptions_user_rule_month`, `idx_recurring_exceptions_rule_month`). Nenhuma tabela depende de criar uma estrutura inexistente no código.
+
+**Riscos abertos:** semântica dos 3 índices únicos parciais, guardas transacionais Pluggy, diferenças de SQL/`COLLATE`, 111 BLOBs de logo (max 572.441 bytes => `MEDIUMBLOB`), 636 colunas de texto, 376 inteiros, 3 reais; migrações executadas no startup; sessões SQLite locais; backups e jobs por processo. Não copiar DDL SQLite nem rodar `scripts/migrate.js` no MariaDB.
+
+**Arquivos de continuidade da E01-C:** `docs/roadmaps/RELATORIO_E01C.md` (relatório/93 tabelas) e `AcerttaPay_MariaDB_E01C_Matriz_Estrutural.json` (arquivo de evidência externo, sem valores de linhas).
+
+**Próxima ação E01-D já preparada (somente leitura):** copiar `AcerttaPay_E01D_Perfil_Textos_Leitura.py` para `/tmp` no Odroid N2; executar:
+
+```bash
+cd /opt/cartoes-jp-app
+python3 /tmp/AcerttaPay_E01D_Perfil_Textos_Leitura.py \
+  --project /opt/cartoes-jp-app \
+  --db /opt/cartoes-jp-app/data/app.db \
+  --output /tmp/acerttapay-e01d
+```
+
+Enviar `E01D_Resumo.md` e `E01D_Perfil_Agregado.json`. A E01-D **não foi executada no banco do usuário**; um teste isolado com SQLite sintético passou. Não executar migrations/DDL/importação, nem editar `.env`/PM2. E02-A **somente após aprovação explícita e após análise do E01-D**.
+
+**Pendências E00:** validar identidade TLS por certificado, confirmar rotação da senha MariaDB da conta operacional (não igual à administrativa), configuração efetiva das variáveis do PM2 e não versionar o `app.db` na raiz (atualmente não coberto por `.gitignore`).
+
+---
+
+## E01 - Instrucoes operacionais para o Laboratorio (23/12/2026)
+
+**Status histórico (antes da coleta):** preparação e teste local do auditor concluídos. **O inventário E01-A já foi executado em 23/12/2026.** Consultar a seção "Estado mais recente" acima para a próxima ação. Banco MariaDB continua sem tabelas migradas.
+
+### Procedimento histórico já executado: inventário sem escrita (NÃO repetir sem necessidade)
+
+1. Copiar `AcerttaPay_E01_Auditoria_SQLite_Leitura.py` para o **Laboratorio**, de preferencia fora do repositorio Git.
+2. Confirmar qual SQLite e usado **de fato** pelo processo PM2. O padrao do codigo atual, quando nao sobrescrito, e `data/app.db` (ver `src/bootstrap/runtimeConfig.js`). O arquivo `app.db` solto na raiz e outro caminho e **nao deve ser escolhido automaticamente**.
+3. Executar, no servidor **Odroid N2**:
+
+```bash
+cd /opt/cartoes-jp-app
+ls -lh data/app.db app.db 2>/dev/null
+python3 /caminho/AcerttaPay_E01_Auditoria_SQLite_Leitura.py \
+  --project /opt/cartoes-jp-app \
+  --db /opt/cartoes-jp-app/data/app.db \
+  --output /tmp/acerttapay-e01
+```
+
+Se o banco real definido nas variaveis do PM2 for outro, substituir **apenas** `--db` pelo caminho correto. O script se recusa a abrir banco inexistente, usa `mode=ro` e `PRAGMA query_only=ON`, nao carrega linhas de dados e nao usa MariaDB. Pode ler o WAL vigente; nao e necessario desligar o Lab para coletar estrutura. Volumes podem variar se houver gravacoes simultaneas.
+
+4. Se `sessions.sqlite` for o arquivo de sessoes ativo no Lab, executar opcionalmente o mesmo inventario **separado**, com outro diretorio de saida:
+
+```bash
+python3 /caminho/AcerttaPay_E01_Auditoria_SQLite_Leitura.py \
+  --project /opt/cartoes-jp-app \
+  --db /opt/cartoes-jp-app/sessions.sqlite \
+  --output /tmp/acerttapay-e01-sessoes
+```
+
+O caminho da sessao pode ser configurado pelo PM2. Usar exclusivamente o arquivo local **confirmado**, nunca inventar ou criar arquivos novos. O relatorio inclui apenas metadados e contagem, nao conteudo das sessoes.
+
+5. Enviar somente os arquivos gerados em `/tmp/acerttapay-e01` (e, se executado, `/tmp/acerttapay-e01-sessoes`):
+
+- `E01_Resumo.md`: tabelas, quantidade estimada de registros, verificacoes de integridade e concentracao de SQL.
+- `E01_Inventario_Estrutural.json`: colunas/tipos, FKs, indices, CHECKs, triggers e views (nomes e hashes, sem SQL bruto ou valores de linhas).
+
+**Nao enviar:** `app.db`, `.env`, `sessions.sqlite`, arquivos `-wal` ou `-shm`, senhas ou dumps. Conferir os relatorios antes de compartilhar.
+
+### Depois do retorno: completar a E01 sem escrita
+
+- Cruzar o inventario real com `scripts/migrate.js` e migrations restantes, detectando tabelas nao cobertas e objetos legados.
+- Mapear relacoes entre tabelas e ordem de copia segura; verificar tipos mistos SQLite, chaves, indexes parciais e conflitos de collation.
+- Classificar consultas SQLite por modulo e criticidade e estabelecer quais precisam ser convertidas para chamadas assincronas MariaDB.
+- Registrar riscos para sessoes, PIN, Pluggy, webhooks, pagamentos, rateios, concorrencia e centavos.
+- **Gate E01:** inventario completo revisado, rastreavel e aprovado. Em seguida, propor **E02 - fronteira de persistencia mantendo SQLite**, sem iniciar implementacao sem aprovacao.
+
+### Protecoes / ambiente
+
+- Branch: `mariadb_implementar`; codigo de referencia: 8.3.0.
+- SQLite ativo no Lab; MariaDB 11.8.9 disponivel em `192.168.0.124:3315`, banco `acerttapay_lab` vazio; usuario `acerttapay_lab_app` restrito.
+- Manter Lab isolado de Desenvolvimento/Producao. Nao executar `npm run migrate`, `CREATE TABLE`, alteracoes de engine ou importacao de dados nesta etapa.
+- Ainda conferir identidade do servidor TLS, senha unica do usuario MariaDB e variaveis PM2 sem exibir credenciais antes da migracao real.
+
+---
+
+## Atualizacao E00/E01 - 23/12/2026 (evidencias do usuario e auditoria estatica)
+
+**Marco atingido: teste de rede MariaDB autenticado a partir do Odroid N2 concluido com sucesso.** O Laboratorio permanece em SQLite; MariaDB ainda vazio e nao ativado.
+
+| Evidencia | Resultado |
+|---|---|
+| Branch informada | `mariadb_implementar`, commit de diagnostico `8d717d0` |
+| AcerttaPay (package/lock) | 8.3.0 / 8.3.0 |
+| MariaDB (Docker) | 11.8.9, host privado `192.168.0.124`, porta publicada `3315` (porta interna 3306) |
+| Banco de destino | `acerttapay_lab` |
+| Conta autenticada | `acerttapay_lab_app`@`192.168.0.24` |
+| Privilegios concedidos | SELECT, INSERT, UPDATE e DELETE apenas em `acerttapay_lab` |
+| Prova de conexao segura | `Ssl_cipher = TLS_AES_256_GCM_SHA384`; **nao prova por si so validacao do certificado/identidade do servidor** |
+| Contagem de tabelas | `0` - destino vazio, esperado |
+| SQLite e sessoes | Usuario atesta isolamento do Laboratorio |
+| Git | `app.db` nao rastreado; **nao excluir nem adicionar a commits** |
+
+**Pendencias operacionais que nao impedem a auditoria estatica E01:** verificar `SESSION_SECRET`, `PORT` e demais variaveis efetivas do processo PM2 sem revelar valores; confirmar senha exclusiva da conta da aplicacao (hash anteriormente coincidente com a conta administrativa); verificar certificado do servidor MariaDB antes de qualquer transferencia de dados. Confirmar depois o isolamento efetivo no servidor.
+
+**Estado:** E00 conectividade validada; isolamento atestado pelo usuario, com conferencias complementares abertas. E01 **INICIADA, somente leitura estatica**, e ainda nao homologada. Nenhum `CREATE TABLE`, migration, copia de dados ou alteracao do app foi executado nesta auditoria.
+
+### E01 - resultado preliminar do codigo da 8.3.0
+
+Fonte: copia de auditoria remontada com `cartoes-jp-app-baseline(8).zip` e incrementais ate 8.3.0. `package.json`/`package-lock.json` coincidem em `8.3.0` (709 arquivos de codigo/documentacao). O conteudo deve ser confrontado com o **pacote consolidado atual da branch do Laboratorio** antes da primeira implementacao.
+
+| Padrao no codigo e scripts (excluindo testes/docs) | Ocorrencias estaticas |
+|---|---:|
+| `.prepare(` | 1.048 |
+| `.transaction(` | 95 |
+| `PRAGMA` | 61 |
+| `sqlite_master` | 76 |
+| `INSERT OR IGNORE` | 21 |
+| `ON CONFLICT` | 33 |
+
+Essas contagens incluem scripts de historico/manutencao, nao apenas chamadas de producao: **nao equivalem a numero de queries nem a esforco de migracao**. Pontos de concentracao incluem `server.runtime.js`, `src/pluggy`, `src/sharing`, `src/repositories`, `scripts/migrate.js`, `src/db.js`, `src/app/sessionStore.js` e `src/app/schedulers.js`.
+
+**E01-A agora concluída:** levantamento de esquema, índices, FKs, triggers, views, volumetria e integridade. **Ainda pendentes:** confronto integral com código/migrations consolidados, referências a storage/APIs, ordem de dependências e matriz de compatibilidade por módulo. A E01-B foi concluída posteriormente conforme estado mais recente. Não executar o migrador agora.
+
+---
+
+## Historico E00 antes da validacao de rede (23/12/2026)
+
+**Estado historico antes do teste de rede.** Esta secao registra o estado anterior; consultar a atualizacao E00/E01 acima para o estado atual.
+
+- Branch real: `mariadb_implementar`; projeto Laboratório em 8.3.0, package e lockfile coincidentes, commit visto no diagnóstico `8d717d0`.
+- Node.js 22.24.0, npm 10.9.9; cliente CLI MariaDB ainda não instalado no Odroid (isso não impede futuro conector Node).
+- SQLite financeiro, SQLite de sessão e `public/uploads` relatados como internos ao Laboratório. `app.db` aparece como **arquivo Git não rastreado**; não adicioná-lo a commit nem apagá-lo sem conferir.
+- Usuário informou portas, cookies, PWA, jobs, webhook, Pluggy, push, e-mail, WhatsApp, n8n e dados de teste isolados; verificar configurações de execução quando aplicável.
+- MariaDB Docker remoto **11.8.9**, usuário administrador `root@localhost` conferido no servidor.
+- Banco `acerttapay_lab` criado; usuário `acerttapay_lab_app`@`192.168.0.24` criado e `GRANT SELECT, INSERT, UPDATE, DELETE ON acerttapay_lab.*` confirmado no MariaDB.
+- Como os hashes de senha vistos para `root` e usuário de app eram iguais, **verificar se a senha foi efetivamente separada**; não registrar a senha ou hash em documentos.
+- **Pendente:** teste autenticado de leitura a partir do Odroid, com o usuário restrito; confirmar `CURRENT_USER()`, banco escolhido, rede/TLS e permissões. `PORT` e `SESSION_SECRET` não foram detectados no `.env` pelo script; examinar a configuração efetiva do PM2 **sem exibir os valores**.
+- **Não executar nesta etapa:** importar tabelas, `npm run migrate` contra MariaDB, alterar engine, habilitar integrações ou apontar qualquer outro ambiente para `acerttapay_lab`.
+- **Próximo gate:** confirmar teste autenticado e isolamento; somente então marcar E00 concluída e abrir E01 (inventário SQL e schema) como etapa ativa.
+
+---
 
 ## 1. Objetivo, limites e decisões aprovadas
 
@@ -32,10 +252,17 @@ Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pac
 | Mudança **unidirecional** de SQLite para MariaDB | **Aprovada** |
 | Não implementar retorno automático MariaDB → SQLite | **Aprovada** |
 | Testar desenvolvimento de banco **somente no Laboratório** | **Aprovada** |
-| Branch específica derivada de `desenvolvimento` | **Aprovada**; nome sugerido: `laboratorio/mariadb` |
+| Branch específica derivada de `desenvolvimento` | **Aprovada**; criada como `mariadb_implementar` |
 | Integrar à `desenvolvimento` **apenas após testes e aprovação** | **Aprovada** |
 | Levar à `main` **somente após a etapa de homologação aplicável** | **Aprovada** |
-| Versão MariaDB, topologia do servidor e storage compartilhado | **A definir na E00/E01**, sem bloquear este documento |
+| Versão MariaDB e topologia de conexão | **11.8.9 em 192.168.0.124:3315** no Lab; storage compartilhado da futura multi-instância permanece pendente |
+
+### 1.2.1 Decisão posterior: uma configuração de conexão MariaDB (aprovada em 23/12/2026)
+
+- A interface do AcerttaPay pede **um único conjunto** de servidor, porta, banco, usuário e senha. Não exige cadastrar duas contas MariaDB.
+- A conta de aplicação tem apenas as permissões necessárias para uso normal. Quando uma preparação ou migration exigir DDL, o sistema verifica permissões e orienta concessão **temporária** por administrador ou outro mecanismo autorizado. A conta administrativa não é armazenada na interface como credencial permanente.
+- A possibilidade de uma conta técnica separada permanece **opcional**, não obrigatória. Ao encerrar a tarefa, reduzir permissões ao mínimo necessário. Não usar `root` como conexão do aplicativo.
+- A migração continua unidirecional: depois de ativar MariaDB e realizar novas gravações, não retornar ao SQLite antigo automaticamente.
 
 ### 1.3 O que não está aprovado nesta fase
 
@@ -56,7 +283,7 @@ Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pac
 
 ### 2.1 Referência examinada para esta versão do plano
 
-- Pacote de código consolidado reconstruído até **8.3.0**; `package.json` e lockfile com versão `8.3.0`.
+- Pacote completo original da branch informado e entregue em **23/12/2026** (ZIP `cartoes-jp-app-new-baseline.zip`); `package.json` e lockfile com versão `8.3.0`, SHA-256 registrado na E01-C. As notas abaixo descrevem a auditoria anterior, que foi remontada.
 - A 8.3.0 está **entregue**, mas a instalação/homologação não foi comprovada nesta análise. Isso precisa ser revalidado antes da primeira implementação.
 - Atualmente `src/db.js` exporta um objeto `better-sqlite3` síncrono com `journal_mode=WAL`.
 - `scripts/migrate.js` concentra a trilha SQLite e utiliza `PRAGMA`/`sqlite_master`.
@@ -82,16 +309,16 @@ Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pac
 |---|---|
 | Documento | `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md` |
 | Data de referência | 23/12/2026 |
-| Branch de estudo | `laboratorio/mariadb` **planejada; não criada aqui** |
+| Branch de estudo | `mariadb_implementar` **criada pelo usuário; commit de diagnóstico `8d717d0`** |
 | Código-base | 8.3.0 |
 | Última versão de código implementada na branch Laboratório | **Nenhuma** |
 | Banco operacional do código-base | SQLite |
 | MariaDB no aplicativo | **Não suportado atualmente** |
 | Última etapa técnica implementada | **Nenhuma** |
-| Próxima etapa | E00 |
+| Próxima etapa | **E01-D: auditoria read-only das 636 colunas TEXT; E02-A requer aprovação explícita** |
 | Último pacote de Laboratório | **Nenhum** |
 | Testes desta documentação | Revisão estática dos arquivos e da estrutura; **sem testes de aplicação MariaDB** |
-| Bloqueios atuais | Laboratório, branch, infraestrutura e decisões técnicas ainda não preparadas |
+| Bloqueios atuais | Conectividade validada; verificar senha exclusiva, variaveis efetivas do PM2 e identidade TLS antes da transferencia de dados |
 | Autorização para migração real | **Não concedida** |
 
 **Obrigatório ao concluir cada etapa:** editar esta tabela e a matriz da seção 5; indicar versão, commit, arquivos, relatório dos testes, pendências e próxima ação. Não marcar etapa como homologada por inferência.
@@ -106,11 +333,11 @@ Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pac
 |---|---|---|
 | `main` | Histórico estável destinado à Produção | Somente mudanças avaliadas e autorizadas; não experimentar MariaDB |
 | `desenvolvimento` | Evolução normal e Pré-Produção | Base de integração estável; não receber trabalho MariaDB incompleto |
-| `laboratorio/mariadb` | Experimentos e etapas da migração SQLite/MariaDB | Derivar de `desenvolvimento`; integrar de volta apenas ao completar os critérios |
+| `mariadb_implementar` | Branch de Laboratório efetivamente criada pelo usuário | Isolada de `desenvolvimento`; integrar de volta apenas ao completar os critérios |
 
 A intenção do usuário é atualizar `main` com o conteúdo validado da `desenvolvimento` **antes de abrir a nova branch**. Esta promoção deve ser feita com comparação e revisão do histórico, **não** por `git reset --hard`, `push --force` ou cópia por cima sem histórico.
 
-**Sequência orientativa, para o usuário executar após revisar os branches:**
+**Referência histórica (a branch já foi criada como `mariadb_implementar`; não executar novamente estes passos de criação):**
 
 ```bash
 # Primeiro, em desenvolvimento, aplicar e commitar este pacote APENAS de documentação.
@@ -134,8 +361,8 @@ git log --oneline origin/desenvolvimento..origin/main
 # Somente depois de main ter sido atualizada e a base aprovada:
 git switch desenvolvimento
 git pull --ff-only origin desenvolvimento
-git switch -c laboratorio/mariadb
-git push -u origin laboratorio/mariadb
+git switch -c mariadb_implementar
+git push -u origin mariadb_implementar
 ```
 
 **Os comandos acima não foram executados por esta documentação.** Caso haja commits exclusivos em `main`, divergência, proteções de branch ou conflitos, usar Pull Request/merge revisado. Não forçar alinhamento. Um novo chat deverá consultar `git status`, `git branch -vv`, `git log` e o histórico real antes de agir.
@@ -161,7 +388,7 @@ Usar **dados sintéticos** como padrão. Se algum teste exigir dados representat
 
 ### 3.4 Promoção entre ambientes
 
-`laboratorio/mariadb` → revisão e testes → **Pull Request** → `desenvolvimento` → homologação de Pré-Produção **após explicitamente autorizada** → Pull Request → `main`. Nenhum deploy automático do Laboratório sobre outros ambientes. Migrations só executadas no banco do ambiente cujo deployment foi aprovado.
+`mariadb_implementar` → revisão e testes → **Pull Request** → `desenvolvimento` → homologação de Pré-Produção **após explicitamente autorizada** → Pull Request → `main`. Nenhum deploy automático do Laboratório sobre outros ambientes. Migrations só executadas no banco do ambiente cujo deployment foi aprovado.
 
 ---
 
@@ -241,8 +468,8 @@ Preferir `503 Service Unavailable`, página de manutenção e `Retry-After` quan
 
 | Etapa | Conteúdo | Estado | Principal condição de saída |
 |---|---|---|---|
-| **E00** | Git, isolamento e infraestrutura Laboratório | **Pendente** | Teste provando impossibilidade de tocar banco/serviços reais |
-| **E01** | Inventário de SQL, esquema, volumes e dados externos | **Pendente** | Matriz completa de tabelas/consultas/dependências |
+| **E00** | Git, isolamento e infraestrutura Laboratório | **Conexao validada; conferencias complementares** | Teste provando impossibilidade de tocar banco/serviços reais |
+| **E01** | Inventário SQL, esquema, volumes e dados externos | **E01-A/B/C concluídas; E01-D pendente** | Limites TEXT e pendências finais documentados |
 | **E02** | Contratos de repositório e transações, sem MariaDB ativo | **Pendente** | SQLite passa regressões sem diferença financeira |
 | **E03** | Adaptação progressiva de services/controllers para async | **Pendente** | Principais fluxos e scripts usam contratos seguros |
 | **E04** | Esquema e migrations exclusivas MariaDB | **Pendente** | Criar/recriar schema vazio, integridade e índices OK |
@@ -256,7 +483,7 @@ Preferir `503 Service Unavailable`, página de manutenção e `Retry-After` quan
 
 ### E00 — Montar ambiente isolado
 
-**Entregáveis:** branch `laboratorio/mariadb` criada a partir do commit correto de `desenvolvimento`, projeto em diretório de lab, `.env` isolado, SQLite sintético, MariaDB dedicado (pode ser contêiner local), portas/dominios/callbacks separados, jobs e integrações externas bloqueados. Definir versões de Node.js, MariaDB, conector e SO **após** consultar requisitos e ambiente real. Documentar recursos, controle de acesso e rede.
+**Entregáveis:** branch `mariadb_implementar` criada a partir do commit correto de `desenvolvimento`, projeto em diretório de lab, `.env` isolado, SQLite sintético, MariaDB dedicado (pode ser contêiner local), portas/dominios/callbacks separados, jobs e integrações externas bloqueados. Definir versões de Node.js, MariaDB, conector e SO **após** consultar requisitos e ambiente real. Documentar recursos, controle de acesso e rede.
 
 **Testes:** fazer leitura dos endpoints e da configuração efetiva; confirmar nenhum caminho de storage/dados/host/porta em comum com outro ambiente. Simular chamada de webhook e impedir saída para serviço externo real. **Gate:** evidência de isolamento aceita pelo usuário. **Rollback:** descartar apenas o ambiente de lab; nunca alterar ambientes reais.
 
@@ -407,7 +634,7 @@ Condição de aceite não se resume a contagem de testes: validar operações re
 
 ### 8.1 Segurança
 
-- Privilégios DB mínimos: contas separadas de runtime, administração/migrations e backup; nunca usuário `root` no app.
+- Privilégios DB mínimos: **uma conexão de aplicação na interface** e, quando necessário, DDL temporário autorizado ou conta técnica opcional para migrations/backup; nunca usuário `root` no app.
 - Conexões protegidas por TLS quando trafegarem na rede, certificados validados; segredos somente no servidor/secret store, com mascaramento e rotação planejada.
 - Segregação de host/usuário/rede, proteção contra SQL injection (parâmetros), auditoria de ações administrativas e limitação de conexões.
 - Acesso `/settings` à configuração DB somente para administrador autorizado; reautenticação para migrar/ativar; validar CSRF/SSRF.
@@ -467,7 +694,7 @@ Artefatos/links:
 
 ### 9.2 Texto para iniciar um novo chat
 
-> Estamos no projeto AcerttaPay — migração opcional SQLite → MariaDB, **somente Laboratório**. Leia integralmente `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`, sobretudo o status da seção 2.3 e as etapas da seção 5. Confirme a baseline pelo **pacote completo consolidado mais recente** da branch `laboratorio/mariadb`, `package.json` e lockfile. Não presuma que ZIP anterior foi instalado ou homologado. Execute apenas diagnóstico e proposta até minha aprovação explícita da próxima etapa. Preserve SQLite padrão e o corte MariaDB **sem retorno automático**. Nunca acesse nem altere bancos/integrações de Pré-Produção ou Produção. Entregas incrementais devem atualizar este plano e documentar testes, migrations, rollback e Git.
+> Estamos no projeto AcerttaPay — migração opcional SQLite → MariaDB, **somente Laboratório**. Leia integralmente `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`, sobretudo o status da seção 2.3 e as etapas da seção 5. Confirme a baseline pelo **pacote completo consolidado mais recente** da branch `mariadb_implementar`, `package.json` e lockfile. Não presuma que ZIP anterior foi instalado ou homologado. Execute apenas diagnóstico e proposta até minha aprovação explícita da próxima etapa. Preserve SQLite padrão e o corte MariaDB **sem retorno automático**. Nunca acesse nem altere bancos/integrações de Pré-Produção ou Produção. Entregas incrementais devem atualizar este plano e documentar testes, migrations, rollback e Git.
 
 ---
 
@@ -498,4 +725,4 @@ As URLs são documentação técnica externa, **não** são fontes de regras fin
 - SQLite Online Backup API: https://www.sqlite.org/backup.html
 - SQLite foreign keys: https://www.sqlite.org/foreignkeys.html
 
-**Estado final deste documento:** criado para orientar a continuidade. **Nenhum módulo SQLite/MariaDB foi implementado**, nenhum banco ou servidor foi configurado, nenhuma branch remota foi criada, nenhuma operação destrutiva foi executada e nenhum merge foi realizado.
+**Estado técnico atual em 23/12/2026:** documentação de continuidade atualizada; banco/conta MariaDB de Laboratório configurados pelo usuário e E01-A executada. **Nenhum módulo SQLite/MariaDB foi implementado, nenhuma migração/carga de tabelas realizada e nenhum merge ou alteração em Produção/Pré-Produção efetuado por esta entrega.**

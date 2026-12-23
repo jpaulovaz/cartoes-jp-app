@@ -1,4 +1,5 @@
 const path = require('path');
+const { resolveEngine } = require('../persistence/engine');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 const ENV_DB_PATH = 'ORGANIZAPAY_DB_PATH';
@@ -23,6 +24,9 @@ function resolvePathValue(value, fallbackValue) {
 }
 
 function buildRuntimeConfig(overrides = {}, base = {}) {
+  // Bloquear um motor ainda nao suportado ANTES de abrir SQLite ou rodar migrations.
+  resolveEngine(overrides.dbEngine ?? base.dbEngine ?? process.env.ACERTTAPAY_DB_ENGINE);
+
   const dbPath = resolvePathValue(
     overrides.dbPath ?? base.dbPath ?? process.env[ENV_DB_PATH],
     path.join(PROJECT_ROOT, 'data', 'app.db')

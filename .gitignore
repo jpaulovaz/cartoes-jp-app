@@ -9,6 +9,7 @@ node_modules/
 data/*
 !data/.gitkeep
 sessions.sqlite
+/app.db
 sessions.sqlite-*
 *.db-wal
 *.db-shm

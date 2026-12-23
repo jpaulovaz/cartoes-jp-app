@@ -1,0 +1,45 @@
+# E02-A - contrato experimental de persistencia (Laboratorio)
+
+**Estado:** adaptador SQLite criado e testavel, mas **nao ligado ao runtime de
+negocio**. O codigo operacional continua utilizando `src/db.js` (`better-sqlite3`)
+e suas migrations oficiais, sem mudancas na logica financeira.
+
+## Consumidores futuros
+
+```js
+const { createPersistence } = require('./src/persistence');
+const connection = require('./src/db'); // legado SQLite, ja inicializado
+const persistence = createPersistence({ connection });
+const user = await persistence.queryOne('SELECT id FROM users WHERE id = ?', [userId]);
+const rows = await persistence.queryAll('SELECT id FROM users WHERE status = ?', ['active']);
+const result = await persistence.execute('UPDATE users SET name = ? WHERE id = ?', [name, userId]);
+```
+
+| Metodo | Retorno | Observacoes |
+|---|---|---|
+| `queryOne(sql, params)` | `Promise<Row\|null>` | `null` se nao encontrar linha. |
+| `queryAll(sql, params)` | `Promise<Row[]>` | Array vazio quando nao houver linhas. |
+| `execute(sql, params)` | `Promise<{changes,lastInsertRowid}>` | Mantem valores da API SQLite sem arredondar ou converter IDs. |
+
+`params`: array para `?` ou objeto simples para placeholders nomeados. O modulo
+**nao** abre conexoes, escolhe arquivos, cria tabelas, executa SQL por iniciativa
+propria nem cria um pool. A instancia deve ser explicitamente injetada. Os
+resultados mantem `null`, inteiros de centavos e tipos retornados pelo driver.
+
+Os metodos possuem assinatura async para consumidores novos, **mas usam o driver
+sincrono**, portanto **NAO sao I/O nao bloqueante**. Nenhum repository legado
+foi migrado; os testes incluem apenas um repository read-only de exemplo.
+
+**Transacoes:** sem implementacao neste modulo. E proibido usar um callback
+`async` dentro de `better-sqlite3.transaction(...)` e assumir que o contexto
+sera mantido apos `await`. Antes de introduzir `withTransaction`, definir
+propriedade da conexao, serializacao de operacoes, retries, nested/rollback e
+correspondencia com transacoes MariaDB. Ver plano E02/E03.
+
+**Motor:** `ACERTTAPAY_DB_ENGINE` ausente ou `sqlite` permite o comportamento
+historico. Um valor diferente, inclusive `mariadb`, falha explicitamente na
+configuracao de runtime **antes das migrations**. A configuracao de MariaDB
+pela interface e a migracao de dados ainda NAO existem. Nao definir
+`ACERTTAPAY_DB_ENGINE=mariadb` nesta etapa.
+
+**Exclusivo do Laboratorio** na branch `mariadb_implementar` ate homologacao.

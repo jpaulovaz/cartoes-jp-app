@@ -110,7 +110,7 @@ function renderSimpleTable(headers = [], rows = []) {
   </div>`;
 }
 
-function renderBarList(items = [], { emptyText = 'Sem dados suficientes para desenhar barras por aqui.' } = {}) {
+function renderBarList(items = [], { emptyText = 'Dados insuficientes para exibir o gráfico.' } = {}) {
   const safeItems = (Array.isArray(items) ? items : [])
     .filter((item) => toSafeNumber(item.total_cents) > 0)
     .slice(0, 5);

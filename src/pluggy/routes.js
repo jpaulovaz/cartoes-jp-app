@@ -50,7 +50,7 @@ const messages = {
   ENDING_NOT_FOUND: 'Esse final nao pertence a conta selecionada.',
   ENDING_BATCH_INCOMPLETE: 'Recarregue a pagina antes de salvar os cartoes. A lista de finais mudou.',
   INVALID_CLASSIFICATION: 'Selecione uma classificacao valida.',
-  L3_MONTH_INVALID: 'Informe uma competencia valida no formato AAAA-MM.',
+  L3_MONTH_INVALID: 'Informe um mês válido no formato AAAA-MM.',
   L3_SCOPE_INVALID: 'Abrangencia de importacao invalida.',
   L3_MODE_INVALID: 'Modalidade de importacao invalida.',
   L3_ITEM_NOT_FOUND: 'Conexao Pluggy nao encontrada.',
@@ -58,7 +58,7 @@ const messages = {
   L3_POLICY_REQUIRED: 'Salve a politica de importacao antes de revisar transações.',
   L3_TXN_NOT_FOUND: 'Transação remota inexistente ou não pertence a esta instituição.',
   L3_DECISION_INVALID: 'Escolha de revisao invalida.',
-  L3_CANNOT_INCLUDE: 'Associe o cartão, classifique o final e verifique a competência antes de selecionar esta transação.',
+  L3_CANNOT_INCLUDE: 'Associe o cartão, classifique o final e verifique o mês da fatura antes de selecionar esta transação.',
   L3_PREVIEW_STALE: 'A transacao ou a previa mudou desde a abertura da pagina. Recarregue e tente novamente.',
   L4_NOT_APPROVED: 'Confirme novamente a previa atual antes de executar a importacao financeira.',
   L4_CONFIRM_REQUIRED: 'Marque a confirmação explícita antes de gravar transações.',
@@ -79,7 +79,7 @@ const messages = {
   L52_ENDING_PERSON_REQUIRED: 'O compartilhamento precisa estar ligado ao final e à pessoa configurada nesse cartão.',
   L52_SHARE_ALREADY_ACTIVE: 'Este cartão já está compartilhado com essa pessoa.',
   L52_SCOPE_INVALID: 'Escolha uma abrangência válida para o compartilhamento.',
-  L52_MONTH_INVALID: 'Informe uma competência válida no formato AAAA-MM.',
+  L52_MONTH_INVALID: 'Informe um mês válido no formato AAAA-MM.',
   L52_REFERENCE_REQUIRED: 'Informe a fatura de referência ou configure o dia de fechamento do cartão.',
   L52_SHARE_NOT_FOUND: 'Compartilhamento não encontrado.',
   L52_SHARE_NOT_PENDING: 'Este convite não está mais aguardando resposta.',
@@ -93,7 +93,7 @@ const messages = {
   DUPLICATE_DECISION_INVALID: 'Escolha uma ação válida para essa possível duplicidade.',
   DUPLICATE_IMPORT_BLOCKED: 'A transação continua bloqueada por outra regra financeira. Ela permaneceu na fila para revisão.',
   DUPLICATE_OVERWRITE_TARGET_INVALID: 'Selecione uma compra manual compatível para substituir.',
-  DUPLICATE_OVERWRITE_UNSAFE: 'Não é seguro substituir esta compra. Confira competência, parcelas, rateios e vínculos.',
+  DUPLICATE_OVERWRITE_UNSAFE: 'Não é seguro substituir esta compra. Confira mês da fatura, parcelas, rateios e vínculos.',
   LOCAL_SHARE_CARD_NOT_FOUND: 'Selecione um cartão local ativo.',
   LOCAL_SHARE_FRIEND_REQUIRED: 'O destinatário deve estar vinculado a uma amizade ativa.',
   LOCAL_SHARE_LEGACY_ACTIVE: 'Encerre primeiro o compartilhamento antigo por final do cartão.',
@@ -104,7 +104,7 @@ const messages = {
   LOCAL_SHARE_ENTRY_NOT_PENDING: 'Esta compra não está mais aguardando revisão.',
   LOCAL_SHARE_SOURCE_NOT_ELIGIBLE: 'Esta compra não está mais atribuída ao destinatário.',
   LOCAL_SHARE_OVERWRITE_UNSAFE: 'A compra escolhida não pode ser substituída com segurança.',
-  LOCAL_SHARE_MONTH_CLOSED: 'A competência está fechada. Não é possível modificar essa compra.',
+  LOCAL_SHARE_MONTH_CLOSED: 'O mês está fechado. Não é possível modificar essa compra.',
   LOCAL_SHARE_DECISION_INVALID: 'Escolha uma decisão válida para esta compra.'
 };
 function friendly(error) {
@@ -258,16 +258,16 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.post('/credentials',csrfCheck,async(req,res)=>{
     const userId=req.user.id,clientId=String(req.body.client_id||'').trim(),secret=String(req.body.client_secret||'').trim();
     if(clientId.length<8||clientId.length>180||secret.length<8||secret.length>1000){
-      setFlash(req,'error','Preencha Client ID e Client Secret validos.');return res.redirect('/settings#pluggy');
+      setFlash(req,'error','Informe Client ID e Client Secret válidos.');return res.redirect('/settings#pluggy');
     }
     try { masterKey(); const api=makeClient(clientId,secret,clientOpts);await api.auth();repo.saveCredentials(userId,clientId,secret);
-      setFlash(req,'success','Credenciais validadas e armazenadas com criptografia.'); }
+      setFlash(req,'success','Credenciais validadas e armazenadas de forma criptografada.'); }
     catch(error) {setFlash(req,'error',friendly(error));}
     return res.redirect('/settings#pluggy');
   });
   router.post('/credentials/toggle',csrfCheck,(req,res)=>{
     const enabled=req.body.enabled==='1',changed=repo.setEnabled(req.user.id,enabled);
-    setFlash(req,changed?'success':'error',changed?(enabled?'Pluggy ativada.':'Pluggy pausada.'):'Cadastre as credenciais primeiro.');
+    setFlash(req,changed?'success':'error',changed?(enabled?'Pluggy ativado.':'Pluggy pausado.'):'Cadastre as credenciais primeiro.');
     return res.redirect('/settings#pluggy');
   });
   router.post('/credentials/remove',csrfCheck,(req,res)=>{
@@ -290,9 +290,9 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       const bankDiscovery=bankAccounts.discoverAccounts(req.user.id,itemId,registered.accounts||[],registered.metadataWarning?{error:registered.metadataWarning}:{});
       try{
         const first=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'initial'});
-        setFlash(req,'success',`Instituicao adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} transação(ões). Configure os vinculos dos cartoes antes de definir como importar.`);
+        setFlash(req,'success',`Instituição adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} transação(ões). Configure os vinculos dos cartoes antes de definir como importar.`);
       }catch(syncError){
-        setFlash(req,'error',`Instituicao adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexao foi preservada; use Verificar agora quando quiser tentar novamente.`);
+        setFlash(req,'error',`Instituição adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexão foi preservada. Selecione Verificar agora para tentar novamente.`);
       }
       return res.redirect(`/pluggy/items/${itemId}${bankDiscovery.available?'?bank=available':''}`);
     }catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
@@ -310,7 +310,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       const financeText=(s.imported||s.updated||s.confirmed||s.removed||s.review)
         ? ` Financeiro: ${s.imported||0} nova(s), ${s.updated||0} atualizada(s), ${s.confirmed||0} confirmada(s), ${s.removed||0} removida(s) e ${s.review||0} pendencia(s) para revisao.`
         : ' Nenhuma alteracao financeira foi necessaria.';
-      setFlash(req,'success',`Consulta concluida: ${s.accounts} conta(s), ${s.bills} fatura(s), ${s.transactions} transação(ões).${financeText}`);
+      setFlash(req,'success',`Consulta concluída: ${s.accounts} conta(s), ${s.bills} fatura(s), ${s.transactions} transação(ões).${financeText}`);
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}`);
   });
@@ -325,7 +325,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{
       const enabled=req.body.enabled==='1';
       l5.setItemAutoSync(req.user.id,itemId,enabled);
-      setFlash(req,'success',enabled?'Consultas automaticas desta instituicao retomadas.':'Consultas automaticas desta instituicao pausadas. Verificar agora continua disponivel.');
+      setFlash(req,'success',enabled?'Consultas automáticas desta instituição retomadas.':'Consultas automáticas desta instituição pausadas. A opção Verificar agora permanece disponível.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}`);
   });
@@ -425,23 +425,23 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.post('/items/:itemId/accounts/:accountId/link',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     if(String(req.body.card_id||'')==='__new__'){
       links.createCardFromAccountAndLink(req.user.id,itemId,accountId);
-      setFlash(req,'success','Cartao criado automaticamente com os dados da Pluggy e vinculado a esta conta. Nenhuma transação foi modificada.');
+      setFlash(req,'success','Cartão criado automaticamente com os dados da Pluggy e vinculado a esta conta. Nenhuma transação foi modificada.');
       return;
     }
     links.accountCardLink(req.user.id,itemId,accountId,req.body.card_id);
-    setFlash(req,'success','Vinculo atualizado. O cartão local passou a usar o nome identificado pela Pluggy. Nenhuma transação foi modificada.');
+    setFlash(req,'success','Vínculo atualizado. O cartão local passou a usar o nome identificado pela Pluggy. Nenhuma transação foi modificada.');
   }));
   router.post('/items/:itemId/accounts/:accountId/create-card',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     links.createCardAndLink(req.user.id,itemId,accountId,req.body);
-    setFlash(req,'success','Cartao criado na carteira e vinculado a esta conta. Nenhuma transação foi criada.');
+    setFlash(req,'success','Cartão criado na carteira e vinculado a esta conta. Nenhuma transação foi criada.');
   }));
   router.post('/items/:itemId/accounts/:accountId/create-person',csrfCheck,withAccountAction((req)=>{
     links.createLocalPerson(req.user.id,req.body.name);
-    setFlash(req,'success','Pessoa local cadastrada. Agora voce pode atribui-la a um final. Nenhuma amizade foi enviada.');
+    setFlash(req,'success','Pessoa local cadastrada. Ela já pode ser associada a um final bancário. Nenhuma amizade foi enviada.');
   }));
   router.post('/items/:itemId/accounts/:accountId/manual-ending',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     links.addManualEnding(req.user.id,itemId,accountId,req.body.last4);
-    setFlash(req,'success','Final cadastrado para revisao, sem vinculacao automatica.');
+    setFlash(req,'success','Final cadastrado para revisão, sem vínculo automático.');
   }));
   router.post('/items/:itemId/accounts/:accountId/endings',csrfCheck,withAccountAction((req,{itemId,accountId})=>{
     const detected=links.detectEndings(req.user.id,itemId,accountId);
@@ -516,9 +516,9 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
         parts.push('As próximas consultas serão feitas automaticamente a cada 6 horas.');
         setFlash(req,'success',parts.join(' '));
       }else if(saved.mode==='review'){
-        setFlash(req,'success','Com revisão ativo. A conexão será consultada automaticamente a cada 6 horas e as transações novas ficarão aguardando sua decisão.');
+        setFlash(req,'success','Modo Com revisão ativado. A conexão será consultada automaticamente a cada 6 horas e as transações novas ficarão aguardando sua decisão.');
       }else{
-        setFlash(req,'success','Manual ativo. Nada será consultado automaticamente; use Verificar agora quando quiser buscar novas transações.');
+        setFlash(req,'success','Modo manual ativado. As consultas automáticas estão desativadas. Selecione Verificar agora para buscar transações.');
       }
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
@@ -543,7 +543,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
         const extra=applied.duplicate_review?` ${applied.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
         setFlash(req,'success',`${applied.created||0} transação(ões) importada(s) automaticamente após sua escolha.${extra}`);
       }else{
-        setFlash(req,'success',policy.mode==='auto'?'Decisão salva. O Automático continuará cuidando das transações elegíveis.':'Decisão salva. Importe as selecionadas quando terminar sua revisão.');
+        setFlash(req,'success',policy.mode==='auto'?'Decisão salva. A importação automática continuará processando as transações elegíveis.':'Decisão salva. Importe as selecionadas quando terminar sua revisão.');
       }
     }catch(error){setFlash(req,'error',friendly(error));}
     const state=['all','ready','review','ignored','outside','blocked','selected'].includes(req.body.return_state)?req.body.return_state:'all';
@@ -576,7 +576,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{
       const result=finance.apply(req.user.id,itemId,String(req.body.digest||''));
       const duplicateText=result.duplicate_review?` ${result.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
-      setFlash(req,'success',`${result.created} transação(ões) importada(s). Ignorados: ${result.already} ja existentes, ${result.suppressed} excluidos anteriormente, ${result.closed} meses fechados, ${result.blocked} bloqueados e ${result.date} sem data.${duplicateText}`);
+      setFlash(req,'success',`${result.created} transação(ões) importada(s). Ignorados: ${result.already} já existentes, ${result.suppressed} excluídos anteriormente, ${result.closed} meses fechados, ${result.blocked} bloqueados e ${result.date} sem data.${duplicateText}`);
       if(result.duplicate_review)return res.redirect(`/pluggy/items/${itemId}/importacao?duplicidades=1`);
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);

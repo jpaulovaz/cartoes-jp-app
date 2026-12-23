@@ -68,7 +68,7 @@ function createPurchaseSharingController(deps = {}) {
         const returnTo = reviewReturnPath(req, res);
         return res.redirect(nextId ? continueWithReturn(`/sharing/duplicates/${nextId}`, returnTo) : returnTo);
       } catch (error) {
-        setFlash(req, 'error', friendly(error, 'Não consegui concluir essa revisão.'));
+        setFlash(req, 'error', friendly(error, 'Não foi possível concluir a revisão.'));
         return res.redirect(continueWithReturn(`/sharing/duplicates/${Number(req.params.id)}`, reviewReturnPath(req, res)));
       }
     },
@@ -86,7 +86,7 @@ function createPurchaseSharingController(deps = {}) {
         const returnTo = reviewReturnPath(req, res);
         return res.redirect(next ? continueWithReturn(`/sharing/contests/${encodeURIComponent(next)}`, returnTo) : returnTo);
       } catch (error) {
-        setFlash(req, 'error', friendly(error, 'Não consegui responder à contestação.'));
+        setFlash(req, 'error', friendly(error, 'Não foi possível responder à contestação.'));
         return res.redirect(continueWithReturn(`/sharing/contests/${encodeURIComponent(groupId)}`, reviewReturnPath(req, res)));
       }
     },
@@ -95,7 +95,7 @@ function createPurchaseSharingController(deps = {}) {
         service.requestResend(req.user.id, String(req.params.groupId || ''));
         setFlash(req, 'success', 'Compra reenviada para aprovação.');
       } catch (error) {
-        setFlash(req, 'error', friendly(error, 'Não consegui reenviar essa compra.'));
+        setFlash(req, 'error', friendly(error, 'Não foi possível reenviar a compra.'));
       }
       return res.redirect(redirectBack(req, '/geral'));
     },
@@ -113,7 +113,7 @@ function createPurchaseSharingController(deps = {}) {
         const returnTo = reviewReturnPath(req, res);
         return res.redirect(next ? continueWithReturn(`/sharing/resends/${encodeURIComponent(next)}`, returnTo) : returnTo);
       } catch (error) {
-        setFlash(req, 'error', friendly(error, 'Não consegui responder ao reenvio.'));
+        setFlash(req, 'error', friendly(error, 'Não foi possível responder ao reenvio.'));
         return res.redirect(continueWithReturn(`/sharing/resends/${encodeURIComponent(groupId)}`, reviewReturnPath(req, res)));
       }
     },
@@ -122,7 +122,7 @@ function createPurchaseSharingController(deps = {}) {
         service.contest(req.user.id, Number(req.params.id), String(req.body.scope || 'single'));
         setFlash(req, 'success', 'Compra contestada.');
       } catch (error) {
-        setFlash(req, 'error', friendly(error, 'Não consegui contestar essa compra.'));
+        setFlash(req, 'error', friendly(error, 'Não foi possível contestar a compra.'));
       }
       return res.redirect(redirectBack(req, '/geral'));
     },
@@ -142,7 +142,7 @@ function createPurchaseSharingController(deps = {}) {
       try {
         service.setCardMapping(req.user.id, Number(req.body.owner_user_id), Number(req.body.owner_card_id), Number(req.body.recipient_card_id || 0) || null);
         setFlash(req, 'success', 'Cartão vinculado.');
-      } catch (error) { setFlash(req, 'error', friendly(error, 'Não consegui salvar esse vínculo.')); }
+      } catch (error) { setFlash(req, 'error', friendly(error, 'Não foi possível salvar o vínculo.')); }
       return res.redirect('/cards');
     },
     reconcilePreview(req, res) {

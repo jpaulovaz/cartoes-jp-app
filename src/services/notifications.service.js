@@ -35,7 +35,7 @@ function createNotificationsService(deps = {}) {
     return {
       flash: {
         type: 'success',
-        message: 'Pronto! Seus avisos já foram marcados como lidos.'
+        message: 'Avisos marcados como lidos.'
       }
     };
   }
@@ -48,7 +48,7 @@ function createNotificationsService(deps = {}) {
       return {
         flash: {
           type: 'success',
-          message: `Tudo certo! ${formatCountLabel(removedCount, 'aviso antigo saiu da lista', 'avisos antigos saíram da lista')}.`
+          message: `${formatCountLabel(removedCount, 'aviso antigo saiu da lista', 'avisos antigos saíram da lista')}.`
         }
       };
     }
@@ -56,7 +56,7 @@ function createNotificationsService(deps = {}) {
     return {
       flash: {
         type: 'info',
-        message: 'Por enquanto não há aviso antigo para limpar.'
+        message: 'Não há avisos antigos para excluir.'
       }
     };
   }
@@ -75,12 +75,12 @@ function createNotificationsService(deps = {}) {
 
   function readNotification(notificationId, userId) {
     if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
-      return { redirectTo: '/geral', flash: { type: 'error', message: 'Ops, esse aviso não é válido.' } };
+      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso inválido.' } };
     }
 
     const notification = repository.getNotificationForUser(notificationId, userId);
     if (!notification) {
-      return { redirectTo: '/geral', flash: { type: 'error', message: 'Ops, não encontrei esse aviso.' } };
+      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso não encontrado.' } };
     }
 
     repository.markNotificationAsRead(notificationId, userId);

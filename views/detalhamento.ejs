@@ -151,7 +151,7 @@
                         </div>
                     </div>
                     <div class="dv80-panel dv80-list-panel" id="dv80-purchases">
-                        <div class="dv80-panel-head"><div><h2>Compras recentes</h2><p>Últimas movimentações da competência</p></div><a href="/month/<%= year %>/<%= month %>" class="dv80-text-link">Ver todas <span aria-hidden="true">→</span></a></div>
+                        <div class="dv80-panel-head"><div><h2>Compras recentes</h2><p>Últimas movimentações do mês</p></div><a href="/month/<%= year %>/<%= month %>" class="dv80-text-link">Ver todas <span aria-hidden="true">→</span></a></div>
                         <div class="dv80-list">
                             <% if (!mobileRecentRows.length) { %><p class="dv80-empty">Nenhuma compra encontrada neste período.</p><% } %>
                             <% mobileRecentRows.forEach((row) => {
@@ -281,7 +281,7 @@
                 <% if (bankAccountsToday && bankAccountsToday.enabled && bankAccountsToday.count > 0) { %>
                     <section class="dv80-panel dv80-bank" aria-label="Contas hoje">
                         <div class="dv80-panel-head">
-                            <div><h2>Contas hoje</h2><p>Posição bancária atual, independente da competência selecionada.</p></div>
+                            <div><h2>Contas hoje</h2><p>Posição bancária atual, independente do mês selecionado.</p></div>
                             <a href="/bank-account/<%= year %>/<%= month %>" class="dv80-text-link">Ver contas <span aria-hidden="true">→</span></a>
                         </div>
                         <div class="dv80-bank-inner">
@@ -471,7 +471,7 @@
                             body: JSON.stringify({ type, content })
                         });
                     } catch (error) {
-                        detailToast(error.message || 'Não consegui salvar essa anotação agora.', 'error', { title: 'Não consegui salvar' });
+                        detailToast(error.message || 'Não foi possível salvar a anotação.', 'error', { title: 'Falha ao salvar' });
                     }
                 }
 

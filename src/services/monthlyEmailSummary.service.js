@@ -89,7 +89,7 @@ function createMonthlyEmailSummaryService(deps = {}) {
   async function sendMonthlySummaryEmail({ user = {}, params = {}, body = {}, req = null } = {}) {
     const parsed = repository.parseMonthYear(params.month, params.year);
     if (!parsed) {
-      throw createPublicError('Esse mes/ano veio estranho por aqui.', 400, 'MONTHLY_SUMMARY_BAD_PERIOD');
+      throw createPublicError('Informe um mês e ano válidos.', 400, 'MONTHLY_SUMMARY_BAD_PERIOD');
     }
 
     validateSelfOnlyPayload(body);
@@ -194,7 +194,7 @@ function createMonthlyEmailSummaryService(deps = {}) {
         eventId,
         subject: template.subject,
         recipientEmail: safeRecipientEmail,
-        message: 'Pronto! Seu resumo foi para seu email. Daqui a pouco ele aparece na caixa de entrada - e talvez na aba Promocoes, porque o email tambem gosta de passear.',
+        message: 'Resumo enviado por e-mail. Verifique a caixa de entrada e, se necessário, a pasta de promoções.',
         csv: csvMeta ? { filename: csvMeta.filename, rowCount: csvMeta.rowCount } : null
       };
     } catch (error) {
@@ -213,7 +213,7 @@ function createMonthlyEmailSummaryService(deps = {}) {
         errorMessage: error?.message || 'Nao consegui mandar esse resumo agora.',
         payload: buildSafePayloadForAudit({ month, year, sections, attachments, csvMeta, template, urls })
       });
-      throw createPublicError('Nao consegui mandar esse resumo agora. O correio do app tropecou; tenta de novo em instantes.', 502, 'MONTHLY_SUMMARY_SEND_FAILED');
+      throw createPublicError('Não foi possível enviar o resumo por e-mail. Tente novamente.', 502, 'MONTHLY_SUMMARY_SEND_FAILED');
     }
   }
 

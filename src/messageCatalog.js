@@ -223,7 +223,7 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     flow: "PDF com IA",
     purpose: "Job pronto para revisao",
     defaultTitle: "Seu PDF ja ficou pronto para conferir",
-    defaultBody: "{arquivo} no {cartao} ({competencia}) ja virou revisao. {status_resumo}",
+    defaultBody: "{arquivo} no {cartao} ({competencia}) está pronto para revisão. {status_resumo}",
     variables: [
       { name: "arquivo", required: true, fields: ["body"] },
       { name: "cartao", required: true, fields: ["body"] },
@@ -438,7 +438,7 @@ const ADDITIONAL_MESSAGE_CATALOG = [
     flow: "Distribuição das compras",
     purpose: "Lembrete diário de uma compra que continua sem pessoa definida",
     defaultTitle: "Ainda temos uma compra sem pessoa",
-    defaultBody: "Oi! {descricao} · {valor} ({competencia}) continua sem pessoa definida.",
+    defaultBody: "{descricao} · {valor} ({competencia}) continua sem pessoa definida.",
     variables: [
       { name: "descricao", required: true, fields: ["body"] },
       { name: "valor", required: true, fields: ["body"] },

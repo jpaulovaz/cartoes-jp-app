@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.2.9-due-finance-ui1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.2.9-due-finance-ui1';
+const STATIC_CACHE = 'acerttapay-static-v8.3.0-copy-month-drawers1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.0-copy-month-drawers1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -12,6 +12,8 @@ const PRECACHE_URLS = [
   '/design-system.css',
   '/form-sheet-v822.css?v=8.2.9',
   '/form-sheet-v823.js?v=8.2.6',
+  '/desktop-drawer-v830.css?v=8.3.0',
+  '/desktop-drawer-v830.js?v=8.3.0',
   '/detalhamento-v80.css?v=8.0.80',
   '/finance-control-v820.css?v=8.2.7',
   '/finance-control-v820.js?v=8.2.9',
@@ -32,7 +34,7 @@ const PRECACHE_URLS = [
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.2.8',
+  '/app.js?v=8.3.0',
   '/share-receipt-native-capture.js',
   '/sharing-duplicate-review.css',
   '/sharing-duplicate-review.js',
@@ -44,7 +46,7 @@ const PRECACHE_URLS = [
   '/pwa-portrait.js',
   '/pluggy-tabs.js',
   '/pluggy-institution-edit.js',
-  '/manifest.json',
+  '/manifest.json?v=8.3.0',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',

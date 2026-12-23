@@ -419,7 +419,7 @@ function parseAllocationPlan({
     if (totalDefinedAbs < targetAbs) {
       throw new Error(`Ainda falta ${diffLabel} para fechar o total da compra.`);
     }
-    throw new Error(`Passou ${diffLabel} do total da compra. Dá uma aparada e tenta de novo.`);
+    throw new Error(`A distribuição excede o valor da compra em ${diffLabel}. Ajuste os valores e tente novamente.`);
   }
 
   const shareMapsByTxnId = new Map();
@@ -1183,7 +1183,7 @@ function configureGoogleStrategy() {
         }
 
         if (emailMatchedUser.google_id && String(emailMatchedUser.google_id).trim() !== googleId) {
-          return done(null, false, { message: 'Essa conta do Google não combina com o acesso autorizado por aqui.' });
+          return done(null, false, { message: 'Esta conta Google não corresponde ao acesso autorizado.' });
         }
 
         const loginAt = nowIso();
@@ -1201,7 +1201,7 @@ function configureGoogleStrategy() {
         authorizedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(emailMatchedUser.id);
       } else {
         if (emailMatchedUser && Number(emailMatchedUser.id || 0) !== Number(authorizedUser.id || 0)) {
-          return done(null, false, { message: 'Esse e-mail do Google está ligado a outro acesso por aqui. Bora ajustar isso antes de continuar.' });
+          return done(null, false, { message: 'Este e-mail Google já está vinculado a outro acesso. Verifique os dados antes de continuar.' });
         }
 
         const loginAt = nowIso();
@@ -1681,7 +1681,7 @@ async function createServerBackup({ triggerKind = 'manual', createdByUserId = nu
           });
         } catch (error) {
           finalStatus = 'warning';
-          finalMessage = `${finalMessage} As cópias locais ficaram salvas, mas o envio ao Google Drive tropeçou: ${error?.response?.data?.error?.message || error?.message || error}`;
+          finalMessage = `${finalMessage} As cópias locais foram salvas, mas o envio ao Google Drive falhou: ${error?.response?.data?.error?.message || error?.message || error}`;
         }
       }
     }
@@ -1750,7 +1750,7 @@ async function createServerBackup({ triggerKind = 'manual', createdByUserId = nu
 
 async function restoreServerBackupFromZip({ zipPath, uploadedFilename, restoredByUserId = null }) {
   if (backupJobRunning || backupRestoreRunning) {
-    throw new Error('Tem outra operação de backup ou restauração em andamento. Vamos por partes para não tropeçar na própria extensão.');
+    throw new Error('Outra operação de backup ou restauração está em andamento. Aguarde sua conclusão.');
   }
 
   backupRestoreRunning = true;
@@ -2780,7 +2780,7 @@ function resolvePurchaseCategorySelection(userId, rawCategoryId, rawCustomName, 
 
   const category = getPurchaseCategoryById(userId, categoryId, { includeInactive: true });
   if (!category) {
-    throw new Error('Não achei essa categoria por aqui.');
+    throw new Error('Categoria não encontrada.');
   }
 
   if (Number(category.active || 0) === 0 && !safeAllowInactiveIds.has(categoryId)) {
@@ -2792,7 +2792,7 @@ function resolvePurchaseCategorySelection(userId, rawCategoryId, rawCustomName, 
 
 function setPurchaseCategoryActiveState(userId, categoryId, active) {
   const category = getPurchaseCategoryById(userId, categoryId, { includeInactive: true });
-  if (!category) throw new Error('Não achei essa categoria por aqui.');
+  if (!category) throw new Error('Categoria não encontrada.');
 
   db.prepare(`
     UPDATE purchase_categories
@@ -2806,7 +2806,7 @@ function setPurchaseCategoryActiveState(userId, categoryId, active) {
 function renamePurchaseCategory(userId, categoryId, rawName) {
   const safeUserId = Number(userId || 0);
   const category = getPurchaseCategoryById(safeUserId, categoryId, { includeInactive: true });
-  if (!category) throw new Error('Não achei essa categoria por aqui.');
+  if (!category) throw new Error('Categoria não encontrada.');
 
   const label = sanitizePurchaseCategoryLabel(rawName);
   if (!label) throw new Error('Informe o novo nome da categoria.');
@@ -2868,7 +2868,7 @@ function getPurchaseCategorySettingsViewModel(userId) {
 function removePurchaseCategory(userId, categoryId) {
   const safeUserId = Number(userId || 0);
   const category = getPurchaseCategoryById(safeUserId, categoryId, { includeInactive: true });
-  if (!category) throw new Error('Não achei essa categoria por aqui.');
+  if (!category) throw new Error('Categoria não encontrada.');
 
   const result = db.transaction(() => {
     const txnCount = Number(db.prepare(`SELECT COUNT(*) AS total FROM transactions WHERE user_id = ? AND purchase_category_id = ?`).get(safeUserId, category.id)?.total || 0);
@@ -3515,15 +3515,15 @@ function getUserAppPinGuardState(userId) {
 
 function buildUserAppPinFailureMessage(guardState) {
   if (guardState?.requiresReauth) {
-    return 'Por segurança, esse PIN entrou em pausa depois de muitas tentativas. Confirma sua conta Google para trocar ou desligar a proteção.';
+    return 'O PIN foi bloqueado após várias tentativas. Confirme sua conta Google para redefinir ou desativar a proteção.';
   }
   if (guardState?.cooldownActive) {
-    return `PIN não bateu por aqui. Agora vou te dar ${guardState.cooldownLabel} antes da próxima tentativa.`;
+    return `PIN incorreto. Aguarde ${guardState.cooldownLabel} antes de tentar novamente.`;
   }
   if (Number(guardState?.attemptsUntilPause || 0) === 1) {
-    return 'PIN não bateu por aqui. Mais uma tentativa errada e eu dou uma pausa curtinha de 30 segundos.';
+    return 'PIN incorreto. Mais uma tentativa inválida bloqueará o acesso por 30 segundos.';
   }
-  return 'PIN não bateu por aqui. Confere os números e tenta de novo.';
+  return 'PIN incorreto. Tente novamente.';
 }
 
 function buildAppPinGuardViewModel(userId) {
@@ -3739,7 +3739,7 @@ function pinLockMessageForReason(reason) {
     return 'Travei o app por inatividade. Digite seu PIN para voltar a ver seus dados.';
   }
   if (safeReason === 'reauth-mismatch') {
-    return 'Para redefinir o PIN, confirme com a mesma conta Google que está usando aqui no app.';
+    return 'Confirme com a mesma conta Google vinculada ao aplicativo para redefinir o PIN.';
   }
   if (safeReason === 'manual') {
     return 'App bloqueado como você pediu. Digite seu PIN e seguimos o baile.';
@@ -4200,7 +4200,7 @@ function buildPasskeyManagementViewModel(req, userId, pinSettings = null) {
   } else if (!items.length) {
     helpText = 'Quando quiser, dá para preparar este aparelho para destravar o app com digital, rosto ou a proteção dele.';
   } else {
-    helpText = 'Se o aparelho topar, você pode usar esse atalho junto com o PIN. Um complementa o outro, sem drama.';
+    helpText = 'Se o dispositivo permitir, utilize este método de desbloqueio em conjunto com o PIN.';
   }
 
   return {
@@ -4262,13 +4262,13 @@ function getSqliteConstraintSignature(error) {
 
 const SQLITE_UNIQUE_MESSAGE_MAP = {
   'people.user_id, people.name': 'Já existe alguém com esse nome na sua lista. Se forem xará, vale colocar um apelido para não virar bagunça.',
-  'cards.user_id, cards.name': 'Esse cartão já está na carteira. Se quiser diferenciar, dá para usar um apelido.',
-  'users.email': 'Esse e-mail já está autorizado por aqui. Dá uma conferida antes de salvar de novo.',
-  'users.google_id': 'Essa conta do Google já está ligada a outro acesso por aqui.',
-  'allocations.transaction_id, allocations.person_id': 'Essa pessoa já entrou nessa divisão. Não precisa chamar duas vezes para a mesma compra.',
-  'card_statements.card_id, card_statements.month, card_statements.year': 'Esse resumo do cartão já estava guardado por aqui.',
-  'closed_months.user_id, closed_months.month, closed_months.year': 'Esse mês já estava fechado por aqui.',
-  'person_app_links.owner_user_id, person_app_links.person_id': 'Esse vínculo com o app já estava amarrado por aqui.',
+  'cards.user_id, cards.name': 'Este cartão já está cadastrado. Use um nome diferente para identificá-lo.',
+  'users.email': 'Este e-mail já possui acesso autorizado.',
+  'users.google_id': 'Esta conta Google já está vinculada a outro acesso.',
+  'allocations.transaction_id, allocations.person_id': 'Essa pessoa já participa da divisão desta compra.',
+  'card_statements.card_id, card_statements.month, card_statements.year': 'Este resumo do cartão já existe.',
+  'closed_months.user_id, closed_months.month, closed_months.year': 'Este mês já está fechado.',
+  'person_app_links.owner_user_id, person_app_links.person_id': 'Este vínculo já está cadastrado.',
 
 };
 
@@ -4297,14 +4297,14 @@ function getFriendlyErrorDetails(error, { defaultMessage = null } = {}) {
   if (String(error?.name || '') === 'MulterError') {
     details.status = 400;
     details.message = error?.code === 'LIMIT_FILE_SIZE'
-      ? 'Esse arquivo veio grandão demais para subir de uma vez. Dá uma enxugada e tenta de novo.'
-      : 'Não consegui ler o arquivo enviado agora. Confere o arquivo e tenta mais uma vez.';
+      ? 'O arquivo excede o limite permitido. Reduza seu tamanho e tente novamente.'
+      : 'Não foi possível ler o arquivo enviado. Confira o arquivo e tente novamente.';
     return details;
   }
 
   if (details.code === 'SQLITE_BUSY' || details.code === 'SQLITE_LOCKED' || /database is locked/i.test(rawMessage)) {
     details.status = 503;
-    details.message = 'Tem outra gravação correndo por aqui agora. Dá só um segundinho e tenta de novo.';
+    details.message = 'Outra operação de gravação está em andamento. Tente novamente.';
     return details;
   }
 
@@ -4316,7 +4316,7 @@ function getFriendlyErrorDetails(error, { defaultMessage = null } = {}) {
 
   if (/UNIQUE constraint failed/i.test(rawMessage)) {
     details.status = 409;
-    details.message = 'Isso já existe por aqui. Dá uma conferida no que foi digitado e tenta de novo.';
+    details.message = 'Este registro já existe. Confira os dados antes de tentar novamente.';
     return details;
   }
 
@@ -4334,7 +4334,7 @@ function getFriendlyErrorDetails(error, { defaultMessage = null } = {}) {
 
   if (/CHECK constraint failed/i.test(rawMessage)) {
     details.status = 422;
-    details.message = 'Tem um detalhe fora do formato esperado. Dá uma revisada e tenta de novo.';
+    details.message = 'Há dados em formato inválido. Confira os campos e tente novamente.';
     return details;
   }
 
@@ -4367,12 +4367,12 @@ function getFriendlyErrorDetails(error, { defaultMessage = null } = {}) {
   }
 
   if (details.status == 404) {
-    details.message = rawMessage || 'Não encontrei esse pedaço por aqui.';
+    details.message = rawMessage || 'Recurso solicitado não encontrado.';
     return details;
   }
 
   if (details.status == 409) {
-    details.message = rawMessage || 'Isso entrou em conflito com o que já existe por aqui.';
+    details.message = rawMessage || 'A operação conflita com um registro existente.';
     return details;
   }
 
@@ -4382,11 +4382,11 @@ function getFriendlyErrorDetails(error, { defaultMessage = null } = {}) {
   }
 
   if (details.status >= 400 && details.status < 500) {
-    details.message = rawMessage || defaultMessage || 'Tem um ajuste pedindo atenção antes de continuar.';
+    details.message = rawMessage || defaultMessage || 'Confira os dados informados antes de continuar.';
     return details;
   }
 
-  details.message = defaultMessage || 'Algo tropeçou por aqui. Tenta de novo que eu seguro as pontas deste lado.';
+  details.message = defaultMessage || 'Não foi possível concluir a operação. Tente novamente.';
   return details;
 }
 
@@ -4418,7 +4418,7 @@ function renderFriendlyErrorPage(res, { status = 500, message, actionHref = '/',
   res.status(status);
   return safeRenderView(res, 'error', {
     title: 'AcerttaPay | Opa',
-    errorTitle: status >= 500 ? 'Deu uma tropeçada por aqui' : 'Tem um ajuste pedindo atenção',
+    errorTitle: status >= 500 ? 'Não foi possível concluir a operação' : 'Confira os dados informados',
     errorMessage: message,
     actionHref,
     actionLabel
@@ -4547,7 +4547,7 @@ passport.deserializeUser((obj, done) => done(null, obj));
 
 function expireDeletedAccessSession(req, res) {
   const redirectUrl = '/login?reason=access-removed';
-  setFlash(req, 'info', 'Esse acesso saiu da área ativa do app. Se precisar voltar, é só pedir um novo convite para o admin.');
+  setFlash(req, 'info', 'Seu acesso foi desativado. Solicite um novo convite ao administrador para voltar a utilizar o aplicativo.');
 
   const respond = () => res.redirect(redirectUrl);
   const destroySession = () => {
@@ -4756,6 +4756,7 @@ app.use((req, res, next) => {
 });
 
 // ===== CONTEXTO MENSAL DE NAVEGACAO =====
+const { parseShareMonthPath, shareMonthHref } = require('./src/utils/shareMonthNavigationV830');
 const NAVIGATION_MONTH_PAGE_RE = /^\/(detalhamento|month|summary|analytics|cards-overview|bank-account)\/(\d{4})\/(\d{1,2})(?:\/|$)/;
 const NAVIGATION_MONTH_NAMES_PT_BR = [
   '', 'Janeiro', 'Fevereiro', 'Mar\u00e7o', 'Abril', 'Maio', 'Junho',
@@ -4763,6 +4764,8 @@ const NAVIGATION_MONTH_NAMES_PT_BR = [
 ];
 
 function navigationMonthPageFromPath(pathname) {
+  const sharedPage = parseShareMonthPath(pathname);
+  if (sharedPage) return sharedPage;
   const match = String(pathname || '').match(NAVIGATION_MONTH_PAGE_RE);
   if (!match) return null;
   const parsed = parseMonthYear(match[3], match[2]);
@@ -4806,6 +4809,14 @@ function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
   const querySuffix = page.routeKey === 'month'
     ? buildMonthFilterQuerySuffix(query)
     : (queryParts.length ? `?${queryParts.join('&')}` : '');
+  const isSharePage = page.routeKey === 'share' || page.routeKey === 'whatsapp';
+  const safeShareOrder = isSharePage ? (parseChronologicalOrder(query?.order) || 'oldest') : '';
+  const previousHref = isSharePage
+    ? shareMonthHref(page, previous, safeShareOrder)
+    : `/${page.routeKey}/${previous.year}/${previous.month}${querySuffix}`;
+  const nextHref = isSharePage
+    ? shareMonthHref(page, next, safeShareOrder)
+    : `/${page.routeKey}/${next.year}/${next.month}${querySuffix}`;
   return {
     active: true,
     routeKey: page.routeKey,
@@ -4813,8 +4824,8 @@ function buildMonthNavigationViewModel(pathname, selectedMonth, query = {}) {
     month: selected.month,
     label: `${NAVIGATION_MONTH_NAMES_PT_BR[selected.month] || String(selected.month).padStart(2, '0')} ${selected.year}`,
     compactLabel: `${String(selected.month).padStart(2, '0')}/${selected.year}`,
-    previousHref: `/${page.routeKey}/${previous.year}/${previous.month}${querySuffix}`,
-    nextHref: bankAtCurrentMonth ? null : `/${page.routeKey}/${next.year}/${next.month}${querySuffix}`,
+    previousHref,
+    nextHref: bankAtCurrentMonth ? null : nextHref,
     nextDisabled: bankAtCurrentMonth,
     purchasesHref: `/month/${selected.year}/${selected.month}${page.routeKey === 'month' ? querySuffix : ''}`
   };
@@ -7614,7 +7625,7 @@ app.get('/geral/more', ensureAuthenticated, (req, res) => {
     radarKind: kind,
     formatBRLFromCents
   }, (err, html) => {
-    if (err) return res.status(500).json({ ok: false, message: 'Não foi possível carregar as competências.' });
+    if (err) return res.status(500).json({ ok: false, message: 'Não foi possível carregar os meses.' });
     return res.json({ ok: true, html, nextOffset: batch.nextOffset, total: batch.total, hasMore: batch.hasMore });
   });
 });
@@ -7828,7 +7839,7 @@ function sendMonthTransactionsCsv(res, userId, month, year) {
 app.get("/geral/:year/:month/export.csv", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
-  if (!parsed) return res.status(400).send("Esse mês/ano veio estranho por aqui.");
+  if (!parsed) return res.status(400).send("Informe um mês e ano válidos.");
   const { month, year } = parsed;
 
   return sendMonthTransactionsCsv(res, userId, month, year);
@@ -7837,7 +7848,7 @@ app.get("/geral/:year/:month/export.csv", ensureAuthenticated, (req, res) => {
 app.get("/month/:year/:month/export.csv", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
-  if (!parsed) return res.status(400).send("Esse mês/ano veio estranho por aqui.");
+  if (!parsed) return res.status(400).send("Informe um mês e ano válidos.");
   const { month, year } = parsed;
 
   return sendMonthTransactionsCsv(res, userId, month, year);
@@ -8114,7 +8125,7 @@ function describePluggyChanges(event, { shared = false } = {}) {
   const newMonth = Number(shared ? event?.dueMonth : after.month || 0);
   const newYear = Number(shared ? event?.dueYear : after.year || 0);
   if (oldMonth && oldYear && newMonth && newYear && (oldMonth !== newMonth || oldYear !== newYear)) {
-    parts.push(`A competência passou de ${String(oldMonth).padStart(2, '0')}/${oldYear} para ${String(newMonth).padStart(2, '0')}/${newYear}.`);
+    parts.push(`O mês da fatura mudou de ${String(oldMonth).padStart(2, '0')}/${oldYear} para ${String(newMonth).padStart(2, '0')}/${newYear}.`);
   }
   const oldDescription = String(shared ? event?.beforeDescription : before.description || '').trim();
   const newDescription = String(shared ? event?.afterDescription : after.description || '').trim();
@@ -8771,8 +8782,8 @@ function buildImportFeedbackMessage(month, year, importedCount, skippedExistingC
     return {
       type: "success",
       message: importedCount === 1
-        ? `1 compra pousou em ${period}. Tudo certinho por aqui.`
-        : `${importedCount} compras pousaram em ${period}. Tudo certinho por aqui.`
+        ? `1 compra importada para ${period}.`
+        : `${importedCount} compras importadas para ${period}.`
     };
   }
 
@@ -8782,8 +8793,8 @@ function buildImportFeedbackMessage(month, year, importedCount, skippedExistingC
   }
   if (skippedCount > 0) {
     parts.push(skippedCount === 1
-      ? '1 linha ficou de fora por prudência, porque já havia uma igualzinha por aqui'
-      : `${skippedCount} linhas ficaram de fora por prudência, porque já havia iguais por aqui`);
+      ? '1 linha ignorada por possível duplicidade'
+      : `${skippedCount} linhas ignoradas por possível duplicidade`);
   }
   if (repeatedCount > 0) {
     parts.push(repeatedCount === 1
@@ -9719,7 +9730,7 @@ function buildImportConfirmationMessage(preview, importedSummary = {}, overwritt
   const detailMessage = detailParts.length ? ` ${detailParts.join('. ')}.` : '';
 
   if (!reviewedParts.length) {
-    return { type: 'success', message: `${baseMessage}${detailMessage} Tudo certinho por aqui.` };
+    return { type: 'success', message: `${baseMessage}${detailMessage} Operação concluída.` };
   }
 
   return {
@@ -9927,7 +9938,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       countLabel: 'Sem cartão puxando esta referência.',
       nextDueLabel: null,
       nextDueCardName: null,
-      pressureLabel: 'Sem cartão pressionando o mês por aqui.',
+      pressureLabel: 'Nenhum cartão com valor pendente neste mês.',
       ctaHref: `/summary/${safeYear}/${safeMonth}`,
       ctaLabel: 'Resumo'
     },
@@ -9936,7 +9947,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       paidCents: 0,
       remainingCents: 0,
       monthCount: 0,
-      countLabel: 'Nenhuma competência futura aberta por enquanto.',
+      countLabel: 'Nenhum mês futuro aberto no momento.',
       firstLabel: null,
       leadLabel: 'Os próximos períodos aparecem em Visão Mensal.',
       ctaHref: '/geral',
@@ -10064,7 +10075,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
       ? (Number(pressureCard.remaining_cents || 0) > 0
         ? `${pressureCard.card_name} é o que mais puxa agora, com ${formatBRLFromCents(pressureCard.remaining_cents)} ainda faltando.`
         : `${pressureCard.card_name} levou a maior fatia da fatura, com ${formatBRLFromCents(pressureCard.total_cents)}.`)
-      : 'Sem cartão pressionando o mês por aqui.',
+      : 'Nenhum cartão com valor pendente neste mês.',
     ctaHref: `/summary/${safeYear}/${safeMonth}`,
     ctaLabel: 'Resumo'
   };
@@ -10204,8 +10215,8 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     remainingCents: futureTotals.remainingCents,
     monthCount: futureGroups.length,
     countLabel: futureGroups.length > 0
-      ? formatCountLabel(futureGroups.length, 'competência futura já está aberta', 'competências futuras já estão abertas')
-      : 'Nenhuma competência futura aberta por enquanto.',
+      ? formatCountLabel(futureGroups.length, 'mês futuro já está aberto', 'meses futuros já estão abertos')
+      : 'Nenhum mês futuro aberto no momento.',
     firstLabel: firstFutureGroup?.label || null,
     leadLabel: leadFutureGroup
       ? `${leadFutureGroup.label} carrega a maior fatia à frente, com ${formatBRLFromCents(leadFutureGroup.total_cents)}.`
@@ -10341,7 +10352,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     baseSummary.chips = [{ tone: 'success', label: 'cartões em dia', href: `/summary/${safeYear}/${safeMonth}` }];
     baseSummary.compact = {
       tone: 'success',
-      title: 'Cartões redondinhos por aqui.',
+      title: 'Cartões atualizados.',
       description: 'A fatura desse mês já está domada e não há próximo mês aberto puxando assunto. Dá pra respirar sem promessa furada.',
       badges: [
         { tone: 'success', label: currentTotals.totalCents > 0 ? 'Fatura do mês em dia' : 'Sem fatura aberta' },
@@ -10379,7 +10390,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   const currentYear = parseInt(year);
 
   const owner = getSelfPerson(userId) || ensureSelfPerson(userId, req.user?.name || req.user?.email, req.user?.email);
-  if (!owner) return res.status(400).send("Ajuste seu perfil em Minha Rede antes de seguir por aqui.");
+  if (!owner) return res.status(400).send("Atualize seu perfil em Minha Rede antes de continuar.");
 
   const dashboardNow = dayjs().tz('America/Sao_Paulo');
   const dashboardAlertContext = { now: dashboardNow, dateKey: dashboardNow.format('YYYY-MM-DD') };
@@ -10795,7 +10806,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
 app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
-  if (!parsed) return res.status(400).send("Esse mês/ano veio estranho por aqui.");
+  if (!parsed) return res.status(400).send("Informe um mês e ano válidos.");
   const { month, year } = parsed;
 
   const focusRaw = req.query.focus_txn;
@@ -11152,14 +11163,14 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
     if (jsonMode) {
       return res.json({
         ok: true,
-        message: isRecurring ? "Lançamento recorrente criado com sucesso." : "Compra cadastrada com sucesso.",
+        message: isRecurring ? "Lançamento recorrente criado com sucesso." : "Compra cadastrada.",
         competence: { year: startYear, month: startMonth }
       });
     }
 
     req.session.manualPurchaseDraftClearRequested = '1';
     if (isRecurring) {
-      setFlash(req, "success", "Lançamento recorrente mensal criado com sucesso.");
+      setFlash(req, "success", "Recorrência mensal criada.");
     }
     return res.redirect(`/month/${startYear}/${startMonth}`);
   } catch (err) {
@@ -11191,8 +11202,8 @@ app.post("/recurring/:id/state", ensureAuthenticated, (req, res) => {
     db.prepare("UPDATE recurring_rules SET status = 'paused', updated_at = ? WHERE id = ? AND user_id = ?").run(nowIso(), ruleId, userId);
     removeFutureRecurringTransactions(userId, ruleId, currentYear, currentMonth, { includeCurrentMonth: !keepCurrentMonth });
     setFlash(req, "success", keepCurrentMonth
-      ? `${rule.description} foi pausado. O mês atual ficou no histórico e o restante da frente saiu de cena.`
-      : `${rule.description} foi pausado. Como a compra deste mês ainda não tinha acontecido, ela também saiu junto com o futuro.`);
+      ? `${rule.description} foi pausado. O mês atual foi preservado no histórico; os lançamentos futuros foram removidos.`
+      : `${rule.description} foi pausado. O lançamento deste mês e os futuros foram removidos porque ainda não haviam ocorrido.`);
   } else if (action === 'resume') {
     db.prepare(`
       UPDATE recurring_rules
@@ -11209,8 +11220,8 @@ app.post("/recurring/:id/state", ensureAuthenticated, (req, res) => {
     db.prepare("UPDATE recurring_rules SET status = 'ended', ended_at = ?, updated_at = ? WHERE id = ? AND user_id = ?").run(nowIso(), nowIso(), ruleId, userId);
     removeFutureRecurringTransactions(userId, ruleId, currentYear, currentMonth, { includeCurrentMonth: !keepCurrentMonth });
     setFlash(req, "success", keepCurrentMonth
-      ? `${rule.description} foi encerrado. O que já caiu neste mês ficou guardado, e o restante da frente saiu de cena.`
-      : `${rule.description} foi encerrado. Como a compra deste mês ainda não tinha acontecido, ela também foi retirada junto com as próximas.`);
+      ? `${rule.description} foi encerrado. O lançamento deste mês foi preservado; os futuros foram removidos.`
+      : `${rule.description} foi encerrado. O lançamento deste mês e os próximos foram removidos porque ainda não haviam ocorrido.`);
   } else {
     setFlash(req, "error", "Ação inválida para lançamento recorrente.");
   }
@@ -11456,7 +11467,7 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     : false;
 
   if (!hasEditMutations && !recurringRuleNeedsUpdate) {
-    return respondSuccess('Nenhuma mudança detectada. Essa compra já está redondinha do jeitinho atual.', {
+    return respondSuccess('Nenhuma alteração necessária. A compra já possui os dados informados.', {
       affected_count: 0,
       redirect_month: txn.month,
       redirect_year: txn.year
@@ -11595,7 +11606,7 @@ app.post("/txn/:id/category", ensureAuthenticated, (req, res) => {
       : `Categoria atualizada para ${categoryLabel}.`);
     return res.redirect(`/txn/${txn.id}`);
   } catch (error) {
-    setFlash(req, 'error', error.message || 'Não consegui salvar a categoria dessa compra agora.');
+    setFlash(req, 'error', error.message || 'Não foi possível atualizar a categoria desta compra.');
     return res.redirect(`/txn/${txn.id}`);
   }
 });
@@ -11655,7 +11666,7 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
   const txn = getTransactionScopeRow(userId, id);
 
   if (!txn) {
-    setFlash(req, "error", "Não achei esse lançamento por aqui.");
+    setFlash(req, "error", "Lançamento não encontrado.");
     return res.redirect("/geral");
   }
   if (isMonthClosed(userId, txn.month, txn.year)) {
@@ -11670,7 +11681,7 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
     try {
       const removed=pluggyFinanceL4.deleteIndividual(userId,id);
       purchaseSharingService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true});
-      setFlash(req,"success","Transação Pluggy excluída individualmente. Ela não voltará na próxima importação; poderá ser restaurada na página Pluggy.");
+      setFlash(req,"success","Transação excluída. Ela não será reimportada automaticamente e poderá ser restaurada no Pluggy.");
     } catch(error) { setFlash(req,"error","Não foi possível excluir esta transação bancária."); }
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
@@ -11696,14 +11707,14 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
   })();
 
   const deletedCount = targetRows.length;
-  setFlash(req, "success", deletedCount > 1 ? `${deletedCount} lançamento(s) excluídos com sucesso.` : "Lançamento excluído com sucesso.");
+  setFlash(req, "success", deletedCount > 1 ? `${deletedCount} lançamento(s) excluído(s).` : "Lançamento excluído.");
   return res.redirect(`/month/${txn.year}/${txn.month}`);
 });
 
 app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
-  if (!parsed) return res.status(400).json({ ok: false, error: "Esse mês/ano veio estranho por aqui." });
+  if (!parsed) return res.status(400).json({ ok: false, error: "Informe um mês e ano válidos." });
 
   const sourceRows = getTransactionScopeRowsByIds(userId, req.body.txn_ids);
   if (!sourceRows.length) {
@@ -11759,7 +11770,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
 app.post("/month/:year/:month/bulk/category", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
-  if (!parsed) return res.status(400).json({ ok: false, error: "Esse mês/ano veio estranho por aqui." });
+  if (!parsed) return res.status(400).json({ ok: false, error: "Informe um mês e ano válidos." });
 
   const sourceRows = getTransactionScopeRowsByIds(userId, req.body.txn_ids);
   if (!sourceRows.length) {
@@ -11809,7 +11820,7 @@ app.post("/month/:year/:month/bulk/category", ensureAuthenticated, (req, res) =>
 app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
-  if (!parsed) return res.status(400).json({ ok: false, error: "Esse mês/ano veio estranho por aqui." });
+  if (!parsed) return res.status(400).json({ ok: false, error: "Informe um mês e ano válidos." });
 
   const sourceRows = getTransactionScopeRowsByIds(userId, req.body.txn_ids);
   if (!sourceRows.length) {
@@ -11869,14 +11880,14 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
     ok: true,
     affected_count: deletedCount,
     source_count: sourceRows.length,
-    message: deletedCount > 1 ? `${deletedCount} lançamento(s) excluídos com sucesso.` : 'Lançamento excluído com sucesso.'
+    message: deletedCount > 1 ? `${deletedCount} lançamento(s) excluído(s).` : 'Lançamento excluído.'
   });
 });
 
 app.post("/month/:year/:month/bulk/move", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
-  if (!parsed) return res.status(400).json({ ok: false, error: "Esse mês/ano veio estranho por aqui." });
+  if (!parsed) return res.status(400).json({ ok: false, error: "Informe um mês e ano válidos." });
 
   const targetMonth = Number(req.body.target_month);
   const targetYear = Number(req.body.target_year);
@@ -12795,7 +12806,7 @@ app.post("/admin/add-user", ensureAuthenticated, async (req, res) => {
 
   const duplicatedUser = db.prepare('SELECT id FROM users WHERE email = ?').get(safeEmail);
   if (duplicatedUser) {
-    return renderAdmin(res, { error: 'Esse e-mail já está autorizado por aqui. Dá uma conferida antes de convidar de novo.', activeSection: 'access' });
+    return renderAdmin(res, { error: 'Este e-mail já possui acesso. Confira os dados antes de enviar um novo convite.', activeSection: 'access' });
   }
 
   try {
@@ -12848,12 +12859,12 @@ app.post('/admin/users/:id/resend-welcome', ensureAuthenticated, async (req, res
   }
 
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return renderAdmin(res, { error: 'Não encontrei esse usuário por aqui.', activeSection: 'access' });
+    return renderAdmin(res, { error: 'Usuário não encontrado.', activeSection: 'access' });
   }
 
   const targetUser = getUserRecord(targetUserId, { includeDeleted: false });
   if (!targetUser) {
-    return renderAdmin(res, { error: 'Não achei esse usuário por aqui.', activeSection: 'access' });
+    return renderAdmin(res, { error: 'Usuário não encontrado.', activeSection: 'access' });
   }
 
   try {
@@ -12898,7 +12909,7 @@ app.post("/admin/update-user/:id", ensureAuthenticated, (req, res) => {
   }
 
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return renderAdmin(res, { error: 'Não encontrei esse usuário por aqui.', activeSection: 'access' });
+    return renderAdmin(res, { error: 'Usuário não encontrado.', activeSection: 'access' });
   }
 
   if (!safeEmail || !safeEmail.includes('@')) {
@@ -12907,7 +12918,7 @@ app.post("/admin/update-user/:id", ensureAuthenticated, (req, res) => {
 
   const targetUser = getUserRecord(targetUserId);
   if (!targetUser) {
-    return renderAdmin(res, { error: 'Não achei esse usuário por aqui.', activeSection: 'access' });
+    return renderAdmin(res, { error: 'Usuário não encontrado.', activeSection: 'access' });
   }
 
   const duplicatedEmail = db.prepare('SELECT id FROM users WHERE email = ? AND id <> ?').get(safeEmail, targetUserId);
@@ -12958,7 +12969,7 @@ app.post("/admin/remove-user/:id", ensureAuthenticated, (req, res) => {
 
   const targetUser = getUserRecord(targetUserId, { includeDeleted: true });
   if (!targetUser) {
-    return renderAdmin(res, { error: 'Não achei esse usuário por aqui.', activeSection: 'access' });
+    return renderAdmin(res, { error: 'Usuário não encontrado.', activeSection: 'access' });
   }
 
   if (isDeletedUserRow(targetUser)) {
@@ -12979,8 +12990,8 @@ app.use((req, res, next) => {
   res.status(404);
   return safeRenderView(res, 'error', {
     title: 'AcerttaPay | Opa',
-    errorTitle: 'Deu uma tropeçadinha no caminho',
-    errorMessage: 'Essa página não apareceu por aqui. Bora voltar para um cantinho conhecido do app?',
+    errorTitle: 'Não foi possível concluir a operação',
+    errorMessage: 'Página não encontrada. Retorne ao Painel para continuar.',
     actionHref: req?.isAuthenticated?.() ? (res.locals.dashboardHref || '/') : '/login',
     actionLabel: req?.isAuthenticated?.() ? 'Voltar para o app' : 'Ir para o login'
   });
@@ -12992,7 +13003,7 @@ app.use((err, req, res, next) => {
   }
 
   return handleFriendlyErrorResponse(req, res, err, {
-    defaultMessage: 'Algo tropeçou por aqui. Tenta de novo que eu seguro as pontas deste lado.',
+    defaultMessage: 'Não foi possível concluir a operação. Tente novamente.',
     fallbackRedirect: req?.isAuthenticated?.() ? (res.locals.dashboardHref || '/') : '/login'
   });
 });

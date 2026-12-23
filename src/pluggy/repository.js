@@ -352,9 +352,9 @@ function createRepository(db) {
       ? new Set(db.prepare('SELECT month, year FROM closed_months WHERE user_id=?').all(userId).map((row) => `${Number(row.year || 0)}-${String(Number(row.month || 0)).padStart(2, '0')}`))
       : null;
     const shortReason = reason => ({
-      'Compet\u00eancia banc\u00e1ria ausente':'Compet\u00eancia ausente',
+      'Compet\u00eancia banc\u00e1ria ausente':'Mês da fatura ausente',
       'Data original da transação ausente; atualize a coleta antes de importar':'Data da transação ausente',
-      'Compet\u00eancia diverge da fatura do banco':'Compet\u00eancia divergente da fatura',
+      'Compet\u00eancia diverge da fatura do banco':'Mês da fatura divergente',
       'Conta sem cart\u00e3o ativo vinculado':'Cart\u00e3o n\u00e3o vinculado',
       'Situa\u00e7\u00e3o banc\u00e1ria n\u00e3o reconhecida':'Situa\u00e7\u00e3o banc\u00e1ria n\u00e3o reconhecida',
       'Fatura da origem n\u00e3o localizada':'Fatura n\u00e3o localizada',
@@ -381,7 +381,7 @@ function createRepository(db) {
         }, policy);
       } catch (_) {}
       if (!characterized) return 'Aguardando an\u00e1lise';
-      if (characterized.month && closedMonths?.has(characterized.month)) return 'Competência fechada';
+      if (characterized.month && closedMonths?.has(characterized.month)) return 'Mês fechado';
       if (characterized.kind === 'payment') return 'Pagamento de fatura';
       if (characterized.state === 'outside') return 'Fora do escopo de importa\u00e7\u00e3o';
       if (characterized.state === 'ignored') {

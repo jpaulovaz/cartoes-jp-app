@@ -428,7 +428,7 @@ function getGeneratedCsvPath(jobId) {
 
 function requeueJob(userId, jobId) {
   const job = findJobByIdForUser(userId, jobId);
-  if (!job) throw new Error('Nao achei esse job por aqui.');
+  if (!job) throw new Error('Processamento de PDF não encontrado.');
   if (!job.canRetry) {
     const runtimeConfig = getPdfImportRuntimeConfig();
     const maxRetries = Math.max(0, Number(runtimeConfig.maxRetries || 0));
@@ -466,7 +466,7 @@ function requeueJob(userId, jobId) {
 
 function deleteJob(userId, jobId) {
   const job = findJobByIdForUser(userId, jobId);
-  if (!job) throw new Error('Nao achei esse job por aqui.');
+  if (!job) throw new Error('Processamento de PDF não encontrado.');
   if (!job.canDelete) {
     throw new Error('Esse job ainda esta rodando. Assim que terminar, o botao de excluir aparece para limpar tudo de uma vez.');
   }

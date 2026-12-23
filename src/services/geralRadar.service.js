@@ -4,9 +4,9 @@ const { createGeralRadarRepository } = require('../repositories/geralRadar.repos
 
 const GERAL_BATCH_SIZE = 5;
 const SECTION_DEFINITIONS = Object.freeze({
-  past: { kind: 'past', title: 'Meses anteriores em aberto', description: 'Competências anteriores que ainda precisam de revisão.' },
-  future: { kind: 'future', title: 'Próximos meses em aberto', description: 'Planejamento financeiro das próximas competências.' },
-  closed: { kind: 'closed', title: 'Meses fechados', description: 'Histórico das competências encerradas.' }
+  past: { kind: 'past', title: 'Meses anteriores em aberto', description: 'Meses anteriores que ainda precisam de revisão.' },
+  future: { kind: 'future', title: 'Próximos meses em aberto', description: 'Planejamento financeiro dos próximos meses.' },
+  closed: { kind: 'closed', title: 'Meses fechados', description: 'Histórico dos meses encerrados.' }
 });
 
 function comparePeriod(a, b) {

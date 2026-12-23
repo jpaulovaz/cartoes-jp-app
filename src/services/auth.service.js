@@ -87,15 +87,15 @@ function createAuthService(deps = {}) {
     const setupKey = String(query.setup || '').trim().toLowerCase();
 
     if (reason === 'idle') {
-      error = 'Fiquei um tempinho sem te ver por aqui, então fechei a porta por segurança. Entra de novo e seguimos.';
+      error = 'Sua sessão expirou por inatividade. Entre novamente.';
     } else if (errorKey === 'auth_failed') {
       error = 'Não consegui te trazer com o Google agora. Tenta mais uma vez que eu ajeito daqui.';
     } else if (errorKey === 'google_not_configured') {
-      error = 'O botão de entrar com Google ainda não foi ligado por aqui. Vale ajustar isso primeiro em Administração.';
+      error = 'O login com Google não está configurado. Verifique as configurações em Administração.';
     }
 
     if (setupKey === 'done') {
-      notice = 'Tudo pronto por aqui. Agora é só entrar com a conta principal do Google e começar.';
+      notice = 'Configuração concluída. Entre com sua conta Google principal.';
     }
 
     return { error, notice };
@@ -129,7 +129,7 @@ function createAuthService(deps = {}) {
         redirectTo: '/lock?reason=reauth-mismatch',
         flash: {
           type: 'error',
-          message: 'Para redefinir o PIN, confirme com a mesma conta Google que está usando aqui no app.'
+          message: 'Confirme com a mesma conta Google vinculada ao aplicativo para redefinir o PIN.'
         }
       };
     }
@@ -141,7 +141,7 @@ function createAuthService(deps = {}) {
         redirectTo: returnTo || '/lock?mode=recover',
         flash: {
           type: 'success',
-          message: 'Conta confirmada com o Google. Agora você pode redefinir ou desligar o PIN por alguns minutinhos.'
+          message: 'Conta Google confirmada. A redefinição ou desativação do PIN está autorizada temporariamente.'
         }
       };
     }
@@ -157,7 +157,7 @@ function createAuthService(deps = {}) {
     }
 
     return getFriendlyErrorMessage(error, {
-      defaultMessage: 'A primeira configuração tropeçou aqui. Tenta de novo que eu arrumo a passarela.'
+      defaultMessage: 'Não foi possível concluir a configuração inicial. Tente novamente.'
     });
   }
 

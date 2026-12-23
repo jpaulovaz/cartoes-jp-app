@@ -20,7 +20,7 @@
   </header>
 
   <% if (!totalPeriods) { %>
-    <section class="g81-empty" aria-label="Nenhuma competência registrada">
+    <section class="g81-empty" aria-label="Nenhum mês registrado">
       <h2>Nenhuma compra cadastrada</h2>
       <p>Registre uma compra para começar.</p>
       <% if (canImport) { %><a href="/import" class="btn">Importar fatura</a><% } %>
@@ -62,7 +62,7 @@
         </div>
         <div class="section-foot" data-geral-end aria-live="polite">
           <% if (section.hasMore) { %>
-            <button type="button" class="btn ghost" data-geral-load-more data-kind="<%= section.kind %>" data-offset="<%= section.groups.length %>" aria-label="Carregar mais cinco competências em <%= section.title %>">
+            <button type="button" class="btn ghost" data-geral-load-more data-kind="<%= section.kind %>" data-offset="<%= section.groups.length %>" aria-label="Carregar mais cinco meses em <%= section.title %>">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg> <span>Carregar mais</span>
             </button>
             <p class="g81-error" data-geral-error role="alert" hidden></p>

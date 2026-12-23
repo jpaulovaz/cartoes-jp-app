@@ -13,7 +13,7 @@ function createPeopleService(deps = {}) {
     const redirectTo = deps.resolvePeopleSettingsRedirectTarget(req, '/settings#profile-photo');
     if (error) {
       if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
-      return { redirectTo, flash: { type: 'error', message: error.message || 'Não consegui salvar sua foto agora.' } };
+      return { redirectTo, flash: { type: 'error', message: error.message || 'Não foi possível salvar sua foto.' } };
     }
 
     if (!uploadedPath) {
@@ -28,10 +28,10 @@ function createPeopleService(deps = {}) {
         currentUser.profile_photo_mode = 'manual';
       }
       if (previousUser?.profile_photo_url) await deps.removeManagedProfilePhoto(previousUser.profile_photo_url);
-      return { redirectTo, flash: { type: 'success', message: 'Foto nova no crachá! Já deixei seu perfil mais reconhecível por aqui.' } };
+      return { redirectTo, flash: { type: 'success', message: 'Foto do perfil atualizada.' } };
     } catch (err) {
       await deps.removeManagedProfilePhoto(uploadedPath);
-      return { redirectTo, flash: { type: 'error', message: 'A foto tropeçou no caminho. Tenta de novo daqui a pouquinho.' } };
+      return { redirectTo, flash: { type: 'error', message: 'Não foi possível atualizar a foto. Tente novamente.' } };
     }
   }
 
@@ -41,11 +41,11 @@ function createPeopleService(deps = {}) {
     const person = repository.getEditablePerson(userId, personId);
     if (!person || deps.isSelfPersonRow(person)) {
       if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
-      return { redirectTo, flash: { type: 'error', message: 'Não encontrei esse contato para atualizar a foto.' } };
+      return { redirectTo, flash: { type: 'error', message: 'Contato não encontrado para atualização da foto.' } };
     }
     if (error) {
       if (uploadedPath) await deps.removeManagedProfilePhoto(uploadedPath);
-      return { redirectTo, flash: { type: 'error', message: error.message || 'Não consegui salvar a foto desse contato agora.' } };
+      return { redirectTo, flash: { type: 'error', message: error.message || 'Não foi possível salvar a foto do contato.' } };
     }
     if (!uploadedPath) return { redirectTo, flash: { type: 'error', message: 'Escolha uma imagem antes de salvar.' } };
     try {
@@ -55,7 +55,7 @@ function createPeopleService(deps = {}) {
       return { redirectTo, personId, photoUrl: uploadedPath, flash: { type: 'success', message: `Foto de ${person.name} atualizada.` } };
     } catch (saveError) {
       await deps.removeManagedProfilePhoto(uploadedPath);
-      return { redirectTo, flash: { type: 'error', message: 'Não consegui salvar a foto desse contato agora.' } };
+      return { redirectTo, flash: { type: 'error', message: 'Não foi possível salvar a foto do contato.' } };
     }
   }
 
@@ -69,7 +69,7 @@ function createPeopleService(deps = {}) {
       if (previous) await deps.removeManagedProfilePhoto(previous);
       return { redirectTo, personId, photoUrl: null, flash: { type: 'success', message: `Foto personalizada de ${person.name} removida.` } };
     } catch (removeError) {
-      return { redirectTo, flash: { type: 'error', message: 'Não consegui remover essa foto agora.' } };
+      return { redirectTo, flash: { type: 'error', message: 'Não foi possível remover a foto.' } };
     }
   }
 
@@ -88,12 +88,12 @@ function createPeopleService(deps = {}) {
         flash: {
           type: 'success',
           message: previousUser?.google_photo_url && !deps.looksLikeGoogleDefaultAvatar(previousUser.google_photo_url)
-            ? 'Voltei para sua foto do Google aqui no app.'
-            : 'Voltei para o visual padrão com o ícone do app no cabeçalho.'
+            ? 'Foto da conta Google restaurada.'
+            : 'Imagem padrão do perfil restaurada.'
         }
       };
     } catch (error) {
-      return { redirectTo, flash: { type: 'error', message: 'Não consegui voltar para o padrão agora.' } };
+      return { redirectTo, flash: { type: 'error', message: 'Não foi possível restaurar a imagem padrão.' } };
     }
   }
 
@@ -109,10 +109,10 @@ function createPeopleService(deps = {}) {
       if (previousUser?.profile_photo_url) await deps.removeManagedProfilePhoto(previousUser.profile_photo_url);
       return {
         redirectTo,
-        flash: { type: 'success', message: 'Pronto, escondi sua foto por aqui e deixei o app no modo sem avatar.' }
+        flash: { type: 'success', message: 'Foto oculta. O perfil utilizará as iniciais.' }
       };
     } catch (error) {
-      return { redirectTo, flash: { type: 'error', message: 'Não consegui remover a foto agora.' } };
+      return { redirectTo, flash: { type: 'error', message: 'Não foi possível remover a foto.' } };
     }
   }
 
@@ -126,12 +126,12 @@ function createPeopleService(deps = {}) {
       deps.upsertUserNotificationPreferences(userId, nextValues);
       return {
         redirectTo: deps.resolvePeopleSettingsRedirectTarget(req, '/settings#alerts'),
-        flash: { type: 'success', message: 'Pronto! Seus alertas por assunto ficaram salvos do seu jeitinho.' }
+        flash: { type: 'success', message: 'Preferências de notificações salvas.' }
       };
     } catch (error) {
       return {
         redirectTo: deps.resolvePeopleSettingsRedirectTarget(req, '/settings#alerts'),
-        flash: { type: 'error', message: error?.message || 'Não consegui salvar suas preferências de alerta agora.' }
+        flash: { type: 'error', message: error?.message || 'Não foi possível salvar as preferências de notificações.' }
       };
     }
   }
@@ -140,7 +140,7 @@ function createPeopleService(deps = {}) {
     const id = Number(body.id || 0) || null;
     const person = id ? repository.getEditablePerson(userId, id) : null;
     if (id && !person) {
-      return { redirectTo: '/people', flash: { type: 'error', message: 'Não encontrei essa pessoa para atualizar.' } };
+      return { redirectTo: '/people', flash: { type: 'error', message: 'Contato não encontrado para atualização.' } };
     }
     const isSelf = deps.isSelfPersonRow(person);
     const section = isSelf ? String(body.profile_section || '').trim().toLowerCase() : '';
@@ -189,7 +189,7 @@ function createPeopleService(deps = {}) {
   function savePixProfile({ userId, body = {} }) {
     const redirectTo = '/settings#pix';
     const current = repository.getSelfPixProfile(userId);
-    if (!current) return { redirectTo, flash: { type: 'error', message: 'Não encontrei seu perfil para salvar o Pix.' } };
+    if (!current) return { redirectTo, flash: { type: 'error', message: 'Perfil não encontrado para salvar o Pix.' } };
     const enabled = deps.normalizePixToggle(body.pix_enabled);
     const validation = deps.validatePixProfile({
       enabled,
@@ -212,41 +212,41 @@ function createPeopleService(deps = {}) {
       updatedAt: enabled ? deps.nowIso() : null
     });
     return { redirectTo, flash: { type: 'success', message: enabled
-      ? 'Seu Pix foi salvo e pode acompanhar os resumos enviados pelo WhatsApp.'
+      ? 'Chave Pix salva para inclusão nos resumos compartilhados pelo WhatsApp.'
       : 'Seu Pix foi desligado.' } };
   }
 
   function sendFriendRequest({ userId, personId }) {
     const person = repository.getEditablePerson(userId, personId);
     if (!person) {
-      return { redirectTo: '/people', flash: { type: 'error', message: 'Não encontrei essa pessoa por aqui.' } };
+      return { redirectTo: '/people', flash: { type: 'error', message: 'Contato não encontrado.' } };
     }
     if (deps.isSelfPersonRow(person)) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil já está no comando por aqui. Esse pedido não precisa existir.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Não é possível enviar um convite de amizade para o próprio perfil.' } };
     }
     if (Number(person.active || 0) === 0) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Reative essa pessoa antes de mandar um pedido de amizade.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Reative o contato antes de enviar um convite de amizade.' } };
     }
 
     const resolved = deps.getResolvedAppUserForPerson(userId, personId);
     if (!resolved?.linked_user_id) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Essa pessoa ainda não apareceu como usuária do AcerttaPay. Quando isso rolar, o botão vem pra festa.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Este contato ainda não possui uma conta vinculada ao AcerttaPay.' } };
     }
     if (Number(resolved.linked_user_id || 0) === Number(userId || 0)) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Pedido para você mesmo não entra na fila.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Não é possível enviar um convite para si mesmo.' } };
     }
     if (deps.getActiveFriendshipBetweenUsers(userId, resolved.linked_user_id)) {
-      return { redirectTo: '/people', flash: { type: 'success', message: `${person.name} já está com amizade ativa por aqui.` } };
+      return { redirectTo: '/people', flash: { type: 'success', message: `${person.name} já está na sua rede.` } };
     }
 
     const incomingPending = deps.getPendingFriendRequestBetweenUsers(resolved.linked_user_id, userId);
     if (incomingPending) {
-      return { redirectTo: `/people?friendRequest=${incomingPending.id}`, flash: { type: 'info', message: 'Boa! Essa pessoa já te mandou um pedido. Você pode aceitar o convite agora.' } };
+      return { redirectTo: `/people?friendRequest=${incomingPending.id}`, flash: { type: 'info', message: 'Você já recebeu um convite deste contato. Pode aceitá-lo na lista de solicitações.' } };
     }
 
     const outgoingPending = deps.getPendingFriendRequestBetweenUsers(userId, resolved.linked_user_id);
     if (outgoingPending) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Esse pedido já foi enviado e está só esperando o outro lado dar o ok.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Convite já enviado. Aguardando resposta do destinatário.' } };
     }
 
     const requester = deps.getUserRecord(userId);
@@ -282,25 +282,25 @@ function createPeopleService(deps = {}) {
       groupKey: 'friendship_activity'
     });
 
-    return { redirectTo: '/people', flash: { type: 'success', message: `Pedido enviado para ${person.name}. Agora é só esperar o outro lado dar o joinha.` } };
+    return { redirectTo: '/people', flash: { type: 'success', message: `Pedido enviado para ${person.name}. Aguardando resposta do destinatário.` } };
   }
 
   function cancelFriendRequest({ userId, requestId }) {
     const requestRow = deps.getPendingFriendRequestById(requestId);
     if (!requestRow || Number(requestRow.requester_user_id || 0) !== userId || deps.normalizeFriendRequestStatus(requestRow.status) !== 'pending') {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Esse pedido já andou ou não existe mais.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Este convite já foi processado ou não está disponível.' } };
     }
     repository.cancelFriendRequest(userId, requestId, deps.nowIso());
-    return { redirectTo: '/people', flash: { type: 'success', message: 'Pedido cancelado. Nada foi criado entre vocês.' } };
+    return { redirectTo: '/people', flash: { type: 'success', message: 'Convite cancelado. Nenhum vínculo foi criado.' } };
   }
 
   function respondFriendRequest({ userId, requestId, action }) {
     const requestRow = deps.getPendingFriendRequestById(requestId);
     if (!requestRow || Number(requestRow.target_user_id || 0) !== userId || deps.normalizeFriendRequestStatus(requestRow.status) !== 'pending') {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Esse pedido já mudou de estado ou não existe mais.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Este convite já foi atualizado ou não está disponível.' } };
     }
     if (!['accept', 'reject'].includes(action)) {
-      return { redirectTo: '/people', flash: { type: 'error', message: 'Não entendi a resposta desse pedido.' } };
+      return { redirectTo: '/people', flash: { type: 'error', message: 'Resposta inválida para o convite.' } };
     }
 
     const now = deps.nowIso();
@@ -353,7 +353,7 @@ function createPeopleService(deps = {}) {
         });
       });
 
-      return { redirectTo: '/people', flash: { type: 'success', message: `${requestRow.requester_name || 'Pedido aceito'} entrou para sua rede. A amizade está ativa.` } };
+      return { redirectTo: '/people', flash: { type: 'success', message: `${requestRow.requester_name || 'Pedido aceito'} agora faz parte da sua rede.` } };
     }
 
     repository.rejectFriendRequest(userId, requestId, now);
@@ -379,9 +379,9 @@ function createPeopleService(deps = {}) {
 
   function unfriend({ userId, personId }) {
     const person = repository.getEditablePerson(userId, personId);
-    if (!person) return { redirectTo: '/people', flash: { type: 'error', message: 'Não encontrei essa pessoa por aqui.' } };
+    if (!person) return { redirectTo: '/people', flash: { type: 'error', message: 'Contato não encontrado.' } };
     if (deps.isSelfPersonRow(person)) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil não entra nessa dança de amizade. Ele já é você por definição.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil não pode receber convites de amizade.' } };
     }
 
     const resolved = deps.getResolvedAppUserForPerson(userId, personId);
@@ -391,7 +391,7 @@ function createPeopleService(deps = {}) {
 
     const friendship = deps.getActiveFriendshipBetweenUsers(userId, resolved.linked_user_id);
     if (!friendship) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'A amizade já não estava ativa.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'O vínculo de amizade já estava inativo.' } };
     }
 
     const now = deps.nowIso();
@@ -406,7 +406,7 @@ function createPeopleService(deps = {}) {
       pessoa: actor?.name || 'Um contato'
     }, {
       fallbackTitle: 'Amizade desfeita',
-      fallbackBody: `${actor?.name || 'Um contato'} desfez a amizade no AcerttaPay. O histórico continua, mas novos envios automáticos param por aqui.`
+      fallbackBody: `${actor?.name || 'Um contato'} desfez a amizade no AcerttaPay. O histórico foi preservado e os compartilhamentos automáticos foram interrompidos.`
     });
     deps.createNotification({
       userId: resolved.linked_user_id,
@@ -419,14 +419,14 @@ function createPeopleService(deps = {}) {
       groupKey: 'friendship_activity'
     });
 
-    return { redirectTo: '/people', flash: { type: 'success', message: `Amizade com ${person.name} desfeita. O histórico ficou salvo, mas novos envios automáticos param daqui pra frente.` } };
+    return { redirectTo: '/people', flash: { type: 'success', message: `Amizade com ${person.name} desfeita. O histórico foi preservado e os próximos compartilhamentos automáticos foram interrompidos.` } };
   }
 
   function togglePerson({ userId, personId }) {
     const person = repository.getEditablePerson(userId, personId);
-    if (!person) return { redirectTo: '/people', flash: { type: 'error', message: 'Não encontrei essa pessoa por aqui.' } };
+    if (!person) return { redirectTo: '/people', flash: { type: 'error', message: 'Contato não encontrado.' } };
     if (deps.isSelfPersonRow(person)) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil fica sempre ativo por aqui. O que dá para ajustar nele são seus dados.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu próprio perfil permanece ativo. Edite os dados nas configurações.' } };
     }
 
     const becameActive = Number(person.active || 0) === 0;
@@ -437,7 +437,7 @@ function createPeopleService(deps = {}) {
         type: 'success',
         message: becameActive
           ? `${person.name} voltou para sua lista ativa.`
-          : `${person.name} foi tirado(a) de cena sem mexer no histórico.`
+          : `${person.name} foi desativado(a). O histórico foi preservado.`
       }
     };
   }
@@ -446,19 +446,19 @@ function createPeopleService(deps = {}) {
     const person = repository.getEditablePerson(userId, personId);
     if (!person) return { redirectTo: '/people', flash: { type: 'error', message: 'Pessoa não encontrada.' } };
     if (deps.isSelfPersonRow(person)) {
-      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu perfil não pode ser excluído daqui. Ele é a base da sua conta.' } };
+      return { redirectTo: '/people', flash: { type: 'info', message: 'Seu próprio perfil não pode ser excluído.' } };
     }
 
     try {
       deps.offboardContactFromActiveExperience(userId, personId);
-      return { redirectTo: '/people', flash: { type: 'success', message: `${person.name} saiu da sua lista ativa. O histórico ficou salvo, e se um dia voltar pode entrar como novo contato.` } };
+      return { redirectTo: '/people', flash: { type: 'success', message: `${person.name} foi removido(a) da lista ativa. O histórico permanece disponível.` } };
     } catch (err) {
-      return { redirectTo: '/people', flash: { type: 'error', message: deps.getFriendlyErrorMessage(err, { defaultMessage: `Não consegui excluir ${person.name} agora.` }) } };
+      return { redirectTo: '/people', flash: { type: 'error', message: deps.getFriendlyErrorMessage(err, { defaultMessage: `Não foi possível excluir ${person.name} agora.` }) } };
     }
   }
 
   function setOwner() {
-    return { redirectTo: '/people', flash: { type: 'info', message: 'Agora seu perfil já é fixo por aqui. Não precisa mais trocar quem é você.' } };
+    return { redirectTo: '/people', flash: { type: 'info', message: 'O perfil principal é fixo e não pode ser transferido.' } };
   }
 
   return {

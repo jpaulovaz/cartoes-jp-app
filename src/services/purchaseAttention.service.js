@@ -50,7 +50,7 @@ function createPurchaseAttentionService(deps = {}) {
   function formatCompetenceLabel(month, year) {
     const safeMonth = Number(month || 0);
     const safeYear = Number(year || 0);
-    if (safeMonth < 1 || safeMonth > 12 || safeYear < 1) return 'competência não informada';
+    if (safeMonth < 1 || safeMonth > 12 || safeYear < 1) return 'mês não informado';
     return `${String(safeMonth).padStart(2, '0')}/${safeYear}`;
   }
 

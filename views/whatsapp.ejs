@@ -221,7 +221,7 @@
     textarea.select();
     const copied = document.execCommand('copy');
     textarea.remove();
-    if (!copied) throw new Error('Não consegui copiar o texto agora.');
+    if (!copied) throw new Error('Não foi possível copiar o texto.');
   }
 
   function ensureHtml2CanvasAvailable() {
@@ -679,7 +679,7 @@
 
       showWhatsappToast(
         whatsappPixPayload
-          ? 'O resumo foi com a imagem primeiro e o Pix copia e cola seguiu logo depois.'
+          ? 'Imagem do resumo enviada pelo WhatsApp, seguida do código Pix.'
           : 'O resumo foi enviado no WhatsApp com a imagem.',
         'success',
         { title: 'Envio concluído' }
@@ -695,20 +695,20 @@
   async function copyWhatsappText() {
     try {
       await copyTextToClipboard(whatsappShareText);
-      showWhatsappToast('Mensagem do WhatsApp copiada. Agora é só colar quando quiser.', 'success', { title: 'Texto copiado' });
+      showWhatsappToast('Mensagem do WhatsApp copiada.', 'success', { title: 'Texto copiado' });
     } catch (error) {
       console.error('[whatsapp] copy text failure', error);
-      showWhatsappToast(error && error.message ? error.message : 'Não consegui copiar o texto agora.', 'error', { title: 'Não consegui copiar' });
+      showWhatsappToast(error && error.message ? error.message : 'Não foi possível copiar o texto.', 'error', { title: 'Não consegui copiar' });
     }
   }
 
   async function copyPixPayload() {
     try {
       await copyTextToClipboard(whatsappPixPayload);
-      showWhatsappToast('Pix copia e cola copiado. Agora é só enviar esse atalho.', 'success', { title: 'Pix copiado' });
+      showWhatsappToast('Código Pix copiado. Compartilhe-o com o destinatário.', 'success', { title: 'Pix copiado' });
     } catch (error) {
       console.error('[whatsapp] copy pix failure', error);
-      showWhatsappToast(error && error.message ? error.message : 'Não consegui copiar o Pix agora.', 'error', { title: 'Não consegui copiar' });
+      showWhatsappToast(error && error.message ? error.message : 'Não foi possível copiar o Pix.', 'error', { title: 'Não consegui copiar' });
     }
   }
 

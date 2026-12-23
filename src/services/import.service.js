@@ -64,7 +64,7 @@ function createImportService(deps = {}) {
       redirectTo: '/import',
       flash: {
         type: 'info',
-        message: `Analisei ${repository.formatCountLabel(preview.summary.parsedCount, 'compra', 'compras')} de ${preview.periodLabel}. Agora e so revisar e confirmar.`
+        message: `Analisei ${repository.formatCountLabel(preview.summary.parsedCount, 'compra', 'compras')} de ${preview.periodLabel}. Revise os itens antes de confirmar.`
       }
     };
   }
@@ -98,7 +98,7 @@ function createImportService(deps = {}) {
         redirectTo: '/import',
         flash: {
           type: 'error',
-          message: 'A revisao dessa fatura nao esta mais disponivel. Manda o CSV de novo e a gente refaz o pente-fino.'
+          message: 'A revisão desta fatura expirou. Importe novamente o arquivo CSV.'
         }
       };
     }
@@ -115,7 +115,7 @@ function createImportService(deps = {}) {
           redirectTo: '/import',
           flash: {
             type: 'info',
-            message: 'Nenhuma compra ficou marcada para entrar ou sobrescrever. Ajuste a revisao e confirme de novo.'
+            message: 'Nenhuma compra foi selecionada para importar ou substituir. Revise a seleção e confirme novamente.'
           }
         };
       }
@@ -203,7 +203,7 @@ function createImportService(deps = {}) {
         redirectTo: '/import',
         flash: {
           type: 'error',
-          message: error.message || 'Nao consegui confirmar essa importacao agora.'
+          message: error.message || 'Não foi possível confirmar a importação.'
         }
       };
     }
@@ -223,7 +223,7 @@ function createImportService(deps = {}) {
       redirectTo: '/import',
       flash: {
         type: 'info',
-        message: 'Fechei essa previa. O formulario continua preenchido para você ajustar o que quiser.'
+        message: 'Prévia fechada. Os dados do formulário foram preservados para edição.'
       }
     };
   }

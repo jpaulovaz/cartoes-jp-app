@@ -65,7 +65,7 @@ function createAdminMessagesService(deps = {}) {
     if (!preview) {
       return {
         redirectTo: repository.buildAdminMessagesPath(filters),
-        flash: { type: 'error', message: 'A prévia do lote expirou por aqui. Reimporte o CSV para seguir.' }
+        flash: { type: 'error', message: 'A prévia do lote expirou. Importe o CSV novamente.' }
       };
     }
 
@@ -76,8 +76,8 @@ function createAdminMessagesService(deps = {}) {
       flash: {
         type: 'success',
         message: result.appliedCount > 0
-          ? `Lote aplicado. ${result.appliedCount} mensagem(ns) já saíram atualizadas sem precisar de deploy.`
-          : 'Esse lote não tinha mudança nova para aplicar.'
+          ? `Lote aplicado. ${result.appliedCount} mensagem(ns) atualizada(s) sem necessidade de nova publicação.`
+          : 'Nenhuma alteração encontrada neste lote.'
       }
     };
   }
@@ -105,8 +105,8 @@ function createAdminMessagesService(deps = {}) {
       flash: {
         type: 'success',
         message: result.changed
-          ? 'Mensagem guardada por aqui. Agora o catálogo já fala esse texto sem depender de deploy.'
-          : 'Mensagem conferida. Não achei mudança nova para guardar aqui.'
+          ? 'Mensagem atualizada no catálogo. Nenhuma nova publicação é necessária.'
+          : 'Mensagem conferida. Nenhuma alteração foi necessária.'
       }
     };
   }
@@ -124,8 +124,8 @@ function createAdminMessagesService(deps = {}) {
       flash: {
         type: 'success',
         message: result.changed
-          ? 'Mensagem restaurada para o padrão do app. Voltou para a versão nativa sem drama.'
-          : 'Essa mensagem já estava usando o padrão do app. Nada precisou ser desfeito.'
+          ? 'Mensagem restaurada ao texto padrão do aplicativo.'
+          : 'Esta mensagem já utiliza o texto padrão do aplicativo.'
       }
     };
   }
@@ -169,7 +169,7 @@ function createAdminMessagesService(deps = {}) {
     const subscription = body?.subscription;
     const endpoint = String(subscription?.endpoint || '').trim();
     if (!endpoint) {
-      return { status: 409, body: { ok: false, message: 'Antes do teste, ative os alertas neste aparelho para a gente saber onde bater.' } };
+      return { status: 409, body: { ok: false, message: 'Ative os alertas neste dispositivo antes de executar o teste de push.' } };
     }
 
     const preview = repository.buildMessagePreview(messageKey, {
@@ -220,7 +220,7 @@ function createAdminMessagesService(deps = {}) {
     } catch (error) {
       if (error?.statusCode === 404 || error?.statusCode === 410) {
         repository.removePushSubscriptionForUser(userId, endpoint);
-        return { status: 410, body: { ok: false, message: 'A inscrição deste aparelho expirou. Liga os alertas de novo e a gente tenta mais uma.' } };
+        return { status: 410, body: { ok: false, message: 'A inscrição deste dispositivo expirou. Reative os alertas antes de repetir o teste.' } };
       }
 
       return { status: 500, body: { ok: false, message: getFriendlyErrorMessage(error, { defaultMessage: 'Não consegui mandar o push de teste agora.' }) } };

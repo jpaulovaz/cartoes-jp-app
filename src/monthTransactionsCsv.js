@@ -41,7 +41,7 @@ function buildMonthTransactionsCsv(rows = [], { month, year } = {}) {
     'Total de parcelas',
     'Compra base',
     'Fatura',
-    'Compet\u00eancia'
+    'Mês da fatura'
   ];
   const lines = [header.map(csvEscape).join(';')];
 

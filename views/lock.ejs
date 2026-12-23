@@ -559,7 +559,7 @@
             unlockInput?.focus();
             return;
           }
-          updateGuardNotice('Vou segurar novas tentativas por mais um tiquinho. Assim a proteção continua firme, sem pressa.', formatCooldown(remainingSeconds));
+          updateGuardNotice('Novas tentativas estão temporariamente bloqueadas por segurança.', formatCooldown(remainingSeconds));
           setUnlockControlsDisabled(true);
         };
         tick();

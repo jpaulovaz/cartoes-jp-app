@@ -49,7 +49,7 @@ function createSecurityService(deps = {}) {
     return {
       redirectTarget,
       message: currentSettings.pin_enabled
-        ? 'PIN atualizado e app protegido do jeitinho novo.'
+        ? 'PIN atualizado. A proteção está ativa.'
         : 'PIN ligado com sucesso. Agora seu app já sabe a hora de pedir proteção.'
     };
   }
@@ -71,8 +71,8 @@ function createSecurityService(deps = {}) {
     return {
       redirectTarget,
       message: allowReauthOverride
-        ? 'PIN desligado depois da confirmação com Google.'
-        : 'PIN desligado por aqui. O app volta a abrir sem essa trava extra.'
+        ? 'PIN desativado após confirmação da conta Google.'
+        : 'PIN desativado. O aplicativo abrirá sem essa proteção adicional.'
     };
   }
 
@@ -105,7 +105,7 @@ function createSecurityService(deps = {}) {
         existingCount: currentPasskeys.length,
         maxCount: PASSKEY_MAX_CREDENTIALS_PER_USER
       });
-      return { status: 409, body: { ok: false, message: `Você já preparou ${PASSKEY_MAX_CREDENTIALS_PER_USER} aparelhos por aqui. Se quiser abrir espaço, é só remover um deles.` } };
+      return { status: 409, body: { ok: false, message: `O limite de ${PASSKEY_MAX_CREDENTIALS_PER_USER} dispositivos foi atingido. Remova um dispositivo antes de adicionar outro.` } };
     }
 
     try {
@@ -195,7 +195,7 @@ function createSecurityService(deps = {}) {
           existingCount: currentPasskeys.length,
           maxCount: PASSKEY_MAX_CREDENTIALS_PER_USER
         });
-        return { status: 409, body: { ok: false, message: `Você já preparou ${PASSKEY_MAX_CREDENTIALS_PER_USER} aparelhos por aqui. Se quiser abrir espaço, é só remover um deles.` } };
+        return { status: 409, body: { ok: false, message: `O limite de ${PASSKEY_MAX_CREDENTIALS_PER_USER} dispositivos foi atingido. Remova um dispositivo antes de adicionar outro.` } };
       }
 
       const saved = repository.saveUserPasskey(userId, {
@@ -207,7 +207,7 @@ function createSecurityService(deps = {}) {
         status: 200,
         body: {
           ok: true,
-          message: `Pronto, ${saved?.label || 'este aparelho'} já pode entrar em cena no desbloqueio.`,
+          message: `${saved?.label || 'Este aparelho'} foi autorizado para desbloqueio.`,
           count: repository.listUserPasskeys(userId).length
         }
       };
@@ -237,14 +237,14 @@ function createSecurityService(deps = {}) {
     if (!passkey) {
       return {
         redirectTarget,
-        flash: { type: 'error', message: 'Esse aparelho já tinha saído da lista por aqui.' }
+        flash: { type: 'error', message: 'Este aparelho já havia sido removido da lista.' }
       };
     }
 
     repository.deleteUserPasskey(userId, req.params.id);
     return {
       redirectTarget,
-      flash: { type: 'success', message: `${passkey.label || 'Esse aparelho'} saiu da lista de desbloqueio.` }
+      flash: { type: 'success', message: `${passkey.label || 'Esse aparelho'} foi removido da lista de desbloqueio.` }
     };
   }
 
@@ -541,7 +541,7 @@ function createSecurityService(deps = {}) {
     if (!isGoogleAuthConfigured()) {
       return {
         redirectTo: '/lock',
-        flash: { type: 'error', message: 'O login com Google não está pronto por aqui para confirmar essa redefinição agora.' }
+        flash: { type: 'error', message: 'A autenticação Google não está disponível para confirmar a redefinição do PIN.' }
       };
     }
 
@@ -562,7 +562,7 @@ function createSecurityService(deps = {}) {
     if (!repository.hasFreshPinReauthSession(req, userId)) {
       return {
         redirectTo: '/lock',
-        flash: { type: 'error', message: 'Antes de redefinir o PIN, preciso que você confirme sua conta Google de novo.' }
+        flash: { type: 'error', message: 'Confirme novamente sua conta Google para redefinir o PIN.' }
       };
     }
 
@@ -574,7 +574,7 @@ function createSecurityService(deps = {}) {
 
     return {
       redirectTo: redirectTarget,
-      flash: { type: 'success', message: 'Novo PIN salvo com sucesso. Agora o app já pode destravar com ele.' },
+      flash: { type: 'success', message: 'Novo PIN salvo. Utilize-o para desbloquear o aplicativo.' },
       pinResult
     };
   }
@@ -586,14 +586,14 @@ function createSecurityService(deps = {}) {
     if (!repository.hasFreshPinReauthSession(req, userId)) {
       return {
         redirectTo: '/lock',
-        flash: { type: 'error', message: 'Antes de desligar o PIN, preciso que você confirme sua conta Google de novo.' }
+        flash: { type: 'error', message: 'Confirme novamente sua conta Google para desativar o PIN.' }
       };
     }
 
     disablePin(req, { allowReauthOverride: true });
     return {
       redirectTo: redirectTarget,
-      flash: { type: 'success', message: 'PIN desligado depois da confirmação com Google.' }
+      flash: { type: 'success', message: 'PIN desativado após confirmação da conta Google.' }
     };
   }
 

@@ -45,10 +45,10 @@ function characterize(row,policy,now=new Date(),competenceInfo=null){
     if(!anchor){scopeEligible=false;reasons.push('Informe uma fatura de referência válida');}
     else scopeEligible=!!month&&month>=(policy.scope==='next'?plusMonths(anchor,1):anchor);
   }
-  if(!month)reasons.push(info.reason==='pending_before_latest_close'?'Transação pendente histórica sem ciclo confiável':'Competência bancária não conciliada com segurança');
-  if(info.forecastMismatch&&month)reasons.push(`Competência conciliada em ${month}; origem informou ${info.forecastMonth}`);
+  if(!month)reasons.push(info.reason==='pending_before_latest_close'?'Transação pendente histórica sem ciclo confiável':'Mês da fatura bancária não conciliado com segurança');
+  if(info.forecastMismatch&&month)reasons.push(`Mês da fatura conciliado em ${month}; origem informou ${info.forecastMonth}`);
   if(!originalDate(row))reasons.push('Data original da transação ausente; atualize a coleta antes de importar');
-  if(info.ambiguous||info.conflict)reasons.push('Competência exige revisão antes de importar');
+  if(info.ambiguous||info.conflict)reasons.push('Mês da fatura exige revisão antes da importação');
   if(!row.card_id||!row.local_card_name)reasons.push('Conta sem cartão ativo vinculado');
   if(row.status!=='PENDING'&&row.status!=='POSTED')reasons.push('Situação bancária não reconhecida');
   if(row.status==='POSTED'&&row.bill_id&&!row.bill_due_date)reasons.push('Fatura da origem não localizada');

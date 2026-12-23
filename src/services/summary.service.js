@@ -6,7 +6,7 @@ function createSummaryService(deps = {}) {
   function parseParams(params = {}) {
     const parsed = repository.parseMonthYear(params.month, params.year);
     if (!parsed) {
-      return { badRequest: 'Esse mês/ano veio estranho por aqui.' };
+      return { badRequest: 'Informe um mês e ano válidos.' };
     }
     return parsed;
   }

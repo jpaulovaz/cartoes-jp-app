@@ -281,7 +281,7 @@ function createPurchaseSharingService(deps = {}) {
     const amount = Number(projection.shared_amount_cents || 0);
     const owner = repo.getUser(projection.owner_user_id);
     const { month, year } = txMonth(source);
-    if (!month || !year) throw fail('SHARE_COMPETENCE_INVALID', 'Não consegui identificar a competência desta compra.');
+    if (!month || !year) throw fail('SHARE_COMPETENCE_INVALID', 'Não foi possível identificar o mês da fatura desta compra.');
     const currentRecipient = projection.recipient_txn_id ? recipientTxnById.get(recipientUserId, projection.recipient_txn_id) : null;
     const currentPeriod = txMonth(currentRecipient);
     const currentPeriodDiffers = !!currentRecipient && currentPeriod.month && currentPeriod.year
@@ -1235,7 +1235,7 @@ function createPurchaseSharingService(deps = {}) {
     const cards = [...new Set(rows.map(({ source }) => String(source.owner_card_name || '').trim()).filter(Boolean))];
     return {
       totalCents: cents,
-      monthLabel: months.length === 1 ? months[0] : (months.length > 1 ? 'Várias competências' : 'Não informada'),
+      monthLabel: months.length === 1 ? months[0] : (months.length > 1 ? 'Vários meses' : 'Não informada'),
       cardLabel: cards.length === 1 ? cards[0] : (cards.length > 1 ? 'Vários cartões' : 'Não informado'),
       purchaseCount: rows.length
     };

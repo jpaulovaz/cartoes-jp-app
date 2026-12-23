@@ -100,7 +100,7 @@ function createCardsService(deps = {}) {
     }
 
     repository.createCard(userId, { name, dueDay, closeDay, brand, last4 });
-    return { redirectTo: '/cards', flash: { type: 'success', message: `${name} foi adicionado à carteira.` } };
+    return { redirectTo: '/cards', flash: { type: 'success', message: `${name} foi cadastrado na carteira.` } };
   }
 
   function updateCard(userId, cardIdRaw, body = {}) {
@@ -159,7 +159,7 @@ function createCardsService(deps = {}) {
         type: 'success',
         message: becameActive
           ? `${card.name} foi reativado.`
-          : `${card.name} foi pausado sem alterar o histórico.`
+          : `${card.name} foi pausado. O histórico foi preservado.`
       }
     };
   }

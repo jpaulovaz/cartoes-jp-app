@@ -1,3 +1,11 @@
+## Atualização 8.3.0 — Linguagem, seleção de mês em imagens e drawers Desktop (Pré-Produção)
+
+- **P02:** revisados os avisos temporários e textos visíveis com linguagem breve e profissional; os 239 identificadores do inventário continuam nos seus fluxos originais, sem excluir mensagens, mudar validações, modo de exibição ou contratos. Textos públicos que tratavam o período como "competência" passaram a usar "mês", "mês da fatura" etc., conforme o contexto; chaves, campos e placeholders técnicos foram preservados.
+- **P09:** o seletor global de mês aparece também em `/share/:year/:month/:personId` e `/whatsapp/:year/:month/:personId`. Preserva pessoa, ordenação e contexto mensal; o logotipo continua reiniciando a seleção. A regra própria de `/bank-account` não muda.
+- **P10:** padroniza a entrada/saída dos painéis laterais Desktop (360/230 ms) com transição de fundo, incluindo painéis antigos de cartões e novos do Controle Financeiro. Respeita a redução de movimento. Mobile/PWA não muda.
+- **Sem alteração de dados, cálculos, permissões financeiras, migrations ou dependências.** Novo cache PWA; reinicie o Node/PM2 e reabra o PWA. O teste autenticado em Pré-Produção é obrigatório antes de homologar.
+- **Instalação, regressões, limitações e rollback:** `docs/releases/8.3.0.md`. **Estado:** implementado e testado parcialmente, aguardando instalação/homologação.
+
 ## Atualização 8.2.9 - Alertas financeiros, rateios PWA e refinamentos (Pré-Produção)
 
 - **P01:** lembretes de Despesas Fixas e Variáveis pendentes 3 dias antes e no vencimento, com dedup persistente e nova preferência de notificação. **Exige `npm run migrate`** (tabela/coluna aditivas).

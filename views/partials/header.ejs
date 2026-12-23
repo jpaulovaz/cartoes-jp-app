@@ -142,7 +142,9 @@
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/finance-control-v820.css?v=8.2.7" />
   <% } %>
-  <script defer src="/app.js?v=8.2.8"></script>
+  <link rel="stylesheet" href="/desktop-drawer-v830.css?v=8.3.0" />
+  <script defer src="/desktop-drawer-v830.js?v=8.3.0"></script>
+  <script defer src="/app.js?v=8.3.0"></script>
   <script defer src="/finance-quick-add-v820.js?v=8.2.3"></script>
   <script defer src="/form-sheet-v823.js?v=8.2.6"></script>
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
@@ -217,6 +219,8 @@
      function resolveTopbarSectionLabel(pathname) {
        if (/^\/analytics(?:\/|$)/.test(pathname)) return 'Análises';
        if (/^\/summary(?:\/|$)/.test(pathname)) return 'Resumo';
+       if (/^\/share(?:\/|$)/.test(pathname)) return 'Compartilhar resumo';
+       if (/^\/whatsapp(?:\/|$)/.test(pathname)) return 'Enviar no WhatsApp';
        if (/^\/month(?:\/|$)/.test(pathname)) return 'Compras';
        if (/^\/geral(?:\/|$)/.test(pathname)) return 'Visão Mensal';
        if (/^\/people(?:\/|$)/.test(pathname)) return 'Minha rede';
@@ -274,7 +278,7 @@
       </div>
       <div class="op-desktop-v2-topbar__actions">
         <% if (safeMonthNavigation) { %>
-          <nav class="ap-desktop-month-nav" aria-label="Navegar entre compet&ecirc;ncias">
+          <nav class="ap-desktop-month-nav" aria-label="Navegar entre meses">
             <a href="<%= safeMonthNavigation.previousHref %>" class="ap-desktop-month-nav__button">Anterior</a>
             <a href="<%= safeMonthNavigation.purchasesHref %>" class="ap-desktop-month-nav__button ap-desktop-month-nav__button--current">Compras · <%= safeMonthNavigation.compactLabel %></a>
             <% if (safeMonthNavigation.nextHref) { %><a href="<%= safeMonthNavigation.nextHref %>" class="ap-desktop-month-nav__button">Pr&oacute;ximo</a><% } else { %><span class="ap-desktop-month-nav__button is-disabled" aria-disabled="true">Pr&oacute;ximo</span><% } %>

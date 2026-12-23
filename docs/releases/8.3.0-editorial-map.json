@@ -1,0 +1,809 @@
+{
+  "changed": {
+    "server.runtime.js": [
+      [
+        "Compra cadastrada com sucesso.",
+        "Compra cadastrada.",
+        1
+      ],
+      [
+        "Por segurança, esse PIN entrou em pausa depois de muitas tentativas. Confirma sua conta Google para trocar ou desligar a proteção.",
+        "O PIN foi bloqueado após várias tentativas. Confirme sua conta Google para redefinir ou desativar a proteção.",
+        1
+      ],
+      [
+        "PIN não bateu por aqui. Agora vou te dar ${guardState.cooldownLabel} antes da próxima tentativa.",
+        "PIN incorreto. Aguarde ${guardState.cooldownLabel} antes de tentar novamente.",
+        1
+      ],
+      [
+        "PIN não bateu por aqui. Mais uma tentativa errada e eu dou uma pausa curtinha de 30 segundos.",
+        "PIN incorreto. Mais uma tentativa inválida bloqueará o acesso por 30 segundos.",
+        1
+      ],
+      [
+        "PIN não bateu por aqui. Confere os números e tenta de novo.",
+        "PIN incorreto. Tente novamente.",
+        1
+      ],
+      [
+        "Para redefinir o PIN, confirme com a mesma conta Google que está usando aqui no app.",
+        "Confirme com a mesma conta Google vinculada ao aplicativo para redefinir o PIN.",
+        1
+      ],
+      [
+        "Esse acesso saiu da área ativa do app. Se precisar voltar, é só pedir um novo convite para o admin.",
+        "Seu acesso foi desativado. Solicite um novo convite ao administrador para voltar a utilizar o aplicativo.",
+        1
+      ],
+      [
+        "Lançamento recorrente mensal criado com sucesso.",
+        "Recorrência mensal criada.",
+        1
+      ],
+      [
+        "O mês atual ficou no histórico e o restante da frente saiu de cena.",
+        "O mês atual foi preservado no histórico; os lançamentos futuros foram removidos.",
+        1
+      ],
+      [
+        "Como a compra deste mês ainda não tinha acontecido, ela também saiu junto com o futuro.",
+        "O lançamento deste mês e os futuros foram removidos porque ainda não haviam ocorrido.",
+        1
+      ],
+      [
+        "O que já caiu neste mês ficou guardado, e o restante da frente saiu de cena.",
+        "O lançamento deste mês foi preservado; os futuros foram removidos.",
+        1
+      ],
+      [
+        "Como a compra deste mês ainda não tinha acontecido, ela também foi retirada junto com as próximas.",
+        "O lançamento deste mês e os próximos foram removidos porque ainda não haviam ocorrido.",
+        1
+      ],
+      [
+        "Não consegui salvar a categoria dessa compra agora.",
+        "Não foi possível atualizar a categoria desta compra.",
+        1
+      ],
+      [
+        "Não achei esse lançamento por aqui.",
+        "Lançamento não encontrado.",
+        1
+      ],
+      [
+        "Transação Pluggy excluída individualmente. Ela não voltará na próxima importação; poderá ser restaurada na página Pluggy.",
+        "Transação excluída. Ela não será reimportada automaticamente e poderá ser restaurada no Pluggy.",
+        1
+      ],
+      [
+        "Lançamento excluído com sucesso.",
+        "Lançamento excluído.",
+        2
+      ],
+      [
+        "lançamento(s) excluídos com sucesso.",
+        "lançamento(s) excluído(s).",
+        2
+      ]
+    ],
+    "src/pluggy/routes.js": [
+      [
+        "Preencha Client ID e Client Secret validos.",
+        "Informe Client ID e Client Secret válidos.",
+        1
+      ],
+      [
+        "Credenciais validadas e armazenadas com criptografia.",
+        "Credenciais validadas e armazenadas de forma criptografada.",
+        1
+      ],
+      [
+        "Pluggy ativada.",
+        "Pluggy ativado.",
+        1
+      ],
+      [
+        "Pluggy pausada.",
+        "Pluggy pausado.",
+        1
+      ],
+      [
+        "Instituicao adicionada",
+        "Instituição adicionada",
+        2
+      ],
+      [
+        "Consulta concluida",
+        "Consulta concluída",
+        1
+      ],
+      [
+        "A conexao foi preservada; use Verificar agora quando quiser tentar novamente.",
+        "A conexão foi preservada. Selecione Verificar agora para tentar novamente.",
+        1
+      ],
+      [
+        "Consultas automaticas desta instituicao retomadas.",
+        "Consultas automáticas desta instituição retomadas.",
+        1
+      ],
+      [
+        "Consultas automaticas desta instituicao pausadas.",
+        "Consultas automáticas desta instituição pausadas.",
+        1
+      ],
+      [
+        "Verificar agora continua disponivel.",
+        "A opção Verificar agora permanece disponível.",
+        1
+      ],
+      [
+        "Cartao criado automaticamente",
+        "Cartão criado automaticamente",
+        1
+      ],
+      [
+        "Vinculo atualizado.",
+        "Vínculo atualizado.",
+        1
+      ],
+      [
+        "Cartao criado na carteira",
+        "Cartão criado na carteira",
+        1
+      ],
+      [
+        "Agora voce pode atribui-la a um final.",
+        "Ela já pode ser associada a um final bancário.",
+        1
+      ],
+      [
+        "Final cadastrado para revisao, sem vinculacao automatica.",
+        "Final cadastrado para revisão, sem vínculo automático.",
+        1
+      ],
+      [
+        "Com revisão ativo.",
+        "Modo Com revisão ativado.",
+        1
+      ],
+      [
+        "Manual ativo.",
+        "Modo manual ativado.",
+        1
+      ],
+      [
+        "Nada será consultado automaticamente; use Verificar agora quando quiser buscar novas transações.",
+        "As consultas automáticas estão desativadas. Selecione Verificar agora para buscar transações.",
+        1
+      ],
+      [
+        "O Automático continuará cuidando das transações elegíveis.",
+        "A importação automática continuará processando as transações elegíveis.",
+        1
+      ],
+      [
+        "ja existentes",
+        "já existentes",
+        1
+      ],
+      [
+        "excluidos anteriormente",
+        "excluídos anteriormente",
+        1
+      ]
+    ],
+    "src/controllers/pluggyWebhookConfig.controller.js": [
+      [
+        "Não consegui salvar a configuração do webhook Pluggy.",
+        "Não foi possível salvar a configuração do webhook Pluggy.",
+        1
+      ]
+    ],
+    "src/controllers/import.controller.js": [
+      [
+        "Nao consegui liberar o CSV agora.",
+        "Não foi possível disponibilizar o CSV.",
+        1
+      ],
+      [
+        "Nao consegui recolocar esse job na fila agora.",
+        "Não foi possível reenviar o processamento para a fila.",
+        1
+      ],
+      [
+        "Nao consegui excluir esse job agora.",
+        "Não foi possível excluir o processamento.",
+        1
+      ]
+    ],
+    "src/controllers/security.controller.js": [
+      [
+        "Não consegui salvar seu PIN agora.",
+        "Não foi possível salvar o PIN.",
+        1
+      ],
+      [
+        "Não consegui atualizar o tempo de bloqueio agora.",
+        "Não foi possível atualizar o tempo de bloqueio.",
+        1
+      ],
+      [
+        "Não consegui desligar o PIN agora.",
+        "Não foi possível desativar o PIN.",
+        2
+      ],
+      [
+        "Não consegui redefinir o PIN agora.",
+        "Não foi possível redefinir o PIN.",
+        1
+      ]
+    ],
+    "src/controllers/purchaseSharing.controller.js": [
+      [
+        "Não consegui concluir essa revisão.",
+        "Não foi possível concluir a revisão.",
+        1
+      ],
+      [
+        "Não consegui responder à contestação.",
+        "Não foi possível responder à contestação.",
+        1
+      ],
+      [
+        "Não consegui reenviar essa compra.",
+        "Não foi possível reenviar a compra.",
+        1
+      ],
+      [
+        "Não consegui responder ao reenvio.",
+        "Não foi possível responder ao reenvio.",
+        1
+      ],
+      [
+        "Não consegui contestar essa compra.",
+        "Não foi possível contestar a compra.",
+        1
+      ],
+      [
+        "Não consegui salvar esse vínculo.",
+        "Não foi possível salvar o vínculo.",
+        1
+      ]
+    ],
+    "src/services/purchaseCategories.service.js": [
+      [
+        "está disponível para novos lançamentos.",
+        "foi disponibilizada para novos lançamentos.",
+        1
+      ],
+      [
+        "voltou para os seletores.",
+        "voltou a aparecer nos seletores.",
+        1
+      ]
+    ],
+    "src/services/auth.service.js": [
+      [
+        "Para redefinir o PIN, confirme com a mesma conta Google que está usando aqui no app.",
+        "Confirme com a mesma conta Google vinculada ao aplicativo para redefinir o PIN.",
+        1
+      ],
+      [
+        "Conta confirmada com o Google. Agora você pode redefinir ou desligar o PIN por alguns minutinhos.",
+        "Conta Google confirmada. A redefinição ou desativação do PIN está autorizada temporariamente.",
+        1
+      ]
+    ],
+    "src/services/adminMessages.service.js": [
+      [
+        "A prévia do lote expirou por aqui. Reimporte o CSV para seguir.",
+        "A prévia do lote expirou. Importe o CSV novamente.",
+        1
+      ],
+      [
+        "mensagem(ns) já saíram atualizadas sem precisar de deploy.",
+        "mensagem(ns) atualizada(s) sem necessidade de nova publicação.",
+        1
+      ],
+      [
+        "Esse lote não tinha mudança nova para aplicar.",
+        "Nenhuma alteração encontrada neste lote.",
+        1
+      ],
+      [
+        "Mensagem guardada por aqui. Agora o catálogo já fala esse texto sem depender de deploy.",
+        "Mensagem atualizada no catálogo. Nenhuma nova publicação é necessária.",
+        1
+      ],
+      [
+        "Mensagem conferida. Não achei mudança nova para guardar aqui.",
+        "Mensagem conferida. Nenhuma alteração foi necessária.",
+        1
+      ],
+      [
+        "Mensagem restaurada para o padrão do app. Voltou para a versão nativa sem drama.",
+        "Mensagem restaurada ao texto padrão do aplicativo.",
+        1
+      ],
+      [
+        "Essa mensagem já estava usando o padrão do app. Nada precisou ser desfeito.",
+        "Esta mensagem já utiliza o texto padrão do aplicativo.",
+        1
+      ]
+    ],
+    "src/services/people.service.js": [
+      [
+        "Não consegui salvar sua foto agora.",
+        "Não foi possível salvar sua foto.",
+        1
+      ],
+      [
+        "Foto nova no crachá! Já deixei seu perfil mais reconhecível por aqui.",
+        "Foto do perfil atualizada.",
+        1
+      ],
+      [
+        "A foto tropeçou no caminho. Tenta de novo daqui a pouquinho.",
+        "Não foi possível atualizar a foto. Tente novamente.",
+        1
+      ],
+      [
+        "Não encontrei esse contato para atualizar a foto.",
+        "Contato não encontrado para atualização da foto.",
+        1
+      ],
+      [
+        "Não consegui salvar a foto desse contato agora.",
+        "Não foi possível salvar a foto do contato.",
+        2
+      ],
+      [
+        "Não consegui remover essa foto agora.",
+        "Não foi possível remover a foto.",
+        1
+      ],
+      [
+        "Voltei para sua foto do Google aqui no app.",
+        "Foto da conta Google restaurada.",
+        1
+      ],
+      [
+        "Voltei para o visual padrão com o ícone do app no cabeçalho.",
+        "Imagem padrão do perfil restaurada.",
+        1
+      ],
+      [
+        "Não consegui voltar para o padrão agora.",
+        "Não foi possível restaurar a imagem padrão.",
+        1
+      ],
+      [
+        "Pronto, escondi sua foto por aqui e deixei o app no modo sem avatar.",
+        "Foto oculta. O perfil utilizará as iniciais.",
+        1
+      ],
+      [
+        "Não consegui remover a foto agora.",
+        "Não foi possível remover a foto.",
+        1
+      ],
+      [
+        "Pronto! Seus alertas por assunto ficaram salvos do seu jeitinho.",
+        "Preferências de notificações salvas.",
+        1
+      ],
+      [
+        "Não consegui salvar suas preferências de alerta agora.",
+        "Não foi possível salvar as preferências de notificações.",
+        1
+      ],
+      [
+        "Não encontrei essa pessoa para atualizar.",
+        "Contato não encontrado para atualização.",
+        1
+      ],
+      [
+        "Não encontrei seu perfil para salvar o Pix.",
+        "Perfil não encontrado para salvar o Pix.",
+        1
+      ],
+      [
+        "Seu Pix foi salvo e pode acompanhar os resumos enviados pelo WhatsApp.",
+        "Chave Pix salva para inclusão nos resumos compartilhados pelo WhatsApp.",
+        1
+      ],
+      [
+        "Seu perfil já está no comando por aqui. Esse pedido não precisa existir.",
+        "Não é possível enviar um convite de amizade para o próprio perfil.",
+        1
+      ],
+      [
+        "Reative essa pessoa antes de mandar um pedido de amizade.",
+        "Reative o contato antes de enviar um convite de amizade.",
+        1
+      ],
+      [
+        "Essa pessoa ainda não apareceu como usuária do AcerttaPay. Quando isso rolar, o botão vem pra festa.",
+        "Este contato ainda não possui uma conta vinculada ao AcerttaPay.",
+        1
+      ],
+      [
+        "Pedido para você mesmo não entra na fila.",
+        "Não é possível enviar um convite para si mesmo.",
+        1
+      ],
+      [
+        "já está com amizade ativa por aqui.",
+        "já está na sua rede.",
+        1
+      ],
+      [
+        "Boa! Essa pessoa já te mandou um pedido. Você pode aceitar o convite agora.",
+        "Você já recebeu um convite deste contato. Pode aceitá-lo na lista de solicitações.",
+        1
+      ],
+      [
+        "Esse pedido já foi enviado e está só esperando o outro lado dar o ok.",
+        "Convite já enviado. Aguardando resposta do destinatário.",
+        1
+      ],
+      [
+        "Agora é só esperar o outro lado dar o joinha.",
+        "Aguardando resposta do destinatário.",
+        1
+      ],
+      [
+        "Esse pedido já andou ou não existe mais.",
+        "Este convite já foi processado ou não está disponível.",
+        1
+      ],
+      [
+        "Pedido cancelado. Nada foi criado entre vocês.",
+        "Convite cancelado. Nenhum vínculo foi criado.",
+        1
+      ],
+      [
+        "Esse pedido já mudou de estado ou não existe mais.",
+        "Este convite já foi atualizado ou não está disponível.",
+        1
+      ],
+      [
+        "Não entendi a resposta desse pedido.",
+        "Resposta inválida para o convite.",
+        1
+      ],
+      [
+        "entrou para sua rede. A amizade está ativa.",
+        "agora faz parte da sua rede.",
+        1
+      ],
+      [
+        "Seu perfil não entra nessa dança de amizade. Ele já é você por definição.",
+        "Seu perfil não pode receber convites de amizade.",
+        1
+      ],
+      [
+        "A amizade já não estava ativa.",
+        "O vínculo de amizade já estava inativo.",
+        1
+      ],
+      [
+        "O histórico ficou salvo, mas novos envios automáticos param daqui pra frente.",
+        "O histórico foi preservado e os próximos compartilhamentos automáticos foram interrompidos.",
+        1
+      ],
+      [
+        "Seu perfil fica sempre ativo por aqui. O que dá para ajustar nele são seus dados.",
+        "Seu próprio perfil permanece ativo. Edite os dados nas configurações.",
+        1
+      ],
+      [
+        "foi tirado(a) de cena sem mexer no histórico.",
+        "foi desativado(a). O histórico foi preservado.",
+        1
+      ],
+      [
+        "Seu perfil não pode ser excluído daqui. Ele é a base da sua conta.",
+        "Seu próprio perfil não pode ser excluído.",
+        1
+      ],
+      [
+        "saiu da sua lista ativa. O histórico ficou salvo, e se um dia voltar pode entrar como novo contato.",
+        "foi removido(a) da lista ativa. O histórico permanece disponível.",
+        1
+      ],
+      [
+        "Não consegui excluir",
+        "Não foi possível excluir",
+        1
+      ],
+      [
+        "Agora seu perfil já é fixo por aqui. Não precisa mais trocar quem é você.",
+        "O perfil principal é fixo e não pode ser transferido.",
+        1
+      ]
+    ],
+    "src/services/import.service.js": [
+      [
+        "Agora e so revisar e confirmar.",
+        "Revise os itens antes de confirmar.",
+        1
+      ],
+      [
+        "A revisao dessa fatura nao esta mais disponivel. Manda o CSV de novo e a gente refaz o pente-fino.",
+        "A revisão desta fatura expirou. Importe novamente o arquivo CSV.",
+        1
+      ],
+      [
+        "Nenhuma compra ficou marcada para entrar ou sobrescrever. Ajuste a revisao e confirme de novo.",
+        "Nenhuma compra foi selecionada para importar ou substituir. Revise a seleção e confirme novamente.",
+        1
+      ],
+      [
+        "Nao consegui confirmar essa importacao agora.",
+        "Não foi possível confirmar a importação.",
+        1
+      ],
+      [
+        "Fechei essa previa. O formulario continua preenchido para você ajustar o que quiser.",
+        "Prévia fechada. Os dados do formulário foram preservados para edição.",
+        1
+      ]
+    ],
+    "src/services/finances.service.js": [
+      [
+        "Não achei esse lançamento por aqui.",
+        "Lançamento não encontrado.",
+        1
+      ]
+    ],
+    "src/services/notifications.service.js": [
+      [
+        "Pronto! Seus avisos já foram marcados como lidos.",
+        "Avisos marcados como lidos.",
+        1
+      ],
+      [
+        "Tudo certo! ",
+        "",
+        1
+      ],
+      [
+        "Por enquanto não há aviso antigo para limpar.",
+        "Não há avisos antigos para excluir.",
+        1
+      ],
+      [
+        "Ops, esse aviso não é válido.",
+        "Aviso inválido.",
+        1
+      ],
+      [
+        "Ops, não encontrei esse aviso.",
+        "Aviso não encontrado.",
+        1
+      ]
+    ],
+    "src/services/socialShare.service.js": [
+      [
+        "Esse atalho de envio no WhatsApp é só para administradores.",
+        "O envio pelo WhatsApp é restrito a administradores.",
+        1
+      ]
+    ],
+    "src/services/security.service.js": [
+      [
+        "Esse aparelho já tinha saído da lista por aqui.",
+        "Este aparelho já havia sido removido da lista.",
+        1
+      ],
+      [
+        "saiu da lista de desbloqueio.",
+        "foi removido da lista de desbloqueio.",
+        1
+      ],
+      [
+        "O login com Google não está pronto por aqui para confirmar essa redefinição agora.",
+        "A autenticação Google não está disponível para confirmar a redefinição do PIN.",
+        1
+      ],
+      [
+        "Antes de redefinir o PIN, preciso que você confirme sua conta Google de novo.",
+        "Confirme novamente sua conta Google para redefinir o PIN.",
+        1
+      ],
+      [
+        "Novo PIN salvo com sucesso. Agora o app já pode destravar com ele.",
+        "Novo PIN salvo. Utilize-o para desbloquear o aplicativo.",
+        1
+      ],
+      [
+        "Antes de desligar o PIN, preciso que você confirme sua conta Google de novo.",
+        "Confirme novamente sua conta Google para desativar o PIN.",
+        1
+      ],
+      [
+        "PIN desligado depois da confirmação com Google.",
+        "PIN desativado após confirmação da conta Google.",
+        2
+      ]
+    ],
+    "src/services/cards.service.js": [
+      [
+        "foi adicionado à carteira.",
+        "foi cadastrado na carteira.",
+        1
+      ],
+      [
+        "foi pausado sem alterar o histórico.",
+        "foi pausado. O histórico foi preservado.",
+        1
+      ]
+    ],
+    "src/services/statementPdf.service.js": [
+      [
+        "PDF recebido. Coloquei ${leadName} na fila e libero os botoes assim que a analise desse job terminar.",
+        "PDF recebido. ${leadName} está na fila de análise. A revisão ficará disponível após o processamento.",
+        1
+      ],
+      [
+        "${count} PDFs entraram na fila. Vou processar um por vez e soltar os botoes de cada job assim que ele terminar.",
+        "${count} PDFs enviados para análise sequencial. A revisão será liberada individualmente ao final de cada processamento.",
+        1
+      ],
+      [
+        "Nao achei esse PDF por aqui.",
+        "PDF não encontrado.",
+        1
+      ],
+      [
+        "Esse PDF ainda nao terminou a analise. Assim que ficar pronto, o botao de conferir aparece.",
+        "O PDF ainda está em análise. A opção de revisão será disponibilizada ao concluir.",
+        1
+      ],
+      [
+        "A revisão desse PDF não está disponível agora. Tenta rodar de novo que eu refaço a trilha.",
+        "A revisão deste PDF não está disponível. Reprocesse o arquivo para continuar.",
+        1
+      ],
+      [
+        "Abri a revisão do PDF com um aviso para você conferir os pontos mais sensíveis.",
+        "Revisão do PDF aberta. Confira os itens sinalizados antes de confirmar.",
+        1
+      ],
+      [
+        "Revisão do PDF aberta. Agora é só passar o olho e confirmar.",
+        "Revisão do PDF aberta. Confira os itens antes de confirmar.",
+        1
+      ],
+      [
+        "Beleza, joguei ${job.originalFilename} de volta na fila para uma nova leitura.",
+        "${job.originalFilename} reenviado para processamento.",
+        1
+      ],
+      [
+        "Pronto, apaguei ${job.originalFilename} e os arquivos gerados desse job.",
+        "${job.originalFilename} e os arquivos de processamento foram excluídos.",
+        1
+      ],
+      [
+        "Esse CSV ainda não ficou pronto para baixar.",
+        "O CSV ainda não está disponível para download.",
+        1
+      ],
+      [
+        "Nao achei o CSV gerado desse job agora.",
+        "Arquivo CSV não encontrado para este processamento.",
+        1
+      ]
+    ],
+    "public/app.js": [
+      [
+        "Selecione o campo e copie manualmente se o navegador continuar bloqueando a cópia.",
+        "A cópia automática não está disponível. Selecione o texto e copie manualmente.",
+        1
+      ],
+      [
+        "Compra cadastrada com sucesso.",
+        "Compra cadastrada.",
+        1
+      ],
+      [
+        "Pronto! Este aparelho ficou sem alertas por enquanto.",
+        "Alertas desativados neste aparelho.",
+        1
+      ],
+      [
+        "Boa! Este aparelho já está pronto para receber os alertas.",
+        "Alertas ativados neste aparelho.",
+        1
+      ],
+      [
+        "Tudo certo! ",
+        "",
+        1
+      ]
+    ],
+    "views/share.ejs": [
+      [
+        "O compartilhamento direto não apareceu neste aparelho.",
+        "O compartilhamento direto não está disponível neste aparelho.",
+        2
+      ],
+      [
+        "Não consegui abrir o menu de compartilhamento agora.",
+        "Não foi possível abrir o menu de compartilhamento.",
+        2
+      ],
+      [
+        "Agora é só colar no canal desejado.",
+        "Cole o texto no aplicativo desejado.",
+        1
+      ],
+      [
+        "Pix copia e cola copiado. Agora é só enviar esse atalho.",
+        "Código Pix copiado. Compartilhe-o com o destinatário.",
+        1
+      ],
+      [
+        "Não consegui copiar o texto agora.",
+        "Não foi possível copiar o texto.",
+        2
+      ],
+      [
+        "Não consegui copiar o Pix agora.",
+        "Não foi possível copiar o Pix.",
+        1
+      ]
+    ],
+    "views/lock.ejs": [
+      [
+        "Vou segurar novas tentativas por mais um tiquinho. Assim a proteção continua firme, sem pressa.",
+        "Novas tentativas estão temporariamente bloqueadas por segurança.",
+        1
+      ]
+    ],
+    "views/detalhamento.ejs": [
+      [
+        "Não consegui salvar essa anotação agora.",
+        "Não foi possível salvar a anotação.",
+        1
+      ],
+      [
+        "{ title: 'Não consegui salvar' }",
+        "{ title: 'Falha ao salvar' }",
+        1
+      ]
+    ],
+    "views/whatsapp.ejs": [
+      [
+        "Pix copia e cola copiado. Agora é só enviar esse atalho.",
+        "Código Pix copiado. Compartilhe-o com o destinatário.",
+        1
+      ],
+      [
+        "O resumo foi com a imagem primeiro e o Pix copia e cola seguiu logo depois.",
+        "Imagem do resumo enviada pelo WhatsApp, seguida do código Pix.",
+        1
+      ],
+      [
+        "Mensagem do WhatsApp copiada. Agora é só colar quando quiser.",
+        "Mensagem do WhatsApp copiada.",
+        1
+      ],
+      [
+        "Não consegui copiar o texto agora.",
+        "Não foi possível copiar o texto.",
+        2
+      ],
+      [
+        "Não consegui copiar o Pix agora.",
+        "Não foi possível copiar o Pix.",
+        1
+      ]
+    ]
+  },
+  "unmatched": []
+}

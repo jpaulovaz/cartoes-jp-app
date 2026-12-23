@@ -12,7 +12,7 @@ function createPluggyWebhookConfigController(deps = {}) {
         setFlash(req, result.flash.type, result.flash.message);
         return res.redirect(result.redirectTo);
       } catch (error) {
-        setFlash(req, 'error', error?.message || 'Não consegui salvar a configuração do webhook Pluggy.');
+        setFlash(req, 'error', error?.message || 'Não foi possível salvar a configuração do webhook Pluggy.');
         return res.redirect('/settings#pluggy');
       }
     }

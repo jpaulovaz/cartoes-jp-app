@@ -14,7 +14,7 @@ function createMonthToolsService(deps = {}) {
       try {
         const month = Number(monthRaw), year = Number(yearRaw);
         if (!validPeriod(month, year) || !['text', 'math'].includes(body.type) || typeof body.content !== 'string') {
-          return { status: 400, body: { error: 'Confira a competência e o conteúdo da anotação.' } };
+          return { status: 400, body: { error: 'Confira o mês e o conteúdo da anotação.' } };
         }
         if (repo.isMonthClosed(userId, month, year)) {
           return { status: 423, body: { error: deps.getMonthLockMessage(month, year) } };
@@ -27,14 +27,14 @@ function createMonthToolsService(deps = {}) {
       try {
         const month = Number(body.month), year = Number(body.year);
         if (!validPeriod(month, year) || !['open', 'close'].includes(body.status)) {
-          return { status: 400, body: { error: 'Confira a competência e a ação desejada.' } };
+          return { status: 400, body: { error: 'Confira o mês e a ação desejada.' } };
         }
         repo.toggleMonthClose(userId, month, year, body.status);
         if (body.status === 'open' && deps.purchaseSharingService && typeof deps.purchaseSharingService.applyPendingForUser === 'function') {
           deps.purchaseSharingService.applyPendingForUser(userId);
         }
         return { status: 200, body: { success: true } };
-      } catch (error) { return errorResponse(error, 'Não consegui alterar o fechamento desta competência.'); }
+      } catch (error) { return errorResponse(error, 'Não consegui alterar o fechamento deste mês.'); }
     }
   };
 }

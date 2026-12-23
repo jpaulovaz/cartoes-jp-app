@@ -25,7 +25,7 @@
           <strong class="card-amount"><%= formatBRLFromCents(card.import_total) %></strong>
         </div>
         <div class="card-actions">
-          <a href="/month/<%= card.year %>/<%= card.month %>?f_card=<%= encodeURIComponent(card.card_name) %>" class="small-btn" aria-label="Ver compras do cartão <%= card.card_name %> nesta competência">
+          <a href="/month/<%= card.year %>/<%= card.month %>?f_card=<%= encodeURIComponent(card.card_name) %>" class="small-btn" aria-label="Ver compras do cartão <%= card.card_name %> neste mês">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h3l2.4 12h12l2-9H6"/></svg>
             Ver compras
           </a>
@@ -38,7 +38,7 @@
             <form method="post" action="/geral/<%= card.year %>/<%= card.month %>/card/<%= card.card_id %>/delete"
               data-confirm-prompt="Quer mesmo apagar todas as compras do cartão <%= card.card_name %> em <%= group.label %>? Isso também remove as divisões ligadas a esses lançamentos."
               data-confirm-phrase="Quero apagar">
-              <button type="submit" class="small-btn danger" aria-label="Apagar compras do cartão <%= card.card_name %> desta competência">
+              <button type="submit" class="small-btn danger" aria-label="Apagar compras do cartão <%= card.card_name %> deste mês">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>
                 Apagar compras
               </button>
@@ -49,12 +49,12 @@
     <% }) %>
   </div>
 <% } else { %>
-  <p class="empty-section">Nenhum cartão próprio nesta competência. O total inclui compras recebidas.</p>
+  <p class="empty-section">Nenhum cartão próprio neste mês. O total inclui compras recebidas.</p>
 <% } %>
 <% if (group.hasSharedProjections) { %>
   <div class="shared-note">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2"/><circle cx="17" cy="9" r="2"/><path d="M17 15c2.4 0 4 1.5 4 4v1"/></svg>
-    Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos nesta competência.
+    Inclui <strong><%= formatBRLFromCents(group.shared_total_cents || 0) %></strong> recebidos de amigos neste mês.
     <a href="/month/<%= group.year %>/<%= group.month %>">Ver compras</a>
   </div>
 <% } %>

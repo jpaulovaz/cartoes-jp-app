@@ -827,7 +827,7 @@ function bindProfileSignatureInline() {
       preview.src = previewUrl;
       previewWrap.classList.remove('hidden');
       previewWrap.classList.add('flex');
-      hint.textContent = message || 'Escolheu? Agora é só salvar.';
+      hint.textContent = message || 'Confira os dados e salve as alterações.';
     };
 
     input.addEventListener('change', async () => {
@@ -1542,7 +1542,7 @@ function bindProfileSignatureInline() {
           throw new Error(verifyPayload.message || 'Não consegui confirmar este aparelho agora.');
         }
 
-        setFeedback(verifyPayload.message || 'Pronto, este aparelho já entrou na sua lista de desbloqueio.', 'emerald');
+        setFeedback(verifyPayload.message || 'Dispositivo autorizado para desbloqueio.', 'emerald');
         window.setTimeout(() => {
           window.location.href = '/people#app-security';
         }, 240);

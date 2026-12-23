@@ -89,7 +89,7 @@ function createImportController(deps = {}) {
         const result = service.getPdfImportCsvDownload(req.user.id, Number(req.params.jobId || 0));
         return res.download(result.downloadPath, result.filename);
       } catch (error) {
-        setFlash(req, 'error', error.message || 'Nao consegui liberar o CSV agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível disponibilizar o CSV.');
         return res.redirect('/import');
       }
     },
@@ -100,7 +100,7 @@ function createImportController(deps = {}) {
         if (result.flash) setFlash(req, result.flash.type, result.flash.message);
         return res.redirect(result.redirectTo || '/import');
       } catch (error) {
-        setFlash(req, 'error', error.message || 'Nao consegui recolocar esse job na fila agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível reenviar o processamento para a fila.');
         return res.redirect('/import');
       }
     },
@@ -117,7 +117,7 @@ function createImportController(deps = {}) {
           jobId,
           error: error && error.stack ? error.stack : String(error || '')
         });
-        setFlash(req, 'error', error.message || 'Nao consegui excluir esse job agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível excluir o processamento.');
         return res.redirect('/import');
       }
     },

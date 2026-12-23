@@ -1,0 +1,56 @@
+/* 8.3.0: unified Desktop-only entrance/exit for right-side drawers.
+   Existing owners retain DOM structure, validation, submission and visibility. */
+@keyframes apDesktopDrawerEnter {
+  from {transform:translate3d(48px,0,0);opacity:.9}
+  to   {transform:translate3d(0,0,0);opacity:1}
+}
+@keyframes apDesktopDrawerExit {
+  from {transform:translate3d(0,0,0);opacity:1}
+  to   {transform:translate3d(48px,0,0);opacity:.9}
+}
+@keyframes apDesktopShadeEnter {from{opacity:0}to{opacity:1}}
+@keyframes apDesktopShadeExit {from{opacity:1}to{opacity:0}}
+@media (min-width:768px) {
+  /* Apply animation only while the owner is open. Hidden drawers must not
+     run their entrance animation off-screen before the user opens them. */
+  body:not(.op-device-phone) :is([data-ap-form-sheet],
+    .ap-settings-prototype .modal-overlay.ap-form-sheet,
+    .op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet,
+    #ac-finance-drawer,[data-wallet-overlay]
+  ):not([hidden]):not(.hidden):not([aria-hidden="true"]) > :is(
+    .ap-form-sheet__panel,.ac-finance-drawer,.ap-wallet-drawer
+  ),
+  body:not(.op-device-phone) [data-ap-form-sheet]:not([hidden]):not(.hidden):not([aria-hidden="true"])
+    > .ap-form-sheet__layout > .ap-form-sheet__panel {
+    animation:apDesktopDrawerEnter .36s cubic-bezier(.16,1,.3,1) both;
+    will-change:transform,opacity;
+  }
+  body:not(.op-device-phone) :is(
+    [data-ap-form-sheet],
+    .ap-settings-prototype .modal-overlay.ap-form-sheet,
+    .op-month-recurring-modal.ap-form-sheet,
+    .ap-of-duplicate-dialog.ap-form-sheet,
+    #ac-finance-drawer,
+    [data-wallet-overlay]
+  ):not([hidden]):not(.hidden):not([aria-hidden="true"]) > :is(
+    .ap-wallet-shade,.ac-finance-shade,.op-month-recurring-modal__backdrop,[data-month-sheet-backdrop]
+  ) {animation:apDesktopShadeEnter .27s ease-out both}
+  body:not(.op-device-phone) :is(
+    [data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,
+    .op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet,
+    #ac-finance-drawer,[data-wallet-overlay]
+  ).ap-desktop-drawer-leaving :is(
+    .ap-form-sheet__panel,.ac-finance-drawer,.ap-wallet-drawer
+  ) {animation:apDesktopDrawerExit .23s cubic-bezier(.55,0,1,.5) both!important;pointer-events:none}
+  body:not(.op-device-phone) .ap-desktop-drawer-leaving :is(
+    .ap-wallet-shade,.ac-finance-shade,.op-month-recurring-modal__backdrop,[data-month-sheet-backdrop]
+  ) {animation:apDesktopShadeExit .23s ease-in both!important}
+}
+@media(prefers-reduced-motion:reduce){
+  :is([data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,
+  .op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet,
+  #ac-finance-drawer,[data-wallet-overlay]) :is(.ap-form-sheet__panel,.ac-finance-drawer,.ap-wallet-drawer,
+  .ap-wallet-shade,.ac-finance-shade,.op-month-recurring-modal__backdrop,[data-month-sheet-backdrop]){
+    animation:none!important;transition:none!important;will-change:auto!important
+  }
+}

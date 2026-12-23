@@ -5,7 +5,7 @@
     return parts ? { currency: parts[1], amount: parts[2] } : { currency: '', amount: formatted };
   }
 %>
-<div class="op-month-concept-kpis" aria-label="Valores da competencia">
+<div class="op-month-concept-kpis" aria-label="Valores do mês">
   <a class="op-month-concept-kpi op-month-concept-kpi--invoice" href="/summary/<%= year %>/<%= month %>#summary-cards">
     <span class="op-month-concept-kpi__label">Fatura do per&iacute;odo</span>
     <strong class="op-month-concept-kpi__value"><% if (typeof mobileCompact !== 'undefined' && mobileCompact) { const money = monthKpiCurrencyParts(monthFinancialKpis.totalInvoiceCents); %><span class="op-month-concept-kpi__currency"><%= money.currency %></span> <span class="op-month-concept-kpi__amount"><%= money.amount %></span><% } else { %><%= formatBRLFromCents(monthFinancialKpis.totalInvoiceCents) %><% } %></strong>

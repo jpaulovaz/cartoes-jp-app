@@ -4,7 +4,7 @@ function createPurchaseCategoriesService(deps = {}) {
   return {
     create({ userId, name }) {
       const category = deps.createOrReusePurchaseCategory(userId, name);
-      return { flash: { type: 'success', message: `${category.name} está disponível para novos lançamentos.` } };
+      return { flash: { type: 'success', message: `${category.name} foi disponibilizada para novos lançamentos.` } };
     },
 
     rename({ userId, categoryId, name }) {
@@ -21,7 +21,7 @@ function createPurchaseCategoriesService(deps = {}) {
 
     restore({ userId, categoryId }) {
       const category = deps.setPurchaseCategoryActiveState(userId, categoryId, true);
-      return { flash: { type: 'success', message: `${category.name} voltou para os seletores.` } };
+      return { flash: { type: 'success', message: `${category.name} voltou a aparecer nos seletores.` } };
     }
   };
 }

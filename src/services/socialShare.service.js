@@ -210,7 +210,7 @@ function createSocialShareService(deps = {}) {
     const { month, year } = parsed;
     const itemOrder = repository.parseChronologicalOrder(query.order) || 'oldest';
     const exportData = repository.getPersonStatementExportData(userId, month, year, personId, itemOrder);
-    if (!exportData) return { badRequest: 'Não achei essa pessoa por aqui.' };
+    if (!exportData) return { badRequest: 'Contato não encontrado.' };
 
     const shareContext = await repository.buildSharePixContext({
       userId,
@@ -244,7 +244,7 @@ function createSocialShareService(deps = {}) {
     const { month, year } = parsed;
     const itemOrder = repository.parseChronologicalOrder(query.order) || 'oldest';
     const exportData = repository.getPersonStatementExportData(userId, month, year, personId, itemOrder);
-    if (!exportData) return { badRequest: 'Não achei essa pessoa por aqui.' };
+    if (!exportData) return { badRequest: 'Contato não encontrado.' };
 
     const decoratedPerson = repository.decoratePersonPhoneForView(exportData.person, { fallbackCountry: repository.DEFAULT_PHONE_COUNTRY });
     const shareContext = await repository.buildSharePixContext({
@@ -264,7 +264,7 @@ function createSocialShareService(deps = {}) {
 
   async function sendWhatsappSummary({ userId, body = {} }) {
     if (!repository.isAdminUser(userId)) {
-      return { status: 403, body: { error: 'Esse atalho de envio no WhatsApp é só para administradores.' } };
+      return { status: 403, body: { error: 'O envio pelo WhatsApp é restrito a administradores.' } };
     }
 
     try {

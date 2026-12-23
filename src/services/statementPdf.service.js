@@ -288,7 +288,7 @@ function inferRowDateFromStatementContext(row, { statementMonth, statementYear, 
     if (installmentInference && Number(installmentInference.year || 0)) {
       inferredYear = Number(installmentInference.year || 0);
       matchedOffset = installmentInference.matchedOffset;
-      reason = 'Ano reancorado pela parcela atual e pela competencia da fatura.';
+      reason = 'Ano ajustado pela parcela atual e pelo mês da fatura.';
       strategy = 'installment_position_alignment';
     }
   }
@@ -299,7 +299,7 @@ function inferRowDateFromStatementContext(row, { statementMonth, statementYear, 
       || (parsed.year === safeStatementYear && parsed.month > safeStatementMonth);
     if (looksFutureWithinStatementYear) {
       inferredYear = rolloverYear;
-      reason = 'Ano reancorado porque a data extraida cairia no futuro em relacao a competencia da fatura.';
+      reason = 'Ano ajustado porque a data extraída ficaria após o mês da fatura.';
       strategy = installmentMeta ? 'generic_future_guard_for_installment' : 'generic_future_guard';
     }
   }
@@ -588,7 +588,7 @@ function buildExtractionPrompt({ issuerHint, cardName, month, year, text }) {
     'Você é um extrator rigoroso de fatura de cartão brasileira.',
     'Converta o texto abaixo em um JSON estruturado no schema informado.',
     `Cartão selecionado no app: ${cardName}.`,
-    `Competência escolhida no app: ${String(month).padStart(2, '0')}/${year}.`,
+    `Mês da fatura escolhido: ${String(month).padStart(2, '0')}/${year}.`,
     `Emissor percebido: ${issuerLabel}.`,
     '',
     'Regras obrigatórias:',
@@ -703,7 +703,7 @@ function buildInstallmentEnrichmentPrompt({ issuerHint, cardName, month, year, r
     'PIX CRED PARCELADO e compras parceladas de lojista são compras válidas quando a linha representa a compra em si.',
     'A base_description deve manter o nome do lojista e remover apenas o marcador de parcela.',
     `Cartão selecionado no app: ${cardName}.`,
-    `Competência escolhida no app: ${String(month).padStart(2, '0')}/${year}.`,
+    `Mês da fatura escolhido: ${String(month).padStart(2, '0')}/${year}.`,
     `Emissor percebido: ${issuerHint || 'unknown'}.`,
     '',
     'Linhas para classificar (JSON):',
@@ -1218,12 +1218,12 @@ function buildJobReadyStatusSummary(validation, warningMessage) {
   const rowCount = Math.max(0, Number(validation?.rowCount || 0));
   if (warningMessage) {
     return rowCount === 1
-      ? '1 lancamento ficou pronto, com um alerta pedindo seu olho extra antes de importar.'
-      : `${rowCount} lancamentos ficaram prontos, com alguns alertas pedindo seu olho extra antes de importar.`;
+      ? '1 lançamento disponível para revisão, com itens que exigem atenção antes da importação.'
+      : `${rowCount} lançamentos disponíveis para revisão, com itens que exigem atenção antes da importação.`;
   }
   return rowCount === 1
-    ? '1 lancamento ficou pronto para revisao.'
-    : `${rowCount} lancamentos ficaram prontos para revisao.`;
+    ? '1 lançamento disponível para revisão.'
+    : `${rowCount} lançamentos disponíveis para revisão.`;
 }
 
 function emitJobReadyNotification(job, validation, warningMessage) {
@@ -1239,8 +1239,8 @@ function emitJobReadyNotification(job, validation, warningMessage) {
     deps.createNotification({
       userId: job.userId,
       type: 'statement_import_job_ready',
-      title: 'Seu PDF ja ficou pronto para conferir',
-      body: `${job.originalFilename} no ${job.cardName} (${competencia}) ja virou revisao. ${statusResumo}`,
+      title: 'PDF pronto para revisão',
+      body: `${job.originalFilename} no ${job.cardName} (${competencia}) está pronto para revisão. ${statusResumo}`,
       href: `/import/pdf/jobs/${job.id}/review`,
       relatedType: 'statement_import_job',
       relatedId: job.id,
@@ -1418,7 +1418,7 @@ async function processQueuedJob(job) {
         latencyMs: Date.now() - startedAt,
         errorMessage: providerErrorMessage
       });
-      repository.appendJobEvent(job.id, 'warning', `${repository.providerLabel(providerKey)} tropeçou: ${providerErrorMessage}`);
+      repository.appendJobEvent(job.id, 'warning', `${repository.providerLabel(providerKey)} não concluiu o processamento: ${providerErrorMessage}`);
       if (index === enabledProviders.length - 1) {
         results.push({ providerKey, error: { message: providerErrorMessage } });
       }
@@ -1460,8 +1460,8 @@ async function processQueuedJob(job) {
       job.id,
       'info',
       dateInference.adjustedCount === 1
-        ? '1 data teve o ano reancorado pela competencia da fatura para evitar uma compra no futuro.'
-        : `${dateInference.adjustedCount} datas tiveram o ano reancorado pela competencia da fatura para evitar compras no futuro.`
+        ? 'O ano de 1 data foi ajustado pelo mês da fatura para evitar uma compra no futuro.'
+        : `${dateInference.adjustedCount} datas tiveram o ano ajustado pelo mês da fatura para evitar compras no futuro.`
     );
   }
 
@@ -1556,7 +1556,7 @@ async function processQueuedJob(job) {
   emitJobReadyNotification(job, bestResult.validation, warningMessage);
   } catch (error) {
     repository.markJobFailed(job.id, {
-      errorMessage: error && error.message ? error.message : 'A análise desse PDF tropeçou no meio do caminho.',
+      errorMessage: error && error.message ? error.message : 'Não foi possível concluir a análise do PDF.',
       detailsSummary: error && error.stack ? String(error.stack).slice(0, 4000) : null
     });
   }
@@ -1623,7 +1623,7 @@ function createStatementPdfService(deps = {}) {
 
     const card = featureRepository.findActiveCardById(userId, cardId);
     if (!card) throw new Error('Cartao invalido ou desativado.');
-    if (!feature.providersReady) throw new Error('Nenhum provedor de IA está pronto no admin. Ligue as chaves antes de subir a fatura.');
+    if (!feature.providersReady) throw new Error('Nenhum provedor de IA está configurado. Configure as credenciais em Administração antes de importar o PDF.');
 
     fileList.forEach((file) => {
       if (!/\.pdf$/i.test(String(file.originalname || '')) && !/pdf/i.test(String(file.mimetype || ''))) {
@@ -1649,8 +1649,8 @@ function createStatementPdfService(deps = {}) {
       flash: {
         type: 'info',
         message: count === 1
-          ? `PDF recebido. Coloquei ${leadName} na fila e libero os botoes assim que a analise desse job terminar.`
-          : `${count} PDFs entraram na fila. Vou processar um por vez e soltar os botoes de cada job assim que ele terminar.`
+          ? `PDF recebido. ${leadName} está na fila de análise. A revisão ficará disponível após o processamento.`
+          : `${count} PDFs enviados para análise sequencial. A revisão será liberada individualmente ao final de cada processamento.`
       },
       redirectTo: '/import'
     };
@@ -1667,7 +1667,7 @@ function createStatementPdfService(deps = {}) {
         redirectTo: '/import',
         flash: {
           type: 'error',
-          message: 'Nao achei esse PDF por aqui.'
+          message: 'PDF não encontrado.'
         }
       };
     }
@@ -1676,7 +1676,7 @@ function createStatementPdfService(deps = {}) {
         redirectTo: '/import',
         flash: {
           type: 'info',
-          message: 'Esse PDF ainda nao terminou a analise. Assim que ficar pronto, o botao de conferir aparece.'
+          message: 'O PDF ainda está em análise. A opção de revisão será disponibilizada ao concluir.'
         }
       };
     }
@@ -1687,7 +1687,7 @@ function createStatementPdfService(deps = {}) {
         redirectTo: '/import',
         flash: {
           type: 'error',
-          message: 'A revisão desse PDF não está disponível agora. Tenta rodar de novo que eu refaço a trilha.'
+          message: 'A revisão deste PDF não está disponível. Reprocesse o arquivo para continuar.'
         }
       };
     }
@@ -1699,8 +1699,8 @@ function createStatementPdfService(deps = {}) {
       flash: {
         type: job.status === 'review_warn' ? 'info' : 'success',
         message: job.status === 'review_warn'
-          ? 'Abri a revisão do PDF com um aviso para você conferir os pontos mais sensíveis.'
-          : 'Revisão do PDF aberta. Agora é só passar o olho e confirmar.'
+          ? 'Revisão do PDF aberta. Confira os itens sinalizados antes de confirmar.'
+          : 'Revisão do PDF aberta. Confira os itens antes de confirmar.'
       }
     };
   }
@@ -1708,10 +1708,10 @@ function createStatementPdfService(deps = {}) {
   function getCsvDownload(userId, jobId) {
     const job = featureRepository.findJobByIdForUser(userId, jobId);
     if (!job || !job.canDownload) {
-      throw new Error('Esse CSV ainda não ficou pronto para baixar.');
+      throw new Error('O CSV ainda não está disponível para download.');
     }
     const csvPath = featureRepository.getGeneratedCsvPath(job.id);
-    if (!csvPath) throw new Error('Nao achei o CSV gerado desse job agora.');
+    if (!csvPath) throw new Error('Arquivo CSV não encontrado para este processamento.');
     return {
       downloadPath: csvPath,
       filename: job.csvFilename
@@ -1725,7 +1725,7 @@ function createStatementPdfService(deps = {}) {
       redirectTo: '/import',
       flash: {
         type: 'info',
-        message: `Beleza, joguei ${job.originalFilename} de volta na fila para uma nova leitura.`
+        message: `${job.originalFilename} reenviado para processamento.`
       }
     };
   }
@@ -1737,7 +1737,7 @@ function createStatementPdfService(deps = {}) {
       redirectTo: '/import',
       flash: {
         type: 'success',
-        message: `Pronto, apaguei ${job.originalFilename} e os arquivos gerados desse job.`
+        message: `${job.originalFilename} e os arquivos de processamento foram excluídos.`
       }
     };
   }

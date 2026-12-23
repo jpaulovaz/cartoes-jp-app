@@ -21,7 +21,7 @@ function createSecurityController(deps = {}) {
         applyFlash(req, { type: 'success', message: result.message });
         return res.redirect(result.redirectTarget);
       } catch (error) {
-        setFlash(req, 'error', error.message || 'Não consegui salvar seu PIN agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível salvar o PIN.');
         return res.redirect(deps.resolvePeopleSettingsRedirectTarget(req, '/settings#security'));
       }
     },
@@ -32,7 +32,7 @@ function createSecurityController(deps = {}) {
         applyFlash(req, { type: 'success', message: result.message });
         return res.redirect(result.redirectTarget);
       } catch (error) {
-        setFlash(req, 'error', error.message || 'Não consegui atualizar o tempo de bloqueio agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível atualizar o tempo de bloqueio.');
         return res.redirect(deps.resolvePeopleSettingsRedirectTarget(req, '/settings#security'));
       }
     },
@@ -43,7 +43,7 @@ function createSecurityController(deps = {}) {
         applyFlash(req, { type: 'success', message: result.message });
         return res.redirect(result.redirectTarget);
       } catch (error) {
-        setFlash(req, 'error', error.message || 'Não consegui desligar o PIN agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível desativar o PIN.');
         return res.redirect(deps.resolvePeopleSettingsRedirectTarget(req, '/settings#security'));
       }
     },
@@ -146,7 +146,7 @@ function createSecurityController(deps = {}) {
         applyFlash(req, outcome.flash);
         return res.redirect(outcome.redirectTo);
       } catch (error) {
-        setFlash(req, 'error', error.message || 'Não consegui redefinir o PIN agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível redefinir o PIN.');
         return res.redirect('/lock?mode=recover');
       }
     },
@@ -157,7 +157,7 @@ function createSecurityController(deps = {}) {
         applyFlash(req, outcome.flash);
         return res.redirect(outcome.redirectTo);
       } catch (error) {
-        setFlash(req, 'error', error.message || 'Não consegui desligar o PIN agora.');
+        setFlash(req, 'error', error.message || 'Não foi possível desativar o PIN.');
         return res.redirect('/lock?mode=recover');
       }
     }

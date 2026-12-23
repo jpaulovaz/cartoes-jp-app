@@ -93,7 +93,7 @@
       </nav>
       <div id="allocMsg" role="status" aria-live="polite"></div>
     </section>
-    <section class="op-month-concept-desktop-kpis" aria-label="Resumo financeiro da competencia">
+    <section class="op-month-concept-desktop-kpis" aria-label="Resumo financeiro do mês">
       <%- include('partials/month-concept-kpis') %>
     </section>
 
@@ -115,7 +115,7 @@
         <% if (!isClosed) { %><button type="button" class="op-mobile-pro-add" data-manual-modal-open aria-label="Nova compra">+</button><% } %>
         </div>
       </div>
-      <section class="op-month-concept-mobile-kpis" aria-label="Resumo financeiro da competencia">
+      <section class="op-month-concept-mobile-kpis" aria-label="Resumo financeiro do mês">
         <%- include('partials/month-concept-kpis', { mobileCompact: true }) %>
       </section>
       <section class="op-month-recurring-mobile-entry op-surface-card" aria-labelledby="monthRecurringMobileOverviewTitle">
@@ -1474,7 +1474,7 @@
         }
 
         if (moveAction) {
-          messageParts.push('A data da compra permanece. Apenas a fatura e a competência serão ajustadas.');
+          messageParts.push('A data da compra permanece. Apenas a fatura e o mês de referência serão ajustados.');
         }
 
         if (window.showActionDialog) {
@@ -2185,7 +2185,7 @@ Tente novamente em instantes.`,
           const typedAbs = selectedIds.reduce((sum, personId) => sum + Math.abs(Number(draftShares[personId] || 0)), 0);
           const diff = targetAbs - typedAbs;
           let toneClass = 'text-ap-positive-700 dark:text-ap-positive-300';
-          let helperText = 'Fechou certinho. Agora é só salvar.';
+          let helperText = 'Distribuição conferida. Salve as alterações.';
           if (diff > 0) {
             toneClass = 'text-amber-700 dark:text-amber-300';
             helperText = `Ainda falta ${formatMoney(diff)} para bater com o total.`;
@@ -2473,7 +2473,7 @@ Tente novamente em instantes.`,
 
         const intro = document.createElement('div');
         intro.className = 'rounded-xl border border-ap-neutral-200 bg-ap-neutral-50/90 px-4 py-3 text-sm font-semibold text-ap-neutral-700 dark:border-ap-neutral-700 dark:bg-ap-neutral-800/70 dark:text-ap-neutral-200';
-        intro.innerHTML = `<div class="text-xs font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Seleção</div><div class="mt-1 text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">${items.length} compra(s) · ${escapeHtml(formatMoney(sumAmounts(items)))}</div><p class="mt-2 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">A data da compra será mantida. Apenas a competência e a fatura do lançamento serão ajustadas.</p>`;
+        intro.innerHTML = `<div class="text-xs font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500">Seleção</div><div class="mt-1 text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">${items.length} compra(s) · ${escapeHtml(formatMoney(sumAmounts(items)))}</div><p class="mt-2 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">A data da compra será mantida. Apenas o mês e a fatura do lançamento serão ajustados.</p>`;
         wrapper.appendChild(intro);
 
         const quickRow = document.createElement('div');
@@ -2811,7 +2811,7 @@ Tente novamente em instantes.`,
           ['Cartão', item.card_name || '—'],
           ['Final', item.card_number || '—'],
           ['Categoria', item.purchase_category_name || 'Sem categoria'],
-          ['Competência', `${String(item.month).padStart(2, '0')}/${item.year}`]
+          ['Mês da fatura', `${String(item.month).padStart(2, '0')}/${item.year}`]
         ].map(([label, value]) => `<div class="op-month-historical-detail__field"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
         const origin = item.received_share && item.share_owner_name
           ? `<p class="op-month-historical-detail__origin">Recebida de: ${escapeHtml(item.share_owner_name)}</p>`

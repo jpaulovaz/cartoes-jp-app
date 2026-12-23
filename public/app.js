@@ -729,7 +729,7 @@
           }
           copyButton.disabled = false;
           focusCopyDialogField(field);
-          showAppToast('Selecione o campo e copie manualmente se o navegador continuar bloqueando a cópia.', {
+          showAppToast('A cópia automática não está disponível. Selecione o texto e copie manualmente.', {
             tone: 'warning',
             title: 'Cópia manual'
           });
@@ -1739,7 +1739,7 @@
         resetManualPurchaseForm(modal, form);
         if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
         if (typeof window.showAppToast === 'function') {
-          window.showAppToast(data.message || 'Compra cadastrada com sucesso.', { tone: 'success', duration: 3900 });
+          window.showAppToast(data.message || 'Compra cadastrada.', { tone: 'success', duration: 3900 });
         }
       } catch (error) {
         const failureMessage = String(error?.message || '').trim();
@@ -1914,7 +1914,7 @@
         if (!response.ok || !payload || payload.ok === false || payload.success === false) {
           throw new Error(payload?.message || payload?.error || 'Nao consegui mandar esse resumo agora.');
         }
-        const message = payload.message || 'Pronto! Seu resumo foi para seu email.';
+        const message = payload.message || 'Resumo enviado por e-mail.';
         setMonthlyEmailStatus(statusNode, message, 'success');
         if (typeof window.showAppToast === 'function') {
           window.showAppToast(message, { tone: 'success', title: 'Resumo enviado', duration: 5200 });
@@ -2230,7 +2230,7 @@
     });
     if (!response.ok) {
       const result = await response.json().catch(() => null);
-      const error = new Error(result?.error || (response.status === 423 ? 'Competência fechada.' : 'Não foi possível salvar.'));
+      const error = new Error(result?.error || (response.status === 423 ? 'Mês fechado.' : 'Não foi possível salvar.'));
       error.status = response.status;
       throw error;
     }
@@ -2702,7 +2702,7 @@
         <div class="op-analytics-donut-summary-card">
           <span class="op-analytics-donut-summary-card__label">Categorias</span>
           <strong class="op-analytics-donut-summary-card__value">${filtered.length}</strong>
-          <span class="op-analytics-donut-summary-card__sub">aparecendo por aqui</span>
+          <span class="op-analytics-donut-summary-card__sub">em exibição</span>
         </div>
       </div>`;
 
@@ -2905,7 +2905,7 @@
           renderDonutChart(summaryRoot, payload.categories || []);
           renderLineChart(summaryRoot, payload.monthlyTrend || []);
           setGraphsReady(summaryRoot, true);
-          setInteractionHint(summaryRoot, 'Gráficos prontos. Agora é só tocar e seguir o fio da meada.');
+          setInteractionHint(summaryRoot, 'Gráficos disponíveis. Selecione um item para ver os detalhes.');
         });
       };
 
@@ -3050,9 +3050,9 @@
   }
 
   function getPushStatusMessage(state) {
-    if (state === 'enabled') return 'Tudo certo! Este aparelho já recebe alertas.';
+    if (state === 'enabled') return 'Este aparelho já recebe alertas.';
     if (state === 'blocked') return 'Os alertas estão bloqueados neste navegador. Libere a permissão para voltar a receber.';
-    if (state === 'unsupported') return 'Este navegador ainda não consegue receber alertas por aqui.';
+    if (state === 'unsupported') return 'Este navegador não oferece suporte a notificações.';
     if (state === 'loading') return 'Preparando os alertas deste aparelho...';
     return 'Ligue os alertas deste aparelho para receber novidades.';
   }
@@ -3320,7 +3320,7 @@
         const nextState = await syncPushUi();
         showPushToast(nextState === 'blocked'
           ? 'Os alertas ficaram bloqueados neste navegador.'
-          : 'Pronto! Este aparelho ficou sem alertas por enquanto.', 'info');
+          : 'Alertas desativados neste aparelho.', 'info');
         return;
       }
 
@@ -3339,7 +3339,7 @@
 
       await sendSubscriptionToServer(subscription);
       await syncPushUi();
-      showPushToast('Boa! Este aparelho já está pronto para receber os alertas.', 'success');
+      showPushToast('Alertas ativados neste aparelho.', 'success');
     } catch (error) {
       console.error(error);
       await syncPushUi().catch((syncError) => console.error(syncError));
@@ -5729,7 +5729,7 @@
         method: 'GET', credentials: 'same-origin', cache: 'no-store',
         headers: { Accept: 'application/json' }
       });
-      if (!response.ok) throw new Error('Não foi possível carregar mais competências.');
+      if (!response.ok) throw new Error('Não foi possível carregar mais meses.');
       const payload = await response.json();
       if (payload?.ok !== true || typeof payload.html !== 'string' || !Number.isSafeInteger(payload.nextOffset)
         || payload.nextOffset < offset || typeof payload.hasMore !== 'boolean') {

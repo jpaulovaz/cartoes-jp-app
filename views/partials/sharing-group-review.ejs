@@ -68,7 +68,7 @@
       </button>
       <div class="ap-group-card__body" id="<%= itemId %>" data-group-detail <% if (!expanded) { %>hidden<% } %>>
         <section class="ap-group-summary" aria-label="Resumo <%= isContest ? 'da contestação' : 'do reenvio' %>">
-          <div class="ap-group-summary__item"><span class="ap-group-summary__label">Competência</span><strong><%= monthLabel(review.summary?.monthLabel) %></strong></div>
+          <div class="ap-group-summary__item"><span class="ap-group-summary__label">Mês da fatura</span><strong><%= monthLabel(review.summary?.monthLabel) %></strong></div>
           <div class="ap-group-summary__item"><span class="ap-group-summary__label">Cartão de origem</span><strong title="<%= review.summary?.cardLabel || '' %>"><%= review.summary?.cardLabel || 'Não informado' %></strong></div>
           <div class="ap-group-summary__item ap-group-summary__item--amount"><span class="ap-group-summary__label">Total <%= isContest ? 'contestado' : 'reenviado' %></span><strong><%= formatBRLFromCents(amount) %></strong></div>
         </section>

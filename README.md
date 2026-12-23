@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.5` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A homologadas** no Laboratório; **E03-B consolidada implementada**, aguardando instalação e homologação.
+**Versão de código documentada:** `8.3.6` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A gerador de esquema candidato implementado**, pendente de teste SQL no MariaDB descartável.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,15 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches:** a branch `mariadb_implementar` foi confirmada no Odroid pelo usuario. A sincronizacao da `main` e eventuais merges entre branches ainda dependem de verificacao no GitHub; nenhum merge foi executado por esta entrega.
 
 ---
+
+## Laboratorio MariaDB — E04-A candidato de esquema (8.3.6)
+
+- **E03-B (8.3.5) homologada no Laboratorio:** usuario confirmou telas, 60/60 testes de persistencia e 13/13 de notificacoes aprovados no Odroid; branch `mariadb_implementar`, commit `e082da0`.
+- **E04-A entregue como gerador de esquema CANDIDATO, nao migration pronta:** `scripts/mariadb-schema-candidate.js --output /tmp/acerttapay-e04a` gera SQL QUALIFICADO exclusivamente para o banco descartavel `acerttapay_e04_scratch`; NUNCA conecta nem executa SQL automaticamente.
+- **Cobertura estatica:** 93 tabelas, 1.016 colunas, 167 defaults mapeados ao codigo, 85 FKs, 38 CHECKs candidatos, os 3 indices UNIQUE parciais tratados de forma especial. Referencia auditavel em `src/persistence/mariadb/schema-snapshot.json`.
+- **Bloqueios de equivalencia:** 3 triggers essenciais ainda nao convertidas; verificar semantica de CHECKs, collations/limites de VARCHAR e SQL real no MariaDB 11.8 antes de qualquer carga. Apenas experimentar com DADOS SINTETICOS e banco descartavel. Nenhum DDL, dado ou acesso foi efetuado no `acerttapay_lab`.
+- **SQLite operacional permanece inalterado:** nao habilitar `ACERTTAPAY_DB_ENGINE=mariadb`; sem mudancas financeiras, session, Pluggy, migrations SQLite ou runtime.
+- [Relatorio E04-A](docs/roadmaps/RELATORIO_E04A.md) · [Release 8.3.6](docs/releases/8.3.6.md) · [Manual do candidato](src/persistence/mariadb/README.md).
 
 ## Laboratório MariaDB — E03-B consolidada + preparação E04 (8.3.5)
 

@@ -3,11 +3,22 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada; E01-A/B/C/D concluidas; E02-A/B/C e E03-A **homologadas no Laboratorio**; E03-B consolidada + preflight E04-P implementados no PATCH 8.3.5, ainda pendentes de instalacao/homologacao no Odroid. SQLite ativo; MariaDB nao ativado.
-> **Proximo marco:** instalar e homologar a 8.3.5 no Laboratorio; depois definir E04 (esquema MariaDB) e adaptador de forma independente, sem iniciar migracao real.
+> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade e E01-A/B/C/D validadas; E02-A/B/C e E03-A/B **homologadas no Laboratorio**. E04-A **candidato de schema gerado e testado estaticamente**, ainda sem ensaio de DDL no MariaDB. SQLite ativo; MariaDB nao selecionavel.
+> **Proximo marco:** executar e auditar DDL gerado somente no esquema DESCARTAVEL `acerttapay_e04_scratch`, corrigir incompatibilidades e reproduzir as 3 triggers de protecao, antes de homologar a E04. Nunca conectar o aplicativo ao MariaDB nesta etapa.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
+
+## Estado mais recente — E04-A estrutural (8.3.6)
+
+- **Baseline funcional comprovada:** 8.3.5 E03-B na branch `mariadb_implementar`, commit `e082da0` pelo usuario. 60/60 testes de persistencia e 13/13 de notificacoes aprovados no Odroid, PM2 8.3.5 online apos restart e **telas confirmadas OK pelo usuario**. E03-B **HOMOLOGADA no Laboratorio** (sem afirmar disponibilidade prolongada).
+- **E04-A implementada/TESTADA ESTATICAMENTE; nao homologada no MariaDB:** `scripts/mariadb-schema-candidate.js` produz SQL apenas para `acerttapay_e04_scratch`, banco descartavel que precisa ser criado separadamente para ensaio. Nenhuma conexao ao MariaDB, nenhum DDL executado pela ferramenta.
+- **Rastreabilidade do schema:** `src/persistence/mariadb/schema-snapshot.json` derivado do inventario E01-C da 8.3.0 confrontado com migrations/codigo da 8.3.5 e perfil de textos E01-D, sem dados de negocio. 93 tabelas, 1.016 colunas, 167 defaults mapeados; indices, PKs, 85 FKs, 23 tabelas com CHECK (38 expressoes candidatas), 3 UNIQUEs parciais tratados e colunas de logos como MEDIUMBLOB. Collation binaria candidata por coluna/index, sem prova de identidade integral com SQLite.
+- **Bloqueios explicitos:** 3 triggers de protecao nao convertidas; CHECKs, valores padrao, comprimentos VARCHAR e collation exigem testes no MariaDB 11.8 e com dados sinteticos; nao ativar app ou importar dados reais. O SQL nao e migration definitiva e nao fornece rollback automatico de DDL.
+- **E00 pendencias complementares:** validar identidade/certificado TLS, senha operacional exclusiva, variaveis PM2 antes de transportar dados reais.
+- **Proxima etapa:** E04-B — testar SQL isolado no MariaDB `acerttapay_e04_scratch`, revisar falhas, converter triggers e criar regressao de equivalencia entre os bancos, SEM tocar `acerttapay_lab` nem `data/app.db`.
+- **Escopo de implantacao:** branch `mariadb_implementar`, exclusivamente Laboratorio; nenhum merge `desenvolvimento`/`main`, nenhuma migration real, nenhuma instalacao de driver MariaDB no app.
+- **Evidencias:** `docs/roadmaps/RELATORIO_E04A.md`, `docs/releases/8.3.6.md`; status e testes detalhados nesses arquivos.
 
 ## Estado vigente — E03-B consolidada + E04-P preliminar (8.3.5)
 

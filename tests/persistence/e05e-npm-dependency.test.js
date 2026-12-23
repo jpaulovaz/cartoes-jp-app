@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const child = require('node:child_process');
 const { verifyLock, verifyInstalled, REQUIRED_LOCK_PACKAGES, PIN } = require('../../scripts/verify-mariadb-e05e-dependency');
@@ -13,7 +14,7 @@ const cloned = obj => JSON.parse(JSON.stringify(obj));
 test('E05-E: pacote npm verdadeiro declara driver exato e lockfile integro', () => {
   const result = verifyLock(pkg, lock);
   assert.equal(result.driverVersion, PIN);
-  assert.equal(result.applicationVersion, '8.3.14');
+  assert.equal(result.applicationVersion, '8.3.15');
   assert.equal(result.addedGraphEntriesVerified, 7);
 });
 
@@ -87,4 +88,32 @@ test('E05-E: modo installed recusa depender apenas de NODE_PATH externo', () => 
     return;
   }
   assert.throws(() => verifyInstalled(root), /E05E_DRIVER_NOT_INSTALLED_IN_PROJECT/);
+});
+
+// E05-E hotfix: mariadb@3.5.6 publishes an `exports` map with no `main`.
+// Reproduce the real package layout without network access or database credentials.
+test('E05-E 8.3.15: exports-only CommonJS package works without main', () => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'acerttapay-e05e-exports-'));
+  try {
+    const driverDir = path.join(fixture, 'node_modules', 'mariadb');
+    fs.mkdirSync(path.join(driverDir, 'dist'), { recursive: true });
+    fs.writeFileSync(path.join(fixture, 'package.json'), '{"name":"fixture","version":"8.3.15"}');
+    fs.writeFileSync(path.join(driverDir, 'package.json'), JSON.stringify({
+      name: 'mariadb', version: PIN, type: 'module',
+      exports: { '.': { require: './dist/promise.cjs', import: './promise.js' } }
+    }));
+    fs.writeFileSync(path.join(driverDir, 'dist', 'promise.cjs'),
+      'module.exports = { createPool() { return {}; } };\n');
+    // This was the buggy operation, since the package has exports but no main.
+    assert.throws(() => require(driverDir), /Cannot find module/);
+    assert.deepEqual(verifyInstalled(fixture),
+      { driverVersion: PIN, localInstall: true, poolCreated: false });
+  } finally { fs.rmSync(fixture, { recursive: true, force: true }); }
+});
+
+test('E05-E 8.3.15: installed checker does not accept an external package', () => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'acerttapay-e05e-empty-'));
+  try {
+    assert.throws(() => verifyInstalled(fixture), /E05E_DRIVER_NOT_INSTALLED_IN_PROJECT/);
+  } finally { fs.rmSync(fixture, { recursive: true, force: true }); }
 });

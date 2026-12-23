@@ -8,6 +8,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createRequire } = require('node:module');
 const ROOT = path.resolve(__dirname, '..');
 const PIN = '3.5.6';
 const REQUIRED_LOCK_PACKAGES = Object.freeze([
@@ -50,7 +51,15 @@ function verifyInstalled(root = ROOT) {
   if (!fs.existsSync(metadataPath)) throw new Error('E05E_DRIVER_NOT_INSTALLED_IN_PROJECT');
   const metadata = JSON.parse(fs.readFileSync(metadataPath, 'utf8'));
   assert.equal(metadata.version, PIN, 'E05E_INSTALLED_DRIVER_VERSION_MISMATCH');
-  const driver = require(driverPath);
+  // The MariaDB 3.5.6 package uses conditional exports and has no 'main'.
+  // Loading a directory via require(driverPath) ignores those exports and fails.
+  // Resolve the package by name in the project's dependency graph instead.
+  const projectRequire = createRequire(path.join(root, 'package.json'));
+  const resolvedFile = fs.realpathSync(projectRequire.resolve('mariadb'));
+  const localPackage = fs.realpathSync(driverPath);
+  assert.ok(resolvedFile.startsWith(localPackage + path.sep),
+    'E05E_DRIVER_OUTSIDE_PROJECT');
+  const driver = projectRequire('mariadb');
   assert.equal(typeof driver.createPool, 'function', 'E05E_INVALID_DRIVER_EXPORT');
   return { driverVersion: metadata.version, localInstall: true, poolCreated: false };
 }

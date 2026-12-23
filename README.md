@@ -2,7 +2,14 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.14` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B/C/D:** ensaios com conector oficial MariaDB 3.5.6 homologados tecnicamente no scratch, com TLS, transações, duas conexões, isolamento e cinco consultas reais. **E05-E 8.3.14:** dependência oficial pinada e lockfile npm fornecido pelo Odroid integrados para instalação reprodutível no Laboratório; aguarda `npm ci` e validação no Odroid.
+**Versão de código documentada:** `8.3.15` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C NO PAD validada no MariaDB (29 + 16 testes e rollback)**. **E05-A:** 124/124 testes aprovados no Odroid; **E05-B/C/D:** ensaios com conector oficial MariaDB 3.5.6 homologados tecnicamente no scratch, com TLS, transações, duas conexões, isolamento e cinco consultas reais. **E05-E 8.3.14:** dependência oficial e lockfile instalados pelo npm no Odroid; **8.3.15:** corrige somente o verificador `--installed` para respeitar as exportações condicionais do driver MariaDB 3.5.6, ainda aguardando teste no Odroid.
+
+
+## Laboratório MariaDB — Correção de verificação E05-E (8.3.15)
+
+Na 8.3.14, `npm ci` concluiu normalmente no Odroid. O verificador posterior falhou ao usar `require()` com o caminho físico da pasta `node_modules/mariadb`, embora o conector 3.5.6 exponha a entrada CommonJS pelo campo `exports`, não por `main`. A 8.3.15 corrige o resolvedor, mantendo a verificação de que o driver instalado pertence ao próprio projeto. Nenhuma dependência nova, conexão automática, migration, dado financeiro ou regra de negócio é alterada.
+
+Verificações de instalação no Laboratório: `node scripts/verify-mariadb-e05e-dependency.js --installed`, testes direcionados, PM2 e navegação. **Não repetir `npm ci` para corrigir essa falha do verificador.** Plano mestre e situação atual em `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`.
 
 ## Laboratório MariaDB — E05-C (8.3.12)
 

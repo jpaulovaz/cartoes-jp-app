@@ -1,14 +1,24 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**  
-> Referência do pacote: **AcerttaPay 8.3.14**, branch `mariadb_implementar`; baseline consolidada 8.3.13 e lockfile verdadeiro fornecido pelo Odroid conferidos.  
-> **Estado atualizado em 23/12/2026:** E00–E03 homologadas nos recortes anteriores; E04-C validada no scratch (93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers, 45 testes SQL); E05-B/C/D homologadas **tecnicamente** no MariaDB real de testes com driver 3.5.6, TLS, transações, duas sessões e cinco SELECTs reais; **E05-E 8.3.14 implementada/testada na montagem, aguardando instalação e validação no Odroid**.  
+> Referência do pacote: **AcerttaPay 8.3.15**, branch `mariadb_implementar`; baseline consolidada 8.3.13 e lockfile verdadeiro fornecido pelo Odroid conferidos.  
+> **Estado atualizado em 23/12/2026:** E00–E03 homologadas nos recortes anteriores; E04-C validada no scratch (93 tabelas, 1.018 colunas, 85 FKs, 38 CHECKs, 3 triggers, 45 testes SQL); E05-B/C/D homologadas **tecnicamente** no MariaDB real de testes com driver 3.5.6, TLS, transações, duas sessões e cinco SELECTs reais; **E05-E 8.3.14 instalada no Odroid, `npm ci` finalizado, mas verificador `--installed` e 1/155 teste falharam por bug de carregamento do pacote via diretório; PATCH 8.3.15 corrige apenas a verificação e aguarda instalação.**  
 > **Banco operacional:** SQLite. **Nunca migrado:** `acerttapay_lab`. Nenhuma seleção de engine MariaDB no startup.  
-> **Próximo teste:** E05-D `--check` (cinco SELECTs reais) e `--exercise-temp` (fixtures isoladas, sem tabela permanente). **E06 apenas proposta de UI/credenciais**, não implementada.
+> **Próximo teste:** confirmar `--installed` corrigido na 8.3.15, 170 testes direcionados esperados no Odroid, PM2/navegação. **E06 apenas proposta de UI/credenciais**, não implementada.
 
 Este plano acompanha cada pacote incremental e substitui qualquer estado histórico conflitante abaixo. As migrations/código da baseline consolidada são a fonte operacional da verdade. Alterações em schemas, dados ou segredos exigem autorização separada.
 
-## Estado vigente — E05-E 8.3.14 (integração de dependência, NÃO ativação da engine)
+## Estado vigente — correção E05-E 8.3.15 (verificação do driver, sem banco)
+
+- **Evidência recebida do Odroid para 8.3.14:** `git pull` até `e900d00`, `E05E_LOCKFILE_PASS`, `npm ci` concluído (`added 328 packages`), PM2 iniciou 8.3.14, 154/155 testes de persistência aprovados (1 falha no verificador) e 13/13 testes de notificações aprovados. Estabilidade prolongada e validação completa ainda pendentes.
+- **Causa verificada:** `verifyInstalled()` conferia a presença de `node_modules/mariadb/package.json`, mas executava `require('/.../node_modules/mariadb')`. O MariaDB 3.5.6 possui `exports` condicionais (`require` → `dist/promise.cjs`) e não define `main`, então o carregamento direto do diretório falha mesmo com o driver instalado. O teste E05-E reproduziu precisamente esse erro ao entrar no ramo de metadados presentes.
+- **Correção 8.3.15:** carregar `mariadb` pelo resolvedor Node contextualizado no repositório, exigir que `require.resolve('mariadb')` aponte para arquivo dentro do `node_modules/mariadb` local, preservar conferência de versão 3.5.6, sem aceitar apenas `NODE_PATH`. Incluída regressão de pacote exports-only. **Não alterar driver ou lockfile npm além da versão da aplicação**, nem reinstalar dependências desnecessariamente.
+- **Validação montagem 8.3.15:** 157 testes de persistência (152 aprovados, 5 ignorados por driver SQLite nativo ausente, 0 falhas), 13/13 de notificações; suíte geral 1.267 testes (1.072 aprovados, 189 falhas, 6 ignorados), com **as mesmas 189 falhas nominais da 8.3.14**. `verify:summary` e `verify:summary-ui` passam; demais verificadores históricos seguem com falhas. ZIP reaplicado sobre 8.3.14 limpa: 772/772 arquivos idênticos. `--installed` com o driver real segue pendente no Odroid.
+- **Próxima validação no Odroid:** `git pull` da 8.3.15, `node scripts/verify-mariadb-e05e-dependency.js --installed`, `node --test tests/persistence/*.test.js`, testes de notificações, PM2, navegação e `git status`; `npm ci` não é necessário. Se passar, registrar E05-E como homologada tecnicamente.
+- **Segurança:** `npm ci` reportou 21 vulnerabilidades (3 low, 4 moderate, 12 high, 2 critical) e módulos obsoletos, ainda sem advisories individuais. Não executar `npm audit fix --force`; auditar em trilha separada antes de promover.
+- **Isolamento:** SQLite operacional; MariaDB como engine segue bloqueado, `acerttapay_lab` intocado e nenhum dado migrado.
+
+## Histórico — E05-E 8.3.14 (integração de dependência, NÃO ativação da engine)
 
 - **Resultado E05-D comprovado no Odroid:** usuário aplicou 8.3.13 (commit `e4c251f`), executou 144/144 testes de persistência e 13/13 de notificações, PM2 iniciou a versão. `E05D_READONLY_REPOSITORIES_PASS` e `E05D_TEMP_REPOSITORY_PARITY_PASS {realRepositoryMethods:5,isolation:true,bigInt:true,tempOnly:true} TEMP_ONLY_CLEANUP_COMPLETE` passaram no MariaDB scratch com TLS. Não foi realizada migração.
 - **E05-E 8.3.14 implementada localmente:** incorporados `package.json` e `package-lock.json` autênticos gerados via npm no Odroid, com `mariadb@3.5.6` pinado, sete novas entradas de dependências e integridades verificadas; versões atualizadas em manifestos e Service Worker. Script offline `scripts/verify-mariadb-e05e-dependency.js` e regressões não acessam banco. A instalação real com `npm ci` **ainda deve ser executada e comprovada no Odroid**.

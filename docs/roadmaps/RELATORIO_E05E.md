@@ -43,3 +43,11 @@ O npm no Odroid reportou **21 vulnerabilidades**: 3 low, 4 moderate, 12 high, 2 
 - Suíte geral: **1.265 testes, 1.070 aprovados, 189 falhas e 6 ignorados**. Não aprovada. Comparação nominal das 189 falhas com o log disponível da 8.3.13 demonstrou **os mesmos 189 casos**, sem falhas adicionais identificadas.
 - `verify:summary` e `verify:summary-ui` passaram. `verify:refactor`, `verify:deployment`, `verify:ui-theme` e `verify:rebrand` falharam também na baseline 8.3.13 por expectativas antigas de código/assets; os scripts não foram modificados para forçar aprovação.
 - `npm ci` e `--installed` **não executados nesta montagem**, pois não há acesso verificado ao registry para as dependências npm; dependência instalada e integração real dependem do ensaio no Odroid.
+
+## Complemento pós-instalação — PATCH 8.3.15
+
+O usuário aplicou a 8.3.14 no Odroid, validou `E05E_LOCKFILE_PASS` e concluiu `npm ci` (328 pacotes instalados). O PM2 iniciou a versão 8.3.14. O modo `--installed` e um dos 155 testes de persistência falharam com `Cannot find module '/opt/cartoes-jp-app/node_modules/mariadb'`, embora o próprio teste tenha constatado a existência de `node_modules/mariadb/package.json` (seguindo o ramo de pacote presente). Outros 154/155 testes e 13/13 de notificações passaram.
+
+**Causa comprovada:** o `mariadb@3.5.6` usa `exports` condicionais e não possui campo `main`; `require()` direto da pasta não seleciona a entrada CommonJS `dist/promise.cjs`. A correção 8.3.15 usa `createRequire()` contextualizado no repositório e `require('mariadb')`, conferindo que a resolução se encontra sob o diretório instalado localmente. Testes adicionais reproduzem um pacote com `exports` e sem `main`, além da ausência do driver local.
+
+A 8.3.15 não altera dependências, driver, tabelas, migrations, dados financeiros ou modo de conexão. O ensaio real `--installed` no Odroid permanece pendente.

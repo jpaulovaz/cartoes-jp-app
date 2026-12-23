@@ -44,6 +44,7 @@ const { createSessionStore } = require('./src/app/sessionStore');
 const db = require("./src/db");
 const { version: APP_VERSION } = require('./package.json');
 const { createNotificationNavigationRepository } = require('./src/repositories/notificationNavigation.repository');
+const { createPersistence } = require('./src/persistence');
 const { createNotificationNavigationService } = require('./src/services/notificationNavigation.service');
 const { buildMonthTransactionHref, parseFocusedTransactionId } = require('./src/services/transactionNavigation.service');
 const { calculateMonthPageKpis } = require('./src/services/monthPageKpis.service');
@@ -7884,6 +7885,8 @@ registerNotificationsRoutes(app, {
   getNotificationByHrefForUser: (href, userId) => db.prepare(`
     SELECT * FROM notifications WHERE href=? AND user_id=? ORDER BY id DESC LIMIT 1
   `).get(href, userId),
+  // E02-B: consulta apenas de leitura, sem mudanca nos demais repositories.
+  persistence: createPersistence({ connection: db }),
   resolveNotificationDestination: (notification, userId) => notificationNavigationService.resolve(notification, userId),
   markNotificationAsRead,
   deleteNotificationForUser

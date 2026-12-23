@@ -3,15 +3,27 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendências complementares abertas); E01-A/B/C/D concluídas como auditorias; E02-A aprovada e implementada em PATCH 8.3.1 para o Laboratorio; instalacao/homologacao pendentes. MariaDB nao ativado.  
-> **Próximo marco:** instalar e homologar a E02-A no Laboratorio; depois discutir E02-B. Nao ativar MariaDB nem copiar dados.  
+> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendencias complementares abertas); E01-A/B/C/D auditorias concluidas; E02-A homologada no Laboratorio com 10/10 testes reais e navegacao; E02-B implementada no PATCH 8.3.2, aguardando instalacao/homologacao. MariaDB nao ativado.
+> **Proximo marco:** instalar e homologar E02-B no Laboratorio. Nao ativar MariaDB nem copiar dados.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
 
-## Estado vigente — E02-A implementada e empacotada para Laboratorio (23/12/2026)
+## Estado vigente — E02-B implementada e aguardando homologacao (8.3.2)
 
-**Esta seção é a posição atual e prevalece sobre os registros históricos posteriores.**
+**Esta secao prevalece sobre o historico de E02-A que vem abaixo.**
+
+- **Baseline tecnica:** pacote completo 8.3.0 recebido do usuario + incremental E02-A 8.3.1. `package.json`/lockfile da nova entrega: 8.3.2. Branch alvo `mariadb_implementar`.
+- **E02-A HOMOLOGADA:** testes reais no Odroid 10/10, PM2 8.3.1 online apos 88s, Git limpo, navegacao confirmada pelo usuario. Os logs incluiram tracos de erro sem timestamps compativeis com revisoes antigas; nao foram atribuidos a E02-A. Se reaparecerem, investigar separadamente com log datado.
+- **E02-B IMPLEMENTADA (pendente instalacao):** adaptador SQLite conectado a `src/repositories/notifications.repository.js` somente para SELECT por `href` e `user_id` via metodo async. Rota legada aguarda Promise e captura erro; consumidores sincronicos preservados. A marcação como lido permanece no fluxo antigo. Testes sinteticos adicionados.
+- **Transacoes:** especificacao em `src/persistence/TRANSACTIONS.md`; nao ha implementacao de `withTransaction` nem alteracao financeira.
+- **Motor ativo:** SQLite. MariaDB 11.8.9 no Laboratorio `192.168.0.124:3315`, banco `acerttapay_lab`, sem schema/dados migrados. Nao definir `ACERTTAPAY_DB_ENGINE=mariadb`.
+- **E00 aberto (seguranca complementar):** identidade TLS/certificado MariaDB, senha exclusiva da conta Lab, variaveis efetivas PM2. `app.db` raiz protegido por `.gitignore` e `git status --short` reportado limpo no Odroid.
+- **Proxima acao:** aplicar 8.3.2 apenas sobre a 8.3.1, executar testes de persistencia e notificacoes no Odroid, verificar notificacoes e navegador e homologar; depois delimitar E02-C. Ver `docs/roadmaps/RELATORIO_E02B.md`.
+
+## Historico E02-A — Antes da instalacao/homologacao (23/12/2026)
+
+**Registro historico:** esta secao descreve o estado ANTERIOR a E02-B. A secao E02-B no inicio do plano e a vigente.
 
 - **Baseline de referência:** AcerttaPay **8.3.0**; pacote completo `cartoes-jp-app-new-baseline.zip` (package.json/lockfile 8.3.0), branch laboratorial **`mariadb_implementar`**. PATCH **8.3.1 E02-A** implementado sobre esta baseline, ainda nao instalado/homologado.
 - **Banco ativo:** SQLite `data/app.db`. Servidor MariaDB 11.8.9 remoto `192.168.0.124:3315`, banco `acerttapay_lab`, autenticação `acerttapay_lab_app` verificada com conexão TLS. **MariaDB ainda sem tabelas do AcerttaPay ou dados migrados**, conforme última verificação fornecida.

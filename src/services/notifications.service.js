@@ -97,16 +97,37 @@ function createNotificationsService(deps = {}) {
     };
   }
 
-  function openLegacyNotification(userId, legacyHref) {
+  function validatedLegacyHref(legacyHref) {
     const href = String(legacyHref || '').trim();
-    if (!href.startsWith('/') || href.startsWith('//') || href.length > 512 || /[\\\r\n]/.test(href)) {
-      return { redirectTo: '/geral' };
-    }
-    const notification = repository.getNotificationByHrefForUser?.(href, userId);
+    return href.startsWith('/') && !href.startsWith('//') && href.length <= 512 && !/[\\\r\n]/.test(href)
+      ? href : null;
+  }
+
+  function finishLegacyNotificationLookup(notification, userId, href) {
     if (notification) return openNotification(Number(notification.id), userId);
-    // Pushes de rotinas nao persistidas podem apontar para uma competencia valida.
+    // Pushes antigos nao persistidos continuam usando somente destinos internos validos.
     const { safeInternalHref } = require('./notificationNavigation.service');
     return { redirectTo: safeInternalHref(href) || '/geral' };
+  }
+
+  // Compatibilidade: consumidores existentes ainda recebem resultado sincrono.
+  function openLegacyNotification(userId, legacyHref) {
+    const href = validatedLegacyHref(legacyHref);
+    if (!href) return { redirectTo: '/geral' };
+    const notification = repository.getNotificationByHrefForUser?.(href, userId);
+    return finishLegacyNotificationLookup(notification, userId, href);
+  }
+
+  // E02-B: utilizado apenas pela rota de abertura de notificação antiga.
+  // Nao altera o fluxo sincrono de marcacao de leitura nem transacoes.
+  async function openLegacyNotificationAsync(userId, legacyHref) {
+    const href = validatedLegacyHref(legacyHref);
+    if (!href) return { redirectTo: '/geral' };
+    if (typeof repository.getNotificationByHrefForUserAsync !== 'function') {
+      return openLegacyNotification(userId, href);
+    }
+    const notification = await repository.getNotificationByHrefForUserAsync(href, userId);
+    return finishLegacyNotificationLookup(notification, userId, href);
   }
 
   return {
@@ -117,7 +138,8 @@ function createNotificationsService(deps = {}) {
     deleteNotification,
     readNotification,
     openNotification,
-    openLegacyNotification
+    openLegacyNotification,
+    openLegacyNotificationAsync
   };
 }
 

@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.1` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. A 8.3.1 não foi instalada/homologada pelo usuário.
+**Versão de código documentada:** `8.3.2` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. A 8.3.1 foi homologada no Laboratório; a 8.3.2 aguarda instalação e homologação.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -23,11 +23,19 @@ Aplicação de controle financeiro pessoal e compartilhado para **cartões, comp
 
 O documento cobre arquitetura e contratos financeiros, inventário SQL, persistência dual, migration, manutenção, cópia e reconciliação integral, corte **definitivo** para MariaDB, multi-instância, sessões, arquivos compartilhados, Pluggy/jobs, testes, segurança, backup/restore, aprovação e estado atualizado para continuidade.
 
-**Decisões aprovadas:** instalação nova continua usando **SQLite**; MariaDB será opcional; a migração ocorrerá apenas por comando administrativo, com manutenção global e validação; **não haverá retorno automático a SQLite após a ativação do MariaDB**. E00 (conectividade) e E01-A/B/C/D (auditorias) foram executadas no Laboratório. A E02-A introduz apenas a fronteira de persistência SQLite; **nenhum dado foi migrado e nenhuma conexão MariaDB foi habilitada no aplicativo**.
+**Decisões aprovadas:** instalação nova continua usando **SQLite**; MariaDB será opcional; a migração ocorrerá apenas por comando administrativo, com manutenção global e validação; **não haverá retorno automático a SQLite após a ativação do MariaDB**. E00 (conectividade) e E01-A/B/C/D (auditorias) foram executadas no Laboratório. A E02-A introduziu a fronteira de persistência SQLite; a E02-B integra uma leitura real de aviso antigo; **nenhum dado foi migrado e nenhuma conexão MariaDB foi habilitada no aplicativo**.
 
-**Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
+**Estado das branches:** a branch `mariadb_implementar` foi confirmada no Odroid pelo usuario. A sincronizacao da `main` e eventuais merges entre branches ainda dependem de verificacao no GitHub; nenhum merge foi executado por esta entrega.
 
 ---
+
+## Laboratório MariaDB — E02-B (8.3.2)
+
+- **Primeira integração real:** consulta de aviso antigo em `/notifications/legacy/open` usa o adaptador SQLite assíncrono na fronteira `routes → controllers → services → repositories`. A marcação como lido e a API legada continuam com o comportamento existente.
+- **Segurança:** mantém `WHERE user_id = ?`, valida destinos internos e trata rejeição de Promise no Express 4. Nenhuma operação financeira convertida.
+- **Transações:** apenas contrato técnico documentado em `src/persistence/TRANSACTIONS.md`; `withTransaction` e MariaDB **não estão habilitados**.
+- **Estado:** E02-A **homologada** no Laboratório (10/10 testes no Odroid, navegação validada); E02-B implementada localmente, **não homologada**.
+- [Relatório E02-B](docs/roadmaps/RELATORIO_E02B.md) · [Notas de release 8.3.2](docs/releases/8.3.2.md) · [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
 ## Laboratório MariaDB — E02-A (8.3.1)
 
@@ -35,7 +43,7 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 - **Novidade interna:** módulo `src/persistence` com `queryOne`, `queryAll` e `execute`, retornando Promises; SQLite usa o driver síncrono existente e conexão injetada. Não significa I/O não bloqueante nem implementa transações assíncronas.
 - **Segurança:** a variável opcional `ACERTTAPAY_DB_ENGINE` ausente ou `sqlite` conserva o comportamento atual. Qualquer outro motor (inclusive `mariadb`) falha explicitamente antes das migrations; não há fallback silencioso.
 - **Compatibilidade:** nenhum repository operacional, cálculo, migration, sessão, scheduler ou integração foi migrado. Nenhuma mudança de schema, dependência npm ou cache PWA; o novo módulo ainda não é usado pelas rotas atuais.
-- **Teste e continuidade:** [relatório E02-A](docs/roadmaps/RELATORIO_E02A.md), [release 8.3.1](docs/releases/8.3.1.md) e [plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md). Ainda exige testes com o driver nativo e homologação do Laboratório.
+- **Teste e continuidade:** [relatório E02-A](docs/roadmaps/RELATORIO_E02A.md), [release 8.3.1](docs/releases/8.3.1.md) e [plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md). Testes nativos e navegação homologados no Laboratório em 23/12/2026 (10/10 aprovados).
 
 ## Histórico recente: atualização 8.3.0 — Linguagem, seleção de mês em imagens e drawers Desktop (Pré-Produção)
 

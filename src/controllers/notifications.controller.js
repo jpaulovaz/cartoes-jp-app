@@ -81,10 +81,20 @@ function createNotificationsController(deps = {}) {
       return res.redirect(result.redirectTo);
     },
 
-    openLegacyNotification(req, res) {
-      const result = service.openLegacyNotification(req.user.id, req.query?.target);
-      applyFlash(req, result.flash);
-      return res.redirect(result.redirectTo);
+    async openLegacyNotification(req, res) {
+      try {
+        const result = typeof service.openLegacyNotificationAsync === 'function'
+          ? await service.openLegacyNotificationAsync(req.user.id, req.query?.target)
+          : service.openLegacyNotification(req.user.id, req.query?.target);
+        applyFlash(req, result.flash);
+        return res.redirect(result.redirectTo);
+      } catch (error) {
+        // Express 4 nao captura automaticamente rejeicoes de handlers async.
+        // Falha fechada sem revelar dados de outros usuarios nem destino bruto.
+        console.error('[notifications] Falha na consulta de aviso antigo:', error?.message || error);
+        if (res.headersSent) return;
+        return res.redirect('/geral');
+      }
     }
   };
 }

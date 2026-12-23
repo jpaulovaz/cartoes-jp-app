@@ -1,8 +1,10 @@
 # E02-A - contrato experimental de persistencia (Laboratorio)
 
-**Estado:** adaptador SQLite criado e testavel, mas **nao ligado ao runtime de
-negocio**. O codigo operacional continua utilizando `src/db.js` (`better-sqlite3`)
-e suas migrations oficiais, sem mudancas na logica financeira.
+**Estado E03-A:** adaptador SQLite injetado no repository de notificacoes para
+SELECTs por href/ID. Os GETs de abertura e o POST de marcar lido aguardam a
+leitura via Promise e capturam rejeicoes em Express 4. Os UPDATEs e demais
+operacoes continuam pelo caminho legado `src/db.js` (`better-sqlite3`) com
+migrations oficiais. Nenhuma regra financeira mudou.
 
 ## Consumidores futuros
 

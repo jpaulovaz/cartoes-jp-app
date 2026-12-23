@@ -15,6 +15,24 @@ function createNotificationsController(deps = {}) {
     }
   }
 
+  // E03-A: fronteira unificada para Promises em Express 4.
+  // Os tres handlers aguardam o service e encerram falhas sem segundo redirect.
+  async function sendNotificationRedirect(req, res, operation, { context, stayOnPage = false }) {
+    try {
+      const result = await operation();
+      if (res.headersSent || res.writableEnded) return;
+      applyFlash(req, result?.flash);
+      const destination = stayOnPage
+        ? redirectBackOr(req, '/geral')
+        : (result?.redirectTo || '/geral');
+      return res.redirect(destination);
+    } catch (error) {
+      console.error(`[notifications] ${context}:`, error?.message || error);
+      if (res.headersSent || res.writableEnded) return;
+      return res.redirect('/geral');
+    }
+  }
+
   return {
     subscribePush(req, res) {
       try {
@@ -69,43 +87,29 @@ function createNotificationsController(deps = {}) {
     },
 
     readNotification(req, res) {
-      const result = service.readNotification(Number(req.params.id), req.user.id);
-      applyFlash(req, result.flash);
-      // Marcar como lido nao executa a acao do aviso nem tira o usuario da tela.
-      return res.redirect(redirectBackOr(req, '/geral'));
+      return sendNotificationRedirect(req, res, () => (
+        typeof service.readNotificationAsync === 'function'
+          ? service.readNotificationAsync(Number(req.params.id), req.user.id)
+          : service.readNotification(Number(req.params.id), req.user.id)
+      ), { context: 'Falha ao marcar aviso como lido', stayOnPage: true });
     },
 
-    async openNotification(req, res) {
-      try {
-        const result = typeof service.openNotificationAsync === 'function'
-          ? await service.openNotificationAsync(Number(req.params.id), req.user.id)
-          : service.openNotification(Number(req.params.id), req.user.id);
-        applyFlash(req, result.flash);
-        return res.redirect(result.redirectTo);
-      } catch (error) {
-        // Express 4: falhas de Promise nao sao encaminhadas automaticamente.
-        // Nao expor dados de outros usuarios nem responder duas vezes.
-        console.error('[notifications] Falha na leitura de aviso por ID:', error?.message || error);
-        if (res.headersSent) return;
-        return res.redirect('/geral');
-      }
+    openNotification(req, res) {
+      return sendNotificationRedirect(req, res, () => (
+        typeof service.openNotificationAsync === 'function'
+          ? service.openNotificationAsync(Number(req.params.id), req.user.id)
+          : service.openNotification(Number(req.params.id), req.user.id)
+      ), { context: 'Falha na leitura de aviso por ID' });
     },
 
-    async openLegacyNotification(req, res) {
-      try {
-        const result = typeof service.openLegacyNotificationAsync === 'function'
-          ? await service.openLegacyNotificationAsync(req.user.id, req.query?.target)
-          : service.openLegacyNotification(req.user.id, req.query?.target);
-        applyFlash(req, result.flash);
-        return res.redirect(result.redirectTo);
-      } catch (error) {
-        // Express 4 nao captura automaticamente rejeicoes de handlers async.
-        // Falha fechada sem revelar dados de outros usuarios nem destino bruto.
-        console.error('[notifications] Falha na consulta de aviso antigo:', error?.message || error);
-        if (res.headersSent) return;
-        return res.redirect('/geral');
-      }
+    openLegacyNotification(req, res) {
+      return sendNotificationRedirect(req, res, () => (
+        typeof service.openLegacyNotificationAsync === 'function'
+          ? service.openLegacyNotificationAsync(req.user.id, req.query?.target)
+          : service.openLegacyNotification(req.user.id, req.query?.target)
+      ), { context: 'Falha na consulta de aviso antigo' });
     }
+
   };
 }
 

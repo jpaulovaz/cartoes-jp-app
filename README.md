@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.3` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A e E02-B homologadas** no Laboratório; a E02-C (8.3.3) aguarda instalação e homologação.
+**Versão de código documentada:** `8.3.4` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C homologadas** no Laboratório; **E03-A implementada**, aguardando instalação e homologação.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -23,18 +23,27 @@ Aplicação de controle financeiro pessoal e compartilhado para **cartões, comp
 
 O documento cobre arquitetura e contratos financeiros, inventário SQL, persistência dual, migration, manutenção, cópia e reconciliação integral, corte **definitivo** para MariaDB, multi-instância, sessões, arquivos compartilhados, Pluggy/jobs, testes, segurança, backup/restore, aprovação e estado atualizado para continuidade.
 
-**Decisões aprovadas:** instalação nova continua usando **SQLite**; MariaDB será opcional; a migração ocorrerá apenas por comando administrativo, com manutenção global e validação; **não haverá retorno automático a SQLite após a ativação do MariaDB**. E00 (conectividade) e E01-A/B/C/D (auditorias) foram executadas no Laboratório. A E02-A introduziu a fronteira SQLite; a E02-B integra a leitura de aviso antigo; a E02-C adiciona uma segunda consulta real por ID e uma trava explícita de capacidade transacional. **Nenhum dado foi migrado e nenhuma conexão MariaDB foi habilitada no aplicativo**.
+**Decisões aprovadas:** instalação nova continua usando **SQLite**; MariaDB será opcional; a migração ocorrerá apenas por comando administrativo, com manutenção global e validação; **não haverá retorno automático a SQLite após a ativação do MariaDB**. E00 (conectividade) e E01-A/B/C/D (auditorias) foram executadas no Laboratório. A E02-A introduziu a fronteira SQLite; a E02-B integra a leitura de aviso antigo; a E02-C adiciona uma segunda consulta real por ID e uma trava explícita de capacidade transacional. A E03-A integra também o POST de leitura por ID, com tratamento assíncrono no Express 4. **Nenhum dado foi migrado e nenhuma conexão MariaDB foi habilitada no aplicativo**.
 
 **Estado das branches:** a branch `mariadb_implementar` foi confirmada no Odroid pelo usuario. A sincronizacao da `main` e eventuais merges entre branches ainda dependem de verificacao no GitHub; nenhum merge foi executado por esta entrega.
 
 ---
+
+## Laboratório MariaDB — E03-A (8.3.4)
+
+- **Etapas homologadas:** E02-A, E02-B e E02-C. A E02-C passou em **43/43 testes no Odroid N2**, com confirmação funcional pelo usuário; o PM2 registrou paradas controladas (`SIGINT`, saída `0`) e `unstable restarts = 0`.
+- **Terceira integração real:** o POST `/notifications/:id/read` agora utiliza `readNotificationAsync`, com SELECT por ID/`user_id` na interface de persistência. A marcação de leitura continua por `markNotificationAsRead` síncrono existente. Destinos, flash, `redirectBackOr` e isolamento entre usuários permanecem inalterados.
+- **Controllers em Express 4:** POST marcar como lida, GET abrir por ID e GET abrir aviso antigo passam por um limite único que aguarda Promises, captura falhas e impede redirecionamento depois de resposta enviada.
+- **Compatibilidade:** métodos síncronos antigos e fallback sem adaptador permanecem. Não criamos transações assíncronas, mudamos regras financeiras, sessões, Pluggy, schema ou banco operacional.
+- **Estado:** E03-A implementada e testada localmente; aguardando instalação/homologação no Laboratório. **MariaDB continua sem uso pelo aplicativo**.
+- [Relatório E03-A](docs/roadmaps/RELATORIO_E03A.md) · [Release 8.3.4](docs/releases/8.3.4.md) · [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
 ## Laboratório MariaDB — E02-C (8.3.3)
 
 - **E02-B homologada em 23/12/2026:** 19/19 testes de persistência e 13/13 de notificações no Odroid; PM2 estável, Git limpo, navegação e marcação de leitura de aviso antigo confirmadas pelo usuário.
 - **Segunda consulta real:** abertura de `/notifications/:id/open` usa `queryOne` com `id` e `user_id` no adaptador SQLite. Escrita de leitura permanece no caminho síncrono anterior, preservando autorização e destinos. O endpoint POST de marcar lido não muda.
 - **Limite transacional explícito:** `requireAsyncTransactionSupport` recusa `withTransaction` indisponível no SQLite, sem gerar SQL ou conexão. Nunca usar `db.transaction(async () => ...)`.
-- **Estado:** E02-C implementada somente na branch `mariadb_implementar`; aguarda validação e homologação no Laboratório. MariaDB segue vazio e desativado.
+- **Estado histórico:** E02-C homologada no Laboratório (43/43 testes no Odroid, navegação e notificações confirmadas). MariaDB segue vazio e desativado.
 - [Relatório E02-C](docs/roadmaps/RELATORIO_E02C.md) · [Release 8.3.3](docs/releases/8.3.3.md) · [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
 ## Laboratório MariaDB — E02-B (8.3.2)

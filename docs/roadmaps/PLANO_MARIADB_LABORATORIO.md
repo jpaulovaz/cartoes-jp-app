@@ -3,15 +3,25 @@
 > **Documento de continuidade, arquitetura, segurança e implantação por etapas**  
 > Referência inicial de código: **AcerttaPay 8.3.0**, `package.json` e `package-lock.json` conferidos em 23/12/2026.  
 > **Ambiente autorizado para experimentar:** Laboratório, em branch isolada.  
-> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendencias complementares abertas); E01-A/B/C/D auditorias concluidas; E02-A homologada no Laboratorio com 10/10 testes reais e navegacao; E02-B instalada/homologada no Laboratorio (32/32 testes do Odroid, PM2 estavel, navegacao real confirmada); E02-C implementada no PATCH 8.3.3, aguardando instalacao/homologacao. MariaDB nao ativado.
-> **Proximo marco:** testar e homologar E02-C no Laboratorio. Nao ativar MariaDB nem copiar dados.
+> **Estado do projeto MariaDB (23/12/2026):** E00 conectividade validada (pendencias complementares abertas); E01-A/B/C/D auditorias concluidas; E02-A/B/C **homologadas no Laboratorio**; E03-A implementada no PATCH 8.3.4, aguardando instalacao/homologacao. MariaDB nao ativado.
+> **Proximo marco:** instalar e homologar E03-A no Laboratorio. Nao ativar MariaDB nem copiar dados.
 > **Dono das decisões de ativação, homologação e promoção:** usuário responsável pelo AcerttaPay.
 
 Este é o **documento canônico do projeto MariaDB**. Atualizá-lo **em cada pacote/etapa** torna possível continuar em outro chat, computador ou sessão sem depender de memória da conversa. O código e as migrations da *baseline consolidada da branch em trabalho* continuam sendo a fonte técnica de verdade; este documento registra intenção, contratos, critérios de aceite e evidências.
 
-## Estado vigente — E02-C implementada, aguardando homologacao (8.3.3)
+## Estado vigente — E03-A implementada, aguardando homologação (8.3.4)
 
-**Esta secao e a referencia atual; manter o historico E02-B abaixo para rastreabilidade.**
+- **Baseline:** pacote COMPLETO 8.3.0 (`cartoes-jp-app-new-baseline.zip`) + incrementais 8.3.1 E02-A, 8.3.2 E02-B e 8.3.3 E02-C conferidos por SHA dos arquivos; 723/723 arquivos idênticos à baseline reaplicada 8.3.3. Branch de destino: **`mariadb_implementar`**. Nova versão do PATCH: **8.3.4**.
+- **E02-A/B/C HOMOLOGADAS no Laboratório:** E02-C 30/30 testes de persistência e 13/13 de notificações no Odroid N2, navegação funcional confirmada, PM2 online. Investigação de restarts adicionais demonstrou encerramentos comandados (`Stopping app`, SIGINT, exit 0), `unstable restarts = 0`; não há indícios de crash causado pelos PATCHes. Não inferir autor dos comandos PM2.
+- **E03-A IMPLEMENTADA, NÃO instalada/homologada ainda:** `readNotificationAsync()` em `notifications.service` usa SELECT por ID e `user_id` (mesmo repository da E02-C) para o POST `/notifications/:id/read`; `markNotificationAsRead` continua sendo a escrita SQLite síncrona existente. Fluxos GET de abrir por ID/legado e POST de leitura compartilham limite assíncrono Express 4 com await, captura de rejeições e guarda de resposta já enviada. `readNotification()`, `openNotification()` e `openLegacyNotification()` síncronos continuam disponíveis.
+- **Segurança/compatibilidade:** operações HTTP continuam autenticadas, destinos internos e flash preservados; nenhuma transação async, operação financeira, alteração de SQL de escrita, migration, segredo, sessão, job, tabela MariaDB, fallback ou integração externa. `ACERTTAPAY_DB_ENGINE` continua ausente/`sqlite`.
+- **Testes e evidências:** direcionados 58 (54 aprovados, 0 falhas, 4 ignorados por driver ausente nesta montagem); suíte geral 1.155 (961 aprovados, 189 falhas históricas, 5 ignorados); mesmas **189 falhas nominais** da 8.3.3. Reaplicação do ZIP: 726/726 arquivos idênticos. Detalhes em `docs/roadmaps/RELATORIO_E03A.md` e `docs/releases/8.3.4.md`. Rodar testes no Odroid com driver nativo e navegador autenticado antes de homologar; os resultados locais **não substituem** homologação.
+- **E00 pendências antes de transferência real:** verificação do certificado/identidade TLS, senha operacional exclusiva e configuração efetiva PM2 sem revelar segredos. MariaDB 11.8.9 (Laboratório) `192.168.0.124:3315` segue **não ativado**.
+- **Próxima etapa após homologação:** E03-B — escolher e testar mais um recorte seguro de fluxo assíncrono, sem converter transações financeiras antes de definir estratégia transacional equivalente SQLite/MariaDB. Não antecipar E04 ou migração.
+
+## Estado histórico — E02-C implementada antes da homologação (8.3.3)
+
+**Este bloco é histórico. O estado vigente é E03-A, descrito acima.**
 
 - **Baseline verificada:** pacote completo 8.3.0 + incrementais 8.3.1 e 8.3.2; `package.json`/lockfile = 8.3.2 antes da modificacao; nova entrega 8.3.3. Branch `mariadb_implementar` exclusiva do Laboratorio.
 - **E02-A e E02-B HOMOLOGADAS:** E02-A 10/10; E02-B 19/19 testes persistencia, 13/13 testes de notificacoes, total 32/32 no Odroid; PM2 online sem reinicios adicionais apos 7min, `git status --short` limpo. Usuario confirmou no navegador que aviso antigo abre o destino e fica marcado como lido.
@@ -493,9 +503,9 @@ Preferir `503 Service Unavailable`, página de manutenção e `Retry-After` quan
 | Etapa | Conteúdo | Estado | Principal condição de saída |
 |---|---|---|---|
 | **E00** | Git, isolamento e infraestrutura Laboratório | **Conexao validada; conferencias complementares** | Teste provando impossibilidade de tocar banco/serviços reais |
-| **E01** | Inventário SQL, esquema, volumes e dados externos | **E01-A/B/C concluídas; E01-D pendente** | Limites TEXT e pendências finais documentados |
-| **E02** | Contratos de repositório e transações, sem MariaDB ativo | **Pendente** | SQLite passa regressões sem diferença financeira |
-| **E03** | Adaptação progressiva de services/controllers para async | **Pendente** | Principais fluxos e scripts usam contratos seguros |
+| **E01** | Inventário SQL, esquema, volumes e dados externos | **E01-A/B/C/D concluídas** | Limites TEXT e pendências finais documentados |
+| **E02** | Contratos de repositório e transações, sem MariaDB ativo | **E02-A/B/C homologadas no Lab** | SQLite passa regressões sem diferença financeira |
+| **E03** | Adaptação progressiva de services/controllers para async | **E03-A implementada; homologação pendente** | Principais fluxos e scripts usam contratos seguros |
 | **E04** | Esquema e migrations exclusivas MariaDB | **Pendente** | Criar/recriar schema vazio, integridade e índices OK |
 | **E05** | Adaptador MariaDB e paridade funcional | **Pendente** | Suíte equivalente nos dois motores com fixtures |
 | **E06** | Configuração administrativa e teste de conexão | **Pendente** | Opção segura, somente admin, sem mudança involuntária de banco |
@@ -749,4 +759,4 @@ As URLs são documentação técnica externa, **não** são fontes de regras fin
 - SQLite Online Backup API: https://www.sqlite.org/backup.html
 - SQLite foreign keys: https://www.sqlite.org/foreignkeys.html
 
-**Estado técnico atual em 23/12/2026:** documentação de continuidade atualizada; banco/conta MariaDB de Laboratório configurados pelo usuário e E01-A executada. **Nenhum módulo SQLite/MariaDB foi implementado, nenhuma migração/carga de tabelas realizada e nenhum merge ou alteração em Produção/Pré-Produção efetuado por esta entrega.**
+**Nota histórica E00:** o registro inicial acima antecede as implementações E02/E03. **Estado atual:** E02-A/B/C homologadas no Laboratório e E03-A implementada, ainda não instalada/homologada. SQLite ativo; MariaDB não conectado ao runtime, sem esquema/dados migrados. Nenhum merge para Pré-Produção/Produção foi realizado por este pacote.

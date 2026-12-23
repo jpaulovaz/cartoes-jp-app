@@ -73,12 +73,10 @@ function createNotificationsService(deps = {}) {
     return { status: 200, body: { ok: true, id: notificationId }, flash: { type: 'success', message: 'Notificação excluída.' } };
   }
 
-  function readNotification(notificationId, userId) {
-    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
-      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso inválido.' } };
-    }
-
-    const notification = repository.getNotificationForUser(notificationId, userId);
+  // E03-A: as duas rotas de abertura e o POST de marcar como lido
+  // compartilham a mesma regra de leitura. Somente o SELECT e async:
+  // o UPDATE atual continua no repository SQLite sincrono existente.
+  function finishReadNotification(notification, notificationId, userId) {
     if (!notification) {
       return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso não encontrado.' } };
     }
@@ -88,8 +86,26 @@ function createNotificationsService(deps = {}) {
     return { redirectTo: action?.href || '/geral', hasAction: !!action?.href };
   }
 
-  function openNotification(notificationId, userId) {
-    const result = readNotification(notificationId, userId);
+  function readNotification(notificationId, userId) {
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
+      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso inválido.' } };
+    }
+    return finishReadNotification(repository.getNotificationForUser(notificationId, userId), notificationId, userId);
+  }
+
+  async function readNotificationAsync(notificationId, userId) {
+    // Compatibilidade de injeções antigas sem persistence: manter API sincrona.
+    if (typeof repository.getNotificationForUserAsync !== 'function') {
+      return readNotification(notificationId, userId);
+    }
+    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
+      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso inválido.' } };
+    }
+    const notification = await repository.getNotificationForUserAsync(notificationId, userId);
+    return finishReadNotification(notification, notificationId, userId);
+  }
+
+  function finishOpenNotification(result) {
     if (result.flash) return result;
     return result.hasAction ? { redirectTo: result.redirectTo } : {
       redirectTo: '/geral',
@@ -97,27 +113,12 @@ function createNotificationsService(deps = {}) {
     };
   }
 
-  // E02-C: apenas o SELECT da abertura por ID usa a nova interface.
-  // A escrita de is_read continua no repository sincrono existente.
-  // A compatibilidade com consumidores sincronos e mantida.
+  function openNotification(notificationId, userId) {
+    return finishOpenNotification(readNotification(notificationId, userId));
+  }
+
   async function openNotificationAsync(notificationId, userId) {
-    if (typeof repository.getNotificationForUserAsync !== 'function') {
-      return openNotification(notificationId, userId);
-    }
-    if (!Number.isSafeInteger(notificationId) || notificationId <= 0) {
-      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso inválido.' } };
-    }
-    const notification = await repository.getNotificationForUserAsync(notificationId, userId);
-    if (!notification) {
-      return { redirectTo: '/geral', flash: { type: 'error', message: 'Aviso não encontrado.' } };
-    }
-    repository.markNotificationAsRead(notificationId, userId);
-    const action = repository.resolveNotificationDestination?.(notification, userId);
-    if (action?.href) return { redirectTo: action.href };
-    return {
-      redirectTo: '/geral',
-      flash: { type: 'info', message: 'Esse aviso é apenas informativo ou já foi resolvido.' }
-    };
+    return finishOpenNotification(await readNotificationAsync(notificationId, userId));
   }
 
   function validatedLegacyHref(legacyHref) {
@@ -160,6 +161,7 @@ function createNotificationsService(deps = {}) {
     clearRead,
     deleteNotification,
     readNotification,
+    readNotificationAsync,
     openNotification,
     openNotificationAsync,
     openLegacyNotification,

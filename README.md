@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.7` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers candidatas e ensaio sintético preparados**, ainda pendentes de teste no MariaDB 11.8.
+**Versão de código documentada:** `8.3.8` (`package.json` e `package-lock.json`). **Banco operacional suportado:** SQLite. **MariaDB:** em desenvolvimento experimental no Laboratório, ainda indisponível para conexão, seleção e migração. **E02-A/B/C e E03-A/B homologadas** no Laboratório; **E04-A estrutura candidata verificada no MariaDB descartável**; **E04-B triggers instaladas e 29/29 testes de integridade aprovados no MariaDB 11.8.9 descartável**. **E04-C candidato NO PAD preparado**, ainda não executado no MariaDB.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,14 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches:** a branch `mariadb_implementar` foi confirmada no Odroid pelo usuario. A sincronizacao da `main` e eventuais merges entre branches ainda dependem de verificacao no GitHub; nenhum merge foi executado por esta entrega.
 
 ---
+
+## Laboratório MariaDB — E04-C NO PAD e equivalência (8.3.8)
+
+- **E04-B já validada pelo usuário:** 91/91 testes Node no Odroid e 29/29 testes sintéticos com `ROLLBACK_COMPLETE` no `acerttapay_e04_scratch` MariaDB 11.8.9; três triggers e estrutura completa foram verificadas. Essa validação não representa a homologação global do MariaDB no aplicativo.
+- **E04-C:** `node scripts/mariadb-e04c-candidate.js --output /tmp/acerttapay-e04c` gera um **novo esquema exclusivo** `acerttapay_e04c_scratch`, com todas as colunas de texto e índices condicionais em `utf8mb4_nopad_bin`. Produz 93 tabelas, 85 FKs e as três triggers, **além de 29 testes originais e 16 verificações NO PAD** (unicidade de e-mail/categoria, defaults, 70.000 bytes em BLOB, centavos). Arquivos SQL locais somente; nenhuma conexão nem DDL automática.
+- **Proteção:** não toca no scratch anterior `acerttapay_e04_scratch`, nem em `acerttapay_lab` ou SQLite; as instruções exigem criar e utilizar uma base nova e descartável. DDL não idempotente: se falhar parcialmente, parar e investigar; jamais repetir ou usar `--force`.
+- **Estado:** E04-C gerada e testada localmente, **ainda não executada no MariaDB pelo usuário**. Não há novas migrations ou driver MariaDB no aplicativo. Checagens de tamanho máximo futuro, collation para qualquer texto, transações/guard e concorrência ainda são gates para E05.
+- [Relatório E04-C](docs/roadmaps/RELATORIO_E04C.md) · [Instalação e ensaio 8.3.8](docs/releases/8.3.8.md) · [Plano mestre](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
 ## Laboratório MariaDB — E04-B proteções e testes sintéticos (8.3.7)
 

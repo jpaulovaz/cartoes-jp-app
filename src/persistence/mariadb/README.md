@@ -63,3 +63,7 @@ registros reais. Ainda nao sao migrations MariaDB homologadas. Em especial,
 avaliar `utf8mb4_nopad_bin` para indices textuais, com testes de dados futuros.
 Truncamento de VARCHAR, validacao de certificação TLS, concorrencia entre
 instancias e rollback de jobs/guards ainda precisam de provas separadas.
+
+## E04-C — Experimento NO PAD (8.3.8)
+
+`node scripts/mariadb-e04c-candidate.js --output /tmp/acerttapay-e04c` gera DDL exclusivo para **novo scratch** `acerttapay_e04c_scratch` (`utf8mb4_nopad_bin`), 3 triggers, 29 + 16 ensaios em `ROLLBACK` e introspecção. Não executa SQL, não altera o banco E04-A/B e não habilita a engine MariaDB. Os SQLs são candidatos, não migrations. Seguir `docs/releases/8.3.8.md`.

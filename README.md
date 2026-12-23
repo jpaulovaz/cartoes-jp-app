@@ -1,4 +1,35 @@
-## Atualização 8.3.0 — Linguagem, seleção de mês em imagens e drawers Desktop (Pré-Produção)
+# AcerttaPay
+
+Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
+
+**Versão de código documentada:** `8.3.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A versão 8.3.0 foi entregue para validação; sua instalação/homologação depende de confirmação no ambiente do usuário.
+
+<a id="branches-e-laboratorio-mariadb"></a>
+## Branches, ambientes e Laboratório MariaDB
+
+| Branch | Finalidade | Regra de uso |
+|---|---|---|
+| **`main`** | Linha estável destinada à Produção | Recebe somente conteúdo validado e autorizado. Não usar para experimentar banco. |
+| **`desenvolvimento`** | Desenvolvimento habitual e integração para Pré-Produção | Base para melhorias usuais; não receber o MariaDB incompleto. |
+| **`laboratorio/mariadb`** *(a criar)* | Desenvolvimento experimental do suporte SQLite + MariaDB | Criada a partir de `desenvolvimento`, com ambiente, dados e serviços exclusivamente de Laboratório. |
+
+**Fluxo previsto:** conferir a `desenvolvimento` atual → promovê-la à `main` por Pull Request/merge revisado → criar `laboratorio/mariadb` a partir de `desenvolvimento` → implementar e testar **uma etapa por vez no Laboratório** → integrar por Pull Request a `desenvolvimento` somente após homologação do Laboratório → avaliar separadamente a promoção posterior à `main`.
+
+> **Importante:** uma branch Git isola **código, não dados**. O Laboratório deverá ter banco SQLite e MariaDB próprios, `.env`, sessões, uploads, porta/domínio, diretórios, chaves e jobs isolados, sem conexão com Produção ou Pré-Produção. Não habilitar integrações reais durante os ensaios. Nunca atualizar `main` por `reset --hard` ou `push --force` apenas para alinhá-la à `desenvolvimento`.
+
+### Plano mestre e continuidade entre chats
+
+**[Abrir o plano completo de migração SQLite → MariaDB, por etapas](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md)**
+
+O documento cobre arquitetura e contratos financeiros, inventário SQL, persistência dual, migration, manutenção, cópia e reconciliação integral, corte **definitivo** para MariaDB, multi-instância, sessões, arquivos compartilhados, Pluggy/jobs, testes, segurança, backup/restore, aprovação e estado atualizado para continuidade.
+
+**Decisões aprovadas:** instalação nova continua usando **SQLite**; MariaDB será opcional; a migração ocorrerá apenas por comando administrativo, com manutenção global e validação; **não haverá retorno automático a SQLite após a ativação do MariaDB**. Nesta fase **nenhum banco foi migrado e nenhuma etapa de implementação MariaDB começou**.
+
+**Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
+
+---
+
+## Histórico recente: atualização 8.3.0 — Linguagem, seleção de mês em imagens e drawers Desktop (Pré-Produção)
 
 - **P02:** revisados os avisos temporários e textos visíveis com linguagem breve e profissional; os 239 identificadores do inventário continuam nos seus fluxos originais, sem excluir mensagens, mudar validações, modo de exibição ou contratos. Textos públicos que tratavam o período como "competência" passaram a usar "mês", "mês da fatura" etc., conforme o contexto; chaves, campos e placeholders técnicos foram preservados.
 - **P09:** o seletor global de mês aparece também em `/share/:year/:month/:personId` e `/whatsapp/:year/:month/:personId`. Preserva pessoa, ordenação e contexto mensal; o logotipo continua reiniciando a seleção. A regra própria de `/bank-account` não muda.
@@ -200,17 +231,17 @@ Correções adicionais: isolamento do campo de busca por categoria em `/analytic
 
 ---
 
-# AcerttaPay
+## Sobre o AcerttaPay
 
-**Versão de código:** 8.2.0 · **Ambiente de validação:** Pré-Produção · **Estado:** requer homologação.
+**Versão de código:** 8.3.0 · **Banco em uso no código-base:** SQLite · **Estado:** 8.3.0 entregue para validação; instalação e homologação ainda não verificadas aqui.
 
 Aplicação Node.js/Express, SQLite e PWA para cartões, compras, competências, rateios, compartilhamentos e Pluggy/Open Finance. **O código e as migrations são a referência técnica; o histórico de versões fica ao final deste documento.**
 
-**Comece aqui:** [executar localmente](#como-rodar-localmente) · [variáveis de ambiente](#variaveis-de-ambiente) · [instalação completa](docs/deployment/FULL_INSTALL.md) · [segurança](#boas-praticas-de-seguranca) · [notas de versões](docs/releases/8.1.0.md).
+**Comece aqui:** [executar localmente](#como-rodar-localmente) · [variáveis de ambiente](#variaveis-de-ambiente) · [instalação completa](docs/deployment/FULL_INSTALL.md) · [segurança](#boas-praticas-de-seguranca) · [notas da versão 8.3.0](docs/releases/8.3.0.md) · [plano MariaDB](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md).
 
-**Operação:** nunca incluir `.env`, bancos reais, sessões ou credenciais nos pacotes. Backup consistente do SQLite e testes precedem qualquer ação destrutiva. A modernização visual de `/detalhamento` nesta versão não modifica banco, cálculos ou serviços de compartilhamento.
+**Operação:** nunca incluir `.env`, bancos reais, sessões ou credenciais nos pacotes. Backup consistente do SQLite e testes precedem qualquer ação destrutiva. Esta atualização documental não modifica operações, banco, cálculos ou integrações do aplicativo.
 
-A versão 8.0.81 moderniza `/geral` conforme o protótipo aprovado e mantém as funcionalidades financeiras; também simplifica a indicação de competência aberta em `/detalhamento`. Consulte [notas da 8.0.81](docs/releases/8.0.81.md).
+A evolução funcional até 8.3.0 está registrada nas notas de release; o projeto MariaDB está documentado e será construído exclusivamente na branch de Laboratório.
 
 ---
 
@@ -229,7 +260,7 @@ A versão 8.0.81 moderniza `/geral` conforme o protótipo aprovado e mantém as 
     <img alt="PWA" src="https://img.shields.io/badge/PWA-Instal%C3%A1vel-5A0FC8?logo=pwa&logoColor=white">
     <img alt="Google OAuth" src="https://img.shields.io/badge/Google-OAuth%202.0-EA4335?logo=google&logoColor=white">
     <img alt="Web Push" src="https://img.shields.io/badge/Web%20Push-Notifica%C3%A7%C3%B5es-2563eb?logo=googlechrome&logoColor=white">
-    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.2.0-087e6c">
+    <img alt="Versão" src="https://img.shields.io/badge/Vers%C3%A3o-8.3.0-087e6c">
     <img alt="Licença MIT" src="https://img.shields.io/badge/Licen%C3%A7a-MIT-0f172a">
   </p>
 </div>
@@ -285,6 +316,7 @@ Este repositório corresponde à versão **8.0.81**; os contratos financeiros e 
 - [🛠️ Central Admin](#central-admin)
 - [📱 PWA e offline](#pwa-e-offline)
 - [🧭 Rotas principais](#rotas-principais)
+- [🌱 Branches e Laboratório MariaDB](#branches-e-laboratorio-mariadb)
 - [📦 Deploy](#deploy)
 - [🛡️ Boas práticas de segurança](#boas-praticas-de-seguranca)
 - [📄 Licença](#licenca)
@@ -411,7 +443,8 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 - **html2canvas** para geração visual de compartilhamento
 
 ### Dados e processamento
-- **SQLite** com `better-sqlite3`
+- **SQLite** com `better-sqlite3` (único backend disponível na 8.3.0)
+- **MariaDB** opcional: projeto de suporte dual planejado, ainda **não implementado**; consulte o [plano de Laboratório](docs/roadmaps/PLANO_MARIADB_LABORATORIO.md)
 - importação com `csv-parse`
 - tratamento de datas com `dayjs`
 - regras de vencimento úteis com `date-holidays`
@@ -443,6 +476,7 @@ A rota `/admin` concentra as configurações do sistema em uma central organizad
 ├── views/                      # páginas EJS
 │   └── partials/               # partials reutilizáveis e componentes de tela
 ├── docs/deployment/            # instalação completa e upgrade de Pre-Prod
+├── docs/roadmaps/              # planos de evolução e continuidade (MariaDB)
 ├── data/                       # banco SQLite local e arquivos auxiliares
 ├── server.js                   # bootstrap fino: config, migração oficial e start
 ├── server.runtime.js           # runtime legado já modularizado por routers

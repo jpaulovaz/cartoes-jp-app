@@ -8526,6 +8526,9 @@ registerCardsRoutes(app, {
   ensureAuthenticated,
   safeRenderView,
   setFlash,
+  // E08-F: cartoes via API Promise real, usando o SQLite atual.
+  // O MariaDB operacional continua bloqueado ate a conclusao dos dominios.
+  persistence: createPersistence({ connection: db }),
   db,
   getCards,
   normalizeDayNumber,

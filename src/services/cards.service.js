@@ -1,7 +1,9 @@
 const { createCardsRepository } = require('../repositories/cards.repository');
+const { createCardsAsyncRepository, normalizeSafeId } = require('../repositories/cardsAsync.repository');
 
 function createCardsService(deps = {}) {
-  const repository = deps.repository || createCardsRepository(deps);
+  const repository = deps.repository || (deps.db ? createCardsRepository(deps) : null);
+  const asyncRepository = deps.asyncRepository || (deps.persistence ? createCardsAsyncRepository(deps) : null);
 
   function normalizeLast4(value) {
     const raw = String(value || '').trim();
@@ -19,8 +21,13 @@ function createCardsService(deps = {}) {
 
   function brl(cents) {
     if (cents === null || cents === undefined || cents === '') return '';
+    if (typeof cents === 'bigint' || (typeof cents === 'string' && /^-?\d+$/.test(cents))) {
+      const amount = BigInt(cents), negative = amount < 0n, abs = negative ? -amount : amount;
+      const integer = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(abs / 100n);
+      return `${negative ? '-' : ''}R$\u00a0${integer},${String(abs % 100n).padStart(2, '0')}`;
+    }
     const value = Number(cents);
-    if (!Number.isFinite(value)) return '';
+    if (!Number.isSafeInteger(value)) return '';
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value / 100);
   }
 
@@ -185,7 +192,125 @@ function createCardsService(deps = {}) {
     return { redirectTo: '/cards', flash: { type: 'success', message: `${card.name} foi excluído.` } };
   }
 
-  return { getCardsPage, saveCard, updateCard, toggleCard, deleteCard, presentCard };
+  // E08-F: fluxo opt-in que usa apenas o contrato Promise do repository.
+  // Mantem regras do servico legado, inclusive bloqueio de cartao sintetico,
+  // protecao de campos Pluggy e notificacao apos desativacao.
+  async function getCardsPageAsync(userId) {
+    if (!asyncRepository) return getCardsPage(userId);
+    const rows = await asyncRepository.getCardsForPage(userId);
+    const cards = [];
+    for (const row of rows) {
+      const card = presentCard(row);
+      if (card.synthetic_card && deps.purchaseSharingService) {
+        // Projecoes do compartilhamento ainda sao SQLite-only. Nunca misturar
+        // uma leitura em MariaDB com uma service ligada ao outro banco.
+        if (deps.persistence?.engine === 'mariadb') throw new Error('CARDS_SHARING_ENGINE_UNAVAILABLE');
+        const sharing = deps.purchaseSharingService.getSyntheticCardView(userId,card.id);
+        const dueDates = (sharing?.ownerCards || []).map(x => String(x.effective_due_date || '')).filter(Boolean).sort();
+        const due = dueDates[0] || '';
+        cards.push({...card,sharing_details:sharing,display_close:'—',
+          display_due:due ? due.slice(0,10).split('-').reverse().join('/') : 'A definir'});
+      } else cards.push(card);
+    }
+    return {cards};
+  }
+
+  async function saveCardAsync(userId, body = {}) {
+    if (!asyncRepository) return saveCard(userId,body);
+    if (body.edit_id) {
+      const editId = normalizeSafeId(body.edit_id);
+      return editId ? updateCardAsync(userId,editId,body) : {
+        redirectTo:'/cards',flash:{type:'error',message:'Cartão inválido.'}};
+    }
+    const name = String(body.name || '').trim();
+    const dueDay = asyncRepository.normalizeDayNumber(body.due_day);
+    const closeDay = asyncRepository.normalizeDayNumber(body.close_day);
+    const brand = asyncRepository.normalizeCardBrand(body.brand) || null;
+    const last4 = normalizeLast4(body.last4);
+    if (!name) return {redirectTo:'/cards',flash:{type:'error',message:'Informe o nome do cartão.'}};
+    if (last4 === null) return {redirectTo:'/cards',flash:{type:'error',message:'O final do cartão deve ter exatamente 4 dígitos.'}};
+    if (await asyncRepository.findCardByNameForUser(userId,name)) {
+      return {redirectTo:'/cards',flash:{type:'error',message:'Já existe um cartão com esse nome.'}};
+    }
+    const result = await asyncRepository.createCard(userId,{name,dueDay,closeDay,brand,last4});
+    if (Number(result.changes) !== 1) throw new Error('CARDS_ASYNC_INSERT_UNCONFIRMED');
+    return {redirectTo:'/cards',flash:{type:'success',message:`${name} foi cadastrado na carteira.`}};
+  }
+
+  async function updateCardAsync(userId,cardIdRaw,body={}) {
+    if (!asyncRepository) return updateCard(userId,cardIdRaw,body);
+    const cardId = normalizeSafeId(cardIdRaw);
+    const currentCard = cardId ? await asyncRepository.findCardForEdit(userId,cardId) : null;
+    if (!currentCard) return {redirectTo:'/cards',flash:{type:'error',message:'Cartão não encontrado.'}};
+    if (currentCard.synthetic_card || await asyncRepository.isSyntheticCard(userId,cardId)) {
+      return {redirectTo:'/cards',flash:{type:'info',message:'Esse cartão é gerenciado pelo AcerttaPay.'}};
+    }
+    const submittedColor = body.visual_color_changed === '1'
+      ? normalizeVisualColor(body.visual_color)
+      : normalizeVisualColor(currentCard.visual_color);
+    if (submittedColor === undefined) return {redirectTo:'/cards',flash:{type:'error',message:'Escolha uma cor válida para o cartão.'}};
+    const name = String(body.name || currentCard.name || '').trim() || currentCard.name;
+    if (await asyncRepository.findCardByNameForUser(userId,name,cardId)) {
+      return {redirectTo:'/cards',flash:{type:'error',message:'Já existe um cartão com esse nome.'}};
+    }
+    const manualLast4 = normalizeLast4(body.last4);
+    if (!currentCard.pluggy_last4 && manualLast4 === null) {
+      return {redirectTo:'/cards',flash:{type:'error',message:'O final do cartão deve ter exatamente 4 dígitos.'}};
+    }
+    const result = await asyncRepository.updateCard(userId,cardId,{
+      name,
+      dueDay:currentCard.pluggy_due_date ? currentCard.due_day : asyncRepository.normalizeDayNumber(body.due_day),
+      closeDay:currentCard.pluggy_closing_date ? currentCard.close_day : asyncRepository.normalizeDayNumber(body.close_day),
+      brand:currentCard.pluggy_brand ? currentCard.brand : asyncRepository.normalizeCardBrand(body.brand) || null,
+      last4:currentCard.pluggy_last4 ? currentCard.last4 : manualLast4,
+      visualColor:submittedColor
+    });
+    if (Number(result.changes) !== 1) throw new Error('CARDS_ASYNC_UPDATE_UNCONFIRMED');
+    return {redirectTo:'/cards',flash:{type:'success',message:`${name} foi atualizado.`}};
+  }
+
+  async function toggleCardAsync(userId,cardIdRaw) {
+    if (!asyncRepository) return toggleCard(userId,cardIdRaw);
+    const cardId = normalizeSafeId(cardIdRaw);
+    const card = cardId ? await asyncRepository.findCardToggleState(userId,cardId) : null;
+    if (!card) return {redirectTo:'/cards',flash:{type:'error',message:'Cartão não encontrado.'}};
+    if (await asyncRepository.isSyntheticCard(userId,cardId)) {
+      return {redirectTo:'/cards',flash:{type:'info',message:'Esse cartão é gerenciado pelo AcerttaPay.'}};
+    }
+    // Nao efetuar DML MariaDB se houver side effects locais SQLite
+    // de compartilhamento ainda nao transacionados no mesmo motor.
+    if (deps.persistence?.engine === 'mariadb' && deps.purchaseSharingService) {
+      throw new Error('CARDS_SHARING_ENGINE_UNAVAILABLE');
+    }
+    const result = await asyncRepository.toggleCard(userId,cardId);
+    if (Number(result.changes) !== 1) throw new Error('CARDS_ASYNC_TOGGLE_UNCONFIRMED');
+    const becameActive = Number(card.active) !== 1;
+    if (!becameActive && typeof deps.purchaseSharingService?.handleRecipientCardDeactivated === 'function') {
+      deps.purchaseSharingService.handleRecipientCardDeactivated(userId,cardId);
+    }
+    return {redirectTo:'/cards',flash:{type:'success',message:becameActive
+      ? `${card.name} foi reativado.` : `${card.name} foi pausado. O histórico foi preservado.`}};
+  }
+
+  async function deleteCardAsync(userId,cardIdRaw) {
+    // Nao colocar await dentro de db.transaction() do SQLite. Mantem
+    // transacao e chamadas de sharing ja homologadas no caminho legado.
+    if (!asyncRepository || deps.persistence?.engine !== 'mariadb') return deleteCard(userId,cardIdRaw);
+    const cardId = normalizeSafeId(cardIdRaw);
+    const current = cardId ? await asyncRepository.findCardById(userId,cardId) : null;
+    if (!current) return {redirectTo:'/cards',flash:{type:'error',message:'Cartão não encontrado.'}};
+    // Share/Pluggy ainda nao sao multi-engine: exclusao fail closed.
+    if (deps.purchaseSharingService) throw new Error('CARDS_SHARING_ENGINE_UNAVAILABLE');
+    const outcome = await asyncRepository.deleteCardTransactional(userId,cardId);
+    if (outcome.status === 'synthetic') return {redirectTo:'/cards',flash:{type:'info',message:'Esse cartão é gerenciado pelo AcerttaPay.'}};
+    if (outcome.status === 'not_found') return {redirectTo:'/cards',flash:{type:'error',message:'Cartão não encontrado.'}};
+    if (outcome.status === 'has_history') return {redirectTo:'/cards',flash:{type:'info',message:`Não foi possível excluir ${current.name} porque existe histórico vinculado. Pause o cartão para preservá-lo.`}};
+    return {redirectTo:'/cards',flash:{type:'success',message:`${current.name} foi excluído.`}};
+  }
+
+  return { getCardsPage, saveCard, updateCard, toggleCard, deleteCard, presentCard,
+    getCardsPageAsync,saveCardAsync,updateCardAsync,toggleCardAsync,deleteCardAsync };
+
 }
 
 module.exports = { createCardsService };

@@ -1,3 +1,13 @@
+## ESTADO VIGENTE — 24/12/2026 — baseline publicada 8.15.0; candidata 8.16.0 M5-C
+
+- **8.15.0 publicada no Laboratório:** commit `8f97cb9` na branch `mariadb_implementar`, PM2 em SQLite no `/downloads/acerttapay-recuperado` (HDD), 652/652 testes de persistência e 13/13 notificações. O operador aprovou prosseguir e deixou o **refinamento visual dos wizards para depois**. Não reabrir a decisão de dois wizards nem confundir com pareamento ativado.
+- **8.16.0 M5-C candidata NÃO instalada:** módulo MariaDB transacional de autorização de pareamento. Uma janela por banco, aberta somente por administrador, validade de 30 minutos pelo relógio MariaDB (expira mesmo sem requisições), revogação, desafio Ed25519 do destino amarrado à URL HTTPS e janela, tentativas limitadas, consentimento separado e replay bloqueado. O backend Express/EJS MariaDB isolado só permite montar rotas administrativas com OAuth e HTTPS explícitos e cookie `Secure`, proxy restrito a IPs confiáveis. Toda a instalação operacional SQLite permanece intacta.
+- **Segurança de implantação:** DDL manual ADITIVO (`docs/mariadb/M5C_PAIRING_TABLES_MANUAL.sql`) somente para uma futura instância MariaDB operacional, **NÃO no stage histórico M4 nem no scratch permanente**, nunca executado automaticamente. O ensaio `scripts/mariadb-m5c-pairing-live.js --exercise-temp` usa duas tabelas TEMPORARY no scratch fixo. `--check` faz só leitura e valida TLS, 93 permanentes vazias e ausência de colisões. Nenhum dado real/credencial é enviado.
+- **Ainda bloqueados:** entrada pública do novo nó, descoberta HTTPS com proteção SSRF/DNS, consentimento remoto no navegador, transporte seguro de segredos e validação mútua, conclusão do pareamento, instalações MariaDB novas, runtime integral, compartilhamento de arquivos e jobs distribuídos, cutover. `exchangeConfiguration()` e `completePairing()` recusam explicitamente. A UI não apresenta pareamento como concluível.
+- **Próximo gate:** equivalência completa das rotas do runtime (finanças, Pluggy, notificações, usuários e compartilhamentos) com os serviços MariaDB async, sessões OAuth/arquivos/jobs em 2 instâncias, snapshot SQLite ATUAL em manutenção, carga reconciliada e teste real de rollback e corte. A auditoria estática `mariadb-m5c-runtime-gap.js --check` aponta chamadas SQLite restantes, não mede cobertura runtime. Não prometer corte antes desses critérios.
+
+---
+
 ## DECISÃO VIGENTE E CONTRATO — 24/12/2026 — WIZARDS E PAREAMENTO
 
 **FONTE NORMATIVA:** [`CONTRATO_WIZARDS_E_PAREAMENTO.md`](./CONTRATO_WIZARDS_E_PAREAMENTO.md). A seção abaixo substitui interpretações anteriores de “wizard com três fluxos dentro de /admin” ou “parear apenas informando banco”. As notas históricas abaixo permanecem apenas como histórico técnico.

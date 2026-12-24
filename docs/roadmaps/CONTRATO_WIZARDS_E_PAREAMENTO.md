@@ -41,3 +41,11 @@ Trata-se do wizard inicial já existente, ampliado com **três escolhas mutuamen
 4. Comunicação de origem/destino é HTTPS, sem vazamento de segredo em URL, logs, HTML ou redirecionamentos; rejeita origem enganosa/redirecionada e versão/schema incompatíveis.
 5. Dois nós compartilham o mesmo banco sem duplicar usuários, compras, rateios, agendamentos ou notificações; sessões e uploads permanecem disponíveis; falha de um nó não causa perda de sessão nem execução dupla de jobs/webhooks; rollback/despareamento preservam dados.
 6. `/admin` em SQLite oferece apenas wizard de migração e bloqueia edição livre das credenciais; `/admin` em MariaDB não exibe migrador SQLite, mas oferece toggle temporário de pareamento para administradores.
+
+
+## Adendo M5-C — backend preparatório, sem pareamento completo (8.16.0 candidata)
+
+- A autorização MariaDB será persistida em banco compartilhado e limitada a **30 minutos pelo relógio do MariaDB**, sem depender de timer do navegador; só `role=admin` pode abrir/revogar e janela começa desligada. A solicitação utiliza desafio **Ed25519** de 5 minutos, prova de posse da chave ligada à URL HTTPS e à janela, com no máximo 3 provas inválidas. Consentimento do administrador da origem é separado da autenticação e não pode ser reutilizado.
+- **Ainda não é possível conectar uma segunda instância.** Não há endpoint público do nó, validação remota de certificado e IP/DNS para descoberta, transferência de segredos por servidor, vínculo compartilhado ou habilitação MariaDB no wizard. Mesmo aprovado internamente, consentimento não autoriza cutover: `exchangeConfiguration` e `completePairing` permanecem bloqueados.
+- A futura API administrativa só poderá ser ativada expressamente no runtime MariaDB OAuth+HTTPS, com cookie Secure e CSRF; não será montada na operação SQLite. Não instalar automaticamente o DDL no estágio histórico `acerttapay_m4_stage`, nem mexer nas suas 93 tabelas. No ensaio Laboratório, 2 tabelas exclusivamente TEMPORARY são criadas no scratch.
+- O refinamento visual dos dois wizards foi adiado a pedido do operador. **O desenho normativo de dois wizards é mantido.**

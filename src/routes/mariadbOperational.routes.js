@@ -1,6 +1,6 @@
 'use strict';
 
-function createMariaDbOperationalRouter({ express, controller, sharingController, pluggyController, ensureAuth, checkCsrf } = {}) {
+function createMariaDbOperationalRouter({ express, controller, sharingController, pluggyController, pairingController, ensureAuth, checkCsrf } = {}) {
   if (typeof express?.Router !== 'function' || !controller || !ensureAuth || !checkCsrf)
     throw new Error('MARIADB_OPERATIONAL_ROUTES_DEPS_REQUIRED');
   const router = express.Router();
@@ -29,6 +29,14 @@ function createMariaDbOperationalRouter({ express, controller, sharingController
   if (pluggyController) {
     router.get('/pluggy',ensureAuth,safe(pluggyController.page));
     router.get('/pluggy/items/:id',ensureAuth,safe(pluggyController.detail));
+  }
+  // Disabled by default; only explicit HTTPS/OAuth MariaDB runtime can mount.
+  // An administrator must pass authentication AND CSRF for every mutation.
+  if (pairingController) {
+    router.get('/admin/pairing',ensureAuth,safe(pairingController.status));
+    router.get('/admin/pairing/requests',ensureAuth,safe(pairingController.pending));
+    router.post('/admin/pairing/window',ensureAuth,checkCsrf,safe(pairingController.window));
+    router.post('/admin/pairing/requests/:id/decision',ensureAuth,checkCsrf,safe(pairingController.decide));
   }
   return router;
 }

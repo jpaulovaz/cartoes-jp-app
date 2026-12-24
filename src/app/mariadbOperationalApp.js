@@ -5,6 +5,9 @@
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { assertPersistenceContract } = require('../persistence/contracts');
+const { resolveOperationalTransport } = require('./mariadbOperationalTransport');
+const { createMariaDbInstancePairingService } = require('../services/mariadbInstancePairing.service');
+const { createMariaDbOperationalPairingController } = require('../controllers/mariadbOperationalPairing.controller');
 const { requireAsyncTransactionSupport } = require('../persistence/transactionPolicy');
 const { createMariaDbOperationalAuthRepository } = require('../repositories/mariadbOperationalAuth.repository');
 const { createMariaDbOperationalOverviewRepository } = require('../repositories/mariadbOperationalOverview.repository');
@@ -25,7 +28,8 @@ const { BRANDS,normalizeBrand,normalizeDay,brandMeta } = require('../services/ma
 const PROJECT_ROOT = path.resolve(__dirname,'..','..');
 const LAB_COOKIE = 'ap.mariadb.lab';
 function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
-  testIdentity, singleSessionScratch = false, onInternalFailure, injected = {} } = {}) {
+  testIdentity, singleSessionScratch = false, onInternalFailure, injected = {},
+  publicOrigin, trustedProxyIps = [], pairingAdminEnabled = false } = {}) {
   if (onInternalFailure !== undefined && typeof onInternalFailure !== 'function')
     throw Error('MARIADB_OPERATIONAL_DIAGNOSTIC_INVALID');
   const db = assertPersistenceContract(persistence);
@@ -44,6 +48,10 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
     throw new Error('MARIADB_OPERATIONAL_TEST_AUTH_INVALID');
   }
   if (singleSessionScratch && !testIdentity) throw new Error('MARIADB_SCRATCH_SYNTHETIC_ONLY');
+  const transport = resolveOperationalTransport({oauth,publicOrigin,trustedProxyIps,synthetic:!!testIdentity});
+  if (typeof pairingAdminEnabled !== 'boolean' ||
+      (pairingAdminEnabled && (!transport.httpsRequired || !!testIdentity || !oauth)))
+    throw Error('M5C_PAIRING_PUBLIC_HTTPS_OAUTH_REQUIRED');
   const express = injected.express || require('express');
   const sessionModule = injected.sessionModule || require('express-session');
   const Passport = injected.Passport || require('passport').Passport;
@@ -65,12 +73,14 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
   const sharingController = createMariaDbOperationalSharingController({sharing,view:sharingView,onInternalFailure});
   const pluggy = injected.pluggy || createMariaDbOperationalPluggyRepository({persistence:db});
   const pluggyController = createMariaDbOperationalPluggyController({repository:pluggy,onInternalFailure});
+  const pairingService = pairingAdminEnabled ? (injected.pairing || createMariaDbInstancePairingService({persistence:db})) : null;
+  const pairingController = pairingService ? createMariaDbOperationalPairingController({service:pairingService,onInternalFailure}) : null;
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
   app.set('views',path.join(PROJECT_ROOT,'views'));
   app.set('view engine','ejs');
-  app.set('trust proxy',false);
+  app.set('trust proxy',transport.trustProxy);
   // One physical lease has one transaction context. Serialize entire HTTP
   // requests in synthetic scratch ONLY so session writes cannot interleave
   // with financial transactions. Normal MariaDB pools do not use this lock.
@@ -100,18 +110,24 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
     res.set('Content-Security-Policy',"default-src 'self'; img-src 'self' data: https://www.pluggy.ai; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
     next();
   });
+  if (transport.httpsRequired) app.use((req,res,next)=>{
+    // Exact secure-origin enforcement is required before session/auth cookies.
+    if (!req.secure || req.get('host') !== new URL(transport.publicOrigin).host)
+      return res.sendStatus(403);
+    next();
+  });
   app.use(express.urlencoded({ extended:false, limit:'16kb', parameterLimit:60 }));
   app.use(express.json({ limit:'16kb' }));
   app.use(sessionModule({ name: LAB_COOKIE, store, secret:sessionSecret,
     resave:false,saveUninitialized:false,rolling:true,
-    cookie:{httpOnly:true,sameSite:'lax',secure:false,maxAge:15*60*1000} }));
+    cookie:{httpOnly:true,sameSite:'lax',secure:transport.secureCookie,maxAge:15*60*1000} }));
   passport.serializeUser((user,done)=>done(null,user.id));
   passport.deserializeUser((id,done)=>auth.findActiveUser(id).then(u=>done(null,u || false),done));
   if (oauth) {
     if (!GoogleStrategy || typeof oauth.clientID !== 'string' || !oauth.clientID ||
         typeof oauth.clientSecret !== 'string' || !oauth.clientSecret ||
         typeof oauth.callbackURL !== 'string' ||
-        !/^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/auth\/google\/callback$/.test(oauth.callbackURL)) {
+        !(transport.httpsRequired || /^http:\/\/(?:127\.0\.0\.1|localhost):\d+\/auth\/google\/callback$/.test(oauth.callbackURL))) {
       throw new Error('MARIADB_OPERATIONAL_OAUTH_LOOPBACK_REQUIRED');
     }
     passport.use('google',new GoogleStrategy({clientID:oauth.clientID,clientSecret:oauth.clientSecret,
@@ -181,7 +197,7 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
     });
   });
   app.get('/lab/health',(_req,res)=>res.json({engine:'mariadb',lab:true,operationalSlice:true}));
-  app.use(createMariaDbOperationalRouter({express,controller,sharingController,pluggyController,ensureAuth,checkCsrf}));
+  app.use(createMariaDbOperationalRouter({express,controller,sharingController,pluggyController,pairingController,ensureAuth,checkCsrf}));
   app.use(express.static(path.join(PROJECT_ROOT,'public'),{index:false,fallthrough:true,immutable:false}));
   app.use((_req,res)=>res.sendStatus(404));
   app.use((err,_req,res,_next)=>{

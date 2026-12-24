@@ -1,18 +1,26 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referencia da entrega atual:** AcerttaPay **8.4.12 — E08-D**, branch `mariadb_implementar`, implementada sobre pacote consolidado completo 8.4.11 (versoes package/lock confirmadas; sem aproveitar ZIP incremental ausente).
-> **Ultima homologacao recebida:** E08-C na 8.4.11, no Odroid: 330 testes de persistencia + 13 de notificacoes (**343/343**), `E08C_READONLY_PASS`, `E08C_FULL_SCHEMA_TEMP_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE`, 93 tabelas temporarias e 196 registros sinteticos reconciliados. Nenhum registro real migrado.
-> **Estado E08-D:** implementada e testada localmente na 8.4.12; **nao instalada nem homologada no Odroid**. O modo de manutencao e desativado por padrao. SQLite permanece motor ativo; MariaDB operacional e cutover continuam bloqueados.
+> **Referencia da entrega atual:** AcerttaPay **8.4.13 — E08-E**, branch `mariadb_implementar`, implementada sobre pacote consolidado completo 8.4.11 (versoes package/lock confirmadas; sem aproveitar ZIP incremental ausente).
+> **Ultima homologacao recebida:** E08-D na 8.4.12 (353/353 persistencia, 13/13 notificacoes, PM2 online, navegacao /detalhamento e /month OK); E08-C na 8.4.11, no Odroid: 330 testes de persistencia + 13 de notificacoes (**343/343**), `E08C_READONLY_PASS`, `E08C_FULL_SCHEMA_TEMP_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE`, 93 tabelas temporarias e 196 registros sinteticos reconciliados. Nenhum registro real migrado.
+> **Estado E08-D:** homologada no Odroid conforme log do operador; o modo de manutencao permanece desligado. O modo de manutencao e desativado por padrao. SQLite permanece motor ativo; MariaDB operacional e cutover continuam bloqueados.
 
-## E08-D — 8.4.12: manutencao anterior ao bootstrap (a instalar no Odroid)
+## Estado atual — E08-E / 8.4.13 (candidato de Laboratório)
+
+- **Baseline confirmada:** AcerttaPay 8.4.12, reconstruída a partir do pacote completo consolidado 8.4.11 e do incremental E08-D previamente gerado, com package/lock alinhados. O operador confirmou instalação da 8.4.12 no commit `60b580a` da branch `mariadb_implementar`, 353/353 testes de persistência, 13/13 notificações, PM2 online e navegação funcional em `/detalhamento` e `/month`.
+- **E08-D HOMOLOGADA no escopo observado no Odroid**. Manutenção continua desativada e não foi ensaiada em janela de corte. SQLite segue ativo; o `acerttapay_lab` não foi tocado.
+- **E08-E IMPLEMENTADA/TESTADA LOCALMENTE, não instalada nem homologada no Odroid**: leitura e mutações de notificações (marcar uma/todas, limpar lidas, excluir individualmente) por API assíncrona e `user_id`, handlers Express 4 aguardam SQL ou falham fechados. O caminho atual recebe explicitamente o adaptador SQLite; o adapter MariaDB é usado somente nos testes/scratch.
+- **Ensaio MariaDB real PENDENTE:** `scripts/mariadb-e08e-notification-parity.js --check` verifica TLS, estrutura e 93 tabelas vazias do `acerttapay_e04c_scratch` sem escrita; `--exercise-temp` exige ação distinta, lock e duas conexões físicas, cria somente `notifications` TEMPORARY na própria sessão, simula três notificações fictícias com IDs `BIGINT`, valida concorrência/escopo, sempre faz rollback e limpa a tabela. Não copia dados reais, não habilita MariaDB e não altera tabelas permanentes.
+- **Limites:** compatibilidade operacional do aplicativo inteiro, migração definitiva, manutenção coordenada, wizard, sessões/arquivos compartilhados, jobs e multi-instância seguem futuros. Não presumir que este recorte autorize cutover. Documentos: [RELATORIO_E08E](RELATORIO_E08E.md), [release 8.4.13](../releases/8.4.13.md).
+
+## E08-D — 8.4.12: manutencao anterior ao bootstrap (homologada no Odroid)
 
 - **Motivacao:** a inicializacao anterior executava `bootstrapDatabase()` (e migrations SQLite) antes de importar `server.runtime.js`. Uma tela ou middleware no runtime surgiria tarde demais para proteger o SQLite durante a futura janela de corte.
 - **Implementado:** `server.js` avalia `getMaintenanceStartup()` antes do bootstrap. Quando explicitamente habilitado, carrega somente `src/app/maintenanceServer.js` (Node HTTP nativo), sem migrations, abertura SQLite, sessoes, runtime financeiro ou schedulers. HTTP 503 em rotas de leitura/escrita, pagina sem cache, `Retry-After: 120`, rejeicao de upgrade/CONNECT/100-continue e readiness negativa.
 - **Opt-in estrito, nao habilitar nesta entrega:** `ACERTTAPAY_MAINTENANCE_MODE=prebootstrap` mais `ACERTTAPAY_MAINTENANCE_CONTROL_FILE` absoluto, externo ao repositorio, privado `0600`, com JSON exato `{"enabled":true,"mode":"prebootstrap","version":1}`. Caminhos/formatos/permissoes invalidos falham antes de abrir banco e nao retornam ao SQLite; escolha fixa ate reinicio.
 - **Com modo desligado:** segue exatamente o caminho SQLite existente, sem alterar consultas, migrations, servicos financeiros, jobs ou selecao da engine. Nenhum `.env` deve ser atualizado para ativar manutencao nesta etapa.
 - **Limite estrutural:** nao e manutencao global: processos CLI, outras instancias PM2, webhooks externos, drenagem de requisicoes e protecao de escrita na persistencia ainda precisam de orquestracao E08 antes de qualquer transferencia real. Nao foi criado canal administrativo para progresso.
-- **Validacao local:** 23 novos testes E08-D aprovados; suites dirigidas 361 aprovados, 5 ignorados, 0 falhas; suite geral 1.268 aprovados, 189 falhas historicas, 6 ignorados. Comparacao nominal com baseline 8.4.11 confirmou exatamente os mesmos 189 nomes de falha (zero novas falhas), mas a suite geral continua nao aprovada. Instalacao/PM2/navegacao no Odroid pendentes.
+- **Validacao E08-D:** os 23 testes novos passaram na entrega original. O operador instalou a 8.4.12 no Odroid e comprovou 353/353 persistencia, 13/13 notificacoes, PM2 8.4.12 online e navegacao `/detalhamento` + `/month`. A suite geral local da 8.4.12 teve 189 falhas historicas, nao aprovada. Esta homologacao nao comprova o modo de manutencao ativado, nem cutover.
 - **Referencia:** [RELATORIO_E08D](RELATORIO_E08D.md) e [release 8.4.12](../releases/8.4.12.md).
 
 ## E08-C — homologacao tecnica recebida apos a 8.4.11
@@ -598,6 +606,9 @@ Essas contagens incluem scripts de historico/manutencao, nao apenas chamadas de 
 
 ### 2.3 Registro de continuidade — atualizado após o ensaio E04-B
 
+**Atualização prioritária, 24/12/2026:** a tabela imediatamente abaixo é o registro **histórico E04-B (8.3.7)** e não representa o estado vigente. Estado vigente confirmado: 8.4.12 / E08-D homologada no Odroid (commit `60b580a`, 353/353 persistência + 13/13 notificações, PM2 online e telas `/detalhamento` e `/month` OK). Entrega E08-E / 8.4.13 implementada e em testes locais, ainda não instalada. MariaDB operacional bloqueado; `acerttapay_lab` sem migração; o scratch `acerttapay_e04c_scratch` é o único destino permitido de ensaios. Nenhum corte autorizado. Consulte a seção inicial antes de planejar nova etapa.
+
+
 | Campo | Situação atual comprovada |
 |---|---|
 | Documento canônico | `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md` |
@@ -770,10 +781,10 @@ Preferir `503 Service Unavailable`, página de manutenção e `Retry-After` quan
 | **E02** | Contratos de repositório e transações, sem MariaDB ativo | **E02-A/B/C homologadas no Lab** | SQLite passa regressões sem diferença financeira |
 | **E03** | Adaptação progressiva de services/controllers para async | **E03-A/B homologadas no Laboratório (recortes implementados)** | Principais fluxos e scripts usam contratos seguros |
 | **E04** | Esquema e migrations exclusivas MariaDB | **E04-A validada estruturalmente e E04-B testada em scratch; E04-C pendente** | Criar/recriar schema vazio, integridade e índices OK |
-| **E05** | Adaptador MariaDB e paridade funcional | **Pendente** | Suíte equivalente nos dois motores com fixtures |
-| **E06** | Configuração administrativa e teste de conexão | **Pendente** | Opção segura, somente admin, sem mudança involuntária de banco |
-| **E07** | Migração em dry-run e reconciliação integral | **Pendente** | Contagens, hashes e somatórios aprovados |
-| **E08** | Orquestração de manutenção e corte definitivo | **Pendente** | Falhas antes do corte não alteram SQLite; pós-corte sem fallback |
+| **E05** | Adaptador MariaDB e paridade funcional | **Adaptador e testes de leitura/isolamento validados; compatibilidade operacional completa pendente** | Suíte equivalente nos dois motores com fixtures |
+| **E06** | Configuração administrativa e teste de conexão | **Configuração/TLS/inspeção homologadas; wizard ainda pendente** | Opção segura, somente admin, sem mudança involuntária de banco |
+| **E07** | Migração em dry-run e reconciliação integral | **Núcleo e ensaios E07/E08-C validados; transferência real ainda não autorizada** | Contagens, hashes e somatórios aprovados |
+| **E08** | Orquestração de manutenção e corte definitivo | **E08-D homologada; E08-E local; corte e orquestração global pendentes** | Falhas antes do corte não alteram SQLite; pós-corte sem fallback |
 | **E09** | Sessões, arquivos, jobs e operação multi-instância | **Pendente** | 2–3 instâncias sem duplicidade e com persistência comum |
 | **E10** | Testes de estresse, falhas e recuperação MariaDB | **Pendente** | Desempenho, backup/restore e failover documentados |
 | **E11** | Homologação Laboratório e decisão de promoção | **Pendente** | Critérios completos e autorização explícita para PR |

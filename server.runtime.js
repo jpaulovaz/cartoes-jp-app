@@ -7906,8 +7906,11 @@ registerNotificationsRoutes(app, {
   getNotificationByHrefForUser: (href, userId) => db.prepare(`
     SELECT * FROM notifications WHERE href=? AND user_id=? ORDER BY id DESC LIMIT 1
   `).get(href, userId),
-  // E02-B: consulta apenas de leitura, sem mudanca nos demais repositories.
+  // E08-E: shared async queries + guarded per-user writes, using SQLite
+  // persistence today. MariaDB runtime selection remains explicitly blocked.
   persistence: createPersistence({ connection: db }),
+  enableAsyncNotificationWrites: true,
+  nowIso,
   resolveNotificationDestination: (notification, userId) => notificationNavigationService.resolve(notification, userId),
   markNotificationAsRead,
   deleteNotificationForUser

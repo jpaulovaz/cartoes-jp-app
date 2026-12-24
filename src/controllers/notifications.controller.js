@@ -64,26 +64,40 @@ function createNotificationsController(deps = {}) {
       return res.redirect('/geral');
     },
 
-    markAllAsRead(req, res) {
-      const result = service.markAllAsRead(req.user.id);
-      applyFlash(req, result.flash);
-      return res.redirect(redirectBackOr(req, '/geral'));
+    async markAllAsRead(req, res) {
+      return sendNotificationRedirect(req, res, () => (
+        typeof service.markAllAsReadAsync === 'function'
+          ? service.markAllAsReadAsync(req.user.id)
+          : service.markAllAsRead(req.user.id)
+      ), { context: 'Falha ao marcar todos os avisos', stayOnPage: true });
     },
 
-    clearRead(req, res) {
-      const result = service.clearRead(req.user.id);
-      applyFlash(req, result.flash);
-      return res.redirect(redirectBackOr(req, '/geral'));
+    async clearRead(req, res) {
+      return sendNotificationRedirect(req, res, () => (
+        typeof service.clearReadAsync === 'function'
+          ? service.clearReadAsync(req.user.id)
+          : service.clearRead(req.user.id)
+      ), { context: 'Falha ao limpar avisos', stayOnPage: true });
     },
 
-    deleteNotification(req, res) {
-      const result = service.deleteNotification(Number(req.params.id), req.user.id);
+    async deleteNotification(req, res) {
       res.set('Cache-Control', 'no-store');
       const wantsJson = /application\/json/i.test(String(req.get?.('Accept') || ''))
         || String(req.get?.('X-Requested-With') || '').toLowerCase() === 'xmlhttprequest';
-      if (wantsJson) return res.status(result.status).json(result.body);
-      applyFlash(req, result.flash);
-      return res.redirect(redirectBackOr(req, '/geral'));
+      try {
+        const result = typeof service.deleteNotificationAsync === 'function'
+          ? await service.deleteNotificationAsync(Number(req.params.id), req.user.id)
+          : service.deleteNotification(Number(req.params.id), req.user.id);
+        if (res.headersSent || res.writableEnded) return;
+        if (wantsJson) return res.status(result.status).json(result.body);
+        applyFlash(req, result.flash);
+        return res.redirect(redirectBackOr(req, '/geral'));
+      } catch (error) {
+        console.error('[notifications] Falha ao excluir aviso:', error?.message || error);
+        if (res.headersSent || res.writableEnded) return;
+        if (wantsJson) return res.status(500).json({ ok: false, error: 'notification_delete_failed' });
+        return res.redirect('/geral');
+      }
     },
 
     readNotification(req, res) {

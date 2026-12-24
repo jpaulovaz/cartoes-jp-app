@@ -1,9 +1,17 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referencia da entrega atual:** AcerttaPay **8.4.16 — E08-H**, branch `mariadb_implementar`, candidato incremental sobre baseline consolidada 8.4.15 (package/lock coerentes). Nenhuma migração de dados reais autorizada.
-> **Ultima instalação comprovada:** E08-G / **8.4.15 no Odroid**, commit `a1c32ad`, **409/409 persistência + 13/13 notificações = 422/422** e PM2 online. A homologação funcional completa e os ensaios E08-E/E08-F/E08-G no MariaDB real scratch ainda não foram apresentados.
+> **Referencia da entrega atual:** AcerttaPay **8.4.17 — E08-I**, branch `mariadb_implementar`, candidato incremental sobre baseline consolidada 8.4.16 (package/lock coerentes). Nenhuma migracao de dados reais autorizada.
+> **Ultima instalação comprovada:** E08-H / **8.4.16 no Odroid**, commit `bf54336`, **434/434 persistencia + 13/13 notificacoes = 447/447** e PM2 online. A homologacao funcional completa e os ensaios E08-E/F/G/H no MariaDB real scratch ainda nao foram apresentados.
 > **Homologacoes técnicas anteriores:** E08-D / 8.4.12 (353+13 testes e navegação `/detalhamento`/`/month` OK), E08-C / 8.4.11 (`E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`). SQLite operacional; modo de manutenção E08-D desligado; MariaDB operacional bloqueado.
+
+## Estado atual — E08-I / 8.4.17 (candidato de Laboratorio)
+
+- **Ultima versao comprovada no Odroid:** 8.4.16 (`bf54336`) com 447/447 testes direcionados e PM2 online; E08-H validada no escopo do log. Ensaios MariaDB reais E08-E/F/G/H pendentes.
+- **Novo nucleo de compartilhamentos isolado:** repository/service MariaDB com transacao unica para ambos os usuarios, SELECT FOR UPDATE em ordem, conta/amizade/vinculo, compras locais simples, projeção de destinataria, categoria normalizada, cartao sintetico/mapeado, compra, rateio, notificacao e evento juntos. Revisao de duplicidades independentes, contestacao individual, aceite/recusa pelo titular e reversao da compra manual protegida por snapshot.
+- **Nao equivale ao motor pronto:** somente ocorrencia unica sem importacao Pluggy, familia, agenda, reenvio ou propagacao futura. Estados legados nao cobertos e alteracoes incompletas falham fechados; sem troca de runtime nem ativacao MariaDB.
+- **Teste scratch E08-I:** `mariadb-e08i-sharing-parity.js --check` somente leitura; `--exercise-temp` apos PASS usa 22 TEMPORARY, duas conexoes e carga inventada. Ensaio real do Odroid **pendente**. Nenhum banco permanente ou dado real alterado.
+- **Documentos:** [RELATORIO_E08I](RELATORIO_E08I.md) e [release 8.4.17](../releases/8.4.17.md). Os blocos E08-H e anteriores continuam abaixo como historico.
 
 ## Estado atual — E08-H / 8.4.16 (candidato de Laboratorio)
 
@@ -626,6 +634,8 @@ Essas contagens incluem scripts de historico/manutencao, nao apenas chamadas de 
 
 ### 2.3 Registro de continuidade — atualizado após o ensaio E04-B
 
+**Atualizacao vigente 24/12/2026 (E08-I):** 8.4.16 instalada no Odroid (`bf54336`, 447/447 dirigidos, PM2 online); 8.4.17 implementada/testada localmente, aguardando instalacao. SQLite ativo, MariaDB operacional bloqueado; scratch E08-E/F/G/H/I sem homologacao real comprovada. A tabela historica E04-B abaixo permanece apenas para rastreabilidade.
+
 **Atualização prioritária, 24/12/2026:** a tabela imediatamente abaixo é o registro **histórico E04-B (8.3.7)** e não representa o estado vigente. Estado vigente confirmado no topo: E08-E / 8.4.13 instalada no Odroid (commit `62acf1e`, 370/370 persistência + 13/13 notificações, PM2 online), mas ensaio MariaDB E08-E pendente; E08-F / 8.4.14 é candidato local. MariaDB operacional bloqueado; `acerttapay_lab` sem migração; o scratch `acerttapay_e04c_scratch` é o único destino permitido de ensaios. Nenhum corte autorizado. Consulte a seção inicial antes de planejar nova etapa.
 
 
@@ -804,7 +814,7 @@ Preferir `503 Service Unavailable`, página de manutenção e `Retry-After` quan
 | **E05** | Adaptador MariaDB e paridade funcional | **Adaptador e testes de leitura/isolamento validados; compatibilidade operacional completa pendente** | Suíte equivalente nos dois motores com fixtures |
 | **E06** | Configuração administrativa e teste de conexão | **Configuração/TLS/inspeção homologadas; wizard ainda pendente** | Opção segura, somente admin, sem mudança involuntária de banco |
 | **E07** | Migração em dry-run e reconciliação integral | **Núcleo e ensaios E07/E08-C validados; transferência real ainda não autorizada** | Contagens, hashes e somatórios aprovados |
-| **E08** | Orquestração de manutenção e corte definitivo | **E08-D homologada; E08-E local; corte e orquestração global pendentes** | Falhas antes do corte não alteram SQLite; pós-corte sem fallback |
+| **E08** | Orquestração de manutenção e corte definitivo | **E08-D homologada; E08-E/F/G/H/I em contratos de compatibilidade; corte e orquestração global pendentes** | Falhas antes do corte não alteram SQLite; pós-corte sem fallback |
 | **E09** | Sessões, arquivos, jobs e operação multi-instância | **Pendente** | 2–3 instâncias sem duplicidade e com persistência comum |
 | **E10** | Testes de estresse, falhas e recuperação MariaDB | **Pendente** | Desempenho, backup/restore e failover documentados |
 | **E11** | Homologação Laboratório e decisão de promoção | **Pendente** | Critérios completos e autorização explícita para PR |

@@ -1,9 +1,18 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referencia da entrega atual:** AcerttaPay **8.4.15 — E08-G**, branch `mariadb_implementar`, candidato incremental sobre baseline consolidada reconstruida 8.4.14 (package/lock coerentes). Nenhuma migração de dados reais autorizada.
-> **Ultima instalação comprovada:** E08-F / **8.4.14 no Odroid**, commit `cc31252`, **389/389 persistência + 13/13 notificações = 402/402** e PM2 online. A homologação funcional completa e os ensaios E08-E/E08-F no MariaDB real scratch ainda não foram apresentados.
+> **Referencia da entrega atual:** AcerttaPay **8.4.16 — E08-H**, branch `mariadb_implementar`, candidato incremental sobre baseline consolidada 8.4.15 (package/lock coerentes). Nenhuma migração de dados reais autorizada.
+> **Ultima instalação comprovada:** E08-G / **8.4.15 no Odroid**, commit `a1c32ad`, **409/409 persistência + 13/13 notificações = 422/422** e PM2 online. A homologação funcional completa e os ensaios E08-E/E08-F/E08-G no MariaDB real scratch ainda não foram apresentados.
 > **Homologacoes técnicas anteriores:** E08-D / 8.4.12 (353+13 testes e navegação `/detalhamento`/`/month` OK), E08-C / 8.4.11 (`E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`). SQLite operacional; modo de manutenção E08-D desligado; MariaDB operacional bloqueado.
+
+## Estado atual — E08-H / 8.4.16 (candidato de Laboratorio)
+
+- **Base comprovada:** 8.4.15 instalada no Odroid, `git pull` ate `a1c32ad`, 409 testes de persistencia + 13 de notificacoes aprovados e PM2 online, segundo log enviado pelo operador em 24/12/2026. Nao confundir com ensaio MariaDB real do E08-G, ainda pendente.
+- **Novo nucleo local de compras/parcelas/rateios:** repository/service em Promise, com travamento do registro do usuario, transacao MariaDB unica, limites de precisao, competencia por fechamento do cartao (dias do mes), escopo atual/futuro, categorias, rateio igual e exato, e rollback em falha. **Nao ligado ao runtime SQLite; nao disponivel em rotas publicas.**
+- **Compartilhamentos e Pluggy:** guardas fail-closed bloqueiam compras importadas, vinculos Pluggy, projeções e contatos com outra conta. Este escopo nao implementa acordos, duplicidades, notificacoes ou a sincronizacao entre usuario titular e destinatario. Recorrencias criadas na trilha nova ainda nao ativam scheduler MariaDB.
+- **Ensaio protegido:** `mariadb-e08h-purchase-ledger-parity.js --check` consulta apenas metadata do `acerttapay_e04c_scratch`; `--exercise-temp` apos PASS usa 15 tabelas temporarias e duas sessoes, sem transferir dados reais ou escrever DDL permanente. Teste MariaDB real no Odroid pendente.
+- **Dependencias restantes:** adaptacao integral das transacoes/compartilhamentos/Pluggy/importacao/categorias, migrador com manutencao global e WAL, wizard 3 modos, pareamento 30 minutos, multi-instancia com sessoes, jobs e arquivos, homologacao de operacoes financeiras. Sem cutover autorizado.
+- **Documentos:** [RELATORIO_E08H](RELATORIO_E08H.md) e [release 8.4.16](../releases/8.4.16.md).
 
 ## Estado atual — E08-G / 8.4.15 (candidato de Laboratório)
 

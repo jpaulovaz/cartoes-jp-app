@@ -1,6 +1,6 @@
 <%- include('partials/mariadb-operational-header',{title:'Pluggy MariaDB'}) %>
 <section class="ap-mdb-intro"><div><h1>Pluggy &middot; V&iacute;nculos banc&aacute;rios</h1>
-<p>Dados armazenados no MariaDB, com escopo da sua conta. Consultas somente leitura.</p></div></section>
+<p>Dados armazenados no MariaDB, com escopo da sua conta. Consultas somente leitura; testes de ingestao usam somente tabelas temporarias.</p></div></section>
 <div class="ap-mdb-columns">
 <section class="ap-mdb-panel"><h2>Institui&ccedil;&otilde;es vinculadas</h2>
 <ul class="ap-mdb-records">
@@ -53,7 +53,14 @@
 <small><%= r.accounts_count || 0 %> contas &middot; <%= r.transactions_count || 0 %> transa&ccedil;&otilde;es &middot; <%= r.bills_count || 0 %> faturas</small></li><% }) %>
 <% if(!(runs||[]).length){ %><li>Nenhuma execu&ccedil;&atilde;o registrada.</li><% } %></ul></section>
 </div>
+<section class="ap-mdb-panel ap-mdb-section"><h2>Eventos autenticados &middot; fila</h2>
+<p class="ap-mdb-muted">Hist&oacute;rico do inbox. A interface n&atilde;o processa eventos nem inicia sincroniza&ccedil;&otilde;es.</p>
+<ul class="ap-mdb-records"><% (webhookEvents||[]).forEach(e=>{ %>
+<li><strong><%= e.event_name || 'Evento' %></strong>
+<small><%= e.received_at || 'Sem data' %> &middot; <%= e.processing_status || 'Pendente' %> &middot; <%= e.delivery_count || 0 %> entrega(s)</small></li>
+<% }) %><% if(!(webhookEvents||[]).length){ %><li>Nenhum evento recebido nesta conta.</li><% } %></ul>
+</section>
 <% } %>
 <section class="ap-mdb-panel ap-mdb-section"><h2>Limites do Laborat&oacute;rio</h2>
-<p class="ap-mdb-muted">Sem acesso &agrave; API Pluggy, importa&ccedil;&atilde;o, atualiza&ccedil;&atilde;o autom&aacute;tica, webhook ou altera&ccedil;&atilde;o de categoria nesta tela. O sistema operacional SQLite permanece independente.</p></section>
+<p class="ap-mdb-muted">Sem chamadas &agrave; API Pluggy, importa&ccedil;&atilde;o financeira, sincroniza&ccedil;&atilde;o autom&aacute;tica, endpoint de webhook ou altera&ccedil;&atilde;o de categoria nesta tela. Os snapshots e eventos s&atilde;o sint&eacute;ticos no ensaio isolado. O sistema operacional SQLite permanece independente.</p></section>
 <%- include('partials/mariadb-operational-footer') %>

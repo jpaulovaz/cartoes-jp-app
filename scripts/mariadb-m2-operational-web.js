@@ -15,6 +15,8 @@ const { checkScratchEmpty, single } = require('./mariadb-e08c-full-schema-live-r
 const { sessionIdentifier } = require('./mariadb-e05c-live-isolation');
 const { ADDITIONAL_TABLES: PLUGGY_ADDITIONAL_TABLES,createPluggyShadows,dropPluggyShadows,seedPluggy } = require('./mariadb-m2c-pluggy-shadows');
 const {createMariaDbPluggyJobLeaseService}=require('../src/services/mariadbPluggyJobLease.service');
+const {createWebhookShadow,dropWebhookShadow}=require('./mariadb-m2d-webhook-shadow');
+const {runM2DFixture}=require('./mariadb-m2d-fixture');
 
 const SESSION_TEMP_TABLE = 'app_http_sessions';
 const SESSION_TEMP_DDL = `CREATE TEMPORARY TABLE ${SESSION_TEMP_TABLE} (
@@ -198,6 +200,10 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   assert.equal(pluggyDetail.status,200,'M2C_PLUGGY_DETAIL');
   assert.match(pluggyDetail.html,/Transacao Pluggy ficticia 41/,'M2C_CARD_TXN');
   assert.match(pluggyDetail.html,/Movimentacao ficticia 41/,'M2C_BANK_TXN');
+  assert.match(pluggyDetail.html,/Snapshot M2D transacao de cartao ficticia/,'M2D_SNAPSHOT_CARD_VISIBLE');
+  assert.match(pluggyDetail.html,/Snapshot M2D movimentacao bancaria ficticia/,'M2D_SNAPSHOT_BANK_VISIBLE');
+  assert.match(pluggyDetail.html,/transactions\/updated/,'M2D_SIGNED_WEBHOOK_VISIBLE');
+  assert.match(pluggyDetail.html,/2 entrega\(s\)/,'M2D_DEDUPLICATION_VISIBLE');
   assert.match(pluggyDetail.html,/R\$ 1\.234,56/,'M2C_EXACT_CENTS');
   assert.equal((await send('/pluggy/items/item-demo-41',{cookie:secondCookie})).status,404,
     'M2C_FOREIGN_PLUGGY_DETAIL_DENIED');
@@ -221,15 +227,15 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
   if (!VALID_MODES.has(mode)) throw Error('M2_MODE_INVALID');
   if (!driver?.createPool) throw Error('M2_DRIVER_REQUIRED');
   const pool=createScratchPool(config,{driver,interactivePreview:mode==='--serve-temp'});
-  let primary, secondary, server, locked=false, sessionCreated=false, report;
-  const created=[],templates=[],pluggyCreated=[],pluggyTemplates=[];
+  let primary, secondary, server, locked=false, sessionCreated=false, report, m2dReport;
+  const created=[],templates=[],pluggyCreated=[],pluggyTemplates=[],webhookShadow={template:false,table:false};
   let error,cleanup,stage='connect',httpStep, httpArea, httpStatus,internalFailure, webErrorCount=0;
   try {
     primary=await pool.getConnection();
     stage='readonly_primary';
     await verifySchema(primary);await checkScratchEmpty(primary);
     output('M2_READONLY_PASS '+JSON.stringify({scratchOnly:true,tls:true,permanentTables:93,
-      permanentRows:0,temporaryTablesPlanned:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+1}));
+      permanentRows:0,temporaryTablesPlanned:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+2}));
     if(mode==='--check')return;
     stage='readonly_secondary';
     secondary=await pool.getConnection();
@@ -242,6 +248,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     stage='temporary_tables';
     await createTemporaryShadows(primary,{created,templates});
     await createPluggyShadows(primary,{created:pluggyCreated,templates:pluggyTemplates,baseCreated:created});
+    await createWebhookShadow(primary,webhookShadow,{baseCreated:created,pluggyCreated});
     await primary.query(SESSION_TEMP_DDL);sessionCreated=true;
     stage='synthetic_seed';
     const db=createMariaDbPersistence({pool:singleLeasePool(primary)});
@@ -260,6 +267,8 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
       'M2C_JOB_FOREIGN_ABORT_BLOCKED');
     assert.equal(await coordinator.abandon(41,'item-demo-41',firstJob.runId),true,
       'M2C_JOB_OWNER_CLEANUP');
+    stage='snapshot_and_inbox';
+    m2dReport=await runM2DFixture(db);
     assert.equal(await (async()=>{
       const other=createMariaDbPersistence({pool:singleLeasePool(secondary)});
       return other.queryOne('SELECT id FROM users WHERE id=?',[41]);
@@ -285,7 +294,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
         onStatus:(step,area,status)=>{if(step===httpStep&&area===httpArea)httpStatus=status;}});
     } else {
       output('M2_WEB_LOOPBACK_READY '+JSON.stringify({host:'127.0.0.1',port,
-        testUserIds:[41,42],temporaryLoginToken:testToken,temporaryTables:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+1,
+        testUserIds:[41,42],temporaryLoginToken:testToken,temporaryTables:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+2,
         notice:'Sandbox identities only; Ctrl+C removes temporary data'}));
       stage='wait_for_signal';
       if(typeof waitForStop!=='function')throw Error('M2_STOP_HANDLER_REQUIRED');
@@ -304,6 +313,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     if(primary && sessionCreated)try{
       await primary.query(`DROP TEMPORARY TABLE IF EXISTS ${SESSION_TEMP_TABLE}`);
     }catch(e){cleanup ||=e;}
+    if(primary)try{await dropWebhookShadow(primary,webhookShadow);}catch(e){cleanup ||=e;}
     if(primary)try{await dropPluggyShadows(primary,pluggyCreated,pluggyTemplates);}catch(e){cleanup ||=e;}
     if(primary)try{await dropTemporaryShadows(primary,created,templates);}catch(e){cleanup ||=e;}
     if(mode!=='--check' && (secondary||primary))try{
@@ -320,7 +330,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     }catch(e){cleanup ||=e;}
     try{await pool.end();}catch(e){cleanup ||=e;}
     if(cleanup){const fatal=Error('M2_CLEANUP_FAILED',{cause:cleanup});fatal.m2Stage='cleanup';throw fatal;}
-    if(!error && report)output('M2C_OPERATIONAL_PLUGGY_READ_PASS '+JSON.stringify(report)+
+    if(!error && report)output('M2D_OPERATIONAL_SNAPSHOT_INBOX_PASS '+JSON.stringify({...report,...m2dReport})+
       ' TEMP_ONLY_CLEANUP_COMPLETE');
     else if(!error && mode==='--serve-temp')output('M2_TEMP_ONLY_CLEANUP_COMPLETE');
   }
@@ -382,7 +392,7 @@ function safeWebFailure(error) {
 }
 function safeError(e) {
   const allowedStages=new Set(['connect','readonly_primary','readonly_secondary','exclusive_lock',
-    'temporary_tables','synthetic_seed','operational_boot','http_real_views','wait_for_signal','cleanup']);
+    'temporary_tables','synthetic_seed','snapshot_and_inbox','operational_boot','http_real_views','wait_for_signal','cleanup']);
   const stage=allowedStages.has(e?.m2Stage)?e.m2Stage:'unknown';
   const result={stage,code:'M2_OPERATIONAL_FAILED'};
   if(Number.isSafeInteger(e?.m2Step)&&e.m2Step>0)result.httpStep=e.m2Step;

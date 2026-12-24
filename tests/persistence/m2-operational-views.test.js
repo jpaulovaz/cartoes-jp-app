@@ -126,7 +126,7 @@ test('M2C Pluggy EJS escapes institution descriptions and renders exact cents wi
     bankTransactions:[{transaction_id:'txn2',description:'Deposito de teste',amount_cents:'3255',
       category_name:'Recebimento'}],
     bills:[{bill_id:'bill1',due_date:'2027-01-10',closing_date:'2026-12-31',total_cents:'2199'}],
-    runs:[{status:'COMPLETED',started_at:'2026-12-22',finished_at:'2026-12-22',
+    webhookEvents:[],runs:[{status:'COMPLETED',started_at:'2026-12-22',finished_at:'2026-12-22',
       accounts_count:1,transactions_count:1,bills_count:1}],money:require('../../src/services/mariadbOperationalPresentation.service').money});
   assert.match(html,/R\$ 1\.234,56/);
   assert.match(html,/-R\$ 21,99/);

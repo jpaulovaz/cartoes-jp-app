@@ -76,6 +76,12 @@ function createMariaDbOperationalPluggyRepository({persistence}={}) {
         FROM pluggy_sync_runs WHERE user_id=? AND item_id=?
         ORDER BY started_at DESC,id DESC LIMIT 20`,[user(userId),pluggyItemId(itemId)]);
     },
+    async webhookEvents(userId,itemId) {
+      return db.queryAll(`SELECT event_name,received_at,last_received_at,
+          delivery_count,processing_status
+        FROM pluggy_webhook_events WHERE user_id=? AND item_id=?
+        ORDER BY received_at DESC,id DESC LIMIT 20`,[user(userId),pluggyItemId(itemId)]);
+    },
     // Preflight candidates only. Does not claim, schedule, execute or
     // synchronize any item. An actual multi-instance scheduler is still gated.
     async dueCandidates(userId, now=new Date().toISOString()) {

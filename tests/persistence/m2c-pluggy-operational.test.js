@@ -59,7 +59,7 @@ test('M2C controller rejects foreign items and invalid IDs without disclosing da
   const repos={items:async uid=>{log.push(['items',uid]);return [{item_id:'item-demo-41'}];},
     item:async(uid,id)=>{log.push(['item',uid,id]);return null;},
     dueCandidates:async()=>[],accounts:async()=>[],transactions:async()=>[],bills:async()=>[],
-    bankAccounts:async()=>[],bankTransactions:async()=>[],runs:async()=>[]};
+    bankAccounts:async()=>[],bankTransactions:async()=>[],runs:async()=>[],webhookEvents:async()=>[]};
   const controller=createMariaDbOperationalPluggyController({repository:repos});
   function res(){return {code:null,view:null,vars:null,sendStatus(code){this.code=code;return this;},
     status(code){this.code=code;return this;},render(view,vars){this.view=view;this.vars=vars;return this;}};}
@@ -150,11 +150,12 @@ test('M2C fixture uses only invented identities, no real Pluggy API, and scoped 
 });
 test('M2C runner includes read-only HTTP isolation, true template cleanup and no external API calls',()=>{
   const runner=fs.readFileSync(path.join(ROOT,'scripts/mariadb-m2-operational-web.js'),'utf8');
-  assert.match(runner,/M2C_OPERATIONAL_PLUGGY_READ_PASS/);
+  assert.match(runner,/M2D_OPERATIONAL_SNAPSHOT_INBOX_PASS/);
   assert.match(runner,/M2C_FOREIGN_PLUGGY_DETAIL_DENIED/);
   assert.match(runner,/dropPluggyShadows/);
+  assert.match(runner,/dropWebhookShadow/);
   assert.match(runner,/baseCreated:created/);
-  assert.match(runner,/temporaryTablesPlanned:TABLES.length\+PLUGGY_ADDITIONAL_TABLES.length\+1/);
+  assert.match(runner,/temporaryTablesPlanned:TABLES.length\+PLUGGY_ADDITIONAL_TABLES.length\+2/);
   assert.doesNotMatch(runner,/(?:createPluggyClient|syncAndReconcile|api\.pluggy)/);
 });
 const {createMariaDbPluggyJobLeaseService}=require('../../src/services/mariadbPluggyJobLease.service');

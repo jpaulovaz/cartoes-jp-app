@@ -3,7 +3,7 @@ const {money}=require('../services/mariadbOperationalPresentation.service');
 const {pluggyItemId}=require('../repositories/mariadbOperationalPluggy.repository');
 function createMariaDbOperationalPluggyController({repository,onInternalFailure}={}) {
   if(!repository||!['items','item','accounts','transactions','bills','bankAccounts',
-    'bankTransactions','runs','dueCandidates'].every(k=>typeof repository[k]==='function'))
+    'bankTransactions','runs','dueCandidates','webhookEvents'].every(k=>typeof repository[k]==='function'))
     throw Error('M2C_PLUGGY_CONTROLLER_REPOSITORY_REQUIRED');
   function failure(res,error) {
     if(error?.message==='M2C_PLUGGY_ITEM_ID_INVALID')return res.sendStatus(400);
@@ -18,7 +18,7 @@ function createMariaDbOperationalPluggyController({repository,onInternalFailure}
         const due=await repository.dueCandidates(req.user.id);
         return res.render('mariadb-operational-pluggy',{
           currentItem:null,items,due,accounts:[],transactions:[],bills:[],
-          bankAccounts:[],bankTransactions:[],runs:[],money});
+          bankAccounts:[],bankTransactions:[],runs:[],webhookEvents:[],money});
       }catch(error){return failure(res,error);}
     },
     async detail(req,res) {
@@ -36,10 +36,11 @@ function createMariaDbOperationalPluggyController({repository,onInternalFailure}
         const bankAccounts=await repository.bankAccounts(req.user.id,id);
         const bankTransactions=await repository.bankTransactions(req.user.id,id);
         const runs=await repository.runs(req.user.id,id);
+        const webhookEvents=await repository.webhookEvents(req.user.id,id);
         const due=await repository.dueCandidates(req.user.id);
         return res.render('mariadb-operational-pluggy',{
           currentItem,items,due,accounts,transactions,bills,
-          bankAccounts,bankTransactions,runs,money});
+          bankAccounts,bankTransactions,runs,webhookEvents,money});
       }catch(error){return failure(res,error);}
     }
   });

@@ -71,4 +71,4 @@ function createMariaDbPluggyJobLeaseService({persistence,clock=()=>new Date().to
     }
   });
 }
-module.exports={createMariaDbPluggyJobLeaseService};
+module.exports={createMariaDbPluggyJobLeaseService,runId};

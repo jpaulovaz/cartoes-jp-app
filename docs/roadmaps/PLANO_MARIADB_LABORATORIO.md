@@ -1,3 +1,10 @@
+## Atualizacao 24/12/2026 — Marco M2-D / candidata 8.9.0
+
+- **Baseline real:** 8.8.0, `b7c3fd3` publicado e PM2 online; testes 576/576 persistencia, 13/13 notificacoes, 45 etapas HTTP no MariaDB real e navegacao da candidata aprovada pelo operador.
+- **Candidata M2-D:** snapshots completos ja coletados por Pluggy sao gravados em cinco dominios com transacao atomica/identidade `user_id,item_id`/run `RUNNING`, upsert sem apagar ausentes, preservando centavos, categorias existentes e preferencias manuais. Inbox assinada e idempotente (somente enfileira, sem processar), com autenticacao de header e assinatura HMAC, nao exposta como rota publica.
+- **Gates:** 40 sombras exclusivamente `TEMPORARY` no schema descartavel, 93 tabelas permanentes vazias, TLS, lock e limpeza. Candidata nao publicada; sem API externa, engine switch, migração de dados reais, jobs ativos ou webhooks remotos. `M2D_OPERATIONAL_SNAPSHOT_INBOX_PASS` e navegador no Odroid continuam pendentes.
+- **Macroblocos restantes:** concluir integracao de API/scheduler/importacao financeira com contratos de concorrencia e reconciliacao; migrar dados SQLite via backup/rollback; terminar runtime e operacao multi-instancia. Preferir entregas grandes e correcoes dentro da mesma candidata.
+
 ## Marco atual — 8.8.0 candidata M2-C (24/12/2026)
 
 - **Baseline consolidada e comprovada:** 8.7.0 (`7a4b19c`), GitHub `mariadb_implementar`, 560/560 testes de persistencia, 13/13 notificacoes, PM2 8.7.0, navegador SQLite aprovado. Candidato 8.8.0 ainda nao aplicado/homologado no Odroid.

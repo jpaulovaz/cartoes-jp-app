@@ -1,11 +1,23 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da nova entrega:** AcerttaPay **8.4.8 E08-A**, branch `mariadb_implementar`, sobre baseline completa reconstruída 8.4.7 conferida (package/lock e 11/11 arquivos do ZIP anterior).
-> **Última homologação recebida:** E07-F 8.4.7, 278/278 persistência +13/13 notificações (291/291), E07F_READONLY_PASS e E07F_BATCH_PARITY_PASS (730 registros sintéticos, 19 lotes, TEMP_ONLY_CLEANUP_COMPLETE). Antes: E07-E 8.4.6, 255/255 persistência +13/13 notificações (268/268), E07E_READONLY_PASS e E07E_REAL_CONSTRAINTS_ROLLBACK_PASS no MariaDB scratch real (18 registros fictícios, dez tabelas, rollback, 93/93 vazias, sequências preservadas). E07-A/B/C/D também homologadas nos escopos validados.
-> **Estado E08-A:** implementada/testada localmente, ainda não validada no SQLite real do Odroid. SQLite permanece o motor ativo e `acerttapay_lab` permanece sem schema/dados migrados.
+> **Referência da nova entrega:** AcerttaPay **8.4.9 E08-B**, branch `mariadb_implementar`, sobre baseline 8.4.8 completa reconstruída e conferida (`package.json`, lockfile e 10/10 arquivos do último incremental idênticos).
+> **Última homologação recebida:** E08-A 8.4.8, 308/308 testes no Odroid e E08A_SOURCE_PAYLOAD_PASS (93 tabelas, 47.788 registros, 592.920 campos, zero problemas). Antes: E07-F 8.4.7, 278/278 persistência +13/13 notificações (291/291), E07F_READONLY_PASS e E07F_BATCH_PARITY_PASS (730 registros sintéticos, 19 lotes, TEMP_ONLY_CLEANUP_COMPLETE). Antes: E07-E 8.4.6, 255/255 persistência +13/13 notificações (268/268), E07E_READONLY_PASS e E07E_REAL_CONSTRAINTS_ROLLBACK_PASS no MariaDB scratch real (18 registros fictícios, dez tabelas, rollback, 93/93 vazias, sequências preservadas). E07-A/B/C/D também homologadas nos escopos validados.
+> **Estado E08-B:** núcleo implementado/testado localmente, aguardando validação no Odroid. SQLite permanece motor ativo e `acerttapay_lab` permanece sem schema ou dados migrados.
 
-## Estado vigente — E08-A (8.4.8; validação dos dados para migração real)
+## Estado vigente — E08-B (8.4.9; núcleo de carregamento integral, SEM migração)
+
+- **E08-A HOMOLOGADA tecnicamente no Odroid:** `git pull` até commit `8c379e5` da branch `mariadb_implementar`, persistência 295/295 + notificações 13/13 (**308/308**), PM2 8.4.8 iniciado. `E08A_SOURCE_PAYLOAD_PASS tables=93 rows=47788 values=592920 issues=0 stalePlans=0 SQLiteReadOnly=1 MariaDBConnections=0 SQLWrites=0 DataExport=0`. Relatórios privados persistentes no `$HOME/.local/state/acerttapay-lab/e08a/`. Não houve migração real.
+- **E08-B IMPLEMENTADA nesta entrega:** o núcleo `src/persistence/mariadb/e08bTransfer.js` monta a ordem das 93 tabelas a partir de E07-B e do snapshot E04, exclui colunas geradas do `INSERT`, preserva os valores originais `BIGINT`, centavos, `DOUBLE`, BLOB, textos e `NULL`, monta `INSERT`s parametrizados por lote, verifica `affectedRows`, relê usando PK simples ou composta e detecta diferenças de conteúdo com hash interno canônico. A função de ensaio injetado exige marcador de destino **somente sintético**, schema scratch com TLS e **ROLLBACK obrigatório**, nunca `COMMIT`. **Não oferece caminho real de gravação MariaDB.**
+- **E08-B CLI para o operador:** `scripts/mariadb-e08b-wire-dryrun.js` lê o SQLite explícito em modo somente leitura com transação consistente, verifica tabela/coluna/trigger/integridade, varre toda a carga (inclusive dados privados apenas em memória), aplica a codificação do futuro transporte e compara o roundtrip local. Relatórios apenas com contagens, em diretório 0700 / arquivos 0600, sem qualquer payload ou hash. Não abre conexão MariaDB. Um PASS não autoriza copiar nem mudar o motor.
+- **Separação proposta para próximos blocos maiores:** integrar a camada de gravação real SOMENTE em destino descartável e explicitamente autorizado, depois preparar um migrador transacional completo e verificável sobre snapshot WAL durante manutenção; em paralelo converter TODOS os consumidores SQLite do runtime, preparar wizard de três modos/pareamento admin habilitável por 30 minutos, e coordenar sessões/uploads/jobs entre instâncias. Ainda **não existe garantia de um número fixo de pacotes** nem autorização de transferência real.
+- **Bloqueios antes de E08 efetiva:** evitar alterações de `AUTO_INCREMENT` InnoDB em ensaios, preservar origem e histórico, credenciais e tokens, PKs/FKs/triggers em operação real, restaurabilidade dos backups, capacidade de rollback, TLS, proteção de jobs/notificações e 21 alertas npm em avaliação. `acerttapay_lab` continua vazio; SQLite operacional. E08-B local aguarda validação no Odroid.
+
+## Histórico — E08-A (8.4.8; homologada posteriormente no Odroid)
+
+> Os parágrafos abaixo preservam o estado **no momento da entrega da 8.4.8**. A E08-A já foi homologada conforme os resultados registrados acima; referências a validações pendentes nesses parágrafos são históricas.
+
+
 
 > **Baseline reconstruída e conferida:** AcerttaPay 8.4.7, `package.json` e `package-lock.json` coerentes, 11/11 arquivos do último incremental idênticos. **Nova versão 8.4.8:** E08-A implementada/testada localmente, aguardando aplicação/ensaio real no Odroid. **Banco ativo SQLite; MariaDB `acerttapay_lab` vazio e intacto.**
 

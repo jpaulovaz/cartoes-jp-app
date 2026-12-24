@@ -1,3 +1,7 @@
+## E08-B — Núcleo reutilizável de transferência integral (8.4.9)
+
+O arquivo `e08bTransfer.js` constrói descritores para 93 tabelas com PKs simples/compostas a partir da E07-B/E04. Normaliza tipos sem converter centavos `BIGINT` para `Number`, cria batches parametrizados e compara linhas relidas por chave primária e digest interno. O ensaio transacional exportado é **exclusivamente simulado e sempre ROLLBACK**, exigindo `e08bSyntheticOnly`, schema scratch e TLS. NÃO invocar o núcleo contra tabelas permanentes reais, especialmente devido a `AUTO_INCREMENT` InnoDB não inteiramente transacional. O CLI `scripts/mariadb-e08b-wire-dryrun.js` **não conecta MariaDB** e testa apenas o transporte em memória a partir da origem SQLite read-only; não há função de migração operacional ou cutover exposta.
+
 ## E07-F — Lotes sintéticos e reconciliação de conteúdo (8.4.7)
 
 No Laboratório, `scripts/mariadb-e07f-batch-parity.js` usa a matriz reduzida e validada da E07-C, com fonte SQLite exclusivamente `:memory:` e seis tabelas `e07f_*` TEMPORARY no scratch fixo. São **730 linhas inventadas**: 240 compras, 480 rateios e dez registros auxiliares. Testa lote parametrizado, digest SHA-256 canônico por página, valores em centavos/BigInt, usuários, Unicode, BLOB, `NULL`, erro intermediário e rollback. `--check` somente leitura; `--exercise-temp` é explícito e **não escreve em tabelas permanentes**. Ainda não validado no MariaDB real do Odroid. Não é migrador real, não altera a engine SQLite. Consulte `docs/roadmaps/RELATORIO_E07F.md`.

@@ -1,0 +1,47 @@
+# RELATÓRIO M1 — Integração HTTP real de Laboratório MariaDB (8.5.0)
+
+## Objetivo e critério de conclusão
+
+O objetivo estratégico mudou de pequenos adapters isolados para **uma jornada HTTP integrada** com serviços existentes e MariaDB real, como evidência concreta. Esta entrega é o **primeiro checkpoint técnico do Marco 1**, não o motor operacional completo. Marco 1 só estará concluído quando as rotas e jornadas principais do aplicativo (incluindo autenticação real no ambiente de laboratório) estiverem comprovadas no MariaDB sem acessar SQLite; esta entrega deliberadamente não afirma isso.
+
+## Código novo e arquitetura
+
+- `src/app/mariadbLabGateway.js`: servidor HTTP built-in, somente loopback, fila serializada (uma sessão SQL TEMPORARY), autenticação de contas fictícias, token 15min, proteções de entrada e erro. Não importado por `server.js`.
+- `src/routes/mariadbLab.routes.js`: endpoints do laboratório, IDs positivos seguros, `actor` obtido exclusivamente da sessão.
+- `src/controllers/mariadbLab.controller.js`: orquestra `cards.service`, `financeControlAsync.service`, `purchaseLedgerAsync.service`, `purchaseSharingAsync.service`, sem SQL nas rotas.
+- `src/repositories/mariadbLab.repository.js`: leitura de avisos por `user_id` e ping do banco pela persistência injetada.
+- `scripts/mariadb-m1-integrated-http.js`: gate TLS/93 tabelas vazias, duas conexões físicas, advisory lock, 34 clones `TEMPORARY`, fixture de duas contas, execução HTTP integrada por `fetch`, isolamento da sessão, limpeza verificada e fim de pool. Acesso apenas a `acerttapay_e04c_scratch`, nunca `acerttapay_lab`.
+- `tests/persistence/m1-mariadb-lab-http.test.js`: segurança HTTP e contrato de rotas com injeção.
+- `tests/persistence/m1-mariadb-lab-real-services.test.js`: HTTP real até todos os quatro serviços de domínio reais, usando adaptador MariaDB sobre SQL SQLite **em memória**, sem rede externa ou banco operacional.
+
+## Jornada demonstrada
+
+1. `GET /lab/health`, login de duas identidades fictícias, teste de bloqueio sem autenticação.
+2. Criar/listar cartões, provar isolamento por titular e destinatário.
+3. Criar recebimento e despesa variável e conferir centavos, fluxo da competência e isolamento.
+4. Criar despesa fixa com vencimento no dia 31, conferir 28/02/2027 e pagar com data efetiva; validar snapshot e usuário.
+5. Criar compra de R$ 100,01 com cartão do titular, verificar recusa por usuário alheio, dividir R$ 50,00/R$ 50,01 com pessoa local.
+6. Provar que tentar compartilhar via rateio com contato vinculado a outra conta **falha fechado**, sem alterar a distribuição anterior.
+7. Enviar **compra fictícia previamente autorizada** para outro usuário em uma transação, receber notificação, contestar e aceitar contestação.
+8. Enviar família fictícia de três parcelas com escopo `following` iniciado na segunda; comprovar seleção de apenas duas e notificações. Login expira e logout revoga token.
+
+## Riscos e incompatibilidades em aberto
+
+- **Bloqueio real:** o serviço `purchaseLedgerAsync` não admite converter automaticamente rateio local em rateio entre contas vinculadas; o fluxo de compartilhamento exige autorização existente. A jornada atual não gera um compartilhamento a partir da compra criada via HTTP. Corrigir requer transação coordenada em ambos os serviços sem ampliar permissões ou alterar compras de outro usuário, a ser tratado em integração posterior.
+- Toda escrita no scratch é restrita a `TEMPORARY`. Clones `CREATE TEMPORARY TABLE ... LIKE` **não reproduzem FKs/triggers de origem**. O ensaio não substitui verificação do schema permanente nem o ensaio de constraints E07-E.
+- A fila HTTP global é adequada **apenas para um processo de teste e uma conexão TEMPORARY**; não é arquitetura de produção ou multi-instância. Token inventado não é sessão, autorização nem CSRF do app real.
+- O uso do conector MariaDB, o cache PWA e a interface completa permanecem pendentes de verificação no Odroid; não alterar a engine sem uma homologação posterior.
+- O schema real pode produzir incompatibilidades SQL não captadas pelo teste SQLite em memória. Sempre falhar fechado e investigar em caso de `M1_FAIL`.
+
+## Regressões e proveniência
+
+- **Novos testes M1:** 10/10 aprovados em SQL em memória, incluindo uma jornada HTTP integrada com services reais.
+- **Persistência direcionada local:** 503 casos, 498 aprovados, 0 falhas, 5 ignorados (módulos nativos não instalados neste container).
+- **Notificações:** 13/13 aprovados.
+- **Suíte geral:** 1.613 casos, 1.418 aprovados, 189 falhas, 6 ignorados. A lista de 189 falhas é nominalmente idêntica à da 8.4.18; **a suíte geral NÃO está aprovada**.
+- `verify:summary` e `verify:summary-ui`: aprovados. `verify:refactor`, `verify:deployment`, `verify:ui-theme`, `verify:rebrand`: falharam nas mesmas condições legadas (versões esperadas antigas, artefatos legados e regras antigas de precache). Não modificar testes para forçar sucesso.
+- `node --check` nos sete novos JS: aprovado. **MariaDB real não executado nesta sessão** (sem host/credenciais acessíveis e sem driver instalado localmente). A evidência SQL em memória não substitui a prova no Odroid.
+
+## Plano macro (aprovado)
+
+Quatro grandes marcos, previsão de **4–6 pacotes maiores partindo de 8.4.18**, sujeita à validação. O Marco 1 permanece parcialmente implementado; os marcos seguintes são funcionalidade Pluggy/jobs/complexos, migração/wizard, e sessões/backup/multi-instância/homologação. Qualquer alteração na previsão deve ser informada antes de nova divisão.

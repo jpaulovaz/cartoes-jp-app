@@ -1,6 +1,6 @@
 {
   "name": "acerttapay-app",
-  "version": "8.4.18",
+  "version": "8.5.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -20,7 +20,8 @@
     "release:cleanup:v7": "node scripts/remove-v7-legacy-automation.js",
     "pluggy:backfill-categories": "node scripts/backfill-pluggy-categories.js",
     "verify:rebrand": "node scripts/verify-rebrand-v73.js",
-    "pluggy:reset-preprod": "node scripts/reset-pluggy-preprod.js"
+    "pluggy:reset-preprod": "node scripts/reset-pluggy-preprod.js",
+    "lab:mariadb:http": "node scripts/mariadb-m1-integrated-http.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "^8.3.5",

@@ -1,0 +1,95 @@
+'use strict';
+// Regressao de jornada HTTP usando os SERVICOS REAIS sobre um adaptador MariaDB
+// com driver SQL em memoria. Nao representa o teste do conector MariaDB real.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { DatabaseSync } = require('node:sqlite');
+const { SQL } = require('../fixtures/e08i-tables');
+const { migrateFinanceControlV820 } = require('../../src/db/financeControlV820');
+const { createMariaDbPersistence } = require('../../src/persistence/mariadb/adapter');
+const { createPurchaseSharingAsyncService } = require('../../src/services/purchaseSharingAsync.service');
+const { createMariaDbLabGateway } = require('../../src/app/mariadbLabGateway');
+const { makeCredentials, seedSynthetic, httpJourney } = require('../../scripts/mariadb-m1-integrated-http');
+
+function testDb() {
+  const sqlite = new DatabaseSync(':memory:');
+  sqlite.exec(SQL);
+  sqlite.exec(`
+    ALTER TABLE cards ADD COLUMN visual_color TEXT;
+    ALTER TABLE people ADD COLUMN email TEXT;
+    CREATE TABLE recurring_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,card_id INTEGER,description TEXT,
+      amount_cents INTEGER,purchase_category_id INTEGER,start_txn_date TEXT,
+      start_due_month INTEGER,start_due_year INTEGER,active_from_month INTEGER,
+      active_from_year INTEGER,status TEXT,created_at TEXT,updated_at TEXT);
+    CREATE TABLE pluggy_items (user_id INTEGER,item_id TEXT,label TEXT,owner_name TEXT,
+      connector_name TEXT,connector_image_url TEXT,institution_name TEXT,
+      institution_legal_name TEXT,institution_friendly_name TEXT,institution_custom_name TEXT,
+      institution_logo_url TEXT,institution_manual_legal_name TEXT,
+      institution_manual_friendly_name TEXT,institution_manual_logo_url TEXT);
+    CREATE TABLE pluggy_accounts (user_id INTEGER,item_id TEXT,account_id TEXT,
+      name TEXT,last4 TEXT,brand TEXT,level TEXT,account_status TEXT,
+      available_credit_limit_cents INTEGER);
+    CREATE TABLE pluggy_account_links (user_id INTEGER,item_id TEXT,account_id TEXT,
+      card_id INTEGER,updated_at TEXT);
+    CREATE TABLE pluggy_bills (user_id INTEGER,item_id TEXT,account_id TEXT,
+      bill_id TEXT,due_date TEXT,closing_date TEXT,total_cents INTEGER);
+    CREATE TABLE pluggy_bank_accounts (user_id INTEGER,item_id TEXT,account_id TEXT,
+      marketing_name TEXT,name TEXT,institution_name TEXT,number_last4 TEXT,
+      enabled INTEGER,remote_present INTEGER);
+  `);
+  migrateFinanceControlV820(sqlite);
+  const sql = command => {
+    let sqlText = (typeof command === 'string' ? command : command.sql)
+      .replace(/\s+FOR UPDATE\s*$/i, '').trim();
+    if (/ON DUPLICATE KEY UPDATE/i.test(sqlText)) {
+      const key = /INSERT INTO fin_v2_fixed_versions/i.test(sqlText) ? 'plan_id,effective_month' : 'plan_id,month_key';
+      sqlText = sqlText.replace(/ON DUPLICATE KEY UPDATE/i, `ON CONFLICT(${key}) DO UPDATE SET`)
+        .replace(/VALUES\(([a-z_]+)\)/ig, 'excluded.$1');
+    }
+    return sqlText;
+  };
+  let tx = 0, committed = 0, rolledBack = 0, queries = 0;
+  const connection = {
+    async query(command, params = []) {
+      queries++;
+      const text = sql(command);
+      const statement = sqlite.prepare(text);
+      if (/^(?:SELECT|SHOW)\s/i.test(text)) return statement.all(...params);
+      const result = statement.run(...params);
+      return { affectedRows: result.changes, insertId: result.lastInsertRowid };
+    },
+    async beginTransaction() { assert.equal(tx, 0); tx = 1; sqlite.exec('BEGIN IMMEDIATE'); },
+    async commit() { assert.equal(tx, 1); tx = 0; committed++; sqlite.exec('COMMIT'); },
+    async rollback() { assert.equal(tx, 1); tx = 0; rolledBack++; sqlite.exec('ROLLBACK'); },
+    async release() {}
+  };
+  const persistence = createMariaDbPersistence({ pool: { getConnection: async () => connection } });
+  return { sqlite, persistence, close: () => sqlite.close(), stats: () => ({ committed, rolledBack, queries }) };
+}
+
+test('M1: HTTP integrado exercita servicos reais numa unica persistencia isolada', async t => {
+  const f = testDb(); t.after(f.close);
+  await seedSynthetic(f.persistence);
+  const credentials = makeCredentials();
+  // Data de vencimento sintetica para nao depender de feriados neste ambiente.
+  // No Odroid, o ensaio real usara o modulo dueDate oficial.
+  const shares = createPurchaseSharingAsyncService({ persistence: f.persistence,
+    dueDate: ({ year, month, dueDay }) => `${year}-${String(month).padStart(2, '0')}-${String(dueDay || 20).padStart(2, '0')}` });
+  const gateway = createMariaDbLabGateway({ persistence: f.persistence, credentials, services: { shares } });
+  const port = await gateway.listen(0); t.after(async () => gateway.close());
+  const report = await httpJourney(`http://127.0.0.1:${port}`, credentials);
+  assert.equal(report.wallet, true);
+  assert.equal(report.fixedPlan, true);
+  assert.equal(report.familyScope, 'following');
+  assert.equal(report.integrationGap, undefined);
+  assert.equal(report.linkedAllocationFlowStillUnsupported, true);
+  const rows = f.sqlite.prepare('SELECT owner_txn_id,shared_amount_cents,state FROM purchase_share_projections').all();
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].owner_txn_id, 501);
+  assert.deepEqual(rows.map(r => r.owner_txn_id), [501, 602, 603]);
+  assert.equal(rows[0].shared_amount_cents, 5000);
+  assert.equal(rows[0].state, 'contest_accepted');
+  assert.ok(f.stats().committed > 0);
+  assert.ok(f.stats().queries > 40);
+});

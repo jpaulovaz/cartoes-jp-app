@@ -1,9 +1,19 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referencia da entrega atual:** AcerttaPay **8.4.18 — E08-J**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.17 (package/lock coerentes). Nenhuma migracao de dados reais autorizada.
-> **Ultima instalação comprovada:** E08-I / **8.4.17 no Odroid**, **465/465 persistencia + 13/13 notificacoes = 478/478** e PM2 online; `git status --short` limpo. Os ensaios E08-E/F/G/H/I no MariaDB real scratch ainda nao foram apresentados.
+> **Referência da entrega atual:** AcerttaPay **8.5.0 — Marco 1 (checkpoint HTTP integrado de Laboratório)**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.18, package/lock coerentes. Nenhuma migração de dados reais autorizada.
+> **Última instalação comprovada:** E08-J / **8.4.18 no Odroid**, **493/493 persistência + 13/13 notificações = 506/506** e PM2 online. Os ensaios E08-E até E08-J no MariaDB real scratch ainda não foram apresentados.
 > **Homologacoes técnicas anteriores:** E08-D / 8.4.12 (353+13 testes e navegação `/detalhamento`/`/month` OK), E08-C / 8.4.11 (`E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`). SQLite operacional; modo de manutenção E08-D desligado; MariaDB operacional bloqueado.
+
+
+## Marco 1 — 8.5.0: entrada HTTP integrada para Laboratório (checkpoint, ainda não concluído)
+
+- **Última versão comprovada no Odroid:** AcerttaPay **8.4.18**, com **493/493 testes de persistência + 13/13 notificações = 506/506**, PM2 online conforme log do operador. `8.5.0` foi preparada sobre essa baseline, com versão/lock conferidos.
+- **Novo resultado transversal:** HTTP real com serviços assíncronos existentes dos cartões, Controle Financeiro, compras/rateios e compartilhamentos, além de avisos/contestação; uma sessão MariaDB temporária do scratch executa todo o percurso, sem carregar o runtime SQLite. O teste local usa SQL em memória, **não o MariaDB real**.
+- **Ensaio operacional permitido:** `node scripts/mariadb-m1-integrated-http.js --check` somente SELECT; após PASS e autorização específica `--exercise-temp` reproduz a jornada em 34 tabelas TEMPORARY, com TLS, 2 conexões e cleanup; `--serve-temp` somente loopback permite inspeção manual. Esses comandos não rodam no PM2 nem são ativados por variável de engine.
+- **Limite explícito:** `server.runtime.js`, EJS/PWA real, Pluggy, auth/sessão real e jobs ainda usam SQLite ou serviços legados. A formação de rateio compartilhado para contato vinculado continua bloqueada e requer uma única transação entre contas. O Marco 1 permanece incompleto; não autorizar cutover por esta etapa.
+- **Planejamento aprovado:** quatro marcos, **estimativa 4–6 pacotes maiores a partir da 8.4.18**, e aviso explícito ao usuário antes de alterar a faixa. Não fazer novos incrementais para um SELECT isolado.
+- Evidência: [RELATORIO_M1](RELATORIO_M1.md) e [release 8.5.0](../releases/8.5.0.md).
 
 ## Estado atual — E08-J / 8.4.18 (candidato de Laboratório)
 

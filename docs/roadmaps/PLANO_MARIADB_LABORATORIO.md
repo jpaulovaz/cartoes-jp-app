@@ -1105,3 +1105,11 @@ As URLs são documentação técnica externa, **não** são fontes de regras fin
 ### Marco 1 — Correção 8.5.3 (24/12/2026)
 
 O ensaio MariaDB real da 8.5.2 passou no gate `--check` e avançou até o passo 28 (`share/contest`) antes de falhar HTTP 500. A reprodução em SQL em memória com `BigInt` do driver apontou erro de serialização do snapshot; a 8.5.3 prepara fix lossless e preservação de histórico individual. Necessário repetir `--check` e `--exercise-temp` somente em scratch após teste e instalação. Nenhum cutover, banco permanente ou dado real foi alterado. Manter planejamento de **3–5 pacotes consolidados futuros**; PATCHs corretivos contam separadamente e precisam ser informados ao operador.
+
+
+### Controle de qualidade — revisão M1 / 8.5.4
+
+- Falha real 8.5.3: `httpStep:28`, `httpArea:share`, `runtimeErrorKind:type`; reproduzida em teste com todos os inteiros do esquema MariaDB como `BigInt`, originada em `Math.min/Math.max` no repositório de amizades.
+- 8.5.4 normaliza IDs seguros e amplia a regressão de ponta a ponta com tipos nativos desde a primeira consulta, preservando centavos. Diagnóstico somente por módulo/linha revisados no Laboratório.
+- **Gate antes de novo marco**: MariaDB scratch real completo, consulta somente leitura, 93 tabelas permanentes intactas, limpeza temporária, e revisão do orçamento de conversão de runtime EJS/PWA e integração Pluggy/jobs.
+- A estimativa anterior de 3–5 pacotes maiores restantes fica **suspensa para reestimativa**. Quatro marcos conceituais continuam. Evitar sucessão de patches sem evidência de execução real.

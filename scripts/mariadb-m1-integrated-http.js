@@ -84,6 +84,12 @@ function summarizeFailure(error) {
   if (diagnostic && typeof diagnostic === 'object') {
     if (['type','range','syntax'].includes(diagnostic.runtimeErrorKind))
       result.runtimeErrorKind = diagnostic.runtimeErrorKind;
+    if (result.runtimeErrorKind &&
+      ['sharing_repository','sharing_service'].includes(diagnostic.runtimeModule) &&
+      Number.isSafeInteger(diagnostic.runtimeLine) && diagnostic.runtimeLine > 0 && diagnostic.runtimeLine <= 10000) {
+      result.runtimeModule = diagnostic.runtimeModule;
+      result.runtimeLine = diagnostic.runtimeLine;
+    }
     if (/^ER_[A-Z0-9_]{2,60}$/.test(diagnostic.driverCode || '')) result.driverCode = diagnostic.driverCode;
     if (Number.isSafeInteger(diagnostic.driverErrno) && diagnostic.driverErrno > 0 && diagnostic.driverErrno <= 65535)
       result.driverErrno = diagnostic.driverErrno;

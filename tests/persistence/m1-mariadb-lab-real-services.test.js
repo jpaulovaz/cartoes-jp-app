@@ -11,7 +11,7 @@ const { createPurchaseSharingAsyncService } = require('../../src/services/purcha
 const { createMariaDbLabGateway } = require('../../src/app/mariadbLabGateway');
 const { makeCredentials, seedSynthetic, httpJourney } = require('../../scripts/mariadb-m1-integrated-http');
 
-function testDb({ strictMariaDbKeywords = false, nativeBigIntSharingRows = false } = {}) {
+function testDb({ strictMariaDbKeywords = false, nativeBigIntSharingRows = false, allIntegerRowsAsBigInt = false } = {}) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(SQL);
   sqlite.exec(`
@@ -61,6 +61,10 @@ function testDb({ strictMariaDbKeywords = false, nativeBigIntSharingRows = false
       }
       const statement = sqlite.prepare(text);
       if (/^(?:SELECT|SHOW)\s/i.test(text)) {
+        // E04-C converts *every* SQLite INTEGER to MariaDB BIGINT. The
+        // driver returns every one of those fields as BigInt, not just IDs
+        // from the two receipt queries tested by the original M1 fixture.
+        if (allIntegerRowsAsBigInt) statement.setReadBigInts(true);
         const rows = statement.all(...params);
         if (nativeBigIntSharingRows && /SELECT t\.\*,CAST\(t\.amount_cents AS CHAR\) AS amount_str FROM transactions t/i.test(text)) {
           return rows.map(row => ({ ...row, id: BigInt(row.id), card_id: BigInt(row.card_id) }));
@@ -148,4 +152,38 @@ test('M1: jornada HTTP completa com IDs BigInt do conector MariaDB na contestaca
   assert.equal(typeof historical.transaction.card_id, 'string');
   assert.equal(typeof historical.allocations[0].person_id, 'string');
   assert.equal(historical.allocations[0].person_id, '53');
+});
+
+// Regression RED on 8.5.3: HTTP step 28 returned TypeError when BIGINT
+// owner_user_id entered Math.min/Math.max in the friendship repository.
+// Simulate the complete MariaDB INTEGER->BIGINT mapping from the FIRST query,
+// not only from two specially selected SELECTs. This remains a local SQL
+// emulator; the Odroid scratch run is still mandatory for real-driver proof.
+test('M1: jornada HTTP completa com todos os INTEGER em BigInt (inclui contestacao)', async t => {
+  const f = testDb({ strictMariaDbKeywords: true, allIntegerRowsAsBigInt: true });
+  t.after(f.close);
+  await seedSynthetic(f.persistence);
+  const credentials = makeCredentials();
+  const errors = [];
+  const shares = createPurchaseSharingAsyncService({ persistence: f.persistence,
+    dueDate: ({ year, month, dueDay }) => `${year}-${String(month).padStart(2, '0')}-${String(dueDay || 20).padStart(2, '0')}` });
+  const gateway = createMariaDbLabGateway({ persistence: f.persistence, credentials,
+    services: { shares }, onInternalFailure: failure => errors.push(failure) });
+  const port = await gateway.listen(0);
+  t.after(async () => gateway.close());
+  const report = await httpJourney(`http://127.0.0.1:${port}`, credentials);
+  assert.equal(report.sharing, true);
+  assert.equal(report.contest, true);
+  assert.equal(report.familyScope, 'following');
+  assert.equal(report.receiptCents, 123456);
+  assert.equal(report.purchaseCents, 10001);
+  assert.equal(errors.some(e => e.runtimeErrorKind), false, 'Nao pode existir TypeError interno no fluxo');
+  const rows = f.sqlite.prepare(`SELECT owner_txn_id,state,recipient_snapshot_json
+    FROM purchase_share_projections ORDER BY owner_txn_id`).all();
+  assert.deepEqual(rows.map(r => r.owner_txn_id), [501,602,603]);
+  assert.equal(rows[0].state, 'contest_accepted');
+  const snapshot = JSON.parse(rows[0].recipient_snapshot_json);
+  assert.equal(typeof snapshot.transaction.card_id, 'string');
+  assert.equal(typeof snapshot.allocations[0].person_id, 'string');
+  assert.equal(snapshot.allocations[0].person_id, '53');
 });

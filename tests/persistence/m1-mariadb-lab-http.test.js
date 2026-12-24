@@ -216,3 +216,22 @@ test('M1: erro JS expõe apenas classe fixa ao observador, nunca mensagem ou dad
   assert.deepEqual(observed,[{ status:500,runtimeErrorKind:'type' }]);
   assert.doesNotMatch(JSON.stringify(observed), /SECRET|user@|SQL|stack|password/i);
 });
+
+// A sanitized source fingerprint helps investigate a real scratch TypeError
+// without printing full stacks, paths, SQL, credentials or private values.
+test('M1: observador de erro JS informa apenas modulo/linha revisados', async t => {
+  const observed = [];
+  const services = fakeServices();
+  const error = new TypeError('SECRET SELECT credential=private_data');
+  error.stack = `TypeError: SECRET SELECT credential=private_data\n    at Math.min (<anonymous>)\n    at Object.activeFriend (/opt/cartoes-jp-app/src/repositories/purchaseSharingAsync.repository.js:48:128)\n    at /private/secret.js:44:2`;
+  services.shares.contest = async () => { throw error; };
+  const { request, auth } = await mount(t, { services,
+    onInternalFailure: info => observed.push(info) });
+  const token = await auth(1);
+  const answer = await request('POST','/lab/share/7/contest',token,{});
+  assert.equal(answer.status,500);
+  assert.deepEqual(answer.json,{error:'LAB_OPERATION_REJECTED'});
+  assert.deepEqual(observed,[{status:500,runtimeErrorKind:'type',
+    runtimeModule:'sharing_repository',runtimeLine:48}]);
+  assert.doesNotMatch(JSON.stringify(observed), /SECRET|credential|SELECT|private|\/opt\/|stack/);
+});

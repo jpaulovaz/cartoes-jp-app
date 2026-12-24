@@ -22,6 +22,25 @@ const ERROR_CODE = /^(?:LAB|SHARING|FINANCE|PURCHASE|CARDS)_[A-Z0-9_]{2,85}$/;
 const MAX_QUEUE = 32;
 const DRIVER_CODE = /^ER_[A-Z0-9_]{2,60}$/;
 
+// The local-only M1 observer may report a fixed, reviewed source identifier
+// and line for JavaScript exceptions. Raw stack traces (which can include SQL
+// or private inputs) must NEVER leave this function or reach the HTTP client.
+const SAFE_SITES = Object.freeze([
+  ['sharing_repository', /(?:^|\/)src\/repositories\/purchaseSharingAsync\.repository\.js:(\d+):\d+/],
+  ['sharing_service', /(?:^|\/)src\/services\/purchaseSharingAsync\.service\.js:(\d+):\d+/]
+]);
+function safeRuntimeSite(error) {
+  const frames = typeof error?.stack === 'string' ? error.stack.slice(0, 6000).split('\n').slice(1, 16) : [];
+  for (const frame of frames) for (const [module, pattern] of SAFE_SITES) {
+    const match = pattern.exec(frame);
+    if (match) {
+      const line = Number(match[1]);
+      if (Number.isSafeInteger(line) && line > 0 && line <= 10000) return { runtimeModule: module, runtimeLine: line };
+    }
+  }
+  return null;
+}
+
 // Only structured error identifiers cross the local diagnostic callback.
 // Do not expose SQL, err.message, parameters, account IDs or credentials.
 function classifyLabError(error) {
@@ -33,6 +52,7 @@ function classifyLabError(error) {
       if (current instanceof TypeError) result.runtimeErrorKind = 'type';
       else if (current instanceof RangeError) result.runtimeErrorKind = 'range';
       else if (current instanceof SyntaxError) result.runtimeErrorKind = 'syntax';
+      if (result.runtimeErrorKind) Object.assign(result, safeRuntimeSite(current) || {});
     }
     if (!result.driverCode && DRIVER_CODE.test(current.code || '')) result.driverCode = current.code;
     if (!result.driverErrno && Number.isSafeInteger(current.errno) && current.errno > 0 && current.errno <= 65535)

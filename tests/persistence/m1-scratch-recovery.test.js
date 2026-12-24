@@ -135,3 +135,20 @@ test('M1 PATCH: diagnostico do erro JavaScript e enum fixo e sem mensagem', () =
   const evil=Object.assign(new Error('M1_STAGE_FAILED'),{m1InternalFailure:{runtimeErrorKind:'SECRET'}});
   assert.equal(summarizeFailure(evil).runtimeErrorKind,undefined);
 });
+
+test('M1 PATCH: diagnostico de modulo/linha usa allowlist sem SQL ou paths', () => {
+  const tagged = Object.assign(new Error('M1_STAGE_FAILED'), {
+    m1Stage:'http_journey',m1HttpStatus:500,m1HttpStep:28,m1HttpArea:'share',
+    m1InternalFailure:{status:500,runtimeErrorKind:'type',runtimeModule:'sharing_repository',
+      runtimeLine:48,sql:'SECRET SELECT password=unsafe',message:'SECRET'}
+  });
+  const report = summarizeFailure(tagged);
+  assert.equal(report.runtimeModule,'sharing_repository');
+  assert.equal(report.runtimeLine,48);
+  assert.doesNotMatch(JSON.stringify(report),/SECRET|SELECT|password|unsafe|sql|message/i);
+  tagged.m1InternalFailure.runtimeModule='forged_custom_module';
+  assert.equal(summarizeFailure(tagged).runtimeModule,undefined);
+  tagged.m1InternalFailure.runtimeModule='sharing_repository';
+  tagged.m1InternalFailure.runtimeLine=999999;
+  assert.equal(summarizeFailure(tagged).runtimeLine,undefined);
+});

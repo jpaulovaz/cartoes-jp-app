@@ -188,7 +188,7 @@ test('M2-D extra temporary shadow is unique, strictly scratch-only and cleaned a
   assert.equal(journalFail.template,true);
   await dropWebhookShadow(lease,journalFail);
   const source=fs.readFileSync(path.resolve(__dirname,'../../scripts/mariadb-m2-operational-web.js'),'utf8');
-  assert.match(source,/temporaryTablesPlanned:TABLES.length\+PLUGGY_ADDITIONAL_TABLES.length\+2/);
+  assert.match(source,/temporaryTablesPlanned:TABLES.length\+PLUGGY_ADDITIONAL_TABLES.length\+M2F_EXTRA.length\+2/);
   assert.match(source,/M2D_OPERATIONAL_SNAPSHOT_INBOX_PASS/);
   assert.doesNotMatch(source,/connectPluggyClient\(|api\.pluggy/);
 });

@@ -93,7 +93,13 @@ function createMariaDbPluggyRemoteCollector({getClient}={}) {
               transactionDate:remoteDate(tx.date,{nullable:true}),
               amountCents:remoteMoney(tx.amount),description:text(tx.description||'',250),
               type:text(tx.type||'',20),status:text(tx.status||'',20),
-              categoryName:text(tx.category||'',120),categoryId:text(tx.categoryId||'',40),forecastMonth});
+              categoryName:text(tx.category||'',120),categoryId:text(tx.categoryId||'',40),forecastMonth,
+              operationType:text(tx.operationType||'',80),
+              cardLast4:four(tx.creditCardMetadata?.cardNumber),
+              billId:tx.creditCardMetadata?.billId?safeRemoteId(tx.creditCardMetadata.billId,'BILL_ID'):null,
+              installmentNumber:tx.creditCardMetadata?.installmentNumber??null,
+              totalInstallments:tx.creditCardMetadata?.totalInstallments??null,
+              purchaseDate:remoteDate(tx.creditCardMetadata?.purchaseDate,{nullable:true})});
           }
         }else if(account.type==='BANK'){
           collected.bankAccounts.push({id:accountId,

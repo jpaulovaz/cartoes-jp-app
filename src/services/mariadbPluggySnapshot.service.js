@@ -45,6 +45,11 @@ function list(value,name,max) {
   if(!Array.isArray(value)||value.length>max)throw Error('M2D_'+name+'_INVALID');
   return value;
 }
+function installmentPart(value) {
+  if(value==null)return null;
+  if(!Number.isSafeInteger(value)||value<1||value>120)throw Error('M2F_INSTALLMENT_INVALID');
+  return value;
+}
 function verifyUnique(rows,key) {
   const seen=new Set();
   for(const row of rows) {
@@ -79,6 +84,11 @@ function parseSnapshot(raw) {
     amountCents:cents(t.amountCents),description:clean(t.description||'',250),
     type:clean(t.type||'',20),status:clean(t.status||'',20),
     categoryName:clean(t.categoryName||'',120),categoryId:clean(t.categoryId||'',40),
+    operationType:clean(t.operationType||'',80),cardLast4:clean(t.cardLast4||'',4),
+    billId:t.billId==null?null:safeId(t.billId,'BILL_ID'),
+    installmentNumber:installmentPart(t.installmentNumber),
+    totalInstallments:installmentPart(t.totalInstallments),
+    purchaseDate:date(t.purchaseDate,{nullable:true}),
     forecastMonth:t.forecastMonth==null?null:(/^\d{4}-(?:0[1-9]|1[0-2])$/.test(t.forecastMonth)?t.forecastMonth:(()=>{throw Error('M2D_MONTH_INVALID');})())
   }));
   const bankTransactions=list(raw.bankTransactions,'BANK_TRANSACTIONS',5000).map(t=>({
@@ -90,6 +100,11 @@ function parseSnapshot(raw) {
   }));
   for(const a of [...cardAccounts,...bankAccounts]) {
     if(a.last4&&!/^\d{4}$/.test(a.last4))throw Error('M2D_LAST4_INVALID');
+  }
+  for(const t of transactions) {
+    if(t.cardLast4 && !/^\d{4}$/.test(t.cardLast4))throw Error('M2F_LAST4_INVALID');
+    if(t.installmentNumber!=null && t.totalInstallments!=null &&
+       t.installmentNumber>t.totalInstallments)throw Error('M2F_INSTALLMENT_INVALID');
   }
   for(const b of [...bills,...transactions])if(!accounts.has(b.accountId))throw Error('M2D_CARD_ACCOUNT_MISSING');
   for(const t of bankTransactions)if(!banks.has(t.accountId))throw Error('M2D_BANK_ACCOUNT_MISSING');
@@ -142,16 +157,21 @@ function createMariaDbPluggySnapshotService({persistence,clock=()=>new Date().to
           [uid,iid,b.accountId,b.id,b.dueDate,b.closingDate,b.totalCents]));
         for(const t of parsed.transactions)confirmed(await tx.execute(`INSERT INTO pluggy_transactions
           (user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,
-            type,status,category_name,category_id,forecast_month)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE
+            type,status,category_name,category_id,forecast_month,
+            operation_type,card_last4,bill_id,installment_number,total_installments,purchase_date)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE
           transaction_date=VALUES(transaction_date),description=VALUES(description),
           amount_cents=VALUES(amount_cents),type=VALUES(type),status=VALUES(status),
+          operation_type=VALUES(operation_type),card_last4=VALUES(card_last4),
+          bill_id=VALUES(bill_id),installment_number=VALUES(installment_number),
+          total_installments=VALUES(total_installments),purchase_date=VALUES(purchase_date),
           category_name=CASE WHEN VALUES(category_name)<>'' THEN VALUES(category_name)
             ELSE category_name END,
           category_id=CASE WHEN VALUES(category_id)<>'' THEN VALUES(category_id)
             ELSE category_id END,forecast_month=VALUES(forecast_month)`,
           [uid,iid,t.accountId,t.id,t.transactionDate,t.description,t.amountCents,
-            t.type,t.status,t.categoryName,t.categoryId,t.forecastMonth]));
+            t.type,t.status,t.categoryName,t.categoryId,t.forecastMonth,
+            t.operationType,t.cardLast4,t.billId,t.installmentNumber,t.totalInstallments,t.purchaseDate]));
         for(const t of parsed.bankTransactions)confirmed(await tx.execute(`INSERT INTO pluggy_bank_transactions
           (user_id,item_id,account_id,transaction_id,transaction_date,description,amount_cents,
             type,status,category_name,category_id,first_seen_at,last_seen_at,created_at,updated_at)

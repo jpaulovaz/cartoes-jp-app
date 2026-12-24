@@ -1,3 +1,10 @@
+## Atualização 24/12/2026 — candidata 8.11.0 / Marco M2-F
+
+- **Baseline operacional comprovada:** 8.10.0, commit `93d0ce9`, publicada e testada no Odroid com 596/596 persistência, 13/13 notificações e 45 etapas HTTP MariaDB sintético; PM2 e navegação aprovados. SQLite segue motor operacional.
+- **M2-F implementado, não publicado:** cliente Pluggy criptografado sob demanda por identidade MariaDB; tick agendado **manual** com autorização e lock; importação explicitamente confirmada de compra única sem parcelas e sem compartilhamento, categoria da transação e competência local. Ensaio sintético com 42 sombras TEMPORARY, sem chamadas reais, sem importação em lote, sem cron, sem troca de banco. Veja `RELATORIO_M2F.md`.
+- **Gates:** regressões, 93 tabelas permanentes scratch vazias, TLS, `M2F_OPERATIONAL_API_SCHEDULE_IMPORT_PASS`, `TEMP_ONLY_CLEANUP_COMPLETE`, inspeção visual e aprovação explícita antes de Git/PM2. Backup SQLite WAL/dry-run/reconciliação são obrigatórios antes de transferir dados reais.
+- **Expectativa:** meta de duas macroentregas após 8.11.0, com margem de uma adicional mediante impedimento comprovado; compatibilizar essa meta com contratos ainda não migrados, não prometer corte sem validação integral.
+
 ## Atualização 24/12/2026 — candidata 8.10.0 / Marco M2-E
 
 - **Baseline operacional comprovada:** 8.9.0, commit `08fd19e`, 583/583 testes persistência e 13/13 notificações no Odroid; 45 etapas HTTP MariaDB real, 40 sombras TEMPORARY, cleanup e publicação concluída. Aplicação principal continua SQLite. Conferir estabilidade/UX do aplicativo habitual após restart.

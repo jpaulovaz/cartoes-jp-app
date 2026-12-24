@@ -155,7 +155,7 @@ test('M2C runner includes read-only HTTP isolation, true template cleanup and no
   assert.match(runner,/dropPluggyShadows/);
   assert.match(runner,/dropWebhookShadow/);
   assert.match(runner,/baseCreated:created/);
-  assert.match(runner,/temporaryTablesPlanned:TABLES.length\+PLUGGY_ADDITIONAL_TABLES.length\+2/);
+  assert.match(runner,/temporaryTablesPlanned:TABLES.length\+PLUGGY_ADDITIONAL_TABLES.length\+M2F_EXTRA.length\+2/);
   assert.doesNotMatch(runner,/(?:createPluggyClient|syncAndReconcile|api\.pluggy)/);
 });
 const {createMariaDbPluggyJobLeaseService}=require('../../src/services/mariadbPluggyJobLease.service');

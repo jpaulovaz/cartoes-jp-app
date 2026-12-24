@@ -177,6 +177,8 @@ test('M2 interactive run applies idle-safe pool option and cleans session-only o
     './mariadb-m2d-webhook-shadow':{createWebhookShadow:async()=>trace.push('createWebhook'),dropWebhookShadow:async()=>trace.push('dropWebhook')},
     './mariadb-m2d-fixture':{runM2DFixture:async()=>({snapshot:true,webhookInbox:true})},
     './mariadb-m2e-worker-fixture':{runM2EFixture:async()=>({webhookConsumer:true})},
+    './mariadb-m2f-fixture':{runM2FFixture:async()=>({realClientBridge:true})},
+    './mariadb-m2f-shadows':{EXTRA:['extra1','extra2'],createM2FShadows:async()=>trace.push('createM2F'),dropM2FShadows:async()=>trace.push('dropM2F')},
     '../src/services/mariadbPluggyJobLease.service':{createMariaDbPluggyJobLeaseService:()=>({
       claim:async(_u,_i,_options)=>trace.filter(x=>x==='claim').length===0?
         (trace.push('claim'),{claimed:true,runId:'1'}):{claimed:false,reason:'already_running'},
@@ -204,6 +206,9 @@ test('M2 interactive run applies idle-safe pool option and cleans session-only o
   assert.ok(trace.includes('dropPluggy'));
   assert.ok(trace.includes('createWebhook'));
   assert.ok(trace.includes('dropWebhook'));
+  assert.ok(trace.includes('createM2F'));
+  assert.ok(trace.includes('dropM2F'));
+  assert.ok(trace.indexOf('dropM2F')<trace.indexOf('dropWebhook'));
   assert.ok(trace.includes('end'));
   assert.ok(output.some(s=>s.startsWith('M2_TEMP_ONLY_CLEANUP_COMPLETE')));
   assert.ok(output.some(s=>s.startsWith('M2_WEB_LOOPBACK_READY')));
@@ -242,6 +247,8 @@ test('M2 CLI invokes --check from its actual main entrypoint without an unbound 
     './mariadb-m2d-webhook-shadow':{createWebhookShadow:()=>{},dropWebhookShadow:()=>{}},
     './mariadb-m2d-fixture':{runM2DFixture:()=>({})},
     './mariadb-m2e-worker-fixture':{runM2EFixture:()=>({})},
+    './mariadb-m2f-fixture':{runM2FFixture:()=>({})},
+    './mariadb-m2f-shadows':{EXTRA:['extra1','extra2'],createM2FShadows:()=>{},dropM2FShadows:()=>{}},
     '../src/services/mariadbPluggyJobLease.service':{createMariaDbPluggyJobLeaseService:()=>({})},
     'mariadb':{createPool:()=>({})}
   };
@@ -260,7 +267,7 @@ test('M2 CLI invokes --check from its actual main entrypoint without an unbound 
   },{filename:'mariadb-m2-operational-web.js'});
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(output.some(line=>String(line).startsWith('M2_READONLY_PASS ')),output.join('\n'));
-  assert.ok(output.some(line=>String(line).includes('\"temporaryTablesPlanned\":40')));
+  assert.ok(output.some(line=>String(line).includes('\"temporaryTablesPlanned\":42')));
   assert.equal(released,1);
   assert.equal(ended,1);
   assert.ok(output.every(line=>!String(line).includes('ReferenceError')));

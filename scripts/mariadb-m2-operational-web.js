@@ -18,6 +18,8 @@ const {createMariaDbPluggyJobLeaseService}=require('../src/services/mariadbPlugg
 const {createWebhookShadow,dropWebhookShadow}=require('./mariadb-m2d-webhook-shadow');
 const {runM2DFixture}=require('./mariadb-m2d-fixture');
 const {runM2EFixture}=require('./mariadb-m2e-worker-fixture');
+const {EXTRA:M2F_EXTRA,createM2FShadows,dropM2FShadows}=require('./mariadb-m2f-shadows');
+const {runM2FFixture}=require('./mariadb-m2f-fixture');
 
 const SESSION_TEMP_TABLE = 'app_http_sessions';
 const SESSION_TEMP_DDL = `CREATE TEMPORARY TABLE ${SESSION_TEMP_TABLE} (
@@ -56,7 +58,24 @@ function getCookie(response) {
   if (!match) throw Error('M2_SESSION_COOKIE_MISSING');
   return match[1];
 }
-async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},onStatus=()=>{}}={}) {
+// After the synthetic scheduled sync, the old due date is no longer valid.
+// The real view lists the new date only when it is already due relative to
+// the server clock; otherwise it explicitly reports no overdue syncs.
+function assertM2FScheduledPreview(html,nextSyncAt,nowMs=Date.now()) {
+  assert.equal(typeof html,'string','M2F_PLUGGY_HTML_REQUIRED');
+  assert.match(String(nextSyncAt),/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+    'M2F_NEW_SCHEDULE_INVALID');
+  assert.ok(Number.isFinite(Date.parse(nextSyncAt)),'M2F_NEW_SCHEDULE_INVALID');
+  assert.ok(Number.isFinite(nowMs),'M2F_CURRENT_TIME_INVALID');
+  const expectedDue=Date.parse(nextSyncAt)<=nowMs;
+  const newScheduleVisible=html.includes('Programada: '+nextSyncAt);
+  const noOverdue=html.includes('N&atilde;o h&aacute; consultas vencidas habilitadas.');
+  assert.equal(newScheduleVisible,expectedDue,'M2F_REPROGRAMMED_SCHEDULE_VISIBILITY');
+  assert.equal(noOverdue,!expectedDue,'M2F_NO_OVERDUE_STATE_VISIBILITY');
+  assert.doesNotMatch(html,/Programada: 2026-12-23T00:00:00\.000Z/,
+    'M2F_STALE_SCHEDULE_MUST_NOT_RENDER');
+}
+async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},onStatus=()=>{},nextSyncAt}={}) {
   let steps=0;
   async function send(path,{ method='GET', cookie='', form=null }={}) {
     steps++;
@@ -195,7 +214,7 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   const pluggyHome=await send('/pluggy',{cookie});
   assert.equal(pluggyHome.status,200,'M2C_PLUGGY_HOME');
   assert.match(pluggyHome.html,/Banco ficticio 41/,'M2C_OWN_PLUGGY_ITEM');
-  assert.match(pluggyHome.html,/Programada: 2026-12-23T00:00:00.000Z/,'M2C_PLUGGY_DUE_PREVIEW');
+  assertM2FScheduledPreview(pluggyHome.html,nextSyncAt);
   assert.doesNotMatch(pluggyHome.html,/Banco privado 42/,'M2C_FOREIGN_PLUGGY_ITEM_HIDDEN');
   const pluggyDetail=await send('/pluggy/items/item-demo-41',{cookie});
   assert.equal(pluggyDetail.status,200,'M2C_PLUGGY_DETAIL');
@@ -208,6 +227,11 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   assert.match(pluggyDetail.html,/R\$ 1\.234,56/,'M2C_EXACT_CENTS');
   assert.equal((await send('/pluggy/items/item-demo-41',{cookie:secondCookie})).status,404,
     'M2C_FOREIGN_PLUGGY_DETAIL_DENIED');
+  const importedMonth=await send('/?month=2027-01',{cookie});
+  assert.equal(importedMonth.status,200,'M2F_IMPORT_OWNER_MONTH');
+  assert.match(importedMonth.html,/Compra M2F ficticia/,'M2F_IMPORTED_PURCHASE_IN_EJS');
+  const otherImportedMonth=await send('/?month=2027-01',{cookie:secondCookie});
+  assert.doesNotMatch(otherImportedMonth.html,/Compra M2F ficticia/,'M2F_IMPORTED_CROSS_USER_DENIED');
   const otherPluggy=await send('/pluggy',{cookie:secondCookie});
   assert.equal(otherPluggy.status,200,'M2C_OTHER_PLUGGY_HOME');
   assert.doesNotMatch(otherPluggy.html,/Banco ficticio 41/,'M2C_OTHER_USER_ISOLATED');
@@ -228,15 +252,16 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
   if (!VALID_MODES.has(mode)) throw Error('M2_MODE_INVALID');
   if (!driver?.createPool) throw Error('M2_DRIVER_REQUIRED');
   const pool=createScratchPool(config,{driver,interactivePreview:mode==='--serve-temp'});
-  let primary, secondary, server, locked=false, sessionCreated=false, report, m2dReport, m2eReport;
+  let primary, secondary, server, locked=false, sessionCreated=false, report, m2dReport, m2eReport, m2fReport;
   const created=[],templates=[],pluggyCreated=[],pluggyTemplates=[],webhookShadow={template:false,table:false};
+  const m2fShadows={created:[],templates:[]};
   let error,cleanup,stage='connect',httpStep, httpArea, httpStatus,internalFailure, webErrorCount=0;
   try {
     primary=await pool.getConnection();
     stage='readonly_primary';
     await verifySchema(primary);await checkScratchEmpty(primary);
     output('M2_READONLY_PASS '+JSON.stringify({scratchOnly:true,tls:true,permanentTables:93,
-      permanentRows:0,temporaryTablesPlanned:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+2}));
+      permanentRows:0,temporaryTablesPlanned:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+M2F_EXTRA.length+2}));
     if(mode==='--check')return;
     stage='readonly_secondary';
     secondary=await pool.getConnection();
@@ -250,6 +275,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     await createTemporaryShadows(primary,{created,templates});
     await createPluggyShadows(primary,{created:pluggyCreated,templates:pluggyTemplates,baseCreated:created});
     await createWebhookShadow(primary,webhookShadow,{baseCreated:created,pluggyCreated});
+    await createM2FShadows(primary,m2fShadows);
     await primary.query(SESSION_TEMP_DDL);sessionCreated=true;
     stage='synthetic_seed';
     const db=createMariaDbPersistence({pool:singleLeasePool(primary)});
@@ -272,6 +298,8 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     m2dReport=await runM2DFixture(db);
     stage='webhook_worker_synthetic';
     m2eReport=await runM2EFixture(db);
+    stage='m2f_scheduled_and_import';
+    m2fReport=await runM2FFixture(db);
     assert.equal(await (async()=>{
       const other=createMariaDbPersistence({pool:singleLeasePool(secondary)});
       return other.queryOne('SELECT id FROM users WHERE id=?',[41]);
@@ -293,11 +321,12 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     if(mode==='--exercise-temp') {
       stage='http_real_views';
       report=await httpJourney('http://127.0.0.1:'+port,testToken,{fetchFn,
+        nextSyncAt:m2fReport.nextSyncAt,
         onStep:(step,area)=>{httpStep=step;httpArea=area;httpStatus=null;internalFailure=null;},
         onStatus:(step,area,status)=>{if(step===httpStep&&area===httpArea)httpStatus=status;}});
     } else {
       output('M2_WEB_LOOPBACK_READY '+JSON.stringify({host:'127.0.0.1',port,
-        testUserIds:[41,42],temporaryLoginToken:testToken,temporaryTables:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+2,
+        testUserIds:[41,42],temporaryLoginToken:testToken,temporaryTables:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+M2F_EXTRA.length+2,
         notice:'Sandbox identities only; Ctrl+C removes temporary data'}));
       stage='wait_for_signal';
       if(typeof waitForStop!=='function')throw Error('M2_STOP_HANDLER_REQUIRED');
@@ -316,6 +345,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     if(primary && sessionCreated)try{
       await primary.query(`DROP TEMPORARY TABLE IF EXISTS ${SESSION_TEMP_TABLE}`);
     }catch(e){cleanup ||=e;}
+    if(primary)try{await dropM2FShadows(primary,m2fShadows);}catch(e){cleanup ||=e;}
     if(primary)try{await dropWebhookShadow(primary,webhookShadow);}catch(e){cleanup ||=e;}
     if(primary)try{await dropPluggyShadows(primary,pluggyCreated,pluggyTemplates);}catch(e){cleanup ||=e;}
     if(primary)try{await dropTemporaryShadows(primary,created,templates);}catch(e){cleanup ||=e;}
@@ -336,6 +366,8 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     if(!error && report){
       output('M2D_OPERATIONAL_SNAPSHOT_INBOX_PASS '+JSON.stringify({...report,...m2dReport}));
       output('M2E_OPERATIONAL_WEBHOOK_WORKER_PASS '+JSON.stringify({...report,...m2dReport,...m2eReport})+
+        ' TEMP_ONLY_CLEANUP_COMPLETE');
+      output('M2F_OPERATIONAL_API_SCHEDULE_IMPORT_PASS '+JSON.stringify({...report,...m2fReport})+
         ' TEMP_ONLY_CLEANUP_COMPLETE');
     }
     else if(!error && mode==='--serve-temp')output('M2_TEMP_ONLY_CLEANUP_COMPLETE');
@@ -421,4 +453,4 @@ if(require.main===module){
     console.error('M2_FAIL',JSON.stringify(safeError(err)));process.exitCode=1;
   });
 }
-module.exports={readArgs,run,httpJourney,SESSION_TEMP_DDL,safeError,safeWebFailure};
+module.exports={readArgs,run,httpJourney,assertM2FScheduledPreview,SESSION_TEMP_DDL,safeError,safeWebFailure};

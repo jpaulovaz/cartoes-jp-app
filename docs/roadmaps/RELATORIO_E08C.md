@@ -22,3 +22,7 @@
 ## Evidencias
 
 Os novos testes `tests/persistence/e08c-full-schema-live-rehearsal.test.js` abrangem os modos de leitura, staging, reconciliação, bloqueios, rollback, alteracoes induzidas e limpeza. O comando real de exercicio sera executado somente pelo operador no Laboratorio. Status total dos testes: ver resumo da entrega.
+
+## Retorno do Odroid e correcao posterior — 8.4.11
+
+No teste inicial da versao 8.4.10, o comando `--check` retornou `E08C_FAIL E08C_SCRATCH_TABLE_DRIFT` sem iniciar staging. A analise identificou comparacao posicional insegura de nomes entre ordenacao MariaDB e `.sort()` do JavaScript. O PATCH 8.4.11 troca por comparacao de conjunto exato, com testes de inversao da ordem e recusa de ausentes/extra/duplicados. O teste real da E08-C no Odroid permanece pendente; nao houve carga de dados reais.

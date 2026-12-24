@@ -29,7 +29,7 @@ function plan(){
     table_load_plan:entries,blockers:[],result:'SOURCE_LOAD_ORDER_READY_FOR_LOADER_DESIGN'};
   validatePlan(p);return p;
 }
-function makeFake({wrongDb=false,noTls=false,missingTable=false,notEmpty=false,collision=false,
+function makeFake({wrongDb=false,noTls=false,missingTable=false,extraTable=false,duplicateTable=false,reverseCatalog=false,notEmpty=false,collision=false,
   failCreateAt=0,failInsert='',corrupt='',badRollback=false,failDrop=false,lockBusy=false}={}){
   const data=new Map();let inside=false,created=0;const calls=[];let destroyed=false,released=false,poolEnded=false;
   const types=new Map();
@@ -49,7 +49,13 @@ function makeFake({wrongDb=false,noTls=false,missingTable=false,notEmpty=false,c
       if(sql==='SELECT DATABASE() AS name')return [{name:wrongDb?'acerttapay_lab':config.database}];
       if(sql==="SHOW SESSION STATUS LIKE 'Ssl_cipher'")return [{Value:noTls?'':'TLS_AES_256_GCM_SHA384'}];
       if(sql.includes('information_schema.TABLES')){
-        if(sql.startsWith('SELECT TABLE_NAME '))return [...matrix.keys()].sort().slice(missingTable?1:0).map(TABLE_NAME=>({TABLE_NAME}));
+        if(sql.startsWith('SELECT TABLE_NAME ')) {
+          let names=[...matrix.keys()].sort().slice(missingTable?1:0);
+          if(extraTable) names=[...names,'unexpected_e08c_table'];
+          if(duplicateTable) names=[...names.slice(1),names[1]];
+          if(reverseCatalog) names=names.reverse();
+          return names.map(TABLE_NAME=>({TABLE_NAME}));
+        }
         if(sql.includes('TABLE_NAME IN'))return [{n:collision?1n:0n}];
         return [{n:93n}];
       }
@@ -172,6 +178,23 @@ test('E08-C: read-only gate fails on other schema, no TLS, unexpected table or n
     await assert.rejects(stage.run({config,plan:plan(),exercise:true},{driver:fake.driver,output:x=>out.push(x)}));
     assert.equal(fake.conn.created,0);assert.ok(!fake.conn.calls.some(x=>/^INSERT|^CREATE TEMPORARY/.test(x)));
     assert.ok(!out.some(x=>x.includes('FULL_SCHEMA_TEMP_PASS')));
+  }
+});
+test('E08-C: catalog comparison is independent of MariaDB ordering',async()=>{
+  // MariaDB INFORMATION_SCHEMA order may differ from JavaScript's .sort().
+  const fake=makeFake({reverseCatalog:true}),out=[];
+  await stage.run({config,plan:plan(),exercise:false},{driver:fake.driver,output:x=>out.push(x)});
+  assert.equal(out.length,1);
+  assert.match(out[0],/E08C_READONLY_PASS/);
+  assert.equal(fake.conn.created,0);
+  assert.equal(fake.poolEnded,true);
+});
+test('E08-C: catalog comparison still rejects extra and duplicated table names',async()=>{
+  for(const options of [{extraTable:true},{duplicateTable:true}]){
+    const fake=makeFake(options);
+    await assert.rejects(stage.run({config,plan:plan(),exercise:true},{driver:fake.driver}),/E08C_SCRATCH_TABLE_DRIFT/);
+    assert.equal(fake.conn.created,0);
+    assert.ok(!fake.conn.calls.some(sql=>/^CREATE TEMPORARY|^INSERT INTO/.test(sql)));
   }
 });
 test('E08-C: lock contention refuses staging without SQL writes',async()=>{

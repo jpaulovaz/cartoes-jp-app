@@ -48,9 +48,15 @@ async function single(lease, sql, params = []) {
 }
 async function checkScratchEmpty(lease, matrix = referenceMatrix()) {
   await assertScratchLease(lease);
-  const expected = [...matrix.keys()].sort();
+  const expected = [...matrix.keys()];
   const tableRows = await lease.query("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=? AND TABLE_TYPE='BASE TABLE' ORDER BY TABLE_NAME", [SCRATCH]);
-  if (!Array.isArray(tableRows) || tableRows.map(x => x.TABLE_NAME).join('|') !== expected.join('|'))
+  // INFORMATION_SCHEMA ordering follows MariaDB collation, not JS Array.sort().
+  // Validate the exact 93-name set: order must not create false schema drift.
+  const actual = Array.isArray(tableRows)
+    ? tableRows.map(row => String(row?.TABLE_NAME ?? '')) : [];
+  const names = new Set(actual);
+  if (actual.length !== expected.length || names.size !== expected.length ||
+      actual.some(name => !matrix.has(name)))
     throw new Error('E08C_SCRATCH_TABLE_DRIFT');
   const stages = [...matrix.keys()].map(name => PREFIX + name);
   const collisions = await single(lease,

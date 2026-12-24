@@ -1,3 +1,10 @@
+## E08-C — Hotfix de introspeccao (8.4.11)
+
+O catalogo INFORMATION_SCHEMA pode ordenar nomes de modo diferente de Array.sort().
+O gate agora compara os 93 nomes de tabela como um conjunto exato, sem ignorar
+nomes ausentes, extras ou repetidos. A prova com driver MariaDB real segue
+pendente de reteste no Odroid. Nao ha novo modo de gravacao.
+
 ## E08-C - carga integral sintetica no scratch real (8.4.10)
 
 `node scripts/mariadb-e08c-full-schema-live-rehearsal.js --check --plan /caminho/privado/E07B_Planejamento_Readonly.json` verifica o MariaDB scratch via TLS e 93 tabelas vazias usando apenas SELECT.

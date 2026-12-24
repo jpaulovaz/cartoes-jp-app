@@ -1,9 +1,16 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referencia da entrega atual:** AcerttaPay **8.4.10 E08-C**, branch `mariadb_implementar`, baseline 8.4.9 completa reconstruida e conferida (`package.json`, lockfile e 11/11 arquivos do incremental anterior identicos).
+> **Referencia da entrega atual:** AcerttaPay **8.4.11 — correcao E08-C**, branch `mariadb_implementar`, baseline completa 8.4.10 reconstruida e conferida (`package.json`, lockfile e 12/12 arquivos do incremental anterior identicos).
 > **Ultima homologacao recebida:** E08-B 8.4.9 no Odroid, 328/328 testes e `E08B_WIRE_DRYRUN_PASS` (93 tabelas, 47.788 registros, 592.920 valores, 1.038 lotes, nenhuma conexao MariaDB, nenhuma escrita). E08-A/F e E07-A..E homologadas nos respectivos escopos.
-> **Estado E08-C:** implementada e testada localmente; aguarda ensaio real no scratch e homologacao do usuario. SQLite permanece motor ativo, `acerttapay_lab` continua sem tabelas nem dados migrados.
+> **Estado E08-C:** 8.4.10 instalada e testada no Odroid; `--check` bloqueou com `E08C_SCRATCH_TABLE_DRIFT` antes de escrita. PATCH 8.4.11 corrige comparacao sensivel a ordenacao, testado localmente e aguardando reaplicacao no Odroid. SQLite permanece motor ativo; `acerttapay_lab` nao recebeu schema nem dados migrados.
+
+## Correcao E08-C — 8.4.11 (aguardando validacao no Odroid)
+
+- **Sintoma real:** `E08C_FAIL E08C_SCRATCH_TABLE_DRIFT` durante a verificacao exclusivamente de leitura da 8.4.10; `--exercise-temp` NAO deve ser usado enquanto `--check` falhar.
+- **Diagnostico no codigo:** a lista devolvida por `ORDER BY TABLE_NAME` no MariaDB era comparada posicionalmente com uma lista `.sort()` em JavaScript, embora a ordenacao por collation possa divergir. E07-D ja validava corretamente a identidade do conjunto de tabelas no mesmo scratch.
+- **PATCH:** verificacao do conjunto exato (93 nomes validos sem ausentes, extras ou duplicados). Preservados controles de TLS, scratch fixo, vazio, colisoes, rollback e cleanup. Nao inclui escrita em MariaDB nem alteracao do SQLite.
+- **Prova local:** teste com catalogo invertido passa, enquanto catalogo ausente/extra/duplicado falha antes de staging. Causa especifica do Odroid ainda exige reteste real; se persistir investigar drift verdadeiro com consultas somente leitura.
 
 ## Estado vigente - E08-C (8.4.10; carregador integral validavel no driver real, TEMPORARY)
 

@@ -1,10 +1,17 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da entrega atual:** AcerttaPay **8.5.0 — Marco 1 (checkpoint HTTP integrado de Laboratório)**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.18, package/lock coerentes. Nenhuma migração de dados reais autorizada.
+> **Referência da entrega atual:** AcerttaPay **8.5.1 — Marco 1 (correção do checkpoint HTTP integrado de Laboratório)**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.18, package/lock coerentes. Nenhuma migração de dados reais autorizada.
 > **Última instalação comprovada:** E08-J / **8.4.18 no Odroid**, **493/493 persistência + 13/13 notificações = 506/506** e PM2 online. Os ensaios E08-E até E08-J no MariaDB real scratch ainda não foram apresentados.
 > **Homologacoes técnicas anteriores:** E08-D / 8.4.12 (353+13 testes e navegação `/detalhamento`/`/month` OK), E08-C / 8.4.11 (`E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`). SQLite operacional; modo de manutenção E08-D desligado; MariaDB operacional bloqueado.
 
+
+## 8.5.1 — Correção de bloqueio M1, sem ativar MariaDB operacional
+
+- 8.5.0 foi instalada no Odroid: **503/503 persistência + 13/13 notificações**, PM2 online. `--check` na MariaDB real scratch passou (93 tabelas vazias, TLS); `--exercise-temp` falhou com `M1_UNEXPECTED_FAILURE`, sem etapa ou código SQL visível.
+- Correção 8.5.1: nomes `fin_v2_*` válidos na allowlist; clonagem em duas etapas exclusivamente `TEMPORARY` para evitar a origem e o destino de `LIKE` com o mesmo nome; verificação do scratch permanente pela segunda conexão; resumo de erro só com fase, tabela permitida, número de requisição/área HTTP e errno do driver quando disponível; rollback/cleanup não presume sucesso.
+- **Ensaios MariaDB reais E08-E..J e M1 ainda pendentes**: testes simulados locais não são homologação. Nenhuma transferência de dados reais, nenhum engine switch, nenhuma alteração estrutural do banco operacional.
+- Contagem de escopo: mantém-se **4–6 marcos/pacotes maiores desde a 8.4.18**, com **3–5 grandes entregas ainda projetadas após o primeiro checkpoint**, além da correção PATCH 8.5.1. Revisar a estimativa se a integração real exigir mudança.
 
 ## Marco 1 — 8.5.0: entrada HTTP integrada para Laboratório (checkpoint, ainda não concluído)
 

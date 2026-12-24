@@ -7,7 +7,7 @@
 // --serve-temp = API temporaria, SOMENTE 127.0.0.1, ate Ctrl+C.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
-const { createScratchPool, assertScratchOptions } = require('../src/persistence/mariadb/scratchPool');
+const { createScratchPool, assertScratchOptions, SCRATCH } = require('../src/persistence/mariadb/scratchPool');
 const { createMariaDbPersistence } = require('../src/persistence/mariadb/adapter');
 const { createMariaDbLabGateway } = require('../src/app/mariadbLabGateway');
 const { readConfig: readScratch, verifySchema, singleLeasePool } = require('./mariadb-e05b-live-smoke');
@@ -22,10 +22,80 @@ const TABLES = Object.freeze([...new Set([
   ...CARD_TABLES, ...FINANCE_TABLES, ...PURCHASE_TABLES, ...SHARING_TABLES
 ])]);
 const LOCK = 'acerttapay:m1:http:temporary:scratch';
+const TEMPLATE_PREFIX = 'm1_template_';
+const SAFE_IDENTIFIER = /^[a-z][a-z0-9_]{0,63}$/;
 const q = table => {
-  if (!TABLES.includes(table) || !/^[a-z_]+$/.test(table)) throw new Error('LAB_TABLE_NOT_ALLOWLISTED');
+  if (!TABLES.includes(table) || !SAFE_IDENTIFIER.test(table)) throw new Error('LAB_TABLE_NOT_ALLOWLISTED');
   return '`' + table + '`';
 };
+function templateQ(table) {
+  q(table);
+  const template = TEMPLATE_PREFIX + table;
+  if (!SAFE_IDENTIFIER.test(template)) throw new Error('LAB_TEMPLATE_IDENTIFIER_INVALID');
+  return '`' + template + '`';
+}
+function validateTemporaryTables() {
+  if (TABLES.length !== 34 || new Set(TABLES).size !== TABLES.length) {
+    throw new Error('M1_TEMP_TABLE_SET_CHANGED');
+  }
+  for (const table of TABLES) { q(table); templateQ(table); }
+  return TABLES.length;
+}
+
+// MariaDB/MySQL can reject CREATE TEMPORARY TABLE t LIKE t with duplicate
+// source/destination alias. Clone the PERMANENT source to a uniquely named
+// session-only template, then clone it to the same-named TEMPORARY shadow.
+// Both DDL statements contain TEMPORARY, and only the fixed SCRATCH schema is
+// ever allowed as a source. The template is removed immediately afterwards.
+async function createTemporaryShadows(lease, { created, templates, onTable = () => {} } = {}) {
+  if (!Array.isArray(created) || !Array.isArray(templates)) throw new Error('M1_TEMP_JOURNAL_REQUIRED');
+  validateTemporaryTables();
+  for (const table of TABLES) {
+    onTable(table);
+    await lease.query(`CREATE TEMPORARY TABLE ${templateQ(table)} LIKE \`${SCRATCH}\`.${q(table)}`);
+    templates.push(table);
+    await lease.query(`CREATE TEMPORARY TABLE ${q(table)} LIKE ${templateQ(table)}`);
+    created.push(table);
+    await lease.query(`DROP TEMPORARY TABLE ${templateQ(table)}`);
+    templates.pop();
+  }
+}
+
+async function dropTemporaryShadows(lease, created, templates) {
+  let error;
+  for (const table of [...created].reverse()) {
+    try { await lease.query(`DROP TEMPORARY TABLE IF EXISTS ${q(table)}`); }
+    catch (e) { error ||= e; }
+  }
+  for (const table of [...templates].reverse()) {
+    try { await lease.query(`DROP TEMPORARY TABLE IF EXISTS ${templateQ(table)}`); }
+    catch (e) { error ||= e; }
+  }
+  if (error) throw new Error('M1_TEMP_CLEANUP_FAILED', { cause: error });
+}
+
+// This is intentionally the ONLY diagnostic shown for driver errors. Never
+// expose err.message, SQL text, parameters, connection options or credentials.
+function summarizeFailure(error) {
+  const result = { stage: error?.m1Stage || 'unknown' };
+  if (TABLES.includes(error?.m1Table)) result.table = error.m1Table;
+  if (Number.isSafeInteger(error?.m1HttpStep) && error.m1HttpStep > 0) result.httpStep = error.m1HttpStep;
+  if (/^(health|login|logout|cards|finance|purchases|share|notifications)$/.test(error?.m1HttpArea || ''))
+    result.httpArea = error.m1HttpArea;
+  let original = error;
+  for (let i = 0; i < 5 && original; i++, original = original.cause) {
+    const code = String(original.code || '');
+    if (/^ER_[A-Z0-9_]{2,60}$/.test(code)) result.driverCode = code;
+    const errno = original.errno;
+    if (Number.isSafeInteger(errno) && errno > 0 && errno <= 65535) result.driverErrno = errno;
+    if (!result.errorCode) {
+      const tag = [code, String(original.message || '')].find(v => /^(?:M1|LAB)_[A-Z0-9_]{2,70}$/.test(v));
+      if (tag) result.errorCode = tag;
+    }
+  }
+  result.errorCode ||= 'M1_UNEXPECTED_FAILURE';
+  return result;
+}
 
 function readArgs(args = process.argv.slice(2), env = process.env) {
   if (args.length !== 1 || !['--check', '--exercise-temp', '--serve-temp'].includes(args[0])) {
@@ -92,11 +162,12 @@ async function seedSynthetic(db) {
   }
 }
 
-async function httpJourney(base, credentials, { fetchFn = globalThis.fetch } = {}) {
+async function httpJourney(base, credentials, { fetchFn = globalThis.fetch, onStep = () => {} } = {}) {
   if (typeof fetchFn !== 'function') throw new Error('LAB_FETCH_REQUIRED');
   let httpSteps = 0;
   async function request(method, path, token, body) {
     httpSteps++;
+    onStep(httpSteps, (path.match(/^\/lab\/(health|login|logout|cards|finance|purchases|share|notifications)(?:\/|$)/) || [,'unknown'])[1]);
     const response = await fetchFn(base + path, {
       method,
       headers: {
@@ -221,64 +292,87 @@ async function run({ config, mode }, { driver, output = console.log, fetchFn = g
   waitForStop } = {}) {
   assertScratchOptions(config);
   if (!['--check', '--exercise-temp', '--serve-temp'].includes(mode)) throw new Error('M1_MODE_INVALID');
+  validateTemporaryTables();
   if (!driver || typeof driver.createPool !== 'function') throw new Error('M1_DRIVER_REQUIRED');
   const pool = createScratchPool(config, { driver });
-  let primary, secondary, locked = false, gateway, created = [], failure, cleanup, httpReport;
+  let primary, secondary, locked = false, gateway, created = [], templates = [];
+  let failure, cleanup, httpReport, stage = 'connect_primary', table = null, httpStep = null, httpArea = null;
   try {
     primary = await pool.getConnection();
+    stage = 'readonly_primary';
     await verifySchema(primary);
     await checkScratchEmpty(primary);
     output('M1_READONLY_PASS ' + JSON.stringify({ tls: true, scratchOnly: true, tables: 93,
-      empty: true, permanentWrites: 0 }));
+      empty: true, permanentWrites: 0, temporaryTablesValidated: TABLES.length }));
     if (mode === '--check') return;
 
+    stage = 'connect_secondary';
     secondary = await pool.getConnection();
+    stage = 'readonly_secondary';
     assert.notEqual(await sessionIdentifier(primary), await sessionIdentifier(secondary), 'M1_SECOND_CONNECTION_REQUIRED');
     await verifySchema(secondary);
     await checkScratchEmpty(secondary);
+    stage = 'lock';
     const lock = await single(primary, 'SELECT GET_LOCK(?,0) AS acquired', [LOCK]);
     if (Number(lock.acquired) !== 1) throw new Error('M1_SCRATCH_LOCK_UNAVAILABLE');
     locked = true;
     await checkScratchEmpty(primary);
-    for (const table of TABLES) {
-      await primary.query(`CREATE TEMPORARY TABLE ${q(table)} LIKE ${q(table)}`);
-      created.push(table);
-    }
-    // A new connection MUST NOT read rows from the TEMPORARY schema.
+
+    stage = 'clone_temporary';
+    await createTemporaryShadows(primary, { created, templates, onTable: next => { table = next; } });
+    table = null;
+    stage = 'seed_synthetic';
     const db = createMariaDbPersistence({ pool: singleLeasePool(primary) });
     await seedSynthetic(db);
+    stage = 'isolation';
     const other = createMariaDbPersistence({ pool: singleLeasePool(secondary) });
     assert.equal(await other.queryOne('SELECT id FROM users WHERE id=?', [41]), null,
       'M1_SESSION_TEMP_ISOLATION');
+    stage = 'gateway_start';
     const credentials = makeCredentials();
     gateway = createMariaDbLabGateway({ persistence: db, credentials });
     const port = await gateway.listen(0);
     if (mode === '--exercise-temp') {
-      const report = await httpJourney(`http://127.0.0.1:${port}`, credentials, { fetchFn });
+      stage = 'http_journey';
+      const report = await httpJourney(`http://127.0.0.1:${port}`, credentials, { fetchFn,
+        onStep: (index, area) => { httpStep = index; httpArea = area; } });
       httpReport = { ...report, temporaryTables: TABLES.length, loopbackOnly: true, sessionIsolation: true };
+      stage = 'gateway_stop';
       await gateway.close(); gateway = null;
-      await checkScratchEmpty(primary);
-      // Do not announce success until ALL temporary tables are dropped,
-      // permanent rows rechecked, sessions released and pool terminated.
+      stage = 'permanent_readonly_secondary';
+      // The primary session has 34 same-named TEMPORARY shadows. Counting
+      // SCRATCH.table on primary would count synthetic rows, not permanent
+      // rows. The second physical session has no shadows and is read-only.
+      await checkScratchEmpty(secondary);
     } else {
-      // Only fictional users and random ephemeral passwords; never real credentials.
       output('M1_LAB_HTTP_READY ' + JSON.stringify({ host: '127.0.0.1', port,
         syntheticCredentials: credentials.map(c => ({ email: c.email, password: c.password })),
         sessionMinutes: 15, temporaryTables: TABLES.length,
         notice: 'Synthetic fixtures only. Ctrl+C drops TEMPORARY tables.' }));
+      stage = 'wait_for_stop';
       if (typeof waitForStop !== 'function') throw new Error('M1_STOP_HANDLER_REQUIRED');
       await waitForStop();
     }
-  } catch (error) { failure = error; throw error; }
-  finally {
+  } catch (error) {
+    const tagged = new Error('M1_STAGE_FAILED', { cause: error });
+    tagged.m1Stage = stage;
+    if (TABLES.includes(table)) tagged.m1Table = table;
+    if (httpStep !== null) tagged.m1HttpStep = httpStep;
+    if (httpArea !== null) tagged.m1HttpArea = httpArea;
+    failure = tagged;
+    throw tagged;
+  } finally {
     if (gateway) try { await gateway.close(); } catch (e) { cleanup ||= e; }
-    for (const table of [...created].reverse()) {
-      try { await primary.query(`DROP TEMPORARY TABLE IF EXISTS ${q(table)}`); }
-      catch (e) { cleanup ||= new Error('M1_TEMP_CLEANUP_FAILED', { cause: e }); }
-    }
-    if (primary && !failure && !cleanup && mode !== '--check') {
-      try { await checkScratchEmpty(primary); }
+    if (primary) {
+      try { await dropTemporaryShadows(primary, created, templates); }
       catch (e) { cleanup ||= e; }
+    }
+    // Always verify the permanent 93 tables, even after a failed exercise.
+    // Use the independent lease: no same-named temporary shadows can obscure
+    // a permanent write or cause a false "scratch not empty" result.
+    if (mode !== '--check' && (secondary || primary)) {
+      try { await checkScratchEmpty(secondary || primary); }
+      catch (e) { cleanup ||= new Error('M1_PERMANENT_ROWS_UNVERIFIED', { cause: e }); }
     }
     if (locked && primary) try {
       const result = await single(primary, 'SELECT RELEASE_LOCK(?) AS released', [LOCK]);
@@ -290,7 +384,12 @@ async function run({ config, mode }, { driver, output = console.log, fetchFn = g
       else await primary.release();
     } catch (e) { cleanup ||= e; }
     try { await pool.end(); } catch (e) { cleanup ||= e; }
-    if (cleanup) throw new Error('M1_SHUTDOWN_FAILED', { cause: cleanup });
+    if (cleanup) {
+      const shutdown = new Error('M1_SHUTDOWN_FAILED', { cause: cleanup });
+      shutdown.m1Stage = 'cleanup';
+      if (failure) shutdown.m1PreviousStage = failure.m1Stage;
+      throw shutdown;
+    }
     if (!failure && httpReport) output('M1_HTTP_INTEGRATED_PARITY_PASS ' +
       JSON.stringify(httpReport) + ' TEMP_ONLY_CLEANUP_COMPLETE');
     else if (!failure && mode === '--serve-temp') output('M1_TEMP_ONLY_CLEANUP_COMPLETE');
@@ -307,9 +406,9 @@ async function waitForSignal() {
 if (require.main === module) {
   (async () => run(readArgs(), { driver: require('mariadb'), waitForStop: waitForSignal }))()
     .catch(err => {
-      const code = String(err?.code || err?.message || '').match(/(?:M1|LAB)_[A-Z_0-9]+/);
-      console.error('M1_FAIL', code?.[0] || 'M1_UNEXPECTED_FAILURE');
+      console.error('M1_FAIL', JSON.stringify(summarizeFailure(err)));
       process.exitCode = 1;
     });
 }
-module.exports = { readArgs, run, seedSynthetic, httpJourney, makeCredentials, TABLES, LOCK };
+module.exports = { readArgs, run, seedSynthetic, httpJourney, makeCredentials, TABLES, LOCK,
+  q, validateTemporaryTables, createTemporaryShadows, dropTemporaryShadows, summarizeFailure };

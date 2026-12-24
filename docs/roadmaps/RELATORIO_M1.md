@@ -45,3 +45,11 @@ O objetivo estratégico mudou de pequenos adapters isolados para **uma jornada H
 ## Plano macro (aprovado)
 
 Quatro grandes marcos, previsão de **4–6 pacotes maiores partindo de 8.4.18**, sujeita à validação. O Marco 1 permanece parcialmente implementado; os marcos seguintes são funcionalidade Pluggy/jobs/complexos, migração/wizard, e sessões/backup/multi-instância/homologação. Qualquer alteração na previsão deve ser informada antes de nova divisão.
+
+## Atualização 8.5.1 — Falha de ensaio real e análise
+
+- Evidência fornecida pelo operador após instalar 8.5.0: `M1_READONLY_PASS` real (TLS, 93 tabelas permanentes vazias), seguido de `M1_FAIL M1_UNEXPECTED_FAILURE` em `--exercise-temp`. A etapa precisa **não pode ser inferida** desse log; não repetir a 8.5.0.
+- Código da 8.5.0 continha uma allowlist de identificadores só com letras e underscore; seis tabelas `fin_v2_*` eram rejeitadas. Havia tentativa `CREATE TEMPORARY TABLE table LIKE table`, potencial falha de alias e diagnóstico muito genérico. Além disso, uma contagem de permanentes na conexão com sombras ativas encontraria registros artificiais nas temporárias.
+- 8.5.1 introduz preparação com fonte qualificada `acerttapay_e04c_scratch`, intermediária com outro nome, e depois sombra com nome operacional; **somente `CREATE TEMPORARY TABLE` / `DROP TEMPORARY TABLE`**. Cada objeto é registrado para cleanup mesmo em falha parcial. Verificação de 93 tabelas permanentes pela sessão separada, inclusive na limpeza de erro.
+- As falhas reportam apenas `stage`, `table` pertencente à allowlist, `httpStep`/`httpArea` e, quando presentes, `driverCode`/`driverErrno` — nunca SQL, mensagens completas ou credenciais. Não existe afirmação de sucesso no MariaDB real sem novo log.
+- O POST de rateio local para conta vinculada continua propositalmente bloqueado. A aplicação real continua SQLite, e as 189 falhas históricas da suíte geral permanecem em revisão.

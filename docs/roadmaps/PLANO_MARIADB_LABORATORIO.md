@@ -1,10 +1,19 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da entrega atual:** AcerttaPay **8.5.1 — Marco 1 (correção do checkpoint HTTP integrado de Laboratório)**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.18, package/lock coerentes. Nenhuma migração de dados reais autorizada.
+> **Referência da entrega atual:** AcerttaPay **8.5.2 — Marco 1 (SQL MariaDB, diagnóstico seguro e alinhamento de versão)**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.18, package/lock coerentes. Nenhuma migração de dados reais autorizada.
 > **Última instalação comprovada:** E08-J / **8.4.18 no Odroid**, **493/493 persistência + 13/13 notificações = 506/506** e PM2 online. Os ensaios E08-E até E08-J no MariaDB real scratch ainda não foram apresentados.
 > **Homologacoes técnicas anteriores:** E08-D / 8.4.12 (353+13 testes e navegação `/detalhamento`/`/month` OK), E08-C / 8.4.11 (`E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`). SQLite operacional; modo de manutenção E08-D desligado; MariaDB operacional bloqueado.
 
+
+## 8.5.2 — Bloqueio do passo 24 no MariaDB scratch
+
+- Log real recebido: `--check` `M1_READONLY_PASS` (93 tabelas permanentes vazias, TLS, 34 TEMPORARY validadas). `--exercise-temp` falhou na área `share`, passo HTTP 24, após seed e outros módulos passarem. **Ainda não existe `M1_HTTP_INTEGRATED_PARITY_PASS` real.**
+- Causa provável identificada por auditoria do SQL: consulta `app_settings WHERE key=...` usava identificador `KEY` reservado no MariaDB. Corrigido com delimitadores e parâmetro SQL. Teste reproduz a rejeição com simulação de sintaxe MariaDB em uma jornada HTTP completa.
+- Falha independente de publicação Git no Odroid: instalação de 8.5.1 trouxe script atualizado mas deixou `package.json` e PM2 em 8.5.0; o pacote consolidado ZIP do usuário contém os metadados 8.5.1 corretos. O incremental 8.5.2 atualiza obrigatoriamente package, lockfile e PWA em conjunto.
+- Diagnóstico seguro: `M1_FAIL` pode incluir status HTTP, código de negócio, código e errno do driver somente dentro de padrões permitidos; sem SQL, senhas, parâmetros, payloads ou identificadores privados.
+- Não altera runtime, integrações Pluggy, compartilhamentos operacionais, migração ou schema. SQLite segue ativo. Instalar no Laboratório e confirmar `node -p "require('./package.json').version"` = 8.5.2; depois executar `--check`; ensaio `--exercise-temp` apenas contra `acerttapay_e04c_scratch` e após validação/autorização.
+- Estimativa de marcos **permanece 3 a 5 pacotes MAIORES adicionais após primeiro checkpoint**. Este PATCH corretivo é adicional e não pode ser considerado conclusão do M1; avisar o operador se forem necessários outros ZIPs.
 
 ## 8.5.1 — Correção de bloqueio M1, sem ativar MariaDB operacional
 

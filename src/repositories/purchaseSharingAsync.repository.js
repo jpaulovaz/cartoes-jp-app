@@ -44,7 +44,7 @@ function createPurchaseSharingAsyncRepository({ persistence } = {}) {
         FROM allocations a JOIN people p ON p.id=a.person_id AND p.user_id=a.user_id
         JOIN person_app_links pal ON pal.owner_user_id=a.user_id AND pal.person_id=a.person_id
         WHERE a.user_id=? AND a.transaction_id=? AND pal.linked_user_id=?`,[owner,txn,recipient]),
-      effectiveFrom: () => one("SELECT value FROM app_settings WHERE key='purchase_sharing_effective_from'"),
+      effectiveFrom: () => one("SELECT `value` FROM app_settings WHERE `key`=?", ["purchase_sharing_effective_from"]),
       activeFriend: (u,v) => one(`SELECT id FROM friendships WHERE user_low_id=? AND user_high_id=? AND status='active'`,[Math.min(u,v),Math.max(u,v)]),
       isClosed: (user,month,year) => one('SELECT 1 AS locked FROM closed_months WHERE user_id=? AND month=? AND year=?',[user,month,year]),
       localCardShare: (owner,card) => one('SELECT id FROM local_card_shares WHERE owner_user_id=? AND local_card_id=?',[owner,card]),

@@ -78,6 +78,16 @@ async function dropTemporaryShadows(lease, created, templates) {
 // expose err.message, SQL text, parameters, connection options or credentials.
 function summarizeFailure(error) {
   const result = { stage: error?.m1Stage || 'unknown' };
+  if (Number.isSafeInteger(error?.m1HttpStatus) && error.m1HttpStatus >= 200 && error.m1HttpStatus <= 599)
+    result.httpStatus = error.m1HttpStatus;
+  const diagnostic = error?.m1InternalFailure;
+  if (diagnostic && typeof diagnostic === 'object') {
+    if (/^ER_[A-Z0-9_]{2,60}$/.test(diagnostic.driverCode || '')) result.driverCode = diagnostic.driverCode;
+    if (Number.isSafeInteger(diagnostic.driverErrno) && diagnostic.driverErrno > 0 && diagnostic.driverErrno <= 65535)
+      result.driverErrno = diagnostic.driverErrno;
+    if (/^(?:LAB|SHARING|FINANCE|PURCHASE|CARDS)_[A-Z0-9_]{2,85}$/.test(diagnostic.businessCode || ''))
+      result.businessCode = diagnostic.businessCode;
+  }
   if (TABLES.includes(error?.m1Table)) result.table = error.m1Table;
   if (Number.isSafeInteger(error?.m1HttpStep) && error.m1HttpStep > 0) result.httpStep = error.m1HttpStep;
   if (/^(health|login|logout|cards|finance|purchases|share|notifications)$/.test(error?.m1HttpArea || ''))
@@ -162,12 +172,14 @@ async function seedSynthetic(db) {
   }
 }
 
-async function httpJourney(base, credentials, { fetchFn = globalThis.fetch, onStep = () => {} } = {}) {
+async function httpJourney(base, credentials, { fetchFn = globalThis.fetch,
+  onStep = () => {}, onResponse = () => {} } = {}) {
   if (typeof fetchFn !== 'function') throw new Error('LAB_FETCH_REQUIRED');
   let httpSteps = 0;
   async function request(method, path, token, body) {
     httpSteps++;
-    onStep(httpSteps, (path.match(/^\/lab\/(health|login|logout|cards|finance|purchases|share|notifications)(?:\/|$)/) || [,'unknown'])[1]);
+    const area = (path.match(/^\/lab\/(health|login|logout|cards|finance|purchases|share|notifications)(?:\/|$)/) || [,'unknown'])[1];
+    onStep(httpSteps, area);
     const response = await fetchFn(base + path, {
       method,
       headers: {
@@ -178,6 +190,7 @@ async function httpJourney(base, credentials, { fetchFn = globalThis.fetch, onSt
       signal: AbortSignal.timeout(12000)
     });
     const payload = await response.json();
+    onResponse(httpSteps, area, response.status);
     return { status: response.status, payload };
   }
   const first = await request('GET', '/lab/health');
@@ -296,7 +309,8 @@ async function run({ config, mode }, { driver, output = console.log, fetchFn = g
   if (!driver || typeof driver.createPool !== 'function') throw new Error('M1_DRIVER_REQUIRED');
   const pool = createScratchPool(config, { driver });
   let primary, secondary, locked = false, gateway, created = [], templates = [];
-  let failure, cleanup, httpReport, stage = 'connect_primary', table = null, httpStep = null, httpArea = null;
+  let failure, cleanup, httpReport, stage = 'connect_primary', table = null,
+    httpStep = null, httpArea = null, httpStatus = null, httpInternalFailure = null;
   try {
     primary = await pool.getConnection();
     stage = 'readonly_primary';
@@ -330,12 +344,16 @@ async function run({ config, mode }, { driver, output = console.log, fetchFn = g
       'M1_SESSION_TEMP_ISOLATION');
     stage = 'gateway_start';
     const credentials = makeCredentials();
-    gateway = createMariaDbLabGateway({ persistence: db, credentials });
+    gateway = createMariaDbLabGateway({ persistence: db, credentials,
+      onInternalFailure: info => { httpInternalFailure = info; } });
     const port = await gateway.listen(0);
     if (mode === '--exercise-temp') {
       stage = 'http_journey';
       const report = await httpJourney(`http://127.0.0.1:${port}`, credentials, { fetchFn,
-        onStep: (index, area) => { httpStep = index; httpArea = area; } });
+        onStep: (index, area) => { httpStep = index; httpArea = area;
+          httpStatus = null; httpInternalFailure = null; },
+        onResponse: (index, area, status) => { if (index === httpStep && area === httpArea) httpStatus = status; }
+      });
       httpReport = { ...report, temporaryTables: TABLES.length, loopbackOnly: true, sessionIsolation: true };
       stage = 'gateway_stop';
       await gateway.close(); gateway = null;
@@ -359,6 +377,8 @@ async function run({ config, mode }, { driver, output = console.log, fetchFn = g
     if (TABLES.includes(table)) tagged.m1Table = table;
     if (httpStep !== null) tagged.m1HttpStep = httpStep;
     if (httpArea !== null) tagged.m1HttpArea = httpArea;
+    if (httpStatus !== null) tagged.m1HttpStatus = httpStatus;
+    if (httpInternalFailure !== null) tagged.m1InternalFailure = httpInternalFailure;
     failure = tagged;
     throw tagged;
   } finally {

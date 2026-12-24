@@ -11,7 +11,7 @@ const { createPurchaseSharingAsyncService } = require('../../src/services/purcha
 const { createMariaDbLabGateway } = require('../../src/app/mariadbLabGateway');
 const { makeCredentials, seedSynthetic, httpJourney } = require('../../scripts/mariadb-m1-integrated-http');
 
-function testDb() {
+function testDb({ strictMariaDbKeywords = false } = {}) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(SQL);
   sqlite.exec(`
@@ -54,6 +54,11 @@ function testDb() {
     async query(command, params = []) {
       queries++;
       const text = sql(command);
+      if (strictMariaDbKeywords && /\bWHERE\s+key\s*=/i.test(text)) {
+        const error = new Error('Simulated MariaDB reserved KEY syntax violation');
+        error.code = 'ER_PARSE_ERROR'; error.errno = 1064;
+        throw error;
+      }
       const statement = sqlite.prepare(text);
       if (/^(?:SELECT|SHOW)\s/i.test(text)) return statement.all(...params);
       const result = statement.run(...params);
@@ -91,5 +96,26 @@ test('M1: HTTP integrado exercita servicos reais numa unica persistencia isolada
   assert.equal(rows[0].shared_amount_cents, 5000);
   assert.equal(rows[0].state, 'contest_accepted');
   assert.ok(f.stats().committed > 0);
+  assert.ok(f.stats().queries > 40);
+});
+
+// Run the real sharing flow with a strict MariaDB reserved-word check.
+// The old unquoted WHERE key=... fails on HTTP step 24 (share/one).
+test('M1: consulta de sharing usa identificadores MariaDB delimitados e bind parametrizado', async t => {
+  const f = testDb({ strictMariaDbKeywords: true }); t.after(f.close);
+  await seedSynthetic(f.persistence);
+  // Observe only the SQL shape: never copy settings or user-specific data.
+  const persistence = f.persistence;
+  const repoModule = require('../../src/repositories/purchaseSharingAsync.repository');
+  assert.match(repoModule.createPurchaseSharingAsyncRepository.toString(), /app_settings WHERE `key`=\?/);
+  const credentials = makeCredentials();
+  const shares = createPurchaseSharingAsyncService({ persistence,
+    dueDate: ({ year, month, dueDay }) => `${year}-${String(month).padStart(2, '0')}-${String(dueDay || 20).padStart(2, '0')}` });
+  const gateway = createMariaDbLabGateway({ persistence, credentials, services: { shares } });
+  const port = await gateway.listen(0); t.after(async () => gateway.close());
+  const report = await httpJourney(`http://127.0.0.1:${port}`, credentials);
+  assert.equal(report.sharing, true);
+  assert.equal(report.contest, true);
+  assert.equal(report.familyScope, 'following');
   assert.ok(f.stats().queries > 40);
 });

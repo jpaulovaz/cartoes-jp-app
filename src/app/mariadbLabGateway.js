@@ -20,6 +20,24 @@ const LOGIN_ATTEMPTS = 10;
 const LOGIN_WINDOW_MS = 60 * 1000;
 const ERROR_CODE = /^(?:LAB|SHARING|FINANCE|PURCHASE|CARDS)_[A-Z0-9_]{2,85}$/;
 const MAX_QUEUE = 32;
+const DRIVER_CODE = /^ER_[A-Z0-9_]{2,60}$/;
+
+// Only structured error identifiers cross the local diagnostic callback.
+// Do not expose SQL, err.message, parameters, account IDs or credentials.
+function classifyLabError(error) {
+  const result = {};
+  for (let current = error, depth = 0; current && depth < 7; current = current.cause, depth++) {
+    if (!result.driverCode && DRIVER_CODE.test(current.code || '')) result.driverCode = current.code;
+    if (!result.driverErrno && Number.isSafeInteger(current.errno) && current.errno > 0 && current.errno <= 65535)
+      result.driverErrno = current.errno;
+    if (!result.businessCode) {
+      const code = [current.code, current.message].find(v =>
+        typeof v === 'string' && ERROR_CODE.test(v));
+      if (code) result.businessCode = code;
+    }
+  }
+  return result;
+}
 
 function send(res, code, payload) {
   if (res.headersSent || res.destroyed) return;
@@ -57,7 +75,9 @@ async function readBody(req) {
   return parsed;
 }
 
-function createMariaDbLabGateway({ persistence, credentials, services = {}, clock = () => Date.now() } = {}) {
+function createMariaDbLabGateway({ persistence, credentials, services = {}, clock = () => Date.now(), onInternalFailure } = {}) {
+  if (onInternalFailure !== undefined && typeof onInternalFailure !== 'function')
+    throw new Error('LAB_DIAGNOSTIC_CALLBACK_INVALID');
   if (persistence?.engine !== 'mariadb' ||
       persistence?.capabilities?.asyncTransactions !== true ||
       typeof persistence.withTransaction !== 'function') {
@@ -147,7 +167,14 @@ function createMariaDbLabGateway({ persistence, credentials, services = {}, cloc
         const safe = ERROR_CODE.test(error?.code || '') ? error.code :
           ERROR_CODE.test(message) ? message : 'LAB_OPERATION_REJECTED';
         // No SQL details, body, credentials, stack or user identifiers in HTTP.
-        send(res, error?.status || (safe === 'LAB_OPERATION_REJECTED' ? 500 : 422), { error: safe });
+        const status = error?.status || (safe === 'LAB_OPERATION_REJECTED' ? 500 : 422);
+        // A callback is used exclusively by the CLI in memory; the HTTP
+        // response remains as minimal as before, without driver details.
+        if (onInternalFailure) {
+          try { onInternalFailure({ status, ...classifyLabError(error) }); }
+          catch (_) { /* An observer cannot change the result of a request. */ }
+        }
+        send(res, status, { error: safe });
       }
     }).finally(() => { queued--; });
     tail = task.catch(() => {});

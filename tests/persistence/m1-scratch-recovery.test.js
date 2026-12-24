@@ -108,3 +108,17 @@ test('M1 PATCH: diagnóstico HTTP admite somente número e área, nunca URLs ou 
     errorCode: 'M1_UNEXPECTED_FAILURE' });
   assert.equal(typeof httpJourney, 'function');
 });
+
+test('M1 PATCH: erro HTTP relata apenas fase, status e identificadores seguros', () => {
+  const tagged = Object.assign(new Error('M1_STAGE_FAILED'), {
+    m1Stage: 'http_journey', m1HttpStep: 24, m1HttpArea: 'share', m1HttpStatus: 500,
+    m1InternalFailure: { status: 500, driverCode: 'ER_PARSE_ERROR', driverErrno: 1064,
+      businessCode: 'SHARING_SOURCE_UNAVAILABLE', message: 'password SQL SECRET' }
+  });
+  const report = summarizeFailure(tagged);
+  assert.deepEqual(report, { stage: 'http_journey', httpStatus: 500,
+    driverCode: 'ER_PARSE_ERROR', driverErrno: 1064,
+    businessCode: 'SHARING_SOURCE_UNAVAILABLE', httpStep: 24, httpArea: 'share',
+    errorCode: 'M1_STAGE_FAILED' });
+  assert.doesNotMatch(JSON.stringify(report), /SECRET|password|SELECT|message/i);
+});

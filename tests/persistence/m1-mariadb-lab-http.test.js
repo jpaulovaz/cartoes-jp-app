@@ -186,3 +186,19 @@ test('M1: fonte lab nao altera bootstrap, nem aceita DDL persistente ou SQLite o
   assert.doesNotMatch(script, /require\(['"]\.\.\/src\/db['"]\)|ACERTTAPAY_DB_ENGINE\s*=/);
   assert.doesNotMatch(source, /require\([^)]*server\.runtime|require\([^)]*better-sqlite3/);
 });
+
+test('M1: erro SQL no gateway chega apenas ao observador interno com codigo permitido', async t => {
+  const leaked = new Error('SECRET senha=topsecret SELECT * FROM users');
+  leaked.code = 'ER_PARSE_ERROR'; leaked.errno = 1064;
+  const observed = [];
+  const services = fakeServices();
+  services.shares.syncOne = async () => { throw leaked; };
+  const { request, auth } = await mount(t, { services,
+    onInternalFailure: info => observed.push(info) });
+  const a = await auth(0);
+  const failure = await request('POST', '/lab/share/one', a, { txn_id: 9, recipient_user_id: 42 });
+  assert.deepEqual(failure.json, { error: 'LAB_OPERATION_REJECTED' });
+  assert.equal(failure.status, 500);
+  assert.deepEqual(observed, [{ status: 500, driverCode: 'ER_PARSE_ERROR', driverErrno: 1064 }]);
+  assert.doesNotMatch(JSON.stringify(observed), /SECRET|topsecret|SELECT|users|senha/);
+});

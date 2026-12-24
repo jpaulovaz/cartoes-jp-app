@@ -1,0 +1,43 @@
+<%- include('partials/mariadb-operational-header',{title:'Compartilhamentos MariaDB'}) %>
+<section class="ap-mdb-intro"><div><h1>Compartilhamentos</h1><p>Somente rateios ja autorizados, por conta vinculada e competencia.</p></div></section>
+<div class="ap-mdb-columns">
+<section class="ap-mdb-panel"><h2>Enviar uma compra</h2><p class="ap-mdb-muted">Apenas a parte de uma pessoa vinculada. A decisao nao amplia outras parcelas.</p>
+<% if (!(eligible||[]).some(x=>!x.parent_txn_id && !Number(x.has_children))) { %><p>Nenhuma compra individual apta para envio nesta etapa.</p><% } else { %>
+<form method="post" action="/sharing/one" class="ap-mdb-form">
+<input type="hidden" name="_csrf" value="<%= opCsrf %>">
+<label>Compra e destinatario<select name="txn_ref" id="m2b-one-choice" required>
+<option value="">Selecione uma autorizacao</option>
+<% eligible.filter(x=>!x.parent_txn_id && !Number(x.has_children)).forEach(x=>{ %><option value="<%= x.id %>:<%= x.linked_user_id %>"><%= x.description %> &middot; <%= x.due_month %>/<%= x.due_year %> &middot; <%= x.recipient_name %> &middot; <%= money(x.share_cents) %></option><% }) %>
+</select></label>
+<p class="ap-mdb-muted">Confira o destinatario e a quantia antes de confirmar.</p>
+<button name="submit_action" value="single">Enviar somente a parcela escolhida</button>
+</form>
+<% } %></section>
+<section class="ap-mdb-panel"><h2>Compartilhar parcelas</h2><p class="ap-mdb-muted">Escopo explicitamente escolhido. A integridade da familia e validada em uma transacao.</p>
+<% if (!(eligible||[]).length) { %><p>Sem parcelas elegiveis.</p><% } else { %>
+<form method="post" action="/sharing/family" class="ap-mdb-form">
+<input type="hidden" name="_csrf" value="<%= opCsrf %>">
+<label>Parcela inicial e destinatario<select name="txn_ref" required>
+<option value="">Selecione uma parcela</option>
+<% eligible.forEach(x=>{ %><option value="<%= x.id %>:<%= x.linked_user_id %>:<%= x.parent_txn_id || x.id %>"><%= x.description %> &middot; <%= x.recipient_name %> &middot; <%= money(x.share_cents) %></option><% }) %>
+</select></label>
+<label>Alcance<select name="scope" required><option value="">Selecione o alcance</option><option value="one">Somente esta parcela</option><option value="following">Esta e as seguintes</option><option value="all">Todas as parcelas da familia</option></select></label>
+<p class="ap-mdb-muted">Para todas as parcelas, o envio so prossegue quando cada uma delas possui autorizacao valida.</p>
+<button>Confirmar compartilhamento das parcelas</button>
+</form><% } %></section>
+<section class="ap-mdb-panel"><h2>Enviados</h2><ul class="ap-mdb-records">
+<% (outgoing||[]).forEach(p=>{ %><li><strong><%= p.description %></strong><small>Para <%= p.counterpart_name %> &middot; <%= money(p.share_cents) %> &middot; <%= p.due_month %>/<%= p.due_year %></small><small>Situacao: <%= p.state %></small>
+<% if(p.state==='contested'){ %><form action="/sharing/<%= p.id %>/respond" method="post" class="ap-mdb-inline"><input type="hidden" name="_csrf" value="<%= opCsrf %>"><button name="decision" value="accept">Aceitar contestacao</button><button name="decision" value="reject">Rejeitar contestacao</button></form><% } %>
+</li><% }) %>
+<% if(!(outgoing||[]).length) { %><li>Nenhum compartilhamento enviado.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Recebidos</h2><ul class="ap-mdb-records">
+<% (incoming||[]).forEach(p=>{ %><li><strong><%= p.description %></strong><small>De <%= p.counterpart_name %> &middot; <%= money(p.share_cents) %> &middot; <%= p.due_month %>/<%= p.due_year %></small><small>Situacao: <%= p.state %></small>
+<% if(p.state==='active'){ %><form action="/sharing/<%= p.id %>/contest" method="post"><input type="hidden" name="_csrf" value="<%= opCsrf %>"><button>Contestar esta compra</button></form><% } %>
+<% if(p.state==='duplicate_pending'){ %><form action="/sharing/<%= p.id %>/duplicate" method="post" class="ap-mdb-inline"><input type="hidden" name="_csrf" value="<%= opCsrf %>"><button name="decision" value="keep_existing">Manter a minha compra</button><button name="decision" value="show_both">Manter ambas</button></form>
+<% if(p.candidates.length){ %><form action="/sharing/<%= p.id %>/duplicate" method="post" class="ap-mdb-form"><input type="hidden" name="_csrf" value="<%= opCsrf %>"><input type="hidden" name="decision" value="replace_manual"><label>Compra manual que sera substituida<select name="candidate_txn_id" required><% p.candidates.forEach(c=>{ %><option value="<%= c.id %>">Compra local #<%= c.id %></option><% }) %></select></label><button>Substituir minha compra manual</button></form><% } %><% } %>
+</li><% }) %>
+<% if(!(incoming||[]).length) { %><li>Nenhum compartilhamento recebido.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Historico de decisoes</h2><ul class="ap-mdb-records"><% (events||[]).forEach(e=>{ %><li><span><%= e.event_type %></span><small><%= e.created_at %></small></li><% }) %><% if(!(events||[]).length){ %><li>Nenhum evento registrado.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Limites desta etapa</h2><p class="ap-mdb-muted">Sem importacao Pluggy, reenvio, retirada automatica, conversao silenciosa de rateio local ou ampliacao retroativa de autorizacao. O destinatario decide duplicidades independentemente.</p></section>
+</div>
+<%- include('partials/mariadb-operational-footer') %>

@@ -1,3 +1,17 @@
+# Marco 2-B — Interface de compartilhamentos — candidata 8.7.0
+
+Sobre a baseline 8.6.0, estende o mesmo servidor EJS do Lab com a area `/sharing` e cinco formularios protegidos por sessao/CSRF: envio individual, lote de parcelas com escopo explicito, decisao independente de duplicidade, contestacao, resposta do titular. A consulta de elegibilidade exige vinculacao explicita, amizade ativa, parcela de rateio ja existente e usuario ativo. A service faz preflight transacional adicional para meses fechados, importacao, familias, soma de centavos, consentimento, historico e isolamento. Um historico paginado exibe apenas eventos seguros, sem SQL ou snapshot bancario.
+
+Nao implementa o caminho ausente de criar rateio de contato vinculado e propagar em uma transacao. A area nao deve oferecer acao falsa para isso. Para ensaio, usa compras autorizadas **ja presentes na massa sintetica** (`501`, `601` a `603`) do M1 e as 35 sombras TEMPORARY existentes. Nenhuma tabela permanente e criada/alterada.
+
+Versao de codigo 8.7.0 **candidata de Laboratorio, sem instalacao**. Exigir `--check` read-only + `--exercise-temp` no Odroid com `M2B_OPERATIONAL_EJS_SHARING_PASS` / `TEMP_ONLY_CLEANUP_COMPLETE`. Se falhar, guardar apenas `M2_FAIL` sanitizado e corrigir **a candidata**, nao abrir release. O teste real HTTP/EJS e a revisao visual de compartilhamento ainda nao foram executados no MariaDB fisico.
+
+Fonte E07-A (24/12/2026): 93 tabelas, 48.297 linhas, sem violacao FK/centavos. Fonte E07-B: ordem de 93 tabelas, 152 lotes agregados. Nenhuma transferencia de dados foi autorizada nem executada.
+
+**Expectativa preliminar revisada:** 5–8 pacotes grandes apos 8.6.0 (incluindo este), conforme: M2-B compartilhamento; Pluggy/rotinas e outros caminhos operacionais (1 a 3 conjuntos); motor de copia/corte controlado (1 a 2); operacao distribuida, recuperacao e homologacao (1 a 2). O numero nao e compromisso fixo e deve ser reavaliado na revisao de dependencias de Pluggy e do runtime. Correcoes antes de homologar devem ocorrer dentro da mesma candidata.
+
+---
+
 # Marco 2 — Bridge operacional EJS/MariaDB — candidata 8.6.0
 
 ## Ponto de partida

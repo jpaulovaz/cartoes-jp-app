@@ -1,3 +1,13 @@
+# Estado vigente — 8.7.0 CANDIDATA M2-B (24/12/2026)
+
+- **8.6.0 validada no Odroid:** 551/551 testes de persistencia, 13/13 notificacoes, PM2 8.6.0 online no instante do log. `git commit` falhou por falta de identidade e `git push` enviou zero commits; o sucesso posterior do commit/push ainda nao foi comprovado. SQLite permanece unico banco operacional.
+- **8.7.0 candidata em construcao:** interface Express/EJS de compartilhamentos com autorizacao existente, envio individual, familia com escopo explicito, decisao de duplicidades independente, contestacao, resposta e historico. Composicao reaproveita servicos assinc. M1 e sessao/CSRF MariaDB M2. Schema scratch 93 tabelas permanentes, 35 TEMPORARY. Nenhum corte ou dado real.
+- **Aceite ainda necessario:** teste MariaDB/EJS no Odroid: `M2B_OPERATIONAL_EJS_SHARING_PASS` junto a `TEMP_ONLY_CLEANUP_COMPLETE`, depois inspeção visual das areas novas. Nao publicar candidato na branch, nao reiniciar PM2 ou habilitar engine antes desse gate.
+- **Pendencias:** rateio local com contatos vinculados precisa de transacao intercontas explicita; Pluggy/webhooks/importacao, agendamentos, sessoes persistentes e arquivo compartilhado, copia/reconciliacao de 48.297 registros e multi-instancia permanecem pendentes.
+- **Previsao atual:** 5–8 **pacotes funcionais maiores** apos 8.6.0, incluindo a candidata 8.7.0; apenas estimativa, reavaliar apos a integracao do Pluggy. Correcao de uma candidata deve ser absorvida sem elevar a versao de release.
+
+## Historico de continuidade (M2 8.6.0 e anteriores)
+
 # Estado de continuidade — candidata 8.6.0 / M2 (24/12/2026)
 
 - **Versao instalada comprovada:** 8.5.4 no Odroid, M1 integrado com MariaDB real **PASSOU**: 33 etapas, `M1_HTTP_INTEGRATED_PARITY_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE`. 523 testes de persistencia e 13 notificacoes aprovados no Odroid. Sem migracao de dados reais.

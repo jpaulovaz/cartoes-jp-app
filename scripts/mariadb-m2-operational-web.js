@@ -56,7 +56,8 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   async function send(path,{ method='GET', cookie='', form=null }={}) {
     steps++;
     const area = /^\/cards/.test(path)?'cards':/^\/finance/.test(path)?'finance':
-      /^\/purchases/.test(path)?'purchases':/^\/(?:lab\/fixture-login|login|auth)/.test(path)?'login':
+      /^\/purchases/.test(path)?'purchases':/^\/sharing/.test(path)?'sharing':
+      /^\/(?:lab\/fixture-login|login|auth)/.test(path)?'login':
       path==='/logout'?'logout':path==='/'||path.startsWith('/?')?'home':'health';
     onStep(steps,area);
     const resp=await fetchFn(base+path,{
@@ -140,12 +141,58 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   const details=await send('/purchases/'+received[1],{cookie});
   assert.equal(details.status,200,'M2_PURCHASE_OWNER_DETAIL');
   assert.match(details.html,/Compra via interface EJS/,'M2_PURCHASE_OWNER_HTML');
+  // The same real EJS/session stack exercises the cross-account domain.
+  const sharingHome=await send('/sharing',{cookie});
+  assert.equal(sharingHome.status,200,'M2B_SHARING_EJS');
+  assert.match(sharingHome.html,/Compra compartilhavel inventada/,'M2B_ELIGIBLE_PERSON_LINK');
+  assert.equal((await send('/sharing/one',{method:'POST',cookie,form:{txn_ref:'501:42'}})).status,403,
+    'M2B_SHARING_CSRF_REQUIRED');
+  assert.notEqual((await send('/sharing/one',{method:'POST',cookie:secondCookie,form:{
+    _csrf:parseCsrf(secondHome.html),txn_ref:'501:42'
+  }})).status,302,'M2B_RECIPIENT_CANNOT_SEND_SOURCE');
+  const share=await send('/sharing/one',{method:'POST',cookie,form:{
+    _csrf:csrf,txn_ref:'501:42'
+  }});
+  assert.equal(share.status,302,'M2B_SHARING_ONE');
+  const recipientShares=await send('/sharing',{cookie:secondCookie});
+  assert.equal(recipientShares.status,200,'M2B_RECIPIENT_SHARING_PAGE');
+  assert.match(recipientShares.html,/Compra compartilhavel inventada/);
+  const projection=/action="\/sharing\/(\d+)\/contest"/.exec(recipientShares.html);
+  assert.ok(projection,'M2B_RECEIVED_CONTEST_FORM');
+  assert.notEqual((await send('/sharing/'+projection[1]+'/contest',{method:'POST',cookie,
+    form:{_csrf:csrf}})).status,302,'M2B_OWNER_CANNOT_CONTEST');
+  const contest=await send('/sharing/'+projection[1]+'/contest',{method:'POST',cookie:secondCookie,
+    form:{_csrf:parseCsrf(recipientShares.html)}});
+  assert.equal(contest.status,302,'M2B_RECIPIENT_CONTEST');
+  const ownerShares=await send('/sharing',{cookie});
+  assert.match(ownerShares.html,/action="\/sharing\/\d+\/respond"/,'M2B_OWNER_CAN_RESPOND');
+  const resolve=await send('/sharing/'+projection[1]+'/respond',{method:'POST',cookie,
+    form:{_csrf:csrf,decision:'accept'}});
+  assert.equal(resolve.status,302,'M2B_OWNER_RESPOND');
+  const resolved=await send('/sharing',{cookie:secondCookie});
+  assert.match(resolved.html,/contest_accepted/,'M2B_RECEIPT_CONTEST_RESOLVED');
+  const family=await send('/sharing/family',{method:'POST',cookie,form:{
+    _csrf:csrf,txn_ref:'602:42:601',scope:'following'
+  }});
+  assert.equal(family.status,302,'M2B_FAMILY_FOLLOWING');
+  const familyReceipt=await send('/sharing',{cookie:secondCookie});
+  assert.match(familyReceipt.html,/Compra de familia ficticia \(02\/03\)/,'M2B_FAMILY_SECOND');
+  assert.match(familyReceipt.html,/Compra de familia ficticia \(03\/03\)/,'M2B_FAMILY_THIRD');
+  assert.doesNotMatch(familyReceipt.html,/De Titular de teste[^]*?Compra de familia ficticia \(01\/03\)/,
+    'M2B_FAMILY_FIRST_NOT_SHARED');
+  const forbiddenAll=await send('/sharing/family',{method:'POST',cookie,form:{
+    _csrf:csrf,txn_ref:'602:42:601',scope:''
+  }});
+  assert.notEqual(forbiddenAll.status,302,'M2B_SCOPE_MUST_BE_EXPLICIT');
+  const otherScope=await send('/sharing',{cookie:secondCookie});
+  assert.doesNotMatch(otherScope.html,/SELECT \* FROM/,'M2B_NO_SQL_TO_BROWSER');
   const logout=await send('/logout',{method:'POST',cookie,form:{_csrf:csrf}});
   assert.equal(logout.status,302,'M2_LOGOUT');
   const denied=await send('/',{cookie});
   assert.equal(denied.status,302,'M2_SESSION_INVALIDATED');
   return {httpSteps:steps,auth:'session-mariadb',csrf:true,realViews:true,
-    cards:true,finances:true,fixedPayment:true,purchases:true,crossUserScope:true,logout:true,users:2};
+    cards:true,finances:true,fixedPayment:true,purchases:true,sharing:true,contest:true,
+    familyScope:'following',crossUserScope:true,logout:true,users:2};
 }
 async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}={}) {
   assertScratchOptions(config);
@@ -235,7 +282,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     }catch(e){cleanup ||=e;}
     try{await pool.end();}catch(e){cleanup ||=e;}
     if(cleanup){const fatal=Error('M2_CLEANUP_FAILED',{cause:cleanup});fatal.m2Stage='cleanup';throw fatal;}
-    if(!error && report)output('M2_OPERATIONAL_EJS_PARITY_PASS '+JSON.stringify(report)+
+    if(!error && report)output('M2B_OPERATIONAL_EJS_SHARING_PASS '+JSON.stringify(report)+
       ' TEMP_ONLY_CLEANUP_COMPLETE');
     else if(!error && mode==='--serve-temp')output('M2_TEMP_ONLY_CLEANUP_COMPLETE');
   }
@@ -260,6 +307,9 @@ function safeWebFailure(error) {
     ['mariadbOperationalSessionStore','session_store'],
     ['mariadbOperationalSessions.repository','session_repository'],
     ['mariadbOperationalAuth.repository','auth_repository'],
+    ['mariadbOperationalSharing.controller','sharing_controller'],
+    ['mariadbOperationalSharingOverview.repository','sharing_view_repository'],
+    ['purchaseSharingAsync.service','sharing_service'],
     ['adapter','persistence_adapter']
   ];
   for(let origin=error,depth=0;origin&&depth<5;origin=origin.cause,depth++) {
@@ -296,7 +346,7 @@ function safeError(e) {
   const stage=allowedStages.has(e?.m2Stage)?e.m2Stage:'unknown';
   const result={stage,code:'M2_OPERATIONAL_FAILED'};
   if(Number.isSafeInteger(e?.m2Step)&&e.m2Step>0)result.httpStep=e.m2Step;
-  if(['login','cards','finance','purchases','logout','home','health'].includes(e?.m2Area))result.httpArea=e.m2Area;
+  if(['login','cards','finance','purchases','sharing','logout','home','health'].includes(e?.m2Area))result.httpArea=e.m2Area;
   if(Number.isSafeInteger(e?.m2Status)&&e.m2Status>=200&&e.m2Status<=599)result.httpStatus=e.m2Status;
   if(['type','range'].includes(e?.m2Internal?.runtimeKind))result.runtimeKind=e.m2Internal.runtimeKind;
   if(/^ER_[A-Z0-9_]{2,60}$/.test(e?.m2Internal?.driverCode||''))

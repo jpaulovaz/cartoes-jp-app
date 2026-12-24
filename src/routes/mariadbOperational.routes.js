@@ -1,6 +1,6 @@
 'use strict';
 
-function createMariaDbOperationalRouter({ express, controller, ensureAuth, checkCsrf } = {}) {
+function createMariaDbOperationalRouter({ express, controller, sharingController, ensureAuth, checkCsrf } = {}) {
   if (typeof express?.Router !== 'function' || !controller || !ensureAuth || !checkCsrf)
     throw new Error('MARIADB_OPERATIONAL_ROUTES_DEPS_REQUIRED');
   const router = express.Router();
@@ -16,6 +16,15 @@ function createMariaDbOperationalRouter({ express, controller, ensureAuth, check
   router.post('/finance/fixed/:id/command', ensureAuth, checkCsrf, safe(controller.fixedCommand));
   router.post('/purchases', ensureAuth, checkCsrf, safe(controller.createPurchase));
   router.get('/purchases/:id', ensureAuth, safe(controller.purchaseDetails));
+  // Sharing is always scoped to req.user, never a user_id from form/body.
+  if (sharingController) {
+    router.get('/sharing',ensureAuth,safe(sharingController.page));
+    router.post('/sharing/one',ensureAuth,checkCsrf,safe(sharingController.one));
+    router.post('/sharing/family',ensureAuth,checkCsrf,safe(sharingController.family));
+    router.post('/sharing/:id/duplicate',ensureAuth,checkCsrf,safe(sharingController.duplicate));
+    router.post('/sharing/:id/contest',ensureAuth,checkCsrf,safe(sharingController.contest));
+    router.post('/sharing/:id/respond',ensureAuth,checkCsrf,safe(sharingController.respond));
+  }
   return router;
 }
 module.exports={createMariaDbOperationalRouter};

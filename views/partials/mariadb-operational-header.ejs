@@ -12,7 +12,7 @@
 <div class="ap-mdb-shell">
 <header class="ap-mdb-topbar">
   <a class="ap-mdb-brand" href="/" aria-label="AcerttaPay - Laboratorio MariaDB"><img src="/brand-mark.svg" alt="" width="30" height="30"><span>AcerttaPay</span></a>
-  <nav aria-label="Navegacao do Laboratorio" class="ap-mdb-nav"><a href="/" <%= currentPath === '/' ? 'aria-current="page"' : '' %>>Vis&atilde;o geral</a><a href="/cards" <%= currentPath === '/cards' ? 'aria-current="page"' : '' %>>Meus cart&otilde;es</a></nav>
+  <nav aria-label="Navegacao do Laboratorio" class="ap-mdb-nav"><a href="/" <%= currentPath === '/' ? 'aria-current="page"' : '' %>>Vis&atilde;o geral</a><a href="/cards" <%= currentPath === '/cards' ? 'aria-current="page"' : '' %>>Meus cart&otilde;es</a><a href="/sharing" <%= currentPath === '/sharing' ? 'aria-current="page"' : '' %>>Compartilhamentos</a></nav>
   <div class="ap-mdb-profile"><span><%= user ? (user.name || user.email) : 'Laboratorio' %></span><% if (user) { %><form action="/logout" method="post"><input type="hidden" name="_csrf" value="<%= opCsrf %>"><button type="submit">Sair</button></form><% } %></div>
 </header><div class="ap-mdb-labstrip">Laborat&oacute;rio MariaDB isolado &middot; Funcionalidades parciais &middot; Nenhum acesso autom&aacute;tico ao SQLite</div>
 <main class="ap-mdb-main">

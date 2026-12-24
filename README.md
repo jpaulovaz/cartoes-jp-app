@@ -1,6 +1,16 @@
 # AcerttaPay
 
-## Estado atual — 8.6.0 CANDIDATA (M2: interface EJS com MariaDB isolado)
+## Estado vigente da migracao — candidata 8.7.0 / M2-B (24/12/2026)
+
+**Baseline confirmada:** AcerttaPay 8.6.0 consolidada (package/lock e 30 arquivos do ultimo incremental conferidos). O log do Odroid confirma 8.6.0 nos metadados e PM2, 551/551 testes de persistencia e 13/13 notificacoes. O commit e o push nao foram comprovados: o primeiro commit falhou por falta de identidade Git, e foram dadas instrucoes para corrigir. Nao afirmar publicacao/homologacao sem novo log.
+
+**Candidata 8.7.0 (nao instalada):** M2-B integra a area de compartilhamentos autorizados na interface real Express/EJS do Laboratorio. Reusa `purchaseSharingAsync.service.js` para envio individual, familia com escopo explicito, decisao de duplicidade, contestacao, resposta e historico. A identidade autenticada e CSRF sao obrigatorios; `mariadbOperationalSharingOverview.repository.js` executa apenas consultas com escopo de conta. Nao altera o runtime SQLite nem o banco real.
+
+**Prova real a executar no Odroid:** `mariadb-m2-operational-web.js --check` e, somente apos confirmar TLS, scratch e 93 tabelas permanentes vazias, `--exercise-temp`. Exigir `M2B_OPERATIONAL_EJS_SHARING_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE`. Este ciclo exercita tambem as 26 etapas anteriores do M2; as novas etapas de compartilhamento nao estao homologadas no MariaDB real. Candidato para validação em pasta isolada, sem Git/PM2.
+
+**Limites:** nao cria automaticamente vinculo de compartilhamento no rateio local; nao importa Pluggy nem sincroniza webhooks; nao converte sessoes permanentes, jobs nem PWA integral; nao transfere SQLite. Descricao detalhada e estimativa em `docs/roadmaps/RELATORIO_M2B.md` e `docs/releases/8.7.0.md`. Todas as notas anteriores deste README documentam historico e nao substituem este estado.
+
+## Historico — 8.6.0 CANDIDATA (M2: interface EJS com MariaDB isolado)
 
 **Base confirmada:** AcerttaPay 8.5.4, instalada no Odroid e sem mudanca do motor operacional SQLite. O operador comprovou `M1_HTTP_INTEGRATED_PARITY_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE` com 33 etapas HTTP reais, 34 tabelas temporarias, duas contas sinteticas, 523/523 testes de persistencia e 13/13 notificacoes na 8.5.4. Isso validou o gateway M1, nao o aplicativo EJS completo.
 

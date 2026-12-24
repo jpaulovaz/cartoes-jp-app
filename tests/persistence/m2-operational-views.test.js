@@ -83,3 +83,29 @@ test('M2 operational purchase details and guarded error views compile',()=>{
   assert.match(err,/Falha de operacao/);
   assert.doesNotMatch(err,/SELECT.*FROM/);
 });
+test('M2B sharing view renders two separate user-facing decisions without leaking JSON/SQL',()=>{
+  const eligible=[{id:501n,description:'Compra permitida',parent_txn_id:null,has_children:0,
+    due_month:12,due_year:2026,linked_user_id:42n,recipient_name:'Destinatario ficticio',share_cents:'5000'},
+    {id:602n,description:'Familia (02/03)',parent_txn_id:601n,has_children:0,
+    due_month:2,due_year:2027,linked_user_id:42n,recipient_name:'Destinatario ficticio',share_cents:'5002'}];
+  const out=render('mariadb-operational-sharing',{...common,currentPath:'/sharing',eligible,
+    outgoing:[{id:88n,description:'Compra enviada',counterpart_name:'Destinatario',share_cents:'5000',
+      state:'contested',due_month:12,due_year:2026}],
+    incoming:[{id:99n,description:'Compra recebida',counterpart_name:'Titular',share_cents:'5000',
+      state:'duplicate_pending',due_month:12,due_year:2026,candidates:[{id:91}]}],
+    events:[{event_type:'contested',created_at:'2026-12-24T10:00:00Z'}],
+    money:c=>String(c)+' centavos'});
+  for(const endpoint of ['/sharing/one','/sharing/family','/sharing/88/respond',
+    '/sharing/99/duplicate'])assert.ok(out.includes('action="'+endpoint+'"'),endpoint);
+  assert.doesNotMatch(out,/action="\/sharing\/99\/contest"/);
+  assert.match(out,/value="501:42"/);
+  assert.match(out,/value="602:42:601"/);
+  assert.match(out,/value="a{64}"/);
+  assert.match(out,/91/);
+  assert.doesNotMatch(out,/SELECT \* FROM|BANK_SECRET/);
+  const contest=render('mariadb-operational-sharing',{...common,currentPath:'/sharing',
+    eligible:[],outgoing:[],incoming:[{id:55,description:'Recebida',counterpart_name:'Titular',share_cents:'5000',
+      due_month:12,due_year:2026,state:'active',candidates:[]}],events:[],money:String});
+  assert.match(contest,/action="\/sharing\/55\/contest"/);
+  assert.doesNotMatch(contest,/action="\/sharing\/55\/respond"/);
+});

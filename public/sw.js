@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.7.0-m2lab';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.7.0-m2lab';
+const STATIC_CACHE = 'acerttapay-static-v8.8.0-m2clab';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.8.0-m2clab';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,

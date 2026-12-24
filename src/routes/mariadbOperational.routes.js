@@ -1,6 +1,6 @@
 'use strict';
 
-function createMariaDbOperationalRouter({ express, controller, sharingController, ensureAuth, checkCsrf } = {}) {
+function createMariaDbOperationalRouter({ express, controller, sharingController, pluggyController, ensureAuth, checkCsrf } = {}) {
   if (typeof express?.Router !== 'function' || !controller || !ensureAuth || !checkCsrf)
     throw new Error('MARIADB_OPERATIONAL_ROUTES_DEPS_REQUIRED');
   const router = express.Router();
@@ -24,6 +24,11 @@ function createMariaDbOperationalRouter({ express, controller, sharingController
     router.post('/sharing/:id/duplicate',ensureAuth,checkCsrf,safe(sharingController.duplicate));
     router.post('/sharing/:id/contest',ensureAuth,checkCsrf,safe(sharingController.contest));
     router.post('/sharing/:id/respond',ensureAuth,checkCsrf,safe(sharingController.respond));
+  }
+  // Read-only Pluggy listing: no webhooks, remote API or imports are enabled.
+  if (pluggyController) {
+    router.get('/pluggy',ensureAuth,safe(pluggyController.page));
+    router.get('/pluggy/items/:id',ensureAuth,safe(pluggyController.detail));
   }
   return router;
 }

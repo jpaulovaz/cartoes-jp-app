@@ -1,3 +1,7 @@
+## Estado vigente da migracao — candidata 8.8.0 / M2-C (24/12/2026)
+
+**Baseline instalada e navegacao confirmada pelo operador: 8.7.0**, commit `7a4b19c` em `mariadb_implementar`. **8.8.0 e candidata, nao instalada:** integra consulta autenticada Pluggy MariaDB para Items, contas, transacoes, faturas, bancos e runs, mais primitiva transacional de bloqueio de jobs, somente no runtime EJS isolado de Laboratorio. O runner usa exclusivamente 39 tabelas TEMPORARY distintas no scratch; sem dados reais, API externa, jobs ativos, webhook ou mudanca de engine. Persistencia local 571/576 aprovada + 5 skip, avisos 13/13; MariaDB real pendente. Escopo, limitacoes e continuidade: [`RELATORIO_M2C`](docs/roadmaps/RELATORIO_M2C.md) e [`8.8.0`](docs/releases/8.8.0.md).
+
 # AcerttaPay
 
 ## Estado vigente da migracao — candidata 8.7.0 / M2-B (24/12/2026)

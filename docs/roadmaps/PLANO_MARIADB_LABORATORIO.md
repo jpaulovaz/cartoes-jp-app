@@ -1,3 +1,11 @@
+## Marco atual — 8.8.0 candidata M2-C (24/12/2026)
+
+- **Baseline consolidada e comprovada:** 8.7.0 (`7a4b19c`), GitHub `mariadb_implementar`, 560/560 testes de persistencia, 13/13 notificacoes, PM2 8.7.0, navegador SQLite aprovado. Candidato 8.8.0 ainda nao aplicado/homologado no Odroid.
+- **M2-C implementado:** leitura real MariaDB de instituicoes/Items, contas, transacoes, Bills, banking e runs na interface EJS do Laboratorio, sem segredos nem writes. Primitiva transacional (FOR UPDATE) impede duas claims de job para o mesmo Item. O scheduler remoto, webhooks, API Pluggy e conciliacao **nao foram ativados**.
+- **Ensaio:** 43 sombras e sessao TEMPORARY em `acerttapay_e04c_scratch`; `--check` apenas SELECT; `--exercise-temp` HTTP/EJS e lock sintéticos, com limpeza obrigatoria; `--serve-temp` so 127.0.0.1. Sem migracao real de dados.
+- **Consentimento:** operador aprovou continuar e preparar migracao real em 24/12/2026. Antes da transferencia/corte exige mecanismo testado, backup consistente, dry-run, contagem/reconciliacao, manutencao e plano de retorno. Nao inferir autorizacao para operacao destrutiva indiscriminada nem alterar Producao.
+- **Proximo bloco:** completar escritor Pluggy com idempotencia e preservacao de categorias, webhooks e scheduler; em paralelo, preparar transferidor SQLite->MariaDB das 93 tabelas com trilha auditavel; somente depois avaliar engine e multi-instancia. Historico abaixo permanece evidência de etapas anteriores.
+
 # Estado vigente — 8.7.0 CANDIDATA M2-B (24/12/2026)
 
 - **8.6.0 validada no Odroid:** 551/551 testes de persistencia, 13/13 notificacoes, PM2 8.6.0 online no instante do log. `git commit` falhou por falta de identidade e `git push` enviou zero commits; o sucesso posterior do commit/push ainda nao foi comprovado. SQLite permanece unico banco operacional.

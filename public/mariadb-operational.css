@@ -3,3 +3,8 @@
 .ap-mdb-delete-confirm{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.35;color:var(--m-muted)}.ap-mdb-delete-confirm input{width:18px;height:18px;flex:none}
 
 .ap-mdb-inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:5px}.ap-mdb-inline button{flex:1 1 160px}.ap-mdb-records .ap-mdb-form{width:100%;padding-top:8px}.ap-mdb-panel select{width:100%}@media(max-width:390px){.ap-mdb-inline{flex-direction:column;align-items:stretch}.ap-mdb-inline button{width:100%;flex:auto}.ap-mdb-panel h1{font-size:23px}}
+/* M2-C Pluggy inventory: responsive read-only panels with full monetary labels. */
+.ap-mdb-section{margin-top:18px}.ap-mdb-section+.ap-mdb-columns{margin-top:16px}
+.ap-mdb-records strong,.ap-mdb-records small{overflow-wrap:anywhere}
+.ap-mdb-records small{font-variant-numeric:tabular-nums}
+@media(max-width:390px){.ap-mdb-nav{gap:2px;flex-wrap:wrap}.ap-mdb-nav a{padding:7px 9px;font-size:12px}.ap-mdb-panel{min-width:0}}

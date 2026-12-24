@@ -11,6 +11,8 @@ const { createMariaDbOperationalOverviewRepository } = require('../repositories/
 const { createPurchaseSharingAsyncService } = require('../services/purchaseSharingAsync.service');
 const { createMariaDbOperationalSharingOverviewRepository } = require('../repositories/mariadbOperationalSharingOverview.repository');
 const { createMariaDbOperationalSharingController } = require('../controllers/mariadbOperationalSharing.controller');
+const { createMariaDbOperationalPluggyRepository } = require('../repositories/mariadbOperationalPluggy.repository');
+const { createMariaDbOperationalPluggyController } = require('../controllers/mariadbOperationalPluggy.controller');
 const { createMariaDbOperationalSessionsRepository } = require('../repositories/mariadbOperationalSessions.repository');
 const { createMariaDbOperationalSessionStore } = require('./mariadbOperationalSessionStore');
 const { createMariaDbOperationalController } = require('../controllers/mariadbOperational.controller');
@@ -61,6 +63,8 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
   const sharing = injected.sharing || createPurchaseSharingAsyncService({persistence:db});
   const sharingView = injected.sharingView || createMariaDbOperationalSharingOverviewRepository({persistence:db});
   const sharingController = createMariaDbOperationalSharingController({sharing,view:sharingView,onInternalFailure});
+  const pluggy = injected.pluggy || createMariaDbOperationalPluggyRepository({persistence:db});
+  const pluggyController = createMariaDbOperationalPluggyController({repository:pluggy,onInternalFailure});
   const app = express();
   app.disable('x-powered-by');
   app.disable('etag');
@@ -177,7 +181,7 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
     });
   });
   app.get('/lab/health',(_req,res)=>res.json({engine:'mariadb',lab:true,operationalSlice:true}));
-  app.use(createMariaDbOperationalRouter({express,controller,sharingController,ensureAuth,checkCsrf}));
+  app.use(createMariaDbOperationalRouter({express,controller,sharingController,pluggyController,ensureAuth,checkCsrf}));
   app.use(express.static(path.join(PROJECT_ROOT,'public'),{index:false,fallthrough:true,immutable:false}));
   app.use((_req,res)=>res.sendStatus(404));
   app.use((err,_req,res,_next)=>{

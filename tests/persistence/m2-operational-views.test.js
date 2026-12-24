@@ -109,3 +109,31 @@ test('M2B sharing view renders two separate user-facing decisions without leakin
   assert.match(contest,/action="\/sharing\/55\/contest"/);
   assert.doesNotMatch(contest,/action="\/sharing\/55\/respond"/);
 });
+
+test('M2C Pluggy EJS escapes institution descriptions and renders exact cents without a sync action',()=>{
+  const html=render('mariadb-operational-pluggy',{...common,currentPath:'/pluggy/items/item-demo-41',
+    currentItem:{item_id:'item-demo-41',institution_name:'Banco <script>private</script>',
+      remote_status:'UPDATED',consent_expires_at:null},
+    items:[{item_id:'item-demo-41',institution_name:'Banco de teste',accounts_count:1n,
+      transactions_count:1n,bills_count:1n,remote_status:'UPDATED',last_checked_at:null}],
+    due:[{item_id:'item-demo-41',label:'Banco de teste',next_sync_at:'2026-12-23T10:00:00Z'}],
+    accounts:[{account_id:'acc1',name:'Cartao ficticio',last4:'4589',brand:'visa',account_status:'ACTIVE',
+      available_credit_limit_cents:'123456'}],
+    bankAccounts:[{account_id:'bank1',name:'Conta ficticia',number_last4:'3481',enabled:1,
+      balance_cents:'187651'}],
+    transactions:[{transaction_id:'txn1',description:'Compra teste',amount_cents:'-2199',status:'POSTED',
+      category_name:'Alimentacao',transaction_date:'2026-12-21'}],
+    bankTransactions:[{transaction_id:'txn2',description:'Deposito de teste',amount_cents:'3255',
+      category_name:'Recebimento'}],
+    bills:[{bill_id:'bill1',due_date:'2027-01-10',closing_date:'2026-12-31',total_cents:'2199'}],
+    runs:[{status:'COMPLETED',started_at:'2026-12-22',finished_at:'2026-12-22',
+      accounts_count:1,transactions_count:1,bills_count:1}],money:require('../../src/services/mariadbOperationalPresentation.service').money});
+  assert.match(html,/R\$ 1\.234,56/);
+  assert.match(html,/-R\$ 21,99/);
+  assert.match(html,/R\$ 1\.876,51/);
+  assert.match(html,/R\$ 32,55/);
+  assert.doesNotMatch(html,/<script>private<\/script>/);
+  assert.match(html,/Banco &lt;script&gt;private&lt;\/script&gt;/);
+  assert.match(html,/href="\/pluggy\/items\/item-demo-41"/);
+  assert.doesNotMatch(html,/action="\/pluggy|name="clientSecret"|name="api_key"/);
+});

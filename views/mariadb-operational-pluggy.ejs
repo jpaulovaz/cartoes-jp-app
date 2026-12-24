@@ -1,0 +1,59 @@
+<%- include('partials/mariadb-operational-header',{title:'Pluggy MariaDB'}) %>
+<section class="ap-mdb-intro"><div><h1>Pluggy &middot; V&iacute;nculos banc&aacute;rios</h1>
+<p>Dados armazenados no MariaDB, com escopo da sua conta. Consultas somente leitura.</p></div></section>
+<div class="ap-mdb-columns">
+<section class="ap-mdb-panel"><h2>Institui&ccedil;&otilde;es vinculadas</h2>
+<ul class="ap-mdb-records">
+<% (items||[]).forEach(i=>{ %>
+<li><a href="/pluggy/items/<%= encodeURIComponent(i.item_id) %>"><strong><%= i.institution_custom_name || i.institution_name || i.label || 'Instituicao' %></strong></a>
+<small>Status: <%= i.remote_status || 'Indefinido' %> &middot; <%= i.accounts_count %> contas &middot; <%= i.transactions_count %> transa&ccedil;&otilde;es &middot; <%= i.bills_count %> faturas</small>
+<small>Consulta: <%= i.last_checked_at || 'Ainda nao realizada' %></small></li>
+<% }) %>
+<% if(!(items||[]).length){ %><li>Nenhum v&iacute;nculo banc&aacute;rio nesta conta.</li><% } %>
+</ul></section>
+<section class="ap-mdb-panel"><h2>Pr&oacute;ximas sincroniza&ccedil;&otilde;es</h2>
+<p class="ap-mdb-muted">Diagn&oacute;stico de agendamento. Nenhuma sincroniza&ccedil;&atilde;o &eacute; executada nesta interface.</p>
+<ul class="ap-mdb-records"><% (due||[]).forEach(i=>{ %>
+<li><strong><%= i.label || 'Instituicao' %></strong><small>Programada: <%= i.next_sync_at %></small></li>
+<% }) %><% if(!(due||[]).length){ %><li>N&atilde;o h&aacute; consultas vencidas habilitadas.</li><% } %></ul>
+</section>
+</div>
+<% if(currentItem){ %>
+<section class="ap-mdb-panel ap-mdb-section"><h2><%= currentItem.institution_custom_name || currentItem.institution_name || currentItem.label %></h2>
+<p class="ap-mdb-muted">V&iacute;nculo <%= currentItem.item_id %> &middot; Status <%= currentItem.remote_status || 'Indefinido' %> &middot; Consentimento <%= currentItem.consent_expires_at || 'Nao informado' %></p>
+</section>
+<div class="ap-mdb-columns ap-mdb-section">
+<section class="ap-mdb-panel"><h2>Cart&otilde;es e contas de cr&eacute;dito</h2><ul class="ap-mdb-records">
+<% (accounts||[]).forEach(a=>{ %><li><strong><%= a.name || 'Conta' %> <%= a.last4 ? '\u2022\u2022\u2022\u2022 '+a.last4 : '' %></strong>
+<small><%= a.brand || a.level || '' %> &middot; <%= a.account_status || 'Sem status' %></small>
+<small>Limite dispon&iacute;vel: <%= money(a.available_credit_limit_cents) %></small></li><% }) %>
+<% if(!(accounts||[]).length){ %><li>Nenhuma conta de cr&eacute;dito.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Contas banc&aacute;rias</h2><ul class="ap-mdb-records">
+<% (bankAccounts||[]).forEach(a=>{ %><li><strong><%= a.name || 'Conta bancaria' %> <%= a.number_last4 || '' %></strong>
+<small><%= a.subtype || '' %> &middot; <%= Number(a.enabled)===1 ? 'Ativa' : 'Pausada' %></small>
+<small>Saldo: <%= money(a.balance_cents) %></small></li><% }) %>
+<% if(!(bankAccounts||[]).length){ %><li>Nenhuma conta banc&aacute;ria.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Transa&ccedil;&otilde;es de cart&atilde;o</h2><ul class="ap-mdb-records">
+<% (transactions||[]).forEach(t=>{ %><li><strong><%= t.description || 'Transacao' %></strong>
+<small><%= t.transaction_date || 'Sem data' %> &middot; <%= t.status || 'Sem status' %> &middot; <%= money(t.amount_cents) %></small>
+<small>Categoria banc&aacute;ria: <%= t.category_name || 'Nao informada' %></small></li><% }) %>
+<% if(!(transactions||[]).length){ %><li>Nenhuma transa&ccedil;&atilde;o.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Faturas</h2><ul class="ap-mdb-records">
+<% (bills||[]).forEach(b=>{ %><li><strong>Vencimento <%= b.due_date || 'Nao informado' %></strong>
+<small>Fechamento <%= b.closing_date || 'Nao informado' %></small><small>Total: <%= money(b.total_cents) %></small></li><% }) %>
+<% if(!(bills||[]).length){ %><li>Nenhuma fatura.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Movimenta&ccedil;&otilde;es banc&aacute;rias</h2><ul class="ap-mdb-records">
+<% (bankTransactions||[]).forEach(t=>{ %><li><strong><%= t.description || 'Movimentacao' %></strong>
+<small><%= t.transaction_date || 'Sem data' %> &middot; <%= money(t.amount_cents) %> &middot; <%= t.status || 'Sem status' %></small>
+<small><%= t.category_name || 'Sem categoria' %></small></li><% }) %>
+<% if(!(bankTransactions||[]).length){ %><li>Nenhuma movimenta&ccedil;&atilde;o banc&aacute;ria.</li><% } %></ul></section>
+<section class="ap-mdb-panel"><h2>Hist&oacute;rico de consultas</h2><ul class="ap-mdb-records">
+<% (runs||[]).forEach(r=>{ %><li><strong><%= r.status || 'Indefinido' %></strong>
+<small>In&iacute;cio: <%= r.started_at || 'Nao informado' %> &middot; Fim: <%= r.finished_at || 'Pendente' %></small>
+<small><%= r.accounts_count || 0 %> contas &middot; <%= r.transactions_count || 0 %> transa&ccedil;&otilde;es &middot; <%= r.bills_count || 0 %> faturas</small></li><% }) %>
+<% if(!(runs||[]).length){ %><li>Nenhuma execu&ccedil;&atilde;o registrada.</li><% } %></ul></section>
+</div>
+<% } %>
+<section class="ap-mdb-panel ap-mdb-section"><h2>Limites do Laborat&oacute;rio</h2>
+<p class="ap-mdb-muted">Sem acesso &agrave; API Pluggy, importa&ccedil;&atilde;o, atualiza&ccedil;&atilde;o autom&aacute;tica, webhook ou altera&ccedil;&atilde;o de categoria nesta tela. O sistema operacional SQLite permanece independente.</p></section>
+<%- include('partials/mariadb-operational-footer') %>

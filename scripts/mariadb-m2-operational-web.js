@@ -13,6 +13,8 @@ const { readArgs: baseReadArgs, seedSynthetic, createTemporaryShadows,
 const { verifySchema, singleLeasePool } = require('./mariadb-e05b-live-smoke');
 const { checkScratchEmpty, single } = require('./mariadb-e08c-full-schema-live-rehearsal');
 const { sessionIdentifier } = require('./mariadb-e05c-live-isolation');
+const { ADDITIONAL_TABLES: PLUGGY_ADDITIONAL_TABLES,createPluggyShadows,dropPluggyShadows,seedPluggy } = require('./mariadb-m2c-pluggy-shadows');
+const {createMariaDbPluggyJobLeaseService}=require('../src/services/mariadbPluggyJobLease.service');
 
 const SESSION_TEMP_TABLE = 'app_http_sessions';
 const SESSION_TEMP_DDL = `CREATE TEMPORARY TABLE ${SESSION_TEMP_TABLE} (
@@ -55,7 +57,7 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   let steps=0;
   async function send(path,{ method='GET', cookie='', form=null }={}) {
     steps++;
-    const area = /^\/cards/.test(path)?'cards':/^\/finance/.test(path)?'finance':
+    const area = /^\/pluggy/.test(path)?'pluggy':/^\/cards/.test(path)?'cards':/^\/finance/.test(path)?'finance':
       /^\/purchases/.test(path)?'purchases':/^\/sharing/.test(path)?'sharing':
       /^\/(?:lab\/fixture-login|login|auth)/.test(path)?'login':
       path==='/logout'?'logout':path==='/'||path.startsWith('/?')?'home':'health';
@@ -186,13 +188,33 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   assert.notEqual(forbiddenAll.status,302,'M2B_SCOPE_MUST_BE_EXPLICIT');
   const otherScope=await send('/sharing',{cookie:secondCookie});
   assert.doesNotMatch(otherScope.html,/SELECT \* FROM/,'M2B_NO_SQL_TO_BROWSER');
+  // M2-C: read-only Pluggy inventory over genuine MariaDB/EJS/Express.
+  const pluggyHome=await send('/pluggy',{cookie});
+  assert.equal(pluggyHome.status,200,'M2C_PLUGGY_HOME');
+  assert.match(pluggyHome.html,/Banco ficticio 41/,'M2C_OWN_PLUGGY_ITEM');
+  assert.match(pluggyHome.html,/Programada: 2026-12-23T00:00:00.000Z/,'M2C_PLUGGY_DUE_PREVIEW');
+  assert.doesNotMatch(pluggyHome.html,/Banco privado 42/,'M2C_FOREIGN_PLUGGY_ITEM_HIDDEN');
+  const pluggyDetail=await send('/pluggy/items/item-demo-41',{cookie});
+  assert.equal(pluggyDetail.status,200,'M2C_PLUGGY_DETAIL');
+  assert.match(pluggyDetail.html,/Transacao Pluggy ficticia 41/,'M2C_CARD_TXN');
+  assert.match(pluggyDetail.html,/Movimentacao ficticia 41/,'M2C_BANK_TXN');
+  assert.match(pluggyDetail.html,/R\$ 1\.234,56/,'M2C_EXACT_CENTS');
+  assert.equal((await send('/pluggy/items/item-demo-41',{cookie:secondCookie})).status,404,
+    'M2C_FOREIGN_PLUGGY_DETAIL_DENIED');
+  const otherPluggy=await send('/pluggy',{cookie:secondCookie});
+  assert.equal(otherPluggy.status,200,'M2C_OTHER_PLUGGY_HOME');
+  assert.doesNotMatch(otherPluggy.html,/Banco ficticio 41/,'M2C_OTHER_USER_ISOLATED');
+  assert.equal((await send('/pluggy/items/%40invalid',{cookie})).status,400,
+    'M2C_PLUGGY_ID_REJECTED');
   const logout=await send('/logout',{method:'POST',cookie,form:{_csrf:csrf}});
   assert.equal(logout.status,302,'M2_LOGOUT');
   const denied=await send('/',{cookie});
   assert.equal(denied.status,302,'M2_SESSION_INVALIDATED');
   return {httpSteps:steps,auth:'session-mariadb',csrf:true,realViews:true,
     cards:true,finances:true,fixedPayment:true,purchases:true,sharing:true,contest:true,
-    familyScope:'following',crossUserScope:true,logout:true,users:2};
+    familyScope:'following',pluggyReadOnly:true,pluggyTransactions:true,pluggyBills:true,
+    pluggyBanks:true,pluggyRuns:true,pluggyUserIsolation:true,
+    crossUserScope:true,logout:true,users:2};
 }
 async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}={}) {
   assertScratchOptions(config);
@@ -200,14 +222,14 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
   if (!driver?.createPool) throw Error('M2_DRIVER_REQUIRED');
   const pool=createScratchPool(config,{driver,interactivePreview:mode==='--serve-temp'});
   let primary, secondary, server, locked=false, sessionCreated=false, report;
-  const created=[],templates=[];
+  const created=[],templates=[],pluggyCreated=[],pluggyTemplates=[];
   let error,cleanup,stage='connect',httpStep, httpArea, httpStatus,internalFailure, webErrorCount=0;
   try {
     primary=await pool.getConnection();
     stage='readonly_primary';
     await verifySchema(primary);await checkScratchEmpty(primary);
     output('M2_READONLY_PASS '+JSON.stringify({scratchOnly:true,tls:true,permanentTables:93,
-      permanentRows:0,temporaryTablesPlanned:TABLES.length+1}));
+      permanentRows:0,temporaryTablesPlanned:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+1}));
     if(mode==='--check')return;
     stage='readonly_secondary';
     secondary=await pool.getConnection();
@@ -219,10 +241,25 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     locked=true;
     stage='temporary_tables';
     await createTemporaryShadows(primary,{created,templates});
+    await createPluggyShadows(primary,{created:pluggyCreated,templates:pluggyTemplates,baseCreated:created});
     await primary.query(SESSION_TEMP_DDL);sessionCreated=true;
     stage='synthetic_seed';
     const db=createMariaDbPersistence({pool:singleLeasePool(primary)});
     await seedSynthetic(db);
+    await seedPluggy(db);
+    // Exercise cross-instance lease semantics on synthetic data only; this
+    // never triggers a remote API operation or a recurring scheduler.
+    const coordinator=createMariaDbPluggyJobLeaseService({persistence:db,
+      clock:()=> '2026-12-24T12:00:00.000Z'});
+    const firstJob=await coordinator.claim(41,'item-demo-41',{triggerKind:'manual'});
+    assert.equal(firstJob.claimed,true,'M2C_JOB_FIRST_CLAIM');
+    const concurrentJob=await coordinator.claim(41,'item-demo-41',{triggerKind:'manual'});
+    assert.equal(concurrentJob.claimed,false,'M2C_JOB_DUPLICATE_BLOCK');
+    assert.equal(concurrentJob.reason,'already_running','M2C_JOB_DUPLICATE_REASON');
+    assert.equal(await coordinator.abandon(42,'item-demo-41',firstJob.runId),false,
+      'M2C_JOB_FOREIGN_ABORT_BLOCKED');
+    assert.equal(await coordinator.abandon(41,'item-demo-41',firstJob.runId),true,
+      'M2C_JOB_OWNER_CLEANUP');
     assert.equal(await (async()=>{
       const other=createMariaDbPersistence({pool:singleLeasePool(secondary)});
       return other.queryOne('SELECT id FROM users WHERE id=?',[41]);
@@ -248,7 +285,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
         onStatus:(step,area,status)=>{if(step===httpStep&&area===httpArea)httpStatus=status;}});
     } else {
       output('M2_WEB_LOOPBACK_READY '+JSON.stringify({host:'127.0.0.1',port,
-        testUserIds:[41,42],temporaryLoginToken:testToken,temporaryTables:TABLES.length+1,
+        testUserIds:[41,42],temporaryLoginToken:testToken,temporaryTables:TABLES.length+PLUGGY_ADDITIONAL_TABLES.length+1,
         notice:'Sandbox identities only; Ctrl+C removes temporary data'}));
       stage='wait_for_signal';
       if(typeof waitForStop!=='function')throw Error('M2_STOP_HANDLER_REQUIRED');
@@ -267,6 +304,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     if(primary && sessionCreated)try{
       await primary.query(`DROP TEMPORARY TABLE IF EXISTS ${SESSION_TEMP_TABLE}`);
     }catch(e){cleanup ||=e;}
+    if(primary)try{await dropPluggyShadows(primary,pluggyCreated,pluggyTemplates);}catch(e){cleanup ||=e;}
     if(primary)try{await dropTemporaryShadows(primary,created,templates);}catch(e){cleanup ||=e;}
     if(mode!=='--check' && (secondary||primary))try{
       await checkScratchEmpty(secondary||primary);
@@ -282,7 +320,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     }catch(e){cleanup ||=e;}
     try{await pool.end();}catch(e){cleanup ||=e;}
     if(cleanup){const fatal=Error('M2_CLEANUP_FAILED',{cause:cleanup});fatal.m2Stage='cleanup';throw fatal;}
-    if(!error && report)output('M2B_OPERATIONAL_EJS_SHARING_PASS '+JSON.stringify(report)+
+    if(!error && report)output('M2C_OPERATIONAL_PLUGGY_READ_PASS '+JSON.stringify(report)+
       ' TEMP_ONLY_CLEANUP_COMPLETE');
     else if(!error && mode==='--serve-temp')output('M2_TEMP_ONLY_CLEANUP_COMPLETE');
   }
@@ -310,6 +348,8 @@ function safeWebFailure(error) {
     ['mariadbOperationalSharing.controller','sharing_controller'],
     ['mariadbOperationalSharingOverview.repository','sharing_view_repository'],
     ['purchaseSharingAsync.service','sharing_service'],
+    ['mariadbOperationalPluggy.controller','pluggy_controller'],
+    ['mariadbOperationalPluggy.repository','pluggy_repository'],
     ['adapter','persistence_adapter']
   ];
   for(let origin=error,depth=0;origin&&depth<5;origin=origin.cause,depth++) {
@@ -346,7 +386,7 @@ function safeError(e) {
   const stage=allowedStages.has(e?.m2Stage)?e.m2Stage:'unknown';
   const result={stage,code:'M2_OPERATIONAL_FAILED'};
   if(Number.isSafeInteger(e?.m2Step)&&e.m2Step>0)result.httpStep=e.m2Step;
-  if(['login','cards','finance','purchases','sharing','logout','home','health'].includes(e?.m2Area))result.httpArea=e.m2Area;
+  if(['login','cards','finance','purchases','sharing','pluggy','logout','home','health'].includes(e?.m2Area))result.httpArea=e.m2Area;
   if(Number.isSafeInteger(e?.m2Status)&&e.m2Status>=200&&e.m2Status<=599)result.httpStatus=e.m2Status;
   if(['type','range'].includes(e?.m2Internal?.runtimeKind))result.runtimeKind=e.m2Internal.runtimeKind;
   if(/^ER_[A-Z0-9_]{2,60}$/.test(e?.m2Internal?.driverCode||''))

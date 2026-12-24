@@ -172,7 +172,12 @@ test('M2 interactive run applies idle-safe pool option and cleans session-only o
     './mariadb-e08c-full-schema-live-rehearsal':{
       checkScratchEmpty:async()=>{},single:async(_lease,sql)=>
         /GET_LOCK/.test(sql)?{acquired:1} : {released:1}},
-    './mariadb-e05c-live-isolation':{sessionIdentifier:async lease=>lease.id}
+    './mariadb-e05c-live-isolation':{sessionIdentifier:async lease=>lease.id},
+    './mariadb-m2c-pluggy-shadows':{ADDITIONAL_TABLES:Array(4).fill('stub'),createPluggyShadows:async()=>trace.push('createPluggy'),dropPluggyShadows:async()=>trace.push('dropPluggy'),seedPluggy:async()=>trace.push('seedPluggy')},
+    '../src/services/mariadbPluggyJobLease.service':{createMariaDbPluggyJobLeaseService:()=>({
+      claim:async(_u,_i,_options)=>trace.filter(x=>x==='claim').length===0?
+        (trace.push('claim'),{claimed:true,runId:'1'}):{claimed:false,reason:'already_running'},
+      abandon:async uid=>uid===41})}
   };
   const fakeRequire=id=>{
     if(id==='node:assert/strict')return assert;
@@ -192,6 +197,8 @@ test('M2 interactive run applies idle-safe pool option and cleans session-only o
   assert.equal(opened,2);
   assert.ok(trace.includes('manualIdle'));
   assert.ok(trace.includes('dropShadows'));
+  assert.ok(trace.includes('createPluggy'));
+  assert.ok(trace.includes('dropPluggy'));
   assert.ok(trace.includes('end'));
   assert.ok(output.some(s=>s.startsWith('M2_TEMP_ONLY_CLEANUP_COMPLETE')));
   assert.ok(output.some(s=>s.startsWith('M2_WEB_LOOPBACK_READY')));
@@ -226,6 +233,8 @@ test('M2 CLI invokes --check from its actual main entrypoint without an unbound 
     './mariadb-e05b-live-smoke':{verifySchema:async()=>{},singleLeasePool:()=>{}},
     './mariadb-e08c-full-schema-live-rehearsal':{checkScratchEmpty:async()=>{},single:()=>{}},
     './mariadb-e05c-live-isolation':{sessionIdentifier:async()=>1},
+    './mariadb-m2c-pluggy-shadows':{ADDITIONAL_TABLES:Array(4).fill('stub'),createPluggyShadows:()=>{},dropPluggyShadows:()=>{},seedPluggy:()=>{}},
+    '../src/services/mariadbPluggyJobLease.service':{createMariaDbPluggyJobLeaseService:()=>({})},
     'mariadb':{createPool:()=>({})}
   };
   function fakeRequire(id){
@@ -243,6 +252,7 @@ test('M2 CLI invokes --check from its actual main entrypoint without an unbound 
   },{filename:'mariadb-m2-operational-web.js'});
   await new Promise(resolve=>setImmediate(resolve));
   assert.ok(output.some(line=>String(line).startsWith('M2_READONLY_PASS ')),output.join('\n'));
+  assert.ok(output.some(line=>String(line).includes('\"temporaryTablesPlanned\":39')));
   assert.equal(released,1);
   assert.equal(ended,1);
   assert.ok(output.every(line=>!String(line).includes('ReferenceError')));

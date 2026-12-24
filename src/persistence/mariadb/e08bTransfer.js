@@ -271,4 +271,4 @@ async function rehearseRollbackOnly(db,lease,plan,{batchSize=DEFAULT_BATCH_SIZE,
 }
 module.exports={DEFAULT_BATCH_SIZE,MAX_BATCH_SIZE,MAX_BATCH_BYTES,manifestFromPlan,validateBatchSize,
   normalizeRow,hashColumns,keyOf,digestOf,roundTripBatch,insertSql,primaryKeySelectSql,
-  reconcileSelected,insertAndCheckBatch,validateSourceStructure,sourceRows,scanReadOnly,assertScratchLease,rehearseRollbackOnly};
+  reconcileSelected,insertAndCheckBatch,validateSourceStructure,checkSourceIntegrity,sourceRows,scanReadOnly,assertScratchLease,rehearseRollbackOnly};

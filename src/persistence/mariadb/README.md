@@ -1,3 +1,9 @@
+## E08-C - carga integral sintetica no scratch real (8.4.10)
+
+`node scripts/mariadb-e08c-full-schema-live-rehearsal.js --check --plan /caminho/privado/E07B_Planejamento_Readonly.json` verifica o MariaDB scratch via TLS e 93 tabelas vazias usando apenas SELECT.
+
+`--exercise-temp` cria 93 clones `e08c_*` TEMPORARY, verifica colunas/indices e executa `insertAndCheckBatch()` da E08-B com 196 linhas 100% ficticias de SQLite `:memory:` em 13 tabelas; confere PK simples/composta e valores tipados, reverte e remove as temporarias. Nunca usar dados reais ou `acerttapay_lab`. Nao e migracao. FKs/triggers nao sao copiadas por `CREATE TEMPORARY TABLE LIKE`.
+
 ## E08-B — Núcleo reutilizável de transferência integral (8.4.9)
 
 O arquivo `e08bTransfer.js` constrói descritores para 93 tabelas com PKs simples/compostas a partir da E07-B/E04. Normaliza tipos sem converter centavos `BIGINT` para `Number`, cria batches parametrizados e compara linhas relidas por chave primária e digest interno. O ensaio transacional exportado é **exclusivamente simulado e sempre ROLLBACK**, exigindo `e08bSyntheticOnly`, schema scratch e TLS. NÃO invocar o núcleo contra tabelas permanentes reais, especialmente devido a `AUTO_INCREMENT` InnoDB não inteiramente transacional. O CLI `scripts/mariadb-e08b-wire-dryrun.js` **não conecta MariaDB** e testa apenas o transporte em memória a partir da origem SQLite read-only; não há função de migração operacional ou cutover exposta.

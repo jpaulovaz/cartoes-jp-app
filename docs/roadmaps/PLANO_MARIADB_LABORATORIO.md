@@ -1,9 +1,21 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da nova entrega:** AcerttaPay **8.4.3 E07-B**, branch `mariadb_implementar`, sobre baseline 8.4.1 completa verificada (`package.json` e lockfile).
-> **Última homologação recebida em 23/12/2026:** E07-A 8.4.2, 193/193 persistência e 13/13 notificações no Odroid; E07A_PASS 93 tabelas, 1.016 colunas, 47.788 registros, quick_check OK e 0 drift. E06-B e anteriores homologadas nos recortes descritos.
-> **Estado E07-B:** plano somente metadados e ferramenta de snapshot privado opt-in implementados/testados localmente, aguardando ensaio no Odroid. MariaDB operacional permanece **desativado** e banco `acerttapay_lab` não recebeu DDL nem dados.
+> **Referência da nova entrega:** AcerttaPay **8.4.4 E07-C**, branch `mariadb_implementar`, sobre baseline 8.4.3 completa verificada (`package.json` e lockfile).
+> **Última homologação recebida:** E07-B 8.4.3, 208/208 persistência e 13/13 notificações no Odroid; E07A_PASS e E07B_PLAN_PASS regenerados em diretório persistente com 93 tabelas, 47.788 registros agregados e 0 ciclos. E06-B e anteriores homologadas nos recortes descritos.
+> **Estado E07-C:** primeiro protótipo de cópia e reconciliação **somente sintético e temporário** implementado/testado localmente, aguardando ensaio com MariaDB 11.8 real no scratch. MariaDB operacional permanece **desativado** e banco `acerttapay_lab` não recebeu DDL nem dados.
+
+## Estado vigente — E07-C (8.4.4; simulação isolada, sem dados reais)
+
+- **E07-B HOMOLOGADA pelo usuário:** após falta de energia e limpeza de `/tmp`, os relatórios E07-A/E07-B foram regenerados com sucesso em `$HOME/.local/state/acerttapay-lab/` (privado/persistente). E07A_PASS: 93 tabelas, 1.016 colunas, 47.788 linhas, 0 drift, integridade e FKs OK; E07B_PLAN_PASS: 93 ordenadas e 0 ciclos; nenhum SQL write, nenhuma conexão MariaDB. No Odroid foram 208/208 persistência e 13/13 notificações (221/221), PM2 8.4.3 online.
+- **E07-C implementada:** `src/persistence/mariadb/e07cSynthetic.js` gera SQLite **exclusivamente em memória** com 12 linhas fictícias. `scripts/mariadb-e07c-synthetic-parity.js` valida TLS/esquema do MariaDB scratch E04-C em `--check` e, somente com `--exercise-temp`, reproduz a carga em **seis tabelas TEMPORARY e07c_***. O motor do aplicativo segue SQLite.
+- **Reconciliação rigorosa:** valida counts, PKs, relações e usuário, conteúdo completo de linhas (SHA-256 canônico), `NULL`, strings Unicode e espaços finais, `BigInt` e centavos, dias de vencimento/fechamento, BLOB 70 KiB. Simula rollback de UPDATE e falha SQL capturada, com `DROP TEMPORARY` garantido no `finally`. Proíbe executar qualquer SQL de carga sem criar as seis temporárias.
+- **Fronteira estrita:** nenhum caminho de banco operacional pode ser informado, nenhuma fonte SQLite real é lida, nenhuma linha é enviada a tabelas permanentes, nenhuma tabela é criada no `acerttapay_lab`. O destino fixo `acerttapay_e04c_scratch` permanece o único permitido e exige TLS, validação de identidade e estrutura E04-C. Scripts não conectam automaticamente no import.
+- **Testes na montagem:** E07-C 14/14 aprovados; 222 de persistência (217 aprovados, 5 ignorados por ausência do driver SQLite nativo, 0 falhas), 13/13 notificações. Suíte geral: 1.332 (1.137 aprovados, 189 falhas históricas nominais, 6 ignorados), **não aprovada**. Verificadores summary/summary-ui aprovados; demais legados ainda falham.
+- **Limitação:** as seis tabelas são formas reduzidas, **não** implementam os 93 schemas completos nem comprovam todas as constraints, triggers, semântica financeira, dados pessoais ou autenticação. Ensaios com MariaDB real ainda pendentes do Odroid. Planejamento não equivale a aprovação de migração real.
+- **E07-D futura:** amplia o carregador e reconciliação para a matriz completa com dados sintéticos, valida sequences, constraints, credenciais/rotação e recuperação; somente depois considerar dry-run de dados reais sob autorização e manutenção. Nenhuma ativação MariaDB/produção.
+- **Persistência de relatórios:** artefatos de continuidade devem ficar fora de `/tmp` e do Git, em diretório privado persistente; a queda de energia mostrou que `/tmp` não pode ser única fonte dos resultados.
+- **Segurança pendente:** revisar procedimento de restore/backup de segurança antes de E08; proteger/rotacionar tokens, passkeys, .env e dados sensíveis; auditar alertas npm; preparar wizard de 3 modos e pareamento por administrador por 30 minutos; coordenar sessões, uploads e jobs antes de múltiplas instâncias. Ver `docs/roadmaps/RELATORIO_E07C.md` e `docs/releases/8.4.4.md`.
 
 ## Estado vigente — E07-B (8.4.3; ferramenta de planejamento e snapshot opt-in)
 

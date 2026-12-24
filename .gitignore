@@ -30,3 +30,7 @@ Thumbs.db
 *.orig
 *.rej
 *~
+
+# Cache dos testes Python (nao versionar)
+__pycache__/
+*.py[cod]

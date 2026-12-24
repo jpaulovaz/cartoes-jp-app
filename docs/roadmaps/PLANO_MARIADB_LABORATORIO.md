@@ -1,9 +1,19 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da nova entrega:** AcerttaPay **8.4.2 E07-A**, branch `mariadb_implementar`, sobre baseline 8.4.1 completa verificada (`package.json` e lockfile).
-> **Última homologação recebida em 23/12/2026:** E06-B 8.4.1, 180/180 testes de persistência + 13/13 de notificações no Odroid, botão de inspeção confirmando TLS MariaDB 11.8.9 e `acerttapay_lab` vazio (0/93), PM2 online após reinício, Git limpo. E06-A e E05-E e anteriores homologadas nos recortes descritos.
-> **Estado E07-A:** utilitário de pré-migração **somente leitura**, implementado/testado localmente, aguardando ensaio no Odroid. MariaDB operacional permanece **desativado** e banco `acerttapay_lab` ainda não recebeu DDL nem dados.
+> **Referência da nova entrega:** AcerttaPay **8.4.3 E07-B**, branch `mariadb_implementar`, sobre baseline 8.4.1 completa verificada (`package.json` e lockfile).
+> **Última homologação recebida em 23/12/2026:** E07-A 8.4.2, 193/193 persistência e 13/13 notificações no Odroid; E07A_PASS 93 tabelas, 1.016 colunas, 47.788 registros, quick_check OK e 0 drift. E06-B e anteriores homologadas nos recortes descritos.
+> **Estado E07-B:** plano somente metadados e ferramenta de snapshot privado opt-in implementados/testados localmente, aguardando ensaio no Odroid. MariaDB operacional permanece **desativado** e banco `acerttapay_lab` não recebeu DDL nem dados.
+
+## Estado vigente — E07-B (8.4.3; ferramenta de planejamento e snapshot opt-in)
+
+- **E07-A homologada no Odroid pelo usuário:** Git branch `mariadb_implementar` avançou para `405692c`, pacote 8.4.2 instalado, 193/193 testes de persistência e 13/13 de notificações (206/206), PM2 8.4.2 online logo após reinício, `git status` com somente `scripts/__pycache__/` gerado por testes Python. O relatório real confirma `E07A_PASS`, 93 tabelas, 1.016 colunas, 191 índices, 85 FKs, 3 triggers, 47.788 linhas, `quick_check=ok`, zero FK inválida, centavos inválidos e desvios estruturais. **Esse inventário não valida o destino MariaDB.**
+- **E07-B implementada nesta versão:** `scripts/mariadb-e07b-transfer-plan.py` apenas transforma o inventário agregado E07-A em ordem determinística, sem conexão com bancos. Para a estrutura atual, todas as 93 tabelas podem ser ordenadas pelas 85 FKs e não há ciclos nem FKs para a mesma tabela. O plano lista contagens, dependências, blocos teóricos de 500 linhas, índices únicos condicionais, tabelas sensíveis e gates restantes. Não há transferência/loader.
+- **Snapshot opcional, somente LAB:** `scripts/mariadb-e07b-snapshot.py` produz via `sqlite3.Connection.backup()` cópia consistente com committed WAL, somente sob opção explícita e destino novo fora do repositório, em pasta privada 0700. Valida `quick_check`, FKs, drift e tipos de centavos após cópia. O snapshot completo **contém dados privados e credenciais**, nunca deve ser anexado, enviado ao GitHub, incluído em ZIP ou compartilhado. Testes sintéticos confirmam comportamento; nenhum backup real foi efetuado nesta montagem. Não usar em produção/pré-prod.
+- **Guardrails:** os `pluggy_credentials`, passkeys, configurações de webhook e tokens precisam de decisão explícita de transferência/rotação e não podem ser exportados em relatórios. Preservar IDs/seqs, centavos, meses fechados, compartilhamentos, objetos binários. Um snapshot isolado com app ativo não substitui a manutenção global sem gravações exigida no corte E08.
+- **Bloqueios antes do loader:** validar equivalência real do destino, privilégio separado de DDL, simular integralmente transferência com massa sintética, reconciliação por chaves/dados completos, freeze de Pluggy/webhooks/jobs, revisão do backup de segurança de restauração, sessão/uploads e locks. Não conectar MariaDB como engine nem gravar `acerttapay_lab` ainda.
+- **Próxima E07-C:** criar e testar loader/reconciliador em destino descartável com dados sintéticos, com tratamento de PKs, triggers e falhas em lote; não habilitar cópia de dados reais nem cortar o aplicativo. Mais detalhes em `docs/roadmaps/RELATORIO_E07B.md` e `docs/releases/8.4.3.md`.
+- **Decisões preservadas:** wizard 3 modos; para parear, administrador habilita permissão por 30 minutos, desativada por padrão, sem expor segredo ao navegador; ambas as instâncias usarão a mesma base apenas após as garantias de E09.
 
 ## Estado vigente — E07-A (8.4.2; inventário de origem, sem migração)
 

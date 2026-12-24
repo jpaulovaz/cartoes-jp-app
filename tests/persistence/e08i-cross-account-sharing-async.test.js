@@ -6,7 +6,7 @@ const {createPurchaseSharingAsyncService}=require('../../src/services/purchaseSh
 const {createPurchaseSharingAsyncRepository}=require('../../src/repositories/purchaseSharingAsync.repository');
 
 const {SQL}=require('../fixtures/e08i-tables');
-function setup({ failSql='',amount=5002 }={}) {
+function setup({ failSql='',amount=5002,nativeBigInts=false }={}) {
   const db=new DatabaseSync(':memory:'); db.exec(SQL);
   const exec=(q,...args)=>db.prepare(q).run(...args);
   for(const [i,name] of [[11,'Titular'],[22,'Destinatária'],[33,'Outra conta']])
@@ -41,7 +41,21 @@ function setup({ failSql='',amount=5002 }={}) {
       catch(err){db.exec('ROLLBACK');rolledBack++;throw err;}
       finally{active--;}
     }};
+  // The MariaDB driver returns INTEGER/BIGINT columns as BigInt, whereas
+  // node:sqlite returns safe JS numbers. Emulate the native connector on the
+  // snapshot reads used by recipient contest/withdrawal.
+  const baseRepo=nativeBigInts?createPurchaseSharingAsyncRepository({persistence}):null;
+  const nativeRepo=baseRepo&&{...baseRepo,paired:(owner,recipient,fn)=>baseRepo.paired(owner,recipient,(r,u,v)=>
+    fn({...r,
+      recipientTxn:async(...args)=>{
+        const row=await r.recipientTxn(...args);
+        return row?{...row,id:BigInt(row.id),card_id:BigInt(row.card_id)}:row;
+      },
+      recipientAllocations:async(...args)=>(await r.recipientAllocations(...args))
+        .map(row=>({...row,person_id:BigInt(row.person_id)}))
+    },u,v))};
   const service=createPurchaseSharingAsyncService({persistence,
+    ...(nativeRepo?{repository:nativeRepo}:{}),
     now:()=> '2026-12-24T00:00:00.000Z',dueDate:({year,month,dueDay})=>`${year}-${String(month).padStart(2,'0')}-${String(dueDay).padStart(2,'0')}`});
   return {db,exec,service,persistence,close:()=>db.close(),stats:()=>({committed,rolledBack})};
 }
@@ -175,6 +189,52 @@ test('E08-I: destino contesta, titular aceita e rateio vai para self sem mudar c
   assert.equal(one(x.db,'SELECT share_cents FROM allocations WHERE user_id=11 AND person_id=2').share_cents,0);
   assert.equal(one(x.db,'SELECT share_cents FROM allocations WHERE user_id=11 AND person_id=1').share_cents,10001);
   assert.equal(one(x.db,'SELECT COUNT(*) AS n FROM notifications WHERE user_id=11').n,1);
+});
+test('M1: MariaDB BigInt no snapshot da contestacao preserva IDs sem perda e conclui transacao',async t=>{
+  const x=setup({nativeBigInts:true});t.after(x.close);
+  const p=await x.service.syncOne(11,501,22);
+  assert.equal((await x.service.contest(22,p.projectionId)).status,'contested');
+  const proj=one(x.db,'SELECT recipient_snapshot_json,state FROM purchase_share_projections WHERE id=?',p.projectionId);
+  assert.equal(proj.state,'contested');
+  const snap=JSON.parse(proj.recipient_snapshot_json);
+  assert.equal(typeof snap.transaction.card_id,'string');
+  assert.equal(snap.transaction.card_id,String(snap.transaction.card_id));
+  assert.equal(typeof snap.allocations[0].person_id,'string');
+  assert.equal(snap.allocations[0].person_id,'3');
+  assert.equal((await x.service.respondContest(11,p.projectionId,'accept')).status,'contest_accepted');
+  assert.equal(x.stats().committed,3);
+  assert.equal(x.stats().rolledBack,0);
+});
+test('M1: retirada MariaDB BigInt guarda snapshot de auditoria e preserva centavos',async t=>{
+  const x=setup({nativeBigInts:true});t.after(x.close);
+  const p=await x.service.syncOne(11,501,22);
+  const previousCard=one(x.db,'SELECT recipient_card_id FROM purchase_share_projections WHERE id=?',p.projectionId).recipient_card_id;
+  x.exec('UPDATE allocations SET share_cents=0 WHERE user_id=11 AND person_id=2');
+  assert.equal((await x.service.withdraw(11,p.projectionId)).status,'removed');
+  const event=one(x.db,"SELECT before_json FROM purchase_share_events WHERE event_type='removed'");
+  const history=JSON.parse(event.before_json);
+  assert.equal(history.transaction.card_id,String(previousCard));
+  assert.equal(history.transaction.amount_cents,5002);
+  assert.equal(history.allocations[0].person_id,'3');
+  assert.equal(x.stats().rolledBack,0);
+});
+test('M1: decisao independente e snapshot permanecem apos contestacao e resposta',async t=>{
+  const x=setup({nativeBigInts:true});t.after(x.close);
+  x.exec("INSERT INTO transactions(user_id,card_id,txn_date,description,amount_cents,due_month,due_year) VALUES(22,202,'2026-12-09','Compra manual',5002,1,2027)");
+  const p=await x.service.syncOne(11,501,22);
+  assert.equal(p.status,'duplicate_pending');
+  assert.equal((await x.service.decideDuplicate(22,p.projectionId,'show_both')).status,'active');
+  const before=one(x.db,'SELECT duplicate_decision,recipient_created FROM purchase_share_projections WHERE id=?',p.projectionId);
+  assert.equal(before.duplicate_decision,'show_both');
+  assert.equal(before.recipient_created,1);
+  await x.service.contest(22,p.projectionId);
+  const contested=one(x.db,'SELECT duplicate_decision,recipient_snapshot_json,recipient_created FROM purchase_share_projections WHERE id=?',p.projectionId);
+  assert.equal(contested.duplicate_decision,'show_both');
+  assert.equal(contested.recipient_created,1);
+  assert.ok(contested.recipient_snapshot_json);
+  await x.service.respondContest(11,p.projectionId,'accept');
+  const answered=one(x.db,'SELECT duplicate_decision,recipient_snapshot_json,recipient_created FROM purchase_share_projections WHERE id=?',p.projectionId);
+  assert.deepEqual(answered,contested);
 });
 test('E08-I: rejeitar contestacao nao altera rateio do titular ou reativa projecao',async t=>{
   const x=setup();t.after(x.close);const p=await x.service.syncOne(11,501,22);

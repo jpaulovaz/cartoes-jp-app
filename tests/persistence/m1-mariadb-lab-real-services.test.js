@@ -11,7 +11,7 @@ const { createPurchaseSharingAsyncService } = require('../../src/services/purcha
 const { createMariaDbLabGateway } = require('../../src/app/mariadbLabGateway');
 const { makeCredentials, seedSynthetic, httpJourney } = require('../../scripts/mariadb-m1-integrated-http');
 
-function testDb({ strictMariaDbKeywords = false } = {}) {
+function testDb({ strictMariaDbKeywords = false, nativeBigIntSharingRows = false } = {}) {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(SQL);
   sqlite.exec(`
@@ -60,7 +60,16 @@ function testDb({ strictMariaDbKeywords = false } = {}) {
         throw error;
       }
       const statement = sqlite.prepare(text);
-      if (/^(?:SELECT|SHOW)\s/i.test(text)) return statement.all(...params);
+      if (/^(?:SELECT|SHOW)\s/i.test(text)) {
+        const rows = statement.all(...params);
+        if (nativeBigIntSharingRows && /SELECT t\.\*,CAST\(t\.amount_cents AS CHAR\) AS amount_str FROM transactions t/i.test(text)) {
+          return rows.map(row => ({ ...row, id: BigInt(row.id), card_id: BigInt(row.card_id) }));
+        }
+        if (nativeBigIntSharingRows && /SELECT person_id,CAST\(share_cents AS CHAR\) AS share_cents FROM allocations/i.test(text)) {
+          return rows.map(row => ({ ...row, person_id: BigInt(row.person_id) }));
+        }
+        return rows;
+      }
       const result = statement.run(...params);
       return { affectedRows: result.changes, insertId: result.lastInsertRowid };
     },
@@ -118,4 +127,25 @@ test('M1: consulta de sharing usa identificadores MariaDB delimitados e bind par
   assert.equal(report.contest, true);
   assert.equal(report.familyScope, 'following');
   assert.ok(f.stats().queries > 40);
+});
+
+// Simulate native MariaDB BIGINT rows for history/snapshot writes while
+// exercising all real HTTP endpoints (not only a domain unit test).
+test('M1: jornada HTTP completa com IDs BigInt do conector MariaDB na contestacao', async t => {
+  const f = testDb({ strictMariaDbKeywords: true, nativeBigIntSharingRows: true }); t.after(f.close);
+  await seedSynthetic(f.persistence);
+  const credentials = makeCredentials();
+  const shares = createPurchaseSharingAsyncService({ persistence: f.persistence,
+    dueDate: ({ year, month, dueDay }) => `${year}-${String(month).padStart(2, '0')}-${String(dueDay || 20).padStart(2, '0')}` });
+  const gateway = createMariaDbLabGateway({ persistence: f.persistence, credentials, services: { shares } });
+  const port = await gateway.listen(0); t.after(async () => gateway.close());
+  const report = await httpJourney(`http://127.0.0.1:${port}`, credentials);
+  assert.equal(report.contest, true);
+  assert.equal(report.familyScope, 'following');
+  const projection = f.sqlite.prepare('SELECT recipient_snapshot_json FROM purchase_share_projections WHERE owner_txn_id=501').get();
+  assert.ok(projection?.recipient_snapshot_json);
+  const historical = JSON.parse(projection.recipient_snapshot_json);
+  assert.equal(typeof historical.transaction.card_id, 'string');
+  assert.equal(typeof historical.allocations[0].person_id, 'string');
+  assert.equal(historical.allocations[0].person_id, '53');
 });

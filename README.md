@@ -1980,3 +1980,7 @@ A configuração administrativa MariaDB permanece **proposta**, em `docs/roadmap
 - Os ensaios de SQL MariaDB continuam restritos a `acerttapay_e04c_scratch` com TLS e tabelas temporárias, mediante comando expresso. O banco `acerttapay_lab` e os dados SQLite não são envolvidos.
 - O npm comunicou **21 alertas de segurança** (3 baixos, 4 moderados, 12 altos e 2 críticos) durante a geração do lockfile. O detalhamento dos advisories não foi fornecido; nenhuma correção automática de dependências foi aplicada. É necessário classificar esses alertas antes de promover alterações de dependências a outros ambientes.
 - A documentação canônica e as instruções de continuidade permanecem em `docs/roadmaps/PLANO_MARIADB_LABORATORIO.md`; ver `docs/roadmaps/RELATORIO_E05E.md` e `docs/releases/8.3.14.md`.
+
+### AcerttaPay 8.5.3 — MariaDB Marco 1, compatibilidade BigInt na contestação
+
+PATCH do Laboratório: snapshots de contestação e retirada usam IDs MariaDB `BIGINT` como strings decimais exatas, preservando centavos, decisões independentes de duplicidade e histórico de contestação após resposta do titular. Adicionadas regressões com tipos nativos no fluxo HTTP e diagnóstico sanitizado de erro de execução. A interface operacional permanece SQLite. `--check` e `--exercise-temp` são restritos a `acerttapay_e04c_scratch`; o teste real após 8.5.3 segue pendente. Ver `docs/releases/8.5.3.md`.

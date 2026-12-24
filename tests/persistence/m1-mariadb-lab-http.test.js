@@ -202,3 +202,17 @@ test('M1: erro SQL no gateway chega apenas ao observador interno com codigo perm
   assert.deepEqual(observed, [{ status: 500, driverCode: 'ER_PARSE_ERROR', driverErrno: 1064 }]);
   assert.doesNotMatch(JSON.stringify(observed), /SECRET|topsecret|SELECT|users|senha/);
 });
+
+test('M1: erro JS expõe apenas classe fixa ao observador, nunca mensagem ou dados', async t => {
+  const observed = [];
+  const services = fakeServices();
+  services.shares.contest = async () => { throw new TypeError('SQL secret=SECRET user@example.invalid'); };
+  const { request, auth } = await mount(t, { services,
+    onInternalFailure: info => observed.push(info) });
+  const token = await auth(1);
+  const result = await request('POST','/lab/share/7/contest',token,{});
+  assert.equal(result.status,500);
+  assert.deepEqual(result.json,{error:'LAB_OPERATION_REJECTED'});
+  assert.deepEqual(observed,[{ status:500,runtimeErrorKind:'type' }]);
+  assert.doesNotMatch(JSON.stringify(observed), /SECRET|user@|SQL|stack|password/i);
+});

@@ -7,7 +7,13 @@ const crypto = require('node:crypto');
 const { createPurchaseSharingAsyncRepository, id, exactCents } = require('../repositories/purchaseSharingAsync.repository');
 
 function fail(code) { const e=new Error(code);e.code=code;throw e; }
-function safeJson(value) { return JSON.stringify(value); }
+// MariaDB exposes SQLite INTEGER identities as BIGINT, and the official
+// connector returns bigint when bigIntAsNumber=false. Historical snapshots must
+// preserve those IDs exactly: JSON.stringify(bigint) throws, Number(bigint)
+// can corrupt them. Decimal strings are lossless and SQL-bindable on restore.
+function safeJson(value) {
+  return JSON.stringify(value, (_key, v) => typeof v === 'bigint' ? v.toString(10) : v);
+}
 function normalizeCategory(value) {
   const name=String(value || '').replace(/\s+/g,' ').trim().slice(0,60);
   return {name, key:name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()};
@@ -301,6 +307,8 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
       await r.updateProjection(p.id,{state:'source_removed_pending',stamp:ts,
         recipientTxnId:p.recipient_txn_id,recipientCardId:p.recipient_card_id,
         syntheticCardId:p.synthetic_card_id,manualSnapshot:p.manual_snapshot_json,
+        duplicateDecision:p.duplicate_decision,recipientCreated:Number(p.recipient_created)===1,
+        recipientSnapshot:p.recipient_snapshot_json,
         pending:safeJson({kind:'remove',nextState:'removed'})});
       await notification(r,p,'purchase_share_closed_month','Remoção aguardando reabertura',
         'Existe uma compra recebida em competência fechada.',actor);
@@ -325,6 +333,7 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
     }
     await r.updateProjection(p.id,{state:next,recipientTxnId:null,recipientCardId:null,
       syntheticCardId:p.synthetic_card_id,manualSnapshot:p.manual_snapshot_json,
+      duplicateDecision:p.duplicate_decision,recipientCreated:Number(p.recipient_created)===1,
       recipientSnapshot:next==='contested'&&snapshot?safeJson(snapshot):p.recipient_snapshot_json,
       stamp:ts});
     const updated=await r.byProjectionId(p.id);
@@ -392,8 +401,14 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
         else await r.createOwnerAllocation(u,source.id,self.id,Number(total),ts);
         await r.moveOwnerAllocation(u,source.id,original.person_id,0);
       }
+      // The resolution changes the decision, not the historical receipt.
+      // Preserve the contest snapshot for later audit and support; the
+      // repository replaces every projection column in a single UPDATE.
       await r.updateProjection(pid,{state:next,stamp:ts,syntheticCardId:locked.synthetic_card_id,
-        manualSnapshot:locked.manual_snapshot_json});
+        manualSnapshot:locked.manual_snapshot_json,
+        recipientSnapshot:locked.recipient_snapshot_json,
+        duplicateDecision:locked.duplicate_decision,
+        recipientCreated:Number(locked.recipient_created)===1});
       const updated=await r.byProjectionId(pid);
       await r.event(updated,next,u,ts);
       await r.notify(recipient,'purchase_share_contest_answer',

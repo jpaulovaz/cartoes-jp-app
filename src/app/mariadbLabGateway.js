@@ -27,6 +27,13 @@ const DRIVER_CODE = /^ER_[A-Z0-9_]{2,60}$/;
 function classifyLabError(error) {
   const result = {};
   for (let current = error, depth = 0; current && depth < 7; current = current.cause, depth++) {
+    // A fixed error class helps distinguish JavaScript bugs from SQL errors
+    // without exposing exception messages, SQL parameters or user records.
+    if (!result.runtimeErrorKind) {
+      if (current instanceof TypeError) result.runtimeErrorKind = 'type';
+      else if (current instanceof RangeError) result.runtimeErrorKind = 'range';
+      else if (current instanceof SyntaxError) result.runtimeErrorKind = 'syntax';
+    }
     if (!result.driverCode && DRIVER_CODE.test(current.code || '')) result.driverCode = current.code;
     if (!result.driverErrno && Number.isSafeInteger(current.errno) && current.errno > 0 && current.errno <= 65535)
       result.driverErrno = current.errno;

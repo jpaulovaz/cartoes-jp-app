@@ -1101,3 +1101,7 @@ As URLs são documentação técnica externa, **não** são fontes de regras fin
 - SQLite foreign keys: https://www.sqlite.org/foreignkeys.html
 
 **Nota de interpretação histórica:** os registros anteriores E00–E04-A descrevem o estado de cada época. **Estado vigente:** E02-A/B/C e E03-A/B homologadas no Laboratório; E04-A aprovada estruturalmente e E04-B testada no MariaDB descartável com 3 triggers e 29/29 cenários. Aplicação 8.3.7 ainda usa SQLite; não houve migração de dados para o banco de destino nem merge para Pré-Produção/Produção nesta etapa. Consulte o início do documento e a seção 2.3 para próximos passos.
+
+### Marco 1 — Correção 8.5.3 (24/12/2026)
+
+O ensaio MariaDB real da 8.5.2 passou no gate `--check` e avançou até o passo 28 (`share/contest`) antes de falhar HTTP 500. A reprodução em SQL em memória com `BigInt` do driver apontou erro de serialização do snapshot; a 8.5.3 prepara fix lossless e preservação de histórico individual. Necessário repetir `--check` e `--exercise-temp` somente em scratch após teste e instalação. Nenhum cutover, banco permanente ou dado real foi alterado. Manter planejamento de **3–5 pacotes consolidados futuros**; PATCHs corretivos contam separadamente e precisam ser informados ao operador.

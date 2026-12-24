@@ -82,6 +82,8 @@ function summarizeFailure(error) {
     result.httpStatus = error.m1HttpStatus;
   const diagnostic = error?.m1InternalFailure;
   if (diagnostic && typeof diagnostic === 'object') {
+    if (['type','range','syntax'].includes(diagnostic.runtimeErrorKind))
+      result.runtimeErrorKind = diagnostic.runtimeErrorKind;
     if (/^ER_[A-Z0-9_]{2,60}$/.test(diagnostic.driverCode || '')) result.driverCode = diagnostic.driverCode;
     if (Number.isSafeInteger(diagnostic.driverErrno) && diagnostic.driverErrno > 0 && diagnostic.driverErrno <= 65535)
       result.driverErrno = diagnostic.driverErrno;

@@ -122,3 +122,16 @@ test('M1 PATCH: erro HTTP relata apenas fase, status e identificadores seguros',
     errorCode: 'M1_STAGE_FAILED' });
   assert.doesNotMatch(JSON.stringify(report), /SECRET|password|SELECT|message/i);
 });
+
+test('M1 PATCH: diagnostico do erro JavaScript e enum fixo e sem mensagem', () => {
+  const tagged=Object.assign(new Error('M1_STAGE_FAILED'),{
+    m1Stage:'http_journey',m1HttpStep:28,m1HttpArea:'share',m1HttpStatus:500,
+    m1InternalFailure:{status:500,runtimeErrorKind:'type',message:'SECRET_SQL_PASSWORD'}
+  });
+  const report=summarizeFailure(tagged);
+  assert.deepEqual(report,{stage:'http_journey',httpStatus:500,runtimeErrorKind:'type',
+    httpStep:28,httpArea:'share',errorCode:'M1_STAGE_FAILED'});
+  assert.doesNotMatch(JSON.stringify(report),/SECRET|SQL|PASSWORD|message/i);
+  const evil=Object.assign(new Error('M1_STAGE_FAILED'),{m1InternalFailure:{runtimeErrorKind:'SECRET'}});
+  assert.equal(summarizeFailure(evil).runtimeErrorKind,undefined);
+});

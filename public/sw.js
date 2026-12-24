@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.13.0-m4lab';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.13.0-m4lab';
+const STATIC_CACHE = 'acerttapay-static-v8.14.0-m5alab';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.14.0-m5alab';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -9,6 +9,8 @@ const PRECACHE_URLS = [
   '/people-social.css',
   '/settings-prototype.css',
   '/admin-prototype.css',
+  '/admin-mariadb-wizard.css?v=8.14.0',
+  '/admin-mariadb-wizard.js?v=8.14.0',
   '/design-system.css',
   '/form-sheet-v822.css?v=8.2.9',
   '/form-sheet-v823.js?v=8.2.6',

@@ -54,7 +54,7 @@
 <% if(!(runs||[]).length){ %><li>Nenhuma execu&ccedil;&atilde;o registrada.</li><% } %></ul></section>
 </div>
 <section class="ap-mdb-panel ap-mdb-section"><h2>Eventos autenticados &middot; fila</h2>
-<p class="ap-mdb-muted">Hist&oacute;rico do inbox. A interface n&atilde;o processa eventos nem inicia sincroniza&ccedil;&otilde;es.</p>
+<p class="ap-mdb-muted">Hist&oacute;rico do inbox. Um trabalhador executado manualmente no ensaio pode processar eventos fict&iacute;cios. A interface n&atilde;o inicia sincroniza&ccedil;&otilde;es.</p>
 <ul class="ap-mdb-records"><% (webhookEvents||[]).forEach(e=>{ %>
 <li><strong><%= e.event_name || 'Evento' %></strong>
 <small><%= e.received_at || 'Sem data' %> &middot; <%= e.processing_status || 'Pendente' %> &middot; <%= e.delivery_count || 0 %> entrega(s)</small></li>
@@ -62,5 +62,5 @@
 </section>
 <% } %>
 <section class="ap-mdb-panel ap-mdb-section"><h2>Limites do Laborat&oacute;rio</h2>
-<p class="ap-mdb-muted">Sem chamadas &agrave; API Pluggy, importa&ccedil;&atilde;o financeira, sincroniza&ccedil;&atilde;o autom&aacute;tica, endpoint de webhook ou altera&ccedil;&atilde;o de categoria nesta tela. Os snapshots e eventos s&atilde;o sint&eacute;ticos no ensaio isolado. O sistema operacional SQLite permanece independente.</p></section>
+<p class="ap-mdb-muted">Sem chamadas reais &agrave; API Pluggy, importa&ccedil;&atilde;o financeira, sincroniza&ccedil;&atilde;o autom&aacute;tica, endpoint externo de webhook ou altera&ccedil;&atilde;o de categoria nesta tela. Os snapshots e eventos s&atilde;o sint&eacute;ticos no ensaio isolado. O sistema operacional SQLite permanece independente.</p></section>
 <%- include('partials/mariadb-operational-footer') %>

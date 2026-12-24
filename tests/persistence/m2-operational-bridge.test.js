@@ -176,6 +176,7 @@ test('M2 interactive run applies idle-safe pool option and cleans session-only o
     './mariadb-m2c-pluggy-shadows':{ADDITIONAL_TABLES:Array(4).fill('stub'),createPluggyShadows:async()=>trace.push('createPluggy'),dropPluggyShadows:async()=>trace.push('dropPluggy'),seedPluggy:async()=>trace.push('seedPluggy')},
     './mariadb-m2d-webhook-shadow':{createWebhookShadow:async()=>trace.push('createWebhook'),dropWebhookShadow:async()=>trace.push('dropWebhook')},
     './mariadb-m2d-fixture':{runM2DFixture:async()=>({snapshot:true,webhookInbox:true})},
+    './mariadb-m2e-worker-fixture':{runM2EFixture:async()=>({webhookConsumer:true})},
     '../src/services/mariadbPluggyJobLease.service':{createMariaDbPluggyJobLeaseService:()=>({
       claim:async(_u,_i,_options)=>trace.filter(x=>x==='claim').length===0?
         (trace.push('claim'),{claimed:true,runId:'1'}):{claimed:false,reason:'already_running'},
@@ -240,6 +241,7 @@ test('M2 CLI invokes --check from its actual main entrypoint without an unbound 
     './mariadb-m2c-pluggy-shadows':{ADDITIONAL_TABLES:Array(4).fill('stub'),createPluggyShadows:()=>{},dropPluggyShadows:()=>{},seedPluggy:()=>{}},
     './mariadb-m2d-webhook-shadow':{createWebhookShadow:()=>{},dropWebhookShadow:()=>{}},
     './mariadb-m2d-fixture':{runM2DFixture:()=>({})},
+    './mariadb-m2e-worker-fixture':{runM2EFixture:()=>({})},
     '../src/services/mariadbPluggyJobLease.service':{createMariaDbPluggyJobLeaseService:()=>({})},
     'mariadb':{createPool:()=>({})}
   };

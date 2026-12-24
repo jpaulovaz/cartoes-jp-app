@@ -17,6 +17,7 @@ const { ADDITIONAL_TABLES: PLUGGY_ADDITIONAL_TABLES,createPluggyShadows,dropPlug
 const {createMariaDbPluggyJobLeaseService}=require('../src/services/mariadbPluggyJobLease.service');
 const {createWebhookShadow,dropWebhookShadow}=require('./mariadb-m2d-webhook-shadow');
 const {runM2DFixture}=require('./mariadb-m2d-fixture');
+const {runM2EFixture}=require('./mariadb-m2e-worker-fixture');
 
 const SESSION_TEMP_TABLE = 'app_http_sessions';
 const SESSION_TEMP_DDL = `CREATE TEMPORARY TABLE ${SESSION_TEMP_TABLE} (
@@ -227,7 +228,7 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
   if (!VALID_MODES.has(mode)) throw Error('M2_MODE_INVALID');
   if (!driver?.createPool) throw Error('M2_DRIVER_REQUIRED');
   const pool=createScratchPool(config,{driver,interactivePreview:mode==='--serve-temp'});
-  let primary, secondary, server, locked=false, sessionCreated=false, report, m2dReport;
+  let primary, secondary, server, locked=false, sessionCreated=false, report, m2dReport, m2eReport;
   const created=[],templates=[],pluggyCreated=[],pluggyTemplates=[],webhookShadow={template:false,table:false};
   let error,cleanup,stage='connect',httpStep, httpArea, httpStatus,internalFailure, webErrorCount=0;
   try {
@@ -269,6 +270,8 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
       'M2C_JOB_OWNER_CLEANUP');
     stage='snapshot_and_inbox';
     m2dReport=await runM2DFixture(db);
+    stage='webhook_worker_synthetic';
+    m2eReport=await runM2EFixture(db);
     assert.equal(await (async()=>{
       const other=createMariaDbPersistence({pool:singleLeasePool(secondary)});
       return other.queryOne('SELECT id FROM users WHERE id=?',[41]);
@@ -330,8 +333,11 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     }catch(e){cleanup ||=e;}
     try{await pool.end();}catch(e){cleanup ||=e;}
     if(cleanup){const fatal=Error('M2_CLEANUP_FAILED',{cause:cleanup});fatal.m2Stage='cleanup';throw fatal;}
-    if(!error && report)output('M2D_OPERATIONAL_SNAPSHOT_INBOX_PASS '+JSON.stringify({...report,...m2dReport})+
-      ' TEMP_ONLY_CLEANUP_COMPLETE');
+    if(!error && report){
+      output('M2D_OPERATIONAL_SNAPSHOT_INBOX_PASS '+JSON.stringify({...report,...m2dReport}));
+      output('M2E_OPERATIONAL_WEBHOOK_WORKER_PASS '+JSON.stringify({...report,...m2dReport,...m2eReport})+
+        ' TEMP_ONLY_CLEANUP_COMPLETE');
+    }
     else if(!error && mode==='--serve-temp')output('M2_TEMP_ONLY_CLEANUP_COMPLETE');
   }
 }

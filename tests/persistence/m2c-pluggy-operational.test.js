@@ -186,7 +186,7 @@ test('M2C scheduler refuses disabled credentials, not due, wrong owner and unkno
   assert.deepEqual(await svc.claim(41,'item-demo-41',{triggerKind:'scheduled'}),
     {claimed:false,reason:'not_due'});
   assert.equal(calls.length,1);
-  await assert.rejects(svc.claim(41,'item-demo-41',{triggerKind:'webhook'}),/TRIGGER_INVALID/);
+  await assert.rejects(svc.claim(41,'item-demo-41',{triggerKind:'external_unknown'}),/TRIGGER_INVALID/);
   await assert.rejects(svc.claim(0,'item-demo-41',{triggerKind:'manual'}),/AUTH_ID_INVALID/);
 });
 test('M2C job abort only for own RUNNING record, with checked affected rows',async()=>{

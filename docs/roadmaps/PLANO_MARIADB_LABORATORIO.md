@@ -1,3 +1,11 @@
+## Atualização 24/12/2026 — candidata 8.10.0 / Marco M2-E
+
+- **Baseline operacional comprovada:** 8.9.0, commit `08fd19e`, 583/583 testes persistência e 13/13 notificações no Odroid; 45 etapas HTTP MariaDB real, 40 sombras TEMPORARY, cleanup e publicação concluída. Aplicação principal continua SQLite. Conferir estabilidade/UX do aplicativo habitual após restart.
+- **M2-E implementado para teste isolado:** trabalhador sem scheduler que consome inbox autenticada com `FOR UPDATE SKIP LOCKED`, respeita habilitação por Item e credencial, trava job `webhook`, obtém snapshot completo de cliente remoto injetado e aplica M2-D atomicamente. Erros usam retry limitado; pós-COMMIT incerto falha fechado. `item/created` e `item/deleted` não são automatizados. Nenhuma chamada à API real, endpoint público ou importação financeira foi habilitada.
+- **Ensaio pendente no Odroid:** `--check`, depois `--exercise-temp` exigindo `M2E_OPERATIONAL_WEBHOOK_WORKER_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE`; inspeção visual do histórico e isolamento de usuários antes de promover.
+- **Gates finais:** API/webhooks/jobs reais, contratos de importação; backup consistente e migração das 93 tabelas com reconciliação; runtime MariaDB para módulos restantes e multi-instância. Autorização do operador para preparar migração não autoriza execução destrutiva sem verificações e confirmação de escopo.
+- **Expectativa:** após aprovação da 8.10.0, estimar três frentes grandes de encerramento com possível agrupamento, sem assumir que serão exatamente três ZIPs. Qualquer revisão deve vir acompanhada de risco, validação e mudança justificada da previsão.
+
 ## Atualizacao 24/12/2026 — Marco M2-D / candidata 8.9.0
 
 - **Baseline real:** 8.8.0, `b7c3fd3` publicado e PM2 online; testes 576/576 persistencia, 13/13 notificacoes, 45 etapas HTTP no MariaDB real e navegacao da candidata aprovada pelo operador.

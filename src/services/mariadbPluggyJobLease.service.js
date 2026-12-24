@@ -7,7 +7,7 @@ const {requireAsyncTransactionSupport}=require('../persistence/transactionPolicy
 const {positiveId}=require('../repositories/mariadbOperationalAuth.repository');
 const {pluggyItemId}=require('../repositories/mariadbOperationalPluggy.repository');
 
-const TYPES=new Set(['manual','scheduled']);
+const TYPES=new Set(['manual','scheduled','webhook']);
 function runId(value){
   const text=String(value??'');
   if(!/^[1-9]\d*$/.test(text)||BigInt(text)>9223372036854775807n)

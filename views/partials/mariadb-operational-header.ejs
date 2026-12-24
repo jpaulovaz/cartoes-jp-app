@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151c28"><title><%= title || 'AcerttaPay Laboratorio MariaDB' %> | AcerttaPay</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.ico">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/design-system.css">
+<link rel="stylesheet" href="/rebrand.css">
+<link rel="stylesheet" href="/cards-wallet.css">
+<link rel="stylesheet" href="/mariadb-operational.css">
+</head><body class="ap-mdb-body">
+<div class="ap-mdb-shell">
+<header class="ap-mdb-topbar">
+  <a class="ap-mdb-brand" href="/" aria-label="AcerttaPay - Laboratorio MariaDB"><img src="/brand-mark.svg" alt="" width="30" height="30"><span>AcerttaPay</span></a>
+  <nav aria-label="Navegacao do Laboratorio" class="ap-mdb-nav"><a href="/" <%= currentPath === '/' ? 'aria-current="page"' : '' %>>Vis&atilde;o geral</a><a href="/cards" <%= currentPath === '/cards' ? 'aria-current="page"' : '' %>>Meus cart&otilde;es</a></nav>
+  <div class="ap-mdb-profile"><span><%= user ? (user.name || user.email) : 'Laboratorio' %></span><% if (user) { %><form action="/logout" method="post"><input type="hidden" name="_csrf" value="<%= opCsrf %>"><button type="submit">Sair</button></form><% } %></div>
+</header><div class="ap-mdb-labstrip">Laborat&oacute;rio MariaDB isolado &middot; Funcionalidades parciais &middot; Nenhum acesso autom&aacute;tico ao SQLite</div>
+<main class="ap-mdb-main">
+<% if (typeof opFlash !== 'undefined' && opFlash) { %><p role="status" class="ap-mdb-flash"><%= opFlash %></p><% } %>

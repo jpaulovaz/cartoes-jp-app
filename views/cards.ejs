@@ -1,4 +1,8 @@
+<% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %>
+<%- include('partials/mariadb-operational-header', { title: 'Meus cartoes' }) %>
+<% } else { %>
 <%- include('partials/header', { title: 'AcerttaPay | Meus cartões' }) %>
+<% } %>
 <%
   const walletCards = Array.isArray(cards) ? cards : [];
   const walletPalette = [
@@ -80,6 +84,7 @@
       <section data-wallet-panel="add" class="ap-wallet-editor" hidden>
         <div class="ap-wallet-editor-note">O novo cartão recebe uma cor automaticamente. Você poderá alterá-la depois de salvar.</div>
         <form id="ap-wallet-add-form" method="post" action="/cards" class="ap-wallet-form">
+          <% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %><input type="hidden" name="_csrf" value="<%= opCsrf %>"><% } %>
           <div class="ap-wallet-fields">
             <label class="ap-wallet-wide">Nome do cartão<input name="name" required maxlength="90" placeholder="Ex.: Cartão principal" autocomplete="off"></label>
             <label>Final (opcional)<input name="last4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="4 dígitos"></label>
@@ -102,6 +107,9 @@
           </div>
           <% if (c.synthetic_card) { %>
             <div class="ap-wallet-editor-note">Cartão recebido. Os vínculos são configurados individualmente por cartão de origem.</div>
+            <% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %>
+              <p>O mapeamento de cart&otilde;es recebidos ainda n&atilde;o est&aacute; dispon&iacute;vel no Laborat&oacute;rio MariaDB.</p>
+            <% } else { %>
             <div class="ap-wallet-mapping">
               <% (share.ownerCards || []).forEach((source) => { %>
                 <form method="post" action="/sharing/cards/mapping" data-wallet-map-form>
@@ -119,6 +127,7 @@
               <% }); %>
               <% if (!(share.ownerCards || []).length) { %><p>Nenhum cartão de origem disponível.</p><% } %>
             </div>
+            <% } %>
           <% } else { %>
             <div class="ap-wallet-color-panel" data-wallet-colors>
               <h3>Cor do cartão</h3>
@@ -129,6 +138,7 @@
               </div>
             </div>
             <form method="post" action="/cards/<%= c.id %>/update" id="ap-wallet-form-<%= c.id %>" class="ap-wallet-form" data-wallet-edit-form>
+              <% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %><input type="hidden" name="_csrf" value="<%= opCsrf %>"><% } %>
               <input type="hidden" name="visual_color" data-wallet-color-input value="<%= c.visual_color || '' %>">
               <input type="hidden" name="visual_color_changed" data-wallet-color-changed value="0">
               <div class="ap-wallet-fields">
@@ -146,8 +156,8 @@
             <div class="ap-wallet-status">
               <h3>Situação do cartão</h3>
               <div class="ap-wallet-status-actions">
-                <form method="post" action="/cards/<%= c.id %>/toggle"><button class="ap-wallet-btn" type="submit"><%= c.active ? 'Pausar cartão' : 'Reativar cartão' %></button></form>
-                <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><button type="submit" class="ap-wallet-btn ap-wallet-btn--danger">Remover cartão</button></form>
+                <form method="post" action="/cards/<%= c.id %>/toggle"><% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %><input type="hidden" name="_csrf" value="<%= opCsrf %>"><% } %><button class="ap-wallet-btn" type="submit"><%= c.active ? 'Pausar cartão' : 'Reativar cartão' %></button></form>
+                <form method="post" action="/cards/<%= c.id %>/delete" data-confirm-prompt="Excluir o cartão <%= c.name %>? A exclusão só será concluída se não houver histórico vinculado." data-confirm-phrase="Eu confirmo"><% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %><input type="hidden" name="_csrf" value="<%= opCsrf %>"><% } %><% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %><label class="ap-mdb-delete-confirm"><input type="checkbox" name="confirm" value="remove" required>Confirmo que desejo excluir este cart&atilde;o sem hist&oacute;rico</label><% } %><button type="submit" class="ap-wallet-btn ap-wallet-btn--danger">Remover cartão</button></form>
               </div>
               <p>Pausar preserva o histórico e não bloqueia o cartão no banco.</p>
             </div>
@@ -159,4 +169,8 @@
   </aside>
 </div>
 <script defer src="/cards-wallet.js?v=8.1.1"></script>
+<% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %>
+<%- include('partials/mariadb-operational-footer') %>
+<% } else { %>
 <%- include('partials/footer') %>
+<% } %>

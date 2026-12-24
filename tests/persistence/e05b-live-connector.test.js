@@ -66,6 +66,28 @@ test('E05-B: factory forces TLS verification and exact big integers', () => {
   assert.equal(d.calls[0].database,SCRATCH);
 });
 
+test('M2 manual browser preview disables only client socket inactivity, keeps 20s query timeout and TLS', () => {
+  const driver = fakeDriver();
+  createScratchPool(options, {driver});
+  createScratchPool(options, {driver,interactivePreview:true});
+  const [normal,interactive] = driver.calls;
+  assert.equal(normal.socketTimeout,20000);
+  assert.equal(normal.queryTimeout,undefined);
+  assert.equal(interactive.socketTimeout,0);
+  assert.equal(interactive.queryTimeout,20000);
+  for(const name of ['database','host','port','user','bigIntAsNumber','decimalAsNumber',
+    'insertIdAsNumber','multipleStatements','connectionLimit','connectTimeout']) {
+    assert.deepEqual(interactive[name],normal[name],name);
+  }
+  assert.equal(interactive.database,SCRATCH);
+  assert.equal(interactive.ssl.rejectUnauthorized,true);
+  assert.throws(()=>createScratchPool({...options,database:'acerttapay_lab'},
+    {driver,interactivePreview:true}),/SCRATCH_ONLY/);
+  assert.throws(()=>createScratchPool(options,{driver,interactivePreview:'true'}),
+    /E05B_INTERACTIVE_PREVIEW_FLAG_INVALID/);
+  assert.equal(driver.calls.length,2,'rejected pools are never created');
+});
+
 test('E05-B/8.3.11: TLS config permits driver normalization without weakening verification', () => {
   let seen;
   const driver = {createPool(options) {

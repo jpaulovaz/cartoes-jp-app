@@ -16,7 +16,7 @@
       <span class="op-credit-card-institution-logo"><img src="/brand-mark.svg" alt="" loading="lazy"></span>
       <div class="min-w-0"><div class="op-credit-card-institution"><%= cardFace.name %></div><div class="op-credit-card-subtitle">Recebido</div></div>
     <% } else if(cardFace.pluggy_linked){ %>
-      <span class="op-credit-card-institution-logo"><img src="<%= cardFace.pluggy_logo_path %>" alt="" loading="lazy"></span>
+      <span class="op-credit-card-institution-logo"><% if (typeof mariadbOperational !== 'undefined' && mariadbOperational) { %><span aria-hidden="true">B</span><% } else { %><img src="<%= cardFace.pluggy_logo_path %>" alt="" loading="lazy"><% } %></span>
       <div class="min-w-0">
         <div class="op-credit-card-institution"><%= cardFace.pluggy_institution_name %></div>
         <% if(cardFace.pluggy_account_name){ %><div class="op-credit-card-subtitle"><%= cardFace.pluggy_account_name %><% if(cardFace.pluggy_level && !cardFace.pluggy_account_name.toLowerCase().includes(cardFace.pluggy_level.toLowerCase())){ %> · <%= cardFace.pluggy_level %><% } %></div><% } %>

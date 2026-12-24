@@ -26,10 +26,16 @@ function assertScratchOptions(config) {
   }
 }
 
-function createScratchPool(config, { driver } = {}) {
+function createScratchPool(config, { driver, interactivePreview = false } = {}) {
   assertScratchOptions(config);
   if (!driver || typeof driver.createPool !== 'function') {
     throw new TypeError('E05B_DRIVER_REQUIRED');
+  }
+  // Only the opt-in interactive EJS scratch preview may hold one physical
+  // lease during a human's browser interaction. The ordinary 20s socket idle
+  // timeout is retained for every other diagnostic or rehearsal.
+  if (typeof interactivePreview !== 'boolean') {
+    throw new TypeError('E05B_INTERACTIVE_PREVIEW_FLAG_INVALID');
   }
   const options = {
     host: config.host,
@@ -39,7 +45,10 @@ function createScratchPool(config, { driver } = {}) {
     database: SCRATCH,
     connectionLimit: 2,
     connectTimeout: 7000,
-    socketTimeout: 20000,
+    // A human can take more than 20s to type the fixture login. Disabling
+    // socket inactivity timeout here does NOT disable the 20s SQL timeout.
+    socketTimeout: interactivePreview ? 0 : 20000,
+    ...(interactivePreview ? { queryTimeout: 20000 } : {}),
     multipleStatements: false,
     bigIntAsNumber: false,
     insertIdAsNumber: false,

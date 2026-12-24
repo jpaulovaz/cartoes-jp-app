@@ -1,9 +1,20 @@
+# Estado de continuidade — candidata 8.6.0 / M2 (24/12/2026)
+
+- **Versao instalada comprovada:** 8.5.4 no Odroid, M1 integrado com MariaDB real **PASSOU**: 33 etapas, `M1_HTTP_INTEGRATED_PARITY_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE`. 523 testes de persistencia e 13 notificacoes aprovados no Odroid. Sem migracao de dados reais.
+- **Nova candidata, nao instalada:** 8.6.0 implementa primeiro caminho EJS/Express sobre MariaDB em runner separado da aplicacao SQLite. No scratch, apenas 35 tabelas TEMPORARY e identidades ficticias; login Google/cookies MariaDB compoem uma futura trilha com dados migrados, mas sem habilitacao operacional. O SQL da tabela de sessoes persistentes nao e aplicado nesta candidata.
+- **Resultado local:** testes dirigidos e verificacoes estruturais, incluindo EJS sintatico com renderizador de teste. **Nenhum ensaio MariaDB/EJS real na maquina de montagem.** Nao publicar a candidata como release final ate rodar `mariadb-m2-operational-web.js --check` e `--exercise-temp` no scratch do Odroid, mantendo Git/PM2 8.5.4.
+- **Escopo pendente:** Pluggy e webhooks, compartilhamento com rateio de conta vinculada, recorrencia/sweeps, importacao, jobs, historico e multi-instancia, persistencia integral, migração da base consistente e homologacao visual PWA. O SQLite segue motor atual; `server.js`/`server.runtime.js` nao foram alterados.
+- **E07-A/B:** inventario mais recente: 93 tabelas, 1.016 colunas, 48.297 linhas, sem desvio; plano de 152 lotes de 500 registros, sem ciclo de FK. Somente agregados, ainda sem transferencia de registros.
+- **Politica de entregas:** manter a 8.6.0 como candidata local ate passar aceites reais; corrigir no mesmo candidato, sem gerar novas versoes Git por teste. A estimativa de pacotes maiores ainda esta **em reavaliacao**; nao repetir estimativas antigas em blocos historicos abaixo como previsao atual.
+
+## Historico de marcos anteriores
+
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da entrega atual:** AcerttaPay **8.5.2 — Marco 1 (SQL MariaDB, diagnóstico seguro e alinhamento de versão)**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.18, package/lock coerentes. Nenhuma migração de dados reais autorizada.
-> **Última instalação comprovada:** E08-J / **8.4.18 no Odroid**, **493/493 persistência + 13/13 notificações = 506/506** e PM2 online. Os ensaios E08-E até E08-J no MariaDB real scratch ainda não foram apresentados.
-> **Homologacoes técnicas anteriores:** E08-D / 8.4.12 (353+13 testes e navegação `/detalhamento`/`/month` OK), E08-C / 8.4.11 (`E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`). SQLite operacional; modo de manutenção E08-D desligado; MariaDB operacional bloqueado.
+> **Estado canônico (24/12/2026):** AcerttaPay **8.6.0 CANDIDATA M2** sobre baseline completa 8.5.4; ainda não publicada no Git/PM2. O operador comprovou `M2_OPERATIONAL_EJS_PARITY_PASS` com 26 HTTP reais, autenticação e sessão MariaDB, CSRF, EJS, cartões, finanças, pagamentos, compras, duas identidades fictícias e `TEMP_ONLY_CLEANUP_COMPLETE` no scratch `acerttapay_e04c_scratch`; o operador confirmou que o login e a navegacao de todas as partes disponibilizadas na pagina de teste M2 funcionaram sem problemas apos corrigir o timeout de inatividade do preview. A homologacao Desktop/Mobile/PWA integral e o encerramento da ultima sessao temporaria permanecem sem confirmacao.
+> **Última versão instalada e operacional:** AcerttaPay **8.5.4** com SQLite; 523/523 testes de persistência e 13/13 notificações no Odroid, e M1 `M1_HTTP_INTEGRATED_PARITY_PASS` com 33 etapas reais. Nenhum dado migrado nem engine operacional alterado.
+> **Histórico:** seções datadas abaixo registram decisões e estados anteriores, não substituem este cabeçalho como referência de continuidade. O escopo de 8.6.0 é restrito à interface EJS de laboratório, não à migração integral do AcerttaPay.
 
 
 ## 8.5.2 — Bloqueio do passo 24 no MariaDB scratch

@@ -88,6 +88,24 @@ test('M2 manual browser preview disables only client socket inactivity, keeps 20
   assert.equal(driver.calls.length,2,'rejected pools are never created');
 });
 
+test('M3: long TEMPORARY transfer keeps the physical lease alive while bounding each query',()=>{
+  const driver=fakeDriver();
+  createScratchPool(options,{driver});
+  createScratchPool(options,{driver,largeTransfer:true});
+  const [normal,m3]=driver.calls;
+  assert.equal(normal.socketTimeout,20000);
+  assert.equal(normal.queryTimeout,undefined);
+  assert.equal(m3.socketTimeout,0);
+  assert.equal(m3.queryTimeout,180000);
+  assert.equal(m3.ssl.rejectUnauthorized,true);
+  assert.equal(m3.database,SCRATCH);
+  assert.equal(m3.multipleStatements,false);
+  assert.equal(m3.bigIntAsNumber,false);
+  assert.throws(()=>createScratchPool(options,{driver,largeTransfer:'true'}),/E05B_LARGE_TRANSFER_FLAG_INVALID/);
+  assert.throws(()=>createScratchPool(options,{driver,largeTransfer:true,interactivePreview:true}),/E05B_LARGE_TRANSFER_FLAG_INVALID/);
+  assert.equal(driver.calls.length,2);
+});
+
 test('E05-B/8.3.11: TLS config permits driver normalization without weakening verification', () => {
   let seen;
   const driver = {createPool(options) {

@@ -26,7 +26,7 @@ function assertScratchOptions(config) {
   }
 }
 
-function createScratchPool(config, { driver, interactivePreview = false } = {}) {
+function createScratchPool(config, { driver, interactivePreview = false, largeTransfer = false } = {}) {
   assertScratchOptions(config);
   if (!driver || typeof driver.createPool !== 'function') {
     throw new TypeError('E05B_DRIVER_REQUIRED');
@@ -37,6 +37,9 @@ function createScratchPool(config, { driver, interactivePreview = false } = {}) 
   if (typeof interactivePreview !== 'boolean') {
     throw new TypeError('E05B_INTERACTIVE_PREVIEW_FLAG_INVALID');
   }
+  if (typeof largeTransfer !== 'boolean' || (interactivePreview && largeTransfer)) {
+    throw new TypeError('E05B_LARGE_TRANSFER_FLAG_INVALID');
+  }
   const options = {
     host: config.host,
     port: Number(config.port),
@@ -45,10 +48,13 @@ function createScratchPool(config, { driver, interactivePreview = false } = {}) 
     database: SCRATCH,
     connectionLimit: 2,
     connectTimeout: 7000,
-    // A human can take more than 20s to type the fixture login. Disabling
-    // socket inactivity timeout here does NOT disable the 20s SQL timeout.
-    socketTimeout: interactivePreview ? 0 : 20000,
-    ...(interactivePreview ? { queryTimeout: 20000 } : {}),
+    // Long, explicitly authorized TEMPORARY transfer may spend more than 20s
+    // transforming SQLite batches locally or rolling back a large transaction.
+    // Socket inactivity must not destroy its pinned TEMPORARY-table session.
+    // Bound individual SQL commands instead; no auto-retries or COMMIT.
+    socketTimeout: (interactivePreview || largeTransfer) ? 0 : 20000,
+    ...(interactivePreview ? { queryTimeout: 20000 } :
+      largeTransfer ? { queryTimeout: 180000 } : {}),
     multipleStatements: false,
     bigIntAsNumber: false,
     insertIdAsNumber: false,

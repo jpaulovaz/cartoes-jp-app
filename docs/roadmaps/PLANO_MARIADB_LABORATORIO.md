@@ -1,9 +1,24 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referencia da entrega atual:** AcerttaPay **8.4.11 — correcao E08-C**, branch `mariadb_implementar`, baseline completa 8.4.10 reconstruida e conferida (`package.json`, lockfile e 12/12 arquivos do incremental anterior identicos).
-> **Ultima homologacao recebida:** E08-B 8.4.9 no Odroid, 328/328 testes e `E08B_WIRE_DRYRUN_PASS` (93 tabelas, 47.788 registros, 592.920 valores, 1.038 lotes, nenhuma conexao MariaDB, nenhuma escrita). E08-A/F e E07-A..E homologadas nos respectivos escopos.
-> **Estado E08-C:** 8.4.10 instalada e testada no Odroid; `--check` bloqueou com `E08C_SCRATCH_TABLE_DRIFT` antes de escrita. PATCH 8.4.11 corrige comparacao sensivel a ordenacao, testado localmente e aguardando reaplicacao no Odroid. SQLite permanece motor ativo; `acerttapay_lab` nao recebeu schema nem dados migrados.
+> **Referencia da entrega atual:** AcerttaPay **8.4.12 — E08-D**, branch `mariadb_implementar`, implementada sobre pacote consolidado completo 8.4.11 (versoes package/lock confirmadas; sem aproveitar ZIP incremental ausente).
+> **Ultima homologacao recebida:** E08-C na 8.4.11, no Odroid: 330 testes de persistencia + 13 de notificacoes (**343/343**), `E08C_READONLY_PASS`, `E08C_FULL_SCHEMA_TEMP_PASS` e `TEMP_ONLY_CLEANUP_COMPLETE`, 93 tabelas temporarias e 196 registros sinteticos reconciliados. Nenhum registro real migrado.
+> **Estado E08-D:** implementada e testada localmente na 8.4.12; **nao instalada nem homologada no Odroid**. O modo de manutencao e desativado por padrao. SQLite permanece motor ativo; MariaDB operacional e cutover continuam bloqueados.
+
+## E08-D — 8.4.12: manutencao anterior ao bootstrap (a instalar no Odroid)
+
+- **Motivacao:** a inicializacao anterior executava `bootstrapDatabase()` (e migrations SQLite) antes de importar `server.runtime.js`. Uma tela ou middleware no runtime surgiria tarde demais para proteger o SQLite durante a futura janela de corte.
+- **Implementado:** `server.js` avalia `getMaintenanceStartup()` antes do bootstrap. Quando explicitamente habilitado, carrega somente `src/app/maintenanceServer.js` (Node HTTP nativo), sem migrations, abertura SQLite, sessoes, runtime financeiro ou schedulers. HTTP 503 em rotas de leitura/escrita, pagina sem cache, `Retry-After: 120`, rejeicao de upgrade/CONNECT/100-continue e readiness negativa.
+- **Opt-in estrito, nao habilitar nesta entrega:** `ACERTTAPAY_MAINTENANCE_MODE=prebootstrap` mais `ACERTTAPAY_MAINTENANCE_CONTROL_FILE` absoluto, externo ao repositorio, privado `0600`, com JSON exato `{"enabled":true,"mode":"prebootstrap","version":1}`. Caminhos/formatos/permissoes invalidos falham antes de abrir banco e nao retornam ao SQLite; escolha fixa ate reinicio.
+- **Com modo desligado:** segue exatamente o caminho SQLite existente, sem alterar consultas, migrations, servicos financeiros, jobs ou selecao da engine. Nenhum `.env` deve ser atualizado para ativar manutencao nesta etapa.
+- **Limite estrutural:** nao e manutencao global: processos CLI, outras instancias PM2, webhooks externos, drenagem de requisicoes e protecao de escrita na persistencia ainda precisam de orquestracao E08 antes de qualquer transferencia real. Nao foi criado canal administrativo para progresso.
+- **Validacao local:** 23 novos testes E08-D aprovados; suites dirigidas 361 aprovados, 5 ignorados, 0 falhas; suite geral 1.268 aprovados, 189 falhas historicas, 6 ignorados. Comparacao nominal com baseline 8.4.11 confirmou exatamente os mesmos 189 nomes de falha (zero novas falhas), mas a suite geral continua nao aprovada. Instalacao/PM2/navegacao no Odroid pendentes.
+- **Referencia:** [RELATORIO_E08D](RELATORIO_E08D.md) e [release 8.4.12](../releases/8.4.12.md).
+
+## E08-C — homologacao tecnica recebida apos a 8.4.11
+
+- O usuario comprovou no Odroid que a correcao `E08C_SCRATCH_TABLE_DRIFT` funcionou: **343/343 testes**, 93 tabelas / 1.018 colunas / 605 entradas de indice, 196 registros ficticios em 16 lotes, reconcilicao/rollback/cleanup aprovados, **0 registros reais** migrados. `acerttapay_lab` intacto; SQLite segue ativo.
+- A secao historica da correcao E08-C abaixo conserva o estado no momento do PATCH 8.4.11; nao interpretar sua antiga pendencia como status atual.
 
 ## Correcao E08-C — 8.4.11 (aguardando validacao no Odroid)
 

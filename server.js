@@ -2,10 +2,15 @@ require('dotenv').config();
 
 const { configureRuntimeConfig } = require('./src/bootstrap/runtimeConfig');
 const { bootstrapDatabase } = require('./src/bootstrap/databaseBootstrap');
+const { getMaintenanceStartup, assertDatabaseBootstrapAllowed } = require('./src/bootstrap/maintenanceMode');
 
 let runtimeModule = null;
 
 function loadRuntimeModule(options = {}) {
+  // E08-D: decide before configuring or opening a database or importing runtime.
+  if (getMaintenanceStartup().enabled) {
+    return require('./src/app/maintenanceServer');
+  }
   configureRuntimeConfig(options);
   bootstrapDatabase(options);
 
@@ -40,7 +45,10 @@ module.exports = {
   startServer,
   startSchedulers,
   stopSchedulers,
-  bootstrapDatabase
+  bootstrapDatabase: function guardedBootstrapDatabase(options = {}) {
+    assertDatabaseBootstrapAllowed();
+    return bootstrapDatabase(options);
+  }
 };
 
 if (require.main === module) {

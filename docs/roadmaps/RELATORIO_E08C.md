@@ -26,3 +26,7 @@ Os novos testes `tests/persistence/e08c-full-schema-live-rehearsal.test.js` abra
 ## Retorno do Odroid e correcao posterior — 8.4.11
 
 No teste inicial da versao 8.4.10, o comando `--check` retornou `E08C_FAIL E08C_SCRATCH_TABLE_DRIFT` sem iniciar staging. A analise identificou comparacao posicional insegura de nomes entre ordenacao MariaDB e `.sort()` do JavaScript. O PATCH 8.4.11 troca por comparacao de conjunto exato, com testes de inversao da ordem e recusa de ausentes/extra/duplicados. O teste real da E08-C no Odroid permanece pendente; nao houve carga de dados reais.
+
+## Homologacao tecnica posterior no Odroid (recebida ao preparar a E08-D)
+
+O usuario confirmou que o PATCH 8.4.11 eliminou `E08C_SCRATCH_TABLE_DRIFT` no MariaDB real descartavel: 330 testes de persistencia + 13 de notificacoes (**343/343**); `E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`, seguidos de `TEMP_ONLY_CLEANUP_COMPLETE`. Foram conferidas 93 tabelas, 1.018 colunas, 605 entradas de indice e 196 registros sinteticos em 16 lotes. Zero registros reais copiados; SQLite continua operacional. A secao anterior relata a pendencia historica, agora resolvida.

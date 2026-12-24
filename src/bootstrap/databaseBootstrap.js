@@ -1,4 +1,5 @@
 const { configureRuntimeConfig, getRuntimeConfig } = require('./runtimeConfig');
+const { assertDatabaseBootstrapAllowed } = require('./maintenanceMode');
 
 let successfulBootstrap = null;
 
@@ -15,6 +16,7 @@ function buildFailureMessage(runtimeConfig, error) {
 }
 
 function bootstrapDatabase(options = {}) {
+  assertDatabaseBootstrapAllowed();
   configureRuntimeConfig(options);
   const runtimeConfig = getRuntimeConfig();
 

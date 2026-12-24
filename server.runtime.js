@@ -3142,6 +3142,8 @@ function clearAdminMessageImportPreview(req) {
 
 function buildSetupFormSeed(overrides = {}) {
   return {
+    installation_mode: ['sqlite','mariadb','existing'].includes(String(overrides.installation_mode || 'sqlite'))
+      ? String(overrides.installation_mode || 'sqlite') : 'sqlite',
     admin_name: String(overrides.admin_name || '').trim(),
     admin_email: String(overrides.admin_email || '').trim(),
     GOOGLE_CLIENT_ID: String(overrides.GOOGLE_CLIENT_ID ?? getSettingValue('GOOGLE_CLIENT_ID') ?? '').trim(),

@@ -1,60 +1,77 @@
 <% if (mariaDbSetup) { %>
-<section class="panel ap-m5-wizard" data-ap-m5-wizard id="apMariaDbWizard" aria-labelledby="apM5WizardTitle">
+<section class="panel ap-mariadb-config ap-m5-wizard" data-ap-m5-wizard id="apMariaDbWizard" aria-labelledby="apM5WizardTitle">
   <div class="panel-head">
     <div>
-      <strong id="apM5WizardTitle">Assistente de configuração MariaDB</strong>
-      <p>Orientações para instalação nova, conexão a uma instância existente ou migração do SQLite.</p>
+      <strong id="apM5WizardTitle">Migrar esta instalação: SQLite → MariaDB</strong>
+      <p>Assistente exclusivo para uma instalação existente com dados no SQLite.</p>
     </div>
   </div>
   <div class="panel-body">
-    <p class="ap-m5-disclaimer">Este assistente <strong>não executa comandos no MariaDB</strong>, não ativa outro motor e não transfere dados. As ações administrativas permanecem no console do servidor do banco.</p>
+    <p class="ap-m5-disclaimer">O aplicativo continua em <strong>SQLite</strong>. O assistente não cria usuários, bancos ou tabelas no servidor MariaDB e não muda o motor automaticamente. A migração definitiva permanece bloqueada até reconciliação e corte homologados.</p>
     <div class="ap-m5-progress" aria-live="polite"><span data-ap-m5-progress>Etapa 1 de 4</span></div>
 
-    <section data-ap-m5-step="0" aria-label="Escolha o procedimento">
-      <h3>Qual operação deseja preparar?</h3>
-      <div class="ap-m5-options" role="group" aria-label="Tipo de configuração">
-        <button type="button" class="ap-m5-option" data-ap-m5-flow="new" aria-pressed="true">Instalação nova <small>Banco independente e estrutura limpa</small></button>
-        <button type="button" class="ap-m5-option" data-ap-m5-flow="join" aria-pressed="false">Vincular instalação <small>Instância MariaDB já em operação</small></button>
-        <button type="button" class="ap-m5-option" data-ap-m5-flow="migrate" aria-pressed="false">Migrar SQLite <small>Backup, reconciliação e corte controlado</small></button>
-      </div>
-      <p class="ap-m5-muted">Escolher um fluxo apenas altera este tutorial. Nenhuma configuração será gravada.</p>
+    <section data-ap-m5-step="0" aria-label="Verificações anteriores à migração">
+      <h3>1. Verificar a instalação existente</h3>
+      <p>Antes de qualquer transferência, salve um backup consistente do SQLite, incluindo WAL, e preserve fotos, sessões e configurações protegidas. Confira a restauração em ambiente separado.</p>
+      <p>Não migre uma instância em uso enquanto houver escrita ativa. O estágio MariaDB já preenchido é apenas um retrato histórico: uma nova reconciliação e uma janela de manutenção são necessárias para o corte.</p>
+      <div class="ap-m5-note">Este wizard não contém opções de instalação nova ou conexão a outra instância. Essas escolhas pertencem somente ao assistente de primeira instalação (<code>/setup</code>).</div>
     </section>
 
-    <section data-ap-m5-step="1" hidden aria-label="Preparação externa">
-      <h3>Preparação no MariaDB — feita pelo operador</h3>
-      <div data-ap-m5-flow-panel="new">
-        <p>Crie um banco <strong>novo e vazio</strong>. No console do MariaDB, execute comandos revisados pelo administrador:</p>
-        <pre><code>CREATE DATABASE `acerttapay_novo` CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
-CREATE USER 'acerttapay_app'@'IP_DO_SERVIDOR_APP' IDENTIFIED BY 'SENHA_FORTE';
-GRANT SELECT, INSERT, UPDATE, DELETE ON `acerttapay_novo`.* TO 'acerttapay_app'@'IP_DO_SERVIDOR_APP';</code></pre>
-        <p class="ap-m5-muted">Exemplo didático, não executável pelo aplicativo: substitua banco, host, usuário e senha. A estrutura e migrations devem ser instaladas separadamente, com uma conta de manutenção, antes de conectar a instância.</p>
-      </div>
-      <div data-ap-m5-flow-panel="join" hidden>
-        <p>Confirme que a instância MariaDB já contém o esquema compatível, credenciais separadas e certificados TLS confiáveis. Identifique o administrador responsável pelo pareamento e valide sessões, uploads, segredos e locks de jobs compartilhados.</p>
-        <p class="ap-m5-muted">O pareamento multi-instância ainda não está ativado. Não aponte um segundo processo para um banco de produção por este tutorial.</p>
-      </div>
-      <div data-ap-m5-flow-panel="migrate" hidden>
-        <p>Faça um backup SQLite consistente, preserve WAL, fotos e segredos, e prepare um banco MariaDB <strong>separado</strong>. Gere a estrutura com a ferramenta técnica offline e execute o SQL manualmente no console do MariaDB.</p>
-        <pre><code>CREATE DATABASE `acerttapay_m4_stage` CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
--- Criar usuário dedicado e conceder privilégios restritos neste banco.
--- Executar manualmente o DDL offline revisado para as 93 tabelas.</code></pre>
-        <p class="ap-m5-muted">O stage já carregado não é banco operacional. Antes de qualquer corte, compare uma nova cópia WAL-consistente com o stage, coordene modo manutenção e exija rollback validado.</p>
-      </div>
-      <div class="ap-m5-note">O aplicativo nunca executa <code>CREATE DATABASE</code>, <code>CREATE USER</code> ou <code>GRANT</code> através deste assistente.</div>
+    <section data-ap-m5-step="1" hidden aria-label="Preparar MariaDB externamente">
+      <h3>2. Criar banco e usuário no console MariaDB</h3>
+      <p>O banco deve ser criado <strong>fora do AcerttaPay</strong>. É recomendado criar um usuário dedicado e limitar sua origem ao servidor da aplicação. Os comandos abaixo são um exemplo para adaptação pelo operador:</p>
+      <pre><code>CREATE DATABASE `acerttapay_migracao`
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+-- Opcional e recomendado: usuário próprio para o aplicativo.
+CREATE USER 'acerttapay_app'@'IP_DO_APLICATIVO'
+  IDENTIFIED BY 'SUBSTITUA_POR_SENHA_FORTE';
+GRANT SELECT, INSERT, UPDATE, DELETE
+  ON `acerttapay_migracao`.*
+  TO 'acerttapay_app'@'IP_DO_APLICATIVO';</code></pre>
+      <p class="ap-m5-muted">Uma conta separada de manutenção pode precisar de privilégios adicionais para instalar o esquema e migrations, concedidos somente durante essa operação. Confirme TLS e a CA do servidor. Não cole senha real em tutoriais ou logs.</p>
+      <div class="ap-m5-note">O aplicativo <strong>não executa</strong> <code>CREATE DATABASE</code>, <code>CREATE USER</code> ou <code>GRANT</code>. O operador executa o DDL revisado no console e só depois informa os dados na próxima etapa.</div>
     </section>
 
-    <section data-ap-m5-step="2" hidden aria-label="Conexão protegida">
-      <h3>Preencher a conexão e testar TLS</h3>
-      <p>Use o formulário <strong>Conexão MariaDB</strong>, logo abaixo. Informe host, porta, nome do banco, usuário dedicado, senha e CA quando necessário. A senha é guardada no cofre criptografado da instalação, não é exibida novamente no formulário.</p>
-      <p>Os botões <strong>Testar conexão</strong> e <strong>Verificar estrutura</strong> exigem confirmação administrativa e executam somente leituras. Um teste bem-sucedido não ativa MariaDB como motor.</p>
-      <a class="btn" href="#apMariaDbConfig">Ir para o formulário de conexão</a>
+    <section data-ap-m5-step="2" hidden aria-label="Configurar conexão de migração">
+      <h3>3. Informar a conexão MariaDB</h3>
+      <p>Os parâmetros são preenchidos <strong>aqui, dentro do wizard</strong>. A senha e a CA não são exibidas depois de salvas. Os testes são somente leitura; salvar a conexão não migra dados.</p>
+      <% if (!mariaDbSetup.enabled) { %>
+        <div class="info-box warn"><span>O cofre criptografado não está pronto. Configure chave e diretório privado do servidor antes de salvar.</span></div>
+      <% } else if (!mariaDbSetup.setupCodeReady) { %>
+        <div class="info-box warn"><span>Configure o código de confirmação administrativa no ambiente antes de salvar.</span></div>
+      <% } else if (mariaDbSetup.storageError) { %>
+        <div class="info-box warn"><span>Não foi possível ler as credenciais protegidas. Corrija o cofre antes de alterar a conexão.</span></div>
+      <% } %>
+      <form method="post" action="/admin/database/mariadb/save" class="ap-db-form" autocomplete="off" id="apM5ConnectionForm">
+        <input type="hidden" name="_csrf" value="<%= mariaDbSetup.csrf %>">
+        <input type="hidden" name="wizardFlow" value="sqlite-to-mariadb">
+        <div class="fields ap-db-fields">
+          <label><span>Servidor</span><input name="host" type="text" maxlength="253" value="<%= mariaDbSetup.host %>" required placeholder="Ex.: db.rede.local" autocomplete="off"></label>
+          <label><span>Porta</span><input name="port" type="number" min="1" max="65535" value="<%= mariaDbSetup.port %>" required inputmode="numeric"></label>
+          <label><span>Banco de destino</span><input name="database" type="text" maxlength="64" value="<%= mariaDbSetup.database %>" required autocomplete="off"></label>
+          <label><span>Usuário do banco</span><input name="user" type="text" maxlength="128" value="<%= mariaDbSetup.user %>" required autocomplete="off"></label>
+          <label><span>Senha <small><%= mariaDbSetup.passwordConfigured ? '— vazia mantém a existente' : '' %></small></span>
+            <input name="password" type="password" maxlength="1024" value="" <%= mariaDbSetup.passwordConfigured ? '' : 'required' %> autocomplete="new-password"></label>
+          <label class="ap-db-wide"><span>Certificado CA (PEM, opcional)</span>
+            <textarea name="sslCa" rows="3" maxlength="16000" placeholder="Cole a CA privada; em branco mantém a atual."></textarea>
+            <% if (mariaDbSetup.caConfigured) { %><small>CA já armazenada de modo protegido, sem reexibição.</small><% } %>
+          </label>
+        </div>
+        <div class="ap-db-confirm"><label><span>Código de confirmação do operador</span><input name="setupCode" type="password" autocomplete="off" required maxlength="128" placeholder="Confirme para testar ou salvar"></label></div>
+        <div class="ap-db-help">TLS com validação de certificado obrigatória; sem criar tabelas, gravar compras ou trocar o banco ativo.</div>
+        <div class="au-actions ap-db-actions">
+          <button type="submit" class="btn" formaction="/admin/database/mariadb/test" <%= !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Testar conexão</button>
+          <button type="submit" class="btn" formaction="/admin/database/mariadb/compatibility" <%= !mariaDbSetup.configured || !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Verificar estrutura salva</button>
+          <button type="submit" class="btn primary" <%= !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Salvar conexão protegida</button>
+        </div>
+      </form>
     </section>
 
-    <section data-ap-m5-step="3" hidden aria-label="Confirmação operacional">
-      <h3>Concluir a preparação — sem ativação automática</h3>
-      <p>Depois do teste TLS, confira estrutura, privilégios mínimos e backups. Migração exige reconciliação integral, congelamento de escritas, verificação final e retorno ao SQLite em caso de falha. A conexão entre instâncias exige sessão e agendamentos distribuídos.</p>
-      <div class="ap-m5-note">Situação nesta versão: assistência instrucional. Não existe botão de ativação do motor, criação de tabelas ou início de migração nessa tela.</div>
-      <a class="btn" href="#apMariaDbConfig">Revisar configuração salva</a>
+    <section data-ap-m5-step="3" hidden aria-label="Conferir migração antes do corte">
+      <h3>4. Revisar o estado e preparar a janela de corte</h3>
+      <p>Conexão salva: <strong><%= mariaDbSetup.configured ? 'sim' : 'não' %></strong>. Antes do corte, é obrigatório reconciliar um snapshot atualizado, pausar escritas e jobs, preservar rollback e validar integralmente finanças, Pluggy, sessões e compartilhamentos.</p>
+      <div class="ap-m5-note">O motor permanece SQLite. Este wizard ainda é de <strong>preparação e validação</strong>: não oferece botão de migração permanente, execução de DDL, criação de usuário nem ativação MariaDB enquanto o runtime integral não estiver homologado.</div>
+      <button type="button" class="btn" data-ap-m5-back-to-connection>Revisar conexão no wizard</button>
     </section>
 
     <div class="ap-m5-controls">

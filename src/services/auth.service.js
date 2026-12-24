@@ -22,6 +22,7 @@ function createAuthService(deps = {}) {
 
   function buildSetupForm(body = {}) {
     return {
+      installation_mode: String(body.installation_mode || 'sqlite').trim(),
       admin_name: String(body.admin_name || '').trim(),
       admin_email: String(body.admin_email || '').trim(),
       GOOGLE_CLIENT_ID: body.GOOGLE_CLIENT_ID,
@@ -36,6 +37,23 @@ function createAuthService(deps = {}) {
 
   function completeInitialSetupFromBody(body = {}) {
     const rawForm = buildSetupForm(body);
+    // Initial installation is not the migration wizard. Until a complete
+    // MariaDB runtime and multi-instance pairing are homologated, never
+    // silently bootstrap SQLite after a different choice.
+    if (!['sqlite', 'mariadb', 'existing'].includes(rawForm.installation_mode)) {
+      const error = new Error('Selecione um tipo válido de instalação inicial.');
+      error.status = 422;
+      error.exposeToUser = true;
+      error.form = rawForm;
+      throw error;
+    }
+    if (rawForm.installation_mode !== 'sqlite') {
+      const error = new Error('Este modo requer a conclusão do runtime MariaDB e do pareamento entre instâncias. Nenhuma configuração foi gravada.');
+      error.status = 422;
+      error.exposeToUser = true;
+      error.form = rawForm;
+      throw error;
+    }
     const safeAdminEmail = normalizeEmail(rawForm.admin_email);
     const safeAdminName = String(rawForm.admin_name || '').trim();
 

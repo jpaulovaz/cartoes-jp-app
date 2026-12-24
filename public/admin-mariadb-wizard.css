@@ -1,16 +1,27 @@
-/* Dedicated MariaDB instructional wizard. Does not change financial UI. */
+/* M5-B: single migration wizard; no free-edit form outside it. */
 .admin-v2 .ap-m5-wizard .panel-body{display:grid;gap:15px}
 .admin-v2 .ap-m5-wizard h3{font-size:14px;font-weight:750;margin:0 0 9px;color:var(--ink)}
 .admin-v2 .ap-m5-wizard p{font-size:12px;line-height:1.55;margin:0 0 10px;color:var(--ink)}
 .admin-v2 .ap-m5-wizard .ap-m5-disclaimer{margin:0;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
-.admin-v2 .ap-m5-wizard .ap-m5-muted{color:var(--muted);font-size:11.5px}
 .admin-v2 .ap-m5-wizard .ap-m5-progress{font-size:11px;font-weight:750;color:var(--accent)}
-.admin-v2 .ap-m5-wizard .ap-m5-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.admin-v2 .ap-m5-wizard .ap-m5-option{border:1px solid var(--line);border-radius:11px;background:var(--panel2);text-align:left;padding:12px;color:var(--ink);font-weight:720;min-width:0}
-.admin-v2 .ap-m5-wizard .ap-m5-option small{display:block;font-weight:450;font-size:11px;color:var(--muted);margin-top:4px;line-height:1.4}
-.admin-v2 .ap-m5-wizard .ap-m5-option[aria-pressed="true"]{border-color:var(--accent);background:var(--accentsoft)}
-.admin-v2 .ap-m5-wizard .ap-m5-option:hover{border-color:var(--accent)}
+.admin-v2 .ap-m5-wizard .ap-m5-muted{color:var(--muted);font-size:11.5px}
 .admin-v2 .ap-m5-wizard pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:13px;max-width:100%;overflow-x:auto;color:var(--ink);font-size:11px;line-height:1.6;white-space:pre;tab-size:2}
 .admin-v2 .ap-m5-wizard .ap-m5-note{background:var(--panel2);border-left:3px solid var(--accent);padding:12px;border-radius:6px;color:var(--muted);font-size:11.5px}
 .admin-v2 .ap-m5-wizard .ap-m5-controls{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;border-top:1px solid var(--hair);padding-top:12px}
-@media(max-width:740px){.admin-v2 .ap-m5-wizard .ap-m5-options{grid-template-columns:1fr}.admin-v2 .ap-m5-wizard .ap-m5-option{min-height:49px}.admin-v2 .ap-m5-wizard .ap-m5-controls .btn{flex:1}}
+.admin-v2 .ap-m5-wizard .ap-db-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.admin-v2 .ap-m5-wizard .ap-db-fields label{display:flex;flex-direction:column;min-width:0;gap:6px}
+.admin-v2 .ap-m5-wizard .ap-db-fields label>span{font-weight:650;color:var(--ink)}
+.admin-v2 .ap-m5-wizard .ap-db-fields .ap-db-wide{grid-column:1/-1}
+.admin-v2 .ap-m5-wizard input,.admin-v2 .ap-m5-wizard textarea{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);resize:vertical}
+.admin-v2 .ap-m5-wizard small,.admin-v2 .ap-m5-wizard .ap-db-help{font-size:11px;color:var(--muted)}
+.admin-v2 .ap-m5-wizard .ap-db-help{margin:14px 0 10px}
+.admin-v2 .ap-m5-wizard .ap-db-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:12px}
+.admin-v2 .ap-m5-wizard .ap-db-confirm{max-width:420px;margin-top:14px}
+.admin-v2 .ap-m5-wizard .ap-db-confirm label{display:flex;flex-direction:column;gap:6px;font-weight:650}
+.admin-v2 .ap-mariadb-status .ap-db-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:13px}
+.admin-v2 .ap-mariadb-status .ap-db-status>div{border:1px solid var(--line);border-radius:11px;padding:12px;min-width:0}
+.admin-v2 .ap-mariadb-status .ap-db-status span,.admin-v2 .ap-mariadb-status .ap-db-status strong{display:block}
+.admin-v2 .ap-mariadb-status .ap-db-status span{color:var(--muted);font-size:11px;margin-bottom:3px}
+.admin-v2 .ap-mariadb-status .ap-m5-status-tip,.admin-v2 .ap-mariadb-status .ap-m5-warning{font-size:12px;color:var(--muted);margin:0 0 12px}
+.admin-v2 .ap-mariadb-status .ap-m5-warning{color:var(--warning, var(--ink))}
+@media(max-width:740px){.admin-v2 .ap-m5-wizard .ap-db-fields,.admin-v2 .ap-mariadb-status .ap-db-status{grid-template-columns:1fr}.admin-v2 .ap-m5-wizard .ap-db-actions .btn{flex:1 1 100%;min-height:42px;white-space:normal}.admin-v2 .ap-m5-wizard .ap-m5-controls .btn{flex:1}}

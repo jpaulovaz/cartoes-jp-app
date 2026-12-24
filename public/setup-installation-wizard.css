@@ -1,0 +1,18 @@
+/* DB mode selection inside the existing first-run setup; no legacy screens. */
+.af-setup .ap-initial-db-wizard{border:1px solid var(--line,rgba(127,140,150,.24));border-radius:16px;padding:18px;margin:0 0 18px;background:var(--panel,#fff);color:var(--ink,inherit)}
+.af-setup .ap-initial-db-heading h2{font-size:17px;font-weight:750;margin:0 0 4px}
+.af-setup .ap-initial-db-heading p{font-size:12px;color:var(--muted,#697780);margin:0 0 14px}
+.af-setup .ap-initial-db-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.af-setup .ap-initial-db-option{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line,rgba(127,140,150,.24));border-radius:12px;padding:14px;cursor:pointer;min-width:0;background:var(--panel2,rgba(127,140,150,.05))}
+.af-setup .ap-initial-db-option:has(input:checked){border-color:var(--accent,#16785f);box-shadow:0 0 0 1px var(--accent,#16785f)}
+.af-setup .ap-initial-db-option input{margin:3px 0 0;accent-color:var(--accent,#16785f);flex-shrink:0}
+.af-setup .ap-initial-db-option strong,.af-setup .ap-initial-db-option small{display:block}
+.af-setup .ap-initial-db-option strong{font-size:13px}
+.af-setup .ap-initial-db-option small{font-size:11px;color:var(--muted,#697780);line-height:1.45;margin-top:3px}
+.af-setup .ap-initial-db-detail{margin-top:14px;padding:14px;border:1px solid var(--line,rgba(127,140,150,.24));border-radius:10px;background:var(--panel2,rgba(127,140,150,.05));font-size:12px;line-height:1.55}
+.af-setup .ap-initial-db-detail strong{font-size:13px}
+.af-setup .ap-initial-db-detail p{margin:6px 0 0}
+.af-setup .ap-initial-db-detail .ap-initial-db-pending{font-weight:650}
+.af-setup .ap-initial-db-feedback{font-size:11px;color:var(--muted,#697780);margin:10px 0 0}
+.af-setup [data-ap-initial-submit]:disabled{opacity:.65;cursor:not-allowed}
+@media(max-width:760px){.af-setup .ap-initial-db-wizard{padding:14px}.af-setup .ap-initial-db-options{grid-template-columns:1fr}.af-setup .ap-initial-db-option{padding:12px;min-height:52px}}

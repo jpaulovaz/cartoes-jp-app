@@ -37,32 +37,46 @@ async function assessStageReadOnly(db,plan,conn,{
   if (!Array.isArray(manifest)||manifest.length!==93)throw new Error('M5_EXPECTED_93_TABLES');
   await schemaInspector(conn);
   let sourceRows=0,stageRows=0,countDriftTables=0;
+  const countDriftTableNames=[];
   for(const spec of manifest){
     const source=countAsSafeInteger(spec.expectedRows);
     const target=countAsSafeInteger(await stageCounter(conn,spec));
     sourceRows+=source;stageRows+=target;
-    if(source!==target)countDriftTables++;
+    if(source!==target){
+      countDriftTables++;
+      if(countDriftTableNames.length<10)countDriftTableNames.push(spec.table);
+    }
   }
   if (!Number.isSafeInteger(sourceRows)||!Number.isSafeInteger(stageRows))
     throw new Error('M5_UNSAFE_TOTAL_COUNT');
   if(sourceRows!==countAsSafeInteger(plan?.counts?.total_rows))
     throw new Error('M5_SOURCE_PLAN_DRIFT');
-  const report={tables:93,sourceRows,stageRows,comparedRows:0,
-    countDriftTables,contentDrift:false,stageOnly:true,readOnly:true,
+  const report={tables:93,sourceRows,stageRows,comparedRows:0,comparedTables:0,
+    countDriftTables,countDriftTableNames,contentDrift:false,stageOnly:true,readOnly:true,
     writes:0,engineSwitched:false};
   // Counts differ: stage is stale by definition. Do not need to read any
   // sensitive row contents to prove that cutover must remain blocked.
   if(countDriftTables)return Object.freeze({...report,status:'stale'});
+  let comparedTables=0,fullyComparedRows=0;
   try{
-    const compared=countAsSafeInteger(await compareRows(db,conn,manifest,{batchSize}));
+    const compared=countAsSafeInteger(await compareRows(db,conn,manifest,{batchSize,
+      onTable(tableName){
+        const expected=manifest[comparedTables];
+        if(!expected||expected.table!==tableName)throw new Error('M5_COMPARE_TABLE_ORDER');
+        fullyComparedRows+=countAsSafeInteger(expected.expectedRows);
+        comparedTables++;
+      }
+    }));
     if(compared!==sourceRows)throw new Error('M5_COMPARE_INCOMPLETE');
     const sequences=countAsSafeInteger(await autoIncrementInspector(conn));
     if(sequences!==56)throw new Error('M5_AUTO_INCREMENT_INCOMPLETE');
     return Object.freeze({...report,status:'match',comparedRows:compared,
-      autoIncrementTablesVerified:sequences});
+      comparedTables:comparedTables||93,autoIncrementTablesVerified:sequences});
   }catch(error){
     if(CONTENT_DRIFT.has(error?.message))
-      return Object.freeze({...report,status:'stale',contentDrift:true});
+      return Object.freeze({...report,status:'stale',contentDrift:true,
+        comparedRows:fullyComparedRows,comparedTables,
+        firstDifferentTable:manifest[comparedTables]?.table || null});
     throw error;
   }
 }

@@ -1,3 +1,28 @@
+## DECISÃO VIGENTE E CONTRATO — 24/12/2026 — WIZARDS E PAREAMENTO
+
+**FONTE NORMATIVA:** [`CONTRATO_WIZARDS_E_PAREAMENTO.md`](./CONTRATO_WIZARDS_E_PAREAMENTO.md). A seção abaixo substitui interpretações anteriores de “wizard com três fluxos dentro de /admin” ou “parear apenas informando banco”. As notas históricas abaixo permanecem apenas como histórico técnico.
+
+- Existem **EXATAMENTE DOIS WIZARDS**, de finalidades diferentes:
+  1. **`/setup` — primeira instalação totalmente nova**: escolher **SQLite**, **MariaDB novo** ou **conectar a instância MariaDB existente**. Em instalações locais novas, configurar **todos os dados obrigatórios do AcerttaPay**, incluindo Google Client ID/Secret/callback e primeiro administrador, além da configuração apropriada ao banco. Na opção de conexão, **não** pedir novo Google ID/Secret ou criar administrador; obter a configuração necessária da origem **depois de autenticação e consentimento na origem**. Sem migrador em `/setup`.
+  2. **`/admin` → Banco — instalação SQLite já funcionando**: exclusivamente **migrador SQLite → MariaDB**, do backup WAL e criação manual da estrutura à reconciliação, manutenção, corte e rollback. Host/porta/banco/usuário/senha/CA **só são editáveis dentro do wizard**. Fora dele, painel somente informativo e alertas, sem edição livre. Não misturar pareamento nem instalação nova nesse migrador.
+- **Pareamento de uma segunda instância (sem dados) a uma instalação MariaDB existente**: a **instância de origem** apresenta no `/admin`, separadamente do migrador, a opção administrativa **Permitir solicitações de conexão**. Desligada por padrão; administrador liga expressamente, a permissão expira **automaticamente em no máximo 30 minutos mesmo se ninguém solicitar conexão**, e desliga ao parear com sucesso ou ao revogar manualmente. Só uma instância já em MariaDB pode receber solicitação.
+- **Novo nó** informa a URL HTTPS da instância existente → abre login **na instância de origem** → **administrador de origem** consente explicitamente com pedido e destino identificados → servidores estabelecem canal seguro e transferem **somente configuração necessária**, com segredo protegido, para a nova instância acessar o **mesmo MariaDB**. Não duplicar dados em outro banco. Recusar origem SQLite, permissão ausente/expirada, login não-admin, ausência de consentimento, URL/certificado host inválido ou versões incompatíveis. Permissão temporária é de uso único; auditar sem segredos.
+- **Instâncias gêmeas e balanceamento** só serão declarados funcionais após testar sessão compartilhada, arquivos/uploads, chaves comuns protegidas, Google OAuth, Pluggy/webhooks, locks/jobs distribuídos, health check, failover e rollback. O aplicativo **não** executa `CREATE DATABASE`, `CREATE USER` ou `GRANT`; os três fluxos guiam o operador na administração manual necessária.
+- **Estado nesta candidata 8.15.0:** separação e telas instrucionais em `/setup` e `/admin` implementadas; SQLite inicial funciona; MariaDB desde o início e conexão a outra instância **ainda bloqueados em backend/frontend**; pareamento e permissão de 30 minutos **aprovados no contrato, não implementados**. Runtime MariaDB integral e cutover continuam pendentes. Nenhuma troca de banco no ZIP.
+- **Gates de aceitação** e controles detalhados: no contrato normativo. Não publicar funcionalidades de pareamento como completas até haver evidência de dois nós reais, permissões e expiração.
+
+---
+
+## ESTADO VIGENTE — 24/12/2026 — baseline 8.14.0; candidata 8.15.0 M5-B
+
+- **8.14.0 publicada no Laboratório:** `mariadb_implementar`, commit `deb1c95`, PM2 8.14.0 no HDD `/downloads/acerttapay-recuperado`, SQLite operacional. No Odroid, 645/645 persistência e 13/13 notificações; M5-A em leitura somente reportou 93 tabelas e 48.562 linhas de cada lado, sem diferenças de contagem, mas `M5_STAGE_STALE` por diferença de conteúdo. Não executar corte nem recarga da M4 sobre stage já preenchido.
+- **Decisão corrigida pelo operador — dois wizards separados:** (1) na primeira instalação `/setup`, escolher **SQLite**, **MariaDB novo** ou **Conectar a uma instância MariaDB existente**; este fluxo NÃO migra dados anteriores. (2) em `/admin?section=database`, para instalação existente com SQLite, exibir **somente** o wizard de **Migração SQLite → MariaDB**. Host/usuário/senha/CA configuráveis apenas dentro das etapas do wizard; fora dele, estado e alertas somente leitura. O operador executa CREATE DATABASE/USER/GRANT/DDL no servidor MariaDB manualmente, orientado pelo tutorial; o aplicativo nunca executa SQL administrativo.
+- **8.15.0 M5-B candidata, não instalada:** telas e rotas ajustadas à separação, `/setup` bloqueia no backend a conclusão de MariaDB novo/instância existente enquanto runtime/pairing não estiverem homologados (nenhum fallback silencioso para SQLite). `/admin` tem configurador somente dentro do migrador, com autenticação designada, CSRF, confirmação administrativa, TLS e cofre preexistentes. Auditoria M5-A passa a indicar primeira tabela divergente e contagem efetiva de tabelas/linhas totalmente comparadas, sem valores privados.
+- **Limites de implementação:** novas escolhas de `/setup` são apresentadas mas **somente SQLite pode ser concluído nesta candidata**; MariaDB inicial, pareamento multi-instância e corte de instalação existente ainda requerem implementação de runtime completo, jobs/sessões/arquivos distribuídos, manutenção, transferência final e rollback homologados. Nenhum banco nem `.env`/PM2 é alterado por este pacote durante teste de candidata.
+- **Previsão e continuidade:** 2–3 macroentregas adicionais para runtime operacional e cutover/multi-instância/homologação, condicionadas à auditoria de consumidores síncronos; não considerar M5-B substituto do runtime. Consultar `RELATORIO_M5B.md` e `docs/releases/8.15.0.md`. Pasta antiga `/opt/cartoes-jp-app` danificada no MMC, fora de uso.
+
+---
+
 ## ESTADO COMPROVADO — 24/12/2026 — baseline 8.13.0; candidata 8.14.0 M5-A
 
 - **8.13.0 publicada e instalada no Laboratório:** branch `mariadb_implementar`, commit `f6f9e79`, Git limpo, PM2 8.13.0 online no diretório `/downloads/acerttapay-recuperado`; SQLite permanece operacional. Odroid: testes 635/635 persistência e 13/13 notificações; **carga permanente aprovada em `acerttapay_m4_stage`** (93 tabelas, 48.562 registros, 600.735 valores, 1.556 lotes), validação pós-COMMIT independente `M4_STAGE_DURABLE_VERIFIED`, zero troca de motor. A homologação funcional do PWA após o último restart não foi documentada em detalhe.
@@ -742,6 +767,10 @@ Essas contagens incluem scripts de historico/manutencao, nao apenas chamadas de 
 
 **Não usar incremental isolado como baseline.** Se o pacote completo não estiver disponível, pedir ao usuário: **“Envie o pacote completo mais atual do AcerttaPay para eu utilizá-lo como baseline.”** Não presumir que o último ZIP entregue está instalado nem que a branch remota foi atualizada.
 
+### 2.3 Registro de continuidade — M5-B vigente; quadros E08-J/E04-B históricos
+
+**Registro vigente (24/12/2026):** 8.14.0 publicada, commit `deb1c95`, PM2 no SQLite. Stage `acerttapay_m4_stage` 93 tabelas / 48.562 linhas; M5-A detectou divergência de conteúdo com contagens iguais, bloqueando corte. 8.15.0 candidata separa os wizards, torna configuração externa a eles somente informativa e melhora o diagnóstico por tabela; MariaDB integral e pareamento continuam bloqueados. O quadro abaixo é histórico. Consulte `RELATORIO_M5B.md`.
+
 ### 2.3 Registro de continuidade — E08-J vigente; quadro E04-B histórico
 
 **Atualizacao vigente 24/12/2026 (E08-J):** 8.4.17 instalada no Odroid (465/465 persistencia + 13/13 notificacoes, PM2 online, arvore Git limpa). 8.4.18 E08-J implementada/testada localmente, aguardando instalacao; MariaDB operacional bloqueado, SQLite ativo. Ensaios E08-E/F/G/H/I/J no scratch real pendentes; nenhum registro real migrado. Os quadros antigos abaixo ficam somente para historico.
@@ -924,7 +953,7 @@ Preferir `503 Service Unavailable`, página de manutenção e `Retry-After` quan
 | **E03** | Adaptação progressiva de services/controllers para async | **E03-A/B homologadas no Laboratório (recortes implementados)** | Principais fluxos e scripts usam contratos seguros |
 | **E04** | Esquema e migrations exclusivas MariaDB | **E04-A validada estruturalmente e E04-B testada em scratch; E04-C pendente** | Criar/recriar schema vazio, integridade e índices OK |
 | **E05** | Adaptador MariaDB e paridade funcional | **Adaptador e testes de leitura/isolamento validados; compatibilidade operacional completa pendente** | Suíte equivalente nos dois motores com fixtures |
-| **E06** | Configuração administrativa e teste de conexão | **Configuração/TLS/inspeção homologadas; wizard ainda pendente** | Opção segura, somente admin, sem mudança involuntária de banco |
+| **E06** | Configuração administrativa e teste de conexão | **TLS/inspeção homologadas; dois wizards separados na candidata 8.15.0; modos MariaDB/pareamento ainda bloqueados** | Opção segura, somente admin, sem mudança involuntária de banco |
 | **E07** | Migração em dry-run e reconciliação integral | **Núcleo e ensaios E07/E08-C validados; transferência real ainda não autorizada** | Contagens, hashes e somatórios aprovados |
 | **E08** | Orquestração de manutenção e corte definitivo | **E08-D homologada; E08-E/F/G/H/I em contratos de compatibilidade; corte e orquestração global pendentes** | Falhas antes do corte não alteram SQLite; pós-corte sem fallback |
 | **E09** | Sessões, arquivos, jobs e operação multi-instância | **Pendente** | 2–3 instâncias sem duplicidade e com persistência comum |

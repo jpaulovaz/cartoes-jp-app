@@ -1,46 +1,17 @@
 <% if (mariaDbSetup) { %>
-<%- include('mariadb-wizard', { mariaDbSetup }) %>
-<section class="panel ap-mariadb-config" id="apMariaDbConfig" aria-label="Configuração MariaDB">
-  <div class="panel-head">
-    <div>
-      <strong>Conexão MariaDB</strong>
-      <p>Configure e teste o servidor. O banco ativo continua sendo SQLite.</p>
-    </div>
-  </div>
+<section class="panel ap-mariadb-status" id="apMariaDbConfig" aria-label="Estado do banco de dados">
+  <div class="panel-head"><div><strong>Banco de dados — estado atual</strong><p>Visão somente leitura. A configuração de conexão é editada exclusivamente no assistente de migração.</p></div></div>
   <div class="panel-body">
     <div class="ap-db-status">
-      <div><span>Banco ativo</span><strong>SQLite</strong></div>
-      <div><span>MariaDB</span><strong><%= mariaDbSetup.configured ? 'Configuração salva' : 'Não configurado' %></strong></div>
+      <div><span>Banco operacional</span><strong>SQLite</strong></div>
+      <div><span>Conexão MariaDB preparada</span><strong><%= mariaDbSetup.configured ? 'Sim' : 'Não' %></strong></div>
     </div>
-    <% if (!mariaDbSetup.enabled) { %>
-      <div class="info-box warn"><%- ico('warn',18) %><span>O cofre local ainda não está preparado. Configure a chave, a pasta privada e o administrador da instalação no ambiente do servidor.</span></div>
-    <% } else if (!mariaDbSetup.setupCodeReady) { %>
-      <div class="info-box warn"><%- ico('warn',18) %><span>Falta definir o código de confirmação do operador no ambiente do Laboratório.</span></div>
-    <% } else if (mariaDbSetup.storageError) { %>
-      <div class="info-box warn"><%- ico('warn',18) %><span>A configuração criptografada não pôde ser lida. Confira a chave e as permissões antes de salvar novamente.</span></div>
+    <% if (!mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError) { %>
+      <p role="status" class="ap-m5-warning">Antes de avançar, verifique o cofre criptografado, as permissões e o código administrativo.</p>
     <% } %>
-    <form method="post" action="/admin/database/mariadb/save" class="ap-db-form" autocomplete="off">
-      <input type="hidden" name="_csrf" value="<%= mariaDbSetup.csrf %>">
-      <div class="fields ap-db-fields">
-        <label><span>Servidor</span><input name="host" type="text" maxlength="253" value="<%= mariaDbSetup.host %>" required placeholder="Ex.: db.rede.local" autocomplete="off"></label>
-        <label><span>Porta</span><input name="port" type="number" min="1" max="65535" value="<%= mariaDbSetup.port %>" required inputmode="numeric"></label>
-        <label><span>Banco</span><input name="database" type="text" maxlength="64" value="<%= mariaDbSetup.database %>" required autocomplete="off"></label>
-        <label><span>Usuário</span><input name="user" type="text" maxlength="128" value="<%= mariaDbSetup.user %>" required autocomplete="off"></label>
-        <label><span>Senha <small><%= mariaDbSetup.passwordConfigured ? '— deixe vazia para manter a existente' : '' %></small></span>
-          <input name="password" type="password" maxlength="1024" value="" <%= mariaDbSetup.passwordConfigured ? '' : 'required' %> autocomplete="new-password"></label>
-        <label class="ap-db-wide"><span>Certificado da CA (PEM, opcional)</span>
-          <textarea name="sslCa" rows="3" maxlength="16000" placeholder="Cole o certificado da CA, se usar uma autoridade privada. Deixe vazio para manter o atual."></textarea>
-          <% if (mariaDbSetup.caConfigured) { %><small>CA personalizada protegida e armazenada. O certificado não é exibido novamente.</small><% } %>
-        </label>
-      </div>
-      <div class="ap-db-help">A conexão usa TLS com validação de identidade. "Verificar estrutura" consulta somente os metadados da configuração salva; um banco vazio é esperado antes da migração. Nenhuma dessas ações modifica dados ou altera o SQLite ativo.</div>
-      <div class="ap-db-confirm"><label><span>Código de confirmação da instalação</span><input name="setupCode" type="password" autocomplete="off" required maxlength="128" placeholder="Confirme para salvar ou testar"></label></div>
-      <div class="au-actions ap-db-actions">
-        <button type="submit" class="btn" formaction="/admin/database/mariadb/test" <%= !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Testar conexão</button>
-        <button type="submit" class="btn" formaction="/admin/database/mariadb/compatibility" <%= !mariaDbSetup.configured || !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Verificar estrutura</button>
-        <button type="submit" class="btn primary" <%= !mariaDbSetup.enabled || !mariaDbSetup.setupCodeReady || mariaDbSetup.storageError ? 'disabled' : '' %>>Salvar configuração</button>
-      </div>
-    </form>
+    <p class="ap-m5-status-tip">Não é possível modificar host, usuário, senha ou banco diretamente neste painel. Use o assistente abaixo.</p>
+    <a href="#apMariaDbWizard" class="btn">Abrir assistente de migração</a>
   </div>
 </section>
+<%- include('mariadb-wizard', { mariaDbSetup }) %>
 <% } %>

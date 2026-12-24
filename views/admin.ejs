@@ -70,7 +70,7 @@
   }[section] || activeNav.desc;
 %>
 <link rel="stylesheet" href="/admin-prototype.css?v=8.4.1">
-<% if (section === 'database' && mariaDbSetup) { %><link rel="stylesheet" href="/admin-mariadb-wizard.css?v=8.14.0"><% } %>
+<% if (section === 'database' && mariaDbSetup) { %><link rel="stylesheet" href="/admin-mariadb-wizard.css?v=8.15.0"><% } %>
 <div id="adminV2" class="op-page-shell admin-v2 ap-ui-screen ap-ui-screen--admin" data-admin-ui="8.0.56" data-admin-section="<%= section %>">
   <header class="intro">
     <div><div class="overline">Área administrativa</div><h1>Controle do aplicativo</h1><p>Configurações e operação com a linguagem visual do AcerttaPay.</p></div>
@@ -118,5 +118,5 @@
 </div>
 <script defer src="/admin-prototype-catalog.js?v=8.0.56"></script>
 <script defer src="/admin-prototype.js?v=8.0.56"></script>
-<% if (section === 'database' && mariaDbSetup) { %><script defer src="/admin-mariadb-wizard.js?v=8.14.0"></script><% } %>
+<% if (section === 'database' && mariaDbSetup) { %><script defer src="/admin-mariadb-wizard.js?v=8.15.0"></script><% } %>
 <%- include('partials/footer') %>

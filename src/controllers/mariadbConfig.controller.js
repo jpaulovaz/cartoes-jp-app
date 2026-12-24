@@ -45,11 +45,18 @@ function createMariaDbConfigController({ service, isAdminUser, env = process.env
   }
   function redirect(req, res, type, message) {
     notice(req, type, message);
-    return res.redirect(303, '/admin?section=database#apMariaDbConfig');
+    return res.redirect(303, '/admin?section=database&mariaDbStep=2#apMariaDbWizard');
+  }
+  function migrationForm(req, res) {
+    if (String(req.body?.wizardFlow || '') !== 'sqlite-to-mariadb') {
+      res.status(403).send('Configure o banco pelo assistente de migração.');
+      return false;
+    }
+    return true;
   }
   return {
     save(req, res) {
-      if (!admin(req, res)) return;
+      if (!admin(req, res) || !migrationForm(req, res)) return;
       if (!limit(req.user.id)) return res.status(429).send('Limite de tentativas atingido. Aguarde antes de tentar novamente.');
       if (!verifyOperatorCode(req)) return res.status(403).send('Confirmação administrativa inválida. Nenhuma alteração realizada.');
       try {
@@ -61,7 +68,7 @@ function createMariaDbConfigController({ service, isAdminUser, env = process.env
       }
     },
     async compatibility(req, res) {
-      if (!admin(req, res)) return;
+      if (!admin(req, res) || !migrationForm(req, res)) return;
       if (!limit(req.user.id)) return res.status(429).send('Limite de tentativas atingido. Aguarde antes de tentar novamente.');
       if (!verifyOperatorCode(req)) return res.status(403).send('Confirmação administrativa inválida. Nenhuma alteração realizada.');
       try {
@@ -92,7 +99,7 @@ function createMariaDbConfigController({ service, isAdminUser, env = process.env
       }
     },
     async test(req, res) {
-      if (!admin(req, res)) return;
+      if (!admin(req, res) || !migrationForm(req, res)) return;
       if (!limit(req.user.id)) return res.status(429).send('Limite de tentativas atingido. Aguarde antes de tentar novamente.');
       if (!verifyOperatorCode(req)) return res.status(403).send('Confirmação administrativa inválida. Nenhuma alteração realizada.');
       try {

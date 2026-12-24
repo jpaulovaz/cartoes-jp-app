@@ -112,8 +112,11 @@ test('M5: user guide and wizard are static, manually provisioned and admin-only'
   const wizard=fs.readFileSync(path.join(root,'views/partials/admin-v2/mariadb-wizard.ejs'),'utf8');
   const js=fs.readFileSync(path.join(root,'public/admin-mariadb-wizard.js'),'utf8');
   assert.match(view,/include\('mariadb-wizard'/);assert.match(view,/<% if \(mariaDbSetup\)/);
-  assert.match(wizard,/Instalação nova/);assert.match(wizard,/Vincular instalação/);assert.match(wizard,/Migrar SQLite/);
+  assert.match(wizard,/Migrar esta instalação: SQLite/);
+  assert.doesNotMatch(wizard,/data-ap-m5-flow=/); // new/join no longer offered in /admin
   assert.match(wizard,/CREATE DATABASE/);assert.match(wizard,/CREATE USER/);assert.match(wizard,/GRANT/);
+  assert.match(wizard,/name="wizardFlow" value="sqlite-to-mariadb"/);
+  assert.doesNotMatch(view,/<form[\s\S]*?name="host"/); // no free-edit form outside wizard
   assert.doesNotMatch(wizard,/action=["'][^"']*(?:create-user|activate|cutover|run-sql|migrar)/i);
   assert.doesNotMatch(js,/fetch\s*\(|XMLHttpRequest|localStorage|sessionStorage|\.submit\s*\(/);
   assert.ok(fs.existsSync(path.join(root,'views/partials/admin-v2/mariadb-wizard.ejs')));
@@ -127,5 +130,6 @@ test('M5: render wizard with actual EJS engine without exposing secrets',{
   const html=ejs.render(view,{mariaDbSetup:{enabled:false,configured:false,setupCodeReady:false,storageError:false,csrf:'csrf-only',port:3306,host:'',database:'',user:'',passwordConfigured:false,caConfigured:false},ico:()=>''},
     {filename:path.join(root,'views/partials/admin-v2/mariadb.ejs')});
   assert.match(html,/apMariaDbWizard/);assert.match(html,/apMariaDbConfig/);assert.match(html,/name="_csrf"/);
+  assert.ok(html.indexOf('id="apM5ConnectionForm"')>html.indexOf('id="apMariaDbWizard"'));
   assert.doesNotMatch(html,/name="password"[^>]*value="[^"]+"/);
 });

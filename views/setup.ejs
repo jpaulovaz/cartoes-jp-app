@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="/rebrand.css">
   <link rel="stylesheet" href="/design-system.css">
   <link rel="stylesheet" href="/final-screens.css">
+  <link rel="stylesheet" href="/setup-installation-wizard.css?v=8.15.0">
 </head>
 <body class="af-setup op-rebrand-v73">
   <main class="af-setup-stage">
@@ -41,13 +42,37 @@
         <div class="af-setup-heading">
           <span class="af-kicker">ACESSO INICIAL</span>
           <h1>Configura&ccedil;&atilde;o inicial</h1>
-          <p>Defina o acesso Google e o primeiro administrador para come&ccedil;ar a usar o AcerttaPay.</p>
+          <p>Escolha como iniciar. Instalações novas configuram Google e administrador; a conexão com uma instância existente usa login e consentimento nela.</p>
         </div>
         <div class="af-setup-status"><span class="af-status-dot <%= googleReady ? 'is-ready' : '' %>"></span><%= googleReady ? 'Google configurado' : 'Google pendente' %></div>
       </header>
       <% if (typeof error !== 'undefined' && error) { %><div class="af-form-notice is-error" role="alert"><%= error %></div><% } %>
       <% if (typeof success !== 'undefined' && success) { %><div class="af-form-notice is-success" role="status"><%= success %></div><% } %>
       <form action="/setup" method="post" id="afSetupForm" autocomplete="off">
+        <section class="ap-initial-db-wizard" data-ap-initial-db-wizard aria-labelledby="apInitialDatabaseTitle">
+          <div class="ap-initial-db-heading"><h2 id="apInitialDatabaseTitle">Tipo de instalação</h2><p>Esta escolha pertence à instalação do zero, sem migração de dados anteriores.</p></div>
+          <div class="ap-initial-db-options" role="radiogroup" aria-label="Escolha o tipo de instalação">
+            <label class="ap-initial-db-option"><input type="radio" name="installation_mode" value="sqlite" <%= form.installation_mode === 'sqlite' ? 'checked' : '' %>><span><strong>SQLite</strong><small>Instalação local, disponível agora.</small></span></label>
+            <label class="ap-initial-db-option"><input type="radio" name="installation_mode" value="mariadb" <%= form.installation_mode === 'mariadb' ? 'checked' : '' %>><span><strong>MariaDB</strong><small>Nova base em servidor dedicado.</small></span></label>
+            <label class="ap-initial-db-option"><input type="radio" name="installation_mode" value="existing" <%= form.installation_mode === 'existing' ? 'checked' : '' %>><span><strong>Instância existente</strong><small>Conectar este nó a uma instância já operando.</small></span></label>
+          </div>
+          <div class="ap-initial-db-detail" data-ap-initial-panel="sqlite">
+            <strong>SQLite: instalação inicial</strong>
+            <p>O assistente atual concluirá a criação do primeiro administrador e manterá o banco local. Para migrar depois, utilize o assistente exclusivo em Administração → Banco.</p>
+          </div>
+          <div class="ap-initial-db-detail" data-ap-initial-panel="mariadb" hidden>
+            <strong>MariaDB: preparar uma instalação nova</strong>
+            <p>O operador criará o banco e, opcionalmente, um usuário dedicado com privilégios mínimos no console MariaDB. O assistente orientará TLS, certificado CA, estrutura e teste de conexão — sem executar comandos administrativos.</p>
+            <p class="ap-initial-db-pending">A ativação inicial desse modo depende do runtime MariaDB integral. Nesta versão, a conclusão fica bloqueada para evitar criar um SQLite por engano.</p>
+          </div>
+          <div class="ap-initial-db-detail" data-ap-initial-panel="existing" hidden>
+            <strong>Conectar a uma instância existente</strong>
+            <p>O novo servidor pedirá a <strong>URL HTTPS da instância existente</strong>, que deverá estar operando em <strong>MariaDB</strong>. Antes, um administrador da origem precisa habilitar em <strong>/admin</strong> o recebimento de solicitações por até <strong>30 minutos</strong> (desativado por padrão e encerrado automaticamente).</p>
+            <p>O operador fará <strong>login na própria instância de origem</strong> e concederá <strong>consentimento administrativo explícito</strong>. Somente então o servidor existente poderá fornecer de maneira protegida as configurações necessárias para este nó usar o <strong>mesmo banco MariaDB</strong>, com sessões, arquivos e jobs compartilhados. Aqui não se cadastra outro Google Client ID nem outro administrador.</p>
+            <p class="ap-initial-db-pending">O pareamento seguro multi-instância ainda está pendente. Nenhuma instalação local é criada quando esta opção é selecionada.</p>
+          </div>
+          <p class="ap-initial-db-feedback" data-ap-initial-db-feedback role="status"></p>
+        </section>
         <div class="af-setup-grid">
           <section class="af-setup-card" aria-labelledby="afGoogleTitle">
             <div class="af-card-heading"><span class="af-card-icon">G</span><div><h2 id="afGoogleTitle">Google OAuth</h2><p>Dados de autentica&ccedil;&atilde;o do aplicativo.</p></div></div>
@@ -67,10 +92,11 @@
             <div class="af-setup-warning"><span aria-hidden="true">&#10003;</span><p>O acesso administrativo ser&aacute; criado ao salvar. Depois disso, o login ser&aacute; realizado pelo Google.</p></div>
           </section>
         </div>
-        <footer class="af-setup-actions"><p>As credenciais s&atilde;o utilizadas somente pelo servidor.</p><div><button class="af-button af-button--secondary" type="reset">Desfazer altera&ccedil;&otilde;es</button><button class="af-button af-button--primary" type="submit">Salvar configura&ccedil;&atilde;o</button></div></footer>
+        <footer class="af-setup-actions"><p>As credenciais s&atilde;o utilizadas somente pelo servidor.</p><div><button class="af-button af-button--secondary" type="reset">Desfazer altera&ccedil;&otilde;es</button><button class="af-button af-button--primary" type="submit" data-ap-initial-submit>Concluir instalação SQLite</button></div></footer>
       </form>
     </div>
   </main>
+  <script defer src="/setup-installation-wizard.js?v=8.15.0"></script>
   <script>
     document.querySelectorAll('[data-af-reveal]').forEach(function(btn){btn.addEventListener('click',function(){var field=document.getElementById(btn.getAttribute('aria-controls'));if(!field)return;var show=field.type==='password';field.type=show?'text':'password';btn.textContent=show?'Ocultar':'Ver';btn.setAttribute('aria-pressed',String(show));});});
   </script>

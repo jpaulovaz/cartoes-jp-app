@@ -129,7 +129,7 @@ test('E06-B: controller requires designated admin and confirmation, returns safe
   isAdminUser:()=>true,
   env:{ACERTTAPAY_MARIADB_ADMIN_USER_ID:'1',ACERTTAPAY_MARIADB_SETUP_CODE:'unit-test-admin-approval-0123456789'}
  });
- function req(id,code='unit-test-admin-approval-0123456789'){return {user:{id},body:{setupCode:code},session:{}};}
+ function req(id,code='unit-test-admin-approval-0123456789'){return {user:{id},body:{wizardFlow:'sqlite-to-mariadb',setupCode:code},session:{}};}
  let res=httpResponse();await controller.compatibility(req(2),res);assert.equal(res.statusCode,403);assert.equal(called,0);
  res=httpResponse();await controller.compatibility(req(1,'wrong'),res);assert.equal(res.statusCode,403);assert.equal(called,0);
  const allowed=req(1);res=httpResponse();await controller.compatibility(allowed,res);
@@ -140,8 +140,10 @@ test('E06-B: controller requires designated admin and confirmation, returns safe
 test('E06-B: compatibility endpoint keeps auth and CSRF; UI has no migration action',()=>{
  const routes=fs.readFileSync(path.join(root,'src/routes/mariadbConfig.routes.js'),'utf8');
  const view=fs.readFileSync(path.join(root,'views/partials/admin-v2/mariadb.ejs'),'utf8');
+ const wizard=fs.readFileSync(path.join(root,'views/partials/admin-v2/mariadb-wizard.ejs'),'utf8');
  assert.match(routes,/router\.post\('\/compatibility', deps\.ensureAuthenticated, csrfCheck, controller\.compatibility\)/);
- assert.match(view,/Verificar estrutura/);
- assert.match(view,/!mariaDbSetup\.configured/);
- assert.doesNotMatch(view, /formaction="[^\"]*(?:migrar|ativar)/);
+ assert.match(wizard,/Verificar estrutura/);
+ assert.match(wizard,/!mariaDbSetup\.configured/);
+ assert.doesNotMatch(view, /<form\b/); // Connection is not freely editable outside wizard.
+ assert.doesNotMatch(wizard, /formaction="[^\"]*(?:migrar|ativar)/);
 });

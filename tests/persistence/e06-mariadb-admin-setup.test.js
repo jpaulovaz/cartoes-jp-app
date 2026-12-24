@@ -142,7 +142,7 @@ test('E06: HTTP recusa usuário alheio, não divulga erro do conector e limita t
  let count=0;let epoch=1000;
  const svc={save(){},async test(){count++;throw new Error('secret PASSWORD');}};
  const controller=createMariaDbConfigController({service:svc,isAdminUser:()=>true,env:{ACERTTAPAY_MARIADB_ADMIN_USER_ID:'5',ACERTTAPAY_MARIADB_SETUP_CODE:'secret-admin-confirm-code-1234'},now:()=>epoch});
- function req(id){return {user:{id},body:{...valid,setupCode:'secret-admin-confirm-code-1234'},session:{}};}
+ function req(id){return {user:{id},body:{...valid,wizardFlow:'sqlite-to-mariadb',setupCode:'secret-admin-confirm-code-1234'},session:{}};}
  function res(){return {code:null,text:null,location:null,headersSent:false,writableEnded:false,set(){},status(n){this.code=n;return this;},send(x){this.text=x;return this;},redirect(n,u){this.code=n;this.location=u;return this;}};}
  const bad=res();await controller.test(req(4),bad);assert.equal(bad.code,403);assert.equal(count,0);
  for(let i=0;i<5;i++){const r=req(5),out=res();await controller.test(r,out);assert.equal(out.code,303);assert.equal(JSON.stringify(r.session).includes('secret'),false);}
@@ -154,9 +154,10 @@ test('E06: UI administrativa sem senha, token CSRF, sem botões de migrar ou sel
  const admin=fs.readFileSync(path.join(__dirname,'../../views/partials/admin-v2/mariadb.ejs'),'utf8');
  const server=fs.readFileSync(path.join(__dirname,'../../server.runtime.js'),'utf8');
  const routes=fs.readFileSync(path.join(__dirname,'../../src/routes/mariadbConfig.routes.js'),'utf8');
- assert.match(admin,/type="password"/);assert.doesNotMatch(admin,/value="<%= mariaDbSetup\.password/);
- assert.match(admin,/name="_csrf"/);assert.match(routes,/csrfCheck/);
- assert.match(admin,/Banco ativo/);assert.match(admin,/SQLite/);
+ const wizard=fs.readFileSync(path.join(__dirname,'../../views/partials/admin-v2/mariadb-wizard.ejs'),'utf8');
+ assert.match(wizard,/type="password"/);assert.doesNotMatch(wizard,/value="<%= mariaDbSetup\.password/);
+ assert.match(wizard,/name="_csrf"/);assert.match(routes,/csrfCheck/);
+ assert.match(admin,/Banco operacional/);assert.match(admin,/SQLite/);
  assert.doesNotMatch(admin,/action="[^"]*migrar|action="[^"]*ativar/);
  assert.match(server,/isMariaDbInstallAdmin/);
  assert.match(server,/createMariaDbConfigService/);

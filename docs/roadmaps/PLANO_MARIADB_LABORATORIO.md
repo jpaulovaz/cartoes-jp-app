@@ -1,11 +1,21 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referência da nova entrega:** AcerttaPay **8.4.1 E06-B**, branch `mariadb_implementar`, sobre baseline 8.4.0 completa verificada por comparação dos 23 arquivos do incremental.
-> **Última homologação recebida em 23/12/2026:** E05-E 8.3.15, 157/157 persistência + 13/13 notificações, `E05E_LOCKFILE_PASS`, `E05E_LOCAL_DRIVER_PASS`, PM2 online, Git limpo. E04-C e E05-B/C/D validadas nos ensaios reais anteriores.
-> **Estado E06-A:** HOMOLOGADA pelo usuário no Laboratório (183/183 testes, configuração salva e TLS confirmado pelo navegador). **Estado E06-B:** implementada/testada na montagem, ainda não instalada/homologada. Banco operacional **continua SQLite**. `acerttapay_lab` não sofreu migração nem DDL.
+> **Referência da nova entrega:** AcerttaPay **8.4.2 E07-A**, branch `mariadb_implementar`, sobre baseline 8.4.1 completa verificada (`package.json` e lockfile).
+> **Última homologação recebida em 23/12/2026:** E06-B 8.4.1, 180/180 testes de persistência + 13/13 de notificações no Odroid, botão de inspeção confirmando TLS MariaDB 11.8.9 e `acerttapay_lab` vazio (0/93), PM2 online após reinício, Git limpo. E06-A e E05-E e anteriores homologadas nos recortes descritos.
+> **Estado E07-A:** utilitário de pré-migração **somente leitura**, implementado/testado localmente, aguardando ensaio no Odroid. MariaDB operacional permanece **desativado** e banco `acerttapay_lab` ainda não recebeu DDL nem dados.
 
-## Estado vigente — E06-B (8.4.1, aguardando homologação no Odroid)
+## Estado vigente — E07-A (8.4.2; inventário de origem, sem migração)
+
+- **E06-B HOMOLOGADA pelo usuário no Laboratório:** testes 180/180 persistência e 13/13 notificações; validação real da UI `Verificar estrutura` com MariaDB 11.8.9 e TLS devolveu banco vazio 0/93 e nenhum write. Nota: não há evidência de criação/restauração de backup real; proteção `.env` foi testada estaticamente e por testes sintéticos.
+- **E07-A implementada nesta versão:** script `scripts/mariadb-e07a-readonly-preflight.py` exige caminhos absolutos `--source` (SQLite do Lab) e `--output` (/tmp privado), abre conexão `mode=ro`, `query_only=ON` e transação de leitura; agrega contagens por tabela, deriva checks de integridade/foreign keys e do tipo dos campos de centavos, compara colunas/índices/triggers com snapshot estrutural E04-C e gera JSON/Markdown sem valores de linhas. Falhas geram `E07A_BLOCKED`, sem reparar dados nem fazer DDL/DML.
+- **Não é migrador ainda:** nenhum dado vai para MariaDB, nenhuma conexão ou mudança do banco configurado na E06, nenhum backup automático, nenhuma manutenção global e nenhum motor selecionável. Mesmo `E07A_PASS` só confirma que o **inventário** da origem é consistente com os gates verificados; não garante equivalência completa nem autorização de corte.
+- **E07-B planejada:** especificar backup consistente SQLite com WAL, importação por relações/ordem, sequência/IDs, collation e reconciliação, primeiro em ambientes sintéticos. Antes de restauração/corte, investigar potencial bloqueio do backup de segurança em `restoreServerBackupFromZip`, sem executar restaurações de banco real sem autorização específica.
+- **Decisões preservadas:** wizard de três modos (SQLite, MariaDB direto/migrar e parear com instância MariaDB), pareamento habilitado manualmente por admin por no máximo 30 minutos no servidor de origem, desativado por padrão, troca de segredos entre servidores autenticados e sessões/arquivos/jobs compartilhados só na E09. Nenhuma UI de pareamento funcional ainda.
+- **Segurança:** backups anteriores podem conter `.env`; as chaves no `.env` local devem permanecer privadas. 21 alertas npm ainda não auditados. E07-A não realiza operações de rede, não cria migrações nem depende de novas variáveis.
+- **Rastreabilidade:** `docs/roadmaps/RELATORIO_E07A.md` e `docs/releases/8.4.2.md`. Incluir este plano atualizado em todo PATCH.
+
+## Histórico — E06-B (8.4.1, posteriormente homologada no Odroid)
 
 - **E06-A já homologada pelo usuário no Laboratório em 23/12/2026:** atualização 8.4.0 com 183/183 testes Node aprovados, login do administrador designado ID 1, credenciais MariaDB salvas em cofre AES-256-GCM e teste real da conexão com TLS MariaDB 11.8.9 retornando sucesso. SQLite continua operacional; `acerttapay_lab` ainda não contém dados migrados.
 - **E06-B está implementada neste PATCH, não instalada/homologada no servidor:** novos backups excluem `.env` e arquivos de segredos da instalação via allowlist; restauração de backups antigos ignora `.env` mesmo quando embutido no ZIP. Arquivos de backup anteriores podem expor segredos: não apagar/alterar automaticamente, conferir e proteger. O cofre criptografado continua fora do repositório.

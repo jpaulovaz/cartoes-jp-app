@@ -1,3 +1,13 @@
+## ESTADO ATUAL COMPROVADO — 24/12/2026 — baseline 8.12.0, candidata 8.13.0 M4
+
+- **Publicado e instalado no Laboratorio:** `8.12.0` / commit `8bd327b` em `mariadb_implementar`; Git e PM2 da pasta `/downloads/acerttapay-recuperado`. Usuario enviou o log de 621/621 persistencia, 13/13 notificacoes, fonte E07A/B (93 tabelas, 48.562 registros, 600.735 valores, 0 FKs inconsistentes), M3 reconciliado em 93 TEMPORARY (1.556 lotes) com rollback e limpeza completos; PM2 8.12.0 SQLite online. **M3 concluido e validado no escopo de transporte, mas nao ha dados permanentes no MariaDB operacional.** A checagem funcional posterior do PWA operacional nao foi registrada no log enviado.
+- **Candidata em construcao/entrega:** `8.13.0` / M4. Gera SQL para DB isolado vazio `acerttapay_m4_stage` e implementa --check apenas SELECT, --apply-stage opt-in com COMMIT e verificacao duravel completa, --verify-stage para conferir apos COMMIT. **NAO executar no scratch ou em Producao; nem ativar MariaDB no runtime.** Mais detalhes em `RELATORIO_M4.md`.
+- **Pasta oficial do Laboratorio:** `/downloads/acerttapay-recuperado` no HDD separado (Git/PM2/SQLite). `/opt/cartoes-jp-app` esta corrompido no MMC e deve permanecer fora de uso ate reparo/diagnostico. Nao copiar DB, `.env`, sessoes ou uploads para Git.
+- **Wizard aprovado como diretriz (a implementar):** Manter configuracao MariaDB na area atual, com fluxo guiado para instalacao nova, associacao a instancia ativa e migracao SQLite->MariaDB. O wizard **NAO cria base, tabelas, conta ou GRANTs**; oferece microtutorial/codigo revisavel para executar pelo operador no console do banco, recebe parametros e realiza testes de conexao e preflight. Regras de licenca/acesso e grants minimos, sem segredos no frontend ou log. Nao implementar wizard durante M4 se atrasar teste de migração.
+- **Proximos gates:** ensaio REAL M4 stage apos DDL manual, checagem de constraints e reconciliacao permanente; snapshot FINAL sob manutencao para corte; runtime MariaDB integral + Pluggy/jobs multi-instancia e PWA + Wizard; rollback validado. **Meta:** 2 macroentregas incluindo candidata M4 e marco final M5; estimativa sob risco, nao promessa de dois ZIPs se contratos incompletos exigirem desdobramento.
+
+---
+
 ## Atualização 24/12/2026 — candidata 8.11.0 / Marco M2-F
 
 - **Baseline operacional comprovada:** 8.10.0, commit `93d0ce9`, publicada e testada no Odroid com 596/596 persistência, 13/13 notificações e 45 etapas HTTP MariaDB sintético; PM2 e navegação aprovados. SQLite segue motor operacional.

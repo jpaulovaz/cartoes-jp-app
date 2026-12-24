@@ -2,9 +2,18 @@
 const {createFinanceControlService,FinanceError}=require('../services/financeControl.service');
 function createFinanceControlController(deps={}){
  const service=deps.service||createFinanceControlService(deps);
- const respond=(res,fn)=>{
-  try {const result=fn();return res.json({ok:true,message:'Alteração salva.',id:result==null?null:String(result)});}
-  catch(e){if(!(e instanceof FinanceError))console.error('[finance-control]',e);return res.status(e instanceof FinanceError?e.status:500).json({ok:false,message:e instanceof FinanceError?e.message:'Não foi possível salvar. Tente novamente.'});}
+ // Express 4 não captura rejeições async; esperar o SQL e não anunciar
+ // sucesso antes de COMMIT. O serviço SQLite síncrono segue compatível.
+ const respond=async (res,fn)=>{
+  try {
+   const result=await fn();
+   if(res.headersSent||res.writableEnded)return;
+   return res.json({ok:true,message:'Alteração salva.',id:result==null?null:String(result)});
+  } catch(e) {
+   if(!(e instanceof FinanceError)) console.error('[finance-control]',e?.code||'FINANCE_PERSISTENCE_FAILED');
+   if(res.headersSent||res.writableEnded)return;
+   return res.status(e instanceof FinanceError?e.status:500).json({ok:false,message:e instanceof FinanceError?e.message:'Não foi possível salvar. Tente novamente.'});
+  }
  };
  return {
   createOneoff(req,res){return respond(res,()=>service.saveOneoff(req.user.id,req.body.kind,req.body));},

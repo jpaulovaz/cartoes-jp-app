@@ -57,6 +57,16 @@ function createPurchaseSharingAsyncRepository({ persistence } = {}) {
         WHERE owner_user_id=? AND recipient_user_id=? AND state IN ('contested','rejected','resend_pending','resend_rejected','accepted') LIMIT 1`,[owner,recipient]),
       sameSourceProjection: (owner,txn) => all('SELECT id,recipient_user_id FROM purchase_share_projections WHERE owner_user_id=? AND owner_txn_id=?',[owner,txn]),
       hasChild: (owner,txn) => one('SELECT id FROM transactions WHERE user_id=? AND parent_txn_id=? LIMIT 1',[owner,txn]),
+      family: (owner,root) => all(`SELECT t.id,t.user_id,t.card_id,t.parent_txn_id,t.recurring_rule_id,
+          t.import_id,t.txn_date,t.description,CAST(t.amount_cents AS CHAR) AS amount_str,
+          t.due_month,t.due_year
+        FROM transactions t WHERE t.user_id=? AND (t.id=? OR t.parent_txn_id=?)
+        ORDER BY t.due_year,t.due_month,t.id`,[owner,root,root]),
+      hasGrandchild: (owner,root) => one(`SELECT t.id FROM transactions t
+        JOIN transactions child ON child.id=t.parent_txn_id AND child.user_id=t.user_id
+        WHERE t.user_id=? AND child.parent_txn_id=? LIMIT 1`,[owner,root]),
+      allocationTotal: (owner,txn) => one(`SELECT CAST(COALESCE(SUM(share_cents),0) AS CHAR) AS total,
+          COUNT(*) AS n FROM allocations WHERE user_id=? AND transaction_id=?`,[owner,txn]),
       selfPerson: user => one(`SELECT id FROM people WHERE user_id=? AND COALESCE(status,'active')<>'deleted'
         AND COALESCE(active,1)=1 AND (profile_kind='self' OR is_owner=1) ORDER BY id LIMIT 1`,[user]),
       mappedCard: (recipient,owner,ownerCard) => one(`SELECT c.id FROM purchase_share_card_mappings m

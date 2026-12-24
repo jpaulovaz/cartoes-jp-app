@@ -26,14 +26,19 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
   const resultOf=async(r,p)=>r.byProjectionId(p.id);
   const ownerRecipient=(owner,recipient,work)=>repo.paired(id(owner),id(recipient),work);
 
-  async function validatedSource(r,owner,recipient,txnId,{requireShare=true}={}) {
+  async function validatedSource(r,owner,recipient,txnId,{requireShare=true,familyRootId=null}={}) {
     const source=await r.source(owner,id(txnId));
     if(!source || Number(source.card_active)!==1)fail('SHARING_SOURCE_UNAVAILABLE');
-    // Nao fingir suportar recorrencia, parte de familia, integracao bancaria ou cartão compartilhado.
-    if(source.import_id!=null || source.recurring_rule_id!=null || source.parent_txn_id!=null ||
+    // E08-J: familia exige escopo explicito e preflight estrutural dentro do MESMO lock.
+    // E08-I syncOne continua proibindo qualquer familia (familyRootId === null).
+    const familyScoped=familyRootId!==null &&
+      (id(source.id)===id(familyRootId) ||
+        (source.parent_txn_id!=null && id(source.parent_txn_id)===id(familyRootId)));
+    if(source.import_id!=null || source.recurring_rule_id!=null ||
+       (source.parent_txn_id!=null && !familyScoped) ||
        await r.importedFinancialLink(owner,txnId) || await r.financialGuard(owner,txnId) ||
        await r.localCardShare(owner,source.card_id) || await r.receivedFromAnother(owner,txnId))fail('SHARING_SOURCE_COMPLEX_UNSUPPORTED');
-    if(await r.hasChild?.(owner,txnId))fail('SHARING_SOURCE_FAMILY_UNSUPPORTED');
+    if(!familyScoped && await r.hasChild?.(owner,txnId))fail('SHARING_SOURCE_FAMILY_UNSUPPORTED');
     const effective=await r.effectiveFrom();
     if(requireShare && effective?.value && String(source.created_at||'')<String(effective.value))
       fail('SHARING_HISTORICAL_SEND_REQUIRES_EXPLICIT_AUTH');
@@ -124,47 +129,119 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
     return {status:'active',projectionId:id(p.id),recipientTxnId:txnId};
   }
 
-  async function syncOne(ownerUserId,txnId,recipientUserId) {
-    return ownerRecipient(ownerUserId,recipientUserId,async(r,owner,recipient)=>{
-      const {source,allocation,period,amount}=await validatedSource(r,owner,recipient,id(txnId));
-      const existing=await r.existingProjection(owner,source.id,recipient);
-      if(existing) {
-        if(['active','duplicate_pending','duplicate_kept_existing','projection_pending_closed_month'].includes(existing.state)
-            && id(existing.owner_person_id)===id(allocation.person_id)
-            && exactCents(existing.shared_amount_cents)===amount && id(existing.owner_card_id)===id(source.card_id))
-          {
-            if(existing.state==='active') {
-              const receipt=await r.recipientTxn(recipient,existing.recipient_txn_id);
-              if(!receipt || !periodEqual(receipt,source) || receipt.txn_date!==source.txn_date ||
-                receipt.description!==source.description || exactCents(receipt.amount_str)!==amount)
-                fail('SHARING_EXISTING_CHANGE_UNSUPPORTED');
-            }
-            return {status:existing.state,projectionId:id(existing.id),unchanged:true};
+  async function syncOneLocked(r,owner,recipient,txnId,{familyRootId=null}={}) {
+    const {source,allocation,period,amount}=await validatedSource(r,owner,recipient,id(txnId),{familyRootId});
+    const existing=await r.existingProjection(owner,source.id,recipient);
+    if(existing) {
+      if(['active','duplicate_pending','duplicate_kept_existing','projection_pending_closed_month'].includes(existing.state)
+          && id(existing.owner_person_id)===id(allocation.person_id)
+          && exactCents(existing.shared_amount_cents)===amount && id(existing.owner_card_id)===id(source.card_id))
+        {
+          if(existing.state==='active') {
+            const receipt=await r.recipientTxn(recipient,existing.recipient_txn_id);
+            if(!receipt || !periodEqual(receipt,source) || receipt.txn_date!==source.txn_date ||
+              receipt.description!==source.description || exactCents(receipt.amount_str)!==amount)
+              fail('SHARING_EXISTING_CHANGE_UNSUPPORTED');
           }
-        fail('SHARING_EXISTING_CHANGE_UNSUPPORTED');
+          return {status:existing.state,projectionId:id(existing.id),unchanged:true};
+        }
+      fail('SHARING_EXISTING_CHANGE_UNSUPPORTED');
+    }
+    if(await r.hasAnyFutureBlock(owner,recipient))fail('SHARING_FUTURE_DECISION_UNSUPPORTED');
+    const ts=stamp(),closed=!!await r.isClosed(recipient,period.m,period.y);
+    const duplicates=closed?[]:await r.candidates(recipient,source,amount);
+    const state=closed?'projection_pending_closed_month':duplicates.length?'duplicate_pending':'eligible';
+    const projectionId=await r.newProjection({owner,recipient,txn:source.id,personId:allocation.person_id,
+      card:source.card_id,amount,state,candidates:duplicates.length?safeJson(duplicates.map(d=>({
+        id:id(d.id),safeReplace:d.import_id==null,cardId:id(d.card_id),
+        amountCents:exactCents(d.amount_cents)}))):null,stamp:ts});
+    const p=await r.byProjectionId(projectionId);
+    await r.event(p,'created_eligible',owner,ts);
+    if(closed) {
+      await r.updateProjection(p.id,{state,stamp:ts,pending:safeJson({kind:'create',toMonth:period.m,toYear:period.y})});
+      await notification(r,p,'purchase_share_closed_month','Compra aguardando reabertura',
+        `Há uma compra compartilhada aguardando a competência ${period.m}/${period.y}.`,owner);
+      return {status:state,projectionId};
+    }
+    if(duplicates.length) {
+      await notification(r,p,'purchase_share_duplicate','Compra recebida precisa de revisão',
+        'Revise a possível duplicidade antes de incluir a compra recebida.',owner);
+      return {status:state,projectionId,candidateCount:duplicates.length};
+    }
+    return materialize(r,p,source);
+  }
+
+  async function syncOne(ownerUserId,txnId,recipientUserId) {
+    return ownerRecipient(ownerUserId,recipientUserId,(r,owner,recipient)=>
+      syncOneLocked(r,owner,recipient,id(txnId)));
+  }
+
+  // E08-J: familia somente de parcelas manuais geradas com sequencia, raiz e rotulo
+  // consistentes. Nunca deduzir autorizacao para historia ou parcelas futuras.
+  async function familyRows(r,owner,rootId) {
+    const root=id(rootId),rows=await r.family(owner,root);
+    if(!Array.isArray(rows)||rows.length<2||rows.length>120||id(rows[0].id)!==root ||
+      rows[0].parent_txn_id!=null)fail('SHARING_FAMILY_SHAPE_INVALID');
+    if(await r.hasGrandchild(owner,root))fail('SHARING_FAMILY_NESTED_UNSUPPORTED');
+    const first=rows[0],seen=new Set();
+    const initial=month(first),start=(initial.y*12+initial.m);
+    const installmentPattern=/^(.*) \((\d{2,3})\/(\d{2,3})\)$/;
+    const firstLabel=String(first.description||'').match(installmentPattern);
+    if(!firstLabel || Number(firstLabel[2])!==1 || Number(firstLabel[3])!==rows.length ||
+      !firstLabel[1].trim())fail('SHARING_FAMILY_DESCRIPTION_INVALID');
+    for(let n=0;n<rows.length;n++) {
+      const x=rows[n],txn=id(x.id),m=month(x);
+      if(seen.has(txn) || id(x.user_id)!==owner ||
+        id(x.card_id)!==id(first.card_id) || x.txn_date!==first.txn_date ||
+        x.import_id!=null || x.recurring_rule_id!=null ||
+        (n===0?x.parent_txn_id!=null:id(x.parent_txn_id)!==root) ||
+        (m.y*12+m.m)!==start+n || exactCents(x.amount_str)===0)
+        fail('SHARING_FAMILY_SHAPE_INVALID');
+      const label=String(x.description||'').match(installmentPattern);
+      if(!label || label[1]!==firstLabel[1] || Number(label[2])!==n+1 ||
+        Number(label[3])!==rows.length)fail('SHARING_FAMILY_DESCRIPTION_INVALID');
+      seen.add(txn);
+    }
+    return rows;
+  }
+
+  async function familyRootOf(r,owner,txnId) {
+    const source=await r.source(owner,id(txnId));
+    if(!source)fail('SHARING_SOURCE_UNAVAILABLE');
+    const root=source.parent_txn_id!=null?id(source.parent_txn_id):id(source.id);
+    if(source.parent_txn_id!=null || await r.hasChild(owner,root)) {
+      await familyRows(r,owner,root);
+      return root;
+    }
+    return null;
+  }
+
+  async function syncInstallments(ownerUserId,rootTxnId,recipientUserId,{scope,startTxnId}={}) {
+    const root=id(rootTxnId);
+    if(!['one','following','all'].includes(scope) ||
+      (scope==='all' && startTxnId!=null) ||
+      (scope!=='all' && startTxnId==null))fail('SHARING_FAMILY_SCOPE_REQUIRED');
+    const start=scope==='all'?null:id(startTxnId);
+    return ownerRecipient(ownerUserId,recipientUserId,async(r,owner,recipient)=>{
+      const rows=await familyRows(r,owner,root);
+      const from=scope==='all'?0:rows.findIndex(row=>id(row.id)===start);
+      if(from<0)fail('SHARING_FAMILY_SCOPE_INVALID');
+      const selected=scope==='one'?[rows[from]]:rows.slice(from);
+      // Preflight completo, sem nenhum INSERT: titular, pessoa vinculada,
+      // competencia, Pluggy, autorizacoes e soma exata do rateio de cada parcela.
+      let personId=null;
+      for(const row of selected) {
+        const checked=await validatedSource(r,owner,recipient,row.id,{familyRootId:root});
+        if(personId!==null && personId!==id(checked.allocation.person_id))
+          fail('SHARING_FAMILY_PERSON_CHANGED');
+        personId=id(checked.allocation.person_id);
+        const total=await r.allocationTotal(owner,row.id);
+        if(!total || Number(total.n)<1 || exactCents(total.total)!==exactCents(row.amount_str))
+          fail('SHARING_FAMILY_ALLOCATION_MISMATCH');
       }
-      if(await r.hasAnyFutureBlock(owner,recipient))fail('SHARING_FUTURE_DECISION_UNSUPPORTED');
-      const ts=stamp(),closed=!!await r.isClosed(recipient,period.m,period.y);
-      const duplicates=closed?[]:await r.candidates(recipient,source,amount);
-      const state=closed?'projection_pending_closed_month':duplicates.length?'duplicate_pending':'eligible';
-      const projectionId=await r.newProjection({owner,recipient,txn:source.id,personId:allocation.person_id,
-        card:source.card_id,amount,state,candidates:duplicates.length?safeJson(duplicates.map(d=>({
-          id:id(d.id),safeReplace:d.import_id==null,cardId:id(d.card_id),
-          amountCents:exactCents(d.amount_cents)}))):null,stamp:ts});
-      const p=await r.byProjectionId(projectionId);
-      await r.event(p,'created_eligible',owner,ts);
-      if(closed) {
-        await r.updateProjection(p.id,{state,stamp:ts,pending:safeJson({kind:'create',toMonth:period.m,toYear:period.y})});
-        await notification(r,p,'purchase_share_closed_month','Compra aguardando reabertura',
-          `Há uma compra compartilhada aguardando a competência ${period.m}/${period.y}.`,owner);
-        return {status:state,projectionId};
-      }
-      if(duplicates.length) {
-        await notification(r,p,'purchase_share_duplicate','Compra recebida precisa de revisão',
-          'Revise a possível duplicidade antes de incluir a compra recebida.',owner);
-        return {status:state,projectionId,candidateCount:duplicates.length};
-      }
-      return materialize(r,p,source);
+      const results=[];
+      for(const row of selected)results.push(await syncOneLocked(r,owner,recipient,row.id,{familyRootId:root}));
+      return {rootTxnId:root,scope,selectedCount:selected.length,results};
     });
   }
 
@@ -178,7 +255,8 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
     return ownerRecipient(info.owner_user_id,recipient,async(r,owner,rec)=>{
       const p=await r.byProjectionId(pid);
       if(!p||id(p.recipient_user_id)!==rec||id(p.owner_user_id)!==owner||p.state!=='duplicate_pending')fail('SHARING_DUPLICATE_NOT_AVAILABLE');
-      const {source,allocation,amount,period}=await validatedSource(r,owner,rec,p.owner_txn_id);
+      const familyRootId=await familyRootOf(r,owner,p.owner_txn_id);
+      const {source,allocation,amount,period}=await validatedSource(r,owner,rec,p.owner_txn_id,{familyRootId});
       if(id(allocation.person_id)!==id(p.owner_person_id)||amount!==exactCents(p.shared_amount_cents))fail('SHARING_SOURCE_CHANGED');
       if(await r.isClosed(rec,period.m,period.y))fail('SHARING_RECIPIENT_MONTH_CLOSED');
       const ts=stamp();
@@ -276,8 +354,10 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
       const locked=await r.byProjectionId(pid);
       if(!locked||id(locked.recipient_user_id)!==recipient||locked.state!=='active')fail('SHARING_CONTEST_NOT_AVAILABLE');
       const source=await r.source(locked.owner_user_id,locked.owner_txn_id);
-      if(!source||source.recurring_rule_id!=null||source.parent_txn_id!=null||await r.hasChild?.(source.user_id,source.id))
-        fail('SHARING_CONTEST_FAMILY_UNSUPPORTED');
+      if(!source||source.recurring_rule_id!=null||source.import_id!=null)
+        fail('SHARING_CONTEST_SOURCE_UNSUPPORTED');
+      // Contestacao desta ocorrencia somente. Nao reclassifica outras parcelas.
+      await familyRootOf(r,id(locked.owner_user_id),source.id);
       if(!await r.activeFriend(locked.owner_user_id,recipient))fail('SHARING_FRIENDSHIP_REQUIRED');
       const out=await removeReceived(r,locked,{next:'contested',actor:recipient});
       await r.notify(id(locked.owner_user_id),'purchase_share_contested','Compra contestada',
@@ -294,6 +374,8 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
       const locked=await r.byProjectionId(pid);
       if(!locked||id(locked.owner_user_id)!==u||locked.state!=='contested')fail('SHARING_CONTEST_NOT_AVAILABLE');
       const source=await r.source(u,locked.owner_txn_id);if(!source)fail('SHARING_SOURCE_UNAVAILABLE');
+      if(source.recurring_rule_id!=null || source.import_id!=null)fail('SHARING_CONTEST_SOURCE_UNSUPPORTED');
+      await familyRootOf(r,u,source.id);
       const {m,y}=month(source);
       if(await r.isClosed(u,m,y))fail('SHARING_OWNER_MONTH_CLOSED');
       const ts=stamp(),next=decision==='accept'?'contest_accepted':'contest_rejected';
@@ -321,6 +403,6 @@ function createPurchaseSharingAsyncService({persistence,repository,now=()=>new D
     });
   }
 
-  return Object.freeze({syncOne,decideDuplicate,withdraw,contest,respondContest});
+  return Object.freeze({syncOne,syncInstallments,decideDuplicate,withdraw,contest,respondContest});
 }
 module.exports={createPurchaseSharingAsyncService,normalizeCategory,month};

@@ -1,9 +1,18 @@
 # AcerttaPay — Plano mestre de suporte SQLite + MariaDB
 
 > **Documento canônico de continuidade, arquitetura, segurança e implantação por etapas.**
-> **Referencia da entrega atual:** AcerttaPay **8.4.17 — E08-I**, branch `mariadb_implementar`, candidato incremental sobre baseline consolidada 8.4.16 (package/lock coerentes). Nenhuma migracao de dados reais autorizada.
-> **Ultima instalação comprovada:** E08-H / **8.4.16 no Odroid**, commit `bf54336`, **434/434 persistencia + 13/13 notificacoes = 447/447** e PM2 online. A homologacao funcional completa e os ensaios E08-E/F/G/H no MariaDB real scratch ainda nao foram apresentados.
+> **Referencia da entrega atual:** AcerttaPay **8.4.18 — E08-J**, branch `mariadb_implementar`, incremental sobre baseline consolidada 8.4.17 (package/lock coerentes). Nenhuma migracao de dados reais autorizada.
+> **Ultima instalação comprovada:** E08-I / **8.4.17 no Odroid**, **465/465 persistencia + 13/13 notificacoes = 478/478** e PM2 online; `git status --short` limpo. Os ensaios E08-E/F/G/H/I no MariaDB real scratch ainda nao foram apresentados.
 > **Homologacoes técnicas anteriores:** E08-D / 8.4.12 (353+13 testes e navegação `/detalhamento`/`/month` OK), E08-C / 8.4.11 (`E08C_READONLY_PASS` e `E08C_FULL_SCHEMA_TEMP_PASS`). SQLite operacional; modo de manutenção E08-D desligado; MariaDB operacional bloqueado.
+
+## Estado atual — E08-J / 8.4.18 (candidato de Laboratório)
+
+- **Baseline:** 8.4.17 reconstruída, package/lock idênticos e 13/13 arquivos do incremental E08-I conferidos. O operador comprovou a instalação e a suíte dirigida **478/478** no Odroid, não homologação do MariaDB real.
+- `purchaseSharingAsync.service.js` recebeu **syncInstallments** com escolha explícita de **uma parcela**, **esta e seguintes** ou **todas**. Validação de raiz e de sequências (2 a 120, competências consecutivas, rótulos e mesma data/cartão), vínculos, status, total dos rateios e guardas Pluggy/recorrência antes do primeiro INSERT. Uma transação por família selecionada, rollback integral e idempotência.
+- Cada projeção de recebimento, duplicidade e contestação permanece **individual** por competência. Não há herança automática de autorização, ampliação de histórico, criação de família ligada no destinatário, reenvio, alterações futuras, rotinas assíncronas completas ou integração com o runtime SQLite. O serviço é opt-in por injeção, sem motor MariaDB operacional.
+- `mariadb-e08j-family-sharing-parity.js` possui `--check` read-only e `--exercise-temp` separado, somente scratch `acerttapay_e04c_scratch` e 22 tabelas temporárias/dados inventados. Prova com driver MariaDB real no Odroid **pendente**.
+- **Macroprogresso:** E08-C loader sintético e E08-D preboot comprovados, E08-E/F/G/H/I/J domínios isolados sendo desenvolvidos; nenhum deles equivale a compatibilidade integral de rotas, jobs, Pluggy ou multi-instância. Estimativa de planejamento **7 a 13 pacotes após a 8.4.17**, sujeita a reavaliação; o intervalo anterior 6-8 referia-se a blocos macro, 8-14 a pacotes incrementais, não a retrocesso real.
+- Evidências: [RELATORIO_E08J](RELATORIO_E08J.md) e [release 8.4.18](../releases/8.4.18.md).
 
 ## Estado atual — E08-I / 8.4.17 (candidato de Laboratorio)
 
@@ -632,11 +641,13 @@ Essas contagens incluem scripts de historico/manutencao, nao apenas chamadas de 
 
 **Não usar incremental isolado como baseline.** Se o pacote completo não estiver disponível, pedir ao usuário: **“Envie o pacote completo mais atual do AcerttaPay para eu utilizá-lo como baseline.”** Não presumir que o último ZIP entregue está instalado nem que a branch remota foi atualizada.
 
-### 2.3 Registro de continuidade — atualizado após o ensaio E04-B
+### 2.3 Registro de continuidade — E08-J vigente; quadro E04-B histórico
 
-**Atualizacao vigente 24/12/2026 (E08-I):** 8.4.16 instalada no Odroid (`bf54336`, 447/447 dirigidos, PM2 online); 8.4.17 implementada/testada localmente, aguardando instalacao. SQLite ativo, MariaDB operacional bloqueado; scratch E08-E/F/G/H/I sem homologacao real comprovada. A tabela historica E04-B abaixo permanece apenas para rastreabilidade.
+**Atualizacao vigente 24/12/2026 (E08-J):** 8.4.17 instalada no Odroid (465/465 persistencia + 13/13 notificacoes, PM2 online, arvore Git limpa). 8.4.18 E08-J implementada/testada localmente, aguardando instalacao; MariaDB operacional bloqueado, SQLite ativo. Ensaios E08-E/F/G/H/I/J no scratch real pendentes; nenhum registro real migrado. Os quadros antigos abaixo ficam somente para historico.
 
-**Atualização prioritária, 24/12/2026:** a tabela imediatamente abaixo é o registro **histórico E04-B (8.3.7)** e não representa o estado vigente. Estado vigente confirmado no topo: E08-E / 8.4.13 instalada no Odroid (commit `62acf1e`, 370/370 persistência + 13/13 notificações, PM2 online), mas ensaio MariaDB E08-E pendente; E08-F / 8.4.14 é candidato local. MariaDB operacional bloqueado; `acerttapay_lab` sem migração; o scratch `acerttapay_e04c_scratch` é o único destino permitido de ensaios. Nenhum corte autorizado. Consulte a seção inicial antes de planejar nova etapa.
+**Registro historico (E08-I):** 8.4.16 instalada no Odroid (`bf54336`, 447/447 dirigidos, PM2 online); 8.4.17 era entao candidata local. O estado atual esta no topo.
+
+**Registro historico (E08-E/F, 24/12/2026):** a tabela abaixo registra E04-B/8.3.7, e a nota E08-E/F descreve estado mais antigo; nenhum deles substitui o estado E08-J no topo. MariaDB operacional segue bloqueado e nenhum corte foi autorizado.
 
 
 | Campo | Situação atual comprovada |

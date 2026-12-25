@@ -1,0 +1,93 @@
+{
+  "release": "8.3.9",
+  "baseline": "8.3.8",
+  "type": "incremental",
+  "baseline_sha256": "55c2d713175c174b9bf05e90ce9309a09f9c3838a459eebdd0f91a221c4d7389",
+  "description": "Fila assíncrona Pluggy + PDF sem bloquear, sobre baseline correta 8.3.8",
+  "files": [
+    {
+      "path": "package.json",
+      "sha256": "d82268a06f67b9108cf8c3b099f0f7713d4e73781bd555157d0950daa2fb8656",
+      "bytes": 1816,
+      "new": false
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "511dde0ba8832fac9a97f87e41903e29b34400cc30db60d351ff417559dce6f8",
+      "bytes": 138504,
+      "new": false
+    },
+    {
+      "path": "README.md",
+      "sha256": "95b89e5e4766e7f3c4e72007d9e802944d6d62d4afb7496a83459398bdc9f601",
+      "bytes": 185465,
+      "new": false
+    },
+    {
+      "path": "server.runtime.js",
+      "sha256": "2e67d210cd4598548ad444e76cc18f968b750eaaa1b6c647d4c9bf264612a170",
+      "bytes": 531514,
+      "new": false
+    },
+    {
+      "path": "src/pluggy/routes.js",
+      "sha256": "1cb1ee707be11b8f0774e1ad5fcc1f30e98e690e535c14b8ff3141cdeb6a8df1",
+      "bytes": 49300,
+      "new": false
+    },
+    {
+      "path": "src/pluggy/manual-sync-queue.js",
+      "sha256": "f982c2b43f8c85b69bdb4985395b1b65bc54d51daf3824986ef75d18ed5259de",
+      "bytes": 7968,
+      "new": true
+    },
+    {
+      "path": "src/services/statementPdf.service.js",
+      "sha256": "cb3561b5596c29239da38ef6372b566dc13a42eae37d387c9d268bd7fe78f8bf",
+      "bytes": 61362,
+      "new": false
+    },
+    {
+      "path": "views/pluggy-item.ejs",
+      "sha256": "6c1b1fb696f55db27e25f8369d6fd47b492cc2d9dcc94944d3be30243ee2849b",
+      "bytes": 17085,
+      "new": false
+    },
+    {
+      "path": "views/partials/header.ejs",
+      "sha256": "144530045a2aa722f29281a37d3f35a949880d41494341768ef0933b3199a414",
+      "bytes": 42928,
+      "new": false
+    },
+    {
+      "path": "public/sw.js",
+      "sha256": "1bee8ac9e2c701de319ca9e891282df80795c620ae9ae8d5841d0c3f7492db19",
+      "bytes": 6813,
+      "new": false
+    },
+    {
+      "path": "tests/pluggy/v8-3-9-manual-sync-queue.test.js",
+      "sha256": "caded8818288d1e9821c64db8c8ad44f7b456f69e340f26dfa1f69efffd6c1a9",
+      "bytes": 5644,
+      "new": true
+    },
+    {
+      "path": "tests/pluggy/v8-3-9-async-integration.test.js",
+      "sha256": "8b36b9dff79f488b4296ad33805907a4f88826a353ee7870f489e3a893c66cee",
+      "bytes": 2131,
+      "new": true
+    },
+    {
+      "path": "docs/releases/8.3.9.md",
+      "sha256": "c00fd42a2b0d7c1353c28ba08848cd8c66a515e2608eb2e704f126a1299dbbbe",
+      "bytes": 4231,
+      "new": true
+    },
+    {
+      "path": "docs/CONTINUIDADE_8.3.9.md",
+      "sha256": "941cc98efafd0f52f01368818cd2673a4793e57c7cae727f81af9ff48db03a72",
+      "bytes": 954,
+      "new": true
+    }
+  ]
+}

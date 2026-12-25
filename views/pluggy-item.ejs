@@ -1,6 +1,7 @@
 <% const tabOnlyPage = typeof tabOnly !== 'undefined' && tabOnly === true; %>
 <% if (!tabOnlyPage) { %><%- include('partials/header', { title: title || 'AcerttaPay | Conexão Pluggy' }) %><% } %>
 <% const readable=s=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'não informado'; const remoteDeleted=String(item?.remote_status||'').toUpperCase()==='DELETED'; %>
+<% const manualJob = typeof manualSyncJob === 'undefined' ? null : manualSyncJob; const manualSyncActive = manualJob && (manualJob.status === 'queued' || manualJob.status === 'running'); %>
 <% const selectedTab = ['overview','links','history'].includes(typeof activeTab==='string'?activeTab:'') ? activeTab : 'overview'; %>
 <% if (!tabOnlyPage) { %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-item ap-of-workspace mx-auto max-w-6xl space-y-5 pb-24 ap-ui-screen ap-ui-screen--pluggy-item" data-ap-of-workspace data-ap-of-item-id="<%= item.item_id %>">
@@ -9,7 +10,7 @@
 <% } %>
   <div class="ap-of-tab-content" data-ap-of-tab-content data-ap-of-item-id="<%= item.item_id %>" data-ap-of-view="<%= selectedTab %>" aria-live="polite">
     <div class="ap-of-tab-panel ap-of-tab-overview" data-ap-of-tab-panel="overview" <%- selectedTab==='overview'?'':'hidden' %>>
-  <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-item-sync rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3">
+  <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-item-sync rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-white dark:bg-ap-neutral-800 p-5 sm:p-6 space-y-3" data-ap-manual-sync-monitor data-item-id="<%= item.item_id %>" data-active="<%= manualSyncActive ? '1' : '0' %>">
     <div class="ap-of-sync-heading">
       <div class="ap-of-sync-heading-copy">
         <h2 class="font-bold text-ap-neutral-900 dark:text-white">Atualização da conexão</h2>
@@ -35,7 +36,7 @@
       <% if(!remoteDeleted){ %>
         <form action="/pluggy/items/<%= item.item_id %>/check" method="post">
           <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
-          <button type="submit" class="op-btn op-btn-primary op-btn--compact">Verificar agora</button>
+          <button type="submit" class="op-btn op-btn-primary op-btn--compact" <% if(manualSyncActive){ %>disabled aria-disabled="true"<% } %>><%= manualSyncActive ? (manualJob.status === 'queued' ? 'Consulta na fila' : 'Consultando...') : 'Verificar agora' %></button>
         </form>
       <% } %>
       <form action="/pluggy/items/<%= item.item_id %>/remove" method="post" data-confirm-prompt="Remover <%= item.institution_display_name %> do Pluggy? As transações já importadas permanecerão no financeiro e suas credenciais serão preservadas.">
@@ -43,6 +44,11 @@
         <button type="submit" class="op-btn op-btn-danger-soft op-btn--compact">Remover instituição</button>
       </form>
     </div>
+    <% if (manualSyncActive) { %>
+      <p role="status" class="text-sm text-ap-accent-700 dark:text-ap-accent-300">Consulta <%= manualJob.status === 'queued' ? 'aguardando processamento' : 'em andamento' %>. Esta tela atualizará automaticamente quando concluir. Você pode continuar navegando.</p>
+    <% } else if (manualJob && manualJob.status === 'error' && (!item.last_success_at || (manualJob.finished_at || '') > item.last_success_at)) { %>
+      <p role="status" class="text-sm text-amber-700 dark:text-amber-300">A consulta solicitada não foi concluída. Os dados anteriores foram preservados. Revise o histórico ou tente novamente.</p>
+    <% } %>
     <dl class="ap-of-kv ap-of-sync-kv"><div><dt>Última coleta completa</dt><dd><%= readable(item.last_success_at) %></dd></div><div><dt>Próxima consulta</dt><dd><%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'Não agendada' %></dd></div><div><dt>Consulta automática</dt><dd><%= item.auto_sync_enabled ? 'Ativada' : 'Pausada ou manual' %></dd></div></dl>
     <% if (remoteDeleted) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">Esta conexão foi desativada na Pluggy. As sincronizações foram interrompidas, mas o histórico, os vínculos e os dados já importados permanecem preservados.</p><% } else if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
   </section>
@@ -152,5 +158,27 @@
 <% if (!tabOnlyPage) { %>
   <%- include('partials/pluggy/institution-edit-modal',{item}) %>
 </div>
+<script>
+(function(){
+  const monitor=document.querySelector('[data-ap-manual-sync-monitor][data-active="1"]');
+  if(!monitor)return;
+  const itemId=monitor.getAttribute('data-item-id');
+  if(!itemId)return;
+  const url='/pluggy/items/'+encodeURIComponent(itemId)+'/sync/status';
+  async function refresh(){
+    try{
+      const response=await fetch(url,{credentials:'same-origin',cache:'no-store'});
+      if(response.ok){
+        const result=await response.json();
+        if(result.status==='success'||result.status==='error'){
+          window.location.reload();return;
+        }
+      }
+    }catch(_){ /* Temporary network problems leave the existing status visible. */ }
+    window.setTimeout(refresh,5000);
+  }
+  window.setTimeout(refresh,5000);
+})();
+</script>
 <%- include('partials/footer') %>
 <% } %>

@@ -47,6 +47,34 @@ function createPurchaseSharingRepository({ db }) {
     return decorateProjection(projectionByRecipientTxn.get(recipientUserId, txnId));
   }
 
+  // Uma consulta por lote, preservando o ultimo registro por compra.
+  function listReceivedMetas(recipientUserId, txnIds) {
+    const ids = [...new Set((Array.isArray(txnIds) ? txnIds : [])
+      .map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
+    const byTxn = new Map();
+    for (let start = 0; start < ids.length; start += 250) {
+      const chunk = ids.slice(start, start + 250);
+      const sql = `SELECT p.recipient_txn_id AS txn_id,p.id,p.state,p.owner_user_id,
+        u.name AS owner_name,
+        CASE WHEN p.state='active' AND EXISTS (
+          SELECT 1 FROM friendships f WHERE f.user_low_id=MIN(p.owner_user_id,p.recipient_user_id)
+            AND f.user_high_id=MAX(p.owner_user_id,p.recipient_user_id) AND f.status='active'
+        ) THEN 1 ELSE 0 END AS contestable
+        FROM purchase_share_projections p
+        LEFT JOIN users u ON u.id=p.owner_user_id AND COALESCE(u.status,'active')<>'deleted'
+        WHERE p.recipient_user_id=? AND p.recipient_txn_id IN (${chunk.map(() => '?').join(',')})
+        ORDER BY p.id DESC`;
+      for (const row of db.prepare(sql).all(recipientUserId, ...chunk)) {
+        const txnId = Number(row.txn_id);
+        if (!byTxn.has(txnId)) byTxn.set(txnId, {
+          projectionId: row.id, state: row.state, ownerUserId: row.owner_user_id,
+          ownerName: row.owner_name || '', contestable: !!row.contestable
+        });
+      }
+    }
+    return byTxn;
+  }
+
   function decorateProjection(row) {
     if (!row) return null;
     return {
@@ -562,7 +590,7 @@ function createPurchaseSharingRepository({ db }) {
 
   return {
     db, now, parseJson, stringify,
-    getSetting, setSetting, getEffectiveFrom, getProjection, getProjectionById, getProjectionByRecipientTxn, ensureProjection, updateProjection,
+    getSetting, setSetting, getEffectiveFrom, getProjection, getProjectionById, getProjectionByRecipientTxn, listReceivedMetas, ensureProjection, updateProjection,
     getSenderAvatarForRecipient,
     listOwnerProjections, listRecipientProjections, getRecipientDuplicateAttentionSummary, listOwnerDeliveryRows, listExistingRecipientTransactions,
     listContestGroup, listPendingDecisionGroupIds, countPendingDecisionGroups, addEvent,

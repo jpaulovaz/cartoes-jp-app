@@ -67,6 +67,14 @@ function createCardsService(deps = {}) {
     };
   }
 
+  // A tabela mensal precisa somente da bandeira efetiva de cada cartao.
+  // Nao calcula os detalhes de compartilhamento dos cartoes sinteticos.
+  function getMonthCardBrands(userId) {
+    return repository.getCardsForPage(userId).map(card => ({
+      id: card.id, display_brand: card.effective_brand || ''
+    }));
+  }
+
   function getCardsPage(userId) {
     const cards = repository.getCardsForPage(userId).map(presentCard).map((card) => {
       if (!card.synthetic_card || !deps.purchaseSharingService) return card;
@@ -185,7 +193,7 @@ function createCardsService(deps = {}) {
     return { redirectTo: '/cards', flash: { type: 'success', message: `${card.name} foi excluído.` } };
   }
 
-  return { getCardsPage, saveCard, updateCard, toggleCard, deleteCard, presentCard };
+  return { getCardsPage, getMonthCardBrands, saveCard, updateCard, toggleCard, deleteCard, presentCard };
 }
 
 module.exports = { createCardsService };

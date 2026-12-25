@@ -31,9 +31,11 @@ test('lancamentos negativos e valores nao inteiros sao tratados sem arredondar c
   assert.throws(() => calculateMonthPageKpis({cardsPanel:[{total_cents:10.7}]}), /centavos/);
 });
 
-test('route usa a fonte financeira de /summary, nao itens filtrados', () => {
+test('rota usa totais da competencia inteira sem reconstruir os paineis do resumo', () => {
   const runtime = read('server.runtime.js');
-  assert.match(runtime, /calculateMonthPageKpis\(\s*buildMonthlyReviewViewModel\(userId, month, year, \{ includeAnalytics: false \}\)/);
+  const route = runtime.slice(runtime.indexOf('app.get("/month/:year/:month"'), runtime.indexOf('app.get("/txn/manual/options"'));
+  assert.match(route, /calculateMonthPageKpis\(monthOverviewForKpis\(userId, month, year\)\)/);
+  assert.doesNotMatch(route, /buildMonthlyReviewViewModel\(/);
   assert.match(runtime, /monthLedgerRows,\s*monthFinancialKpis,/);
 });
 

@@ -47,6 +47,7 @@ const { createNotificationNavigationRepository } = require('./src/repositories/n
 const { createNotificationNavigationService } = require('./src/services/notificationNavigation.service');
 const { buildMonthTransactionHref, parseFocusedTransactionId } = require('./src/services/transactionNavigation.service');
 const { calculateMonthPageKpis } = require('./src/services/monthPageKpis.service');
+const { createMonthOverviewRepository } = require('./src/repositories/monthOverview.repository');
 const { buildMonthFilterQuerySuffix } = require('./src/services/monthFilterNavigation.service');
 const {
   BACKUP_FILE_PREFIX,
@@ -10837,7 +10838,21 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   });
 });
 
+let monthOverviewRepository = null;
+function monthOverviewForKpis(userId, month, year) {
+  // Inicializacao lazy: migrations precisam ter sido concluidas no startup.
+  if (!monthOverviewRepository) monthOverviewRepository = createMonthOverviewRepository(db);
+  return monthOverviewRepository.getKpiReview(userId, month, year);
+}
+
 app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
+  const phaseTimes = [];
+  let lastPhaseTime = process.hrtime.bigint();
+  function markPhase(name) {
+    const now = process.hrtime.bigint();
+    phaseTimes.push(`${name};dur=${(Number(now - lastPhaseTime) / 1e6).toFixed(1)}`);
+    lastPhaseTime = now;
+  }
   const userId = req.user.id;
   const parsed = parseMonthYear(req.params.month, req.params.year);
   if (!parsed) return res.status(400).send("Informe um mês e ano válidos.");
@@ -10883,8 +10898,8 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
   const selectedCsvExpr = "(SELECT GROUP_CONCAT(a.person_id) FROM allocations a WHERE a.transaction_id = t.id AND a.user_id = t.user_id)";
   const selectedSharesCsvExpr = "(SELECT GROUP_CONCAT(a.person_id || ':' || a.share_cents) FROM allocations a WHERE a.transaction_id = t.id AND a.user_id = t.user_id)";
 
-  const where = [`((${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?))`];
-  const params = [month, year, month, year];
+  const where = [`(${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)`];
+  const params = [month, year];
 
   if (filters.f_desc) {
     where.push("t.description LIKE ?");
@@ -10974,11 +10989,15 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     WHERE t.user_id = ? AND ${where.join(" AND ")}
     ORDER BY ${orderBy}
   `).all(userId, ...params);
+  markPhase('monthSql');
   applyCardDisplayNames(userId, txns);
 
   const futureScopeFlags = getFutureScopeFlagsForTransactions(userId, txns, month, year);
   const shareCapabilitiesByTxn = purchaseSharingService.getSendCapabilities(userId, txns.map((row) => row.id));
   const shareDeliveryByTxn = purchaseSharingService.getParticipantDeliveryStatuses(userId, txns.map((row) => row.id));
+  const receivedMetas = purchaseSharingService.getReceivedMetas(userId,
+    txns.filter(t => t.received_share).map(t => t.id));
+  markPhase('monthSharing');
   txns.forEach(t => {
     t.selected_ids = (t.selected_csv ? t.selected_csv.split(",").map(x => Number(x)) : []).filter(Boolean);
     t.selected_shares = {};
@@ -10999,7 +11018,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     t.share_delivery_by_person = shareDeliveryByTxn[Number(t.id)] || {};
     t.share_resend_groups = Array.isArray(sharingCapability.resendGroups) ? sharingCapability.resendGroups : [];
     if (t.received_share) {
-      const receivedMeta = purchaseSharingService.getReceivedMeta(userId, t.id);
+      const receivedMeta = receivedMetas.get(Number(t.id));
       t.share_contestable = !!receivedMeta?.contestable;
       t.share_owner_name = receivedMeta?.ownerName || t.shared_owner_name || '';
     }
@@ -11007,7 +11026,7 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
 
   // As bandeiras devem seguir o cartao local efetivo em /cards, nao o nome
   // ou o numero de final de cada compra. Inclui cartoes historicos inativos.
-  const cardVisuals = txns.length ? sharedCardVisualService.getCardsPage(userId).cards : [];
+  const cardVisuals = txns.length ? sharedCardVisualService.getMonthCardBrands(userId) : [];
   applyMonthCardVisuals(txns, cardVisuals);
   const people = getVisiblePeopleForMonth(userId, month, year);
   const cards = getActiveCards(userId);
@@ -11037,12 +11056,13 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     return `/month/${year}/${month}${qs ? `?${qs}` : ""}`;
   };
 
+  markPhase('monthLookup');
   const sharedRows = [];
   const monthLedgerRows = buildMonthLedgerRows(txns, sharedRows, { sort, dir });
-  // Mesmos totais financeiros da pagina Resumo, independentes dos filtros da tabela.
-  const monthFinancialKpis = calculateMonthPageKpis(
-    buildMonthlyReviewViewModel(userId, month, year, { includeAnalytics: false })
-  );
+  // Mesmo contrato financeiro de /summary, com consulta enxuta para as KPIs.
+  const monthFinancialKpis = calculateMonthPageKpis(monthOverviewForKpis(userId, month, year));
+  markPhase('monthKpis');
+  res.setHeader('Server-Timing', phaseTimes.join(', '));
 
   return safeRenderView(res, "month", {
     month,

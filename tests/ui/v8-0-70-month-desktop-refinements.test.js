@@ -64,7 +64,8 @@ test('8.0.70: bandeira por ID preserva cartoes Pluggy, sinteticos, inativos e de
   const cards=[{id:9,display_brand:'visa'},{id:10,display_brand:'mastercard'}, {id:11,display_brand:'acerttapay'}, {id:12,display_brand:'elo',active:0}];
   assert.equal(applyMonthCardVisuals(rows,cards),rows);
   assert.deepEqual(rows.map(r=>r.card_brand),['visa','mastercard','acerttapay','elo','']);
-  assert.match(read('server.runtime.js'), /sharedCardVisualService\.getCardsPage\(userId\)\.cards/);
+  assert.match(read('server.runtime.js'), /sharedCardVisualService\.getMonthCardBrands\(userId\)/);
+  assert.match(read('src/services/cards.service.js'), /getMonthCardBrands\(userId\)/);
   assert.match(read('server.runtime.js'), /applyMonthCardVisuals\(txns, cardVisuals\)/);
   assert.match(view, /getCardBrandMeta\(t\.card_brand\)/);
   assert.match(view, /src="<%= cardBrandMeta\.asset %>"/);

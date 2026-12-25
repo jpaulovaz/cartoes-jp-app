@@ -662,6 +662,10 @@ function createPurchaseSharingService(deps = {}) {
     return true;
   }
   function getProjectionByRecipientTxn(userId, txnId) { return repo.getProjectionByRecipientTxn(userId, txnId); }
+  function getReceivedMetas(userId, txnIds) {
+    return repo.listReceivedMetas(userId, txnIds);
+  }
+
   function getReceivedMeta(userId, txnId) {
     const p = repo.getProjectionByRecipientTxn(userId, txnId);
     if (!p) return null;
@@ -1358,6 +1362,7 @@ function createPurchaseSharingService(deps = {}) {
     syncRecipientProjectionsForOwner,
     getProjectionByRecipientTxn,
     getReceivedMeta,
+    getReceivedMetas,
     markCategoryOverride,
     resolveDuplicate,
     contest,

@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.4.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.4.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,18 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pre-Producao 8.4.1 - otimização inicial da página /month
+
+PATCH sobre 8.4.0 homologada. Sem alterar valores financeiros, filtros ou ordem, o backend da
+página /month calcula os KPIs com 3 consultas dedicadas, busca metadados de compras recebidas
+em lotes e evita montar visualizações completas de cartões sintéticos. `Server-Timing` informa
+as durações de `monthSql`, `monthSharing`, `monthLookup`, `monthKpis` (visível no DevTools).
+Ainda carrega a tabela inteira: paginação/virtualização e concorrência do navegador serão
+trabalhadas apenas depois de medições reais e regressões de seleção múltipla.
+
+Diagnóstico de leitura: `python3 scripts/diagnose-month-841.py --db /caminho/app.db --user ID --month 12 --year 2026`.
+Sem nova migration, pacote de dependências ou alteração em `.env`. Ver `docs/releases/8.4.1.md`.
 
 ## Pre-Producao 8.4.0 - operacoes em segundo plano (etapas 1 e 2)
 

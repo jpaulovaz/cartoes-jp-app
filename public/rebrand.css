@@ -1183,7 +1183,8 @@ body.op-rebrand-v73 label:has(input:checked) [class~="peer-checked:bg-ap-accent-
 /* ================================================================
    AcerttaPay 7.5.0 - two-interface device contract
    Phone keeps the approved mobile shell in both orientations.
-   Tablet, 2-in-1 and desktop use the current desktop shell, even on touch.
+   Tablets and touch-capable convertibles use Mobile/PWA in portrait, Desktop
+   in landscape. Traditional desktops stay Desktop regardless of viewport shape.
    ================================================================ */
 body.op-device-large > header[data-op-topbar],
 body.op-device-large > .mobile-top-chrome-fix,

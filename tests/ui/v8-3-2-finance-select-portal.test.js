@@ -33,18 +33,18 @@ test('8.3.2: os outros rich selects mantem seu nivel original', () => {
   assert.match(app, /field\.appendChild\(menu\)/);
 });
 
-test('8.3.2: versoes e invalidação de cache do PWA alinhadas', () => {
+test('8.3.2: modal financeiro preservado na versão 8.3.3 e assets renovados', () => {
   const pack = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const header = read('views/partials/header.ejs');
   const sw = read('public/sw.js');
-  assert.equal(pack.version, '8.3.2');
-  assert.equal(lock.version, '8.3.2');
-  assert.equal(lock.packages[''].version, '8.3.2');
+  assert.equal(pack.version, '8.3.3');
+  assert.equal(lock.version, '8.3.3');
+  assert.equal(lock.packages[''].version, '8.3.3');
   assert.deepEqual(pack.dependencies, lock.packages[''].dependencies);
-  assert.match(header, /\/app\.js\?v=8\.3\.2/);
-  assert.match(sw, /\/app\.js\?v=8\.3\.2/);
-  assert.match(sw, /acerttapay-static-v8\.3\.2-finance-select-portal1/);
-  assert.match(sw, /acerttapay-runtime-v8\.3\.2-finance-select-portal1/);
+  assert.match(header, /\/app\.js\?v=8\.3\.3/);
+  assert.match(sw, /\/app\.js\?v=8\.3\.3/);
+  assert.match(sw, /acerttapay-static-v8\.3\.3-tablet-portrait1/);
+  assert.match(sw, /acerttapay-runtime-v8\.3\.3-tablet-portrait1/);
   assert.match(header, /\/finance-control-v820\.js\?v=8\.3\.1/);
 });

@@ -36,28 +36,38 @@
       function detectDeviceMode() {
         const ua = navigator.userAgent || '';
         const platform = navigator.platform || '';
-        const maxTouchPoints = Number(navigator.maxTouchPoints || 0);
-        const uaDataMobile = navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean'
-          ? navigator.userAgentData.mobile
-          : null;
+        const touch = Number(navigator.maxTouchPoints || 0);
+        const mobileHint = navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean'
+          ? navigator.userAgentData.mobile : null;
         const isIPhone = /iPhone|iPod/i.test(ua);
-        const isIPad = /iPad/i.test(ua) || (platform === 'MacIntel' && maxTouchPoints > 1);
+        const isIPad = /iPad/i.test(ua) || (platform === 'MacIntel' && touch > 1);
         const isAndroid = /Android/i.test(ua);
-        const isAndroidPhone = isAndroid && /Mobile/i.test(ua);
-        const isTabletUA = /Tablet|Kindle|Silk|PlayBook/i.test(ua) || (isAndroid && !/Mobile/i.test(ua));
         const isWindowsPhone = /Windows Phone|IEMobile/i.test(ua);
-        const isDesktopPlatform = /Win32|Win64|Windows|MacIntel|MacPPC|Linux x86_64|CrOS/i.test(`${platform} ${ua}`) && !isAndroid;
-        const screenWidth = Number(window.screen && window.screen.width) || 0;
-        const screenHeight = Number(window.screen && window.screen.height) || 0;
-        const shortestScreenEdge = screenWidth && screenHeight ? Math.min(screenWidth, screenHeight) : 0;
+        const isWindows = /Windows NT|Win32|Win64|Windows/i.test(`${ua} ${platform}`) && !isWindowsPhone;
+        const explicitTablet = /Tablet|Kindle|Silk|PlayBook/i.test(ua);
+        // Use physical screen dimensions, not the browser window width: a portrait
+        // monitor or a narrow desktop window must never become a tablet.
+        const sw = Number(window.screen && window.screen.width) || 0;
+        const sh = Number(window.screen && window.screen.height) || 0;
+        const shortSide = sw && sh ? Math.min(sw, sh) : 0;
+        const tabletSized = shortSide >= 600 && shortSide <= 1300;
+        const androidTablet = isAndroid && tabletSized && !/Mobile/i.test(ua);
+        const convertible = isWindows && touch > 1 && tabletSized;
+        const chromeOsTablet = /CrOS/i.test(ua) && touch > 1 && tabletSized;
+        let hardware = 'desktop';
+        if (isIPhone || isWindowsPhone) hardware = 'phone';
+        else if (isIPad || explicitTablet || androidTablet || convertible || chromeOsTablet) hardware = 'tablet';
+        else if (isAndroid || mobileHint === true || (touch > 0 && shortSide > 0 && shortSide <= 540)) hardware = 'phone';
 
-        if (uaDataMobile === true || isIPhone || isAndroidPhone || isWindowsPhone) return 'phone';
-        if (isIPad || isDesktopPlatform) return 'large';
-        // Mantém telefones em modo "site para computador" no shell mobile sem
-        // transformar tablets Android de 7/10 polegadas em celulares ampliados.
-        if (maxTouchPoints > 0 && shortestScreenEdge > 0 && shortestScreenEdge <= 540) return 'phone';
-        if (isTabletUA || uaDataMobile === false) return 'large';
-        return (shortestScreenEdge > 0 && shortestScreenEdge <= 540 && window.innerWidth < 900) ? 'phone' : 'large';
+        // Physical screen orientation is not changed by the on-screen keyboard.
+        // The viewport ratio is used only where Screen Orientation is unavailable.
+        const orientationType = String(window.screen && window.screen.orientation && window.screen.orientation.type || '');
+        const portrait = /^portrait/i.test(orientationType) ? true
+          : /^landscape/i.test(orientationType) ? false
+          : (Number(window.innerHeight || 0) >= Number(window.innerWidth || 0));
+        window.OPDeviceHardware = hardware;
+        window.OPDeviceOrientation = portrait ? 'portrait' : 'landscape';
+        return hardware === 'phone' || (hardware === 'tablet' && portrait) ? 'phone' : 'large';
       }
 
       const ua = navigator.userAgent || '';
@@ -73,10 +83,12 @@
       root.classList.toggle('op-ios-standalone', !!(isIOS && isStandalone));
       root.classList.toggle('op-device-phone', deviceMode === 'phone');
       root.classList.toggle('op-device-large', deviceMode === 'large');
+      root.classList.toggle('op-device-tablet', window.OPDeviceHardware === 'tablet');
+      root.dataset.opHardware = window.OPDeviceHardware;
       root.dataset.opPlatform = isIOS ? 'ios' : 'default';
       root.dataset.opDisplayMode = isStandalone ? 'standalone' : 'browser';
       root.dataset.opDevice = deviceMode;
-      root.dataset.opOrientation = window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+      root.dataset.opOrientation = window.OPDeviceOrientation;
     })();
   </script>
 
@@ -116,8 +128,8 @@
     }
   </script>
 
-  <link rel="stylesheet" href="/app.css?v=8.2.8" />
-  <link rel="stylesheet" href="/rebrand.css?v=8.2.9" />
+  <link rel="stylesheet" href="/app.css?v=8.3.3" />
+  <link rel="stylesheet" href="/rebrand.css?v=8.3.3" />
   <link rel="stylesheet" href="/design-system.css?v=8.3.1" />
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/detalhamento-v80.css?v=8.0.80" />
@@ -138,13 +150,13 @@
     window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested).replace(/</g, '\\u003c') %>;
   </script>
   <link rel="stylesheet" href="/finance-quick-add-v820.css?v=8.2.3" />
-  <link rel="stylesheet" href="/form-sheet-v822.css?v=8.2.9" />
+  <link rel="stylesheet" href="/form-sheet-v822.css?v=8.3.3" />
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/finance-control-v820.css?v=8.2.7" />
   <% } %>
   <link rel="stylesheet" href="/desktop-drawer-v830.css?v=8.3.0" />
   <script defer src="/desktop-drawer-v830.js?v=8.3.0"></script>
-  <script defer src="/app.js?v=8.3.2"></script>
+  <script defer src="/app.js?v=8.3.3"></script>
   <script defer src="/finance-quick-add-v820.js?v=8.2.3"></script>
   <script defer src="/form-sheet-v823.js?v=8.2.6"></script>
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
@@ -192,6 +204,8 @@
       document.body.dataset.opDesktopUi = 'v2';
       document.body.classList.toggle('op-device-phone', mode === 'phone');
       document.body.classList.toggle('op-device-large', mode === 'large');
+      document.body.classList.toggle('op-device-tablet', window.OPDeviceHardware === 'tablet');
+      document.body.dataset.opHardware = window.OPDeviceHardware || 'desktop';
       document.body.classList.toggle('op-mobile-pro-v72', mode === 'phone');
       try { localStorage.removeItem('op-desktop-experience'); } catch (error) { /* sem impacto */ }
     })();

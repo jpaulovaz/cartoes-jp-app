@@ -262,17 +262,9 @@ body.op-notification-center-open {
 }
 
 @media (min-width: 768px) and (orientation: portrait) {
-  .op-topbar-desktop {
-    display: none !important;
-  }
-
-  .op-topbar-mobile {
-    display: block !important;
-  }
-
-  .op-topbar-mobile .op-mobile-chip-row {
-    display: flex;
-  }
+  body.op-device-phone .op-topbar-desktop { display: none !important; }
+  body.op-device-phone .op-topbar-mobile { display: block !important; }
+  body.op-device-phone .op-topbar-mobile .op-mobile-chip-row { display: flex; }
 }
 
 .op-utility-btn--notify {

@@ -51,11 +51,18 @@ test('7.5.0 keeps real phones in the mobile shell after rotation', () => {
   assert.equal(detect({ ua: ANDROID_TABLET_UA, platform: 'Linux armv8l', maxTouchPoints: 5, uaDataMobile: false, screenWidth: 412, screenHeight: 915, innerWidth: 915, innerHeight: 412 }), 'phone', 'Android phone in desktop-site mode must remain mobile');
 });
 
-test('7.5.0 routes tablets and Windows touch devices to the current desktop shell', () => {
-  assert.equal(detect({ ua: IPAD_UA, platform: 'iPad', maxTouchPoints: 5, uaDataMobile: false, screenWidth: 820, screenHeight: 1180 }), 'large');
-  assert.equal(detect({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15', platform: 'MacIntel', maxTouchPoints: 5, uaDataMobile: false, screenWidth: 820, screenHeight: 1180 }), 'large');
-  assert.equal(detect({ ua: ANDROID_TABLET_UA, platform: 'Linux armv8l', maxTouchPoints: 10, uaDataMobile: false, screenWidth: 800, screenHeight: 1280 }), 'large');
-  assert.equal(detect({ ua: WINDOWS_UA, platform: 'Win32', maxTouchPoints: 10, uaDataMobile: false, screenWidth: 1280, screenHeight: 800 }), 'large');
+test('8.3.3 routes tablets by orientation while preserving desktop monitors', () => {
+  const cases = [
+    {ua: IPAD_UA, platform: 'iPad', maxTouchPoints: 5, uaDataMobile: false, screenWidth: 820, screenHeight: 1180},
+    {ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15', platform: 'MacIntel', maxTouchPoints: 5, uaDataMobile: false, screenWidth: 820, screenHeight: 1180},
+    {ua: ANDROID_TABLET_UA, platform: 'Linux armv8l', maxTouchPoints: 10, uaDataMobile: false, screenWidth: 800, screenHeight: 1280},
+    {ua: WINDOWS_UA, platform: 'Win32', maxTouchPoints: 10, uaDataMobile: false, screenWidth: 1280, screenHeight: 800}
+  ];
+  for (const c of cases) {
+    assert.equal(detect({...c,innerWidth:800,innerHeight:1180}), 'phone', 'tablet portrait uses Mobile/PWA');
+    assert.equal(detect({...c,innerWidth:1180,innerHeight:800}), 'large', 'tablet landscape uses Desktop');
+  }
+  assert.equal(detect({ua: WINDOWS_UA, platform:'Win32',maxTouchPoints:0,innerWidth:700,innerHeight:1200}), 'large', 'portrait PC remains Desktop');
 });
 
 test('7.5.0 has exactly the current phone and desktop shells, without legacy fallback', () => {

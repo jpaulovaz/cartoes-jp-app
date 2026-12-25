@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.2` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A versão 8.3.1 é candidata para Pré-Produção; sua instalação/homologação depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.3` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,12 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.3.3 — interface PWA no tablet em retrato
+
+PATCH **8.3.2 → 8.3.3**. Os **dois shells existentes** são mantidos: celulares continuam em Mobile/PWA mesmo na horizontal; tablets Android, iPad e dispositivos Windows com toque no formato tablet usam **Mobile/PWA em retrato** e **Desktop em paisagem**, com troca automática ao girar, sem recarregar ou alterar dados. Desktops convencionais, inclusive monitores em retrato, permanecem Desktop. O detector considera família do dispositivo e orientação física (quando disponível), não apenas largura da janela. Tablets permanecem livres para girar; o bloqueio de retrato dos PWAs de celular não é estendido a eles.
+
+O layout do modal Mobile/PWA foi adaptado para tablets em retrato com viewport acima de 767 px, preservando formulários, ações, validação, rich selects, Desktop e Mobile já existentes. Cache do Service Worker e URLs de `app.js`, `app.css`, `rebrand.css` e `form-sheet-v822.css` foram atualizados. **Sem migrations, alterações financeiras, dependências, `.env` ou banco.** Veja `docs/releases/8.3.3.md` e `docs/CONTINUIDADE_8.3.3.md`. Não foi executada homologação em tablets físicos da Pré-Produção.
 
 ## Pré-Produção 8.3.2 — seletor Banco/Categoria no formulário financeiro
 

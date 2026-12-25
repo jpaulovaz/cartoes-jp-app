@@ -59,13 +59,15 @@
       ? window.OPDetectDeviceMode()
       : (root.dataset.opDevice || 'large');
     const isPhone = deviceMode === 'phone';
+    const isTablet = (window.OPDeviceHardware || root.dataset.opHardware) === 'tablet';
+    const layoutLandscape = (window.OPDeviceOrientation || 'portrait') === 'landscape';
     const visualViewport = window.visualViewport;
     const viewportHeight = Math.round((visualViewport && visualViewport.height) || window.innerHeight || document.documentElement.clientHeight || 0);
     const viewportWidth = Math.round((visualViewport && visualViewport.width) || window.innerWidth || document.documentElement.clientWidth || 0);
     const offsetTop = Math.round((visualViewport && visualViewport.offsetTop) || 0);
     const keyboardInset = Math.max(0, Math.round((window.innerHeight || viewportHeight) - viewportHeight - offsetTop));
     const keyboardOpen = keyboardInset > 120;
-    const landscapePhoneChrome = isPhone && viewportWidth > viewportHeight;
+    const landscapePhoneChrome = isPhone && layoutLandscape;
     const cozyViewport = isPhone && viewportWidth <= 430;
     const compactViewport = isPhone && viewportWidth <= 390;
     const tightViewport = isPhone && viewportWidth <= 360;
@@ -77,6 +79,8 @@
     root.classList.toggle('op-ios-standalone', isIOS && isStandalone);
     root.classList.toggle('op-device-phone', isPhone);
     root.classList.toggle('op-device-large', !isPhone);
+    root.classList.toggle('op-device-tablet', isTablet);
+    root.dataset.opHardware = isTablet ? 'tablet' : (isPhone ? 'phone' : 'desktop');
     root.classList.toggle('op-vp-cozy', cozyViewport);
     root.classList.toggle('op-vp-compact', compactViewport);
     root.classList.toggle('op-vp-tight', tightViewport);
@@ -85,7 +89,7 @@
     root.dataset.opPlatform = isIOS ? 'ios' : 'default';
     root.dataset.opDisplayMode = isStandalone ? 'standalone' : 'browser';
     root.dataset.opDevice = deviceMode;
-    root.dataset.opOrientation = viewportWidth > viewportHeight ? 'landscape' : 'portrait';
+    root.dataset.opOrientation = layoutLandscape ? 'landscape' : 'portrait';
     root.dataset.opViewportTier = viewportTier;
     root.dataset.opViewportWidth = String(Math.max(viewportWidth, 0));
     root.dataset.opViewportHeight = String(Math.max(viewportHeight, 0));
@@ -100,6 +104,8 @@
       body.classList.toggle('op-ios-standalone', isIOS && isStandalone);
       body.classList.toggle('op-device-phone', isPhone);
       body.classList.toggle('op-device-large', !isPhone);
+      body.classList.toggle('op-device-tablet', isTablet);
+      body.dataset.opHardware = isTablet ? 'tablet' : (isPhone ? 'phone' : 'desktop');
       body.classList.toggle('op-mobile-pro-v72', isPhone);
       body.classList.toggle('op-vp-cozy', cozyViewport);
       body.classList.toggle('op-vp-compact', compactViewport);

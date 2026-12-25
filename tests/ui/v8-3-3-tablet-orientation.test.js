@@ -73,7 +73,7 @@ test('8.3.3: reclassification events without page reload, PWA remains responsive
   const body={classList:classSet(),dataset:{}};
   const window={innerWidth:820,innerHeight:1180,screen:{width:820,height:1180,orientation:{type:'portrait-primary'}},
     navigator:null,visualViewport:null,
-    matchMedia(query){return {matches:query==='(display-mode: standalone)'?false:false,addEventListener(){}};},
+    matchMedia(query){return {matches:query==='(orientation: portrait)' ? window.innerHeight >= window.innerWidth : false,addEventListener(){}};},
     addEventListener(name,fn){listeners[name]=fn;},setTimeout(fn){fn();}};
   const navigator={userAgent:ipad,platform:'iPad',maxTouchPoints:5,userAgentData:{mobile:false}};
   window.navigator=navigator;
@@ -115,14 +115,14 @@ test('8.3.3: version, load order and PWA cache are aligned; no migration',()=>{
   const pack=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
   const sw=read('public/sw.js');
-  assert.equal(pack.version,'8.3.3'); assert.equal(lock.version,'8.3.3'); assert.equal(lock.packages[''].version,'8.3.3');
+  assert.equal(pack.version,'8.3.4'); assert.equal(lock.version,'8.3.4'); assert.equal(lock.packages[''].version,'8.3.4');
   assert.deepEqual(pack.dependencies,lock.packages[''].dependencies);
   for(const asset of ['app.js','app.css','rebrand.css','form-sheet-v822.css']){
-    const pattern=`/${asset}?v=8.3.3`;
+    const pattern=`/${asset}?v=8.3.4`;
     assert.ok(header.includes(pattern),pattern);
     assert.ok(sw.includes(pattern),pattern);
   }
-  assert.match(sw,/acerttapay-static-v8\.3\.3-tablet-portrait1/);
+  assert.match(sw,/acerttapay-static-v8\.3\.4-tablet-live-rotate1/);
   assert.match(header,/root\.dataset\.opHardware/);
   assert.match(header,/root\.dataset\.opDevice = deviceMode/);
 });

@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.3` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.4` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,10 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.3.4 — correção da troca de interface ao girar o tablet
+
+Corrige o relato em hardware real de que a troca retrato Mobile/PWA ↔ paisagem Desktop na 8.3.3 só ocorria após reabrir a página. O detector agora observa a orientação **ao vivo**, atualiza as classes em `html` e `body` e mantém os campos de formulário intactos, sem navegação. Rechecagens curtas lidam com navegadores que atualizam a orientação com atraso. Celular continua Mobile nas duas posições e desktop convencional continua Desktop. Sem SQL, migrations, instalação de dependências ou alteração de regras financeiras. Ver `docs/releases/8.3.4.md` e `docs/CONTINUIDADE_8.3.4.md`. A homologação em tablets físicos ainda é pendente.
 
 ## Pré-Produção 8.3.3 — interface PWA no tablet em retrato
 

@@ -59,12 +59,23 @@
         else if (isIPad || explicitTablet || androidTablet || convertible || chromeOsTablet) hardware = 'tablet';
         else if (isAndroid || mobileHint === true || (touch > 0 && shortSide > 0 && shortSide <= 540)) hardware = 'phone';
 
-        // Physical screen orientation is not changed by the on-screen keyboard.
-        // The viewport ratio is used only where Screen Orientation is unavailable.
+        // On some tablet browsers ScreenOrientation.type is updated *after* the
+        // resize/orientationchange event. The CSS orientation query is live and
+        // switches without reloading. Keep the physical orientation while a
+        // software keyboard is resizing the viewport of a focused form field.
         const orientationType = String(window.screen && window.screen.orientation && window.screen.orientation.type || '');
-        const portrait = /^portrait/i.test(orientationType) ? true
-          : /^landscape/i.test(orientationType) ? false
+        const apiPortrait = /^portrait/i.test(orientationType) ? true
+          : /^landscape/i.test(orientationType) ? false : null;
+        const liveQuery = typeof window.matchMedia === 'function'
+          ? window.matchMedia('(orientation: portrait)') : null;
+        const livePortrait = liveQuery ? liveQuery.matches
           : (Number(window.innerHeight || 0) >= Number(window.innerWidth || 0));
+        const focused = typeof document !== 'undefined' && document.activeElement;
+        const isEditing = !!(focused && focused.matches && focused.matches('input, textarea, select, [contenteditable="true"]'));
+        const visual = window.visualViewport;
+        const keyboardOpen = isEditing && !!visual && Number(window.innerHeight || 0) - Number(visual.height || 0) > 120;
+        const portrait = hardware === 'tablet' && liveQuery && !keyboardOpen
+          ? livePortrait : (apiPortrait === null ? livePortrait : apiPortrait);
         window.OPDeviceHardware = hardware;
         window.OPDeviceOrientation = portrait ? 'portrait' : 'landscape';
         return hardware === 'phone' || (hardware === 'tablet' && portrait) ? 'phone' : 'large';
@@ -89,6 +100,61 @@
       root.dataset.opDisplayMode = isStandalone ? 'standalone' : 'browser';
       root.dataset.opDevice = deviceMode;
       root.dataset.opOrientation = window.OPDeviceOrientation;
+
+      // An early, independent layout observer: tablet shell changes must not
+      // depend on later, potentially cached page-specific scripts or reloads.
+      function syncTabletShell() {
+        const previous = root.dataset.opDevice;
+        const next = detectDeviceMode();
+        const phone = next === 'phone';
+        const tablet = window.OPDeviceHardware === 'tablet';
+        root.classList.toggle('op-device-phone', phone);
+        root.classList.toggle('op-device-large', !phone);
+        root.classList.toggle('op-device-tablet', tablet);
+        root.dataset.opHardware = window.OPDeviceHardware;
+        root.dataset.opDevice = next;
+        root.dataset.opOrientation = window.OPDeviceOrientation;
+        const body = document.body;
+        if (body) {
+          body.classList.toggle('op-device-phone', phone);
+          body.classList.toggle('op-device-large', !phone);
+          body.classList.toggle('op-device-tablet', tablet);
+          body.classList.toggle('op-mobile-pro-v72', phone);
+          body.dataset.opHardware = window.OPDeviceHardware;
+          body.dataset.opOrientation = window.OPDeviceOrientation;
+          // Other viewport metrics continue to be owned by app.js.
+        }
+        if (previous !== next && typeof window.OPSyncPlatformState === 'function') {
+          window.OPSyncPlatformState();
+        }
+      }
+      window.OPSyncTabletShell = syncTabletShell;
+      const scheduleTabletShellSync = function () {
+        syncTabletShell();
+        if (typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(syncTabletShell);
+        }
+        // Real tablets can update screen and viewport geometry asynchronously.
+        window.setTimeout(syncTabletShell, 120);
+        window.setTimeout(syncTabletShell, 360);
+      };
+      window.addEventListener('orientationchange', scheduleTabletShellSync, { passive: true });
+      window.addEventListener('resize', syncTabletShell, { passive: true });
+      document.addEventListener('DOMContentLoaded', syncTabletShell);
+      window.addEventListener('pageshow', scheduleTabletShellSync);
+      const orientationQuery = typeof window.matchMedia === 'function'
+        ? window.matchMedia('(orientation: portrait)') : null;
+      if (orientationQuery) {
+        if (typeof orientationQuery.addEventListener === 'function') {
+          orientationQuery.addEventListener('change', scheduleTabletShellSync);
+        } else if (typeof orientationQuery.addListener === 'function') {
+          orientationQuery.addListener(scheduleTabletShellSync);
+        }
+      }
+      const physicalOrientation = window.screen && window.screen.orientation;
+      if (physicalOrientation && typeof physicalOrientation.addEventListener === 'function') {
+        physicalOrientation.addEventListener('change', scheduleTabletShellSync);
+      }
     })();
   </script>
 
@@ -128,8 +194,8 @@
     }
   </script>
 
-  <link rel="stylesheet" href="/app.css?v=8.3.3" />
-  <link rel="stylesheet" href="/rebrand.css?v=8.3.3" />
+  <link rel="stylesheet" href="/app.css?v=8.3.4" />
+  <link rel="stylesheet" href="/rebrand.css?v=8.3.4" />
   <link rel="stylesheet" href="/design-system.css?v=8.3.1" />
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/detalhamento-v80.css?v=8.0.80" />
@@ -150,13 +216,13 @@
     window.__OP_MANUAL_PURCHASE_CLEAR_LOCAL_DRAFT = <%- JSON.stringify(!!manualPurchaseDraftClearRequested).replace(/</g, '\\u003c') %>;
   </script>
   <link rel="stylesheet" href="/finance-quick-add-v820.css?v=8.2.3" />
-  <link rel="stylesheet" href="/form-sheet-v822.css?v=8.3.3" />
+  <link rel="stylesheet" href="/form-sheet-v822.css?v=8.3.4" />
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/finance-control-v820.css?v=8.2.7" />
   <% } %>
   <link rel="stylesheet" href="/desktop-drawer-v830.css?v=8.3.0" />
   <script defer src="/desktop-drawer-v830.js?v=8.3.0"></script>
-  <script defer src="/app.js?v=8.3.3"></script>
+  <script defer src="/app.js?v=8.3.4"></script>
   <script defer src="/finance-quick-add-v820.js?v=8.2.3"></script>
   <script defer src="/form-sheet-v823.js?v=8.2.6"></script>
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>

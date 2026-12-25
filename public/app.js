@@ -118,6 +118,7 @@
     }
   }
 
+  window.OPSyncPlatformState = syncPlatformState;
   syncPlatformState();
   document.addEventListener('DOMContentLoaded', syncPlatformState);
   window.addEventListener('load', syncPlatformState);

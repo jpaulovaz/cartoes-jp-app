@@ -1,9 +1,7 @@
 const axios = require('axios');
 const path = require('path');
 const crypto = require('crypto');
-const { execFile } = require('child_process');
-const { promisify } = require('util');
-const execFileAsync = promisify(execFile);
+const { execFileSync } = require('child_process');
 const repository = require('../repositories/statementPdf.repository');
 
 const WORKER_STATE = {
@@ -872,9 +870,9 @@ async function enrichValidatedRowsInstallments({ rows = [], config, providerKey,
   }
 }
 
-async function extractPdfText(pdfPath) {
+function extractPdfText(pdfPath) {
   try {
-    const { stdout: raw } = await execFileAsync('pdftotext', ['-layout', '-enc', 'UTF-8', pdfPath, '-'], {
+    const raw = execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', pdfPath, '-'], {
       encoding: 'utf8',
       maxBuffer: 50 * 1024 * 1024
     });
@@ -1341,7 +1339,7 @@ async function processQueuedJob(job) {
     return;
   }
 
-  const extractedText = await extractPdfText(sourcePath);
+  const extractedText = extractPdfText(sourcePath);
   const issuerHint = detectIssuerHint(extractedText, job.originalFilename);
   repository.saveArtifact({
     jobId: job.id,

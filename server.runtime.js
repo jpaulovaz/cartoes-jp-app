@@ -8397,8 +8397,6 @@ try { purchaseSharingService.bootstrapPluggyRulesFromEndings(); } catch (error) 
 
 const pluggyL5SchedulerService = createL5Service(db, { onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, duplicateService: pluggyDuplicateService, shareService: purchaseSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService });
 const pluggyL5Scheduler = createPluggyScheduler(pluggyL5SchedulerService);
-const { createPluggyManualSyncQueue } = require('./src/pluggy/manual-sync-queue');
-const pluggyManualSyncQueue = createPluggyManualSyncQueue(db, { syncService: pluggyL5SchedulerService });
 const { createPluggyWebhookService } = require('./src/services/pluggyWebhook.service');
 const { createPluggyItemLifecycleService } = require('./src/services/pluggyItemLifecycle.service');
 const pluggyItemLifecycleService = createPluggyItemLifecycleService({
@@ -8517,7 +8515,7 @@ registerCardsRoutes(app, {
 });
 
 // Pluggy L1: isolated, read-only routes and settings integration.
-app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, purchaseSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService, manualSyncQueue: pluggyManualSyncQueue }));
+app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, purchaseSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService }));
 
 
 function normalizeImportDuplicateText(value) {
@@ -13077,7 +13075,6 @@ function startSchedulers() {
   restartBackupScheduler();
   pluggyL5Scheduler.start();
   pluggyWebhookService.startProcessor();
-  pluggyManualSyncQueue.start();
 }
 
 function stopSchedulers() {
@@ -13089,7 +13086,6 @@ function stopSchedulers() {
   clearBackupScheduler();
   pluggyL5Scheduler.stop();
   pluggyWebhookService.stopProcessor();
-  pluggyManualSyncQueue.stop();
 }
 
 function resolveListeningPort(server, fallbackPort) {

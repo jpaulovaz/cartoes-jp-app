@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.8` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.4.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,29 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pre-Producao 8.4.0 - operacoes em segundo plano (etapas 1 e 2)
+
+Nova capacidade compativel: fila persistente `background_jobs` no SQLite para WhatsApp (resumo),
+resumo mensal por email, backup administrativo manual e `Verificar agora` / primeira consulta Pluggy.
+Os pedidos retornam sem aguardar servicos externos; a conclusao e gravada e gera notificacao.
+A fila possui escopo por usuario, impede duplicacao durante processamento, criptografa o conteudo
+pendente com chave local `data/.background-jobs.key` (arquivo confidencial, fora do Git),
+limpa o conteudo dos trabalhos finalizados, verifica permissoes antes de executar e nao repete
+automaticamente operacoes interrompidas apos reinicio do PM2. Uma falha continua com status de erro,
+sem ser apresentada como envio concluido. `GET /background-jobs/:id` permite consultar apenas os proprios resultados.
+
+**Instalacao:** migration aditiva obrigatoria (`npm run migrate`); nao exige novas dependencias nem novos
+segredos no `.env`. Backup do SQLite consistente antes de atualizar, `git pull`, migration e restart do
+PM2 da Pre-Producao; reabrir PWA para renovar `app.js`/Service Worker.
+A chave de criptografia local precisa ser preservada em backups privados do servidor se houver trabalhos
+pendentes; nunca coloca-la no ZIP ou no Git. Interrupcoes podem significar envio externo concluido sem
+confirmacao local: conferir antes de reenviar. A rotina automatica Pluggy existente permanece independente. O bootstrap L5 deixa de recriar datas de agendamento para conexoes pausadas.
+
+**Fase 3 nao implementada:** importacao de CSV/Pluggy em lote, compartilhamentos historicos,
+reconciliacao massiva, emails de boas-vindas e manutencao SQLite permanecem com comportamento anterior
+ate receberem tratamentos especificos de consistencia e testes. Nenhuma regra financeira, rateio, fechamento
+ou migracao MariaDB foi alterada. Ver `docs/releases/8.4.0.md`.
 
 ## Pre-Producao 8.3.8 - desligamento seguro de projecao orfa e mapeamentos
 

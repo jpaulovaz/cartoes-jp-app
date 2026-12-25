@@ -112,7 +112,7 @@ function migratePluggyL5(db){
   const hasLinks=db.prepare(`SELECT MAX(imported_at) AS imported_at FROM pluggy_financial_links
     WHERE user_id=? AND item_id=?`);
   const activate=db.prepare('UPDATE pluggy_import_policies SET activated_at=? WHERE user_id=? AND item_id=? AND activated_at IS NULL');
-  const schedule=db.prepare('UPDATE pluggy_items SET next_sync_at=? WHERE user_id=? AND item_id=? AND next_sync_at IS NULL');
+  const schedule=db.prepare('UPDATE pluggy_items SET next_sync_at=? WHERE user_id=? AND item_id=? AND next_sync_at IS NULL AND auto_sync_enabled=1');
   const firstNext=new Date(Date.now()+6*60*60*1000).toISOString();
   for(const p of policies){
     const linked=hasLinks.get(p.user_id,p.item_id)?.imported_at||null;

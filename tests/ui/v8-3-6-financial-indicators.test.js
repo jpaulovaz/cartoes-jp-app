@@ -66,13 +66,15 @@ test('8.3.6: dois fundos coloridos em /month removidos, preservando dados financ
 
 test('8.3.6: CSS somente nas sete paginas acordadas e cache PWA versionado', () => {
   const header=get('views/partials/header.ejs');
-  assert.match(header, /\/financial-indicators-v836\.css\?v=8\.3\.8/);
+  const current=require('../../package.json').version;
+  assert.ok(header.includes('/financial-indicators-v836.css?v='+current));
   for(const page of ['detalhamento','geral','summary','month','cards-overview','bank-account','analytics'])
     assert.ok(header.includes(page));
   const sw=get('public/sw.js');
-  assert.match(sw,/acerttapay-static-v8\.3\.8-sharing-ui1/);
-  assert.match(sw,/financial-indicators-v836\.css\?v=8\.3\.8/);
-  const current=require('../../package.json').version;
-  assert.equal(current,'8.3.8');
+  assert.ok(sw.includes('acerttapay-static-v'+current+'-'));
+  assert.ok(sw.includes('/financial-indicators-v836.css?v='+current));
+  const [major,minor,patch]=current.split('.').map(Number);
+  assert.equal(major,8);
+  assert.ok(minor>3 || (minor===3 && patch>=8));
   assert.equal(require('../../package-lock.json').version,require('../../package.json').version);
 });

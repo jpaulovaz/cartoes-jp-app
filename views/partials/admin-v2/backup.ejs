@@ -6,13 +6,17 @@
   <div class="dl-row"><span class="dl-key">Google Drive</span><span class="dl-value"><%=backupPanel.googleConnected?'Conectado'+(backupPanel.googleEmail?' · '+backupPanel.googleEmail:''):'Não conectado'%></span></div>
   <div class="dl-row"><span class="dl-key">Retenção</span><span class="dl-value"><%=backupPanel.keepCountLabel%></span></div>
   <div class="dl-row"><span class="dl-key">Pastas locais</span><span class="dl-value"><%=backupPanel.localPrimaryDisplay%><br><%=backupPanel.localSecondaryDisplay%></span></div>
+  <% if(backupPanel.backgroundJob){ %>
+    <div class="dl-row"><span class="dl-key">Última solicitação manual</span>
+      <span class="dl-value"><%=backupPanel.backgroundJob.status==='done'?'Concluída':backupPanel.backgroundJob.status==='error'?'Falhou':backupPanel.backgroundJob.status==='interrupted'?'Interrompida':'Em andamento'%></span></div>
+  <% } %>
   <div class="au-actions" style="margin-top:14px">
-    <form method="POST" action="/admin/backup/run"><button type="submit" class="btn primary" <%=backupPanel.running||backupPanel.restoring?'disabled':''%>>Executar backup</button></form>
+    <form method="POST" action="/admin/backup/run"><button type="submit" class="btn primary" <%=backupPanel.running||backupPanel.restoring||backupPanel.backgroundBusy?'disabled':''%>>Executar backup</button></form>
     <a class="btn" href="<%=backupPanel.guideUrl%>"><%-ico('download',15)%> Guia PDF</a>
     <% if(backupPanel.googleConnected){ %><form action="/admin/backup/google/disconnect" method="POST" data-au-confirm="disconnect-drive"><button class="btn" type="submit">Desconectar Drive</button></form>
     <% }else if(backupPanel.googleReadyForAuth){ %><a class="btn" href="/admin/backup/google/connect">Conectar Google Drive</a>
     <% }else{ %><span class="au-notice-line">Configure o login Google antes de conectar o Drive.</span><% } %>
-    <button type="button" class="btn danger" data-au-restore-open <%=backupPanel.running||backupPanel.restoring?'disabled':''%>>Restaurar backup</button>
+    <button type="button" class="btn danger" data-au-restore-open <%=backupPanel.running||backupPanel.restoring||backupPanel.backgroundBusy?'disabled':''%>>Restaurar backup</button>
   </div>
  </div>
 </section>

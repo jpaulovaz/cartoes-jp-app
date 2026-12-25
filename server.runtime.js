@@ -3020,6 +3020,14 @@ function ensureDefaultOwnerPerson(userId, preferredName, preferredEmail = null) 
 
 function renderAdmin(res, { error = null, success = null, activeSection = 'overview' } = {}) {
   const sectionKey = normalizeAdminSectionKey(activeSection);
+  const latestBackupJob = sectionKey === 'backup' && res?.req?.user?.id
+    ? backgroundJobQueue.recentForUser(res.req.user.id, 15).find(job => job.kind === 'manual_backup')
+    : null;
+  const backupState = sectionKey === 'backup' ? buildBackupAdminState() : null;
+  if (backupState) {
+    backupState.backgroundJob = latestBackupJob || null;
+    backupState.backgroundBusy = latestBackupJob && ['queued','running'].includes(latestBackupJob.status);
+  }
   const isSettingsSection = SETTING_SECTIONS.some((section) => section.key === sectionKey);
   const needsEmailPanel = sectionKey === 'email' || sectionKey === 'access';
   const overviewPushPanel = sectionKey === 'overview' ? buildPushAdminState() : null;
@@ -3034,7 +3042,7 @@ function renderAdmin(res, { error = null, success = null, activeSection = 'overv
     users: sectionKey === 'access' ? buildAdminUsers() : [],
     settingsSections: isSettingsSection ? buildAdminSettingsSections([sectionKey]) : [],
     statusCards: sectionKey === 'overview' ? buildAdminStatusCards(overviewPushPanel) : [],
-    backupPanel: sectionKey === 'backup' ? buildBackupAdminState() : null,
+    backupPanel: backupState,
     emailState: needsEmailPanel ? buildEmailAdminState(res?.req, { timeZone: getBackupRuntimeConfig().timeZone }) : null,
     pushPanel: sectionKey === 'push' ? buildPushAdminState() : null,
     databasePanel: sectionKey === 'database' ? buildDatabaseAdminState() : null,
@@ -6785,6 +6793,22 @@ function createNotification({ userId, type, title, body = null, href = null, rel
   return result;
 }
 
+const { createBackgroundQueue } = require('./src/background/queue');
+const { createBackgroundRoutes } = require('./src/background/routes');
+const backgroundJobQueue = createBackgroundQueue(db, {
+  onCompleted: ({ id, userId, kind, status, message, result }) => {
+    const titles = {
+      whatsapp_summary: status === 'done' ? 'Resumo enviado' : 'Envio pelo WhatsApp não concluído',
+      monthly_email: status === 'done' ? 'Resumo enviado por e-mail' : 'E-mail não enviado',
+      manual_backup: status === 'done' ? 'Backup concluído' : 'Backup não concluído',
+      pluggy_check: status === 'done' ? 'Atualização concluída' : 'Atualização não concluída'
+    };
+    createNotification({userId, type:'background_operation', title:titles[kind] || 'Operação concluída',
+      body: message, href:result?.href || (kind === 'pluggy_check' ? '/pluggy' : '/geral'),
+      relatedType:'background_job', relatedId:id});
+  }
+});
+
 const financeDueAlertService = createFinanceDueAlertService({
   db, createNotification, isUserNotificationGroupEnabled, formatMoney:formatBRLFromCents
 });
@@ -8515,7 +8539,7 @@ registerCardsRoutes(app, {
 });
 
 // Pluggy L1: isolated, read-only routes and settings integration.
-app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, purchaseSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService }));
+app.use('/pluggy', createPluggyRouter({ db, ensureAuthenticated, setFlash, safeRenderView, onNewTransactions: notifyPluggyNewTransactions, onDuplicateCases: notifyPluggyDuplicateCases, onTransactionChanges: notifyPluggyTransactionChanges, notifyShareEvent: notifyPluggyShareEvent, notifySharedTransactionEvent: notifyPluggySharedTransactionEvents, shareService: pluggyShareService, duplicateService: pluggyDuplicateService, localCardSharingService, purchaseSharingService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId, bankAccountService, jobQueue:backgroundJobQueue }));
 
 
 function normalizeImportDuplicateText(value) {
@@ -12582,6 +12606,7 @@ registerSummaryRoutes(app, {
 
 registerMonthlyEmailSummaryRoutes(app, {
   ensureAuthenticated,
+  jobQueue: backgroundJobQueue,
   parseMonthYear,
   buildMonthlyReviewViewModel,
   buildMonthTransactionsCsvExport,
@@ -12739,12 +12764,24 @@ async function buildSharePixContext({ userId, month, year, person, totalCents, p
 }
 
 registerSocialShareRoutes(app, {
+  jobQueue: backgroundJobQueue,
   ensureAuthenticated, safeRenderView, setFlash, formatBRLFromCents,
   isAdminUser, parseMonthYear, parseChronologicalOrder,
   getPersonStatementExportData, buildSharePixContext,
   decoratePersonPhoneForView, DEFAULT_PHONE_COUNTRY,
   normalizePhoneForWhatsapp, getSettingText
 });
+
+// Register the workers after their services are fully initialized.
+require('./src/background/handlers').registerBackgroundHandlers(backgroundJobQueue, {
+  getUserRecord,isAdminUser,normalizePhoneForWhatsapp,getSettingText,DEFAULT_PHONE_COUNTRY,
+  parseMonthYear,buildMonthlyReviewViewModel,buildMonthTransactionsCsvExport,
+  getEmailRuntimeConfig,isEmailConfigured,normalizeEmail,buildAppUrl,
+  createEmailDeliveryEvent,finalizeEmailDeliveryEvent,getNextEmailAttemptNo,
+  sendEmail,logEmailFlowError,buildEmailTransportLogContext,
+  createServerBackup,pluggyL5SchedulerService
+});
+app.use(createBackgroundRoutes({ queue:backgroundJobQueue, ensureAuthenticated }));
 
 // --- ROTAS DO detalhamento ---
 
@@ -12758,6 +12795,7 @@ registerFinanceControlRoutes(app, { db, service:financeControlService, ensureAut
 // ===== PÁGINA DE ADMIN (GERENCIAR USUÁRIOS) =====
 registerAdminCoreRoutes(app, {
   ensureAuthenticated,
+  jobQueue: backgroundJobQueue,
   backupRestoreUpload,
   renderAdmin,
   isAdminUser,
@@ -13073,6 +13111,7 @@ function startSchedulers() {
   restartRecurringScheduler();
   restartDatabaseMaintenanceScheduler();
   restartBackupScheduler();
+  backgroundJobQueue.start();
   pluggyL5Scheduler.start();
   pluggyWebhookService.startProcessor();
 }
@@ -13084,6 +13123,7 @@ function stopSchedulers() {
   clearRecurringScheduler();
   clearDatabaseMaintenanceScheduler();
   clearBackupScheduler();
+  backgroundJobQueue.stop();
   pluggyL5Scheduler.stop();
   pluggyWebhookService.stopProcessor();
 }

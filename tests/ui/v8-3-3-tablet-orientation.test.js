@@ -115,7 +115,7 @@ test('8.3.3: version, load order and PWA cache are aligned; no migration',()=>{
   const pack=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
   const sw=read('public/sw.js');
-  assert.match(pack.version, /^8\.3\.\d+$/);
+  assert.match(pack.version, /^8\.\d+\.\d+$/);
   assert.equal(lock.version,pack.version); assert.equal(lock.packages[''].version,pack.version);
   assert.deepEqual(pack.dependencies,lock.packages[''].dependencies);
   for(const asset of ['app.js','app.css','rebrand.css','form-sheet-v822.css']){

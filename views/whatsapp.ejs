@@ -677,6 +677,19 @@
         throw new Error(result.error || 'Falha na API de envio.');
       }
 
+      if (result.accepted && result.jobId) {
+        showWhatsappToast('Envio iniciado.', 'success', { title:'WhatsApp' });
+        const outcome = await window.AcerttaPayBackground.waitFor(result.jobId, 30000);
+        if (outcome.status === 'error' || outcome.status === 'interrupted') {
+          throw new Error(outcome.message || 'Não foi possível concluir o envio.');
+        }
+        if (outcome.status === 'pending') {
+          showWhatsappToast('O envio continua. Você será avisado ao concluir.', 'info', { title:'WhatsApp' });
+          return;
+        }
+        showWhatsappToast(outcome.message || 'Resumo enviado.', 'success', { title:'Envio concluido' });
+        return;
+      }
       showWhatsappToast(
         whatsappPixPayload
           ? 'Imagem do resumo enviada pelo WhatsApp, seguida do código Pix.'

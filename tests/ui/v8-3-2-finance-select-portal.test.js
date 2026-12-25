@@ -38,8 +38,9 @@ test('8.3.2: modal financeiro preservado na versão 8.3.3 e assets renovados', (
   const lock = JSON.parse(read('package-lock.json'));
   const header = read('views/partials/header.ejs');
   const sw = read('public/sw.js');
-  assert.match(pack.version, /^8\.3\.\d+$/);
-  assert.ok(Number(pack.version.split('.')[2]) >= 6);
+  const parts = pack.version.split('.').map(Number);
+  assert.equal(parts[0], 8);
+  assert.ok(parts[1] > 3 || (parts[1] === 3 && parts[2] >= 6));
   assert.equal(lock.version, pack.version);
   assert.equal(lock.packages[''].version, pack.version);
   assert.deepEqual(pack.dependencies, lock.packages[''].dependencies);

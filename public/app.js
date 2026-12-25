@@ -1909,7 +1909,7 @@
       }
 
       setMonthlyEmailLoading(form, true);
-      setMonthlyEmailStatus(statusNode, 'Enviando seu resumo... o carteiro digital ja saiu correndo.', 'info');
+      setMonthlyEmailStatus(statusNode, 'Iniciando envio...', 'info');
 
       try {
         const response = await fetch(`/monthly-summary-email/${year}/${month}/send`, {
@@ -1928,6 +1928,18 @@
         }
         if (!response.ok || !payload || payload.ok === false || payload.success === false) {
           throw new Error(payload?.message || payload?.error || 'Nao consegui mandar esse resumo agora.');
+        }
+        if (payload.accepted && payload.jobId) {
+          setMonthlyEmailStatus(statusNode, 'Envio iniciado.', 'info');
+          const tracked = await window.AcerttaPayBackground.waitFor(payload.jobId, 30000);
+          if (tracked.status === 'error' || tracked.status === 'interrupted') {
+            throw new Error(tracked.message || 'Não foi possível concluir o envio.');
+          }
+          if (tracked.status === 'pending') {
+            setMonthlyEmailStatus(statusNode, 'O envio continua. Você será avisado ao concluir.', 'info');
+            return;
+          }
+          payload.message = tracked.message || 'Resumo enviado por e-mail.';
         }
         const message = payload.message || 'Resumo enviado por e-mail.';
         setMonthlyEmailStatus(statusNode, message, 'success');
@@ -5786,4 +5798,26 @@
       }
     }
   });
+})();
+
+// Durable operations can finish after the user leaves the current page.
+// This helper only checks status while the page is open; the server records the outcome.
+(function () {
+  async function waitFor(jobId, maxMs = 30000) {
+    const id = Number(jobId);
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('Operação inválida.');
+    const deadline = Date.now() + maxMs;
+    while (Date.now() < deadline) {
+      await new Promise(resolve => window.setTimeout(resolve, 1800));
+      if (document.hidden) continue;
+      const response = await fetch(`/background-jobs/${id}`, {
+        credentials: 'same-origin', headers:{Accept:'application/json'}, cache:'no-store'
+      });
+      if (!response.ok) throw new Error('Não foi possível consultar a operação.');
+      const state = await response.json();
+      if (['done','error','interrupted'].includes(state.status)) return state;
+    }
+    return { status:'pending' };
+  }
+  window.AcerttaPayBackground = { waitFor };
 })();

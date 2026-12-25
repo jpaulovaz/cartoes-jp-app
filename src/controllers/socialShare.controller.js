@@ -34,11 +34,23 @@ function createSocialShareController(deps = {}) {
     },
 
     async sendWhatsappSummary(req, res) {
-      const result = await service.sendWhatsappSummary({
-        userId: req.user.id,
-        body: req.body
-      });
-      return res.status(result.status || 200).json(result.body);
+      if (!deps.jobQueue) {
+        const result = await service.sendWhatsappSummary({ userId:req.user.id, body:req.body });
+        return res.status(result.status || 200).json(result.body);
+      }
+      const validated = await service.sendWhatsappSummary({ userId:req.user.id, body:req.body, validateOnly:true });
+      if (validated.status !== 200) return res.status(validated.status || 400).json(validated.body);
+      try {
+        const job = deps.jobQueue.enqueue({
+          userId:req.user.id, kind:'whatsapp_summary', scopeKey:`whatsapp:${req.user.id}`,
+          payload:{ body:req.body }
+        });
+        return res.status(202).json({ success:true, accepted:true, jobId:job.id,
+          statusUrl:`/background-jobs/${job.id}`, message:'Envio iniciado.' });
+      } catch (error) {
+        return res.status(error.statusCode || 500).json({ error:error.statusCode === 413
+          ? 'A imagem é muito grande para enviar.' : 'Não foi possível iniciar o envio.' });
+      }
     }
   };
 }

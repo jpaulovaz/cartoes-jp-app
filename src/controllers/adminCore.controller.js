@@ -89,6 +89,16 @@ function createAdminCoreController(deps = {}) {
     },
 
     async runBackup(req, res) {
+      if (deps.jobQueue) {
+        if (!deps.isAdminUser(req.user.id)) return res.status(403).send('Acesso negado.');
+        try {
+          const job = deps.jobQueue.enqueue({ userId:req.user.id, kind:'manual_backup',
+            scopeKey:'manual_backup:global', payload:{} });
+          return renderAdminState(res, { success:job.status==='done'?'Backup já concluído.':job.reused?'Backup em andamento.':'Backup iniciado.', activeSection:'backup' });
+        } catch (error) {
+          return renderAdminState(res, { error:'Não foi possível iniciar o backup.', activeSection:'backup' });
+        }
+      }
       const result = await service.runBackup(req.user.id);
       if (result.forbidden) return renderForbidden(res, result.forbidden);
       return renderAdminState(res, result.state);

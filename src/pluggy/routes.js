@@ -125,7 +125,7 @@ function csrfCheck(req,res,next) {
   }
   next();
 }
-function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,onTransactionChanges,notifyShareEvent,notifySharedTransactionEvent,shareService,duplicateService,localCardSharingService=null,purchaseSharingService=null,resolvePurchaseCategoryId=null,bankAccountService=null}={}) {
+function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetchImpl,directoryFetchImpl,onNewTransactions,onDuplicateCases,onTransactionChanges,notifyShareEvent,notifySharedTransactionEvent,shareService,duplicateService,localCardSharingService=null,purchaseSharingService=null,resolvePurchaseCategoryId=null,bankAccountService=null,jobQueue=null}={}) {
   const duplicates=duplicateService||createDuplicateService(db,{onNewCases:onDuplicateCases});
   const shares=shareService||createShareService(db,{notifyShareEvent,notifySharedTransactionEvent,duplicateService:duplicates,resolvePurchaseCategoryId});
   const bankAccounts=bankAccountService||createBankAccountsService({db,...(fetchImpl?{fetchImpl}:{} )});
@@ -290,11 +290,21 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try {
       const registered=await registerItem(repo,req.user.id,itemId,clientOpts);
       const bankDiscovery=bankAccounts.discoverAccounts(req.user.id,itemId,registered.accounts||[],registered.metadataWarning?{error:registered.metadataWarning}:{});
-      try{
-        const first=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'initial'});
-        setFlash(req,'success',`Instituição adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} transação(ões). Configure os vinculos dos cartoes antes de definir como importar.`);
-      }catch(syncError){
-        setFlash(req,'error',`Instituição adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexão foi preservada. Selecione Verificar agora para tentar novamente.`);
+      if (jobQueue) {
+        try {
+          jobQueue.enqueue({ userId:req.user.id, kind:'pluggy_check',
+            scopeKey:`pluggy:${req.user.id}:${itemId}`, payload:{ itemId, triggerKind:'initial' } });
+          setFlash(req,'success','Instituição adicionada. Atualização iniciada.');
+        } catch (error) {
+          setFlash(req,'error','Instituição adicionada. Não foi possível iniciar a atualização.');
+        }
+      } else {
+        try{
+          const first=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'initial'});
+          setFlash(req,'success',`Instituição adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} transação(ões). Configure os vinculos dos cartoes antes de definir como importar.`);
+        }catch(syncError){
+          setFlash(req,'error',`Instituição adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexão foi preservada. Selecione Verificar agora para tentar novamente.`);
+        }
       }
       return res.redirect(`/pluggy/items/${itemId}${bankDiscovery.available?'?bank=available':''}`);
     }catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
@@ -308,12 +318,20 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       setFlash(req,'error','Esta instituição foi desativada na Pluggy. O histórico foi preservado, mas novas consultas não estão disponíveis para este Item ID.');
       return res.redirect(`/pluggy/items/${itemId}`);
     }
-    try {const s=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'manual'});
-      const financeText=(s.imported||s.updated||s.confirmed||s.removed||s.review)
-        ? ` Financeiro: ${s.imported||0} nova(s), ${s.updated||0} atualizada(s), ${s.confirmed||0} confirmada(s), ${s.removed||0} removida(s) e ${s.review||0} pendencia(s) para revisao.`
-        : ' Nenhuma alteracao financeira foi necessaria.';
-      setFlash(req,'success',`Consulta concluída: ${s.accounts} conta(s), ${s.bills} fatura(s), ${s.transactions} transação(ões).${financeText}`);
-    }catch(error){setFlash(req,'error',friendly(error));}
+    if (jobQueue) {
+      try {
+        const job = jobQueue.enqueue({ userId:req.user.id, kind:'pluggy_check',
+          scopeKey:`pluggy:${req.user.id}:${itemId}`, payload:{ itemId, triggerKind:'manual' } });
+        setFlash(req,'success',job.status==='done'?'Atualização já concluída.':job.reused?'Atualização em andamento.':'Atualização iniciada.');
+      } catch (error) {setFlash(req,'error','Não foi possível iniciar a atualização.');}
+    } else {
+      try {const s=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'manual'});
+        const financeText=(s.imported||s.updated||s.confirmed||s.removed||s.review)
+          ? ` Financeiro: ${s.imported||0} nova(s), ${s.updated||0} atualizada(s), ${s.confirmed||0} confirmada(s), ${s.removed||0} removida(s) e ${s.review||0} pendencia(s) para revisao.`
+          : ' Nenhuma alteracao financeira foi necessaria.';
+        setFlash(req,'success',`Consulta concluída: ${s.accounts} conta(s), ${s.bills} fatura(s), ${s.transactions} transação(ões).${financeText}`);
+      }catch(error){setFlash(req,'error',friendly(error));}
+    }
     return res.redirect(`/pluggy/items/${itemId}`);
   });
   router.post('/items/:itemId/sync/toggle',csrfCheck,(req,res)=>{

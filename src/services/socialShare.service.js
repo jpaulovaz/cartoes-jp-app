@@ -262,7 +262,7 @@ function createSocialShareService(deps = {}) {
     };
   }
 
-  async function sendWhatsappSummary({ userId, body = {} }) {
+  async function sendWhatsappSummary({ userId, body = {}, validateOnly = false }) {
     if (!repository.isAdminUser(userId)) {
       return { status: 403, body: { error: 'O envio pelo WhatsApp é restrito a administradores.' } };
     }
@@ -292,6 +292,8 @@ function createSocialShareService(deps = {}) {
       if (!base64Data) {
         return { status: 400, body: { error: 'Não consegui montar a imagem do resumo para enviar.' } };
       }
+
+      if (validateOnly) return { status: 200, body: { success: true } };
 
       await sendEvolutionMediaWithFallback(apiUrl, apiKey, instance, cleanNumber, message, base64Data);
 

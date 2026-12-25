@@ -86,7 +86,7 @@ function buildSafePayloadForAudit({ month, year, sections, attachments, csvMeta,
 function createMonthlyEmailSummaryService(deps = {}) {
   const repository = deps.repository || createMonthlyEmailSummaryRepository(deps);
 
-  async function sendMonthlySummaryEmail({ user = {}, params = {}, body = {}, req = null } = {}) {
+  async function sendMonthlySummaryEmail({ user = {}, params = {}, body = {}, req = null, urlsOverride = null, validateOnly = false } = {}) {
     const parsed = repository.parseMonthYear(params.month, params.year);
     if (!parsed) {
       throw createPublicError('Informe um mês e ano válidos.', 400, 'MONTHLY_SUMMARY_BAD_PERIOD');
@@ -111,6 +111,9 @@ function createMonthlyEmailSummaryService(deps = {}) {
     if (!repository.isEmailConfigured || !repository.isEmailConfigured(emailConfig)) {
       throw createPublicError('O correio do app ainda nao esta configurado. Peca para um admin revisar o email transacional em /admin.', 503, 'MONTHLY_SUMMARY_SMTP_NOT_CONFIGURED');
     }
+
+    // Validate the request synchronously, before confirming queue acceptance.
+    if (validateOnly) return { ready:true };
 
     const sections = normalizeSections(body.sections);
     const attachments = normalizeAttachments(body.attachments);
@@ -140,7 +143,7 @@ function createMonthlyEmailSummaryService(deps = {}) {
     }
 
     const analyticsPath = `/analytics/${year}/${month}`;
-    const urls = {
+    const urls = urlsOverride || {
       appUrl: repository.buildAppUrl ? repository.buildAppUrl(req, '/geral') : '/geral',
       analyticsUrl: repository.buildAppUrl ? repository.buildAppUrl(req, analyticsPath) : analyticsPath
     };

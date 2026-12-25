@@ -21,11 +21,25 @@ function createMonthlyEmailSummaryController(deps = {}) {
   return {
     async send(req, res) {
       try {
+        if (deps.jobQueue) {
+          await service.sendMonthlySummaryEmail({ user:req.user, params:req.params,
+            body:req.body, req, validateOnly:true });
+          const { year, month } = req.params;
+          const job = deps.jobQueue.enqueue({ userId:req.user.id, kind:'monthly_email',
+            scopeKey:`monthly_email:${req.user.id}:${year}:${month}`,
+            payload: {
+              year, month, body:req.body,
+              urls: {
+                appUrl: deps.buildAppUrl ? deps.buildAppUrl(req,'/geral') : '/geral',
+                analyticsUrl: deps.buildAppUrl ? deps.buildAppUrl(req,`/analytics/${year}/${month}`) : `/analytics/${year}/${month}`
+              }
+            }
+          });
+          return res.status(202).json({ ok:true, success:true, accepted:true,
+            jobId:job.id, statusUrl:`/background-jobs/${job.id}`, message:'Envio iniciado.' });
+        }
         const result = await service.sendMonthlySummaryEmail({
-          user: req.user,
-          params: req.params,
-          body: req.body,
-          req
+          user: req.user, params: req.params, body: req.body, req
         });
         return res.json(result);
       } catch (error) {

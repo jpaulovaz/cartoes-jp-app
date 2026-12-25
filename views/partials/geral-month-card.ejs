@@ -19,12 +19,12 @@
       <span class="state-text <%= group.isClosed ? 'closed' : '' %>"><%= statusText %></span>
     </div>
     <div class="feature-numbers">
-      <div class="metric primary-metric"><span class="metric-label">Total nas faturas</span><strong><%= formatBRLFromCents(sm.total_cents) %></strong></div>
-      <div class="metric"><span class="metric-label">Pago</span><strong><%= formatBRLFromCents(sm.paid_cents) %></strong></div>
-      <div class="metric"><span class="metric-label">Restante</span><strong><%= formatBRLFromCents(sm.remaining_cents) %></strong></div>
-      <div class="metric"><span class="metric-label">Já reunido</span><strong><%= formatBRLFromCents(sm.gathered_cents) %></strong></div>
-      <div class="metric <%= Number(sm.receivable_cents || 0) > 0 ? 'is-receive' : '' %>"><span class="metric-label">Falta receber</span><strong><%= formatBRLFromCents(sm.receivable_cents) %></strong></div>
-      <div class="metric <%= Number(sm.cash_cents || 0) < 0 ? 'is-cash' : (Number(sm.cash_cents || 0) > 0 ? 'is-receive' : '') %>"><span class="metric-label">Saldo em caixa</span><strong><%= formatBRLFromCents(sm.cash_cents) %></strong></div>
+      <div class="metric primary-metric ap-indicator ap-indicator--solid"><%- include("financial-indicator-icon", {kind:"card"}) %><span class="metric-label">Total nas faturas</span><strong><%= formatBRLFromCents(sm.total_cents) %></strong></div>
+      <div class="metric ap-indicator ap-indicator--paid"><%- include("financial-indicator-icon", {kind:"paid"}) %><span class="metric-label">Pago</span><strong><%= formatBRLFromCents(sm.paid_cents) %></strong></div>
+      <div class="metric ap-indicator ap-indicator--pending"><%- include("financial-indicator-icon", {kind:"pending"}) %><span class="metric-label">Restante</span><strong><%= formatBRLFromCents(sm.remaining_cents) %></strong></div>
+      <div class="metric ap-indicator ap-indicator--income"><%- include("financial-indicator-icon", {kind:"income"}) %><span class="metric-label">Já reunido</span><strong><%= formatBRLFromCents(sm.gathered_cents) %></strong></div>
+      <div class="metric ap-indicator ap-indicator--income <%= Number(sm.receivable_cents || 0) > 0 ? 'is-receive' : '' %>"><%- include("financial-indicator-icon", {kind:"income"}) %><span class="metric-label">Falta receber</span><strong><%= formatBRLFromCents(sm.receivable_cents) %></strong></div>
+      <div class="metric ap-indicator ap-indicator--wallet <%= Number(sm.cash_cents || 0) < 0 ? 'is-cash' : (Number(sm.cash_cents || 0) > 0 ? 'is-receive' : '') %>"><%- include("financial-indicator-icon", {kind:"wallet"}) %><span class="metric-label">Saldo em caixa</span><strong><%= formatBRLFromCents(sm.cash_cents) %></strong></div>
     </div>
     <div class="feature-lower">
       <div class="progress-box">

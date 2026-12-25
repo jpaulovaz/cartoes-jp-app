@@ -115,14 +115,15 @@ test('8.3.3: version, load order and PWA cache are aligned; no migration',()=>{
   const pack=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
   const sw=read('public/sw.js');
-  assert.equal(pack.version,'8.3.5'); assert.equal(lock.version,'8.3.5'); assert.equal(lock.packages[''].version,'8.3.5');
+  assert.equal(pack.version,'8.3.6'); assert.equal(lock.version,'8.3.6'); assert.equal(lock.packages[''].version,'8.3.6');
   assert.deepEqual(pack.dependencies,lock.packages[''].dependencies);
   for(const asset of ['app.js','app.css','rebrand.css','form-sheet-v822.css']){
-    const pattern=`/${asset}?v=8.3.5`;
+    const version = asset === 'form-sheet-v822.css' ? '8.3.5' : '8.3.6';
+    const pattern=`/${asset}?v=${version}`;
     assert.ok(header.includes(pattern),pattern);
     assert.ok(sw.includes(pattern),pattern);
   }
-  assert.match(sw,/acerttapay-static-v8\.3\.5-purchase-unified1/);
+  assert.match(sw,/acerttapay-static-v8\.3\.6-indicators1/);
   assert.match(header,/root\.dataset\.opHardware/);
   assert.match(header,/root\.dataset\.opDevice = deviceMode/);
 });

@@ -1,0 +1,15 @@
+<% /* Indicadores financeiros v8.3.6: icones decorativos reutilizaveis, sem alterar a semantica financeira. */
+  const indicatorPaths = {
+    income: '<path d="M4 17 10 11l4 4 6-8"/><path d="M15 7h5v5"/>',
+    expense: '<path d="m4 7 6 6 4-4 6 8"/><path d="M15 17h5v-5"/>',
+    paid: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    pending: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    wallet: '<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M3 10h18M16 15h2M7 6V4h11"/>',
+    card: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 10h18M7 15h5"/>',
+    forecast: '<path d="M3 19h18M5 15l5-5 4 3 5-7"/><path d="M15 6h4v4"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 11a3 3 0 0 0 0-6M17 14a5 5 0 0 1 4 5v1"/>',
+    balance: '<path d="M3 19h18M6 16V9M12 16V5M18 16v-5"/>',
+  };
+  const pathForIndicator = indicatorPaths[String(typeof kind === 'string' ? kind : '')] || indicatorPaths.wallet;
+%>
+<span class="ap-indicator__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><%- pathForIndicator %></svg></span>

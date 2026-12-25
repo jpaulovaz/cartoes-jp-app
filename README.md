@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.5` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.6` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,12 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.3.6 — indicadores financeiros e superfícies padronizadas
+
+PATCH exclusivamente visual sobre 8.3.5: faixa superior fina e ícone correspondente ao significado dos indicadores de `/detalhamento`, `/geral`, `/summary`, `/month`, `/cards-overview` e `/analytics`. KPIs com fundo verde preexistente preservam esse fundo, sem faixa, recebendo apenas ícone branco. `/bank-account` não recebe faixas e tem superfícies brancas no tema claro. Cards e painéis de gráficos coloridos anteriormente recebem superfícies neutras brancas no tema claro e neutras escuras no tema escuro. Estilos compartilhados em `public/financial-indicators-v836.css` e ícones EJS em `views/partials/financial-indicator-icon.ejs`; `public/sw.js` e URLs de cache atualizados.
+
+Não há mudança de valores, cálculos, componentes financeiros interativos, bancos, migrations ou dependências. Testes de interface: 743 casos (579 aprovados e 164 falhas históricas idênticas à baseline); testes financeiros e serviços dirigidos: 153 (143 aprovados e mesmas 10 falhas históricas); testes novos 7/7; QA sintético Chromium: 42 cenários (7 páginas x 3 resoluções x 2 temas). `npm test` completo não terminou no limite do ambiente; não foi homologado no servidor. Ver `docs/releases/8.3.6.md` e `docs/CONTINUIDADE_8.3.6.md`.
 
 ## Pré-Produção 8.3.5 — compras e modais unificados
 

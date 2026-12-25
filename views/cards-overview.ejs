@@ -67,9 +67,9 @@
   <section class="overview panel" aria-label="Resumo das faturas">
     <h2 class="summary-title"><%= overviewPeriod %></h2>
     <div class="stats">
-      <div class="stat featured"><span class="stat-label">Total nas faturas</span><strong class="money numeric"><%= overviewMoney(overviewTotals.total) %></strong></div>
-      <div class="stat"><span class="stat-label">Pago</span><strong class="money numeric"><%= overviewMoney(overviewTotals.paid) %></strong></div>
-      <div class="stat"><span class="stat-label">Restante</span><strong class="money numeric"><%= overviewMoney(overviewTotals.remaining) %></strong></div>
+      <div class="stat featured ap-indicator ap-indicator--solid"><%- include("partials/financial-indicator-icon", {kind:"card"}) %><span class="stat-label">Total nas faturas</span><strong class="money numeric"><%= overviewMoney(overviewTotals.total) %></strong></div>
+      <div class="stat ap-indicator ap-indicator--paid"><%- include("partials/financial-indicator-icon", {kind:"paid"}) %><span class="stat-label">Pago</span><strong class="money numeric"><%= overviewMoney(overviewTotals.paid) %></strong></div>
+      <div class="stat ap-indicator ap-indicator--pending"><%- include("partials/financial-indicator-icon", {kind:"pending"}) %><span class="stat-label">Restante</span><strong class="money numeric"><%= overviewMoney(overviewTotals.remaining) %></strong></div>
     </div>
     <div class="progress-box">
       <div class="progress-line"><span>Cartões · acompanhamento</span><strong><%= overviewPercent %>% pago</strong></div>

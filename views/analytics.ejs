@@ -70,17 +70,20 @@
     <div class="op-analytics-v7__panels">
       <section id="analytics-panel-overview" data-op-tab-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview">
         <div class="op-analytics-v7__kpis">
-          <article class="op-analytics-v7__kpi op-analytics-v7__kpi--main">
+          <article class="op-analytics-v7__kpi op-analytics-v7__kpi--main ap-indicator ap-indicator--expense">
+            <%- include("partials/financial-indicator-icon", {kind:"expense"}) %>
             <span class="op-analytics-v7__kpi-label">Gastos no mês</span>
             <strong><%= formatBRLFromCents(currentSpendCents) %></strong>
             <small><%= currentLabel %> · Sua parte nos cartões</small>
           </article>
-          <article class="op-analytics-v7__kpi">
+          <article class="op-analytics-v7__kpi ap-indicator ap-indicator--<%= deltaCents > 0 ? "expense" : (deltaCents < 0 ? "income" : "forecast") %>">
+            <%- include("partials/financial-indicator-icon", {kind:deltaCents > 0 ? "expense" : (deltaCents < 0 ? "income" : "forecast")}) %>
             <span class="op-analytics-v7__kpi-label">Em relação a <%= compareLabel %></span>
             <strong><%= deltaCents > 0 ? '+' : deltaCents < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(deltaCents)) %></strong>
             <small class="op-analytics-v7__variation <%= deltaTone(deltaCents) %>"><%= signedPercent(deltaPct) %></small>
           </article>
-          <article class="op-analytics-v7__kpi">
+          <article class="op-analytics-v7__kpi ap-indicator ap-indicator--forecast">
+            <%- include("partials/financial-indicator-icon", {kind:"forecast"}) %>
             <span class="op-analytics-v7__kpi-label">Média dos últimos 6 meses</span>
             <strong><%= formatBRLFromCents(averageSixCents) %></strong>
             <small>Referência para comparar seus gastos</small>
@@ -210,8 +213,8 @@
       <section id="analytics-panel-flow" data-op-tab-panel="flow" role="tabpanel" aria-labelledby="analytics-tab-flow" hidden>
         <header class="op-analytics-v7__section-intro"><div><h2>Fluxo financeiro</h2><p>Valores recebidos e pagos, pelas datas reais.</p></div></header>
         <div class="op-analytics-v7__kpis ap-finance-flow-kpis">
-          <% [['Recebido',currentFlow.income_cents],['Pago',currentFlow.total_outflow_cents],['Resultado',currentFlow.result_cents],['Pendente',currentFlow.pending_cents]].forEach(([label,cents])=>{ %>
-          <article class="op-analytics-v7__kpi"><span class="op-analytics-v7__kpi-label"><%=label%> · <%=selectedMonthName%></span><strong class="<%=cents<0?'is-negative':''%>"><%=formatBRLFromCents(cents)%></strong></article>
+          <% [['Recebido',currentFlow.income_cents,'income'],['Pago',currentFlow.total_outflow_cents,'paid'],['Resultado',currentFlow.result_cents,currentFlow.result_cents < 0 ? 'expense' : 'wallet'],['Pendente',currentFlow.pending_cents,'pending']].forEach(([label,cents,tone])=>{ %>
+          <article class="op-analytics-v7__kpi ap-indicator ap-indicator--<%=tone%>"><%- include("partials/financial-indicator-icon", {kind:tone}) %><span class="op-analytics-v7__kpi-label"><%=label%> · <%=selectedMonthName%></span><strong class="<%=cents<0?'is-negative':''%>"><%=formatBRLFromCents(cents)%></strong></article>
           <% }); %>
         </div>
         <div class="op-analytics-v7__flow-workspace">

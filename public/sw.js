@@ -1,11 +1,11 @@
-const STATIC_CACHE = 'acerttapay-static-v8.3.5-purchase-unified1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.5-purchase-unified1';
+const STATIC_CACHE = 'acerttapay-static-v8.3.6-indicators1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.6-indicators1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
   '/tailwind-utilities-v3.css?v=8.1.4',
-  '/app.css?v=8.3.5',
-  '/rebrand.css?v=8.3.5',
+  '/app.css?v=8.3.6',
+  '/rebrand.css?v=8.3.6',
   '/people-social.css',
   '/settings-prototype.css',
   '/admin-prototype.css',
@@ -30,12 +30,13 @@ const PRECACHE_URLS = [
   '/final-screens.css',
   '/month-concept.css',
   '/purchase-unified-v835.css?v=8.3.5',
+  '/financial-indicators-v836.css?v=8.3.6',
   '/month-action-continuity.css',
   '/month-action-continuity.js',
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.3.5',
+  '/app.js?v=8.3.6',
   '/share-receipt-native-capture.js',
   '/sharing-duplicate-review.css',
   '/sharing-duplicate-review.js',
@@ -47,7 +48,7 @@ const PRECACHE_URLS = [
   '/pwa-portrait.js',
   '/pluggy-tabs.js',
   '/pluggy-institution-edit.js',
-  '/manifest.json?v=8.3.5',
+  '/manifest.json?v=8.3.6',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',

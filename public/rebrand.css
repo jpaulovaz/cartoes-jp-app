@@ -2209,7 +2209,7 @@ html.op-device-phone .op-bottom-nav__label--bank { max-width: 4.8rem; white-spac
   --ap-bank-track: #e8f0ed;
   --ap-bank-credit: #168657;
   --ap-bank-debit: #b42339;
-  --ap-bank-panel-surface: #f8fbfa;
+  --ap-bank-panel-surface: #ffffff;
 }
 html.dark {
   --ap-bank-series-1: #49c9ad;
@@ -3171,7 +3171,7 @@ body.op-rebrand-v73 .op-radar-v815 .op-radar-summary-v816__actions svg {
 .op-analytics-v7__card-workspace { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(18rem,.85fr); gap:1rem; align-items:start; }
 
 .op-analytics-v7__card-kpis { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; margin-bottom:.55rem; }
-.op-analytics-v7__card-kpis>div { border:1px solid var(--ap-line); border-radius:var(--ap-radius-control); padding:.6rem .7rem; background:var(--ap-soft); min-width:0; }
+.op-analytics-v7__card-kpis>div { border:1px solid var(--ap-line); border-radius:var(--ap-radius-control); padding:.6rem .7rem; background:var(--ap-bank-panel-surface); min-width:0; }
 .op-analytics-v7__card-kpis span { display:block; color:var(--ap-muted); font-size:.67rem; }
 .op-analytics-v7__card-kpis strong { display:block; color:var(--ap-ink); font-size:.94rem; font-weight:760; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; margin-top:.18rem; }
 .op-analytics-v7__card-workspace .op-analytics-v7__graph-svg { min-height:0; }

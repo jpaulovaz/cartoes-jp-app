@@ -54,7 +54,7 @@ body.op-rebrand-v73.op-device-phone .op-app-main>.op-screen.co83 { max-width:non
 .co83 .overview {margin-bottom:26px}
 .co83 .summary-title {font-size:15px;font-weight:790;padding:17px 18px 12px;letter-spacing:-.32px}
 .co83 .stats {display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:9px;padding:0 17px 16px}
-.co83 .stat {background:var(--surface-2);border:1px solid var(--stroke);border-radius:11px;min-width:0;padding:16px 16px 15px}
+.co83 .stat {background:var(--surface);border:1px solid var(--stroke);border-radius:11px;min-width:0;padding:16px 16px 15px}
 .co83 .stat.featured {background:linear-gradient(124deg,#006d64,#0b9e89);border-color:#118e80;color:#fff}
 .co83 .stat-label {font-size:11px;font-weight:700;display:block;margin-bottom:8px;color:var(--muted)}
 .co83 .stat.featured .stat-label {color:#d7faf1}

@@ -67,7 +67,7 @@ html:not(.dark) .ap-g81 {color-scheme:light;--bg:#f5f8f7;--sidebar:#ffffff;--sur
 .ap-g81 .state-text{font-size:10px;color:var(--accent2);font-weight:800;letter-spacing:.3px}
 .ap-g81 .state-text.closed{color:var(--warn)}
 .ap-g81 .feature-numbers{display:grid;grid-template-columns:minmax(225px,1.15fr) repeat(5,minmax(100px,1fr));gap:8px;padding:0 22px 17px}
-.ap-g81 .metric{border-radius:12px;padding:12px 11px;background:var(--surface2);border:1px solid var(--stroke);min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:93px}
+.ap-g81 .metric{border-radius:12px;padding:12px 11px;background:var(--surface);border:1px solid var(--stroke);min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:93px}
 .ap-g81 .metric.primary-metric{background:linear-gradient(115deg,#076d61,#068f7b);border:0;color:#fff;padding:14px 17px}
 .ap-g81 .metric-label{font-size:10px;font-weight:750;color:var(--muted);white-space:normal;line-height:1.4}
 .ap-g81 .metric strong{font-size:clamp(15px,1.65vw,20px);line-height:1.2;margin-top:7px;letter-spacing:-.4px;white-space:nowrap;font-variant-numeric:tabular-nums}

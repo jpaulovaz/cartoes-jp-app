@@ -78,9 +78,10 @@
                 </header>
 
                 <section class="dv80-overview" aria-label="Resumo financeiro do mês">
-                    <div class="dv80-balance" data-progress-card="cards">
+                    <div class="dv80-balance ap-indicator ap-indicator--solid" data-progress-card="cards">
                         <div class="dv80-balance-top">
                             <span class="dv80-smallcaps">SALDO PREVISTO</span>
+                            <%- include("partials/financial-indicator-icon", {kind: "wallet"}) %>
                             <button type="button" class="dv80-eye op-sensitive-toggle" data-sensitive-toggle aria-pressed="false" aria-label="Ocultar valores sensíveis" title="Ocultar valores sensíveis">
                                 <svg data-sensitive-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
                                 <svg data-sensitive-icon="hidden" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M9.5 5.8A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a16 16 0 0 1-3 3.8M6.3 6.3C3.5 8.1 2 12 2 12s3.8 6.5 10 6.5c1.6 0 3.1-.4 4.3-1"/></svg>
@@ -99,12 +100,13 @@
                     </div>
                     <div class="dv80-metrics">
                         <% [
-                            ['Entradas', financeControl.summary.receipts.total, 'Recebido neste mês'],
-                            ['Despesas do mês', financeControl.summary.fixed.total + financeControl.summary.variables.total, 'Fora dos cartões'],
-                            ['Cartões · sua parte', cardTotalCents, 'Rateios considerados'],
-                            ['Total comprometido', financialCommittedCents, 'Despesas + sua parte nos cartões']
-                        ].forEach(([label, valueCents, description]) => { const available = valueCents !== null; const visibleValue = available ? formatBRLFromCents(valueCents) : '—'; %>
-                            <div class="dv80-metric">
+                            ['Entradas', financeControl.summary.receipts.total, 'Recebido neste mês', 'income'],
+                            ['Despesas do mês', financeControl.summary.fixed.total + financeControl.summary.variables.total, 'Fora dos cartões', 'expense'],
+                            ['Cartões · sua parte', cardTotalCents, 'Rateios considerados', 'card'],
+                            ['Total comprometido', financialCommittedCents, 'Despesas + sua parte nos cartões', 'pending']
+                        ].forEach(([label, valueCents, description, tone]) => { const available = valueCents !== null; const visibleValue = available ? formatBRLFromCents(valueCents) : '—'; %>
+                            <div class="dv80-metric ap-indicator ap-indicator--<%= tone %>">
+                                <%- include("partials/financial-indicator-icon", {kind: tone}) %>
                                 <span class="dv80-metric-title"><%= label %></span>
                                 <strong class="dv80-metric-value" <%- available ? `data-sensitive-text data-sensitive-visible-value="${visibleValue}" data-sensitive-masked-value="${buildMaskedMoneyLabel(visibleValue)}"` : 'aria-label="Indicador aguardando nova fonte de dados"' %>><%= visibleValue %></strong>
                                 <span class="dv80-metric-hint"><%= description %></span>

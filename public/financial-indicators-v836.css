@@ -1,0 +1,100 @@
+/* AcerttaPay 8.3.6 — indicadores financeiros e superfícies padronizadas.
+   Um componente semântico único; nenhum valor, série de gráfico ou regra financeira é alterado. */
+:root {
+  --ap-indicator-surface: #fff;
+  --ap-indicator-income: #2e8653;
+  --ap-indicator-expense: #c45155;
+  --ap-indicator-paid: #8b60b7;
+  --ap-indicator-pending: #c18429;
+  --ap-indicator-card: #417fc6;
+  --ap-indicator-forecast: #8463b7;
+  --ap-indicator-wallet: #078c78;
+}
+html.dark {
+  --ap-indicator-surface: #17282e;
+  --ap-indicator-income: #69d6a0;
+  --ap-indicator-expense: #f49398;
+  --ap-indicator-paid: #c5a0ec;
+  --ap-indicator-pending: #f1bb70;
+  --ap-indicator-card: #8cbaf0;
+  --ap-indicator-forecast: #c6a4e8;
+  --ap-indicator-wallet: #68dbc8;
+}
+.ap-indicator { --ap-indicator-tone: var(--ap-indicator-wallet); position:relative; overflow:hidden; min-width:0; }
+.ap-indicator--income  { --ap-indicator-tone: var(--ap-indicator-income); }
+.ap-indicator--expense { --ap-indicator-tone: var(--ap-indicator-expense); }
+.ap-indicator--paid    { --ap-indicator-tone: var(--ap-indicator-paid); }
+.ap-indicator--pending { --ap-indicator-tone: var(--ap-indicator-pending); }
+.ap-indicator--card    { --ap-indicator-tone: var(--ap-indicator-card); }
+.ap-indicator--forecast { --ap-indicator-tone: var(--ap-indicator-forecast); }
+.ap-indicator--wallet  { --ap-indicator-tone: var(--ap-indicator-wallet); }
+.ap-indicator:not(.ap-indicator--solid)::before {
+  content:""; position:absolute; z-index:1; inset:0 0 auto; height:4px;
+  background:var(--ap-indicator-tone); border-radius:inherit; border-bottom-left-radius:0; border-bottom-right-radius:0;
+  pointer-events:none;
+}
+.ap-indicator__icon {
+  box-sizing:border-box; position:absolute; z-index:1; top:11px; right:11px;
+  display:grid; place-items:center; width:32px; height:32px; border-radius:50%;
+  color:var(--ap-indicator-tone);
+  background:color-mix(in srgb,var(--ap-indicator-tone) 12%,transparent);
+  pointer-events:none;
+}
+.ap-indicator__icon svg { width:18px; height:18px; display:block; flex:none; }
+.ap-indicator--solid::before { display:none; }
+.ap-indicator--solid .ap-indicator__icon { background:transparent; color:#fff; }
+/* O Resumo possui uma regra histórica em body para todos os spans; o ícone não herda seu tom de texto. */
+body.op-design-v716 .ap-summary-kpi > .ap-indicator__icon { color:var(--ap-indicator-tone); }
+body.op-design-v716 .ap-summary-kpi--total > .ap-indicator__icon { color:#fff; }
+/* Reserva espaço aos ícones sem deslocar os valores financeiros nem cortar centavos. */
+.ap-dv80 .dv80-metric.ap-indicator .dv80-metric-title,
+.ap-g81 .metric.ap-indicator .metric-label,
+.co83 .stat.ap-indicator .stat-label,
+.ap-summary-kpi.ap-indicator > span:not(.ap-indicator__icon),
+.op-analytics-v7__kpi.ap-indicator .op-analytics-v7__kpi-label,
+.op-analytics-v7__card-kpis .ap-indicator > span:not(.ap-indicator__icon) {
+  padding-right:32px;
+}
+.ap-dv80 .dv80-balance.ap-indicator--solid .ap-indicator__icon { top:14px; right:52px; }
+.ap-dv80 .dv80-balance.ap-indicator--solid .dv80-smallcaps { padding-right:40px; }
+/* Cards verdes originais mantêm gradiente e recebem apenas um ícone branco. */
+.ap-g81 .metric.primary-metric.ap-indicator--solid .ap-indicator__icon,
+.co83 .stat.featured.ap-indicator--solid .ap-indicator__icon,
+.ap-summary-kpi--total.ap-indicator--solid .ap-indicator__icon { color:#fff; background:transparent; }
+/* Ícones existentes do /month também usam a mesma apresentação circular. */
+.op-month-concept-kpi.ap-indicator > svg {
+  box-sizing:border-box; position:absolute; top:11px; right:11px;
+  transform:none; width:36px; height:36px; padding:9px; border-radius:50%;
+  background:color-mix(in srgb,var(--ap-indicator-tone) 12%,transparent);
+  color:var(--ap-indicator-tone); opacity:1; pointer-events:none;
+}
+/* Uniformidade: superfícies financeiras sem tons diferenciados de fundo. */
+.ap-indicator:not(.ap-indicator--solid) { background:var(--ap-indicator-surface); }
+.op-analytics-v7__panel,
+.op-analytics-v7__table-shell,
+.op-analytics-v7__donut-center,
+.op-analytics-v7__flow-history .op-analytics-v7__table,
+.ap-bank-page :is(.ap-bank-kpi,.op-surface-card) { background:var(--ap-indicator-surface); }
+/* Mantém legibilidade de saldos negativos sem transformar valores positivos em alerta. */
+.op-analytics-v7__kpi.ap-indicator--expense > strong:not(.is-negative),
+.op-analytics-v7__kpi.ap-indicator--income > strong:not(.is-negative) { color:var(--ap-indicator-tone); }
+/* Os elementos dos gráficos continuam usando as cores das suas séries; não recebem faixa. */
+@media (max-width:767px) {
+  .ap-indicator__icon { width:27px; height:27px; top:8px; right:7px; }
+  .ap-indicator__icon svg { width:16px; height:16px; }
+  .ap-dv80 .dv80-metric.ap-indicator .dv80-metric-title,
+  .ap-g81 .metric.ap-indicator .metric-label,
+  .co83 .stat.ap-indicator .stat-label,
+  .ap-summary-kpi.ap-indicator > span:not(.ap-indicator__icon),
+  .op-analytics-v7__kpi.ap-indicator .op-analytics-v7__kpi-label { padding-right:24px; }
+  body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi.ap-indicator > svg {
+    display:block; top:5px; right:5px; width:20px; height:20px; padding:4px;
+  }
+  body.op-mobile-pro-v72 .op-month-concept .op-month-concept-mobile-kpis .op-month-concept-kpi.ap-indicator .op-month-concept-kpi__label { padding-right:10px; }
+}
+@media (max-width:355px) {
+  .ap-dv80 .dv80-metric.ap-indicator .dv80-metric-title,
+  .ap-summary-kpi.ap-indicator > span:not(.ap-indicator__icon) { padding-right:19px; }
+  .ap-dv80 .dv80-metric.ap-indicator .ap-indicator__icon,
+  .ap-summary-kpi.ap-indicator .ap-indicator__icon { width:23px;height:23px;right:5px; }
+}

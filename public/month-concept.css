@@ -26,8 +26,8 @@
 .op-month-concept-mobile-kpis { display: none; }
 .op-month-concept-kpis { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .78rem; }
 .op-month-concept-kpi { position: relative; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 6.8rem; padding: 1rem 4.1rem 1rem 1.1rem; border: 1px solid var(--month-line); border-radius: .82rem; background: var(--month-surface); color: var(--month-ink); text-decoration: none; box-shadow: 0 3px 10px rgba(8,36,36,.035); }
-.op-month-concept-kpi--invoice { border-color: color-mix(in srgb, #0f8090 38%, var(--month-line)); background: linear-gradient(115deg,color-mix(in srgb,#0f8090 9%, var(--month-surface)),var(--month-surface)); }
-.op-month-concept-kpi--receivable { border-color: color-mix(in srgb, var(--month-accent) 52%, var(--month-line)); background: linear-gradient(105deg,color-mix(in srgb,var(--month-accent) 16%, var(--month-surface)),var(--month-surface)); }
+.op-month-concept-kpi--invoice { border-color: var(--month-line); background: var(--month-surface); }
+.op-month-concept-kpi--receivable { border-color: var(--month-line); background: var(--month-surface); }
 .op-month-concept-kpi__label { font-size: .79rem; font-weight: 750; line-height: 1.2; }
 .op-month-concept-kpi__value { margin: .26rem 0; font-size: clamp(1.2rem, 1.8vw, 1.65rem); font-variant-numeric: tabular-nums; letter-spacing: -.035em; line-height: 1.12; overflow-wrap: anywhere; }
 .op-month-concept-kpi--receivable .op-month-concept-kpi__value { color: var(--month-accent); }

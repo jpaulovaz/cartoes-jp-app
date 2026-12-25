@@ -72,27 +72,33 @@
           <h2><%= summaryPeriodTitle %></h2>
         </header>
         <div class="ap-summary-kpis">
-          <div class="ap-summary-kpi ap-summary-kpi--total">
+          <div class="ap-summary-kpi ap-summary-kpi--total ap-indicator ap-indicator--solid">
+            <%- include("partials/financial-indicator-icon", {kind:"card"}) %>
             <span>Total nas faturas</span>
             <strong><%= formatBRLFromCents(cardsPanelTotals.total_cents) %></strong>
           </div>
-          <div class="ap-summary-kpi">
+          <div class="ap-summary-kpi ap-indicator ap-indicator--paid">
+            <%- include("partials/financial-indicator-icon", {kind:"paid"}) %>
             <span>Pago</span>
             <strong data-summary-consolidated-paid><%= formatBRLFromCents(cardsPanelTotals.paid_cents) %></strong>
           </div>
-          <div class="ap-summary-kpi">
+          <div class="ap-summary-kpi ap-indicator ap-indicator--pending">
+            <%- include("partials/financial-indicator-icon", {kind:"pending"}) %>
             <span>Restante</span>
             <strong data-summary-consolidated-remaining class="<%= cardsPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : (cardsPanelTotals.remaining_cents < 0 ? 'op-summary-negative' : 'op-summary-settled') %>"><%= formatBRLFromCents(cardsPanelTotals.remaining_cents) %></strong>
           </div>
-          <div class="ap-summary-kpi">
+          <div class="ap-summary-kpi ap-indicator ap-indicator--income">
+            <%- include("partials/financial-indicator-icon", {kind:"income"}) %>
             <span>Já reunido</span>
             <strong data-summary-cash-inflow><%= formatBRLFromCents(personPanelTotals.paid_cents) %></strong>
           </div>
-          <div class="ap-summary-kpi ap-summary-kpi--receivable">
+          <div class="ap-summary-kpi ap-summary-kpi--receivable ap-indicator ap-indicator--income">
+            <%- include("partials/financial-indicator-icon", {kind:"income"}) %>
             <span>Falta receber</span>
             <strong data-summary-cash-pending class="<%= personPanelTotals.remaining_cents > 0 ? 'op-summary-outstanding' : 'op-summary-settled' %>"><%= formatBRLFromCents(personPanelTotals.remaining_cents) %></strong>
           </div>
-          <div class="ap-summary-kpi ap-summary-kpi--cash">
+          <div class="ap-summary-kpi ap-summary-kpi--cash ap-indicator ap-indicator--wallet">
+            <%- include("partials/financial-indicator-icon", {kind:"wallet"}) %>
             <span>Saldo em caixa</span>
             <strong data-summary-cash-balance-value class="<%= cashReserveToneClass %>"><%= formatBRLFromCents(cashReserveCents) %></strong>
           </div>

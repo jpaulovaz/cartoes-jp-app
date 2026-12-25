@@ -3,6 +3,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const { migrateFinanceDueAlertV829 } = require('../../src/db/financeDueAlertV829');
+const { migrateFinanceControlV820 } = require('../../src/db/financeControlV820');
+const { migrateFinanceReceiptReminderV831 } = require('../../src/db/financeReceiptReminderV831');
 const { createFinanceDueAlertService, shiftDateKey } = require('../../src/services/financeDueAlert.service');
 
 function makeDb(){
@@ -11,6 +13,8 @@ function makeDb(){
  CREATE TABLE users (id INTEGER PRIMARY KEY, status TEXT,deleted_at TEXT);
  CREATE TABLE user_notification_preferences(user_id INTEGER PRIMARY KEY,finance_date_alerts INTEGER DEFAULT 1);
  CREATE TABLE notifications(id INTEGER PRIMARY KEY AUTOINCREMENT,user_id INTEGER,type TEXT,title TEXT,body TEXT,href TEXT);
+ CREATE TABLE closed_months(user_id INTEGER,year INTEGER,month INTEGER);
+ CREATE TABLE purchase_categories(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT,active INTEGER,sort_order INTEGER);
  INSERT INTO users(id,status) VALUES (1,'active'),(2,'active'),(3,'inactive');
  `);
  db.transaction = fn => (...args) => {
@@ -18,6 +22,8 @@ function makeDb(){
   try {const result=fn(...args); db.exec('COMMIT');return result;}
   catch(error){db.exec('ROLLBACK');throw error;}
  };
+ migrateFinanceControlV820(db);
+ migrateFinanceReceiptReminderV831(db);
  return db;
 }
 

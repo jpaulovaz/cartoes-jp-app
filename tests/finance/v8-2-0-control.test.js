@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {DatabaseSync}=require('node:sqlite');
 const {migrateFinanceControlV820}=require('../../src/db/financeControlV820');
+const {migrateFinanceReceiptReminderV831}=require('../../src/db/financeReceiptReminderV831');
 const {createFinanceControlService,dueDate,shiftMonth,parseDate,toMoney}=require('../../src/services/financeControl.service');
 function fixture(){
  const db=new DatabaseSync(':memory:');
@@ -12,7 +13,7 @@ function fixture(){
  CREATE TABLE pluggy_bank_accounts(user_id INTEGER,item_id TEXT,account_id TEXT,enabled INTEGER,remote_present INTEGER,marketing_name TEXT,name TEXT,institution_name TEXT,number_last4 TEXT);`);
  db.exec("INSERT INTO users VALUES(1),(2);INSERT INTO purchase_categories VALUES(1,1,'Casa',1,1),(2,2,'Outra',1,1);INSERT INTO pluggy_bank_accounts VALUES(1,'item1','acc1',1,1,'Conta teste','Corrente','Banco', '1234')");
  db.transaction=fn=>()=>{db.exec('BEGIN');try{const result=fn();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error}};
- migrateFinanceControlV820(db);migrateFinanceControlV820(db);
+ migrateFinanceControlV820(db);migrateFinanceControlV820(db);migrateFinanceReceiptReminderV831(db);
  return {db,service:createFinanceControlService({db})};
 }
 const receipt={description:'Salario',amount:'1234,56',event_date:'2026-12-15',category_id:'1',note:'',bank_item_id:'item1',bank_account_id:'acc1'};
@@ -100,7 +101,17 @@ test('receipt can clear associated bank and preserve it when no bank field is av
  assert.equal(db.prepare('SELECT COUNT(*) n FROM pluggy_bank_accounts').get().n,1);
 });
 
-test('receipt cannot be registered for a future date',()=>{
+test('future receipt is included normally in its own month, with no status or month leakage',()=>{
  const {service:s}=fixture();
- assert.throws(()=>s.saveOneoff(1,'receipt',{...receipt,event_date:'2100-12-15'}),/futura/i);
+ const id=s.saveOneoff(1,'receipt',{...receipt,event_date:'2100-12-15'});
+ const future=s.monthView(1,2100,12);
+ assert.equal(future.summary.receipts.total,123456);
+ assert.equal(future.receipts[0].remind_on_date,1);
+ assert.equal(s.monthView(1,2099,12).summary.receipts.total,0);
+ assert.equal(s.monthView(2,2100,12).summary.receipts.total,0);
+ assert.equal(future.receipts[0].paid_at,null);
+ assert.equal(future.receipts[0].type,'receipt');
+ s.saveOneoff(1,'receipt',{...receipt,event_date:'2100-12-15',amount:'2000,00'},id);
+ assert.equal(s.monthView(1,2100,12).summary.receipts.total,200000);
+ assert.equal(s.monthView(1,2100,12).receipts[0].remind_on_date,1);
 });

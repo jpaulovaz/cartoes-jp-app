@@ -47,6 +47,7 @@
       <div class="ap-of-filters" role="group" aria-label="Filtrar instituições">
         <button type="button" data-ap-of-filter="all" class="op-btn ap-of-filter is-active" aria-pressed="true">Todas</button>
         <button type="button" data-ap-of-filter="connected" class="op-btn ap-of-filter" aria-pressed="false">Conectadas</button>
+        <button type="button" data-ap-of-filter="paused" class="op-btn ap-of-filter" aria-pressed="false">Pausadas</button>
         <button type="button" data-ap-of-filter="attention" class="op-btn ap-of-filter" aria-pressed="false">Precisam atenção</button>
         <button type="button" data-ap-of-filter="deleted" class="op-btn ap-of-filter" aria-pressed="false">Desativadas</button>
       </div>
@@ -65,8 +66,9 @@
           const remoteStatus=String(item.remote_status||'').trim().toUpperCase();
           const remoteDeleted=remoteStatus==='DELETED';
           const attention=!remoteDeleted && (Boolean(item.last_error) || ['LOGIN_ERROR','OUTDATED','WAITING_USER_INPUT'].includes(remoteStatus));
-          const currentStatus=remoteDeleted ? 'deleted' : (attention ? 'attention' : 'connected');
-          const currentStatusLabel=remoteDeleted ? 'Desativada' : (attention ? 'Precisa de atenção' : 'Conectada');
+          const autoPaused=Number(item.auto_sync_enabled)===0;
+          const currentStatus=remoteDeleted ? 'deleted' : (autoPaused ? 'paused' : (attention ? 'attention' : 'connected'));
+          const currentStatusLabel=remoteDeleted ? 'Desativada' : (autoPaused ? 'Consultas pausadas' : (attention ? 'Precisa de atenção' : 'Conectada'));
           const institutionImage=item.institution_effective_logo_url ? ('/pluggy/items/'+item.item_id+'/logo') : (item.connector_image_url || '/institutions/default.svg');
         %>
           <a href="/pluggy/items/<%= item.item_id %>" class="op-pluggy-connection-card ap-of-institution" data-ap-of-institution data-ap-of-status="<%= currentStatus %>" data-ap-of-search-haystack="<%= [item.institution_display_name,item.connector_display_name,item.owner_display_name,item.remote_status].filter(Boolean).join(' ') %>" aria-label="Gerenciar instituição <%= item.institution_display_name %>">
@@ -81,6 +83,7 @@
             <div class="ap-of-institution-state">
               <span class="ap-of-status ap-of-status--<%= currentStatus %>"><span class="ap-of-dot"></span> <%= currentStatusLabel %></span>
               <% if(remoteDeleted){ %><p>Conexão desativada na Pluggy. Histórico preservado.</p><% }
+                 else if(autoPaused){ %><p>Consultas automáticas interrompidas. Histórico preservado.<% if(attention){ %> Há também uma pendência anterior.<% } %></p><% }
                  else if(attention){ %><p>A última consulta falhou. Os dados anteriores foram preservados.</p><% } %>
             </div>
             <div class="ap-of-mini-stats">

@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A versão 8.3.0 foi entregue para validação; sua instalação/homologação depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A versão 8.3.1 é candidata para Pré-Produção; sua instalação/homologação depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,16 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.3.1 — recebimentos futuros e pausa Open Finance
+
+- **Recebimentos futuros:** aceitar data futura no Controle Financeiro; considerar o valor **normalmente** em todos os totais do mês ao qual pertence, sem criar estado pendente ou exigir confirmação posterior. Um marcador técnico `remind_on_date` (default 0) identifica apenas o recebimento lançado antecipadamente.
+- **Aviso no dia:** o agendador financeiro já existente envia no dia cadastrado uma notificação interna e push (se configurado), sem alertar três dias antes para recebimentos, com registro transacional de deduplicação em `fin_v2_receipt_reminder_logs`. Editar a data futura reagenda o aviso; cadastro histórico não dispara notificação retroativa.
+- **Central de Mensagens:** novo catálogo `NTF-079` (`notification.finance.receipt.today`) com título e corpo personalizáveis, usando `{descricao}`, `{valor}` e `{data}`. A personalização é preservada durante migrações subsequentes.
+- **Open Finance:** cartões das instituições mostram “Consultas pausadas” quando `auto_sync_enabled=0`, sem confundir pausa com `DELETED` ou falha; filtro “Pausadas” adicionado. Nenhuma mudança no sincronizador Pluggy.
+- **Migração aditiva exigida** `src/db/financeReceiptReminderV831.js`; `npm run migrate` no ambiente autorizado depois de backup SQLite consistente. Sem novos pacotes de dependência ou alterações em `.env`. Cache PWA `v8.3.1` atualizado.
+- **Testes locais:** 25/25 direcionados, 1.117 gerais (928 aprovados, 188 falhas históricas idênticas à baseline 8.3.0, 1 ignorado); Resumo e Resumo UI aprovados; verificadores de refactor/deployment/theme/rebrand ainda falham por pendências anteriores. Sem homologação autenticada ou visual no servidor.
+- **Instalação e rollback:** `docs/releases/8.3.1.md`; **continuidade:** `docs/CONTINUIDADE_8.3.1.md`. Esta versão não inclui nem reativa o Laboratório MariaDB.
 
 ## Histórico recente: atualização 8.3.0 — Linguagem, seleção de mês em imagens e drawers Desktop (Pré-Produção)
 

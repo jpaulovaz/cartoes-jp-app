@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.3.0-copy-month-drawers1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.0-copy-month-drawers1';
+const STATIC_CACHE = 'acerttapay-static-v8.3.1-finance-reminder1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.1-finance-reminder1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -9,14 +9,14 @@ const PRECACHE_URLS = [
   '/people-social.css',
   '/settings-prototype.css',
   '/admin-prototype.css',
-  '/design-system.css',
+  '/design-system.css?v=8.3.1',
   '/form-sheet-v822.css?v=8.2.9',
   '/form-sheet-v823.js?v=8.2.6',
   '/desktop-drawer-v830.css?v=8.3.0',
   '/desktop-drawer-v830.js?v=8.3.0',
   '/detalhamento-v80.css?v=8.0.80',
   '/finance-control-v820.css?v=8.2.7',
-  '/finance-control-v820.js?v=8.2.9',
+  '/finance-control-v820.js?v=8.3.1',
   '/finance-quick-add-v820.css?v=8.2.3',
   '/finance-quick-add-v820.js?v=8.2.3',
   '/geral-v81.css?v=8.0.81',

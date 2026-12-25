@@ -9,8 +9,8 @@ const read = file => fs.readFileSync(path.join(root, file),'utf8');
 test('release version and service worker cache are consistent', () => {
   const p=JSON.parse(read('package.json'));
   const l=JSON.parse(read('package-lock.json'));
-  assert.equal(p.version,'8.3.0');assert.equal(l.version,p.version);assert.equal(l.packages[''].version,p.version);
-  assert.match(read('public/sw.js'), /acerttapay-static-v8\.3\.0/);
+  assert.equal(l.version,p.version);assert.equal(l.packages[''].version,p.version);
+  assert.ok(read('public/sw.js').includes(`acerttapay-static-v${p.version}`));
   assert.match(read('views/partials/header.ejs'), /desktop-drawer-v830\.js\?v=8\.3\.0/);
 });
 test('desktop panel animations preserve mobile behavior and reduced motion', () => {

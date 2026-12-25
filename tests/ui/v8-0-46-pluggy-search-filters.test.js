@@ -8,22 +8,22 @@ const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const view=read('views/pluggy.ejs');
 const css=read('public/design-system.css');
 
-test('8.0.46: search and four filters share a semantic control region',()=>{
+test('8.0.46: search and five filters share a semantic control region',()=>{
   assert.match(view,/<div class="ap-of-institution-controls">/);
   const section=view.split('<div class="ap-of-institution-controls">')[1].split('<% if (!pluggyItems.length)')[0];
   assert.match(section,/class="ap-of-search-wrap"/);
   assert.match(section,/data-ap-of-search/);
   assert.match(section,/role="group" aria-label="Filtrar instituições"/);
   const ids=[...section.matchAll(/data-ap-of-filter="([^"]+)"/g)].map(x=>x[1]);
-  assert.deepEqual(ids,['all','connected','attention','deleted']);
+  assert.deepEqual(ids,['all','connected','paused','attention','deleted']);
   assert.match(section,/aria-pressed="true"/);
   assert.match(section,/aria-pressed="false"/);
 });
 
-test('8.0.46: desktop search and four buttons occupy equal-width columns',()=>{
+test('8.0.46: desktop search and five buttons occupy equal-width columns',()=>{
   assert.match(css,/\.ap-of-home \.ap-of-institution-controls\s*\{[\s\S]*?width: min\(100%, 620px\)/);
   assert.match(css,/\.ap-of-home \.ap-of-institution-controls \.ap-of-search-wrap\s*\{[\s\S]*?width: 100%/);
-  assert.match(css,/\.ap-of-home \.ap-of-institution-controls \.ap-of-filters\s*\{[\s\S]*?grid-template-columns: repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.ap-of-home \.ap-of-institution-controls \.ap-of-filters\s*\{[\s\S]*?grid-template-columns: repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(css,/\.ap-of-home \.ap-of-institution-controls \.op-btn\.ap-of-filter\s*\{[\s\S]*?min-height: 42px/);
 });
 

@@ -1,4 +1,5 @@
 const BASE_MESSAGE_PREVIEW_FIXTURES = {
+  'notification.finance.receipt.today': { descricao: 'Salário', valor: 'R$ 5.000,00', data: '05/01/2027' },
   'whatsapp.summary.open.caption': { pessoa: 'Maria', periodo: '12/2026', valor_restante: 'R$ 150,00' },
   'whatsapp.summary.auto.second.pix_only': { pix_payload: '000201PIX-EXEMPLO' },
   'push.card_due_today.single.first.partial': {

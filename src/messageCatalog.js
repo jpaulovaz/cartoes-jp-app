@@ -906,7 +906,26 @@ const ADDITIONAL_MESSAGE_CATALOG = [
   }
 ];
 
-const MESSAGE_CATALOG = [...BASE_MESSAGE_CATALOG, ...ADDITIONAL_MESSAGE_CATALOG];
+// Receipt reminders belong to the editable Central de Mensagens, not to a
+// hard-coded notification string in the daily scheduler.
+const FINANCE_RECEIPT_MESSAGE = {
+  catalogId: 'NTF-079',
+  messageKey: 'notification.finance.receipt.today',
+  channel: 'Central de avisos do app + Push',
+  previewRenderer: 'notification',
+  category: 'Controle financeiro',
+  flow: 'Recebimentos futuros',
+  purpose: 'Aviso no dia do recebimento cadastrado antecipadamente',
+  defaultTitle: 'Recebimento previsto para hoje',
+  defaultBody: '{descricao} · {valor} · {data}',
+  variables: [
+    {name:'descricao',required:true,fields:['body']},
+    {name:'valor',required:true,fields:['body']},
+    {name:'data',required:true,fields:['body']}
+  ]
+};
+
+const MESSAGE_CATALOG = [...BASE_MESSAGE_CATALOG, ...ADDITIONAL_MESSAGE_CATALOG, FINANCE_RECEIPT_MESSAGE];
 
 const MESSAGE_CATALOG_BY_KEY = new Map(MESSAGE_CATALOG.map((entry) => [entry.messageKey, entry]));
 const MESSAGE_CATALOG_BY_ID = new Map(MESSAGE_CATALOG.map((entry) => [entry.catalogId, entry]));

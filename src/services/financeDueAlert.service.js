@@ -27,6 +27,29 @@ function createFinanceDueAlertService({ db, financeService, repository, createNo
     for (const userId of repo.activeUsers()) {
       if (!isUserNotificationGroupEnabled(userId, 'finance_due_reminders')) continue;
       result.users += 1;
+      // Future receipts are counted immediately in their month's normal totals.
+      // This flag controls only the day-of notification, never the money.
+      for (const receipt of repo.receiptReminders(userId, dateKey)) {
+        const id=Number(receipt.id);
+        if (!Number.isSafeInteger(id) || id <= 0 || Number(receipt.amount_cents) <= 0) continue;
+        result.candidates += 1;
+        const [year, month] = dateKey.slice(0,7).split('-').map(Number);
+        const created=repo.claimReceiptAndNotify({
+          userId, receiptId:id, dueDate:dateKey,
+          createNotification: () => createNotification({
+            userId, type:'finance_receipt_reminder', groupKey:'finance_due_reminders',
+            messageKey:'notification.finance.receipt.today',
+            messageVariables:{
+              descricao:String(receipt.description || 'Recebimento').trim(),
+              valor:brl(receipt.amount_cents), data:dateLabel(dateKey)
+            },
+            href:`/detalhamento/${year}/${month}?finance_kind=receipt&finance_id=${id}`,
+            relatedType:'finance_receipt', relatedId:id
+          })
+        });
+        if (created) result.created += 1;
+        else result.skipped += 1;
+      }
       for (const { stage, key } of dueDates) {
         const [year, month] = key.slice(0,7).split('-').map(Number);
         const view = finance.monthView(userId, year, month);

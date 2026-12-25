@@ -761,6 +761,7 @@ html.dark .ap-of {
 .ap-of-status { display: inline-flex; align-items: center; gap: 7px; color: var(--of-green); font-size: 12px; font-weight: 800; }
 .ap-of-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
 .ap-of-status--attention { color: var(--of-amber); }
+.ap-of-status--paused { color: var(--of-muted); }
 .ap-of-status--deleted { color: var(--of-muted); }
 .ap-of-institution-state p { margin: 3px 0 0; font-size: 12px; color: var(--of-muted); }
 .ap-of-mini-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; border-top: 1px solid var(--of-line); padding-top: 13px; margin-top: auto; }
@@ -876,7 +877,7 @@ html[data-op-ui-stage="preprod"] .ap-of-home .op-pluggy-connection-card {padding
 }
 .ap-of-home .ap-of-institution-controls .ap-of-filters {
   display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(5,minmax(0,1fr));
   gap: 8px;
 }
 .ap-of-home .ap-of-institution-controls .op-btn.ap-of-filter {

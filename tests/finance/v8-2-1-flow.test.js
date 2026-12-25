@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {DatabaseSync}=require('node:sqlite');
 const {migrateFinanceControlV820}=require('../../src/db/financeControlV820');
+const {migrateFinanceReceiptReminderV831}=require('../../src/db/financeReceiptReminderV831');
 const {createFinanceControlService}=require('../../src/services/financeControl.service');
 const {createSummaryService}=require('../../src/services/summary.service');
 function fixture(){
@@ -15,6 +16,7 @@ function fixture(){
   db.exec("INSERT INTO users VALUES(1),(2); INSERT INTO purchase_categories VALUES(1,1,'Serviços',1,1)");
   db.transaction=fn=>()=>{db.exec('BEGIN');try{const r=fn();db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
   migrateFinanceControlV820(db);
+  migrateFinanceReceiptReminderV831(db);
   return {db,service:createFinanceControlService({db})};
 }
 const base={description:'Teste',category_id:'1',note:''};

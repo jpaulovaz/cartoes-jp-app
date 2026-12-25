@@ -3182,7 +3182,7 @@ function safeRenderView(res, view, locals = {}) {
 const USER_NOTIFICATION_PREFERENCE_GROUPS = Object.freeze([
   { key: 'friendship_activity', title: 'Amizades', description: 'Convites, aceitações e novidades de amizades.' },
   { key: 'card_due_today', title: 'Vencimento da fatura', description: 'Lembretes no dia do vencimento.' },
-  { key: 'finance_due_reminders', title: 'Vencimento de despesas', description: 'Avisos três dias antes e no dia do vencimento de despesas pendentes.' },
+  { key: 'finance_due_reminders', title: 'Despesas e recebimentos', description: 'Despesas três dias antes e no vencimento; recebimentos futuros apenas na data cadastrada.' },
   { key: 'pluggy_review_reminders', title: 'Compras Pluggy para revisar', description: 'Novas possíveis duplicidades e lembrete diário enquanto houver revisão pendente.' },
   { key: 'unassigned_purchase_reminders', title: 'Compras sem pessoas', description: 'Avisa quando uma compra fica sem pessoa e relembra diariamente até você distribuir.' }
 ]);
@@ -3300,7 +3300,7 @@ function resolveNotificationPreferenceGroupKey({ groupKey = null, type = null, t
   if (safeType === 'friend_request' || safeType === 'friendship_update') return 'friendship_activity';
   if (safeType === 'pluggy_duplicate_review' || safeType === 'pluggy_duplicate_reminder') return 'pluggy_review_reminders';
   if (safeType === 'purchase_unassigned_new' || safeType === 'purchase_unassigned_reminder') return 'unassigned_purchase_reminders';
-  if (safeType === 'finance_due_reminder') return 'finance_due_reminders';
+  if (safeType === 'finance_due_reminder' || safeType === 'finance_receipt_reminder') return 'finance_due_reminders';
 
   return null;
 }

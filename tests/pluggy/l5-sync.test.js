@@ -329,3 +329,60 @@ test('L4A upgrade schedules first L5 automatic check six hours from migration, n
     assert.ok(policy.activated_at);assert.equal(policy.mode,'manual');assert.equal(item.next_sync_at,null);
   }finally{m.db.close();}
 });
+
+function v837MockFetch(){
+  return async function fetchImpl(url){
+    const pathname=new URL(url).pathname;
+    let data;
+    if(pathname==='/auth')data={apiKey:'key'};
+    else if(pathname===`/items/${ITEM}`)data=REMOTE;
+    else if(pathname==='/accounts')data={results:[ACCOUNT],totalPages:1};
+    else if(pathname==='/bills')data={results:[BILL],totalPages:1};
+    else if(pathname==='/v2/transactions')data={results:[txn(1)],next:null};
+    else if(pathname==='/identity')data={};
+    else throw new Error('unexpected '+url);
+    return {ok:true,status:200,json:async()=>data};
+  };
+}
+
+test('8.3.7: missing local shared purchase pauses Pluggy retries without marking reconciliation successful',async()=>{
+  const x=fixture();const env={PLUGGY_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
+  try{
+    x.repo.saveCredentials(1,'client-test','secret-test',env);
+    const previous=x.repo.getItem(1,ITEM).last_reconciled_at;
+    const service=createL5Service(x.db,{fetchImpl:v837MockFetch(),env,
+      shareService:{syncRecipientProjectionsForOwner(){const e=new Error('Compra de destino inexistente');e.code='SHARE_RECIPIENT_TXN_MISSING';throw e;}}});
+    await assert.rejects(service.syncAndReconcile(1,ITEM,{triggerKind:'scheduled'}),{code:'SHARE_RECIPIENT_TXN_MISSING'});
+    const item=x.repo.getItem(1,ITEM);
+    assert.equal(item.remote_status,'UPDATED');
+    assert.equal(item.last_error,'SHARE_RECIPIENT_TXN_MISSING');
+    assert.equal(item.auto_sync_enabled,0);
+    assert.equal(item.next_sync_at,null);
+    assert.equal(item.last_reconciled_at,previous);
+    const run=x.db.prepare('SELECT status,error_code FROM pluggy_sync_runs WHERE user_id=1 AND item_id=? ORDER BY id DESC LIMIT 1').get(ITEM);
+    assert.equal(run.status,'RECONCILE_FAILED');
+    assert.equal(run.error_code,'SHARE_RECIPIENT_TXN_MISSING');
+    assert.equal(service.dueItems(new Date('2099-01-01T00:00:00Z')).length,0);
+  }finally{x.db.close();}
+});
+
+test('8.3.7: successful full processing records final success and schedules next sync',async()=>{
+  const x=fixture();const env={PLUGGY_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
+  try{
+    x.repo.saveCredentials(1,'client-test','secret-test',env);
+    let checkedPrematureSuccess=false;
+    const service=createL5Service(x.db,{fetchImpl:v837MockFetch(),env,
+      shareService:{syncRecipientProjectionsForOwner(){
+        const run=x.db.prepare('SELECT status FROM pluggy_sync_runs WHERE user_id=1 AND item_id=? ORDER BY id DESC LIMIT 1').get(ITEM);
+        checkedPrematureSuccess=run.status!=='SUCCESS';
+      }}});
+    const result=await service.syncAndReconcile(1,ITEM,{triggerKind:'scheduled'});
+    assert.equal(checkedPrematureSuccess,true);
+    assert.ok(result);
+    const item=x.repo.getItem(1,ITEM);
+    assert.ok(item.last_reconciled_at);
+    assert.ok(item.next_sync_at);
+    const run=x.db.prepare('SELECT status,error_code FROM pluggy_sync_runs WHERE user_id=1 AND item_id=? ORDER BY id DESC LIMIT 1').get(ITEM);
+    assert.equal(run.status,'SUCCESS');
+  }finally{x.db.close();}
+});

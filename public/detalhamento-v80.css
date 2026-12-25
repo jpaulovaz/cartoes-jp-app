@@ -59,7 +59,9 @@ html.dark .ap-dv80 .dv80-btn-primary{background:#008976;color:white}
 .ap-dv80 .dv80-balance:after{content:"";position:absolute;width:240px;height:240px;right:-85px;top:-134px;background:radial-gradient(circle,rgba(136,231,191,.16),transparent 70%);pointer-events:none}
 .ap-dv80 .dv80-balance-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .ap-dv80 .dv80-balance-top .dv80-smallcaps{color:#b7efe4}
-.ap-dv80 .dv80-eye{width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.09);border-radius:9px;color:white}
+.ap-dv80 .dv80-header-actions .dv80-eye{width:40px;height:40px;min-width:40px;min-height:40px;display:grid;place-items:center;border:1px solid var(--line-strong);background:var(--surface);border-radius:10px;color:var(--text);flex:0 0 40px;cursor:pointer}
+.ap-dv80 .dv80-header-actions .dv80-eye:hover{border-color:var(--accent);color:var(--accent-deep)}
+.ap-dv80 .dv80-header-actions .dv80-eye.is-hidden{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-deep)}
 .ap-dv80 .dv80-eye svg{width:17px;height:17px}
 .ap-dv80 .dv80-balance-value{font-weight:780;letter-spacing:-1.7px;font-size:clamp(33px,3.2vw,45px);margin:7px 0 5px;overflow-wrap:anywhere}
 .ap-dv80 .dv80-balance-caption{margin:0;color:#c0e9e4;font-size:11px;max-width:470px;line-height:1.5}

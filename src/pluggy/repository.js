@@ -151,7 +151,7 @@ function createRepository(db) {
         .run(now, shortText(code, 80), now, userId, itemId);
     })();
   }
-  function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = []) {
+  function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = [], { deferFinalStatus = false } = {}) {
     const now = ISO();
     const hasAvailableCreditLimit = tableColumns('pluggy_accounts').has('available_credit_limit_cents');
     const transactionColumns = tableColumns('pluggy_transactions');
@@ -252,9 +252,10 @@ function createRepository(db) {
           institutionName, institutionName, ownerName, ownerName, shortText(item.connector?.imageUrl, 1000),
           shortText(item.status, 40), shortText(item.executionStatus, 50),
           isoOrNull(item.consentExpiresAt), isoOrNull(item.lastUpdatedAt), now, now, now, userId, itemId);
-      db.prepare(`UPDATE pluggy_sync_runs SET status='SUCCESS',finished_at=?,accounts_count=?,bills_count=?,
+      db.prepare(`UPDATE pluggy_sync_runs SET status=?,finished_at=?,accounts_count=?,bills_count=?,
         transactions_count=?,pages_count=? WHERE id=? AND user_id=? AND item_id=?`)
-        .run(now, counts.accounts, counts.bills, counts.transactions, pages, runId, userId, itemId);
+        .run(deferFinalStatus ? 'RUNNING' : 'SUCCESS', deferFinalStatus ? null : now,
+          counts.accounts, counts.bills, counts.transactions, pages, runId, userId, itemId);
     })();
     return counts;
   }

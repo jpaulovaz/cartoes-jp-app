@@ -59,6 +59,10 @@
                         <p>Acompanhe seus gastos e recebimentos do mês.</p>
                     </div>
                     <div class="dv80-header-actions" aria-label="Ações do mês">
+                            <button type="button" class="dv80-eye op-sensitive-toggle" data-sensitive-toggle aria-pressed="false" aria-label="Ocultar valores sensíveis" title="Ocultar valores sensíveis">
+                                <svg data-sensitive-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+                                <svg data-sensitive-icon="hidden" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M9.5 5.8A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a16 16 0 0 1-3 3.8M6.3 6.3C3.5 8.1 2 12 2 12s3.8 6.5 10 6.5c1.6 0 3.1-.4 4.3-1"/></svg>
+                            </button>
                         <% if (isClosed) { %>
                             <span class="dv80-month-state is-closed"><span aria-hidden="true">●</span> Mês fechado</span>
                         <% } %>
@@ -82,10 +86,6 @@
                         <div class="dv80-balance-top">
                             <span class="dv80-smallcaps">SALDO PREVISTO</span>
                             <%- include("partials/financial-indicator-icon", {kind: "wallet"}) %>
-                            <button type="button" class="dv80-eye op-sensitive-toggle" data-sensitive-toggle aria-pressed="false" aria-label="Ocultar valores sensíveis" title="Ocultar valores sensíveis">
-                                <svg data-sensitive-icon="visible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.7"/></svg>
-                                <svg data-sensitive-icon="hidden" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18M9.5 5.8A11 11 0 0 1 12 5.5c6.2 0 10 6.5 10 6.5a16 16 0 0 1-3 3.8M6.3 6.3C3.5 8.1 2 12 2 12s3.8 6.5 10 6.5c1.6 0 3.1-.4 4.3-1"/></svg>
-                            </button>
                         </div>
                         <strong class="dv80-balance-value <%= financialBalanceCents<0?'is-negative':'' %>" data-sensitive-text data-sensitive-visible-value="<%=balanceLabel%>" data-sensitive-masked-value="<%=buildMaskedMoneyLabel(balanceLabel)%>"><%=balanceLabel%></strong>
                         <p class="dv80-balance-caption"></p>

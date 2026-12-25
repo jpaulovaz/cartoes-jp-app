@@ -6929,6 +6929,9 @@ function deleteTransactionsAndAllocations(userId, rows) {
   ).values());
 
   if (!uniqueRows.length) return 0;
+  // This primitive is also used by recurring cleanups and expanded installment scopes.
+  // Never permit a received purchase to be deleted through an indirect code path.
+  assertNoProtectedFinancialTargets(userId, uniqueRows);
 
   const deleteAllocation = db.prepare("DELETE FROM allocations WHERE transaction_id = ? AND user_id = ?");
   const deleteTransaction = db.prepare("DELETE FROM transactions WHERE id = ? AND user_id = ?");
@@ -8418,6 +8421,13 @@ const isSharedPluggyFinancialTxn = (userId,txnId) => !!purchaseSharingService.ge
 const hasPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id));
 const hasSharedPluggyFinancialRows = (userId,rows) => (rows||[]).some(r=>isSharedPluggyFinancialTxn(userId,r.id));
 const hasProtectedPluggyRows = (userId,rows) => (rows||[]).some(r=>isPluggyFinancialTxn(userId,r.id)||isSharedPluggyFinancialTxn(userId,r.id));
+function assertNoProtectedFinancialTargets(userId, rows) {
+  if (hasProtectedPluggyRows(userId, rows)) {
+    const error = new Error('Compras bancarias e recebidas nao podem ser alteradas por operacoes sobre parcelas ou recorrencias.');
+    error.code = 'PROTECTED_FINANCIAL_TARGET';
+    throw error;
+  }
+}
 // O motor 8.0.0 reconcilia alterações já materializadas após commits.
 // Novas atribuições históricas são tratadas explicitamente no ponto do rateio.
 app.use((req,res,next)=>{
@@ -11341,6 +11351,9 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     ? 'single'
     : String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getEditableTransactionScopeRows(userId, txn, applyScope);
+  if (hasProtectedPluggyRows(userId, targetRows)) {
+    return respondError(409, 'A selecao inclui compras bancarias ou recebidas. Edite somente parcelas permitidas.');
+  }
 
   const lockedTarget = targetRows.find((row) => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
@@ -11712,13 +11725,18 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
 
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = getInstallmentScopeRows(userId, txn, applyScope);
+  if (hasProtectedPluggyRows(userId, targetRows)) {
+    setFlash(req, 'error', 'A selecao inclui compra recebida ou bancaria. Use Contestar compra ou escolha apenas parcelas locais.');
+    return res.redirect(`/month/${txn.year}/${txn.month}`);
+  }
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     setFlash(req, "error", getMonthLockMessage(lockedTarget.month, lockedTarget.year));
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
 
-  db.transaction(() => {
+  try {
+    db.transaction(() => {
     targetRows.forEach(targetTxn => {
       if (targetTxn.recurring_rule_id && targetTxn.month && targetTxn.year) {
         db.prepare(`
@@ -11728,7 +11746,11 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
       }
     });
     deleteTransactionsAndAllocations(userId, targetRows);
-  })();
+    })();
+  } catch (error) {
+    setFlash(req, 'error', error.message || 'Nao foi possivel excluir essas compras.');
+    return res.redirect(`/month/${txn.year}/${txn.month}`);
+  }
 
   const deletedCount = targetRows.length;
   setFlash(req, "success", deletedCount > 1 ? `${deletedCount} lançamento(s) excluído(s).` : "Lançamento excluído.");
@@ -11863,6 +11885,9 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
   const regularRows = sourceRows.filter(row => !isPluggyFinancialTxn(userId, row.id));
   const applyScope = String(req.body.apply_scope || 'single').trim().toLowerCase();
   const targetRows = regularRows.length ? collectScopedTxnRows(userId, regularRows, applyScope) : [];
+  if (hasProtectedPluggyRows(userId, targetRows)) {
+    return res.status(409).json({ ok: false, error: 'A operacao alcancaria compras recebidas ou bancarias. Revise o escopo.' });
+  }
   const lockedTarget = targetRows.find(row => isMonthClosed(userId, row.month, row.year));
   if (lockedTarget) {
     return res.status(423).json({ ok: false, error: getMonthLockMessage(lockedTarget.month, lockedTarget.year) });
@@ -11948,6 +11973,9 @@ app.post("/month/:year/:month/bulk/move", ensureAuthenticated, (req, res) => {
 
   if (!moveTargets.length) {
     return res.status(400).json({ ok: false, error: 'Nenhum lançamento elegível para movimentação.' });
+  }
+  if (hasProtectedPluggyRows(userId, moveTargets)) {
+    return res.status(409).json({ ok: false, error: 'A movimentacao alcancaria compras recebidas ou bancarias. Revise o escopo.' });
   }
 
   const lockedDestination = moveTargets.find(row => isMonthClosed(userId, row.target_month, row.target_year));

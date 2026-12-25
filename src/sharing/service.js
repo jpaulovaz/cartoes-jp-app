@@ -104,8 +104,23 @@ function createPurchaseSharingService(deps = {}) {
   function restoreTransactionSnapshot(userId, txnId, snapshot) {
     const tx = snapshot?.transaction;
     if (!tx) return false;
-    updateTxnBase.run(tx.card_id, tx.txn_date, tx.description, tx.amount_cents, tx.card_number || null, tx.raw_json || null,
-      tx.due_month || null, tx.due_year || null, userId, txnId);
+    if (updateTxnBase.run(tx.card_id, tx.txn_date, tx.description, tx.amount_cents, tx.card_number || null, tx.raw_json || null,
+      tx.due_month || null, tx.due_year || null, userId, txnId).changes !== 1) {
+      throw fail('SHARE_RECIPIENT_TXN_MISSING', 'A compra a restaurar nao existe. Revise a projecao.');
+    }
+    // Snapshots novos e antigos preservam os vinculos de parcelas e recorrencias.
+    const restoreLinks = [];
+    const linkValues = [];
+    for (const column of ['parent_txn_id', 'recurring_rule_id']) {
+      if (transactionColumns.has(column) && Object.prototype.hasOwnProperty.call(tx, column)) {
+        restoreLinks.push(`${column}=?`);
+        linkValues.push(tx[column] || null);
+      }
+    }
+    if (restoreLinks.length) {
+      db.prepare(`UPDATE transactions SET ${restoreLinks.join(',')} WHERE user_id=? AND id=?`)
+        .run(...linkValues, userId, txnId);
+    }
     if (hasPurchaseCategory) updateTxnCategory.run(tx.purchase_category_id || null, userId, txnId);
     deleteAlloc.run(userId, txnId);
     for (const a of snapshot.allocations || []) insertAlloc.run(userId, txnId, a.person_id, a.share_cents, nowIso());
@@ -283,6 +298,10 @@ function createPurchaseSharingService(deps = {}) {
     const { month, year } = txMonth(source);
     if (!month || !year) throw fail('SHARE_COMPETENCE_INVALID', 'Não foi possível identificar o mês da fatura desta compra.');
     const currentRecipient = projection.recipient_txn_id ? recipientTxnById.get(recipientUserId, projection.recipient_txn_id) : null;
+    // A projecao nunca pode reaproveitar um ID que nao pertence mais ao destinatario.
+    if (projection.recipient_txn_id && !currentRecipient) {
+      throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Compra vinculada ao compartilhamento nao encontrada. Exige revisao local.');
+    }
     const currentPeriod = txMonth(currentRecipient);
     const currentPeriodDiffers = !!currentRecipient && currentPeriod.month && currentPeriod.year
       && (currentPeriod.month !== month || currentPeriod.year !== year);
@@ -311,12 +330,15 @@ function createPurchaseSharingService(deps = {}) {
 
     const destination = resolveDestinationCard(recipientUserId, projection.owner_user_id, source.card_id);
     const raw = buildProjectionRaw(projection, source, owner);
-    const categoryId = recipientCategoryId(recipientUserId, source.id, projection);
     let recipientTxnId = Number(reuseTxnId || projection.recipient_txn_id || 0);
     let created = false;
     let before = recipientTxnId ? snapshotTransaction(recipientUserId, recipientTxnId) : null;
+    if (recipientTxnId && !before) {
+      throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Compra de destino ausente antes da materializacao.');
+    }
 
-    db.transaction(() => {
+    return db.transaction(() => {
+      const categoryId = recipientCategoryId(recipientUserId, source.id, projection);
       if (!recipientTxnId) {
         const values = [recipientUserId, destination.cardId, source.txn_date, source.description, amount,
           source.owner_card_last4 || source.card_number || null, raw, month, year];
@@ -328,12 +350,13 @@ function createPurchaseSharingService(deps = {}) {
         if (self?.id) insertAlloc.run(recipientUserId, recipientTxnId, self.id, amount, nowIso());
         created = true;
       } else {
-        updateTxnBase.run(destination.cardId, source.txn_date, source.description, amount, source.owner_card_last4 || source.card_number || null,
-          raw, month, year, recipientUserId, recipientTxnId);
+        if (updateTxnBase.run(destination.cardId, source.txn_date, source.description, amount, source.owner_card_last4 || source.card_number || null,
+          raw, month, year, recipientUserId, recipientTxnId).changes !== 1) {
+          throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Compra de destino nao atualizada.');
+        }
         if (hasPurchaseCategory && !projection.category_local_override) updateTxnCategory.run(categoryId, recipientUserId, recipientTxnId);
         rescaleRecipientAllocations(recipientUserId, recipientTxnId, amount);
       }
-    })();
 
     const next = repo.updateProjection(projection.id, {
       recipientTxnId, recipientCardId: destination.cardId, syntheticCardId: destination.syntheticCardId || projection.synthetic_card_id,
@@ -350,11 +373,15 @@ function createPurchaseSharingService(deps = {}) {
     if (next.synthetic_card_id) refreshSyntheticStatement(recipientUserId, next.synthetic_card_id, month, year);
     if (notify && created && !deferReceived) notifyReceived(next, source);
     return { projection: next, source, created, updated: !created, localId: recipientTxnId };
+    })();
   }
 
   function removeMaterializedProjection(projection, source, { state = 'removed', notify = true, preserveRecipientSnapshot = false } = {}) {
     const recipientTxnId = Number(projection.recipient_txn_id || 0);
     const recipientRow = recipientTxnId ? recipientTxnById.get(projection.recipient_user_id, recipientTxnId) : null;
+    if (recipientTxnId && !recipientRow) {
+      throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Compra de destino ausente antes da remocao de compartilhamento.');
+    }
     // A remoção altera a competência onde a projeção está materializada; se ela
     // estiver fechada, a origem pode mudar, mas o histórico da destinatária não.
     const monthSource = recipientRow || source || repo.getSourceTransaction(projection.owner_user_id, projection.owner_txn_id) || projection.pending?.sourceSnapshot || {};
@@ -365,7 +392,7 @@ function createPurchaseSharingService(deps = {}) {
       return { projection: next, pending: true };
     }
     const snapshot = recipientTxnId ? snapshotTransaction(projection.recipient_user_id, recipientTxnId) : null;
-    db.transaction(() => {
+    return db.transaction(() => {
       if (recipientTxnId) {
         if (projection.manual_snapshot) restoreTransactionSnapshot(projection.recipient_user_id, recipientTxnId, projection.manual_snapshot);
         else {
@@ -373,7 +400,6 @@ function createPurchaseSharingService(deps = {}) {
           deleteTxn.run(projection.recipient_user_id, recipientTxnId);
         }
       }
-    })();
     const next = repo.updateProjection(projection.id, {
       state,
       // Quando uma compra manual é restaurada ela volta a ser totalmente local.
@@ -388,6 +414,7 @@ function createPurchaseSharingService(deps = {}) {
     if (projection.synthetic_card_id && month && year) refreshSyntheticStatement(projection.recipient_user_id, projection.synthetic_card_id, month, year);
     if (notify && projection.state === 'active') notifyRemoved(next, source);
     return { projection: next, removed: true };
+    })();
   }
 
   function isFutureBlocked(source, recipientUserId) {
@@ -466,6 +493,10 @@ function createPurchaseSharingService(deps = {}) {
     const recipientUserId = Number(allocation.linked_user_id || 0);
     if (!recipientUserId || recipientUserId === Number(ownerUserId)) return { skipped: 'not_linked' };
     const existing = repo.getProjection(ownerUserId, source.id, recipientUserId);
+    if (existing?.recipient_txn_id && ['active', 'source_change_pending', 'source_removed_pending', 'eligible'].includes(existing.state)
+        && !recipientTxnById.get(recipientUserId, existing.recipient_txn_id)) {
+      throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Projecao com compra de destino inexistente.');
+    }
     if (!repo.activeFriendship(ownerUserId, recipientUserId)) {
       if (existing && existing.state === 'active') detachProjection(existing, 'friendship_ended');
       return { skipped: 'friendship' };
@@ -635,22 +666,41 @@ function createPurchaseSharingService(deps = {}) {
     const source = repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id);
     if (!source) throw fail('SHARE_SOURCE_NOT_FOUND', 'A compra original não existe mais.');
     if (decision === 'keep_existing') {
-      p = repo.updateProjection(p.id, { state: 'duplicate_kept_existing', duplicateDecision: 'keep_existing', pending: null });
-      repo.addEvent(p, 'duplicate_keep_existing', { actorUserId: recipientUserId });
-      return p;
+      return db.transaction(() => {
+        const current = repo.getProjectionById(projectionId);
+        if (current?.state !== 'duplicate_pending') throw fail('SHARE_DUPLICATE_NOT_PENDING', 'Essa revisao ja foi resolvida.');
+        const next = repo.updateProjection(current.id, { state: 'duplicate_kept_existing', duplicateDecision: 'keep_existing', pending: null });
+        repo.addEvent(next, 'duplicate_keep_existing', { actorUserId: recipientUserId });
+        return next;
+      })();
     }
     if (decision === 'show_both') {
-      p = repo.updateProjection(p.id, { state: 'eligible', duplicateDecision: 'show_both' });
-      return materializeProjection(p, source, { notify: true, forceDuplicateReview: false }).projection;
+      return db.transaction(() => {
+        const current = repo.getProjectionById(projectionId);
+        if (current?.state !== 'duplicate_pending') throw fail('SHARE_DUPLICATE_NOT_PENDING', 'Essa revisao ja foi resolvida.');
+        const next = repo.updateProjection(current.id, { state: 'eligible', duplicateDecision: 'show_both' });
+        return materializeProjection(next, source, { notify: true, forceDuplicateReview: false }).projection;
+      })();
     }
     if (decision === 'replace_manual') {
       const allowed = (p.duplicate_candidates || []).find((c) => Number(c.id) === Number(candidateTxnId) && c.safeReplace);
       if (!allowed) throw fail('SHARE_DUPLICATE_REPLACE_INVALID', 'Escolha uma compra manual válida.');
       const candidate = recipientTxnById.get(recipientUserId, candidateTxnId);
       if (!candidate || candidate.import_id) throw fail('SHARE_DUPLICATE_REPLACE_INVALID', 'Essa compra não pode ser substituída.');
-      const snapshot = snapshotTransaction(recipientUserId, candidateTxnId);
-      p = repo.updateProjection(p.id, { state: 'eligible', duplicateDecision: 'replace_manual', manualSnapshot: snapshot, recipientTxnId: Number(candidateTxnId), recipientCreated: false });
-      return materializeProjection(p, source, { notify: true, forceDuplicateReview: false, reuseTxnId: Number(candidateTxnId) }).projection;
+      return db.transaction(() => {
+        const current = repo.getProjectionById(projectionId);
+        const candidateNow = recipientTxnById.get(recipientUserId, candidateTxnId);
+        if (current?.state !== 'duplicate_pending' || !candidateNow || candidateNow.import_id
+            || repo.getProjectionByRecipientTxn(recipientUserId, candidateTxnId)
+            || db.prepare("SELECT 1 FROM pluggy_financial_links WHERE user_id=? AND local_txn_id=? AND state='active' LIMIT 1")
+              .get(recipientUserId, candidateTxnId)) {
+          throw fail('SHARE_DUPLICATE_REPLACE_INVALID', 'A compra manual mudou. Revise a duplicidade novamente.');
+        }
+        const snapshot = snapshotTransaction(recipientUserId, candidateTxnId);
+        if (!snapshot) throw fail('SHARE_DUPLICATE_REPLACE_INVALID', 'A compra manual nao esta disponivel.');
+        const next = repo.updateProjection(current.id, { state: 'eligible', duplicateDecision: 'replace_manual', manualSnapshot: snapshot, recipientTxnId: Number(candidateTxnId), recipientCreated: false });
+        return materializeProjection(next, source, { notify: true, forceDuplicateReview: false, reuseTxnId: Number(candidateTxnId) }).projection;
+      })();
     }
     throw fail('SHARE_DUPLICATE_DECISION_INVALID', 'Escolha uma opção válida.');
   }

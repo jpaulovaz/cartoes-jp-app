@@ -103,6 +103,8 @@ test('8.3.4: page sync is independent from route JS and PWA cache is bumped', ()
   assert.match(headerScript, /root\.dataset\.opDevice = next/);
   assert.match(headerScript, /body\.classList\.toggle\('op-mobile-pro-v72', phone\)/);
   assert.match(app, /window\.OPSyncPlatformState = syncPlatformState/);
-  assert.match(read('public/sw.js'), /acerttapay-static-v8\.3\.6-indicators1/);
-  assert.equal(JSON.parse(read('package.json')).version,'8.3.6');
+  const version=JSON.parse(read('package.json')).version;
+  assert.match(version,/^8\.3\.\d+$/);
+  assert.ok(read('public/sw.js').includes('acerttapay-static-v'+version+'-'));
+  assert.equal(JSON.parse(read('package-lock.json')).version,version);
 });

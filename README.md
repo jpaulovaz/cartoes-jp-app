@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.6` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.7` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,12 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pre-Producao 8.3.7 - integridade de compartilhamentos, Pluggy e refinamentos visuais
+
+PATCH **8.3.6 -> 8.3.7** sobre baseline SQLite consolidada. Protege compras recebidas contra exclusao, edicao e movimentacao indiretas por escopo de parcelas/recorrencias; impede atualizacao de compra de destino inexistente; torna materializacao, remocao e decisao `replace_manual` transacionais; e restaura os vinculos financeiros do snapshot da compra manual. Pluggy so confirma `SUCCESS` depois dos processamentos locais; falha de integridade local pausa novas consultas automaticas e preserva o erro para revisao, sem apagar contas. Inclui `scripts/diagnose-share-projections-837.py` para verificacao read-only e simulacao de elegibilidade de reparo, **sem reparo automatico**.
+
+Dois refinamentos visuais aprovados: mover o botao Olho para as acoes do cabecalho de `/detalhamento` e inserir circulo branco com 15% de opacidade nos icones de todos os cards verdes, sem faixa. Preserva tema escuro, mobile, PWA e desktop. Nao modifica regras de competencia, centavos, meses fechados ou rateios. Nao inclui SQL de reparo nem altera esquema; sem migration ou dependencias adicionais. **A compra 3351 e as 18 projecoes em parcelas permanecem intactas.** Uso em Pre-Producao somente apos revisao; Producao exige homologacao separada. Consulte `docs/releases/8.3.7.md` e `docs/CONTINUIDADE_8.3.7.md`.
 
 ## Pré-Produção 8.3.6 — indicadores financeiros e superfícies padronizadas
 

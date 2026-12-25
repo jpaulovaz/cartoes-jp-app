@@ -70,6 +70,8 @@ const messages = {
   L5_ITEM_SYNC_TOGGLE_FAILED: 'Nao foi possivel alterar o agendamento desta conexao.',
   L5_POLICY_ACTIVATION_FAILED: 'A importacao ocorreu, mas a ativacao da rotina automatica nao foi concluida.',
   RECONCILE_FAILED: 'A coleta foi concluida, mas a conciliacao financeira falhou. O snapshot integro foi preservado para nova tentativa.',
+  SHARE_RECIPIENT_TXN_MISSING: 'A compra vinculada a um compartilhamento nao foi encontrada no AcerttaPay. A consulta automatica foi pausada; revise o vinculo antes de reativar.',
+  LOCAL_INTEGRITY_CONSTRAINT: 'A coleta Pluggy terminou, mas uma restricao local do SQLite impediu a conciliacao. A consulta automatica foi pausada para proteger os dados.',
   L5_ACTIVATION_CONFIRM_REQUIRED: 'Confirme explicitamente a ativacao desta politica.',
   L5_ACTIVATION_STALE: 'A previa mudou. Confirme novamente a previa atual antes de ativar a rotina.',
   L52_ACCOUNT_NOT_FOUND: 'Conta Pluggy não encontrada.',

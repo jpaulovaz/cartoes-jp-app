@@ -81,7 +81,7 @@ async function syncItem(repo, userId, itemId, opts = {}) {
       pages += billsData.pages + txData.pages;
       entries.push({ account, bills: billsData.results, transactions: txData.results });
     }
-    const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results);
+    const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results, { deferFinalStatus: !!opts.deferFinalStatus });
     await enrichInstitution(repo, api, userId, itemId, accountsData.results, opts);
     let bank = null;
     if (opts.bankAccountService && typeof opts.bankAccountService.processSnapshot === 'function') {

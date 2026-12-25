@@ -42,7 +42,7 @@ html.dark {
 }
 .ap-indicator__icon svg { width:18px; height:18px; display:block; flex:none; }
 .ap-indicator--solid::before { display:none; }
-.ap-indicator--solid .ap-indicator__icon { background:transparent; color:#fff; }
+.ap-indicator--solid .ap-indicator__icon { background:rgba(255,255,255,.15); color:#fff; }
 /* O Resumo possui uma regra histórica em body para todos os spans; o ícone não herda seu tom de texto. */
 body.op-design-v716 .ap-summary-kpi > .ap-indicator__icon { color:var(--ap-indicator-tone); }
 body.op-design-v716 .ap-summary-kpi--total > .ap-indicator__icon { color:#fff; }
@@ -55,12 +55,12 @@ body.op-design-v716 .ap-summary-kpi--total > .ap-indicator__icon { color:#fff; }
 .op-analytics-v7__card-kpis .ap-indicator > span:not(.ap-indicator__icon) {
   padding-right:32px;
 }
-.ap-dv80 .dv80-balance.ap-indicator--solid .ap-indicator__icon { top:14px; right:52px; }
+.ap-dv80 .dv80-balance.ap-indicator--solid .ap-indicator__icon { top:14px; right:14px; }
 .ap-dv80 .dv80-balance.ap-indicator--solid .dv80-smallcaps { padding-right:40px; }
-/* Cards verdes originais mantêm gradiente e recebem apenas um ícone branco. */
+/* Cards verdes conservam o gradiente e recebem circulo branco translucido, sem faixa. */
 .ap-g81 .metric.primary-metric.ap-indicator--solid .ap-indicator__icon,
 .co83 .stat.featured.ap-indicator--solid .ap-indicator__icon,
-.ap-summary-kpi--total.ap-indicator--solid .ap-indicator__icon { color:#fff; background:transparent; }
+.ap-summary-kpi--total.ap-indicator--solid .ap-indicator__icon { color:#fff; background:rgba(255,255,255,.15); }
 /* Ícones existentes do /month também usam a mesma apresentação circular. */
 .op-month-concept-kpi.ap-indicator > svg {
   box-sizing:border-box; position:absolute; top:11px; right:11px;

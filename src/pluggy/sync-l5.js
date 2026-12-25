@@ -97,7 +97,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     VALUES(?,?,?,?,?,?,?,?,?)`);
   const itemSchedule=db.prepare(`UPDATE pluggy_items SET next_sync_at=?,last_reconciled_at=?,last_import_at=COALESCE(?,last_import_at)
     WHERE user_id=? AND item_id=?`);
-  const runFinish=db.prepare(`UPDATE pluggy_sync_runs SET status=?,imported_count=?,updated_count=?,confirmed_count=?,removed_count=?,review_count=?
+  const runFinish=db.prepare(`UPDATE pluggy_sync_runs SET status=?,finished_at=?,imported_count=?,updated_count=?,confirmed_count=?,removed_count=?,review_count=?
     WHERE id=? AND user_id=? AND item_id=?`);
   const activatePolicy=db.prepare(`UPDATE pluggy_import_policies SET activated_at=COALESCE(activated_at,?),updated_at=? WHERE user_id=? AND item_id=?`);
   const toggleItem=db.prepare('UPDATE pluggy_items SET auto_sync_enabled=?,next_sync_at=? WHERE user_id=? AND item_id=?');
@@ -310,7 +310,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     const opts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{}),...(env?{env}:{}),refreshCategoryCatalog:(api)=>refreshPluggyCategoryCatalog(db,api)};
     const beforeItem=repo.getItem(userId,itemId);
     const hadSuccessfulSnapshot=!!beforeItem?.last_success_at;
-    return syncItem(repo,userId,itemId,{...opts,triggerKind,bankAccountService:bankAccounts}).then(snapshot=>{
+    return syncItem(repo,userId,itemId,{...opts,triggerKind,bankAccountService:bankAccounts,deferFinalStatus:true}).then(snapshot=>{
       const runId=snapshot.runId;
       try{
         const installmentGrouping=installmentGroups?installmentGroups.reconcileItem(userId,itemId):{groupsCreated:0,membersLinked:0,ambiguous:0};
@@ -320,9 +320,6 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           const imported=policy?.mode==='auto'&&policy?.activated_at?finance.applyAutomatic(userId,itemId,{withinTransaction:true}):{created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0};
           const review=existing.review+Number(imported.closed||0)+Number(imported.blocked||0)+Number(imported.date||0)+Number(imported.broken||0)+Number(imported.duplicate_review||0);
           const next=nextSchedule(userId,itemId,{success:true});
-          const stamp=nowIso();
-          itemSchedule.run(next,stamp,imported.created?stamp:null,userId,itemId);
-          runFinish.run('SUCCESS',imported.created||0,existing.updated||0,existing.confirmed||0,existing.removed||0,review,runId,userId,itemId);
           return {...snapshot,imported:imported.created||0,updated:existing.updated||0,confirmed:existing.confirmed||0,removed:existing.removed||0,review,
             duplicateNew:Number(imported.duplicateNew||0),changes:existing.changes||[],protectedChanges:existing.protectedChanges||[],nextSyncAt:next,installmentGrouping};
         })();
@@ -347,12 +344,32 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
             console.error('Falha ao registrar alerta de novas transações Pluggy:',notificationError?.message||notificationError);
           }
         }
+        // Do not report a final financial reconciliation success before sharing,
+        // duplicate checks and discovery have completed successfully.
+        db.transaction(()=>{
+          itemSchedule.run(outcome.nextSyncAt,nowIso(),outcome.imported?nowIso():null,userId,itemId);
+          runFinish.run('SUCCESS',nowIso(),outcome.imported||0,outcome.updated||0,outcome.confirmed||0,outcome.removed||0,outcome.review||0,runId,userId,itemId);
+        })();
         return {...outcome,newTransactions:newlySeen.length};
       }catch(error){
-        const next=nextSchedule(userId,itemId,{success:false});
-        db.prepare('UPDATE pluggy_items SET next_sync_at=?,last_error=?,updated_at=? WHERE user_id=? AND item_id=?')
-          .run(next,'RECONCILE_FAILED',nowIso(),userId,itemId);
-        if(runId)db.prepare(`UPDATE pluggy_sync_runs SET status='RECONCILE_FAILED',error_code='RECONCILE_FAILED' WHERE id=? AND user_id=? AND item_id=?`).run(runId,userId,itemId);
+        // Foreign key failures are local data integrity problems, not Pluggy
+        // outages. Stop automatic retries (including due bank jobs) until the
+        // operator reviews the inconsistent data and resumes sync explicitly.
+        const integrityFailure=error?.code==='SHARE_RECIPIENT_TXN_MISSING'
+          || error?.code==='PROTECTED_FINANCIAL_TARGET'
+          || /FOREIGN KEY constraint failed/i.test(String(error?.message||''));
+        const errorCode=error?.code==='SHARE_RECIPIENT_TXN_MISSING'?'SHARE_RECIPIENT_TXN_MISSING'
+          : integrityFailure?'LOCAL_INTEGRITY_CONSTRAINT':'RECONCILE_FAILED';
+        const next=integrityFailure?null:nextSchedule(userId,itemId,{success:false});
+        db.transaction(()=>{
+          db.prepare('UPDATE pluggy_items SET next_sync_at=?,last_error=?,auto_sync_enabled=CASE WHEN ?=1 THEN 0 ELSE auto_sync_enabled END,updated_at=? WHERE user_id=? AND item_id=?')
+            .run(next,errorCode,integrityFailure?1:0,nowIso(),userId,itemId);
+          if(runId)db.prepare("UPDATE pluggy_sync_runs SET status='RECONCILE_FAILED',finished_at=?,error_code=? WHERE id=? AND user_id=? AND item_id=?")
+            .run(nowIso(),errorCode,runId,userId,itemId);
+        })();
+        if(integrityFailure){
+          console.error('[pluggy-l5] Conciliação local bloqueada por integridade; consultas automáticas pausadas.',errorCode);
+        }
         throw error;
       }
     }).catch(error=>{

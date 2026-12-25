@@ -2051,3 +2051,8 @@ A configuração administrativa MariaDB permanece **proposta**, em `docs/roadmap
 ### AcerttaPay 8.5.3 — MariaDB Marco 1, compatibilidade BigInt na contestação
 
 PATCH do Laboratório: snapshots de contestação e retirada usam IDs MariaDB `BIGINT` como strings decimais exatas, preservando centavos, decisões independentes de duplicidade e histórico de contestação após resposta do titular. Adicionadas regressões com tipos nativos no fluxo HTTP e diagnóstico sanitizado de erro de execução. A interface operacional permanece SQLite. `--check` e `--exercise-temp` são restritos a `acerttapay_e04c_scratch`; o teste real após 8.5.3 segue pendente. Ver `docs/releases/8.5.3.md`.
+
+
+### Migração MariaDB — candidata 8.17.0 M5-D (24/12/2026)
+
+**Baseline publicada no Laboratório: 8.16.0**, commit `61a58c6`, SQLite operacional no HDD. A candidata 8.17.0 adiciona um núcleo de envelope criptografado de configuração de segundo nó após aprovação Ed25519/30 min, validável com dois nós fictícios sobre as tabelas TEMPORARY do SCRATCH. **Não disponibiliza pareamento real, transporte HTTPS entre servidores, mudança de engine ou migração de dados.** Ver `docs/roadmaps/RELATORIO_M5D.md`, `CONTRATO_WIZARDS_E_PAREAMENTO.md` e `docs/releases/8.17.0.md`.

@@ -49,3 +49,9 @@ Trata-se do wizard inicial já existente, ampliado com **três escolhas mutuamen
 - **Ainda não é possível conectar uma segunda instância.** Não há endpoint público do nó, validação remota de certificado e IP/DNS para descoberta, transferência de segredos por servidor, vínculo compartilhado ou habilitação MariaDB no wizard. Mesmo aprovado internamente, consentimento não autoriza cutover: `exchangeConfiguration` e `completePairing` permanecem bloqueados.
 - A futura API administrativa só poderá ser ativada expressamente no runtime MariaDB OAuth+HTTPS, com cookie Secure e CSRF; não será montada na operação SQLite. Não instalar automaticamente o DDL no estágio histórico `acerttapay_m4_stage`, nem mexer nas suas 93 tabelas. No ensaio Laboratório, 2 tabelas exclusivamente TEMPORARY são criadas no scratch.
 - O refinamento visual dos dois wizards foi adiado a pedido do operador. **O desenho normativo de dois wizards é mantido.**
+
+## Adendo M5-D — envelope aprovado (8.17.0 candidata)
+
+- Após `approved`, prova Ed25519 adicional vincula uma chave de cifragem X25519 gerada no nó novo ao mesmo destino HTTPS. A origem cifra uma **configuração mínima explicitamente autorizada**, com AES-256-GCM e prazo máximo de 60 segundos. A transação MariaDB consome a solicitação e encerra a janela para impedir replay.
+- A lista de configuração permitida exclui o `.env` inteiro, callbacks OAuth do servidor de origem e parâmetros locais. É obrigatório informar sessão MariaDB, armazenamento compartilhado e jobs coordenados. Transferência de segredos **não ocorre** na 8.17.0: só material sintético em memória, sem endpoint público ou rede.
+- Antes do pareamento REAL: autenticação HTTPS e IP/DNS/certificado pinados, transporte servidor-servidor, permissões de admin, consentimento no navegador, armazenamento privado no novo nó, sessões/upload/jobs compartilhados e validação de saúde. Só então liberar `/setup` e considerar modo MariaDB completo.

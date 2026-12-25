@@ -145,7 +145,7 @@ test('7.3.2 replaces legacy navy dark surfaces in source CSS and templates', () 
   assert.match(base, /--op-panel-bg-dark: var\(--ap-surface/);
 
 
-  assert.match(theme, /--ap-bg: #0b1519/);
+  assert.match(theme, /--ap-bg: #101a1e/);
 
 
   assert.match(theme, /--ap-surface: #142128/);

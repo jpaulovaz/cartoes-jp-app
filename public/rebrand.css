@@ -2,7 +2,7 @@
    This layer changes presentation only. Finance, sharing and Pluggy behavior
    remain owned by the existing controllers, services and client handlers. */
 :root {
-  --ap-bg: #f6f8f7;
+  --ap-bg: #ffffff;
   --ap-surface: #ffffff;
   --ap-soft: #f0f5f3;
   --ap-ink: #18262b;
@@ -41,7 +41,7 @@
   --op-mobile-pro-soft: var(--ap-soft);
 }
 html.dark {
-  --ap-bg: #0b1519;
+  --ap-bg: #101a1e;
   --ap-surface: #142128;
   --ap-soft: #1b2c32;
   --ap-ink: #edf6f4;

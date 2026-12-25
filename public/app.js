@@ -1559,6 +1559,12 @@
       });
     }
 
+    if (form instanceof HTMLFormElement) {
+      form.addEventListener('submit', () => {
+        const returnTo = form.querySelector('[data-manual-return-to]');
+        if (returnTo instanceof HTMLInputElement) returnTo.value = window.location.pathname + window.location.search;
+      });
+    }
     bindManualPurchaseDraftLifecycle(modal, form);
     syncManualPurchaseDefaults(modal);
   }
@@ -1601,6 +1607,8 @@
         if (select === cardSelect) {
           option.dataset.closeDay = String(item.close_day || '');
           option.dataset.dueDay = String(item.due_day || '');
+          option.dataset.richIcon = String(item.brand_asset || '');
+          option.dataset.richMeta = item.last4 ? `•••• ${item.last4}` : String(item.brand_label || '');
         }
         select.add(option);
       });
@@ -4554,7 +4562,7 @@
     if (/Android/i.test(navigator.userAgent || '') && root.dataset.opDisplayMode === 'standalone') {
       return '#000000';
     }
-    return appearance === 'dark' ? '#0b1519' : '#f6f8f7';
+    return appearance === 'dark' ? '#101a1e' : '#ffffff';
   }
 
   function syncThemeChrome() {

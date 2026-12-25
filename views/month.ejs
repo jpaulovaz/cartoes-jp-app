@@ -118,6 +118,7 @@
       <section class="op-month-concept-mobile-kpis" aria-label="Resumo financeiro do mês">
         <%- include('partials/month-concept-kpis', { mobileCompact: true }) %>
       </section>
+      <% if (activeRecurringCount + pausedRecurringCount > 0) { %>
       <section class="op-month-recurring-mobile-entry op-surface-card" aria-labelledby="monthRecurringMobileOverviewTitle">
       <div class="op-month-recurring-overview">
         <span class="op-month-recurring-overview__icon" aria-hidden="true">
@@ -133,6 +134,7 @@
         </button>
       </div>
       </section>
+      <% } %>
       <form method="get" action="/month/<%= year %>/<%= month %>" class="op-mobile-pro-search">
         <% // A busca rapida muda somente a descricao; os demais filtros permanecem. %>
         <% ['f_date','f_card','f_number','f_amount','f_category','f_allocated','f_person'].forEach(key => { %>
@@ -164,6 +166,7 @@
       </div>
     <% } %>
 
+    <% if (activeRecurringCount + pausedRecurringCount > 0) { %>
     <!-- Componente compacto: o gerenciamento ocorre no modal, mantendo as ações originais. -->
     <section class="mb-6 op-surface-card op-month-recurring-card bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5" aria-labelledby="monthRecurringOverviewTitle">
       <div class="op-month-recurring-overview">
@@ -180,6 +183,8 @@
         </button>
       </div>
     </section>
+
+    <% } %>
 
     <div id="monthRecurringDialog" class="op-month-recurring-modal ap-form-sheet" data-month-recurring-modal aria-hidden="true" hidden>
       <div class="op-month-recurring-modal__backdrop" data-month-recurring-backdrop aria-hidden="true"></div>
@@ -254,114 +259,7 @@
       </section>
     </div>
 
-    <div id="modalManual" data-manual-modal data-ap-form-sheet aria-hidden="true"
-      class="hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
-      <div class="ap-form-sheet__layout pointer-events-none flex min-h-full items-end justify-center sm:items-center">
-        <div class="ap-form-sheet__panel pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-4xl xl:max-w-5xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
-        <div class="flex shrink-0 justify-between items-center border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
-          <h2 class="text-xl font-bold text-ap-neutral-800 dark:text-white">Nova compra</h2>
-          <button type="button" data-manual-modal-close
-            class="op-icon-btn" aria-label="Fechar janela">✕</button>
-        </div>
-
-        <div class="op-manual-modal__scroll flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6"><form action="/txn/manual" method="POST" class="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0" data-auto-first-due-form data-local-draft-flow="manual_purchase">
-          <div class="op-manual-purchase-core-fields lg:col-span-2">
-            <div class="op-manual-purchase-field op-manual-purchase-field--date">
-              <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Data da compra</label>
-              <input type="date" name="date" required data-manual-date-input <%= isClosed ? "disabled" : "" %>
-                class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-            </div>
-            <div class="op-manual-purchase-field op-manual-purchase-field--card">
-              <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Cartão</label>
-              <select name="card_id" data-manual-card-select data-op-rich-select <%= isClosed ? "disabled" : "" %>
-                class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-                <% cards.forEach(c=> { const brandMeta=(cardBrandOptions || []).find(option => option.value === c.brand); %>
-                  <option value="<%= c.id %>" data-close-day="<%= c.close_day || '' %>" data-due-day="<%= c.due_day || '' %>" data-rich-icon="<%= brandMeta ? brandMeta.asset : '' %>" data-rich-meta="<%= c.last4 ? `•••• ${c.last4}` : (brandMeta ? brandMeta.label : '') %>">
-                    <%= c.name %>
-                  </option>
-                  <% }) %>
-              </select>
-            </div>
-            <div class="op-manual-purchase-field op-manual-purchase-field--amount">
-              <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Valor total (R$)</label>
-              <input type="text" name="amount" placeholder="0,00" required data-money-mask data-manual-amount-input inputmode="decimal" enterkeyhint="next" autocapitalize="off" autocomplete="off" <%= isClosed ? "disabled" : "" %>
-                class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-            </div>
-            <div class="op-manual-purchase-field op-manual-purchase-field--installments">
-              <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Parcelas</label>
-              <input type="number" name="installments" value="1" min="1" max="99" required data-installments-input <%= isClosed ? "disabled" : "" %>
-                class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-            </div>
-          </div>
-
-          <div>
-            <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Vai cair em qual fatura?</label>
-            <input type="month" name="first_due" value="<%= year %>-<%= String(month).padStart(2, '0') %>" required data-manual-first-due <%= isClosed ? "disabled" : "" %>
-              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-            <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.</p>
-          </div>
-
-          <div>
-            <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Descrição</label>
-            <input type="text" name="description" placeholder="Ex: Monitor Dell" required <%= isClosed ? "disabled" : "" %>
-              class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-          </div>
-
-          <div data-purchase-category-control class="space-y-3 lg:col-span-2">
-            <div>
-              <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Categoria (opcional)</label>
-              <select name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" <%= isClosed ? "disabled" : "" %>
-                class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-                <option value="">Sem categoria</option>
-                <% sortedActivePurchaseCategories.forEach(category => { %>
-                  <option value="<%= category.id %>"><%= category.name %></option>
-                <% }) %>
-                <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
-              </select>
-              <p class="mt-1 ap-ui-meta font-medium text-ap-neutral-400 dark:text-ap-neutral-500">Opcional. Você pode classificar depois sem perder o lançamento.</p>
-            </div>
-            <div data-purchase-category-custom-shell hidden>
-              <label class="op-modal-field-label block text-xs font-bold text-ap-neutral-500 dark:text-ap-neutral-400 mb-1">Nome da nova categoria</label>
-              <input type="text" name="purchase_category_custom" maxlength="60" placeholder="Ex: Feira de sábado" data-purchase-category-custom-input disabled <%= isClosed ? "disabled" : "" %>
-                class="w-full border border-ap-neutral-300 dark:border-ap-neutral-600 rounded-xl px-3 py-2 bg-ap-neutral-50 dark:bg-ap-neutral-900 text-ap-neutral-900 dark:text-white focus:ring-2 focus:ring-ap-positive-500 outline-none focus:bg-white dark:focus:bg-ap-neutral-950 transition-colors">
-            </div>
-          </div>
-
-          <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= typeof isClosed !== 'undefined' && isClosed ? 'opacity-60' : '' %>">
-          <input type="checkbox" name="assign_to_owner" value="1" <%= typeof isClosed !== 'undefined' && isClosed ? 'disabled' : '' %>
-            class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
-          <span>
-            <span class="block text-sm font-bold text-ap-neutral-800 dark:text-white">Lançamento só meu</span>
-            <span class="mt-1 block text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Use quando o lançamento não precisar ser dividido.</span>
-          </span>
-        </label>
-
-        <label class="flex items-start gap-3 rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50 dark:bg-ap-neutral-900 px-4 py-3 <%= isClosed ? 'opacity-60' : '' %>">
-            <input type="checkbox" name="is_recurring" value="1" data-recurring-toggle <%= isClosed ? "disabled" : "" %>
-              class="mt-1 h-4 w-4 rounded border-ap-neutral-300 dark:border-ap-neutral-600 text-ap-positive-600 focus:ring-ap-positive-500 bg-white dark:bg-ap-neutral-800">
-            <span>
-              <span class="block text-sm font-bold text-ap-neutral-800 dark:text-white">Repetir todo mês</span>
-              <span class="mt-1 block text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Indicado para despesas fixas. Disponível apenas com 1 parcela.</span>
-            </span>
-          </label>
-
-          <% if (isClosed) { %>
-            <div class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200 lg:col-span-2 ap-ui-card">
-              Este mês está fechado. Abra o mês para lançar novos itens nele.
-            </div>
-          <% } else { %>
-            <button type="submit"
-              class="w-full bg-ap-positive-600 hover:bg-ap-positive-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-ap-positive-500/20 transition-all lg:col-span-2">
-              Salvar
-            </button>
-          <% } %>
-        </form></div>
-      </div>
-    </div>
-  </div>
-
-
-
+    <%- include('partials/manual-purchase-desktop', { modalId: 'modalManual', monthValue: `${year}-${String(month).padStart(2, '0')}`, cardsForManual: cards, categoriesForManual: sortedActivePurchaseCategories, purchaseIsClosed: isClosed, returnToManual: `/month/${year}/${month}` }) %>
 
     <div id="op-mobile-month-filters" data-mobile-month-filters class="op-surface-card op-month-filter-card op-month-filter-card--v5 op-month-concept-filter-collapsed bg-white dark:bg-ap-neutral-800 rounded-xl shadow-sm border border-ap-neutral-200 dark:border-ap-neutral-700 p-5 mb-6">
       <div class="op-month-filter-card__head">
@@ -1368,9 +1266,10 @@
         window.AcPurchaseActionFeedback?.hideProgress();
       }
 
-      function openMonthSheet({ title = 'Ações', subtitle = '', body = null, actions = [], onClose = null, size = 'default' } = {}) {
+      function openMonthSheet({ title = 'Ações', subtitle = '', body = null, actions = [], onClose = null, size = 'default', kind = '' } = {}) {
         const state = ensureMonthSheet();
         state.busy = false;
+        state.root.classList.toggle('ap-purchase-edit', kind === 'purchase-edit');
         const surfaceSizeClass = size === 'people' ? 'sm:max-w-6xl' : (size === 'wide' ? 'sm:max-w-5xl' : 'sm:max-w-lg');
         state.onClose = typeof onClose === 'function' ? onClose : null;
         state.surface.className = `ap-form-sheet__panel flex h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-full ${surfaceSizeClass} flex-col overflow-hidden rounded-xl bg-white shadow-lg ring-1 ring-ap-neutral-200 sm:h-auto sm:max-h-[calc(100dvh-2rem)] dark:bg-ap-neutral-900 dark:ring-ap-neutral-700`;
@@ -1626,7 +1525,7 @@ Tente novamente em instantes.`,
 
       function buildPersonCard(person, checked) {
         const label = document.createElement('label');
-        label.className = 'group min-w-0 cursor-pointer';
+        label.className = 'group min-w-0 cursor-pointer ap-purchase-person-grid-item';
 
         const input = document.createElement('input');
         input.type = 'checkbox';
@@ -1641,7 +1540,7 @@ Tente novamente em instantes.`,
         const initials = initialsSource.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'OP';
 
         const card = document.createElement('span');
-        card.className = 'flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-xl border border-ap-neutral-200/80 bg-white/90 px-3 py-3 text-center shadow-sm transition-all group-hover:border-ap-accent-300 group-hover:shadow-md peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-50 peer-checked:shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:group-hover:border-ap-accent-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-950/35';
+        card.className = 'ap-purchase-person-card flex min-h-[144px] flex-col items-center justify-center gap-2 rounded-xl border border-ap-neutral-200/80 bg-white/90 px-3 py-3 text-center shadow-sm transition-all group-hover:border-ap-accent-300 group-hover:shadow-md peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-50 peer-checked:shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:group-hover:border-ap-accent-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-950/35';
 
         if (photoUrl) {
           const avatar = document.createElement('img');
@@ -1659,15 +1558,10 @@ Tente novamente em instantes.`,
         }
 
         const name = document.createElement('span');
-        name.className = 'min-w-0 text-sm font-bold leading-5 text-ap-neutral-800 dark:text-ap-neutral-100';
+        name.className = 'ap-purchase-person-name min-w-0 text-sm font-bold leading-5 text-ap-neutral-800 dark:text-ap-neutral-100';
         name.textContent = displayName || 'Pessoa';
 
-        const hint = document.createElement('span');
-        hint.className = 'ap-ui-meta font-semibold text-ap-neutral-500 dark:text-ap-neutral-400';
-        hint.textContent = displayName === 'Eu' ? 'Seu perfil' : 'Entra na divisão';
-
         card.appendChild(name);
-        card.appendChild(hint);
         label.appendChild(input);
         label.appendChild(card);
         return label;
@@ -1719,7 +1613,7 @@ Tente novamente em instantes.`,
       function buildPurchaseFormField(labelText, field) {
         const wrapper = document.createElement('div');
         const label = document.createElement('label');
-        label.className = 'block text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400 mb-1.5';
+        label.className = 'block text-xs font-bold tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400 mb-1.5';
         label.textContent = labelText;
         wrapper.appendChild(label);
         wrapper.appendChild(field);
@@ -1874,6 +1768,7 @@ Tente novamente em instantes.`,
 
         openMonthSheet({
           title: 'Editar compra',
+          kind: 'purchase-edit',
           body: wrapper,
           actions: form ? [
             {
@@ -2026,7 +1921,7 @@ Tente novamente em instantes.`,
           selectionSection.appendChild(empty);
         } else {
           const grid = document.createElement('div');
-          grid.className = 'grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5';
+          grid.className = 'ap-purchase-person-grid grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5 items-stretch';
           sortedPeople.forEach(person => {
             grid.appendChild(buildPersonCard(person, initialSelectedIds.includes(Number(person.id))));
           });
@@ -2597,111 +2492,69 @@ Tente novamente em instantes.`,
         if (!items.length) return;
 
         const futureItems = items.filter(item => item.has_future_installments);
-        const nonInstallmentCount = Math.max(0, items.length - futureItems.length);
+        const nonInstallmentCount = items.length - futureItems.length;
         const wrapper = document.createElement('div');
         wrapper.className = 'space-y-4';
 
         const summary = document.createElement('div');
-        summary.className = 'rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900 dark:border-red-800 dark:bg-red-900/20 dark:text-red-100';
-        summary.innerHTML = `<div class="text-xs font-bold uppercase tracking-wide text-red-500/80 dark:text-red-300/80">Exclusão</div><div class="mt-1 text-sm font-bold">${items.length} compra(s) · ${escapeHtml(formatMoney(sumAmounts(items)))}</div><p class="mt-2 text-sm font-medium text-red-700/90 dark:text-red-200/90">Isso remove os lançamentos selecionados e suas divisões associadas.</p>`;
+        summary.className = 'ap-delete-summary';
+        summary.textContent = items.length === 1
+          ? `${items[0].description} · ${formatMoney(items[0].amount_cents)}`
+          : `${items.length} compras · ${formatMoney(sumAmounts(items))}`;
         wrapper.appendChild(summary);
 
-        let scopeValue = 'single';
-
         if (futureItems.length) {
-          const note = document.createElement('div');
-          note.className = 'rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100';
-          note.innerHTML = `<div class="text-xs font-bold uppercase tracking-wide text-amber-500/90 dark:text-amber-300/80">Lançamentos parcelados</div><p class="mt-1">${futureItems.length} item(ns) parcelado(s) exigem definição de alcance antes da exclusão.</p>${nonInstallmentCount > 0 ? `<p class="mt-2 text-sm font-medium text-amber-800/90 dark:text-amber-200/90">Os ${nonInstallmentCount} item(ns) sem parcelamento serão excluídos apenas uma vez.</p>` : ''}`;
-          wrapper.appendChild(note);
+          const scopeGroup = document.createElement('fieldset');
+          scopeGroup.className = 'space-y-2';
+          const legend = document.createElement('legend');
+          legend.className = 'mb-2 text-sm font-semibold text-ap-neutral-700 dark:text-ap-neutral-200';
+          legend.textContent = 'O que deseja excluir?';
+          scopeGroup.appendChild(legend);
 
-          const scopeGroup = document.createElement('div');
-          scopeGroup.className = 'space-y-3';
-
-          const scopeTitle = document.createElement('div');
-          scopeTitle.className = 'text-xs font-bold uppercase tracking-wide text-ap-neutral-500 dark:text-ap-neutral-400';
-          scopeTitle.textContent = 'Alcance da exclusão';
-          scopeGroup.appendChild(scopeTitle);
-
+          const multiple = items.length > 1;
           const options = [
-            {
-              value: 'single',
-              title: futureItems.length > 1 ? 'Excluir só itens atuais' : 'Excluir só item atual',
-              description: futureItems.length > 1
-                ? 'Remove apenas as compras selecionadas neste mês.'
-                : 'Remove apenas a compra selecionada neste mês.'
-            },
-            {
-              value: 'future',
-              title: futureItems.length > 1 ? 'Excluir itens atuais + próximas parcelas' : 'Excluir item atual + próximas parcelas',
-              description: futureItems.length > 1
-                ? 'Também remove as próximas parcelas de cada compra parcelada selecionada.'
-                : 'Também remove as próximas parcelas desta compra parcelada.'
-            }
+            { value: 'single', title: multiple ? 'Somente selecionadas' : 'Somente esta parcela' },
+            { value: 'future', title: multiple ? 'Selecionadas e próximas parcelas' : 'Esta e as próximas parcelas' }
           ];
-
-          const scopeVisualSyncHandlers = [];
-
           options.forEach((option, index) => {
             const label = document.createElement('label');
-            label.className = 'group block cursor-pointer';
-
+            label.className = 'ap-delete-scope-option';
             const input = document.createElement('input');
             input.type = 'radio';
             input.name = 'delete_scope_choice';
             input.value = option.value;
-            input.className = 'peer sr-only';
             input.checked = index === 0;
-
-            const card = document.createElement('span');
-            card.className = 'block rounded-xl border border-ap-neutral-200 bg-white px-4 py-3 shadow-sm transition-all group-hover:-translate-y-0.5 group-hover:border-red-300 group-hover:shadow-md dark:border-ap-neutral-700 dark:bg-ap-neutral-900/55 dark:group-hover:border-red-500';
-            card.innerHTML = `<span class="flex items-start justify-between gap-3"><span><span class="block text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">${escapeHtml(option.title)}</span><span class="mt-1 block text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">${escapeHtml(option.description)}</span></span><span data-delete-scope-indicator class="mt-0.5 inline-flex h-6 w-6 flex-none items-center justify-center rounded-full border border-ap-neutral-300 bg-white text-transparent transition-colors dark:border-ap-neutral-600 dark:bg-ap-neutral-950">✓</span></span>`;
-
-            const indicator = card.querySelector('[data-delete-scope-indicator]');
-            const syncVisualState = () => {
-              const isChecked = !!input.checked;
-              if (isChecked) {
-                card.classList.add('border-red-400', 'bg-red-50', 'shadow-lg', 'dark:border-red-500', 'dark:bg-red-950/30');
-                if (indicator instanceof HTMLElement) {
-                  indicator.classList.add('border-red-500', 'bg-red-600', 'text-white', 'dark:border-red-500', 'dark:bg-red-500');
-                  indicator.classList.remove('text-transparent');
-                }
-                scopeValue = option.value;
-              } else {
-                card.classList.remove('border-red-400', 'bg-red-50', 'shadow-lg', 'dark:border-red-500', 'dark:bg-red-950/30');
-                if (indicator instanceof HTMLElement) {
-                  indicator.classList.remove('border-red-500', 'bg-red-600', 'text-white', 'dark:border-red-500', 'dark:bg-red-500');
-                  indicator.classList.add('text-transparent');
-                }
-              }
-            };
-
-            scopeVisualSyncHandlers.push(syncVisualState);
-            input.addEventListener('change', () => {
-              scopeVisualSyncHandlers.forEach((handler) => handler());
-            });
-
-            label.appendChild(input);
-            label.appendChild(card);
+            const title = document.createElement('span');
+            title.textContent = option.title;
+            label.append(input, title);
             scopeGroup.appendChild(label);
           });
-
-          scopeVisualSyncHandlers.forEach((handler) => handler());
-
           wrapper.appendChild(scopeGroup);
+          if (nonInstallmentCount > 0) {
+            const notice = document.createElement('p');
+            notice.className = 'text-xs text-ap-neutral-500 dark:text-ap-neutral-400';
+            notice.textContent = 'As compras sem parcelas serão excluídas apenas uma vez.';
+            wrapper.appendChild(notice);
+          }
         }
 
+        const irreversible = document.createElement('p');
+        irreversible.className = 'text-xs text-ap-neutral-500 dark:text-ap-neutral-400';
+        irreversible.textContent = 'Esta ação não pode ser desfeita.';
+        wrapper.appendChild(irreversible);
+
         openMonthSheet({
-          title: items.length > 1 ? 'Confirmar exclusão' : 'Excluir compra',
-          subtitle: futureItems.length ? 'Escolha o alcance da exclusão e confirme a ação.' : 'Confirme a exclusão da compra selecionada.',
+          title: items.length > 1 ? 'Excluir compras' : 'Excluir compra',
           body: wrapper,
           actions: [
             {
-              label: items.length > 1 ? 'Excluir Compras' : 'Excluir Compra',
+              label: items.length > 1 ? 'Excluir compras' : 'Excluir compra',
               tone: 'danger',
               closeOnClick: false,
               onClick: async () => {
+                // The native, visible radio is the only source of truth for the scope.
                 const chosenScope = futureItems.length
-                  ? String((wrapper.querySelector('input[name="delete_scope_choice"]:checked') || {}).value || scopeValue || 'single')
+                  ? String((wrapper.querySelector('input[name="delete_scope_choice"]:checked') || {}).value || 'single')
                   : 'single';
                 const ok = await submitDelete(txnIds, chosenScope);
                 if (ok) ensureMonthSheet().close();

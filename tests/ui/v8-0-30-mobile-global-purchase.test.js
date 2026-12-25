@@ -169,7 +169,9 @@ function registeredRoutes() {
     setNoStoreHeaders:res=>{res.noStore = true;},
 
 
-    getActiveCards:user=>{ assert.equal(user,1);return [{id:2,name:'Black',close_day:25,due_day:3}]; },
+    getActiveCards:user=>{ assert.equal(user,1);return [{id:2,name:'Black',brand:'visa',last4:'1234',close_day:25,due_day:3}]; },
+
+    getCardBrandMeta:brand=>brand==='visa'?{asset:'/card-brands/visa.svg',label:'Visa'}:null,
 
 
     getPurchaseCategories:user=>{ assert.equal(user,1);return [{id:12,name:'Mercado'}]; },
@@ -322,11 +324,14 @@ test('8.0.30: only Mobile hides old purchase entry points; Desktop retains exist
     assert.match(read(rel),/data-manual-modal-open/);
 
 
-    assert.match(read(rel),/action="\/txn\/manual" method="POST"/);
+    // Since 8.3.5 all three Desktop pages reuse the same purchase form.
+    assert.match(read(rel),/include\('partials\/manual-purchase-desktop'/);
 
 
   }
 
+
+  assert.match(read('views/partials/manual-purchase-desktop.ejs'),/action="\/txn\/manual" method="POST"/);
 
   assert.match(css,/body\.op-rebrand-v73\.op-device-phone \[data-manual-modal-open\]/);
 
@@ -398,12 +403,14 @@ test('8.0.30: manual options are authenticated, scoped and only returned to the 
 
 
   assert.equal(res.data.cards[0].name,'Black');
+  assert.equal(res.data.cards[0].brand_asset,'/card-brands/visa.svg');
+  assert.equal(res.data.cards[0].last4,'1234');
 
 
   assert.equal(res.data.categories[0].name,'Mercado');
 
 
-  assert.deepEqual(Object.keys(res.data.cards[0]).sort(),['close_day','due_day','id','name']);
+  assert.deepEqual(Object.keys(res.data.cards[0]).sort(),['brand_asset','brand_label','close_day','due_day','id','last4','name']);
 
 
 });

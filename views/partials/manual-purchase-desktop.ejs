@@ -1,0 +1,75 @@
+<% /* 8.3.5: one desktop purchase form for /month, /detalhamento and home.
+       The existing Mobile/PWA global purchase sheet remains independent. */ %>
+<%
+  const manualDisabled = !!purchaseIsClosed;
+  const manualCards = Array.isArray(cardsForManual) ? cardsForManual : [];
+  const manualCategories = Array.isArray(categoriesForManual) ? categoriesForManual : [];
+%>
+<div id="<%= modalId %>" data-manual-modal data-ap-form-sheet aria-hidden="true"
+  class="ap-manual-desktop hidden fixed inset-0 z-[10020] bg-ap-neutral-900/60 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6">
+  <div class="ap-form-sheet__layout pointer-events-none flex min-h-full items-end justify-center sm:items-center">
+    <section class="ap-form-sheet__panel ap-manual-desktop__panel pointer-events-auto flex w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 lg:max-w-3xl max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)]" role="dialog" aria-modal="true" aria-label="Nova compra">
+      <header class="ap-manual-desktop__header">
+        <h2>Nova compra</h2>
+        <button type="button" data-manual-modal-close class="ap-manual-desktop__close" aria-label="Fechar nova compra">✕</button>
+      </header>
+      <div class="ap-manual-desktop__body op-manual-modal__scroll">
+        <form action="/txn/manual" method="POST" class="ap-purchase-form" data-auto-first-due-form data-local-draft-flow="manual_purchase">
+          <input type="hidden" name="return_to" value="<%= returnToManual %>" data-manual-return-to>
+          <div class="ap-purchase-form__two">
+            <label>Data da compra
+              <input type="date" name="date" required data-manual-date-input <%= manualDisabled ? 'disabled' : '' %>>
+            </label>
+            <div class="ap-purchase-form__field"><label for="<%= modalId %>-card">Cartão</label>
+              <select id="<%= modalId %>-card" name="card_id" required data-manual-card-select data-op-rich-select <%= manualDisabled ? 'disabled' : '' %>>
+                <% manualCards.forEach(card => { const brandMeta = getCardBrandMeta(card.brand); %>
+                  <option value="<%= card.id %>" data-close-day="<%= card.close_day || '' %>" data-due-day="<%= card.due_day || '' %>" data-rich-icon="<%= brandMeta ? brandMeta.asset : '' %>" data-rich-meta="<%= card.last4 ? `•••• ${card.last4}` : (brandMeta ? brandMeta.label : '') %>"><%= card.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <label>Valor total (R$)
+              <input type="text" name="amount" placeholder="0,00" required data-money-mask data-manual-amount-input inputmode="decimal" autocomplete="off" <%= manualDisabled ? 'disabled' : '' %>>
+            </label>
+            <label>Parcelas
+              <input type="number" name="installments" value="1" min="1" max="99" required data-installments-input <%= manualDisabled ? 'disabled' : '' %>>
+            </label>
+          </div>
+          <label>Vai cair em qual fatura?
+            <input type="month" name="first_due" value="<%= monthValue %>" required data-manual-first-due <%= manualDisabled ? 'disabled' : '' %>>
+          </label>
+          <p class="ap-purchase-form__hint">Sugerido pelo fechamento do cartão. Ajuste se necessário.</p>
+          <label>Descrição
+            <input type="text" name="description" maxlength="240" placeholder="Ex: Mercado" required <%= manualDisabled ? 'disabled' : '' %>>
+          </label>
+          <div data-purchase-category-control class="ap-purchase-form__category">
+            <div class="ap-purchase-form__field"><label for="<%= modalId %>-category">Categoria (opcional)</label>
+              <select id="<%= modalId %>-category" name="purchase_category_id" data-purchase-category-select data-op-rich-select data-rich-searchable="1" <%= manualDisabled ? 'disabled' : '' %>>
+                <option value="">Sem categoria</option>
+                <% manualCategories.forEach(category => { %><option value="<%= category.id %>"><%= category.name %></option><% }) %>
+                <option value="__new__" data-rich-kind="create">+ Nova categoria</option>
+              </select>
+            </div>
+            <div data-purchase-category-custom-shell hidden>
+              <label>Nome da nova categoria
+                <input type="text" name="purchase_category_custom" maxlength="60" placeholder="Ex: Lazer" data-purchase-category-custom-input disabled>
+              </label>
+            </div>
+          </div>
+          <label class="ap-purchase-form__check">
+            <input type="checkbox" name="assign_to_owner" value="1" <%= manualDisabled ? 'disabled' : '' %>>
+            <span><strong>Lançamento só meu</strong><small>Sem divisão entre pessoas</small></span>
+          </label>
+          <label class="ap-purchase-form__check">
+            <input type="checkbox" name="is_recurring" value="1" data-recurring-toggle <%= manualDisabled ? 'disabled' : '' %>>
+            <span><strong>Repetir todo mês</strong><small>Disponível apenas com uma parcela</small></span>
+          </label>
+          <% if (manualDisabled) { %>
+            <p class="ap-purchase-form__locked">Este mês está fechado. Abra o período para cadastrar compras.</p>
+          <% } else { %>
+            <button type="submit" class="op-btn op-btn-success ap-purchase-form__submit">Salvar compra</button>
+          <% } %>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>

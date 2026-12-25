@@ -94,7 +94,7 @@ test('8.0.20: desktop ledger header fills the last column without disabling over
 test('8.0.20: compact recurrence entry replaces accordion and modal keeps original management semantics', () => {
 
 
-  const recurring = between('<!-- Componente compacto:', '<div id="modalManual"');
+  const recurring = between('<!-- Componente compacto:', "include('partials/manual-purchase-desktop'");
 
 
   assert.doesNotMatch(recurring, /<details\b|<summary\b/);

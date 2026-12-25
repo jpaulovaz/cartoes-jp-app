@@ -35,29 +35,20 @@ test('7.12.2 confirmacao global fica acima do gerenciador de categorias e Escape
   assert.match(settings, /if\(actionDialog instanceof HTMLElement\)return;/);
 });
 
-test('7.12.2 usa o texto canonico de Nova compra de month tambem em detalhamento e home', () => {
-  const files = ['views/month.ejs', 'views/detalhamento.ejs', 'views/home.ejs'];
-  const requiredCopy = [
-    'Data da compra',
-    'Valor total (R$)',
-    'Vai cair em qual fatura?',
-    'Sugestão feita pela data da compra e pelo fechamento do cartão. Ajuste se necessário.',
-    'Categoria (opcional)',
-    'Sem categoria',
-    'Opcional. Você pode classificar depois sem perder o lançamento.',
-    'Lançamento só meu',
-    'Use quando o lançamento não precisar ser dividido.',
-    'Repetir todo mês',
-    'Indicado para despesas fixas. Disponível apenas com 1 parcela.'
-  ];
-
+test('7.12.2 usa texto canonico compartilhado de Nova compra nas tres rotas', () => {
+  const files = ['views/month.ejs','views/detalhamento.ejs','views/home.ejs'];
+  const partial = read('views/partials/manual-purchase-desktop.ejs');
   for (const file of files) {
-    const view = read(file);
-    for (const text of requiredCopy) {
-      assert.ok(view.includes(text), `${file} perdeu o texto canonico: ${text}`);
-    }
+    const view=read(file);
+    assert.match(view, /include\('partials\/manual-purchase-desktop'/, file);
+    assert.doesNotMatch(view, /action="\/txn\/manual" method="POST"/, file);
   }
-
+  for (const required of [
+    'Data da compra','Valor total (R$)','Vai cair em qual fatura?',
+    'Categoria (opcional)','Sem categoria','Lançamento só meu','Repetir todo mês'
+  ]) assert.ok(partial.includes(required),required);
+  assert.match(partial,/data-manual-card-select/);
+  assert.match(partial,/data-manual-first-due/);
   assert.doesNotMatch(read('views/detalhamento.ejs'), /Sem categoria por enquanto|Use para assinaturas, mensalidades e despesas fixas\. Funciona com 1 parcela\./);
-  assert.doesNotMatch(read('views/home.ejs'), />Valor \(R\$\)<|>Fatura de destino<|>Compra 100% minha</);
+  assert.doesNotMatch(read('views/home.ejs'), />Valor \(R\$\)<|>Fatura de destino<|>Compra 100% minha/);
 });

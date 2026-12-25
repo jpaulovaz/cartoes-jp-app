@@ -11037,14 +11037,38 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
 app.get("/txn/manual/options", ensureAuthenticated, (req, res) => {
   setNoStoreHeaders(res);
   const userId = req.user.id;
-  const cards = getActiveCards(userId).map(card => ({
-    id: card.id, name: card.name, close_day: card.close_day, due_day: card.due_day
-  }));
+  const cards = getActiveCards(userId).map(card => {
+    const brandMeta = getCardBrandMeta(card.brand);
+    return {
+      id: card.id, name: card.name, close_day: card.close_day, due_day: card.due_day,
+      brand_asset: brandMeta ? brandMeta.asset : '',
+      brand_label: brandMeta ? brandMeta.label : '',
+      last4: card.last4 || ''
+    };
+  });
   const categories = getPurchaseCategories(userId).map(category => ({
     id: category.id, name: category.name
   }));
   return res.json({ ok: true, cards, categories });
 });
+
+function manualPurchaseReturnPath(raw) {
+  const value = String(raw || '').trim();
+  if (!value || !value.startsWith('/') || value.startsWith('//') || /[\\\r\n\x00-\x1f]/.test(value)) return null;
+  try {
+    const path = new URL(value, 'http://acerttapay.local');
+    if (path.origin !== 'http://acerttapay.local') return null;
+    if (/^\/(?:detalhamento|month)\/\d{4}\/(?:[1-9]|1[0-2])$/.test(path.pathname)) {
+      // Retain the current month and benign filters only, not arbitrary destinations.
+      const allowed = new Set(['f_desc','f_date','f_card','f_number','f_amount','f_category','f_allocated','f_person','sort','dir','focus_txn']);
+      const params = new URLSearchParams();
+      path.searchParams.forEach((v, k) => { if (allowed.has(k)) params.append(k, v.slice(0, 150)); });
+      return path.pathname + (params.toString() ? '?' + params.toString() : '');
+    }
+    if (path.pathname === '/' || path.pathname === '/geral') return path.pathname;
+  } catch (_) { /* Not a local return path. */ }
+  return null;
+}
 
 app.post("/txn/manual", ensureAuthenticated, (req, res) => {
   const userId = req.user.id;
@@ -11172,7 +11196,7 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
     if (isRecurring) {
       setFlash(req, "success", "Recorrência mensal criada.");
     }
-    return res.redirect(`/month/${startYear}/${startMonth}`);
+    return res.redirect(manualPurchaseReturnPath(req.body.return_to) || `/month/${startYear}/${startMonth}`);
   } catch (err) {
     return handleFriendlyErrorResponse(req, res, err, {
       defaultMessage: 'Não consegui salvar esse lançamento manual agora.',

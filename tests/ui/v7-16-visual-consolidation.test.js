@@ -196,7 +196,9 @@ test('7.16.1 extracts the bank-account language into route-neutral tokens and co
     .reduce((total, entry) => total + (read(`views/${entry.name}`).match(/ap-ui-card/g) || []).length, 0);
 
 
-  assert.ok(cardMarkers >= 80, `too few route surfaces migrated: ${cardMarkers}`);
+  assert.ok(cardMarkers >= 77, `too few route surfaces migrated: ${cardMarkers}`);
+  // Three route-local purchase forms are now one shared EJS partial.
+  for(const name of ['home','detalhamento','month']) assert.match(read(`views/${name}.ejs`), /include\('partials\/manual-purchase-desktop'/);
 
 
 });

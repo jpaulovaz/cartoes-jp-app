@@ -1,0 +1,38 @@
+/* AcerttaPay 8.3.5 - Unified purchase language (Desktop new + edit).
+   The PWA global purchase modal retains its own interaction and animation. */
+.ap-manual-desktop__panel{background:var(--ap-surface);color:var(--ap-ink);box-shadow:0 18px 52px #102d3026;border-color:var(--ap-line)}
+.ap-manual-desktop__header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 14px;border-bottom:1px solid var(--ap-line)}
+.ap-manual-desktop__header h2{font-weight:780;font-size:1.15rem;letter-spacing:-.025em;color:var(--ap-ink)}
+.ap-manual-desktop__close{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--ap-line);border-radius:10px;background:var(--ap-surface);color:var(--ap-ink)}
+.ap-manual-desktop__body{overflow-y:auto;min-height:0;padding:16px 20px 22px;overscroll-behavior:contain}
+.ap-purchase-form{display:grid;gap:14px}
+.ap-purchase-form label,.ap-purchase-form__field{display:grid;gap:6px;min-width:0;font-size:.78rem;font-weight:670;color:var(--ap-ink)}
+.ap-purchase-form__two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ap-purchase-form input:not([type=checkbox]),.ap-purchase-form select:not([data-op-rich-select]){display:block;box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:9px 12px;background:var(--ap-surface);border:1px solid var(--ap-line);border-radius:11px;font:inherit;font-size:.87rem;font-weight:480;color:var(--ap-ink)}
+.ap-purchase-form input:focus-visible,.ap-purchase-form select:focus-visible{outline:2px solid var(--ap-teal-deep);outline-offset:1px}
+.ap-purchase-form__hint{margin-top:-9px;font-size:.72rem;line-height:1.4;color:var(--ap-muted)}
+.ap-purchase-form__check{display:flex!important;flex-direction:row;align-items:center;gap:11px;border:1px solid var(--ap-line);padding:11px 12px;border-radius:12px;background:var(--ap-surface)}
+.ap-purchase-form__check input{flex:none;width:18px;height:18px;accent-color:var(--ap-teal-deep)}
+.ap-purchase-form__check span{display:grid;gap:3px}
+.ap-purchase-form__check strong{font-size:.83rem}
+.ap-purchase-form__check small{color:var(--ap-muted);font-size:.72rem;font-weight:480}
+.ap-purchase-form__submit{width:100%;min-height:46px}
+.ap-purchase-form__locked{font-size:.85rem;color:var(--ap-warning)}
+[data-month-sheet-root].ap-purchase-edit [data-month-sheet-surface]{background:var(--ap-surface);border:1px solid var(--ap-line);border-radius:18px}
+[data-month-sheet-root].ap-purchase-edit [data-month-sheet-header]{padding:18px 20px 14px}
+[data-month-sheet-root].ap-purchase-edit [data-month-sheet-title]{font-size:1.15rem;letter-spacing:-.025em;color:var(--ap-ink)}
+[data-month-sheet-root].ap-purchase-edit [data-month-sheet-body]{padding:16px 20px 20px}
+[data-month-sheet-root].ap-purchase-edit [data-month-sheet-body] label{font-size:.78rem;letter-spacing:0;text-transform:none;color:var(--ap-ink)}
+[data-month-sheet-root].ap-purchase-edit [data-month-sheet-body] :is(input,select){min-height:44px;border:1px solid var(--ap-line);background:var(--ap-surface);color:var(--ap-ink);border-radius:11px}
+[data-month-sheet-root].ap-purchase-edit [data-month-sheet-actions]{background:var(--ap-surface);border-color:var(--ap-line)}
+/* A native radio reflects the actual deletion scope without duplicated JS selection state. */
+.ap-delete-scope-option{display:flex;align-items:center;gap:12px;min-height:52px;padding:12px 14px;border:1px solid var(--ap-line);border-radius:12px;background:var(--ap-surface);cursor:pointer;color:var(--ap-ink);font-size:.86rem;font-weight:650}
+.ap-delete-scope-option input[type=radio]{appearance:auto;accent-color:var(--ap-danger);width:18px;height:18px;flex:none}
+.ap-delete-scope-option:has(input:checked){border-color:var(--ap-danger);background:var(--ap-soft)}
+.ap-delete-scope-option:focus-within{outline:2px solid var(--ap-teal);outline-offset:2px}
+.ap-delete-summary{padding:13px 15px;border-radius:12px;border:1px solid var(--ap-line);background:var(--ap-soft);color:var(--ap-ink);font-size:.9rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.ap-purchase-person-grid>label{display:block;min-width:0}
+.ap-purchase-person-card{min-height:144px;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
+.ap-purchase-person-name{display:flex;align-items:center;justify-content:center;min-height:40px;max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.35}
+@media(max-width:640px){.ap-manual-desktop__body{padding:14px 15px 20px}.ap-manual-desktop__header{padding:14px 15px}.ap-purchase-form__two{gap:10px}.ap-purchase-person-card{min-height:134px}}
+html.dark .ap-purchase-form :is(input:not([type=checkbox]),select){color-scheme:dark}

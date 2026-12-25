@@ -20,12 +20,15 @@ test('global form stylesheet and quick add assets are versioned', () => {
   assert.match(header, /\/finance-control-v820\.css\?v=8\.2\.2/);
 });
 test('approved new purchase forms opt into sheets, across all routes', () => {
+  const shared=read('views/partials/manual-purchase-desktop.ejs');
+  assert.match(shared, /data-manual-modal data-ap-form-sheet/);
+  assert.match(shared, /ap-form-sheet__layout/);
+  assert.match(shared, /ap-form-sheet__panel/);
   for (const f of ['views/home.ejs', 'views/month.ejs', 'views/detalhamento.ejs']) {
-    assert.match(read(f), /data-manual-modal data-ap-form-sheet/, f);
-    assert.match(read(f), /ap-form-sheet__layout/, f);
-    assert.match(read(f), /ap-form-sheet__panel/, f);
+    assert.match(read(f), /include\('partials\/manual-purchase-desktop'/, f);
   }
 });
+
 test('month purchase action editor retains the sheet class on reopen', () => {
   const file = read('views/month.ejs');
   assert.match(file, /root\.setAttribute\('data-ap-form-sheet'/);

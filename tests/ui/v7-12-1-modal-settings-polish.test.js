@@ -9,18 +9,18 @@ const root = path.resolve(__dirname, '..', '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
 test('7.12.1 redistribui a grade desktop da nova compra sem alterar o mobile', () => {
-  for (const file of ['views/home.ejs', 'views/detalhamento.ejs', 'views/month.ejs']) {
-    const view = read(file);
-    assert.match(view, /op-manual-purchase-core-fields/);
-    assert.match(view, /op-manual-purchase-field--date/);
-    assert.match(view, /op-manual-purchase-field--card/);
-    assert.match(view, /op-manual-purchase-field--amount/);
-    assert.match(view, /op-manual-purchase-field--installments/);
+  for (const file of ['views/home.ejs','views/detalhamento.ejs','views/month.ejs']) {
+    assert.match(read(file), /include\('partials\/manual-purchase-desktop'/, file);
   }
-
-  const css = read('public/app.css');
-  assert.match(css, /@media \(min-width:1024px\)[\s\S]*grid-template-columns:minmax\(9rem,\.9fr\) minmax\(17rem,1\.75fr\) minmax\(9rem,\.82fr\) minmax\(6\.5rem,\.58fr\)/);
-  assert.match(css, /@media \(min-width:640px\) and \(max-width:1023px\)[\s\S]*repeat\(2,minmax\(0,1fr\)\)/);
+  const shared = read('views/partials/manual-purchase-desktop.ejs');
+  for (const field of ['date','card_id','amount','installments']) {
+    assert.match(shared, new RegExp('name="'+field+'"'), field);
+  }
+  assert.match(shared, /ap-purchase-form__two/);
+  const css = read('public/purchase-unified-v835.css');
+  assert.match(css, /\.ap-purchase-form__two\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css, /@media\(max-width:640px\)/);
+  assert.match(read('views/partials/header.ejs'), /op-mobile-pro-topbar/);
 });
 
 test('7.12.1 rich-select em modal flutua fora da area rolavel e nao empurra o rodape', () => {
@@ -44,13 +44,14 @@ test('7.12.1 labels de campos em modais seguem caixa de sentenca', () => {
   const css = read('public/app.css');
   assert.match(css, /\[data-manual-modal\][\s\S]*text-transform:none!important/);
   assert.match(css, /\.op-modal-field-label[\s\S]*text-transform:none!important/);
-
+  const partial = read('views/partials/manual-purchase-desktop.ejs');
   for (const file of ['views/home.ejs', 'views/detalhamento.ejs', 'views/month.ejs']) {
-    const view = read(file);
-    assert.doesNotMatch(view, />DATA DA COMPRA</);
-    assert.doesNotMatch(view, />VALOR TOTAL \(R\$\)</);
-    assert.match(view, />Data da compra</);
+    assert.match(read(file), /include\('partials\/manual-purchase-desktop'/, file);
   }
+  assert.doesNotMatch(partial, />DATA DA COMPRA</);
+  assert.doesNotMatch(partial, />VALOR TOTAL \(R\$\)</);
+  assert.match(partial, />Data da compra/);
+  assert.match(partial, />Valor total \(R\$\)/);
 });
 
 test('7.12.1 configuracoes mantem cabecalhos fora das superficies e categorias usam modal dedicado', () => {

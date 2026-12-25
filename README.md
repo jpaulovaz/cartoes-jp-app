@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.4` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.5` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,10 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.3.5 — compras e modais unificados
+
+PATCH consolidado (9 ajustes aprovados), sem banco/migration: seção de recorrências exibida somente com regras ativas/pausadas; cadastro mantém a página de origem; exclusão parcelada recebe radio nativo e resumo curto; participantes têm cartões uniformes; Nova Compra Desktop compartilha um formulário em `/month`, `/detalhamento` e `home.ejs`; bandeira de cartão passa ao modal PWA; editor da compra harmonizado; fundo geral claro usa a superfície branca da interface. `docs/releases/8.3.5.md` e `docs/CONTINUIDADE_8.3.5.md`. A interface Mobile/PWA conserva seu modal independente e a regra de competência permanece intacta. **Homologação física em Pré-Produção pendente.**
 
 ## Pré-Produção 8.3.4 — correção da troca de interface ao girar o tablet
 

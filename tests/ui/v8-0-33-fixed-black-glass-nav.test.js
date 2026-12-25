@@ -121,7 +121,7 @@ test('PWA Android instalado solicita preto fixo no manifesto e no JS; Chrome e i
   assert.equal(manifest.theme_color,'#000000');
 
 
-  assert.equal(manifest.background_color,'#f6f8f7');
+  assert.equal(manifest.background_color,'#ffffff');
 
 
   assert.equal(manifest.display,'standalone');
@@ -136,7 +136,7 @@ test('PWA Android instalado solicita preto fixo no manifesto e no JS; Chrome e i
     assert.equal(getInitialColor(theme,android,'standalone'),'#000000');
 
 
-    const expected=theme==='dark'?'#0b1519':'#f6f8f7';
+    const expected=theme==='dark'?'#101a1e':'#ffffff';
 
 
     assert.equal(getColor(theme,android,'browser'),expected);

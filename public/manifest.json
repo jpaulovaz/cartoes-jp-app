@@ -3,7 +3,7 @@
   "short_name": "AcerttaPay",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f6f8f7",
+  "background_color": "#ffffff",
   "theme_color": "#000000",
   "icons": [
     {

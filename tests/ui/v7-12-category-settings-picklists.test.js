@@ -54,16 +54,16 @@ test('7.12 categoria padrao renomeada conserva identidade interna e nao renasce 
 });
 
 test('7.12 padroniza picklists de compra e exibe bandeira/final do cartao', () => {
-  const files = ['views/home.ejs', 'views/detalhamento.ejs', 'views/month.ejs'];
-  for (const file of files) {
-    const view = read(file);
-    assert.match(view, /name="card_id"[^>]*data-op-rich-select/);
-    assert.match(view, /name="purchase_category_id"[^>]*data-op-rich-select[^>]*data-rich-searchable="1"/);
-    assert.match(view, /data-rich-icon=/);
-    assert.match(view, /data-rich-meta=/);
-    assert.match(view, /data-rich-kind="create"[^>]*>\+ Nova categoria/);
+  const partial = read('views/partials/manual-purchase-desktop.ejs');
+  for (const file of ['views/home.ejs','views/detalhamento.ejs','views/month.ejs']) {
+    assert.match(read(file), /include\('partials\/manual-purchase-desktop'/, file);
   }
-
+  assert.match(partial, /name="card_id"[^>]*data-op-rich-select/);
+  assert.match(partial, /name="purchase_category_id"[^>]*data-op-rich-select[^>]*data-rich-searchable="1"/);
+  assert.match(partial, /data-rich-icon=/);
+  assert.match(partial, /data-rich-meta=/);
+  assert.match(partial, /data-rich-kind="create"[^>]*>\+ Nova categoria/);
+  assert.match(partial, /getCardBrandMeta\(card\.brand\)/);
   const month = read('views/month.ejs');
   assert.match(month, /cardSelect\.setAttribute\('data-op-rich-select', '1'\)/);
   assert.match(month, /categorySelect\.setAttribute\('data-rich-searchable', '1'\)/);

@@ -117,7 +117,8 @@ test('8.1.3: formulario de compras usa feedback global sem alterar CSRF ou POST'
   assert.match(app, /function stopForm\(form\)[\s\S]*?AcMonthActionContinuity\?\.cancel/);
   const month = read('views/month.ejs');
   assert.match(month, /<script defer src="\/month-action-continuity\.js"><\/script>/);
-  assert.match(month, /<form action="\/txn\/manual" method="POST"/);
+  assert.match(month, /include\('partials\/manual-purchase-desktop'/);
+  assert.match(read('views/partials/manual-purchase-desktop.ejs'), /<form action="\/txn\/manual" method="POST"/);
   assert.match(read('public/month-action-continuity.css'), /prefers-reduced-motion/);
 });
 

@@ -42,7 +42,8 @@ test('8.0.81: competências passadas, futuras e fechadas continuam acessíveis e
 test('8.0.81: ações reais de compras, resumo, análises e envio por e-mail não foram substituídas', () => {
   for (const href of ['/month/', '/summary/', '/analytics/']) assert.ok(actions.includes(href));
   assert.match(actions, /data-monthly-summary-email-open/);
-  assert.match(home, /id="modalManual"/);
+  assert.match(home, /include\('partials\/manual-purchase-desktop'/);
+  assert.match(read('views/partials/manual-purchase-desktop.ejs'), /id="<%= modalId %>"/);
   assert.match(home, /data-manual-modal-open/);
   assert.match(home, /include\("partials\/monthly-email-summary-modal"\)/);
 });

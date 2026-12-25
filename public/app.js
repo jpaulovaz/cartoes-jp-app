@@ -5543,7 +5543,13 @@
       menu.style.right='auto';
       menu.style.width=`${Math.round(width)}px`;
       menu.style.maxHeight=`${Math.max(0,Math.round(maxHeight))}px`;
-      menu.style.zIndex=select.closest('.asp-pix-panel') ? '120000' : '10080';
+      // Finance selects are portaled to body: match the drawer layer so their
+      // options remain clickable, but stay underneath its confirmation dialog.
+      const financeOverlay=select.closest('#ac-finance-drawer');
+      const financeLayer=financeOverlay?Number.parseInt(window.getComputedStyle(financeOverlay).zIndex,10):NaN;
+      menu.style.zIndex=select.closest('.asp-pix-panel') ? '120000'
+        : financeOverlay ? String(Number.isFinite(financeLayer)?financeLayer:10110)
+        : '10080';
       if(openAbove){
         menu.style.top='auto';
         menu.style.bottom=`${Math.round(viewportBottom-rect.top+gap)}px`;

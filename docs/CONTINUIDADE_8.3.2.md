@@ -1,0 +1,8 @@
+# Continuidade AcerttaPay — Pré-Produção 8.3.2
+
+- **Fonte de verdade:** ZIP completo original Pré-Produção 8.3.0 `cartoes-jp-app(3).zip` + incremental 8.3.1 + incremental 8.3.2 (versões e conteúdos conferidos). Para retomar em novo chat, preferir novo ZIP **completo consolidado mais recente** da Pré-Produção; não usar MariaDB do Laboratório como baseline.
+- **Escopo aprovado:** corrigir dropdowns de Banco/Categoria que ficavam abaixo do modal de editar recebimento; nenhum outro comportamento alterado. Descoberta: `public/app.js` portala menu para `body` em modais `aria-modal`, com `z-index:10080`; `public/finance-control-v820.css` define drawer `10110` e confirmação `10111`.
+- **Alteração 8.3.2:** flutuante da gaveta financeira usa `z-index` computado de `#ac-finance-drawer` (fallback `10110`), mantendo 120000 em painel Pix e 10080 nas demais listas; menu inserido depois do overlay no body e permanece abaixo da confirmação. Atualizado `app.js?v=8.3.2` e cache PWA.
+- **Financeiro:** recebimentos futuros continuam contabilizados no mês; aviso NTF-079 editável na Central de Mensagens; Pluggy pausado continua distinguido da conexão (8.3.1). Esta versão não altera backend, tabela, cálculos, Pluggy, arquivos privados nem migrations.
+- **Estado:** 8.3.2 implementada e testada localmente; instalação/homologação visual Pré-Produção pendentes. Executar regressão e validar seleção real Banco/Categoria e persistência em Desktop/Mobile/PWA.
+- **Instalação:** ZIP incremental 8.3.2, sem npm ci e sem migration nova (pressupõe 8.3.1 instalada e migrada); revisar diff, testes, commit/push, pull, PM2 e reinício do PWA. Rollback para código 8.3.1 sem reversão de schema.

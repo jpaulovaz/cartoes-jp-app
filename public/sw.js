@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.3.1-finance-reminder1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.1-finance-reminder1';
+const STATIC_CACHE = 'acerttapay-static-v8.3.2-finance-select-portal1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.3.2-finance-select-portal1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -34,7 +34,7 @@ const PRECACHE_URLS = [
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.3.0',
+  '/app.js?v=8.3.2',
   '/share-receipt-native-capture.js',
   '/sharing-duplicate-review.css',
   '/sharing-duplicate-review.js',

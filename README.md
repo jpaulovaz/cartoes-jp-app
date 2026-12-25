@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A versão 8.3.1 é candidata para Pré-Produção; sua instalação/homologação depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.2` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** evolução **em planejamento**, ainda não disponível para seleção, migração ou execução do aplicativo. A versão 8.3.1 é candidata para Pré-Produção; sua instalação/homologação depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,10 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.3.2 — seletor Banco/Categoria no formulário financeiro
+
+PATCH **8.3.1 → 8.3.2**: corrige a camada (stacking) das listas flutuantes de Banco e Categoria no modal de recebimentos e nas demais edições de controle financeiro. O seletor global continua portando as listas para `body`; no modal financeiro ele utiliza o `z-index` computado do próprio overlay (`10110`), acima da gaveta e abaixo da confirmação (`10111`). Outros popovers preservam seus níveis anteriores. **Sem alteração de serviços, banco, regras financeiras, migrations, dependências ou credenciais.** Atualização do recurso `/app.js?v=8.3.2` e do cache PWA; fechar e reabrir o PWA após instalar. Continuam válidas a migration e as regras de recebimentos e Pluggy da **8.3.1**. Homologação visual Desktop/Mobile/PWA ainda depende de teste na Pré-Produção. Consulte `docs/releases/8.3.2.md` e `docs/CONTINUIDADE_8.3.2.md`.
 
 ## Pré-Produção 8.3.1 — recebimentos futuros e pausa Open Finance
 

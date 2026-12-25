@@ -1,0 +1,11 @@
+# Continuidade — AcerttaPay 8.3.8, Pré-Produção
+
+- **Baseline para este PATCH:** pacote consolidado 8.3.7 reaplicado e testado; package/lock 8.3.8. MariaDB Lab suspenso.
+- **Escopo aprovado:** encerrar administrativamente apenas projeção 168 / origem João 3779 / destino Glenda 3351, **sem restaurar 3351**. Preservar compra 3349 da destinatária, 3779 e seu rateio de R$ 292,13 do titular, histórico e outras 18 projeções parceladas. Não mudar dados reais sem revisão e autorização específica do dry-run.
+- **Pluggy:** cinco conexões pausadas manualmente e sem agendamentos (confirmação do usuário na Pré-Produção, antes do novo pacote). Não reativar até concluir a limpeza e inspecionar a conciliação. Erro histórico `RECONCILE_FAILED` não precisa ser apagado à força.
+- **Implementado no código 8.3.8:** proteção e atomicidade de mapeamento de cartão do compartilhamento; previews impedem prometer reenvio de tombstone `detached_legacy`; atualização de versão/cache PWA.
+- **Entregue sem gravação:** `scripts/preview-detach-share-838.py`; apenas inspeciona valores, referências, snapshots, chaves estrangeiras e pausa Pluggy. Não possui modo `--apply`.
+- **Não implementado nem executado:** encerramento real da projeção 168; aguardar resultado read-only, revisar bloqueios, construir procedimento separado com backup consistente SQLite WAL, validação transacional prévia, trilha de auditoria, contagens e rollback. Nunca remover completamente projeção nem apagar histórico ou ajustar rateios de terceiros por inferência.
+- **Fato técnico:** repositório `listOpenProjectionRowsForOwnerCard` usa `JOIN transactions`, logo exclui projeções órfãs do retorno. A 8.3.8 adiciona verificação explícita antes do mapeamento; não afirmar que a atualização anterior tocava diretamente projeções órfãs sem confirmação.
+- **Recuperação abandonada por decisão do usuário:** a divergência de cartão histórico 25 (sintético) e atual 23 (Renner local), mapeado legitimamente, não precisa ser reparada. O ID 3351 continua ausente por opção; não inferir criação da parcela 02 da família 3349.
+- **Homologação:** status do pacote apenas implementado/testado localmente; instalação não confirmada e nenhuma exclusão realizada.

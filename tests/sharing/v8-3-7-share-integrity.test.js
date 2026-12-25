@@ -214,3 +214,56 @@ test('8.3.7: keep_existing decision rolls back when audit event fails',()=>{
     assert.equal(f.service.repo.getProjectionById(f.projection.id).state,'duplicate_pending');
   }finally{f.db.close();}
 });
+
+test('8.3.8: card mapping refuses an orphaned active projection without partial writes',()=>{
+  const f=replacedManualFixture();
+  try {
+    const active=f.service.resolveDuplicate(2,f.projection.id,'replace_manual',f.candidateId);
+    const mappingBefore=f.service.repo.getMapping(2,1,f.ownerCard);
+    f.db.prepare('DELETE FROM allocations WHERE user_id=2 AND transaction_id=?').run(f.candidateId);
+    f.db.prepare('DELETE FROM transactions WHERE user_id=2 AND id=?').run(f.candidateId);
+    assert.throws(()=>f.service.setCardMapping(2,1,f.ownerCard,f.recipientCard),{code:'SHARE_RECIPIENT_TXN_MISSING'});
+    assert.deepEqual(f.service.repo.getMapping(2,1,f.ownerCard),mappingBefore);
+    const after=f.service.repo.getProjectionById(active.id);
+    assert.equal(after.state,'active');
+    assert.equal(after.recipient_txn_id,f.candidateId);
+    assert.equal(f.db.prepare('PRAGMA foreign_key_check').all().length,0);
+  } finally {f.db.close();}
+});
+
+test('8.3.8: card mapping rollback also restores mapping when projection update fails',()=>{
+  const f=createFixture();
+  try {
+    const sourceId=f.addSource();
+    f.service.syncForOwner(1,{notify:false});
+    const p=f.service.repo.getProjection(1,sourceId,2);
+    const cardBefore=f.db.prepare('SELECT card_id FROM transactions WHERE id=?').get(p.recipient_txn_id).card_id;
+    const mappingBefore=f.service.repo.getMapping(2,1,f.ownerCard);
+    const update=f.service.repo.updateProjection;
+    f.service.repo.updateProjection=()=>{throw new Error('SIMULATED_MAPPING_PROJECTION_FAILURE');};
+    assert.throws(()=>f.service.setCardMapping(2,1,f.ownerCard,f.recipientCard),/SIMULATED_MAPPING_PROJECTION_FAILURE/);
+    f.service.repo.updateProjection=update;
+    assert.deepEqual(f.service.repo.getMapping(2,1,f.ownerCard),mappingBefore);
+    assert.equal(f.db.prepare('SELECT card_id FROM transactions WHERE id=?').get(p.recipient_txn_id).card_id,cardBefore);
+  } finally {f.db.close();}
+});
+
+test('8.3.8: detached_legacy tombstone prevents automatic re-materialization, keeping owner allocation',()=>{
+  const f=replacedManualFixture();
+  try {
+    const active=f.service.resolveDuplicate(2,f.projection.id,'replace_manual',f.candidateId);
+    f.db.prepare('DELETE FROM allocations WHERE user_id=2 AND transaction_id=?').run(f.candidateId);
+    f.db.prepare('DELETE FROM transactions WHERE user_id=2 AND id=?').run(f.candidateId);
+    const ownerBefore=f.db.prepare('SELECT share_cents FROM allocations WHERE user_id=1 AND transaction_id=? AND person_id=11').get(f.sourceId).share_cents;
+    // Simula o efeito proposto do FUTURO script de limpeza, sem afetar dados reais.
+    const archived=f.service.repo.updateProjection(active.id,{
+      state:'detached_legacy',recipientTxnId:null,recipientCardId:null,pending:null,resendStatus:null,detachedAt:EFFECTIVE
+    });
+    assert.equal(archived.state,'detached_legacy');
+    assert.equal(f.service.syncForOwner(1,{notify:false}).created,0);
+    assert.equal(f.service.repo.getProjectionById(active.id).state,'detached_legacy');
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM transactions WHERE user_id=2 AND id=?').get(f.candidateId).n,0);
+    assert.equal(f.db.prepare('SELECT share_cents FROM allocations WHERE user_id=1 AND transaction_id=? AND person_id=11').get(f.sourceId).share_cents,ownerBefore);
+    assert.equal(f.service.previewHistoricalSend(1,[f.sourceId]).processable,0);
+  } finally {f.db.close();}
+});

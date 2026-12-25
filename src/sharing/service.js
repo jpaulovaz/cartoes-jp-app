@@ -58,6 +58,15 @@ function createPurchaseSharingService(deps = {}) {
       AND NOT EXISTS(SELECT 1 FROM pluggy_financial_links pfl WHERE pfl.user_id=t.user_id AND pfl.local_txn_id=t.id AND pfl.state='active')
     ORDER BY CASE WHEN t.import_id IS NULL THEN 0 ELSE 1 END,t.id`);
   const activeCardMappingsForOwner = db.prepare(`SELECT * FROM purchase_share_card_mappings WHERE recipient_user_id=? AND owner_user_id=? AND active=1`);
+  // Um JOIN em transactions nao retorna projecoes orfas. Validar antes de
+  // alterar o mapeamento para que a operacao seja atomica e nao mascare o erro.
+  const missingMappingRecipient = db.prepare(`SELECT p.id FROM purchase_share_projections p
+    WHERE p.recipient_user_id=? AND p.owner_user_id=? AND p.owner_card_id=?
+      AND p.state IN ('active','source_change_pending','source_removed_pending')
+      AND p.recipient_txn_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM transactions t WHERE t.id=p.recipient_txn_id AND t.user_id=p.recipient_user_id)
+    LIMIT 1`);
+
   const stmtByCardMonth = db.prepare('SELECT * FROM card_statements WHERE user_id=? AND card_id=? AND month=? AND year=?');
   const insertStatement = db.prepare(`INSERT INTO card_statements(user_id,card_id,month,year,computed_due_date,override_due_date,paid_cents,created_at,updated_at)
     VALUES(?,?,?,?,?,NULL,0,?,?)`);
@@ -930,22 +939,33 @@ function createPurchaseSharingService(deps = {}) {
       if (!card || Number(card.active || 0) !== 1 || Number(card.synthetic || 0) === 1) throw fail('SHARE_MAPPING_CARD_INVALID', 'Escolha um cartão local ativo.');
     }
     if (!repo.getSyntheticCard(recipientUserId, ownerUserId)) throw fail('SHARE_SYNTHETIC_NOT_FOUND', 'Cartão virtual não encontrado.');
-    repo.setMapping(recipientUserId, ownerUserId, ownerCardId, recipientCardId || null);
-    const rows = repo.listOpenProjectionRowsForOwnerCard(recipientUserId, ownerUserId, ownerCardId);
-    for (const p of rows) {
-      const source = repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id);
-      const recipientTxn = p.recipient_txn_id ? recipientTxnById.get(recipientUserId, p.recipient_txn_id) : null;
-      const periodSource = source || recipientTxn;
-      if (!periodSource) continue;
-      const { month, year } = txMonth(periodSource);
-      if (repo.isMonthClosed(recipientUserId, month, year)) continue;
-      const destination = resolveDestinationCard(recipientUserId, ownerUserId, ownerCardId);
-      if (p.recipient_txn_id) db.prepare('UPDATE transactions SET card_id=? WHERE user_id=? AND id=?').run(destination.cardId, recipientUserId, p.recipient_txn_id);
-      repo.updateProjection(p.id, { recipientCardId: destination.cardId, syntheticCardId: destination.syntheticCardId || p.synthetic_card_id });
-      if (p.synthetic_card_id) refreshSyntheticStatement(recipientUserId, p.synthetic_card_id, month, year);
-      if (destination.syntheticCardId) refreshSyntheticStatement(recipientUserId, destination.syntheticCardId, month, year);
-    }
-    return repo.getMapping(recipientUserId, ownerUserId, ownerCardId);
+    return db.transaction(() => {
+      if (missingMappingRecipient.get(recipientUserId, ownerUserId, ownerCardId)) {
+        throw fail('SHARE_RECIPIENT_TXN_MISSING', 'O mapeamento nao pode ser alterado: compra compartilhada ausente.');
+      }
+      repo.setMapping(recipientUserId, ownerUserId, ownerCardId, recipientCardId || null);
+      const rows = repo.listOpenProjectionRowsForOwnerCard(recipientUserId, ownerUserId, ownerCardId);
+      for (const p of rows) {
+        const source = repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id);
+        const recipientTxn = p.recipient_txn_id ? recipientTxnById.get(recipientUserId, p.recipient_txn_id) : null;
+        if (p.recipient_txn_id && !recipientTxn) {
+          throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Compra compartilhada ausente durante a alteracao do mapeamento.');
+        }
+        const periodSource = source || recipientTxn;
+        if (!periodSource) continue;
+        const { month, year } = txMonth(periodSource);
+        if (repo.isMonthClosed(recipientUserId, month, year)) continue;
+        const destination = resolveDestinationCard(recipientUserId, ownerUserId, ownerCardId);
+        if (p.recipient_txn_id && db.prepare('UPDATE transactions SET card_id=? WHERE user_id=? AND id=?')
+          .run(destination.cardId, recipientUserId, p.recipient_txn_id).changes !== 1) {
+          throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Compra compartilhada nao atualizada no mapeamento.');
+        }
+        repo.updateProjection(p.id, { recipientCardId: destination.cardId, syntheticCardId: destination.syntheticCardId || p.synthetic_card_id });
+        if (p.synthetic_card_id) refreshSyntheticStatement(recipientUserId, p.synthetic_card_id, month, year);
+        if (destination.syntheticCardId) refreshSyntheticStatement(recipientUserId, destination.syntheticCardId, month, year);
+      }
+      return repo.getMapping(recipientUserId, ownerUserId, ownerCardId);
+    })();
   }
   function handleRecipientCardDeactivated(recipientUserId, cardId) {
     const mappings = repo.listMappingsByRecipientCard(recipientUserId, cardId);
@@ -1037,7 +1057,7 @@ function createPurchaseSharingService(deps = {}) {
         const p = repo.getProjection(ownerUserId, source.id, a.linked_user_id);
         let status = 'processable';
         if (!repo.activeFriendship(ownerUserId, a.linked_user_id)) { status = 'no_friendship'; summary.noFriendship += 1; }
-        else if (p && ['active', 'duplicate_kept_existing', 'duplicate_pending', 'projection_pending_closed_month', 'source_change_pending'].includes(p.state)) { status = 'already_sent'; summary.alreadySent += 1; }
+        else if (p && ['active', 'duplicate_kept_existing', 'duplicate_pending', 'projection_pending_closed_month', 'source_change_pending', 'detached_legacy'].includes(p.state)) { status = 'already_sent'; summary.alreadySent += 1; }
         else if (p && ['contested', 'contest_rejected', 'resend_pending', 'resend_rejected', 'contest_accepted'].includes(p.state)) { status = 'contested'; summary.contested += 1; }
         else {
           summary.processable += 1; summary.totalCents += Number(a.share_cents || 0);
@@ -1094,7 +1114,7 @@ function createPurchaseSharingService(deps = {}) {
       const needsAllocationChange = !maria && !hasManual;
       const recipientClosed = repo.isMonthClosed(rule.recipient_user_id, source.effective_month, source.effective_year);
       if (!repo.activeFriendship(ownerUserId, rule.recipient_user_id)) { status = 'no_friendship'; summary.noFriendship += 1; }
-      else if (p && ['active', 'duplicate_kept_existing', 'projection_pending_closed_month', 'source_change_pending'].includes(p.state)) { status = 'already_sent'; summary.alreadySent += 1; }
+      else if (p && ['active', 'duplicate_kept_existing', 'projection_pending_closed_month', 'source_change_pending', 'detached_legacy'].includes(p.state)) { status = 'already_sent'; summary.alreadySent += 1; }
       else if (p?.state === 'duplicate_pending') { status = 'duplicate_pending'; summary.duplicatePending += 1; }
       else if (hasManual && !maria) { status = 'manual_preserved'; summary.manualPreserved += 1; amount = 0; }
       else if (needsAllocationChange && repo.isMonthClosed(ownerUserId, source.effective_month, source.effective_year)) { status = 'closed_owner'; summary.closedOwner += 1; }

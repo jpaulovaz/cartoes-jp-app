@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.3.7` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.3.8` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,10 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pre-Producao 8.3.8 - desligamento seguro de projecao orfa e mapeamentos
+
+PATCH **8.3.7 -> 8.3.8**. Mapeamento de cartao de compartilhamentos validado antes de alterar registros, com transacao e verificacao de compras ausentes. Previas de envio historico nao prometem reenviar projecoes `detached_legacy`. Novo script **somente leitura** `scripts/preview-detach-share-838.py` inspeciona exclusivamente a projecao 168 (origem 3779, destinatario 10, compra 3351 ausente), os rateios, o cartao mapeado e a pausa Pluggy, descrevendo o desligamento administrativo proposto. **O pacote nao executa a limpeza, nao escreve no SQLite e nao cria automaticamente a compra 3351**. Nao remover ou alterar compras 3349/3779, rateios, mapeamentos, parcelas ou outras 18 projecoes. O desligamento real exige outro procedimento aprovado apos revisar o dry-run e backup WAL consistente. Sem migration, novas dependencias ou configuracoes. Ver `docs/releases/8.3.8.md`.
 
 ## Pre-Producao 8.3.7 - integridade de compartilhamentos, Pluggy e refinamentos visuais
 

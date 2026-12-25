@@ -322,7 +322,7 @@
           <span class="op-desktop-v2-profile__copy"><strong><%= ownerShortName %></strong><small>Minha conta</small></span>
         </a>
         <a href="/logout" class="ap-desktop-logout">Sair da conta</a>
-        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.7.0' %></strong></div>
+        <div class="op-desktop-v2-sidebar__footer"><span>AcerttaPay</span><strong>v<%= typeof appVersion !== 'undefined' ? appVersion : '7.7.0' %><% if (typeof instanceLabel === 'string' && instanceLabel) { %><small class="ap-instance-label" title="Instância: <%= instanceLabel %>">· <%= instanceLabel %></small><% } %></strong></div>
       </div>
     </aside>
   </div>

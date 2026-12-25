@@ -12960,6 +12960,21 @@ html.dark .op-credit-card-meta span{color:#9bb0b5}html.dark .op-credit-card-meta
     letter-spacing: .04em;
   }
 
+  .op-desktop-v2-sidebar__footer .ap-instance-label {
+    display: inline-block;
+    max-width: 100px;
+    margin-left: 5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+    color: var(--op-desktop-v2-muted, #9bb0b5);
+    opacity: .8;
+    font-size: .59rem;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+
   body[data-op-desktop-ui="v2"] .op-app-main {
     width: auto !important;
     max-width: none !important;

@@ -1,3 +1,14 @@
+## ESTADO VIGENTE — 24/12/2026 — baseline publicada 8.17.0; candidata 8.18.0 M5-E
+
+- **8.17.0 instalada e publicada no Laboratório:** commit `d927e02` da branch `mariadb_implementar`, no HDD `/downloads/acerttapay-recuperado`. O operador comprovou 682/682 persistência, 13/13 notificações, `M5D_SEALED_BOOTSTRAP_PASS` no MariaDB SCRATCH (2 TEMPORARY, sem gravações permanentes), commit/push e PM2 8.17.0 online. **SQLite permanece operacional; nenhum pareamento real foi ativado.**
+- **8.18.0 M5-E candidata (não instalada):** transporte servidor-servidor HTTPS com certificado CA validado, IP explicitamente fixado, ausência de redirects e autenticação por desafio Ed25519, consentimento humano administrativo **na origem** e entrega do envelope X25519/AES-GCM de uso único. Um cliente separado mantém as chaves de nó em memória no ensaio. O endpoint HTTPS só é montado em runtime MariaDB real com OAuth, HTTPS e opção explícita; **jamais em `server.runtime.js`/PM2 SQLite**, nem em preview sintético.
+- **Ensaio M5-E:** `scripts/mariadb-m5e-https-live.js --check` valida apenas scratch/TLS/93 permanentes vazias e ausência de tabelas permanentes de pareamento. `--exercise-temp`, com autorização separada, cria **duas tabelas TEMPORARY**, certificado TLS descartável gerado localmente com OpenSSL e HTTPS no loopback, gera credenciais **fictícias** e confere consentimento, cifra, replay e cleanup. Não acessa `.env`, Pluggy, staging M4, SQLite financeiro ou outros servidores.
+- **Não está concluído:** transporte real entre dois hosts habilitado/configurado no wizard; persistência privada de configuração no nó novo, OAuth/Google callback por nó, uploads e jobs compartilhados, equivalência completa do runtime assíncrono, migração final com reconciliacão atualizada e corte/rollback. **Nem segunda instância, nem engine MariaDB podem ser ativadas pelo wizard ainda.**
+- **Dois wizards normativos:** `/setup` só para nova instalação (SQLite/MariaDB novo/instância MariaDB existente), `/admin` SQLite só para migração com edição de credenciais dentro do assistente, `/admin` MariaDB com janela de 30 min separada. Refinamento visual foi adiado pelo operador. Ver `CONTRATO_WIZARDS_E_PAREAMENTO.md`.
+- **Status prudente:** 8.18.0 só pode ser promovida após regressões no Odroid e prova do SCRATCH real. A estimativa anterior de 2–3 macroentregas não equivale a cutover aprovado; reavaliar pela abrangência dos consumidores síncronos de `server.runtime.js` e ensaio de dois nós.
+
+---
+
 ## ESTADO VIGENTE — 24/12/2026 — baseline publicada 8.15.0; candidata 8.16.0 M5-C
 
 - **8.15.0 publicada no Laboratório:** commit `8f97cb9` na branch `mariadb_implementar`, PM2 em SQLite no `/downloads/acerttapay-recuperado` (HDD), 652/652 testes de persistência e 13/13 notificações. O operador aprovou prosseguir e deixou o **refinamento visual dos wizards para depois**. Não reabrir a decisão de dois wizards nem confundir com pareamento ativado.

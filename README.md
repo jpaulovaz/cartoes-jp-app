@@ -2056,3 +2056,8 @@ PATCH do Laboratório: snapshots de contestação e retirada usam IDs MariaDB `B
 ### Migração MariaDB — candidata 8.17.0 M5-D (24/12/2026)
 
 **Baseline publicada no Laboratório: 8.16.0**, commit `61a58c6`, SQLite operacional no HDD. A candidata 8.17.0 adiciona um núcleo de envelope criptografado de configuração de segundo nó após aprovação Ed25519/30 min, validável com dois nós fictícios sobre as tabelas TEMPORARY do SCRATCH. **Não disponibiliza pareamento real, transporte HTTPS entre servidores, mudança de engine ou migração de dados.** Ver `docs/roadmaps/RELATORIO_M5D.md`, `CONTRATO_WIZARDS_E_PAREAMENTO.md` e `docs/releases/8.17.0.md`.
+
+
+### Migração MariaDB — 8.18.0 M5-E candidata (24/12/2026)
+
+**Baseline instalada no Laboratório:** 8.17.0 (`d927e02`), SQLite operacional no HDD. A 8.18.0 adiciona transporte HTTPS **opt-in** para desafio Ed25519, consentimento administrativo e envelope criptografado de configuração do segundo nó. Teste isolado com HTTPS local e duas tabelas temporárias no scratch. Não ativa o pareamento real, nem transfere credenciais da instalação, nem troca o motor. Ver `docs/roadmaps/RELATORIO_M5E.md` e `docs/roadmaps/CONTRATO_WIZARDS_E_PAREAMENTO.md`.

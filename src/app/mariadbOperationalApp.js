@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { assertPersistenceContract } = require('../persistence/contracts');
 const { resolveOperationalTransport } = require('./mariadbOperationalTransport');
 const { createMariaDbInstancePairingService } = require('../services/mariadbInstancePairing.service');
+const { createMariaDbPairingTransportOptIn } = require('./mariadbPairingTransportOptIn');
 const { createMariaDbOperationalPairingController } = require('../controllers/mariadbOperationalPairing.controller');
 const { requireAsyncTransactionSupport } = require('../persistence/transactionPolicy');
 const { createMariaDbOperationalAuthRepository } = require('../repositories/mariadbOperationalAuth.repository');
@@ -29,7 +30,8 @@ const PROJECT_ROOT = path.resolve(__dirname,'..','..');
 const LAB_COOKIE = 'ap.mariadb.lab';
 function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
   testIdentity, singleSessionScratch = false, onInternalFailure, injected = {},
-  publicOrigin, trustedProxyIps = [], pairingAdminEnabled = false } = {}) {
+  publicOrigin, trustedProxyIps = [], pairingAdminEnabled = false,
+  pairingTransportEnabled = false, pairingConfigProvider } = {}) {
   if (onInternalFailure !== undefined && typeof onInternalFailure !== 'function')
     throw Error('MARIADB_OPERATIONAL_DIAGNOSTIC_INVALID');
   const db = assertPersistenceContract(persistence);
@@ -52,6 +54,9 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
   if (typeof pairingAdminEnabled !== 'boolean' ||
       (pairingAdminEnabled && (!transport.httpsRequired || !!testIdentity || !oauth)))
     throw Error('M5C_PAIRING_PUBLIC_HTTPS_OAUTH_REQUIRED');
+  if (pairingTransportEnabled && (!pairingAdminEnabled || !transport.httpsRequired || !oauth || !!testIdentity ||
+      typeof pairingConfigProvider !== 'function'))
+    throw Error('M5E_PAIRING_TRANSPORT_REQUIRES_HTTPS_ADMIN_AND_PROVIDER');
   const express = injected.express || require('express');
   const sessionModule = injected.sessionModule || require('express-session');
   const Passport = injected.Passport || require('passport').Passport;
@@ -116,6 +121,16 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
       return res.sendStatus(403);
     next();
   });
+  // Explicit opt-in, only for real OAuth/HTTPS MariaDB deployments. The endpoint
+  // accepts cryptographic peer requests but never browser sessions/cookies and
+  // never reads a .env or opens a SQLite database.
+  if (pairingTransportEnabled) {
+    const handler=createMariaDbPairingTransportOptIn({persistence:db,pairing:pairingService,
+      injectedProvisioning:injected.provisioning,configProvider:pairingConfigProvider,
+      publicOrigin:transport.publicOrigin,onFailure:onInternalFailure
+        ? event=>onInternalFailure(Object.assign(new Error(event.code),{code:event.code})) : undefined});
+    app.use('/internal/pairing/v1',handler);
+  }
   app.use(express.urlencoded({ extended:false, limit:'16kb', parameterLimit:60 }));
   app.use(express.json({ limit:'16kb' }));
   app.use(sessionModule({ name: LAB_COOKIE, store, secret:sessionSecret,

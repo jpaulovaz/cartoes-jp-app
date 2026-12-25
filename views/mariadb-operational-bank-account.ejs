@@ -1,0 +1,56 @@
+<%- include('partials/mariadb-operational-header',{title:'Contas bancarias MariaDB'}) %>
+<section class="ap-mdb-intro"><div>
+  <h1>Contas banc&aacute;rias</h1>
+  <p>Consulta e pausa de contas no MariaDB. Hist&oacute;rico preservado, sem executar sincroniza&ccedil;&atilde;o Pluggy.</p>
+</div></section>
+<section class="ap-mdb-panel ap-mdb-section">
+  <h2>Filtrar movimenta&ccedil;&otilde;es</h2>
+  <form class="ap-mdb-period ap-mdb-bank-filter" action="/bank-account" method="get">
+    <label>M&ecirc;s <input type="month" name="month" value="<%= bank.month %>" required></label>
+    <label>Conta
+      <select name="account">
+        <option value="">Todas as contas (inclusive pausadas)</option>
+        <% bank.accounts.forEach(a=>{ const filter=a.item_id+'|'+a.account_id; %>
+        <option value="<%= filter %>" <%= bank.selected && bank.selected.itemId===a.item_id && bank.selected.accountId===a.account_id ? 'selected' : '' %>><%= a.institution_label %> &middot; <%= a.name || a.account_id %> &middot; <%= a.number_last4 || '' %></option>
+        <% }) %>
+      </select>
+    </label>
+    <button type="submit">Filtrar</button>
+  </form>
+</section>
+<div class="ap-mdb-summary ap-mdb-section">
+  <section class="ap-mdb-panel"><h2>Saldos conhecidos</h2><strong class="ap-mdb-total"><%= bank.activeBalance %></strong><small><%= bank.knownAccounts %> contas ativas e presentes na origem (sem saldos desconhecidos)</small></section>
+  <section class="ap-mdb-panel"><h2>Entradas exibidas</h2><strong class="ap-mdb-total"><%= bank.incoming %></strong><small>Somente movimenta&ccedil;&otilde;es listadas neste filtro</small></section>
+  <section class="ap-mdb-panel"><h2>Sa&iacute;das exibidas</h2><strong class="ap-mdb-total"><%= bank.outgoing %></strong><small>Valores negativos preservados em centavos</small></section>
+</div>
+<div class="ap-mdb-columns ap-mdb-section">
+<section class="ap-mdb-panel"><h2>Contas e institui&ccedil;&otilde;es</h2><ul class="ap-mdb-records">
+  <% bank.accounts.forEach(a=>{ %><li>
+    <strong><%= a.institution_label || a.institution_name %> &middot; <%= a.name || 'Conta' %> <%= a.number_last4 || '' %></strong>
+    <small><%= a.subtype || 'Conta banc&aacute;ria' %> &middot; <%= Number(a.enabled)===1 ? 'Ativa' : 'Pausada' %> &middot; <%= Number(a.remote_present)===1 ? 'Presente na origem' : 'Preservada no hist&oacute;rico' %></small>
+    <small>Saldo: <%= a.balance_text %> &middot; &Uacute;ltima consulta: <%= a.last_success_at || 'N&atilde;o informada' %></small>
+    <% if(Number(a.enabled)===1) { %>
+      <form action="/bank-account/items/<%= encodeURIComponent(a.item_id) %>/accounts/<%= encodeURIComponent(a.account_id) %>/deactivate" method="post" class="ap-mdb-bank-pause">
+        <input type="hidden" name="_csrf" value="<%= opCsrf %>">
+        <label class="ap-mdb-bank-confirm"><input type="checkbox" name="confirm" value="PAUSAR_CONTA" required> Pausar consultas dessa conta, sem apagar hist&oacute;rico</label>
+        <button type="submit" class="ap-mdb-btn--muted">Pausar conta</button>
+      </form>
+    <% } %>
+  </li><% }) %>
+  <% if(!bank.accounts.length){ %><li>Nenhuma conta banc&aacute;ria encontrada.</li><% } %>
+</ul></section>
+<section class="ap-mdb-panel"><h2>Movimenta&ccedil;&otilde;es de <%= bank.month %></h2>
+  <p class="ap-mdb-muted">Consulta hist&oacute;rica. Sem altera&ccedil;&atilde;o de categorias nem importa&ccedil;&atilde;o financeira.</p>
+  <% if(bank.truncated){ %><p role="status">Exibindo somente as 300 movimenta&ccedil;&otilde;es mais recentes do filtro.</p><% } %>
+  <ul class="ap-mdb-records">
+    <% bank.movements.forEach(m=>{ %><li><strong><%= m.description || 'Movimentacao' %></strong>
+      <small><%= m.transaction_date %> &middot; <%= m.account_name || m.account_id %> &middot; <%= bank.money(m.amount_cents) %></small>
+      <small><%= m.category_name || 'Sem categoria' %> &middot; <%= m.status || 'Sem status' %><%= Number(m.remote_present)===0 ? ' · preservada (removida da origem)' : '' %></small>
+    </li><% }) %>
+    <% if(!bank.movements.length){ %><li>Nenhuma movimenta&ccedil;&atilde;o neste m&ecirc;s.</li><% } %>
+  </ul>
+</section>
+</div>
+<section class="ap-mdb-panel ap-mdb-section"><h2>Limites do Laborat&oacute;rio</h2>
+<p class="ap-mdb-muted">Nesta interface MariaDB isolada, pausar uma conta atualiza apenas seu estado de consulta. A ativa&ccedil;&atilde;o, recupera&ccedil;&atilde;o de extratos, reconcilia&ccedil;&atilde;o remota e importa&ccedil;&atilde;o financeira permanecem bloqueadas. O aplicativo habitual segue em SQLite.</p></section>
+<%- include('partials/mariadb-operational-footer') %>

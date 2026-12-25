@@ -1,6 +1,6 @@
 'use strict';
 
-function createMariaDbOperationalRouter({ express, controller, sharingController, pluggyController, pairingController, ensureAuth, checkCsrf } = {}) {
+function createMariaDbOperationalRouter({ express, controller, sharingController, pluggyController, bankController, pairingController, ensureAuth, checkCsrf } = {}) {
   if (typeof express?.Router !== 'function' || !controller || !ensureAuth || !checkCsrf)
     throw new Error('MARIADB_OPERATIONAL_ROUTES_DEPS_REQUIRED');
   const router = express.Router();
@@ -29,6 +29,13 @@ function createMariaDbOperationalRouter({ express, controller, sharingController
   if (pluggyController) {
     router.get('/pluggy',ensureAuth,safe(pluggyController.page));
     router.get('/pluggy/items/:id',ensureAuth,safe(pluggyController.detail));
+  }
+  // M5-G: scoped, historical bank view and explicit pause (no remote API).
+  if (bankController) {
+    router.get('/bank-account',ensureAuth,safe(bankController.page));
+    router.get('/bank-account/:year(\\d{4})/:month(\\d{1,2})',ensureAuth,safe(bankController.page));
+    router.post('/bank-account/items/:itemId/accounts/:accountId/deactivate',
+      ensureAuth,checkCsrf,safe(bankController.deactivate));
   }
   // Disabled by default; only explicit HTTPS/OAuth MariaDB runtime can mount.
   // An administrator must pass authentication AND CSRF for every mutation.

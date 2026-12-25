@@ -17,6 +17,9 @@ const { createMariaDbOperationalSharingOverviewRepository } = require('../reposi
 const { createMariaDbOperationalSharingController } = require('../controllers/mariadbOperationalSharing.controller');
 const { createMariaDbOperationalPluggyRepository } = require('../repositories/mariadbOperationalPluggy.repository');
 const { createMariaDbOperationalPluggyController } = require('../controllers/mariadbOperationalPluggy.controller');
+const { createMariaDbOperationalBankAccountsRepository } = require('../repositories/mariadbOperationalBankAccounts.repository');
+const { createMariaDbOperationalBankAccountsService } = require('../services/mariadbOperationalBankAccounts.service');
+const { createMariaDbOperationalBankAccountsController } = require('../controllers/mariadbOperationalBankAccounts.controller');
 const { createMariaDbOperationalSessionsRepository } = require('../repositories/mariadbOperationalSessions.repository');
 const { createMariaDbOperationalSessionStore } = require('./mariadbOperationalSessionStore');
 const { createMariaDbOperationalController } = require('../controllers/mariadbOperational.controller');
@@ -78,6 +81,9 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
   const sharingController = createMariaDbOperationalSharingController({sharing,view:sharingView,onInternalFailure});
   const pluggy = injected.pluggy || createMariaDbOperationalPluggyRepository({persistence:db});
   const pluggyController = createMariaDbOperationalPluggyController({repository:pluggy,onInternalFailure});
+  const bankRepository = injected.bankRepository || createMariaDbOperationalBankAccountsRepository({persistence:db});
+  const bankService = injected.bankService || createMariaDbOperationalBankAccountsService({repository:bankRepository});
+  const bankController = createMariaDbOperationalBankAccountsController({service:bankService,onInternalFailure});
   const pairingService = pairingAdminEnabled ? (injected.pairing || createMariaDbInstancePairingService({persistence:db})) : null;
   const pairingController = pairingService ? createMariaDbOperationalPairingController({service:pairingService,onInternalFailure}) : null;
   const app = express();
@@ -212,7 +218,7 @@ function createMariaDbOperationalApp({ persistence, sessionSecret, oauth,
     });
   });
   app.get('/lab/health',(_req,res)=>res.json({engine:'mariadb',lab:true,operationalSlice:true}));
-  app.use(createMariaDbOperationalRouter({express,controller,sharingController,pluggyController,pairingController,ensureAuth,checkCsrf}));
+  app.use(createMariaDbOperationalRouter({express,controller,sharingController,pluggyController,bankController,pairingController,ensureAuth,checkCsrf}));
   app.use(express.static(path.join(PROJECT_ROOT,'public'),{index:false,fallthrough:true,immutable:false}));
   app.use((_req,res)=>res.sendStatus(404));
   app.use((err,_req,res,_next)=>{

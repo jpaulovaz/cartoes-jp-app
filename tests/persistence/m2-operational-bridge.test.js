@@ -161,7 +161,10 @@ test('M2 interactive run applies idle-safe pool option and cleans session-only o
       createScratchPool:(_config,opts)=>{passedOptions=opts;return {
         getConnection:async()=>leases[opened++],end:async()=>trace.push('end')};},
       assertScratchOptions:()=>{},SCRATCH:'acerttapay_e04c_scratch'},
-    '../src/persistence/mariadb/adapter':{createMariaDbPersistence:()=>({queryOne:async()=>null})},
+    '../src/persistence/mariadb/adapter':{createMariaDbPersistence:()=>({queryOne:async()=>null,
+      execute:async(sql,args)=>{assert.match(sql,/UPDATE pluggy_bank_accounts SET enabled=1/);
+        assert.deepEqual(Array.from(args),[41,'item-demo-41','account-bank-41']);
+        trace.push('enableBankSynthetic');return {changes:1};}})},
     '../src/app/mariadbOperationalApp':{createMariaDbOperationalApp:()=>({app:fakeApp,
       sessions:{assertSchema:async()=>{trace.push('sessionSchema');}}})},
     './mariadb-m1-integrated-http':{
@@ -201,6 +204,7 @@ test('M2 interactive run applies idle-safe pool option and cleans session-only o
   assert.equal(passedOptions.driver,driver);
   assert.equal(opened,2);
   assert.ok(trace.includes('manualIdle'));
+  assert.ok(trace.includes('enableBankSynthetic'));
   assert.ok(trace.includes('dropShadows'));
   assert.ok(trace.includes('createPluggy'));
   assert.ok(trace.includes('dropPluggy'));

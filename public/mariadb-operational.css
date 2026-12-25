@@ -8,3 +8,6 @@
 .ap-mdb-records strong,.ap-mdb-records small{overflow-wrap:anywhere}
 .ap-mdb-records small{font-variant-numeric:tabular-nums}
 @media(max-width:390px){.ap-mdb-nav{gap:2px;flex-wrap:wrap}.ap-mdb-nav a{padding:7px 9px;font-size:12px}.ap-mdb-panel{min-width:0}}
+
+/* M5-G: scoped bank-account historical consultation in MariaDB preview. */
+.ap-mdb-bank-filter{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.ap-mdb-bank-filter label{display:grid;gap:4px;flex:1 1 180px;min-width:0}.ap-mdb-bank-filter select{width:100%}.ap-mdb-bank-pause{padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ap-mdb-bank-confirm{display:flex!important;flex-direction:row!important;gap:8px!important;align-items:center}.ap-mdb-bank-confirm input{width:18px;height:18px;flex:0 0 auto}.ap-mdb-bank-pause button{font-size:13px;padding:8px 12px}.ap-mdb-bank-filter button{min-height:42px}@media(max-width:390px){.ap-mdb-bank-filter{display:grid}.ap-mdb-bank-pause{align-items:stretch;flex-direction:column}}

@@ -79,7 +79,7 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   let steps=0;
   async function send(path,{ method='GET', cookie='', form=null }={}) {
     steps++;
-    const area = /^\/pluggy/.test(path)?'pluggy':/^\/cards/.test(path)?'cards':/^\/finance/.test(path)?'finance':
+    const area = /^\/bank-account(?:\/|\?|$)/.test(path)?'bank':/^\/pluggy/.test(path)?'pluggy':/^\/cards/.test(path)?'cards':/^\/finance/.test(path)?'finance':
       /^\/purchases/.test(path)?'purchases':/^\/sharing/.test(path)?'sharing':
       /^\/(?:lab\/fixture-login|login|auth)/.test(path)?'login':
       path==='/logout'?'logout':path==='/'||path.startsWith('/?')?'home':'health';
@@ -232,6 +232,35 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
   assert.match(importedMonth.html,/Compra M2F ficticia/,'M2F_IMPORTED_PURCHASE_IN_EJS');
   const otherImportedMonth=await send('/?month=2027-01',{cookie:secondCookie});
   assert.doesNotMatch(otherImportedMonth.html,/Compra M2F ficticia/,'M2F_IMPORTED_CROSS_USER_DENIED');
+  // M5-G: the bank-account page uses real MariaDB async repositories.
+  const bankPage=await send('/bank-account?month=2026-12',{cookie});
+  assert.equal(bankPage.status,200,'M5G_BANK_PAGE');
+  assert.match(bankPage.html,/Conta inventada 41/,'M5G_BANK_OWN_ACCOUNT');
+  assert.match(bankPage.html,/Movimentacao ficticia 41/,'M5G_BANK_HISTORICAL_MOVEMENT');
+  assert.match(bankPage.html,/R\$ 1\.876,51/,'M5G_BANK_CENTS_EXACT');
+  const bankOther=await send('/bank-account?month=2026-12',{cookie:secondCookie});
+  assert.equal(bankOther.status,200,'M5G_BANK_OTHER_PAGE');
+  assert.doesNotMatch(bankOther.html,/Conta inventada 41|Movimentacao ficticia 41/,'M5G_BANK_OTHER_USER_ISOLATED');
+  const bankForeign=await send('/bank-account?month=2026-12&account=item-demo-41%7Caccount-bank-41',{cookie:secondCookie});
+  assert.equal(bankForeign.status,404,'M5G_BANK_FOREIGN_FILTER_DENIED');
+  const invalidBank=await send('/bank-account?month=2026-12&account=invalid',{cookie});
+  assert.equal(invalidBank.status,400,'M5G_BANK_FILTER_VALIDATION');
+  assert.equal((await send('/bank-account/items/item-demo-41/accounts/account-bank-41/deactivate',{
+    method:'POST',cookie,form:{confirm:'PAUSAR_CONTA'}})).status,403,'M5G_BANK_CSRF_REQUIRED');
+  assert.equal((await send('/bank-account/items/item-demo-41/accounts/account-bank-41/deactivate',{
+    method:'POST',cookie:secondCookie,form:{_csrf:parseCsrf(secondHome.html),confirm:'PAUSAR_CONTA'}})).status,404,
+    'M5G_BANK_OTHER_USER_DEACTIVATION_DENIED');
+  const pause=await send('/bank-account/items/item-demo-41/accounts/account-bank-41/deactivate',{
+    method:'POST',cookie,form:{_csrf:csrf,confirm:'PAUSAR_CONTA'}});
+  assert.equal(pause.status,302,'M5G_BANK_PAUSE');
+  const paused=await send('/bank-account?month=2026-12',{cookie});
+  assert.equal(paused.status,200,'M5G_BANK_AFTER_PAUSE');
+  assert.match(paused.html,/Conta inventada 41/,'M5G_BANK_ACCOUNT_PRESERVED');
+  assert.match(paused.html,/Movimentacao ficticia 41/,'M5G_BANK_HISTORY_PRESERVED');
+  assert.match(paused.html,/Pausada/,'M5G_BANK_PAUSED_STATUS');
+  const pausedAgain=await send('/bank-account/items/item-demo-41/accounts/account-bank-41/deactivate',{
+    method:'POST',cookie,form:{_csrf:csrf,confirm:'PAUSAR_CONTA'}});
+  assert.equal(pausedAgain.status,302,'M5G_BANK_PAUSE_IDEMPOTENT');
   const otherPluggy=await send('/pluggy',{cookie:secondCookie});
   assert.equal(otherPluggy.status,200,'M2C_OTHER_PLUGGY_HOME');
   assert.doesNotMatch(otherPluggy.html,/Banco ficticio 41/,'M2C_OTHER_USER_ISOLATED');
@@ -245,6 +274,7 @@ async function httpJourney(base, token, {fetchFn=globalThis.fetch,onStep=()=>{},
     cards:true,finances:true,fixedPayment:true,purchases:true,sharing:true,contest:true,
     familyScope:'following',pluggyReadOnly:true,pluggyTransactions:true,pluggyBills:true,
     pluggyBanks:true,pluggyRuns:true,pluggyUserIsolation:true,
+    bankHistorical:true,bankPause:true,bankHistoryPreserved:true,bankUserIsolation:true,
     crossUserScope:true,logout:true,users:2};
 }
 async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}={}) {
@@ -300,6 +330,9 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
     m2eReport=await runM2EFixture(db);
     stage='m2f_scheduled_and_import';
     m2fReport=await runM2FFixture(db);
+    // TEMPORARY synthetic bank account: enable solely to prove safe pause.
+    await db.execute(`UPDATE pluggy_bank_accounts SET enabled=1 WHERE user_id=? AND item_id=? AND account_id=?`,
+      [41,'item-demo-41','account-bank-41']);
     assert.equal(await (async()=>{
       const other=createMariaDbPersistence({pool:singleLeasePool(secondary)});
       return other.queryOne('SELECT id FROM users WHERE id=?',[41]);
@@ -369,6 +402,8 @@ async function run({config,mode},{driver,output=console.log,waitForStop,fetchFn}
         ' TEMP_ONLY_CLEANUP_COMPLETE');
       output('M2F_OPERATIONAL_API_SCHEDULE_IMPORT_PASS '+JSON.stringify({...report,...m2fReport})+
         ' TEMP_ONLY_CLEANUP_COMPLETE');
+      output('M5G_OPERATIONAL_BANK_ACCOUNTS_PASS '+JSON.stringify({...report,...m2fReport})+
+        ' TEMP_ONLY_CLEANUP_COMPLETE');
     }
     else if(!error && mode==='--serve-temp')output('M2_TEMP_ONLY_CLEANUP_COMPLETE');
   }
@@ -398,6 +433,9 @@ function safeWebFailure(error) {
     ['purchaseSharingAsync.service','sharing_service'],
     ['mariadbOperationalPluggy.controller','pluggy_controller'],
     ['mariadbOperationalPluggy.repository','pluggy_repository'],
+    ['mariadbOperationalBankAccounts.controller','bank_controller'],
+    ['mariadbOperationalBankAccounts.service','bank_service'],
+    ['mariadbOperationalBankAccounts.repository','bank_repository'],
     ['adapter','persistence_adapter']
   ];
   for(let origin=error,depth=0;origin&&depth<5;origin=origin.cause,depth++) {
@@ -408,7 +446,7 @@ function safeWebFailure(error) {
        ['ECONNRESET','ETIMEDOUT','EPIPE','PROTOCOL_CONNECTION_LOST'].includes(code))
       result.driverCode=code;
     const tag=String(origin.message||'');
-    if(/^(?:MARIADB|ACERTTAPAY_MARIADB|M2)_[A-Z0-9_]{3,90}$/.test(tag))
+    if(/^(?:MARIADB|ACERTTAPAY_MARIADB|M2|M5G)_[A-Z0-9_]{3,90}$/.test(tag))
       result.appCode=tag;
     if(Number.isSafeInteger(origin.errno)&&origin.errno>0&&origin.errno<=65535)
       result.driverErrno=origin.errno;
@@ -434,7 +472,7 @@ function safeError(e) {
   const stage=allowedStages.has(e?.m2Stage)?e.m2Stage:'unknown';
   const result={stage,code:'M2_OPERATIONAL_FAILED'};
   if(Number.isSafeInteger(e?.m2Step)&&e.m2Step>0)result.httpStep=e.m2Step;
-  if(['login','cards','finance','purchases','sharing','pluggy','logout','home','health'].includes(e?.m2Area))result.httpArea=e.m2Area;
+  if(['login','cards','finance','purchases','sharing','pluggy','bank','logout','home','health'].includes(e?.m2Area))result.httpArea=e.m2Area;
   if(Number.isSafeInteger(e?.m2Status)&&e.m2Status>=200&&e.m2Status<=599)result.httpStatus=e.m2Status;
   if(['type','range'].includes(e?.m2Internal?.runtimeKind))result.runtimeKind=e.m2Internal.runtimeKind;
   if(/^ER_[A-Z0-9_]{2,60}$/.test(e?.m2Internal?.driverCode||''))

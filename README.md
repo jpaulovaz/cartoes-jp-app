@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.5.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.6.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,13 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+
+## Acertta 8.6.0 — assistente financeiro local
+
+A Acertta é um assistente de consultas somente leitura integrado à UI EJS Desktop/PWA. Usa o Ollama no próprio servidor (`127.0.0.1:11434`) e o modelo `qwen3:4b-instruct`, sem enviar dados a provedores externos. Perguntas sobre faturas e acertos utilizam os demonstrativos já calculados por `/summary`; categorias reutilizam `/analytics`. Não há SQL gerado pelo modelo, nem escrita financeira, nem acesso direto do modelo ao SQLite.
+
+As conversas pertencem ao usuário autenticado, com exclusão explícita na página `/acertta`; a migration aditiva cria `acertta_conversations` e `acertta_messages`. O modelo não é treinado com os dados dos usuários. Exige `npm run migrate` ao atualizar e reabertura do PWA para cache novo. Ver `docs/releases/8.6.0.md` e `docs/CONTINUIDADE_8.6.0.md`.
 
 ## Pré-Produção 8.5.1 — continuidade dos modais PWA e correção de fechamento
 

@@ -12728,6 +12728,17 @@ registerSummaryRoutes(app, {
   nowIso
 });
 
+// Assistente financeiro local: apenas consultas autorizadas e historico por usuario.
+const { createAcerttaRouter } = require('./src/acertta/routes');
+app.use('/acertta', createAcerttaRouter({
+  db,
+  ensureAuthenticated,
+  csrfCheck: require('./src/pluggy/routes').csrfCheck,
+  createCsrfToken: require('./src/pluggy/routes').createCsrfToken,
+  getSummary: (userId, month, year) => buildMonthlyReviewViewModel(userId, month, year, { includeAnalytics:false }),
+  getAnalytics: (userId, month, year) => buildMonthlyReviewViewModel(userId, month, year, { includeAnalytics:true })
+}));
+
 registerMonthlyEmailSummaryRoutes(app, {
   ensureAuthenticated,
   jobQueue: backgroundJobQueue,

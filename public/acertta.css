@@ -1,0 +1,39 @@
+.ap-acertta-page { width:min(1250px,100%); margin:0 auto; padding:clamp(12px,2vw,26px); color:var(--ap-text,#1d3032); }
+.ap-acertta-header { display:flex;align-items:center;gap:14px;margin-bottom:16px; }
+.ap-acertta-header h1 { margin:0;font-size:clamp(23px,2vw,28px);font-weight:750; }
+.ap-acertta-eyebrow { font-size:12px;color:var(--ap-text-muted,#637a7c); }
+.ap-acertta-avatar,.ap-acertta-welcome-icon {display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:14px;background:#0a8a78;color:white;}
+.ap-acertta-avatar svg {width:26px;height:26px;}
+.ap-acertta-status {margin-left:auto;color:var(--ap-text-muted,#667b7d);font-size:12px;display:flex;align-items:center;gap:7px;white-space:nowrap;}
+.ap-acertta-status-dot {display:block;width:7px;height:7px;background:#079b80;border-radius:50%;}
+.ap-acertta-workspace {display:grid;grid-template-columns:minmax(190px,270px) minmax(0,1fr);gap:14px;min-height:580px;height:min(74vh,820px);}
+.ap-acertta-history,.ap-acertta-main {min-width:0;border:1px solid var(--ap-border,#e0e8e7);border-radius:16px;background:var(--ap-surface,#fff);box-shadow:0 6px 24px rgba(11,40,40,.035);}
+.ap-acertta-history {display:flex;flex-direction:column;padding:15px;gap:13px;}
+.ap-acertta-history-header {display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.ap-acertta-history-header strong {font-size:14px;}
+.ap-acertta-history-actions {display:flex;align-items:center;gap:6px;}
+.ap-acertta-btn-subtle {color:#087d6b;border:1px solid var(--ap-border,#cbd8d6);padding:6px 11px;border-radius:9px;background:transparent;font-weight:600;}
+.ap-acertta-threads {display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:1;min-height:0;}
+.ap-acertta-thread {text-align:left;padding:10px 11px;border:0;background:transparent;border-radius:9px;color:inherit;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;}
+.ap-acertta-thread[aria-current="true"],.ap-acertta-thread:hover {background:rgba(10,138,120,.1);}
+.ap-acertta-clear {margin-top:auto;text-align:left;background:transparent;border:none;color:var(--ap-text-muted,#778);font-size:12px;padding:7px 3px;}
+.ap-acertta-main {display:flex;flex-direction:column;overflow:hidden;}
+.ap-acertta-messages {flex:1;overflow:auto;display:flex;flex-direction:column;gap:13px;padding:22px;scrollbar-width:thin;}
+.ap-acertta-message {max-width:min(87%,650px);white-space:pre-wrap;overflow-wrap:anywhere;border-radius:16px;padding:12px 15px;font-size:14px;line-height:1.6;background:var(--ap-surface-soft,#eef5f3);}
+.ap-acertta-message[data-role="user"] {align-self:flex-end;background:#087e6e;color:#fff;border-bottom-right-radius:5px;}
+.ap-acertta-message[data-role="assistant"] {align-self:flex-start;border-bottom-left-radius:5px;border:1px solid var(--ap-border,#d8e4e2);}
+.ap-acertta-welcome {align-self:center;max-width:550px;text-align:center;margin:auto;}
+.ap-acertta-welcome-icon {margin:0 auto 18px;font-weight:800;font-size:22px;}
+.ap-acertta-welcome h2 {margin:0 0 8px;font-size:21px;font-weight:700;}
+.ap-acertta-welcome p {font-size:14px;color:var(--ap-text-muted,#667b7d);margin:0 0 18px;}
+.ap-acertta-suggestions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}
+.ap-acertta-suggestions button {border:1px solid var(--ap-border,#d9e3e2);background:transparent;color:inherit;border-radius:20px;padding:8px 11px;font-size:12px;}
+.ap-acertta-compose {display:flex;align-items:flex-end;gap:10px;margin:0 16px;padding:12px 0;border-top:1px solid var(--ap-border,#e3e9e8);}
+.ap-acertta-compose textarea {flex:1;min-width:0;max-height:160px;border:1px solid var(--ap-border,#d0d9d8);border-radius:12px;padding:11px 13px;background:var(--ap-surface,#fff);color:inherit;resize:vertical;font-size:14px;}
+.ap-acertta-compose button {border:0;color:#fff;background:#087d6b;border-radius:11px;padding:12px 19px;font-weight:700;}
+.ap-acertta-compose button:disabled {opacity:.6;}
+.ap-acertta-error {margin:0 16px;padding:9px 13px;font-size:13px;color:#ad3737;background:rgba(180,20,20,.08);border-radius:8px;}
+.ap-acertta-disclaimer {margin:0 16px 12px;font-size:11px;color:var(--ap-text-muted,#718487);text-align:center;}
+.ap-acertta-sr-only {position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden;}
+html.dark .ap-acertta-page {--ap-surface:#17262a;--ap-surface-soft:#26373a;--ap-border:#385054;--ap-text:#e5f1f1;--ap-text-muted:#afc0c2;}
+@media(max-width:720px) {.ap-acertta-page {padding:10px 10px calc(80px + env(safe-area-inset-bottom,0px));}.ap-acertta-status{display:none}.ap-acertta-workspace {display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 195px);min-height:350px;}.ap-acertta-history{flex:0 0 auto;padding:8px 12px;max-height:105px;}.ap-acertta-threads{flex-direction:row;overflow-x:auto;min-height:30px;}.ap-acertta-thread{flex:0 0 auto;max-width:170px;font-size:12px;padding:6px 8px;}.ap-acertta-clear{display:none}.ap-acertta-main{flex:1;min-height:0}.ap-acertta-messages{padding:14px}.ap-acertta-message{max-width:96%}.ap-acertta-header{margin-bottom:10px}.ap-acertta-welcome h2{font-size:18px}.ap-acertta-compose{margin:0 10px;}}

@@ -1,0 +1,31 @@
+<%- include('partials/header', {title: 'Acertta | Assistente financeiro'}) %>
+<div class="ap-acertta-page ap-ui-screen" data-acertta-root data-csrf="<%= acerttaCsrfToken %>">
+  <header class="ap-acertta-header">
+    <div class="ap-acertta-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3c-4.8 0-8 3.1-8 7.5S7.2 18 12 18c1.4 0 2.5-.2 3.4-.7L20 20l-1.5-5A7.5 7.5 0 0 0 20 10.5C20 6.1 16.8 3 12 3Z"/><path d="M8 11h8M12 7v8"/></svg></div>
+    <div><span class="ap-acertta-eyebrow">Assistente do AcerttaPay</span><h1>Acertta</h1></div>
+    <div class="ap-acertta-status"><span class="ap-acertta-status-dot"></span> Consultas privadas</div>
+  </header>
+  <div class="ap-acertta-workspace">
+    <aside class="ap-acertta-history" aria-label="Suas conversas">
+      <div class="ap-acertta-history-header"><strong>Conversas</strong><div class="ap-acertta-history-actions"><button type="button" data-acertta-delete-current class="ap-acertta-btn-subtle" aria-label="Apagar conversa aberta">Apagar</button><button type="button" data-acertta-new class="ap-acertta-btn-subtle">Nova</button></div></div>
+      <div data-acertta-threads class="ap-acertta-threads">
+        <% (initialThreads || []).forEach(thread => { %><button type="button" class="ap-acertta-thread" data-acertta-thread="<%= thread.id %>"><%= thread.title %></button><% }) %>
+      </div>
+      <button type="button" class="ap-acertta-clear" data-acertta-clear-all>Apagar minhas conversas</button>
+    </aside>
+    <section class="ap-acertta-main" aria-label="Conversa com Acertta">
+      <div class="ap-acertta-messages" role="log" aria-live="polite" aria-relevant="additions text" data-acertta-messages>
+        <div class="ap-acertta-welcome"><div class="ap-acertta-welcome-icon" aria-hidden="true">A</div><h2>O que você gostaria de saber?</h2><p>Consulte suas faturas, acertos e gastos. As informações vêm da sua conta no AcerttaPay.</p><div class="ap-acertta-suggestions"><button type="button" data-acertta-suggest="Quanto falta pagar nas minhas faturas?">Faturas do mês</button><button type="button" data-acertta-suggest="Quais são meus acertos deste mês?">Acertos por pessoa</button><button type="button" data-acertta-suggest="Quais categorias tiveram mais gastos neste mês?">Gastos por categoria</button></div></div>
+      </div>
+      <div class="ap-acertta-error" data-acertta-error role="alert" hidden></div>
+      <form class="ap-acertta-compose" data-acertta-compose>
+        <label for="ap-acertta-question" class="ap-acertta-sr-only">Pergunta para Acertta</label>
+        <textarea id="ap-acertta-question" rows="2" maxlength="700" placeholder="Pergunte sobre suas finanças..." data-acertta-input required></textarea>
+        <button type="submit" data-acertta-send>Enviar</button>
+      </form>
+      <p class="ap-acertta-disclaimer">A Acertta consulta registros do aplicativo. Não executa pagamentos nem altera compras.</p>
+    </section>
+  </div>
+</div>
+<script defer src="/acertta.js?v=8.6.0"></script>
+<%- include('partials/footer') %>

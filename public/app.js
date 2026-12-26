@@ -3995,6 +3995,7 @@
       if (/^\/bank-account(?:\/|$)/.test(pathname)) return 'bank-account';
       if (/^\/summary(?:\/|$)/.test(pathname)) return 'summary';
       if (/^\/analytics(?:\/|$)/.test(pathname)) return 'analytics';
+      if (/^\/acertta(?:\/|$)/.test(pathname)) return 'acertta';
     }
     if (/^\/geral(?:\/|$)/.test(pathname) || /^\/month(?:\/|$)/.test(pathname) || /^\/summary(?:\/|$)/.test(pathname) || /^\/analytics(?:\/|$)/.test(pathname)) return 'geral';
     if (/^\/notifications(?:\/|$)/.test(pathname)) return 'notifications';

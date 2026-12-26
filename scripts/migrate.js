@@ -1267,6 +1267,7 @@ function runMigrations() {
   console.log("✅ Categorias de compra opcionais preparadas");
   // Persist background operations and their terminal statuses.
   require('../src/background/schema').migrateBackgroundJobs(db);
+  require('../src/acertta/schema').migrateAcertta(db);
 
 }
 

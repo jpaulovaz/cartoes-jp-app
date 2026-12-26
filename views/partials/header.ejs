@@ -10,7 +10,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title><%= safePageTitle %></title>
 
-  <link rel="manifest" href="/manifest.json?v=8.5.1">
+  <link rel="manifest" href="/manifest.json?v=8.6.0">
   <script defer src="/pwa-portrait.js"></script>
   <script src="/month-filter-session.js"></script>
   <meta name="theme-color" content="#ffffff">
@@ -194,8 +194,11 @@
     }
   </script>
 
-  <link rel="stylesheet" href="/app.css?v=8.5.1" />
-  <link rel="stylesheet" href="/rebrand.css?v=8.5.1" />
+  <link rel="stylesheet" href="/app.css?v=8.6.0" />
+  <link rel="stylesheet" href="/rebrand.css?v=8.6.0" />
+  <% if (typeof currentPath === 'string' && /^\/acertta(?:\/|$)/.test(currentPath)) { %>
+    <link rel="stylesheet" href="/acertta.css?v=8.6.0" />
+  <% } %>
   <link rel="stylesheet" href="/design-system.css?v=8.3.1" />
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/detalhamento-v80.css?v=8.3.8" />
@@ -217,20 +220,20 @@
   </script>
   <link rel="stylesheet" href="/finance-quick-add-v820.css?v=8.2.3" />
   <link rel="stylesheet" href="/form-sheet-v822.css?v=8.3.5" />
-  <link rel="stylesheet" href="/pwa-sheet-gestures-v850.css?v=8.5.1" />
+  <link rel="stylesheet" href="/pwa-sheet-gestures-v850.css?v=8.6.0" />
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <link rel="stylesheet" href="/finance-control-v820.css?v=8.2.7" />
   <% } %>
   <link rel="stylesheet" href="/desktop-drawer-v830.css?v=8.3.0" />
-  <link rel="stylesheet" href="/purchase-unified-v835.css?v=8.5.1" />
+  <link rel="stylesheet" href="/purchase-unified-v835.css?v=8.6.0" />
   <% if (typeof currentPath === "string" && /^\/(detalhamento|geral|summary|month|cards-overview|bank-account|analytics)(?:\/|$)/.test(currentPath)) { %>
-    <link rel="stylesheet" href="/financial-indicators-v836.css?v=8.5.1" />
+    <link rel="stylesheet" href="/financial-indicators-v836.css?v=8.6.0" />
   <% } %>
   <script defer src="/desktop-drawer-v830.js?v=8.3.0"></script>
-  <script defer src="/app.js?v=8.5.1"></script>
+  <script defer src="/app.js?v=8.6.0"></script>
   <script defer src="/finance-quick-add-v820.js?v=8.2.3"></script>
-  <script defer src="/form-sheet-v823.js?v=8.5.1"></script>
-  <script defer src="/pwa-sheet-gestures-v850.js?v=8.5.1"></script>
+  <script defer src="/form-sheet-v823.js?v=8.6.0"></script>
+  <script defer src="/pwa-sheet-gestures-v850.js?v=8.6.0"></script>
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
     <script defer src="/finance-control-v820.js?v=8.3.1"></script>
   <% } %>
@@ -303,6 +306,7 @@
      const hasUserPhoto = !!userPhotoUrl;
      const currentPathName = typeof currentPath === 'string' ? currentPath : '';
      function resolveTopbarSectionLabel(pathname) {
+       if (/^\/acertta(?:\/|$)/.test(pathname)) return 'Acertta';
        if (/^\/analytics(?:\/|$)/.test(pathname)) return 'Análises';
        if (/^\/summary(?:\/|$)/.test(pathname)) return 'Resumo';
        if (/^\/share(?:\/|$)/.test(pathname)) return 'Compartilhar resumo';
@@ -335,6 +339,7 @@
         { key: 'cards-overview', href: `/cards-overview/${yNav}/${mNav}`, label: 'Cartões', icon: 'card' },
         ...(bankNavEnabled ? [{ key: 'bank-account', href: `/bank-account/${yNav}/${mNav}`, label: 'Conta Bancária', icon: 'bank' }] : []),
         { key: 'analytics', href: `/analytics/${yNav}/${mNav}`, label: 'Análises', icon: 'trend' },
+        { key: 'acertta', href: '/acertta', label: 'Acertta', icon: 'acertta' },
         { group: 'Organização', key: 'people', href: '/people', label: 'Minha Rede', icon: 'users' },
         { key: 'cards', href: '/cards', label: 'Gerenciar cartões', icon: 'wallet' },
         { key: 'pluggy', href: '/pluggy', label: 'Open Finance', icon: 'sync' },
@@ -355,7 +360,8 @@
         sync: '<path d="M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-2M19 15a8 8 0 0 1-14 2"/>',
         upload: '<path d="M12 16V3m0 0L7 8m5-5 5 5M4 16v4h16v-4"/>',
         settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
-        shield: '<path d="m12 2 8 4v6c0 5-3 8-8 10-5-2-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/>'
+        shield: '<path d="m12 2 8 4v6c0 5-3 8-8 10-5-2-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/>',
+        acertta: '<path d="M12 3c-4.8 0-8 3.1-8 7.5S7.2 18 12 18c1.4 0 2.5-.2 3.4-.7L20 20l-1.5-5A7.5 7.5 0 0 0 20 10.5C20 6.1 16.8 3 12 3Z"/><path d="M8 11h8M12 7v8"/>'
       };
     %>
     <header class="op-desktop-v2-topbar" aria-label="Barra superior do AcerttaPay">

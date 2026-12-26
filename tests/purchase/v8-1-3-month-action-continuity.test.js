@@ -61,7 +61,7 @@ test('8.1.3: POST tradicional exibe salvando e nao afirma sucesso antecipado', (
   assert.equal(fx.storage.has(KEY), false);
 });
 
-test('8.1.3: AJAX bem sucedido mostra confirmacao, recarrega e so some apos novo load + paint', () => {
+test('8.4.2: AJAX confirmado desaparece apos DOMContentLoaded e pintura, sem esperar imagens', () => {
   const fx = fixture();
   assert.equal(fx.window.AcMonthActionContinuity.confirmAndNavigate(), true);
   assert.equal(fx.title(), 'Alterações salvas');
@@ -73,7 +73,7 @@ test('8.1.3: AJAX bem sucedido mostra confirmacao, recarrega e so some apos novo
   const next = fixture(fx.storage);
   assert.equal(next.title(), 'Alterações salvas');
   assert.equal(next.panel().hidden, false);
-  next.events.get('load')();
+  next.events.get('DOMContentLoaded')();
   next.flushFrames();
   assert.equal(next.panel().hidden, true);
   assert.equal(next.storage.has(KEY), false);
@@ -116,7 +116,7 @@ test('8.1.3: formulario de compras usa feedback global sem alterar CSRF ou POST'
   assert.match(app, /function beginForm\(form, submitter = null, label = null\)[\s\S]*?AcMonthActionContinuity\?\.beginSubmission/);
   assert.match(app, /function stopForm\(form\)[\s\S]*?AcMonthActionContinuity\?\.cancel/);
   const month = read('views/month.ejs');
-  assert.match(month, /<script defer src="\/month-action-continuity\.js"><\/script>/);
+  assert.match(month, /<script defer src="\/month-action-continuity\.js\?v=8\.4\.2"><\/script>/);
   assert.match(month, /include\('partials\/manual-purchase-desktop'/);
   assert.match(read('views/partials/manual-purchase-desktop.ejs'), /<form action="\/txn\/manual" method="POST"/);
   assert.match(read('public/month-action-continuity.css'), /prefers-reduced-motion/);

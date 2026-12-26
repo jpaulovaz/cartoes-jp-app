@@ -146,7 +146,7 @@ test('8.0.0 active sharing UI is final-based and uses the unified purchase engin
     const entry=getMessageCatalogByKey(key);assert.ok(entry);assert.equal(entry.channel,'Central de avisos do app + Push');
   }
   const shares=fs.readFileSync(path.join(__dirname,'../../views/pluggy-shares.ejs'),'utf8');
-  const month=fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8');
+  const month=(fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8') + fs.readFileSync(path.join(__dirname,'../../views/partials/month-ledger-rows.ejs'),'utf8'));
   assert.match(shares,/Reconciliar compras/);assert.match(shares,/Mês atual/);assert.match(shares,/Todo o histórico/);
   assert.doesNotMatch(shares,/recipient_card_id|Criar um cartão novo|Fatura atual e futuras|Somente novas transações após ativação/);
   assert.match(month,/Importada via Pluggy/);assert.match(month,/Recebida de:/);assert.doesNotMatch(month,/Compartilhada via Pluggy|Esta compra foi atribuída a você por/);

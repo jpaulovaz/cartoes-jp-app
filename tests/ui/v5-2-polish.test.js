@@ -46,7 +46,7 @@ test('5.2.0 keeps rich picklists only where rich information is needed',()=>{
   const css=read('public/app.css');
 
 
-  const month=read('views/month.ejs');
+  const month=(read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
 
 
   const account=read('views/pluggy-account.ejs');
@@ -82,7 +82,7 @@ test('5.2.0 keeps rich picklists only where rich information is needed',()=>{
 test('5.2.0 uses official Pluggy favicon in month with local fallback behavior',()=>{
 
 
-  const month=read('views/month.ejs');
+  const month=(read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
 
 
   assert.match(month,/https:\/\/www\.pluggy\.ai\/favicon\.ico/);

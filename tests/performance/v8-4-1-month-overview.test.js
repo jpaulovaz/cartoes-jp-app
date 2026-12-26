@@ -72,7 +72,7 @@ test('bandeiras da lista mensal não expandem cartoes sinteticos nem alteram mar
 
 test('rota mensal usa metadados em lote, indicadores exclusivos e tempos por etapa',()=>{
   const runtime=read('server.runtime.js');
-  const route=runtime.slice(runtime.indexOf('app.get("/month/:year/:month"'),runtime.indexOf('app.get("/txn/manual/options"'));
+  const route=runtime.slice(runtime.indexOf('function renderMonthWithProgressiveRows'),runtime.indexOf('app.get("/txn/manual/options"'));
   assert.match(route,/getReceivedMetas\(/);
   assert.doesNotMatch(route,/getReceivedMeta\(/);
   assert.match(route,/calculateMonthPageKpis\(monthOverviewForKpis\(/);
@@ -80,5 +80,5 @@ test('rota mensal usa metadados em lote, indicadores exclusivos e tempos por eta
   assert.match(route,/Server-Timing/);
   assert.match(route,/getMonthCardBrands/);
   assert.match(route,/monthLedgerRows,/);
-  assert.match(read('views/month.ejs'),/data-month-row/);
+  assert.match(read('views/partials/month-ledger-rows.ejs'),/data-month-row/);
 });

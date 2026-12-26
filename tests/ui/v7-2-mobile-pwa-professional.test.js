@@ -127,7 +127,7 @@ test('7.2.0 provides purpose-built mobile Home, Purchases, Cards and Summary sur
   const detail = read('views/detalhamento.ejs');
 
 
-  const month = read('views/month.ejs');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
 
 
   const summary = read('views/summary.ejs');

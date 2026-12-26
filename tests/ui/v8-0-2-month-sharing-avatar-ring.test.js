@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = (relative) => fs.readFileSync(path.join(__dirname, '..', '..', relative), 'utf8');
-const month = read('views/month.ejs');
+const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
 const css = read('public/app.css');
 
 test('8.0.2: sharing delivery status circles double from 2px to 4px while neutral stays 2px', () => {

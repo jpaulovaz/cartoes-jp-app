@@ -78,7 +78,7 @@ test('8.0.0 route layer keeps final rules bound to the authenticated user and bl
 });
 
 test('8.0.0 preserves Pluggy provenance while received purchases use the unified local projection',()=>{
-  const month=read('views/month.ejs');
+  const month=(read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
   assert.match(month,/Importada via Pluggy/);assert.match(month,/Recebida de:/);assert.doesNotMatch(month,/Compartilhada via Pluggy|Esta compra foi atribuída a você por/);
   const account=read('views/pluggy-account.ejs');
   assert.match(account,/person_id_/);assert.doesNotMatch(account,/Convite pendente|Encerrar compartilhamento/);

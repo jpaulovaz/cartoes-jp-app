@@ -215,3 +215,7 @@ body.op-mobile-pro-v72 .op-month-concept .op-month-row__meta [data-month-partici
   .op-month-concept .op-month-ledger-table :is(thead th:nth-last-child(2), td.op-month-cell-status) { padding-left: 1rem; padding-right: 1rem; }
   .op-month-concept .op-month-ledger-table :is(thead th:last-child, td.op-month-cell-distribution) { padding-left: 1rem; }
 }
+
+/* Month 8.4.2: a small, accessible continuation control after the first visible purchases. */
+.op-month-load-more { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.75rem; padding:1rem; border-top:1px solid var(--ap-border-subtle, #d9e2e5); }
+.op-month-load-more__status { font-size:.8rem; color:var(--ap-text-muted, #64748b); }

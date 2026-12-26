@@ -10838,6 +10838,8 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
   });
 });
 
+const { MONTH_LEDGER_PAGE_SIZE, monthRowsSignature, parseOffset, monthPage, monthLedgerRowHelpers } = require('./src/services/monthLedgerPaging.service');
+
 let monthOverviewRepository = null;
 function monthOverviewForKpis(userId, month, year) {
   // Inicializacao lazy: migrations precisam ter sido concluidas no startup.
@@ -10845,7 +10847,8 @@ function monthOverviewForKpis(userId, month, year) {
   return monthOverviewRepository.getKpiReview(userId, month, year);
 }
 
-app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
+function renderMonthWithProgressiveRows(req, res) {
+  const isRowFragment = /\/rows\/?$/.test(req.path);
   const phaseTimes = [];
   let lastPhaseTime = process.hrtime.bigint();
   function markPhase(name) {
@@ -11059,6 +11062,34 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
   markPhase('monthLookup');
   const sharedRows = [];
   const monthLedgerRows = buildMonthLedgerRows(txns, sharedRows, { sort, dir });
+  const monthPagingSignature = monthRowsSignature(monthLedgerRows);
+  if (isRowFragment) {
+    // The same authenticated filters and ownership constraints apply to each chunk.
+    // Financial totals remain on the initial page; no recomputation is needed here.
+    setNoStoreHeaders(res);
+    const offset = parseOffset(req.query.offset);
+    const requestedSignature = String(req.query.signature || '');
+    if (offset === null || !/^[a-f0-9]{64}$/.test(requestedSignature)) {
+      return res.status(400).json({ ok: false, message: 'Solicitação inválida.' });
+    }
+    if (requestedSignature !== monthPagingSignature) {
+      return res.status(409).json({ ok: false, message: 'A lista mudou. Atualize a página.' });
+    }
+    const page = monthPage(monthLedgerRows, offset);
+    return res.render('partials/month-ledger-rows', {
+      monthLedgerRowsForView: page.rows,
+      monthLedgerRowHelpers,
+      people,
+      isClosed,
+      formatBRLFromCents
+    }, (err, html) => {
+      if (err) {
+        console.error('[month-rows] render error', err?.message || err);
+        return res.status(500).json({ ok: false, message: 'Não foi possível carregar as compras.' });
+      }
+      return res.json({ ok: true, html, nextOffset: page.nextOffset, total: page.total, hasMore: page.hasMore, signature: monthPagingSignature });
+    });
+  }
   // Mesmo contrato financeiro de /summary, com consulta enxuta para as KPIs.
   const monthFinancialKpis = calculateMonthPageKpis(monthOverviewForKpis(userId, month, year));
   markPhase('monthKpis');
@@ -11069,6 +11100,9 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     year,
     txns,
     monthLedgerRows,
+    monthInitialLimit: MONTH_LEDGER_PAGE_SIZE,
+    monthPagingSignature,
+    monthLedgerRowHelpers,
     monthFinancialKpis,
     people,
     cards,
@@ -11084,7 +11118,9 @@ app.get("/month/:year/:month", ensureAuthenticated, (req, res) => {
     listOrder,
     focusTxnId
   });
-});
+}
+app.get("/month/:year/:month", ensureAuthenticated, renderMonthWithProgressiveRows);
+app.get("/month/:year/:month/rows", ensureAuthenticated, renderMonthWithProgressiveRows);
 
 // Options are loaded only when the global Mobile/PWA purchase modal opens.
 // The same backend validation as the existing desktop form remains authoritative.

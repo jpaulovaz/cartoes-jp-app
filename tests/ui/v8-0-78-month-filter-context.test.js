@@ -95,7 +95,7 @@ test('8.0.78: links Anterior, Proximo e mes atual preservam os filtros so na rot
 });
 
 test('8.0.78: busca rapida PWA mantem outros filtros e a ordenacao sem duplicar descricao', () => {
-  const month = read('views/month.ejs');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
   const section = month.slice(month.indexOf('class="op-mobile-pro-search"'), month.indexOf('</form>',month.indexOf('class="op-mobile-pro-search"')));
   assert.match(section, /\['f_date','f_card','f_number','f_amount','f_category','f_allocated','f_person'\]/);
   assert.match(section, /type="hidden" name="<%= key %>" value="<%= filters\[key\] %>"/);
@@ -150,7 +150,7 @@ test('8.0.78: lock nao encerra a selecao; outras paginas encerram, por aba', () 
 });
 
 test('8.0.78: titulo sem quantidade redundante e filtros preservam contagem; Desktop tem respiro sem alterar Mobile', () => {
-  const month = read('views/month.ejs'), css = read('public/month-concept.css');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs')), css = read('public/month-concept.css');
   const header = month.slice(month.indexOf('op-month-concept-hero op-fade-up'),month.indexOf('op-month-concept-desktop-kpis'));
   assert.doesNotMatch(header,/itens na lista|op-month-concept-hero__count/);
   assert.match(month, /<%= ledgerItemCount %> resultado\(s\) na lista/);

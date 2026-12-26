@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { applyMonthCardVisuals } = require('../../src/services/monthCardVisuals.service');
 const read = rel => fs.readFileSync(path.join(__dirname, '../..', rel), 'utf8');
-const view = read('views/month.ejs');
+const view = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
 const css = read('public/month-concept.css');
 
 test('8.0.70: Desktop sem carrinho nem seletor duplicado, Mobile usa competencia global', () => {
@@ -94,6 +94,6 @@ test('8.0.70: versoes, PWA e dependencias coerentes', () => {
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
   assertReleaseMetadata();
-  assert.match(read('public/sw.js'),/'\/month-concept\.css'/);
+  assert.match(read('public/sw.js'),/'\/month-concept\.css\?v=8\.4\.2'/);
   assert.match(read('README.md'),/Atualiza[cç][aã]o 8\.0\.70/i);
 });

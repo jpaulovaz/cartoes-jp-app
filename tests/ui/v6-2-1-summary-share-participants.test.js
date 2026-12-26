@@ -30,7 +30,7 @@ test('6.2.1 integrates summary header into desktop shell without redundant short
 });
 
 test('6.2.1 shows selected month participants as avatars with first-name labels', () => {
-  const month = read('views/month.ejs');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
   assert.match(month, /data-month-participant-avatars/);
   assert.match(month, /getParticipantPhotoUrl\(person\)/);
   assert.match(month, /getParticipantInitials\(person\)/);

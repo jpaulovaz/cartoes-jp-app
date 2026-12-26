@@ -9,7 +9,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root,file),'utf8');
-const month = read('views/month.ejs');
+const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
 const partial = read('views/partials/month-concept-kpis.ejs');
 const css = read('public/month-concept.css');
 
@@ -92,7 +92,7 @@ test('8.0.71: release consistente, cache atualizado, sem mudanca de dependencias
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
   assertReleaseMetadata();
-  assert.match(read('public/sw.js'), /'\/month-concept\.css'/);
+  assert.match(read('public/sw.js'), /'\/month-concept\.css\?v=8\.4\.2'/);
   assert.match(read('README.md'), /Atualizacao 8\.0\.71/);
   assert.match(read('docs/releases/8.0.71.md'), /8\.0\.70/);
   assert.equal(pkg.scripts.migrate,'node scripts/migrate.js');

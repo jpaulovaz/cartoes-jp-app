@@ -58,7 +58,7 @@ test('Pluggy message catalog migrates the legacy movement-count placeholder with
 });
 
 test('monthly UI identifies Pluggy origin accessibly and shows human invoice state',()=>{
-  const month=fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8');
+  const month=(fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8') + fs.readFileSync(path.join(__dirname,'../../views/partials/month-ledger-rows.ejs'),'utf8'));
   const diag=fs.readFileSync(path.join(__dirname,'../../views/pluggy-diagnostics.ejs'),'utf8')+fs.readFileSync(path.join(__dirname,'../../views/partials/pluggy/movements-panel.ejs'),'utf8');
   assert.match(month,/Importada via Pluggy/);assert.match(month,/Fatura Aberta/);assert.match(month,/Fatura Fechada/);
   assert.match(month,/Via Pluggy/);assert.match(diag,/Fatura Aberta/);assert.match(diag,/Fatura Fechada/);

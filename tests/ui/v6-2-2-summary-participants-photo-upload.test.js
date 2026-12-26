@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
 test('6.2.2 keeps month participant area limited to avatars and names', () => {
-  const month = read('views/month.ejs');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
   const marker = month.indexOf('data-month-participant-avatars');
   assert.ok(marker >= 0);
   const slice = month.slice(marker, marker + 5000);

@@ -111,7 +111,7 @@
   if (restoring) {
     show(restoring.phase === 'confirmed' ? 'Alterações salvas' : 'Atualizando compras…',
       restoring.phase === 'confirmed' ? 'Carregando a lista atualizada…' : 'Carregando a lista de compras…');
-    // So concluir apos a carga dos assets e uma pintura real da nova pagina.
+    // Concluir apos o DOM e uma pintura; imagens externas nao bloqueiam o uso da pagina.
     const finishRestore = () => {
       window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
         clearState();
@@ -119,8 +119,8 @@
         hide();
       }));
     };
-    if (document.readyState === 'complete') finishRestore();
-    else window.addEventListener('load', finishRestore, { once: true });
+    if (document.readyState !== 'loading') finishRestore();
+    else window.addEventListener('DOMContentLoaded', finishRestore, { once: true });
   }
 
   window.addEventListener('pageshow', (event) => {

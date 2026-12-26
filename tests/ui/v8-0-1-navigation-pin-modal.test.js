@@ -122,7 +122,7 @@ test('8.0.1: falha de envio mantém diálogo aberto para tentar novamente ou fec
 });
 
 test('8.0.1: diálogos específicos mantêm confirmação, progresso, resultado e controle de reentrada', () => {
-  const month = read('views/month.ejs');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
   const pluggy = read('views/pluggy-shares.ejs');
   assert.match(month, /window\.showSharingExecutionDialog/);
   assert.match(month, /window\.showSharingExecutionDialog/);

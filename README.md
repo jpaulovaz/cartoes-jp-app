@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.4.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.4.2` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,25 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pre-Producao 8.4.2 - compras da pagina /month em carregamento progressivo
+
+PATCH sobre 8.4.1. A tabela de compras exibe primeiro 40 itens e carrega as linhas
+seguintes na medida em que o usuario se aproxima do fim da lista, com botao
+"Mostrar mais compras" como alternativa. O HTML inicial e significativamente menor;
+o servidor continua usando as mesmas regras financeiras, filtros e ordenacao,
+sem alterar as compras nem restringir os totais/KPIs da competencia. As acoes
+de selecao, edicao e rateio continuam sobre os registros existentes; compras
+carregadas depois recebem os mesmos eventos. A posicao anterior do usuario
+volta a ser localizada mesmo quando a compra estava num lote posterior. Links de notificacao que focam
+uma compra mantem a renderizacao integral para garantir o acesso ao destino.
+
+As chamadas de continuacao sao autenticadas, sem cache, com verificacao de
+consistencia da lista; se outra operacao modificar a lista durante o carregamento,
+o usuario recebe aviso para atualizar, sem misturar paginas. A imagem externa
+Pluggy passa a ter carga preguicosa e o feedback de salvar nao espera mais
+as imagens para liberar a tela. Nao exige migration, npm install ou .env.
+Ver `docs/releases/8.4.2.md`.
 
 ## Pre-Producao 8.4.1 - otimização inicial da página /month
 

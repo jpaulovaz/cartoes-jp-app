@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const view = fs.readFileSync(path.join(root, 'views/month.ejs'), 'utf8');
+const view = (fs.readFileSync(path.join(root, 'views/month.ejs'), 'utf8') + fs.readFileSync(path.join(root, 'views/partials/month-ledger-rows.ejs'), 'utf8'));
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
 const desktopStyle = view.slice(view.indexOf('  <style>'), view.indexOf('  </style>') + 10);

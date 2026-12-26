@@ -225,7 +225,7 @@ test('scheduler sweep is non-overlapping and processes due item once',async()=>{
 
 test('POSTED purchases have no extra Pluggy label in monthly UI',()=>{
   const fs=require('node:fs'),path=require('node:path');
-  const html=fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8');
+  const html=(fs.readFileSync(path.join(__dirname,'../../views/month.ejs'),'utf8') + fs.readFileSync(path.join(__dirname,'../../views/partials/month-ledger-rows.ejs'),'utf8'));
   assert.match(html,/pluggy_status==='PENDING'/);assert.doesNotMatch(html,/• Pluggy/);
 });
 

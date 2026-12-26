@@ -3017,17 +3017,26 @@
 
     const monthRoot = document.querySelector('.op-screen--month');
     if (monthRoot) {
-      restorePageScrollState('op-month-scroll');
+      const restoredMonthPosition = restorePageScrollState('op-month-scroll');
+      // A stored purchase can be in a later chunk. Finish restoring after it appears.
+      if (restoredMonthPosition && restoredMonthPosition.selector) {
+        let targetAlreadyPresent = false;
+        try { targetAlreadyPresent = Boolean(document.querySelector(restoredMonthPosition.selector)); }
+        catch (_error) { /* An invalid stored selector must never block navigation. */ }
+        if (!targetAlreadyPresent) window.__apMonthPendingScrollTarget = restoredMonthPosition.selector;
+      }
       let activeTxnSelector = '';
 
-      document.querySelectorAll('[data-month-row][data-txn-id]').forEach((row) => {
-        row.addEventListener('click', () => {
-          const txnId = String(row.getAttribute('data-txn-id') || '').trim();
-          if (!txnId) return;
-          activeTxnSelector = `[data-month-row][data-txn-id="${txnId.replace(/"/g, '\"')}"]`;
-          storePageScrollState('op-month-scroll', { selector: activeTxnSelector, y: window.scrollY || 0 });
-        }, { capture: true });
-      });
+      // Event delegation also covers purchases loaded progressively.
+      monthRoot.addEventListener('click', (event) => {
+        const target = event.target;
+        const row = target instanceof Element ? target.closest('[data-month-row][data-txn-id]') : null;
+        if (!row || !monthRoot.contains(row)) return;
+        const txnId = String(row.getAttribute('data-txn-id') || '').trim();
+        if (!txnId) return;
+        activeTxnSelector = `[data-month-row][data-txn-id="${txnId.replace(/"/g, '\"')}"]`;
+        storePageScrollState('op-month-scroll', { selector: activeTxnSelector, y: window.scrollY || 0 });
+      }, true);
 
       document.addEventListener('submit', (event) => {
         const form = event.target;

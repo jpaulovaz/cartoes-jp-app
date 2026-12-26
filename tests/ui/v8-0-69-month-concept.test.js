@@ -33,10 +33,10 @@ test('lancamentos negativos e valores nao inteiros sao tratados sem arredondar c
 
 test('rota usa totais da competencia inteira sem reconstruir os paineis do resumo', () => {
   const runtime = read('server.runtime.js');
-  const route = runtime.slice(runtime.indexOf('app.get("/month/:year/:month"'), runtime.indexOf('app.get("/txn/manual/options"'));
+  const route = runtime.slice(runtime.indexOf('function renderMonthWithProgressiveRows'), runtime.indexOf('app.get("/txn/manual/options"'));
   assert.match(route, /calculateMonthPageKpis\(monthOverviewForKpis\(userId, month, year\)\)/);
   assert.doesNotMatch(route, /buildMonthlyReviewViewModel\(/);
-  assert.match(runtime, /monthLedgerRows,\s*monthFinancialKpis,/);
+  assert.match(runtime, /monthLedgerRows,\s*monthInitialLimit: MONTH_LEDGER_PAGE_SIZE,\s*monthPagingSignature,\s*monthLedgerRowHelpers,\s*monthFinancialKpis,/);
 });
 
 test('interface mantém filtros originais e ordenacao em GET', () => {
@@ -49,7 +49,7 @@ test('interface mantém filtros originais e ordenacao em GET', () => {
 });
 
 test('tabela preserva oito colunas, rateios e capacidade de selecao em lote', () => {
-  const view = read('views/month.ejs');
+  const view = read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs');
   for (const field of ['Data','Descrição','Categoria','Cartão','Nº','Valor','Status','Distribuição']) assert.ok(view.includes(field),field);
   assert.match(view,/participantPeople\.slice\(0, 4\)/);
   assert.match(view,/participantPeople\.length - 4/);
@@ -69,7 +69,7 @@ test('recorrencias mantem as acoes do backend e suas confirmacoes', () => {
 });
 
 test('layout proprio e cache PWA cobrem desktop e mobile sem alterar outras paginas', () => {
-  const view = read('views/month.ejs'); const css = read('public/month-concept.css'); const sw=read('public/sw.js');
+  const view = read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'); const css = read('public/month-concept.css'); const sw=read('public/sw.js');
   assert.match(view,/op-month-concept-desktop-kpis/);
   assert.match(view,/op-month-concept-mobile-kpis/);
   assert.match(view,/op-month-concept-card-name/);
@@ -77,5 +77,5 @@ test('layout proprio e cache PWA cobrem desktop e mobile sem alterar outras pagi
   assert.match(css, /@media \(min-width: 1400px\)/);
   assert.match(css, /overflow-x: auto/);
   assertReleaseMetadata();
-  assert.match(sw, /'\/month-concept.css'/);
+  assert.match(sw, /'\/month-concept\.css\?v=8\.4\.2'/);
 });

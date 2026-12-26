@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..', '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
 test('7.12.4 simplifies mobile purchase filters to one entry point and one active state', () => {
-  const month = read('views/month.ejs');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
   const css = read('public/app.css');
 
   assert.match(month, /data-mobile-month-filter-toggle/);
@@ -31,7 +31,7 @@ test('7.12.4 simplifies mobile purchase filters to one entry point and one activ
 });
 
 test('7.12.4 shows card name and ending in mobile purchase cards without changing desktop fields', () => {
-  const month = read('views/month.ejs');
+  const month = (read('views/month.ejs') + read('views/partials/month-ledger-rows.ejs'));
   const css = read('public/app.css');
 
   assert.match(month, /class="op-month-cell-card block md:table-cell/);

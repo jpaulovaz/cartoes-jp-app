@@ -77,5 +77,5 @@ test('layout proprio e cache PWA cobrem desktop e mobile sem alterar outras pagi
   assert.match(css, /@media \(min-width: 1400px\)/);
   assert.match(css, /overflow-x: auto/);
   assertReleaseMetadata();
-  assert.match(sw, /'\/month-concept\.css\?v=8\.4\.3'/);
+  assert.match(sw, new RegExp("'\\/month-concept\\.css\\?v=" + JSON.parse(read('package.json')).version.replace(/\./g, '\\.') + "'"));
 });

@@ -1,11 +1,11 @@
-const STATIC_CACHE = 'acerttapay-static-v8.4.3-month-refinement1';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.4.3-month-refinement1';
+const STATIC_CACHE = 'acerttapay-static-v8.4.4-month-refinement1';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.4.4-month-refinement1';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
   '/tailwind-utilities-v3.css?v=8.1.4',
-  '/app.css?v=8.4.3',
-  '/rebrand.css?v=8.4.3',
+  '/app.css?v=8.4.4',
+  '/rebrand.css?v=8.4.4',
   '/people-social.css',
   '/settings-prototype.css',
   '/admin-prototype.css',
@@ -28,14 +28,14 @@ const PRECACHE_URLS = [
   '/cards-wallet.js?v=8.1.1',
   '/auth-access.css',
   '/final-screens.css',
-  '/month-concept.css?v=8.4.3',
-  '/purchase-unified-v835.css?v=8.4.3',
-  '/financial-indicators-v836.css?v=8.4.3',
-  '/month-action-continuity.js?v=8.4.3',
+  '/month-concept.css?v=8.4.4',
+  '/purchase-unified-v835.css?v=8.4.4',
+  '/financial-indicators-v836.css?v=8.4.4',
+  '/month-action-continuity.js?v=8.4.4',
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.4.3',
+  '/app.js?v=8.4.4',
   '/share-receipt-native-capture.js',
   '/sharing-duplicate-review.css',
   '/sharing-duplicate-review.js',
@@ -47,7 +47,7 @@ const PRECACHE_URLS = [
   '/pwa-portrait.js',
   '/pluggy-tabs.js',
   '/pluggy-institution-edit.js',
-  '/manifest.json?v=8.4.3',
+  '/manifest.json?v=8.4.4',
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',

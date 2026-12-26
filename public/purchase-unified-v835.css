@@ -31,10 +31,18 @@
 .ap-delete-scope-option:has(input:checked){border-color:var(--ap-danger);background:var(--ap-soft)}
 .ap-delete-scope-option:focus-within{outline:2px solid var(--ap-teal);outline-offset:2px}
 .ap-delete-summary{padding:13px 15px;border-radius:12px;border:1px solid var(--ap-line);background:var(--ap-soft);color:var(--ap-ink);font-size:.9rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
-/* Cards use the available modal width, never compress names into 5 narrow columns. */
-.ap-purchase-person-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.75rem}
+/* Compact, even participant columns. First names remain on one line. */
+.ap-purchase-person-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+@media(min-width:390px){.ap-purchase-person-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:768px){.ap-purchase-person-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:.7rem}}
 .ap-purchase-person-grid>label{display:block;min-width:0;width:100%}
-.ap-purchase-person-card{min-height:144px;height:100%;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;box-sizing:border-box}
-.ap-purchase-person-name{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;text-align:center;line-height:1.35}
-@media(max-width:640px){.ap-manual-desktop__body{padding:14px 15px 20px}.ap-manual-desktop__header{padding:14px 15px}.ap-purchase-form__two{gap:10px}.ap-purchase-person-card{min-height:134px}}
+.ap-purchase-person-card{min-height:108px;height:100%;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;box-sizing:border-box}
+.ap-purchase-person-name{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;text-align:center;line-height:1.35;font-size:clamp(11px,2.8vw,13px)}
+@media(max-width:640px){.ap-manual-desktop__body{padding:14px 15px 20px}.ap-manual-desktop__header{padding:14px 15px}.ap-purchase-form__two{gap:10px}.ap-purchase-person-card{min-height:104px}}
 html.dark .ap-purchase-form :is(input:not([type=checkbox]),select){color-scheme:dark}
+
+/* Monthly participant sheet: lock the outer viewport; only the middle pane scrolls. */
+[data-month-sheet-root]{height:100dvh;overflow:hidden}
+[data-month-sheet-root] .ap-form-sheet__layout{height:100%;min-height:0;max-height:100%;overflow:hidden;align-items:center}
+[data-month-sheet-root] [data-month-sheet-surface]{min-height:0;max-height:calc(100dvh - 1rem)}
+[data-month-sheet-root] [data-month-sheet-body]{min-height:0;overflow-y:auto;overscroll-behavior:contain}

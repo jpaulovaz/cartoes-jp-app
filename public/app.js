@@ -865,6 +865,27 @@
   window.showSharingExecutionDialog = showSharingExecutionDialog;
   window.showAppAlert = showAppAlert;
   window.showAppToast = showAppToast;
+
+  function showManualPurchaseSavedToast(data) {
+    const toast = showAppToast(data?.message || 'Compra cadastrada.', { tone: 'success', duration: 5800 });
+    const competence = data?.competence || {};
+    const year = Number(competence.year), month = Number(competence.month);
+    const onMonth = /^\/month\/(\d{4})\/(\d{1,2})\/?$/.exec(window.location.pathname);
+    const matchInMonth = onMonth && (Array.isArray(data?.competences) ? data.competences : []).find(entry =>
+      Number(entry.year) === Number(onMonth[1]) && Number(entry.month) === Number(onMonth[2]));
+    const samePeriod = !!matchInMonth || !!(onMonth && Number(onMonth[1]) === year && Number(onMonth[2]) === month);
+    const createdId = Number(matchInMonth?.id || (Array.isArray(data?.createdTxnIds) ? data.createdTxnIds[0] : 0));
+    const hasFilter = onMonth && Array.from(new URLSearchParams(window.location.search).keys()).some(k => k.startsWith('f_'));
+    if (!toast || !Number.isSafeInteger(year) || year < 1900 || year > 2200 || !Number.isInteger(month) || month < 1 || month > 12 || !Number.isSafeInteger(createdId) || createdId <= 0) return;
+    if (samePeriod && !hasFilter) return; // /month updates in-place.
+    const link = document.createElement('a');
+    link.href = `/month/${matchInMonth?.year || year}/${matchInMonth?.month || month}?focus_txn=${createdId}`;
+    link.textContent = 'Ver compra';
+    link.className = 'block mt-1 font-semibold underline underline-offset-2';
+    link.addEventListener('click', (event) => event.stopPropagation());
+    toast.appendChild(link);
+  }
+  window.showManualPurchaseSavedToast = showManualPurchaseSavedToast;
   window.copyTextToClipboard = copyTextToClipboard;
   window.showCopyValueDialog = showCopyValueDialog;
   window.confirmTypedAction = confirmTypedAction;
@@ -1504,9 +1525,21 @@
     const cardSelect = modal.querySelector('[data-manual-card-select]');
     const openButtons = Array.from(document.querySelectorAll('[data-manual-modal-open]')).filter((element) => element instanceof HTMLElement);
     const closeButtons = Array.from(modal.querySelectorAll('[data-manual-modal-close]')).filter((element) => element instanceof HTMLElement);
+    const submitButton = modal.querySelector('.ap-purchase-form__submit');
+    let submitting = false;
+    const formError = document.createElement('p');
+    formError.setAttribute('role', 'alert');
+    formError.className = 'op-global-purchase__error';
+    formError.hidden = true;
+    if (form instanceof HTMLFormElement) form.prepend(formError);
+    const setError = (message) => {
+      formError.textContent = String(message || '').trim();
+      formError.hidden = !message;
+    };
 
     const openModal = async () => {
       document.body.classList.add('op-manual-modal-open');
+      setError('');
       modal.classList.remove('hidden');
       modal.setAttribute('aria-hidden', 'false');
       syncManualPurchaseDefaults(modal);
@@ -1516,9 +1549,10 @@
       }
     };
 
-    const closeModal = () => {
+    const closeModal = ({ skipDraft = false } = {}) => {
+      if (submitting) return;
       if (typeof window.closeOpRichSelectMenus === 'function') window.closeOpRichSelectMenus();
-      if (form instanceof HTMLFormElement && isManualPurchaseDraftPersistenceEnabled(form)) {
+      if (!skipDraft && form instanceof HTMLFormElement && isManualPurchaseDraftPersistenceEnabled(form)) {
         persistManualPurchaseDraftFromForm(form, { force: true });
       }
 
@@ -1538,7 +1572,7 @@
     });
 
     closeButtons.forEach((button) => {
-      button.addEventListener('click', closeModal);
+      button.addEventListener('click', () => closeModal());
     });
 
     modal.addEventListener('click', (event) => {
@@ -1560,9 +1594,65 @@
     }
 
     if (form instanceof HTMLFormElement) {
-      form.addEventListener('submit', () => {
+      form.dataset.noSubmitState = '1';
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submitting) return;
+        if (!navigator.onLine) { setError('Sem internet. O lançamento não foi enviado.'); return; }
         const returnTo = form.querySelector('[data-manual-return-to]');
         if (returnTo instanceof HTMLInputElement) returnTo.value = window.location.pathname + window.location.search;
+        submitting = true;
+        setError('');
+        if (submitButton instanceof HTMLButtonElement) {
+          window.AcPurchaseActionFeedback?.startButton(submitButton, 'Salvando compra…');
+          submitButton.disabled = true;
+        }
+        let committed = false;
+        try {
+          const response = await fetch(form.action, {
+            method: 'POST', credentials: 'same-origin', redirect: 'manual',
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: new URLSearchParams(new FormData(form))
+          });
+          if (response.redirected || response.status >= 300 && response.status < 400) {
+            throw new Error('Sua sessão expirou. Entre novamente para continuar.');
+          }
+          const data = await response.json().catch(() => null);
+          if (!response.ok || !data || data.ok !== true) {
+            throw new Error(data?.message || 'Não consegui salvar a compra. Confira os campos.');
+          }
+          committed = true; // A successful response means the DB transaction already committed.
+          await clearManualPurchaseDraftRecord();
+          delete form.dataset.manualDraftMode;
+          submitting = false;
+          closeModal({ skipDraft: true });
+          window.dispatchEvent(new CustomEvent('op:manual-purchase-created', {
+            detail: {
+              competence: data.competence || null,
+              competences: data.competences || [],
+              createdTxnIds: data.createdTxnIds || []
+            }
+          }));
+          window.showManualPurchaseSavedToast?.(data);
+        } catch (error) {
+          if (committed) {
+            submitting = false;
+            closeModal({ skipDraft: true });
+            window.showAppToast?.('Compra cadastrada. Confira a lista se precisar.', { tone: 'success' });
+            return;
+          }
+          const message = String(error?.message || '').trim();
+          const uncertain = error instanceof TypeError || /failed to fetch|networkerror|fetch failed/i.test(message);
+          setError(uncertain
+            ? 'Não foi possível confirmar o salvamento. Confira suas compras antes de tentar novamente.'
+            : (message || 'Não consegui salvar a compra.'));
+        } finally {
+          submitting = false;
+          if (submitButton instanceof HTMLButtonElement) {
+            window.AcPurchaseActionFeedback?.stopButton(submitButton);
+            submitButton.disabled = false;
+          }
+        }
       });
     }
     bindManualPurchaseDraftLifecycle(modal, form);
@@ -1730,6 +1820,7 @@
       if (submitButton instanceof HTMLButtonElement) {
         window.AcPurchaseActionFeedback?.startButton(submitButton, 'Salvando compra…');
       }
+      let committed = false;
       try {
         const response = await fetch(form.action, {
           method: 'POST', credentials: 'same-origin', redirect: 'manual',
@@ -1743,9 +1834,10 @@
         if (!response.ok || !data || data.ok !== true) {
           throw new Error(data?.message || 'Não consegui salvar a compra. Verifique os campos e tente novamente.');
         }
+        committed = true; // Never report a save failure after the database committed.
         await clearManualPurchaseDraftRecord();
         delete form.dataset.manualDraftMode;
-        window.dispatchEvent(new CustomEvent('op:manual-purchase-created', { detail: { competence: data.competence || null } }));
+        window.dispatchEvent(new CustomEvent('op:manual-purchase-created', { detail: { competence: data.competence || null, competences: data.competences || [], createdTxnIds: data.createdTxnIds || [] } }));
         // Never redirect, so the user keeps the same page and scroll position.
         if (typeof window.closeOpRichSelectMenus === 'function') window.closeOpRichSelectMenus();
         modal.hidden = true;
@@ -1753,10 +1845,18 @@
         document.body.classList.remove('op-global-purchase-open');
         resetManualPurchaseForm(modal, form);
         if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
-        if (typeof window.showAppToast === 'function') {
-          window.showAppToast(data.message || 'Compra cadastrada.', { tone: 'success', duration: 3900 });
-        }
+        window.showManualPurchaseSavedToast?.(data);
       } catch (error) {
+        if (committed) {
+          submitting = false;
+          if (typeof window.closeOpRichSelectMenus === 'function') window.closeOpRichSelectMenus();
+          modal.hidden = true;
+          modal.setAttribute('aria-hidden', 'true');
+          document.body.classList.remove('op-global-purchase-open');
+          resetManualPurchaseForm(modal, form);
+          window.showAppToast?.('Compra cadastrada. Confira a lista se precisar.', { tone: 'success' });
+          return;
+        }
         const failureMessage = String(error?.message || '').trim();
         const uncertainResponse = error instanceof TypeError || /failed to fetch|networkerror|fetch failed/i.test(failureMessage);
         setError(uncertainResponse

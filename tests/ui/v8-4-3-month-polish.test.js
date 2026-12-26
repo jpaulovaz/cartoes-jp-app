@@ -39,10 +39,12 @@ test('8.4.3: apenas primeiro nome é visível; acessibilidade e IDs continuam in
   assert.equal(fallback.children[1].children[1].textContent,'Alexandrina');
 });
 
-test('8.4.3: nomes não podem quebrar no meio; cartões têm largura mínima e mesma altura',()=>{
+test('8.4.4: nomes não quebram; grade compacta 3/4/5 colunas e altura uniforme',()=>{
   assert.match(view,/grid.className = 'ap-purchase-person-grid grid items-stretch'/);
-  assert.match(css,/\.ap-purchase-person-grid\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,8\.5rem\),1fr\)\)/);
-  assert.match(css,/\.ap-purchase-person-card\{min-height:144px;height:100%;width:100%/);
+  assert.match(css,/\.ap-purchase-person-grid\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css,/@media\(min-width:390px\)\{\.ap-purchase-person-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/@media\(min-width:768px\)\{\.ap-purchase-person-grid\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.ap-purchase-person-card\{min-height:108px;height:100%;width:100%/);
   const nameRule=css.match(/\.ap-purchase-person-name\{([^}]*)\}/)?.[1];
   assert.ok(nameRule);
   for(const required of ['white-space:nowrap','overflow:hidden','text-overflow:ellipsis','overflow-wrap:normal']) {
@@ -55,7 +57,7 @@ test('8.4.3: nomes não podem quebrar no meio; cartões têm largura mínima e m
 test('8.4.3: carregamento automático é o padrão e o botão fica apenas como recuperação',()=>{
   assert.match(view,/data-month-load-more-button hidden>Mostrar mais compras/);
   assert.match(view,/const hasAutoLoad = 'IntersectionObserver' in window/);
-  assert.match(view,/if \(moreButton\) moreButton.hidden = hasAutoLoad/);
+  assert.match(view,/moreButton\.hidden = hasAutoLoad/);
   assert.match(view,/if \(moreStatus\) moreStatus.textContent = 'Não foi possível carregar mais compras\.'/);
   assert.match(view,/moreButton\.textContent = 'Tentar novamente'/);
   assert.match(view,/moreButton\.textContent = 'Atualizar página'/);

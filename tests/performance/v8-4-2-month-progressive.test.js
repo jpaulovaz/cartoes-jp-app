@@ -80,10 +80,10 @@ test('HTML inicial é limitado; compras restantes usam a mesma partial EJS',()=>
   assert.match(view,/bindMonthRow\(row\)/);
   assert.match(view,/observer\.observe\(moreContainer\)/);
   assert.match(view,/data-month-load-more-button hidden>Mostrar mais compras/);
-  assert.match(view,/if \(moreButton\) moreButton.hidden = hasAutoLoad/);
+  assert.match(view,/moreButton\.hidden = hasAutoLoad/);
   assert.match(view,/moreButton.hidden = false; moreButton.textContent = 'Tentar novamente'/);
   assert.match(view,/moreButton.hidden = false; moreButton.textContent = 'Atualizar página'/);
-  assert.match(view,/if \(hasAutoLoad\)/);
+  assert.match(view,/const hasAutoLoad = 'IntersectionObserver' in window/);
   assert.match(read('public/app.js'),/monthRoot\.addEventListener\('click'/);
 });
 

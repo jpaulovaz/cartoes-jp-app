@@ -10849,6 +10849,7 @@ function monthOverviewForKpis(userId, month, year) {
 
 function renderMonthWithProgressiveRows(req, res) {
   const isRowFragment = /\/rows\/?$/.test(req.path);
+  const isRefreshFragment = /\/refresh\/?$/.test(req.path);
   const phaseTimes = [];
   let lastPhaseTime = process.hrtime.bigint();
   function markPhase(name) {
@@ -11090,6 +11091,66 @@ function renderMonthWithProgressiveRows(req, res) {
       return res.json({ ok: true, html, nextOffset: page.nextOffset, total: page.total, hasMore: page.hasMore, signature: monthPagingSignature });
     });
   }
+  // Lightweight in-place refresh after confirmed manual purchase. Same authenticated
+  // filter/order/scope as the main page, but only the first visible row window.
+  if (isRefreshFragment) {
+    setNoStoreHeaders(res);
+    const requestedIds = String(req.query.created_ids || '').split(',')
+      .filter(value => /^\d{1,12}$/.test(value))
+      .slice(0, 99).map(Number);
+    const requestedSet = new Set(requestedIds);
+    const page = monthPage(monthLedgerRows, 0);
+    const renderedSet = new Set(page.rows.map(row => Number(row.txn?.id || row.id)));
+    const monthFinancialKpis = calculateMonthPageKpis(monthOverviewForKpis(userId, month, year));
+    const clientEntry = (t) => ({
+      id: Number(t.id), import_id: t.import_id ? Number(t.import_id) : null,
+      pluggy_status: t.pluggy_status || null, shared_pluggy: !!t.shared_pluggy,
+      shared_owner_name: t.shared_owner_name || '',
+      shared_share_id: t.shared_share_id ? Number(t.shared_share_id) : null,
+      received_share: !!t.received_share,
+      share_projection_id: t.share_projection_id ? Number(t.share_projection_id) : null,
+      share_projection_state: t.share_projection_state || '',
+      share_owner_name: t.share_owner_name || t.shared_owner_name || '',
+      share_contestable: !!t.share_contestable, share_can_send: !!t.share_can_send,
+      share_can_preview: !!t.share_can_preview, share_can_include_future: !!t.share_can_include_future,
+      share_pending_recipients: Number(t.share_pending_recipients || 0),
+      share_resend_groups: Array.isArray(t.share_resend_groups) ? t.share_resend_groups : [],
+      txn_date: t.txn_date || '', card_id: t.card_id ? Number(t.card_id) : null,
+      card_name: t.card_name || '', card_number: t.card_number || '',
+      description: t.description, amount_cents: Number(t.amount_cents || 0),
+      alloc_count: Number(t.alloc_count || 0), selected_ids: (t.selected_ids || []).map(Number),
+      selected_shares: Object.fromEntries(Object.entries(t.selected_shares || {}).map(([key, value]) => [Number(key), Number(value || 0)])),
+      has_future_installments: !!t.has_future_installments,
+      has_future_allocation_scope: !!t.has_future_allocation_scope,
+      recurring_rule_id: t.recurring_rule_id ? Number(t.recurring_rule_id) : null,
+      purchase_category_id: t.purchase_category_id ? Number(t.purchase_category_id) : null,
+      purchase_category_name: t.purchase_category_name || '', month: Number(t.month || month), year: Number(t.year || year)
+    });
+    const renderPartial = (template, locals) => new Promise((resolve, reject) => {
+      res.render(template, locals, (err, html) => err ? reject(err) : resolve(html));
+    });
+    Promise.all([
+      renderPartial('partials/month-ledger-rows', {
+        monthLedgerRowsForView: page.rows, monthLedgerRowHelpers, people, isClosed, formatBRLFromCents
+      }),
+      renderPartial('partials/month-concept-kpis', {
+        month, year, monthFinancialKpis, formatBRLFromCents
+      }),
+      renderPartial('partials/month-concept-kpis', {
+        month, year, monthFinancialKpis, formatBRLFromCents, mobileCompact: true
+      })
+    ]).then(([rowsHtml, kpisDesktopHtml, kpisMobileHtml]) => res.json({
+      ok: true, rowsHtml, kpisDesktopHtml, kpisMobileHtml,
+      total: page.total, nextOffset: page.nextOffset, hasMore: page.hasMore,
+      signature: monthPagingSignature,
+      updatedEntries: txns.filter(t => requestedSet.has(Number(t.id)) || renderedSet.has(Number(t.id))).map(clientEntry),
+      categories: activePurchaseCategories.map(c => ({ id: Number(c.id), name: c.name }))
+    })).catch(err => {
+      console.error('[month-refresh] render error', err?.message || err);
+      if (!res.headersSent) res.status(500).json({ ok: false, message: 'Não foi possível atualizar a lista.' });
+    });
+    return;
+  }
   // Mesmo contrato financeiro de /summary, com consulta enxuta para as KPIs.
   const monthFinancialKpis = calculateMonthPageKpis(monthOverviewForKpis(userId, month, year));
   markPhase('monthKpis');
@@ -11121,6 +11182,7 @@ function renderMonthWithProgressiveRows(req, res) {
 }
 app.get("/month/:year/:month", ensureAuthenticated, renderMonthWithProgressiveRows);
 app.get("/month/:year/:month/rows", ensureAuthenticated, renderMonthWithProgressiveRows);
+app.get("/month/:year/:month/refresh", ensureAuthenticated, renderMonthWithProgressiveRows);
 
 // Options are loaded only when the global Mobile/PWA purchase modal opens.
 // The same backend validation as the existing desktop form remains authoritative.
@@ -11221,6 +11283,7 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
 
     let recurringRuleId = null;
     const createdTxnIds = [];
+    const allCreatedTxnIds = [];
 
     db.transaction(() => {
       const activePeople = db.prepare("SELECT id FROM people WHERE user_id = ? AND active = 1 AND COALESCE(status, CASE WHEN COALESCE(active, 1) = 0 THEN 'inactive' ELSE 'active' END) <> 'deleted'").all(userId);
@@ -11262,6 +11325,7 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
 
         const info = insTxn.run(userId, cardIdNum, date, finalDesc, currentAmount, currentMonth, currentYear, currentParentTxnId, currentRecurringRuleId, purchaseCategoryId, nowIso());
         const txnIdCreated = Number(info.lastInsertRowid);
+        allCreatedTxnIds.push(txnIdCreated);
         if (!installmentRootTxnId) installmentRootTxnId = txnIdCreated;
 
         if (autoAssignPersonId) {
@@ -11278,7 +11342,9 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
       return res.json({
         ok: true,
         message: isRecurring ? "Lançamento recorrente criado com sucesso." : "Compra cadastrada.",
-        competence: { year: startYear, month: startMonth }
+        competence: { year: startYear, month: startMonth },
+        createdTxnIds: allCreatedTxnIds,
+        competences: installmentMonths.map((item, index) => ({ year: item.year, month: item.month, id: allCreatedTxnIds[index] }))
       });
     }
 

@@ -50,7 +50,9 @@ test('8.0.35: the shared listbox refreshes its visual selection after last card 
 });
 
 test('8.0.35: floating dropdown closes with modal; hidden native selects stay outside focus trap', () => {
-  assert.equal((globalScript.match(/window\.closeOpRichSelectMenus\(\)/g)||[]).length, 2);
+  // The successful save and post-commit recovery both close floating menus.
+  assert.equal((globalScript.match(/window\.closeOpRichSelectMenus\(\)/g)||[]).length, 3);
+  assert.match(globalScript, /if \(committed\)[\s\S]*?closeOpRichSelectMenus\(\)/);
   assert.match(globalScript, /!node\.classList\.contains\('op-rich-select-native'\)/);
   assert.match(css, /\.op-rich-select-menu\.hidden \{ display: none !important; \}/);
   assert.match(css, /\.op-rich-select-option \{[\s\S]*?background: transparent;/);

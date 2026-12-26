@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.4.3` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.4.4` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,29 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.4.4 — seletor de participantes e salvamento sem redirecionamento
+
+PATCH corretivo sobre 8.4.3. Corrige regressão do seletor de participantes:
+grade compacta com 3/4/5 colunas conforme a tela; só o conteúdo central do
+modal rola, e o foco não desloca a página ao selecionar pessoas. Mantém apenas
+o primeiro nome em uma linha, com identificação completa acessível.
+
+O cadastro de compra do formulário Desktop usa a mesma confirmação JSON já
+empregada pelo PWA, sem redirecionar após gravar. O servidor continua salvando
+atomicamente em SQLite antes de informar sucesso e retorna os IDs/competências
+criadas. Quando uma parcela nova pertence à competência aberta em `/month`,
+a página atualiza a primeira janela de 40 compras e os três indicadores por
+uma resposta autenticada, sem recarregar a página inteira. Os demais lotes
+continuam pela rolagem com assinatura de integridade renovada. Filtros e
+ordenação são reaplicados no servidor; compras de outro período não aparecem
+no mês errado. Um link discreto **Ver compra** fica disponível quando é
+necessário navegar para outra competência ou contornar filtros.
+
+Apenas operações de cadastro e interface são modificadas, preservando a regra
+de competência, parcelas, alocações, validação de períodos fechados e
+contratos financeiros. Não exige migration, `.env` ou novas dependências.
+Ver `docs/releases/8.4.4.md`.
 
 ## Pré-Produção 8.4.3 — refinamentos do carregamento /month e seletor de participantes
 

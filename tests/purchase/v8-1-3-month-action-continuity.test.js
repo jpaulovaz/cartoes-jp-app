@@ -75,17 +75,17 @@ test('8.4.3: confirmação de rateio e outras ações financeiras conserva reloa
   assert.match(month, /beginSubmission\('Reenviando compra…'\)/);
   assert.match(read('public/app.js'), /function beginForm\(form, submitter = null, label = null\)[\s\S]*?AcMonthActionContinuity\?\.beginSubmission/);
   assert.match(read('public/app.js'), /function stopForm\(form\)[\s\S]*?AcMonthActionContinuity\?\.cancel/);
-  assert.match(month, /<script defer src="\/month-action-continuity\.js\?v=8\.4\.3"><\/script>/);
+  assert.match(month, /<script defer src="\/month-action-continuity\.js\?v=8\.4\.4"><\/script>/);
 });
 
 test('8.4.3: versão, lockfile e cache mantêm apenas o script sem CSS de overlay', () => {
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
   const sw=read('public/sw.js');
-  assert.equal(pkg.version,'8.4.3');
+  assert.equal(pkg.version,'8.4.4');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(sw, /v8\.4\.3-month-refinement1/);
-  assert.match(sw, /'\/month-action-continuity\.js\?v=8\.4\.3'/);
+  assert.match(sw, /v8\.4\.4-month-refinement1/);
+  assert.match(sw, /'\/month-action-continuity\.js\?v=8\.4\.4'/);
   assert.doesNotMatch(sw, /'\/month-action-continuity\.css'/);
 });

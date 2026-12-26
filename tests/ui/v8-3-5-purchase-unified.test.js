@@ -121,7 +121,7 @@ test('8.3.5: participants have equal-height cards with no redundant subtitles',(
  assert.doesNotMatch(section,/Seu perfil|Entra na divisão/);
  assert.match(section,/ap-purchase-person-card/);
  assert.match(section,/ap-purchase-person-name/);
- assert.match(read('public/purchase-unified-v835.css'),/\.ap-purchase-person-card\{min-height:144px;height:100%/);
+ assert.match(read('public/purchase-unified-v835.css'),/\.ap-purchase-person-card\{min-height:108px;height:100%/);
 });
 
 test('8.3.5: global surface theme and cache are versioned',()=>{
@@ -131,6 +131,6 @@ test('8.3.5: global surface theme and cache are versioned',()=>{
  const sw=read('public/sw.js');
  const version=JSON.parse(read('package.json')).version;
  assert.ok(sw.includes('acerttapay-static-v'+version+'-'));
- assert.match(sw,/purchase-unified-v835\.css\?v=8\.4\.3/);
+ assert.match(sw,/purchase-unified-v835\.css\?v=8\.4\.4/);
  assert.equal(JSON.parse(read('package-lock.json')).version,version);
 });

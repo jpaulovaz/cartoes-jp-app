@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const view = fs.readFileSync(path.resolve(__dirname,'../../views/month.ejs'),'utf8');
-const start = view.indexOf("const moreContainer = document.querySelector('[data-month-load-more]');");
-const end = view.indexOf('enterSelectionBtn?.addEventListener',start);
+const start = view.indexOf("const tbody = document.querySelector('.op-month-ledger-table tbody');");
+const end = view.indexOf('let refreshingAfterPurchase = false;',start);
 assert.ok(start >= 0 && end > start);
 const snippet = view.slice(start,end);
 

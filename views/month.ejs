@@ -1,6 +1,6 @@
 <%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
-<link rel="stylesheet" href="/month-concept.css?v=8.4.3">
-<script defer src="/month-action-continuity.js?v=8.4.3"></script>
+<link rel="stylesheet" href="/month-concept.css?v=8.4.4">
+<script defer src="/month-action-continuity.js?v=8.4.4"></script>
 
 <%
   function isSelfParticipant(person) {
@@ -1183,13 +1183,13 @@
             }
           });
           state.actions.appendChild(button);
-          if (index === 0) {
-            window.requestAnimationFrame(() => button.focus());
-          }
+          // Keep action buttons out of the initial focus/scroll path.
+          // Moving focus into the footer could jump the full-screen sheet. 
         });
 
         state.root.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
+        window.requestAnimationFrame(() => state.root.querySelector('[data-month-sheet-close]')?.focus({ preventScroll: true }));
         return state;
       }
 
@@ -1409,7 +1409,7 @@ Tente novamente em instantes.`,
         const initials = initialsSource.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'OP';
 
         const card = document.createElement('span');
-        card.className = 'ap-purchase-person-card flex min-h-[144px] flex-col items-center justify-center gap-2 rounded-xl border border-ap-neutral-200/80 bg-white/90 px-3 py-3 text-center shadow-sm transition-all group-hover:border-ap-accent-300 group-hover:shadow-md peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-50 peer-checked:shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:group-hover:border-ap-accent-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-950/35';
+        card.className = 'ap-purchase-person-card flex min-h-[108px] flex-col items-center justify-center gap-1.5 rounded-xl border border-ap-neutral-200/80 bg-white/90 px-1.5 py-2 text-center shadow-sm transition-all group-hover:border-ap-accent-300 group-hover:shadow-md peer-checked:border-ap-accent-500 peer-checked:bg-ap-accent-50 peer-checked:shadow-lg dark:border-ap-neutral-700 dark:bg-ap-neutral-900/60 dark:group-hover:border-ap-accent-500 dark:peer-checked:border-ap-accent-500 dark:peer-checked:bg-ap-accent-950/35';
 
         if (photoUrl) {
           const avatar = document.createElement('img');
@@ -1427,7 +1427,7 @@ Tente novamente em instantes.`,
         }
 
         const name = document.createElement('span');
-        name.className = 'ap-purchase-person-name min-w-0 text-sm font-bold leading-5 text-ap-neutral-800 dark:text-ap-neutral-100';
+        name.className = 'ap-purchase-person-name min-w-0 text-xs font-bold leading-5 text-ap-neutral-800 dark:text-ap-neutral-100';
         name.textContent = firstName;
 
         card.appendChild(name);
@@ -2014,7 +2014,10 @@ Tente novamente em instantes.`,
 
         wrapper.querySelectorAll('input[name="person_ids"]').forEach((input) => {
           input.addEventListener('change', () => {
+            const sheetScroll = monthSheetState?.body;
+            const preservedScroll = sheetScroll?.scrollTop ?? 0;
             syncSplitUi();
+            if (sheetScroll) sheetScroll.scrollTop = preservedScroll;
           });
         });
         modeInputs().forEach((input) => {
@@ -2716,109 +2719,229 @@ Tente novamente em instantes.`,
       }
       rows.forEach(bindMonthRow);
 
-      // Rows are appended only when needed; never make the initial page parse every purchase.
-      const moreContainer = document.querySelector('[data-month-load-more]');
-      if (moreContainer) {
-        const moreButton = moreContainer.querySelector('[data-month-load-more-button]');
-        const moreStatus = moreContainer.querySelector('[data-month-load-more-status]');
-        const tbody = document.querySelector('.op-month-ledger-table tbody');
-        const signature = String(moreContainer.dataset.signature || '');
-        const batchTotal = Number(moreContainer.dataset.total || 0);
-        let offset = Number(moreContainer.dataset.offset || 0);
-        let loadingMore = false;
-        let stopped = false;
-        let observer = null;
-        const hasAutoLoad = 'IntersectionObserver' in window;
-        // This is a fallback only: the regular experience is scroll to load.
-        if (moreButton) moreButton.hidden = hasAutoLoad;
-        async function loadMoreMonthRows() {
-          if (loadingMore || stopped || !tbody || offset >= batchTotal) return;
-          loadingMore = true;
-          if (moreButton) moreButton.disabled = true;
-          if (moreStatus) moreStatus.textContent = 'Carregando mais compras…';
-          try {
-            const url = new URL(window.location.pathname.replace(/\/+$/, '') + '/rows', window.location.origin);
-            const params = new URLSearchParams(window.location.search);
-            params.set('offset', String(offset));
-            params.set('signature', signature);
-            url.search = params.toString();
-            const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
-            if (response.status === 409) {
-              stopped = true;
-              if (moreStatus) moreStatus.textContent = 'A lista mudou. Atualize a página.';
-              if (moreButton) { moreButton.hidden = false; moreButton.textContent = 'Atualizar página'; moreButton.disabled = false; }
-              observer?.disconnect();
-              return;
-            }
-            if (!response.ok) throw new Error('month-rows-http');
-            const data = await response.json();
-            if (!data || data.ok !== true || data.signature !== signature || !Number.isInteger(data.nextOffset) || data.nextOffset <= offset || data.nextOffset > batchTotal || typeof data.html !== 'string') {
-              throw new Error('month-rows-invalid');
-            }
-            const template = document.createElement('template');
-            template.innerHTML = '<table><tbody>' + data.html + '</tbody></table>';
-            const parsedBody = template.content.querySelector('tbody');
-            if (!parsedBody) throw new Error('month-rows-markup');
-            const newRows = Array.from(parsedBody.children);
-            if (!newRows.length) throw new Error('month-rows-empty');
-            const fragment = document.createDocumentFragment();
-            newRows.forEach(node => fragment.appendChild(node));
-            tbody.appendChild(fragment);
-            newRows.forEach(row => {
-              if (!row.hasAttribute('data-month-row')) return;
-              const id = String(row.dataset.txnId || '');
-              if (!id || rowById.has(id)) return;
-              rows.push(row);
-              rowById.set(id, row);
-              bindMonthRow(row);
-            });
-            offset = data.nextOffset;
-            updateSelectionUI();
-            const restoreSelector = window.__apMonthPendingScrollTarget;
-            if (restoreSelector) {
-              let restoreTarget = null;
-              try { restoreTarget = document.querySelector(restoreSelector); } catch (_error) { /* Invalid stored selectors are ignored. */ }
-              if (restoreTarget) {
-                delete window.__apMonthPendingScrollTarget;
-                window.requestAnimationFrame(() => restoreTarget.scrollIntoView({ block: 'center', behavior: 'auto' }));
-              }
-            }
-            if (!data.hasMore || offset >= batchTotal) {
-              stopped = true;
-              delete window.__apMonthPendingScrollTarget;
-              observer?.disconnect();
-              moreContainer.remove();
-            } else {
-              if (moreStatus) moreStatus.textContent = '';
-              if (moreButton) { moreButton.hidden = hasAutoLoad; moreButton.textContent = 'Mostrar mais compras'; }
-              // Reconnect after a previous transient failure; never retry endlessly.
-              observer?.observe(moreContainer);
-              if (window.__apMonthPendingScrollTarget) {
-                // Continue loading only until the previously selected row is available.
-                window.setTimeout(() => loadMoreMonthRows(), 0);
-              }
-            }
-          } catch (_error) {
-            observer?.disconnect();
-            if (moreStatus) moreStatus.textContent = 'Não foi possível carregar mais compras.';
-            if (moreButton) { moreButton.hidden = false; moreButton.textContent = 'Tentar novamente'; }
-          } finally {
-            loadingMore = false;
-            if (moreButton && !stopped) moreButton.disabled = false;
-          }
-        }
+      // Progressive rows and in-place refresh share a single paging state.
+      // A successful manual purchase updates only the first row window and KPIs.
+      const tbody = document.querySelector('.op-month-ledger-table tbody');
+      let moreContainer = document.querySelector('[data-month-load-more]');
+      let moreButton = moreContainer?.querySelector('[data-month-load-more-button]') || null;
+      let moreStatus = moreContainer?.querySelector('[data-month-load-more-status]') || null;
+      let signature = String(moreContainer?.dataset.signature || '');
+      let batchTotal = Number(moreContainer?.dataset.total || rows.length);
+      let offset = Number(moreContainer?.dataset.offset || rows.length);
+      let loadingMore = false;
+      let loadingEpoch = -1;
+      let stopped = false;
+      let observer = null;
+      let paginationEpoch = 0;
+      const hasAutoLoad = 'IntersectionObserver' in window;
+      function bindMoreButton() {
         moreButton?.addEventListener('click', () => {
           if (stopped) window.location.reload();
           else loadMoreMonthRows();
         });
-        if (hasAutoLoad) {
-          observer = new IntersectionObserver(entries => {
-            if (entries.some(entry => entry.isIntersecting)) loadMoreMonthRows();
-          }, { rootMargin: '0px 0px 360px 0px' });
-          observer.observe(moreContainer);
-        }
-        if (window.__apMonthPendingScrollTarget) loadMoreMonthRows();
       }
+      function watchMore() {
+        observer?.disconnect();
+        observer = null;
+        if (moreButton && !stopped) moreButton.hidden = hasAutoLoad;
+        if (!moreContainer || !hasAutoLoad || stopped) return;
+        observer = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting)) loadMoreMonthRows();
+        }, { rootMargin: '0px 0px 360px 0px' });
+        observer.observe(moreContainer);
+      }
+      async function loadMoreMonthRows() {
+        if ((loadingMore && loadingEpoch === paginationEpoch) || stopped || !tbody || !moreContainer || offset >= batchTotal) return;
+        loadingMore = true;
+        loadingEpoch = paginationEpoch;
+        const runEpoch = paginationEpoch;
+        if (moreButton) moreButton.disabled = true;
+        if (moreStatus) moreStatus.textContent = 'Carregando mais compras…';
+        try {
+          const url = new URL(window.location.pathname.replace(/\/+$/, '') + '/rows', window.location.origin);
+          const params = new URLSearchParams(window.location.search);
+          params.set('offset', String(offset));
+          params.set('signature', signature);
+          url.search = params.toString();
+          const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+          if (runEpoch !== paginationEpoch) return; // A local save refreshed the list meanwhile.
+          if (response.status === 409) {
+            stopped = true;
+            if (moreStatus) moreStatus.textContent = 'A lista mudou. Atualize a página.';
+            if (moreButton) { moreButton.hidden = false; moreButton.textContent = 'Atualizar página'; moreButton.disabled = false; }
+            observer?.disconnect();
+            return;
+          }
+          if (!response.ok) throw new Error('month-rows-http');
+          const data = await response.json();
+          if (runEpoch !== paginationEpoch) return;
+          if (!data || data.ok !== true || data.signature !== signature || !Number.isInteger(data.nextOffset) || data.nextOffset <= offset || data.nextOffset > batchTotal || typeof data.html !== 'string') {
+            throw new Error('month-rows-invalid');
+          }
+          const template = document.createElement('template');
+          template.innerHTML = '<table><tbody>' + data.html + '</tbody></table>';
+          const parsedBody = template.content.querySelector('tbody');
+          if (!parsedBody) throw new Error('month-rows-markup');
+          const newRows = Array.from(parsedBody.children);
+          if (!newRows.length) throw new Error('month-rows-empty');
+          const fragment = document.createDocumentFragment();
+          newRows.forEach(node => fragment.appendChild(node));
+          tbody.appendChild(fragment);
+          newRows.forEach(row => {
+            if (!row.hasAttribute('data-month-row')) return;
+            const id = String(row.dataset.txnId || '');
+            if (!id || rowById.has(id)) return;
+            rows.push(row);
+            rowById.set(id, row);
+            bindMonthRow(row);
+          });
+          offset = data.nextOffset;
+          updateSelectionUI();
+          const restoreSelector = window.__apMonthPendingScrollTarget;
+          if (restoreSelector) {
+            let restoreTarget = null;
+            try { restoreTarget = document.querySelector(restoreSelector); } catch (_) { /* Ignore invalid selectors. */ }
+            if (restoreTarget) {
+              delete window.__apMonthPendingScrollTarget;
+              window.requestAnimationFrame(() => restoreTarget.scrollIntoView({ block: 'center', behavior: 'auto' }));
+            }
+          }
+          if (!data.hasMore || offset >= batchTotal) {
+            stopped = true;
+            delete window.__apMonthPendingScrollTarget;
+            observer?.disconnect();
+            moreContainer?.remove();
+            moreContainer = null;
+          } else {
+            if (moreStatus) moreStatus.textContent = '';
+            if (moreButton) { moreButton.hidden = hasAutoLoad; moreButton.textContent = 'Mostrar mais compras'; }
+            observer?.observe(moreContainer);
+            if (window.__apMonthPendingScrollTarget) window.setTimeout(() => loadMoreMonthRows(), 0);
+          }
+        } catch (_error) {
+          if (runEpoch !== paginationEpoch) return;
+          observer?.disconnect();
+          if (moreStatus) moreStatus.textContent = 'Não foi possível carregar mais compras.';
+          if (moreButton) { moreButton.hidden = false; moreButton.textContent = 'Tentar novamente'; }
+        } finally {
+          if (runEpoch === paginationEpoch) {
+            loadingMore = false;
+            loadingEpoch = -1;
+            if (moreButton && !stopped) moreButton.disabled = false;
+          }
+        }
+      }
+      bindMoreButton();
+      watchMore();
+      if (window.__apMonthPendingScrollTarget) loadMoreMonthRows();
+
+      function installRefreshedPaging(data) {
+        ++paginationEpoch;
+        loadingMore = false;
+        loadingEpoch = -1;
+        observer?.disconnect();
+        moreContainer?.remove();
+        moreContainer = null;
+        moreButton = null;
+        moreStatus = null;
+        signature = data.signature;
+        batchTotal = data.total;
+        offset = data.nextOffset;
+        stopped = !data.hasMore;
+        if (!data.hasMore || !tbody) return;
+        moreContainer = document.createElement('div');
+        moreContainer.className = 'op-month-load-more';
+        moreContainer.setAttribute('data-month-load-more', '');
+        moreContainer.dataset.offset = String(offset);
+        moreContainer.dataset.total = String(batchTotal);
+        moreContainer.dataset.signature = signature;
+        moreButton = document.createElement('button');
+        moreButton.type = 'button';
+        moreButton.className = 'op-btn op-btn-secondary op-btn--compact';
+        moreButton.dataset.monthLoadMoreButton = '';
+        moreButton.textContent = 'Mostrar mais compras';
+        moreButton.hidden = hasAutoLoad;
+        moreStatus = document.createElement('span');
+        moreStatus.className = 'op-month-load-more__status';
+        moreStatus.dataset.monthLoadMoreStatus = '';
+        moreStatus.setAttribute('role', 'status');
+        moreStatus.setAttribute('aria-live', 'polite');
+        moreContainer.append(moreButton, moreStatus);
+        tbody.closest('.op-month-ledger-card')?.appendChild(moreContainer);
+        bindMoreButton();
+        watchMore();
+      }
+
+      let refreshingAfterPurchase = false;
+      window.addEventListener('op:manual-purchase-created', async (event) => {
+        const detail = event?.detail || {};
+        const createdIds = Array.isArray(detail.createdTxnIds) ? detail.createdTxnIds.filter(id => Number.isSafeInteger(Number(id)) && Number(id) > 0).slice(0, 99) : [];
+        const relevant = Array.isArray(detail.competences)
+          ? detail.competences.some(entry => Number(entry.year) === currentYear && Number(entry.month) === currentMonth)
+          : Number(detail.competence?.year) === currentYear && Number(detail.competence?.month) === currentMonth;
+        if (!relevant || refreshingAfterPurchase || !tbody) return;
+        refreshingAfterPurchase = true;
+        try {
+          const url = new URL(window.location.pathname.replace(/\/+$/, '') + '/refresh', window.location.origin);
+          const params = new URLSearchParams(window.location.search);
+          params.delete('focus_txn');
+          params.set('created_ids', createdIds.join(','));
+          url.search = params.toString();
+          const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+          if (!response.ok || response.redirected) throw new Error('refresh-http');
+          const data = await response.json();
+          if (!data || data.ok !== true || typeof data.rowsHtml !== 'string' || !/^[a-f0-9]{64}$/.test(data.signature) || !Number.isInteger(data.nextOffset) || !Number.isInteger(data.total) || data.total < data.nextOffset) {
+            throw new Error('refresh-invalid');
+          }
+          const template = document.createElement('template');
+          template.innerHTML = '<table><tbody>' + data.rowsHtml + '</tbody></table>';
+          const parsedBody = template.content.querySelector('tbody');
+          if (!parsedBody || parsedBody.querySelectorAll('[data-month-row]').length !== data.nextOffset) throw new Error('refresh-rows');
+          // Parse before mutating the live DOM. Any network/format failure leaves
+          // the current list untouched and does not falsely claim a lost purchase.
+          const desktopKpis = document.querySelector('.op-month-concept-desktop-kpis');
+          const mobileKpis = document.querySelector('.op-month-concept-mobile-kpis');
+          if (desktopKpis && typeof data.kpisDesktopHtml === 'string') desktopKpis.innerHTML = data.kpisDesktopHtml;
+          if (mobileKpis && typeof data.kpisMobileHtml === 'string') mobileKpis.innerHTML = data.kpisMobileHtml;
+          if (Array.isArray(data.updatedEntries)) {
+            data.updatedEntries.forEach(entry => txnsById.set(String(entry.id), entry));
+          }
+          if (Array.isArray(data.categories)) {
+            data.categories.forEach(category => {
+              if (!purchaseCategories.some(existing => Number(existing.id) === Number(category.id))) {
+                purchaseCategories.push(category);
+                sortedPurchaseCategories.push(category);
+              }
+            });
+          }
+          exitSelectionMode();
+          rows.splice(0, rows.length);
+          rowById.clear();
+          tbody.replaceChildren(...Array.from(parsedBody.children));
+          Array.from(tbody.querySelectorAll('[data-month-row][data-txn-id]')).forEach(row => {
+            const id = String(row.dataset.txnId || '');
+            if (!id || rowById.has(id)) return;
+            rows.push(row);
+            rowById.set(id, row);
+            bindMonthRow(row);
+          });
+          installRefreshedPaging(data);
+          const emptyState = document.querySelector('.op-month-ledger-section + .op-empty-state');
+          if (emptyState) emptyState.hidden = data.total > 0;
+          updateSelectionUI();
+          const firstCreated = createdIds.map(String).find(id => rowById.has(id));
+          if (firstCreated) {
+            const target = rowById.get(firstCreated);
+            target.classList.add('op-month-row--focused');
+            window.setTimeout(() => target.classList.remove('op-month-row--focused'), 3500);
+          }
+        } catch (_error) {
+          // The purchase is already committed. A refresh failure is not a save failure.
+          if (typeof window.showAppToast === 'function') {
+            window.showAppToast('Compra salva. Atualize a página para ver a lista.', { tone: 'info' });
+          }
+        } finally { refreshingAfterPurchase = false; }
+      });
 
       enterSelectionBtn?.addEventListener('click', () => enterSelectionMode());
       exitSelectionBtn?.addEventListener('click', exitSelectionMode);

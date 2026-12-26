@@ -491,6 +491,7 @@ body.op-rebrand-v73 .op-auth-feature__icon { background: var(--ap-teal-soft) !im
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__group-label:first-child { margin-top: 0; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link { min-height: 41px; display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 9px; background: transparent; color: var(--ap-muted); font-size: .79rem; font-weight: 650; box-shadow: none; text-decoration: none; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link svg { width: 18px; height: 18px; flex: 0 0 18px; }
+  body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link .ap-acertta-nav-icon { width:18px; height:18px; flex:0 0 18px; object-fit:contain; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link:hover { color: var(--ap-ink); background: var(--ap-soft); transform: none; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link.is-active { color: var(--ap-teal-deep) !important; background: var(--ap-teal-soft) !important; box-shadow: none !important; font-weight: 760; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link.is-active::before { display: none; }
@@ -721,7 +722,7 @@ body.op-rebrand-v73 .op-share-screen-v5 :is(.op-btn,.op-icon-btn) { box-shadow: 
   body.op-rebrand-v73.op-device-phone .op-app-main { padding-bottom: max(112px,var(--op-mobile-bottom-clearance)) !important; }
   body.op-rebrand-v73.op-device-phone .op-mobile-more:not([hidden]) { position: fixed; inset: 0; z-index: 10070; display: block; }
   body.op-rebrand-v73.op-device-phone .op-mobile-more__backdrop { position: absolute; inset: 0; width: 100%; border: 0; background: rgba(12,30,28,.55); }
-  body.op-rebrand-v73.op-device-phone .op-mobile-more__sheet { position: absolute; bottom: 0; left: 50%; width: min(100%,600px); max-height: min(86vh,800px); overflow-y: auto; padding: 20px 22px calc(18px + env(safe-area-inset-bottom,0px)); transform: translateX(-50%); border: 1px solid var(--ap-line); border-radius: 18px 18px 0 0; background: var(--ap-surface); }
+  body.op-rebrand-v73.op-device-phone .op-mobile-more__sheet { position: absolute; bottom: 0; left: 0; right: 0; width: 100%; max-width: 600px; margin-inline: auto; box-sizing: border-box; max-height: min(86vh,800px); overflow-x: hidden; overflow-y: auto; padding: 20px 22px calc(18px + env(safe-area-inset-bottom,0px)); transform: translate3d(0,0,0); border: 1px solid var(--ap-line); border-radius: 18px 18px 0 0; background: var(--ap-surface); }
   body.op-rebrand-v73.op-device-phone .op-mobile-more__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
   body.op-rebrand-v73.op-device-phone .op-mobile-more__head h2 { font-size: 1.3rem; font-weight: 790; }
   body.op-rebrand-v73.op-device-phone .op-mobile-more__close { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--ap-line); border-radius: 50%; }
@@ -749,14 +750,6 @@ html.dark [data-mobile-theme-glyph="moon"] { display: none; }
   from { transform: translate3d(0, 0, 0); opacity: 1; }
   to { transform: translate3d(0, 38px, 0); opacity: 0; }
 }
-@keyframes ap-more-sheet-rise-centered {
-  from { transform: translate3d(-50%, 38px, 0); opacity: .78; }
-  to { transform: translate3d(-50%, 0, 0); opacity: 1; }
-}
-@keyframes ap-more-sheet-lower-centered {
-  from { transform: translate3d(-50%, 0, 0); opacity: 1; }
-  to { transform: translate3d(-50%, 38px, 0); opacity: 0; }
-}
 @keyframes ap-more-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ap-more-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more__sheet {
@@ -770,14 +763,6 @@ body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more_
 }
 body.op-rebrand-v73.op-device-phone .op-mobile-more.is-leaving .op-mobile-more__backdrop {
   animation: ap-more-backdrop-out 210ms ease-in both;
-}
-@media (min-width: 768px) {
-  body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more__sheet {
-    animation-name: ap-more-sheet-rise-centered;
-  }
-  body.op-rebrand-v73.op-device-phone .op-mobile-more.is-leaving .op-mobile-more__sheet {
-    animation-name: ap-more-sheet-lower-centered;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   body.op-rebrand-v73.op-device-phone .op-mobile-more .op-mobile-more__sheet,
@@ -1207,6 +1192,7 @@ body.op-device-phone .op-dashboard-kpi-strip { display: none !important; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__group-label { margin: 11px 9px 5px; font-size: .59rem; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link { min-height: 37px; gap: 9px; padding: 7px 9px; font-size: .72rem; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link svg { width: 16px; height: 16px; flex-basis: 16px; }
+  body.op-rebrand-v73.op-device-large .op-desktop-v2-nav__link .ap-acertta-nav-icon { width:16px; height:16px; flex-basis:16px; }
   body.op-rebrand-v73.op-device-large .ap-desktop-share-link { margin: 11px 3px 8px; padding: .55rem; }
   body.op-rebrand-v73.op-device-large .ap-desktop-share-link small { display: none; }
   body.op-rebrand-v73.op-device-large .op-desktop-v2-topbar { padding: 0 20px; }

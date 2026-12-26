@@ -28,8 +28,11 @@ test('8.2.8: More menu enters from bottom and exits before hiding, without horiz
   assert.match(footer, /aria-expanded', 'false'/);
   assert.match(css, /@keyframes ap-more-sheet-rise\s*\{/);
   assert.match(css, /translate3d\(0, 38px, 0\)/);
-  assert.match(css, /@keyframes ap-more-sheet-rise-centered\s*\{/);
-  assert.match(css, /translate3d\(-50%, 38px, 0\)/);
+  const menuPosition = css.split('\n').find((line) => line.includes('op-mobile-more__sheet { position: absolute;'));
+  assert.ok(menuPosition, 'More sheet horizontal positioning');
+  assert.match(menuPosition, /left: 0; right: 0; width: 100%; max-width: 600px; margin-inline: auto/);
+  assert.doesNotMatch(css, /ap-more-sheet-rise-centered/);
+  assert.doesNotMatch(read('public/pwa-sheet-gestures-v850.css'), /translate3d\(-50%/);
   assert.match(css, /prefers-reduced-motion: reduce/);
 });
 

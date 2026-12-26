@@ -28,8 +28,12 @@ test('migração é aditiva, identificada e tem índices de escopo',()=>{
 });
 test('layout EJS, navegação e cache PWA atualizados sem React/Ionic',()=>{
   assert.match(get('views/partials/header.ejs'),/href: '\/acertta'/);
-  assert.match(get('views/partials/footer.ejs'),/href="\/acertta"/);
-  assert.match(get('public/sw.js'),/acerttapay-static-v8\.6\.0/);
+  const footer=get('views/partials/footer.ejs');
+  const menu=get('public/finance-quick-add-v820.js');
+  assert.doesNotMatch(footer,/href="\/acertta"/);
+  assert.match(menu,/data-quick-action="acertta"/);
+  assert.match(menu,/window\.location\.assign\('\/acertta'\)/);
+  assert.match(get('public/sw.js'),/acerttapay-static-v8\.6\.1/);
   assert.match(get('public/sw.js'),/acertta\.js\?v=8\.6\.0/);
   assert.doesNotMatch(get('package.json'),/react|ionic/i);
 });

@@ -52,13 +52,7 @@ html.ap-gesture-mobile .ap-gesture-sheet--active :is(
   html.ap-gesture-mobile .ap-gesture-sheet--dismissing{transition:none !important}
 }
 
-/* The More menu uses left:50%; retain its centering during a gesture. */
-html.ap-gesture-mobile body.op-device-phone .op-mobile-more__sheet.ap-gesture-sheet--active{
-  transform:translate3d(-50%,var(--ap-gesture-translate,0px),0);
-}
-html.ap-gesture-mobile body.op-device-phone .op-mobile-more__sheet.ap-gesture-sheet--dismissing{
-  transform:translate3d(-50%,calc(100dvh + 24px),0) !important;
-}
+/* The More menu is centered with left/right:auto margins. All gestures stay vertical. */
 /* When a gesture delegates to the owner, do not replay its old entrance/exit. */
 html.ap-gesture-mobile [data-ap-gesture-exiting="1"] .ap-gesture-sheet--active{
   animation:none !important;
@@ -90,7 +84,3 @@ html.ap-gesture-mobile body.op-rebrand-v73.op-device-phone .op-mobile-more__shee
   max-height:calc(100dvh - 12px);overflow-y:auto;
 }
 
-/* Both phone and portrait tablet center the More panel at left:50%. */
-html.ap-gesture-mobile body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more__sheet.ap-gesture-sheet--active:not(.ap-gesture-sheet--settled){
-  animation:ap-more-sheet-rise-centered .34s cubic-bezier(.2,.8,.2,1) both !important;
-}

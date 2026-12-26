@@ -1,5 +1,15 @@
 # AcerttaPay
 
+## AcerttaPay 8.6.1 — identidade da Acertta e menu Mobile/PWA
+
+- Base: 8.6.0 com hotfix Node 20, arquitetura Express/EJS/SQLite homologada na linha principal (sem React/Ionic).
+- Menu Mais: centralizacao horizontal unica no CSS de origem, preservando gestos verticais; sem transformacao de -50% que cortava itens no Android.
+- Menu +: agora oferece "Conversar com a Acertta", mantendo Nova compra, recebimento, despesa fixa e variavel.
+- Acertta: icone original aprovado, transparente, no menu +, barra lateral Desktop e pagina /acertta.
+- Sem novas migracoes ou alteracoes financeiras. Atualize o cache PWA fechando e reabrindo o aplicativo.
+- Detalhes: `docs/releases/8.6.1.md`, `docs/CONTINUIDADE_8.6.1.md`.
+
+
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
 **Versão de código documentada:** `8.6.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.

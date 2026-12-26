@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Acertta">
+  <defs>
+    <linearGradient id="acerttaGradient" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#005b54"/>
+      <stop offset="0.5" stop-color="#009a87"/>
+      <stop offset="1" stop-color="#05d4b5"/>
+    </linearGradient>
+    <linearGradient id="acerttaShade" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#004a43" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#004a43" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M9 103 47 15C53 1 67 1 74 15l45 89c4 8-2 15-11 15-5 0-9-2-12-7L65 53l-29 58c-3 6-7 8-13 8-11 0-18-8-14-16Z" fill="url(#acerttaGradient)"/>
+  <path d="M9 103 47 15C53 1 67 1 74 15l2 4c-9 1-15 6-19 13l-27 58-7 29c-11 0-18-8-14-16Z" fill="url(#acerttaShade)" opacity=".6"/>
+  <circle cx="106" cy="15" r="10" fill="#02cda9"/>
+  <path d="M38 61h47c13 0 21 8 21 19 0 11-8 18-20 18h-8l-12 12c-2 2-5 1-5-3v-9H38C26 98 19 91 19 80c0-11 7-19 19-19Z" fill="#fff"/>
+  <circle cx="43" cy="80" r="4.6" fill="#006d5d"/>
+  <circle cx="62" cy="80" r="4.6" fill="#006d5d"/>
+  <circle cx="81" cy="80" r="4.6" fill="#006d5d"/>
+</svg>

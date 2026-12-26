@@ -41,3 +41,7 @@ body.ac-quick-open{overflow:hidden}html.dark .ac-quick-sheet{background:var(--ap
   font-size:22px!important;line-height:1;cursor:pointer}
 .ac-quick-sheet.is-closing{animation:ap-form-choice-exit .2s ease-in both;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.ac-quick-sheet.is-closing{animation:none}}
+
+/* 8.6.1: approved Acertta mark in quick actions; no generic icon. */
+.ac-quick-action-icon--acertta { background:transparent; }
+.ac-quick-action-icon--acertta img { display:block; width:32px; height:32px; object-fit:contain; }

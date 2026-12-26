@@ -107,7 +107,7 @@
     const state = {panel,leaving:false,releasing:false,wasVisible:visible(root),openAt:visible(root)?performance.now():0};
     tracked.set(root,state);
     root.addEventListener('click',event => {
-      if (state.releasing || state.leaving || !mobile() || reduced() || !visible(root)) return;
+      if (root.dataset.apGestureClosing === '1' || state.releasing || state.leaving || !mobile() || reduced() || !visible(root)) return;
       const target = event.target instanceof Element && event.target.closest(closeSelector);
       if (!target || !root.contains(target) || target.disabled) return;
       if (root.matches('[data-reconcile-modal]') && root.querySelector('[data-reconcile-progress]:not(.hidden)')) return;

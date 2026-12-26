@@ -1816,6 +1816,7 @@
         return;
       }
       submitting = true;
+      modal.dataset.apGestureBusy = '1';
       setError('');
       if (submitButton instanceof HTMLButtonElement) {
         window.AcPurchaseActionFeedback?.startButton(submitButton, 'Salvando compra…');
@@ -1865,6 +1866,7 @@
         // A lost response might mean the server already committed. Never auto-retry.
       } finally {
         submitting = false;
+        delete modal.dataset.apGestureBusy;
         if (submitButton instanceof HTMLButtonElement) {
           window.AcPurchaseActionFeedback?.stopButton(submitButton);
           submitButton.disabled = !cardSelect.value;
@@ -3745,6 +3747,7 @@
     async function submitNotificationAction(form) {
       if (busy || !(form instanceof HTMLFormElement)) return;
       busy = true;
+      center.dataset.apGestureBusy = '1';
       ++previewSequence; // Uma leitura antiga nao substitui o resultado da alteracao.
       showInlineError();
       const button = form.querySelector('button[type="submit"]');
@@ -3767,6 +3770,7 @@
         showInlineError(error?.message || 'Não foi possível concluir a ação.');
       } finally {
         busy = false;
+        delete center.dataset.apGestureBusy;
         if (button instanceof HTMLButtonElement && button.isConnected) button.disabled = false;
       }
     }

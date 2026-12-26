@@ -1,0 +1,45 @@
+/* AcerttaPay 8.5.0 — interactive Mobile/PWA sheets. Desktop remains unchanged. */
+.ap-gesture-grip{display:none}
+html.ap-gesture-mobile .ap-gesture-sheet .ap-gesture-grip{
+  position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;align-self:center;
+  flex:0 0 27px;width:82px;height:27px;padding:0;margin:0 auto;
+  border:0;background:transparent;color:var(--ap-muted);cursor:grab;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+html.ap-gesture-mobile .ap-gesture-grip span{
+  display:block;width:40px;height:4px;border-radius:999px;
+  background:currentColor;opacity:.55;pointer-events:none;
+}
+html.ap-gesture-mobile .ap-gesture-grip:focus-visible{
+  outline:2px solid var(--ap-action-bg,#0a8877);outline-offset:-2px;border-radius:14px;
+}
+html.ap-gesture-mobile .ap-gesture-sheet--active{
+  box-sizing:border-box;height:var(--ap-gesture-height,auto) !important;
+  max-height:calc(100dvh - max(10px,env(safe-area-inset-top,0px)));
+  transform:translate3d(0,var(--ap-gesture-translate,0px),0);
+  transition:height .22s cubic-bezier(.22,1,.36,1),transform .22s cubic-bezier(.22,1,.36,1);
+  overscroll-behavior:contain;
+}
+html.ap-gesture-mobile .ap-gesture-sheet--active::before,
+html.ap-gesture-mobile .ap-gesture-sheet--active .ap-alert-grab{
+  display:none !important;
+}
+html.ap-gesture-mobile .ap-gesture-sheet--settled{animation:none !important}
+html.ap-gesture-mobile .ap-gesture-sheet--dismissing{
+  transform:translate3d(0,110%,0) !important;
+  transition:transform .20s ease-in !important;pointer-events:none;
+}
+html.ap-gesture-mobile .ap-gesture-sheet--dragging{
+  animation:none !important;transition:none !important;
+  will-change:height,transform;
+}
+html.ap-gesture-mobile .ap-gesture-sheet--active :is(
+  .op-global-purchase__body,.op-notification-center__body,.op-manual-modal__scroll,
+  [data-month-sheet-body],.dialog-body,.ac-finance-fields,.ap-wallet-drawer-scroll){
+  min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+@media (prefers-reduced-motion:reduce){
+  html.ap-gesture-mobile .ap-gesture-sheet--active,
+  html.ap-gesture-mobile .ap-gesture-sheet--dismissing{transition:none !important}
+}

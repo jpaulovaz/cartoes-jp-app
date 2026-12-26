@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.4.5` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.5.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,10 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.5.0 — gestos de bottom sheet no Mobile/PWA (piloto)
+
+Nova camada reutilizável de gestos nos modais padronizados, na Nova compra global e na Central de Notificações. A alça permite expandir, recolher e fechar com movimento intencional, respeitando o controlador original, a segurança dos rascunhos e operações em curso; Desktop não é alterado. Não instala React/Ionic nem modifica os dados financeiros. A validação visual em dispositivos é pendente; a proposta de estudo de frontend está em `docs/roadmaps/REACT_IONIC_ESTUDO_8.5.0.md`. Consultar `docs/releases/8.5.0.md`.
 
 ## Pré-Produção 8.4.5 — seleção múltipla, notificações e versão PWA
 

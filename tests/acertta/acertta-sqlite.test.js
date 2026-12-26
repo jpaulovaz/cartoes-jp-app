@@ -1,18 +1,35 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const { DatabaseSync }=require('node:sqlite');
+// Produção utiliza Node 20 e better-sqlite3; o modulo nativo node:sqlite nao existe nela.
+// Em ambientes recentes sem dependencias instaladas, usar node:sqlite somente para testes locais.
+function createTestDb() {
+  try {
+    const Database = require('better-sqlite3');
+    return new Database(':memory:');
+  } catch (err) {
+    if (err?.code !== 'MODULE_NOT_FOUND') throw err;
+    const major = Number(process.versions.node.split('.')[0]);
+    if (!Number.isInteger(major) || major < 22) {
+      throw new Error('TEST_SQLITE_DEPENDENCY_MISSING: instale as dependencias existentes do AcerttaPay (better-sqlite3)');
+    }
+    const { DatabaseSync } = require('node:sqlite');
+    const db = new DatabaseSync(':memory:');
+    db.transaction = fn => (...args) => {
+      db.exec('BEGIN');
+      try { const out = fn(...args); db.exec('COMMIT'); return out; }
+      catch (error) { db.exec('ROLLBACK'); throw error; }
+    };
+    return db;
+  }
+}
+
 const { migrateAcertta }=require('../../src/acertta/schema');
 const { createAcerttaRepository }=require('../../src/acertta/repository');
 
 function setup() {
-  const db=new DatabaseSync(':memory:');
+  const db=createTestDb();
   db.exec('PRAGMA foreign_keys=ON; CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO users VALUES (1,\'Joao\'),(2,\'Glenda\');');
-  db.transaction=(fn)=>(...args)=>{
-    db.exec('BEGIN');
-    try {const out=fn(...args);db.exec('COMMIT');return out;}
-    catch(e){db.exec('ROLLBACK');throw e;}
-  };
   migrateAcertta(db);migrateAcertta(db);
   return {db,repo:createAcerttaRepository(db)};
 }

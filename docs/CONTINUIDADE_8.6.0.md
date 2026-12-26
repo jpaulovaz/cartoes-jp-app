@@ -13,3 +13,12 @@
 - **Estado atual:** implementado no ambiente de desenvolvimento e testes locais executados. Instalação e homologação do usuário pendentes.
 
 Consultar `docs/releases/8.6.0.md` para detalhes de segurança, testes e validação.
+
+## Hotfix de instalacao Node 20 (26/12/2026)
+
+- A primeira tentativa em Pre-Producao na branch `desenvolvimento` foi interrompida pelo teste `acertta-sqlite.test.js`: `ERR_UNKNOWN_BUILTIN_MODULE: node:sqlite`, com Node.js 20.20.2. Foram 16 testes aprovados e 1 falha de compatibilidade. Pelo `set -eu` do instalador, `npm run migrate` e `pm2 restart` NAO ocorreram por esse script.
+- Corrigido o teste para priorizar `better-sqlite3` (dependencia existente do AcerttaPay); `node:sqlite` fica como fallback apenas para desenvolvimento em Node.js >=22 sem dependencias instaladas.
+- Instalador passa a validar `better-sqlite3` antes dos testes, migration e restart.
+- Como a 8.6.0 ainda nao havia sido instalada, hotfix incremental mantem a versao 8.6.0. Consultar `docs/releases/8.6.0-hotfix-node20.md`.
+- Instalacao: publicar os arquivos do hotfix na branch `desenvolvimento`, `git pull --ff-only`, `sh scripts/install-preprod-8.6.0.sh`. Nao atualizar Node, nao executar migration isolada antes dos testes.
+- Status: HOTFIX PREPARADO, ainda nao executado nem homologado no Node20 real.

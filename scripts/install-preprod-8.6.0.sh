@@ -12,6 +12,10 @@ fi
 for file in server.runtime.js src/acertta/schema.js src/acertta/repository.js src/acertta/finance.js src/acertta/service.js src/acertta/controller.js src/acertta/routes.js public/acertta.js; do
   node --check "$file"
 done
+# Validar a biblioteca SQLite ja usada pelo aplicativo no proprio runtime Node do servidor.
+node -e "const DB=require('better-sqlite3');const db=new DB(':memory:');db.close();" || {
+  echo 'BLOQUEADO: better-sqlite3 indisponivel para o Node do servidor; nada foi migrado'; exit 1;
+}
 node --test tests/acertta/*.test.js
 
 command -v ollama >/dev/null 2>&1 || { echo 'BLOQUEADO: Ollama nao esta instalado no servidor'; exit 1; }

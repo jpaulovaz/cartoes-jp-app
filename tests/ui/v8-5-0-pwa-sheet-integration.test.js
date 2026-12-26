@@ -13,19 +13,19 @@ const css=read('public/pwa-sheet-gestures-v850.css');
 const pkg=require('../../package.json');
 const lock=require('../../package-lock.json');
 
-test('8.5.0: header, versão, lockfile, PWA e service worker alinhados',()=>{
-  assert.equal(pkg.version,'8.5.0');
-  assert.equal(lock.version,'8.5.0');
-  assert.equal(lock.packages[''].version,'8.5.0');
-  assert.match(header,/pwa-sheet-gestures-v850\.css\?v=8\.5\.0/);
-  assert.match(header,/pwa-sheet-gestures-v850\.js\?v=8\.5\.0/);
-  assert.match(sw,/pwa-sheet-gestures-v850\.css\?v=8\.5\.0/);
-  assert.match(sw,/pwa-sheet-gestures-v850\.js\?v=8\.5\.0/);
-  assert.match(header,/form-sheet-v823\.js\?v=8\.5\.0/);
-  assert.match(sw,/form-sheet-v823\.js\?v=8\.5\.0/);
-  assert.match(sw,/acerttapay-static-v8\.5\.0/);
-  assert.match(header,/app\.js\?v=8\.5\.0/);
-  assert.match(sw,/app\.js\?v=8\.5\.0/);
+test('8.5.x: header, versão, lockfile, PWA e service worker alinhados',()=>{
+  assert.match(pkg.version,/^8\.5\.\d+$/);
+  assert.equal(lock.version,pkg.version);
+  assert.equal(lock.packages[''].version,pkg.version);
+  const current=pkg.version.replace(/\./g,'\\.');
+  const assets=['pwa-sheet-gestures-v850.css','pwa-sheet-gestures-v850.js','form-sheet-v823.js','app.js'];
+  for(const asset of assets){
+    const name=asset.replace(/\./g,'\\.');
+    const regex=new RegExp(`${name}\\?v=${current}`);
+    assert.match(header,regex,`HTML cache busting ausente: ${asset}`);
+    assert.match(sw,regex,`Service Worker precisa da mesma URL: ${asset}`);
+  }
+  assert.match(sw,new RegExp(`acerttapay-static-v${current}`));
 });
 test('8.5.0: formulário global não é descartado pelo gesto sem o tratamento de rascunho',()=>{
   assert.match(app,/function setupGlobalManualPurchaseModal\(\)/);

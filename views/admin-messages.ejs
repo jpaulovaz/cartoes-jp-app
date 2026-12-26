@@ -391,16 +391,16 @@
   <% } %>
 </div>
 
-<div class="hidden fixed inset-0 z-[10040] bg-ap-neutral-900/70 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6" data-message-preview-modal aria-hidden="true">
+<div class="hidden fixed inset-0 z-[10040] bg-ap-neutral-900/70 backdrop-blur-sm px-3 py-3 sm:px-4 sm:py-6" data-message-preview-modal data-ap-gesture-root aria-hidden="true">
   <div class="flex min-h-full items-end justify-center sm:items-center">
-    <div class="flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
+    <div data-ap-gesture-panel class="flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-ap-neutral-200 bg-white dark:border-ap-neutral-700 dark:bg-ap-neutral-800 max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2rem)] ap-ui-card">
       <div class="flex items-start justify-between gap-4 border-b border-ap-neutral-200 px-4 py-4 sm:px-6 dark:border-ap-neutral-700">
         <div>
           <div class="ap-ui-meta font-bold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400" data-message-preview-eyebrow>Prévia contextual</div>
           <h2 class="mt-2 text-xl font-bold tracking-tight text-ap-neutral-900 dark:text-white" data-message-preview-title>Como a mensagem vai aparecer</h2>
           <p class="mt-2 text-sm text-ap-neutral-500 dark:text-ap-neutral-400" data-message-preview-note>Carregando exemplo...</p>
         </div>
-        <button type="button" class="op-icon-btn" aria-label="Fechar prévia" data-message-preview-close>✕</button>
+        <button type="button" class="op-icon-btn" aria-label="Fechar prévia" data-message-preview-close data-ap-gesture-close>✕</button>
       </div>
 
       <div class="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6 space-y-4">

@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.5.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.5.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,10 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.5.1 — continuidade dos modais PWA e correção de fechamento
+
+A saída por arraste preserva a altura e a posição até o controlador original concluir o fechamento, corrigindo o salto visto na Central de Notificações na 8.5.0. A mesma camada de gestos passou a atender, além dos formulários padrão, o menu Mais, detalhes dos cartões, gerenciador de categorias, PIN, revisão de importação e prévia de mensagens. Regras de negócio e SQLite não mudaram. Modais de confirmação destrutiva, prompts nativos, seleção interna e telas de autenticação continuam fora do gesto para preservar suas proteções. A homologação visual Android/iOS/PWA é necessária antes de declarar a UX concluída. **React/Ionic continuam somente como estudo**, sem dependência ou migração nesta versão. Ver `docs/releases/8.5.1.md`.
 
 ## Pré-Produção 8.5.0 — gestos de bottom sheet no Mobile/PWA (piloto)
 

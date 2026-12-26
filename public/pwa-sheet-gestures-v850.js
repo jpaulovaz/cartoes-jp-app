@@ -1,4 +1,4 @@
-/* AcerttaPay 8.5.0: progressive Mobile/PWA bottom-sheet gestures.
+/* AcerttaPay 8.5.1: progressive Mobile/PWA bottom-sheet gestures.
    Presentation only: existing close handlers retain draft, CSRF, mutation and
    financial transaction authority. No API calls, form submission or DB writes. */
 (function () {
@@ -38,29 +38,35 @@
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
   const standardRoots = '[data-ap-form-sheet],.ap-settings-prototype .modal-overlay.ap-form-sheet,.op-month-recurring-modal.ap-form-sheet,.ap-of-duplicate-dialog.ap-form-sheet,#ac-finance-drawer,[data-wallet-overlay]';
-  const rootSelector = `${standardRoots},[data-global-purchase-modal],[data-notification-center]`;
+  const rootSelector = `${standardRoots},[data-global-purchase-modal],[data-notification-center],[data-ap-gesture-root]`;
   const closeSelector = '[data-contact-modal-close],[data-profile-photo-modal-close],[data-manual-modal-close],[data-month-sheet-close],[data-month-recurring-close],[data-monthly-email-close],[data-pluggy-add-close],[data-institution-name-close],[data-reconcile-close],[data-action="close-modal"],[data-finance-dismiss],[data-wallet-close],[aria-label="Fechar revisão"]';
   const controllers = new WeakMap();
   const installed = new Set();
   const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = () => window.matchMedia('(max-width: 767px)').matches || document.body.classList.contains('op-device-phone') || document.documentElement.classList.contains('op-device-phone');
-  const visible = root => root.isConnected && !root.hidden && !root.classList.contains('hidden') && root.getAttribute('aria-hidden') !== 'true' && !root.classList.contains('is-closing') && getComputedStyle(root).display !== 'none' && root.getClientRects().length > 0;
+  const present = root => root.isConnected && !root.hidden && !root.classList.contains('hidden') && root.getAttribute('aria-hidden') !== 'true' && getComputedStyle(root).display !== 'none' && root.getClientRects().length > 0;
+  const ownerClosing = root => root.classList.contains('is-closing') || root.classList.contains('is-leaving');
+  const exiting = root => ownerClosing(root) || root.dataset.apGestureExiting === '1';
+  const visible = root => present(root) && !exiting(root);
   const readHeight = panel => panel.getBoundingClientRect().height || panel.offsetHeight;
   const viewportHeight = () => Math.round(window.visualViewport?.height || window.innerHeight || 700);
   const isEditable = element => element instanceof HTMLElement && element.matches('input,select,textarea,[contenteditable="true"]');
 
   function kindOf(root) {
-    return root.matches('[data-global-purchase-modal]') ? 'global' : root.matches('[data-notification-center]') ? 'notifications' : 'standard';
+    return root.matches('[data-global-purchase-modal]') ? 'global' : root.matches('[data-notification-center]') ? 'notifications'
+      : root.matches('[data-ap-gesture-root]') ? 'special' : 'standard';
   }
   function panelOf(root, kind) {
     return kind === 'global' ? root.querySelector('.op-global-purchase__sheet')
       : kind === 'notifications' ? root.querySelector('.ap-alert-center')
-        : root.querySelector('.ap-form-sheet__panel,.ac-finance-drawer,.ap-wallet-drawer');
+        : kind === 'special' ? root.querySelector('[data-ap-gesture-panel]')
+          : root.querySelector('.ap-form-sheet__panel,.ac-finance-drawer,.ap-wallet-drawer');
   }
   function closeOf(root, kind) {
     return kind === 'global' ? root.querySelector('.op-global-purchase__close')
       : kind === 'notifications' ? root.querySelector('[data-notification-center-close]')
-        : root.querySelector(closeSelector);
+        : kind === 'special' ? root.querySelector('[data-ap-gesture-close]')
+          : root.querySelector(closeSelector);
   }
   function snapshot(root) {
     const values = [];
@@ -104,7 +110,9 @@
     window.clearTimeout(state.settleTimer);
     state.panel.classList.remove('ap-gesture-sheet--active','ap-gesture-sheet--settled','ap-gesture-sheet--dismissing');
     state.dismissing = false;
+    state.closeRequested = false;
     state.panel.style.removeProperty('--ap-gesture-height');
+    delete state.root.dataset.apGestureExiting;
     state.active = false;
     state.snaps = [];
     state.baseline = '';
@@ -132,7 +140,20 @@
     }, 430);
   }
   function refresh(state) {
-    if (!mobile() || !visible(state.root)) { if (state.active) reset(state); return; }
+    // The owner may cancel its exit when the modal is reopened before hiding.
+    // Restore the dragged sheet in that case instead of leaving it offscreen.
+    if (state.dismissing && state.closeRequested && !ownerClosing(state.root) && present(state.root)) {
+      state.panel.classList.remove('ap-gesture-sheet--dismissing');
+      delete state.root.dataset.apGestureExiting;
+      state.dismissing = false;
+      state.closeRequested = false;
+      applyHeight(state, state.height);
+    }
+    // Existing controllers animate 'is-closing' / 'is-leaving' before hiding.
+    // Never release snap height in that interval: the panel would jump to the
+    // top of the screen just before disappearing (visible in the 8.5.0 bug).
+    if (exiting(state.root) && present(state.root)) return;
+    if (!mobile() || !present(state.root)) { if (state.active) reset(state); return; }
     if (!state.active) activate(state);
   }
   function resizeActive(state) {
@@ -159,14 +180,35 @@
     }
     const close = closeOf(state.root, state.kind);
     if (!(close instanceof HTMLElement) || close.disabled) return;
-    // Never hide a modal directly: the owning controller must persist drafts,
-    // cancel safely, restore focus and enforce any existing close protections.
+    // The owner retains the authority to dismiss: preserve drafts, focus,
+    // confirmations and any existing asynchronous close checks.
+    state.closeRequested = true;
     state.root.dataset.apGestureClosing = '1';
     try { close.click(); } finally { delete state.root.dataset.apGestureClosing; }
     window.setTimeout(() => {
-      if (visible(state.root) && !isBusy(state)) applyHeight(state, state.height);
-      else if (!visible(state.root)) reset(state);
-    }, 270);
+      if (!present(state.root)) { reset(state); return; }
+      if (ownerClosing(state.root)) return; // keep geometry through native exit
+      if (state.dismissing && !isBusy(state)) {
+        state.panel.classList.remove('ap-gesture-sheet--dismissing');
+        delete state.root.dataset.apGestureExiting;
+        state.dismissing = false;
+        state.closeRequested = false;
+        applyHeight(state, state.height);
+      }
+    }, 300);
+  }
+  function dismissByGesture(state) {
+    state.dismissing = true;
+    // Keep the measured height and the last transform all the way offscreen.
+    // Do not reset and reapply the old natural size before the owner hides it.
+    state.root.dataset.apGestureExiting = '1';
+    state.pointer = null;
+    state.panel.classList.remove('ap-gesture-sheet--dragging');
+    state.panel.classList.add('ap-gesture-sheet--dismissing');
+    window.setTimeout(() => {
+      if (!present(state.root)) { reset(state); return; }
+      requestClose(state);
+    }, reduced() ? 0 : 240);
   }
   function pointerDown(state, event) {
     if (!mobile() || !visible(state.root) || isBusy(state) || state.dismissing || !event.isPrimary || event.button !== 0) return;
@@ -202,31 +244,32 @@
     const delta = event.clientY - p.y;
     const elapsed = Math.max(1, performance.now() - p.t);
     const velocity = delta / elapsed;
-    clearMotion(state);
-    if (!visible(state.root)) return;
+    // Preserve the physical position until the destination has been selected.
+    state.pointer = null;
+    if (!visible(state.root)) { clearMotion(state); return; }
     if (cancelled || Math.abs(delta) < 14) {
+      clearMotion(state);
       if (p.wasNatural) {state.panel.style.removeProperty('--ap-gesture-height');state.manualSized=false;}
       else applyHeight(state, p.start);
       return;
     }
     const result = MATH.release(state.snaps, p.start, delta, velocity, viewportHeight());
     if (result.action === 'close') {
-      applyHeight(state, p.start);
       const close = closeOf(state.root, state.kind);
       if (isBusy(state) || hasUncommittedChanges(state) || !close || close.disabled) {
-        requestClose(state); // preserve the current panel and explain why it cannot dismiss
-      } else if (state.kind === 'notifications' || reduced()) {
-        requestClose(state); // notifications already has its own leave animation
+        clearMotion(state);
+        if (p.wasNatural) state.panel.style.removeProperty('--ap-gesture-height');
+        else applyHeight(state,p.start);
+        requestClose(state); // asks the user to use X when unsaved
       } else {
-        state.dismissing = true;
-        state.panel.classList.add('ap-gesture-sheet--dismissing');
-        window.setTimeout(() => {
-          state.panel.classList.remove('ap-gesture-sheet--dismissing');
-          state.dismissing = false;
-          if (visible(state.root)) requestClose(state);
-        }, 205);
+        // One exit animation, including the Central. The native close runs
+        // only after the panel is outside the viewport, avoiding the jump.
+        dismissByGesture(state);
       }
-    } else applyHeight(state, result.height || p.start);
+    } else {
+      clearMotion(state);
+      applyHeight(state, result.height || p.start);
+    }
   }
   function install(root) {
     if (!(root instanceof HTMLElement)) return;
@@ -244,7 +287,7 @@
     handle.innerHTML = '<span aria-hidden="true"></span>';
     panel.insertBefore(handle, panel.firstChild);
     panel.classList.add('ap-gesture-sheet');
-    const state = { root, panel, handle, kind, pointer:null, active:false, height:0, snaps:[], baseline:'', lastViewport:0,settleTimer:null,manualSized:false,dismissing:false };
+    const state = { root, panel, handle, kind, pointer:null, active:false, height:0, snaps:[], baseline:'', lastViewport:0,settleTimer:null,manualSized:false,dismissing:false,closeRequested:false };
     controllers.set(root, state);installed.add(state);
     handle.addEventListener('pointerdown', event => pointerDown(state,event));
     handle.addEventListener('pointermove', event => pointerMove(state,event));

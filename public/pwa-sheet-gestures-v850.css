@@ -1,4 +1,4 @@
-/* AcerttaPay 8.5.0 — interactive Mobile/PWA sheets. Desktop remains unchanged. */
+/* AcerttaPay 8.5.1 — interactive Mobile/PWA sheets. Desktop remains unchanged. */
 .ap-gesture-grip{display:none}
 html.ap-gesture-mobile .ap-gesture-sheet .ap-gesture-grip{
   position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:center;align-self:center;
@@ -25,10 +25,18 @@ html.ap-gesture-mobile .ap-gesture-sheet--active::before,
 html.ap-gesture-mobile .ap-gesture-sheet--active .ap-alert-grab{
   display:none !important;
 }
-html.ap-gesture-mobile .ap-gesture-sheet--settled{animation:none !important}
+/* Suppress ONLY completed entrance animations. Existing X/ESC exits remain live. */
+html.ap-gesture-mobile .ap-gesture-sheet--settled:not(.ap-form-sheet__panel--leaving){animation:none !important}
+html.ap-gesture-mobile .ap-alert-overlay.is-closing .ap-gesture-sheet--settled:not(.ap-gesture-sheet--dismissing){
+  animation:ap-notification-sheet-out .22s ease-in both !important;
+}
+html.ap-gesture-mobile .op-mobile-more.is-leaving .ap-gesture-sheet--settled:not(.ap-gesture-sheet--dismissing){
+  animation:ap-more-sheet-lower-centered .21s ease-in both !important;
+}
 html.ap-gesture-mobile .ap-gesture-sheet--dismissing{
-  transform:translate3d(0,110%,0) !important;
-  transition:transform .20s ease-in !important;pointer-events:none;
+  transform:translate3d(0,calc(100dvh + 24px),0) !important;
+  animation:none !important;
+  transition:transform .24s cubic-bezier(.4,0,.75,1) !important;pointer-events:none;
 }
 html.ap-gesture-mobile .ap-gesture-sheet--dragging{
   animation:none !important;transition:none !important;
@@ -42,4 +50,47 @@ html.ap-gesture-mobile .ap-gesture-sheet--active :is(
 @media (prefers-reduced-motion:reduce){
   html.ap-gesture-mobile .ap-gesture-sheet--active,
   html.ap-gesture-mobile .ap-gesture-sheet--dismissing{transition:none !important}
+}
+
+/* The More menu uses left:50%; retain its centering during a gesture. */
+html.ap-gesture-mobile body.op-device-phone .op-mobile-more__sheet.ap-gesture-sheet--active{
+  transform:translate3d(-50%,var(--ap-gesture-translate,0px),0);
+}
+html.ap-gesture-mobile body.op-device-phone .op-mobile-more__sheet.ap-gesture-sheet--dismissing{
+  transform:translate3d(-50%,calc(100dvh + 24px),0) !important;
+}
+/* When a gesture delegates to the owner, do not replay its old entrance/exit. */
+html.ap-gesture-mobile [data-ap-gesture-exiting="1"] .ap-gesture-sheet--active{
+  animation:none !important;
+}
+/* Additional PWA dialogs opt in explicitly. Hidden overlays remain hidden. */
+html.ap-gesture-mobile [data-ap-gesture-root]:not(.hidden):not([hidden]):not([aria-hidden="true"]):not([data-mobile-more-root]){
+  align-items:flex-end;justify-content:center;
+}
+html.ap-gesture-mobile [data-ap-gesture-root] [data-ap-gesture-panel].ap-gesture-sheet--active{
+  min-height:0;max-height:calc(100dvh - 12px);overflow:hidden;
+}
+html.ap-gesture-mobile [data-c83-overlay]:not([hidden]){
+  align-items:flex-end;justify-content:center;
+}
+html.ap-gesture-mobile [data-c83-overlay] .ap-gesture-sheet--active{
+  align-self:flex-end;flex:0 1 auto;width:100%;
+}
+html.ap-gesture-mobile #purchaseCategoryManagerModal:not(.hidden){padding:0;}
+html.ap-gesture-mobile #purchaseCategoryManagerModal .ap-gesture-sheet--active{border-radius:18px 18px 0 0;}
+html.ap-gesture-mobile [data-message-preview-modal]:not(.hidden) > .flex{align-items:flex-end;}
+html.ap-gesture-mobile [data-ap-gesture-root] .ap-gesture-sheet--active :is(
+  .sheet-body,.op-category-manager-modal__scroll,.op-import-review-modal__body,
+  .op-mobile-more__grid,.op-settings-category-list){overscroll-behavior:contain;}
+
+/* Category and security forms keep their scroll area reachable at any snap. */
+html.ap-gesture-mobile [data-ap-gesture-root] [data-ap-gesture-panel].ap-gesture-sheet--active{margin-top:0;margin-bottom:0;}
+html.ap-gesture-mobile :is(#appPinManageModal,#appPinIdleModal,#appPinDisableModal) .ap-gesture-sheet--active{overflow-y:auto;border-radius:18px 18px 0 0;}
+html.ap-gesture-mobile body.op-rebrand-v73.op-device-phone .op-mobile-more__sheet.ap-gesture-sheet--active{
+  max-height:calc(100dvh - 12px);overflow-y:auto;
+}
+
+/* Both phone and portrait tablet center the More panel at left:50%. */
+html.ap-gesture-mobile body.op-rebrand-v73.op-device-phone .op-mobile-more.is-entering .op-mobile-more__sheet.ap-gesture-sheet--active:not(.ap-gesture-sheet--settled){
+  animation:ap-more-sheet-rise-centered .34s cubic-bezier(.2,.8,.2,1) both !important;
 }

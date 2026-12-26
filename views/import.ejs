@@ -260,9 +260,9 @@
       white-space: nowrap;
     }
   </style>
-  <div data-import-review-modal data-initial-open="1" class="fixed inset-0 z-50 flex items-end justify-center bg-ap-neutral-950/80 p-0 sm:items-center sm:p-5">
+  <div data-import-review-modal data-ap-gesture-root data-initial-open="1" class="fixed inset-0 z-50 flex items-end justify-center bg-ap-neutral-950/80 p-0 sm:items-center sm:p-5">
     <div class="absolute inset-0 backdrop-blur-[2px]" data-import-review-backdrop></div>
-    <section class="op-import-review-modal op-import-review-modal--adaptive relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-lg dark:bg-ap-neutral-900 sm:h-auto sm:max-h-[94vh] sm:max-w-[96vw] 2xl:max-w-[1480px] sm:rounded-xl sm:border sm:border-ap-neutral-200 sm:ring-1 sm:ring-ap-neutral-200 dark:sm:border-ap-neutral-700 dark:sm:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="import-review-title">
+    <section data-ap-gesture-panel class="op-import-review-modal op-import-review-modal--adaptive relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-lg dark:bg-ap-neutral-900 sm:h-auto sm:max-h-[94vh] sm:max-w-[96vw] 2xl:max-w-[1480px] sm:rounded-xl sm:border sm:border-ap-neutral-200 sm:ring-1 sm:ring-ap-neutral-200 dark:sm:border-ap-neutral-700 dark:sm:ring-ap-neutral-700" role="dialog" aria-modal="true" aria-labelledby="import-review-title">
       <form id="import-review-form" method="post" action="/import/confirm" class="flex min-h-0 flex-1 flex-col">
         <input type="hidden" name="preview_id" value="<%= preview.id %>">
 
@@ -274,7 +274,7 @@
               <p class="mt-2 max-w-4xl text-sm font-medium leading-6 text-ap-neutral-500 dark:text-ap-neutral-400">Arquivo <span class="font-bold text-ap-neutral-800 dark:text-ap-neutral-100"><%= preview.originalFilename %></span> com <span class="font-bold"><%= previewSummary.parsedCount || 0 %></span> compra(s), somando <span class="font-bold"><%= previewSummary.parsedTotalLabel || formatBRLFromCents(0) %></span>.</p>
             </div>
             <div class="flex shrink-0 flex-wrap gap-2.5">
-              <button type="button" data-import-review-close class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 transition hover:border-ap-neutral-400 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">
+              <button type="button" data-import-review-close data-ap-gesture-close class="inline-flex items-center justify-center rounded-xl border border-ap-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-ap-neutral-700 transition hover:border-ap-neutral-400 hover:bg-ap-neutral-50 dark:border-ap-neutral-700 dark:bg-ap-neutral-950 dark:text-ap-neutral-100 dark:hover:bg-ap-neutral-800">
                 Fechar modal
               </button>
               <button type="submit" data-import-review-confirm class="inline-flex items-center justify-center rounded-xl bg-ap-positive-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-ap-positive-500/20 transition-all hover:-translate-y-0.5 hover:bg-ap-positive-700">

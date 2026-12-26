@@ -17,15 +17,15 @@
       <% }) %>
     <% } else { %><p class="ssv-empty">Nenhuma categoria cadastrada.</p><% } %>
   </div>
-    <div id="purchaseCategoryManagerModal" class="op-category-manager-modal fixed inset-0 z-[10060] hidden items-center justify-center bg-ap-neutral-950/65 p-3 backdrop-blur-sm sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="purchaseCategoryManagerTitle">
-    <div class="op-category-manager-modal__panel">
+    <div id="purchaseCategoryManagerModal" data-ap-gesture-root class="op-category-manager-modal fixed inset-0 z-[10060] hidden items-center justify-center bg-ap-neutral-950/65 p-3 backdrop-blur-sm sm:p-6" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="purchaseCategoryManagerTitle">
+    <div class="op-category-manager-modal__panel" data-ap-gesture-panel>
       <div class="op-category-manager-modal__header">
         <div class="min-w-0">
           <p class="op-settings-section-kicker">Organização das compras</p>
           <h3 id="purchaseCategoryManagerTitle">Gerenciar categorias</h3>
           <p>Crie, renomeie ou remova categorias sem alterar o histórico das compras já classificadas.</p>
         </div>
-        <button type="button" class="op-icon-btn" aria-label="Fechar gerenciador de categorias" data-category-manager-close>✕</button>
+        <button type="button" class="op-icon-btn" aria-label="Fechar gerenciador de categorias" data-category-manager-close data-ap-gesture-close>✕</button>
       </div>
 
       <form method="post" action="/purchase-categories" class="op-category-manager-modal__create" data-category-create-form>

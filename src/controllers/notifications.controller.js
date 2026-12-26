@@ -10,9 +10,20 @@ function createNotificationsController(deps = {}) {
   const service = deps.service || createNotificationsService(deps);
 
   function applyFlash(req, flash) {
-    if (flash) {
-      setFlash(req, flash.type, flash.message);
+    if (flash) setFlash(req, flash.type, flash.message);
+  }
+
+  function wantsJson(req) {
+    return /application\/json/i.test(String(req.get?.('Accept') || ''))
+      || String(req.get?.('X-Requested-With') || '').toLowerCase() === 'xmlhttprequest';
+  }
+
+  function replyToMutation(req, res, status = 200, body = { ok: true }) {
+    res.set('Cache-Control', 'no-store, private');
+    if (wantsJson(req)) {
+      return res.status(status).json({ ...body, counts: deps.getNotificationCountsForUser(req.user.id) });
     }
+    return res.redirect(redirectBackOr(req, '/geral'));
   }
 
   return {
@@ -46,33 +57,45 @@ function createNotificationsController(deps = {}) {
       return res.redirect('/geral');
     },
 
+    preview(req, res) {
+      res.set('Cache-Control', 'no-store, private');
+      const counts = deps.getNotificationCountsForUser(req.user.id);
+      const recentNotificationItems = deps.getRecentNotificationsPreview(req.user.id, 6);
+      return res.render('partials/notification-center-items', {
+        recentNotificationItems,
+        notificationCsrfToken: res.locals.notificationCsrfToken
+      }, (error, html) => {
+        if (error) {
+          console.error('[notifications] Erro ao preparar lista:', error);
+          return res.status(500).json({ ok: false, error: 'notification_preview_failed' });
+        }
+        return res.json({ ok: true, html, counts });
+      });
+    },
+
     markAllAsRead(req, res) {
-      const result = service.markAllAsRead(req.user.id);
-      applyFlash(req, result.flash);
-      return res.redirect(redirectBackOr(req, '/geral'));
+      service.markAllAsRead(req.user.id);
+      return replyToMutation(req, res);
     },
 
     clearRead(req, res) {
-      const result = service.clearRead(req.user.id);
-      applyFlash(req, result.flash);
-      return res.redirect(redirectBackOr(req, '/geral'));
+      service.clearRead(req.user.id);
+      return replyToMutation(req, res);
     },
 
     deleteNotification(req, res) {
       const result = service.deleteNotification(Number(req.params.id), req.user.id);
-      res.set('Cache-Control', 'no-store');
-      const wantsJson = /application\/json/i.test(String(req.get?.('Accept') || ''))
-        || String(req.get?.('X-Requested-With') || '').toLowerCase() === 'xmlhttprequest';
-      if (wantsJson) return res.status(result.status).json(result.body);
-      applyFlash(req, result.flash);
-      return res.redirect(redirectBackOr(req, '/geral'));
+      return replyToMutation(req, res, result.status, result.body);
     },
 
     readNotification(req, res) {
       const result = service.readNotification(Number(req.params.id), req.user.id);
-      applyFlash(req, result.flash);
+      if (result.flash && wantsJson(req)) {
+        return replyToMutation(req, res, 404, { ok: false, error: 'notification_not_found' });
+      }
+      if (!wantsJson(req)) applyFlash(req, result.flash);
       // Marcar como lido nao executa a acao do aviso nem tira o usuario da tela.
-      return res.redirect(redirectBackOr(req, '/geral'));
+      return replyToMutation(req, res);
     },
 
     openNotification(req, res) {

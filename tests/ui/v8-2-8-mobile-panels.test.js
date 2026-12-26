@@ -63,12 +63,12 @@ test('8.2.8: notification panel has vertical entry and exit with reduced motion'
 });
 
 test('8.2.8: preserve notification filters, push switch, gestures and backend actions', () => {
-  const html = read('views/partials/header.ejs');
+  const html = read('views/partials/header.ejs') + read('views/partials/notification-center-items.ejs');
   const js = read('public/app.js');
   for (const action of ['data-notification-filter="all"','data-notification-filter="unread"','data-notification-mark-all-form','data-push-toggle','data-notification-delete-form']) {
     assert.ok(html.includes(action), action);
   }
-  for (const action of ['setSwipeRevealed','updateUnreadAfterDelete(shell)','applyFilter(button.dataset.notificationFilter)','fetch(form.action']) {
+  for (const action of ['setSwipeRevealed','setCounts(data.counts)','bindSwipeShells','applyFilter(button.dataset.notificationFilter)','fetch(form.action']) {
     assert.ok(js.includes(action), action);
   }
 });

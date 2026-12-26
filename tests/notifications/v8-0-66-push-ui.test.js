@@ -22,7 +22,7 @@ test('service worker remapeia push antigo e preserva notificacao por ID', () => 
 });
 
 test('central de alertas so mostra seta quando ha uma acao validada', () => {
-  const tpl=read('views/partials/header.ejs');
+  const tpl=read('views/partials/notification-center-items.ejs');
   assert.match(tpl,/if \(notification\.actionHref\)/);
   assert.match(tpl,/Aviso informativo/);
   assert.match(tpl,/Marcar como lida/);

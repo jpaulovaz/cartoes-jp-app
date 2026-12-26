@@ -9,7 +9,9 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const header = read('views/partials/header.ejs');
 const app = read('public/app.js');
 const css = read('public/app.css');
-const block = header.slice(header.indexOf('  <% /* Central de alertas:'), header.indexOf('\n  <main class="op-app-main',header.indexOf('  <% /* Central de alertas:')));
+const notificationItems = read('views/partials/notification-center-items.ejs');
+const block = header.slice(header.indexOf('  <% /* Central de alertas:'), header.indexOf('\n  <main class="op-app-main',header.indexOf('  <% /* Central de alertas:')))
+  .replace("<%- include('notification-center-items', { recentNotificationItems, notificationCsrfToken }) %>", notificationItems);
 
 // A mini-compilacao cobre a sintaxe EJS da area nova, sem depender de conexao
 // com servidor, banco ou credenciais de notificacoes.
@@ -85,7 +87,7 @@ test('8.0.74: interruptor Desktop usa o estado Push existente por aparelho', () 
 
 test('8.0.74: foco, teclado e fechamento mantem o contexto do usuario', () => {
   assert.match(app,/if \(event\.key === 'Escape'\)/);
-  assert.match(app,/opener\.focus\(\)/);
+  assert.match(app,/opener\.focus\(\{ preventScroll: true \}\)/);
   assert.match(app,/event\.key !== 'Tab'/);
   assert.match(app,/event\.shiftKey && document\.activeElement === first/);
   assert.match(app,/event\.shiftKey && document\.activeElement === last/);

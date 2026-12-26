@@ -7908,6 +7908,8 @@ registerNotificationsRoutes(app, {
   redirectBackOr,
   clearReadNotifications,
   formatCountLabel,
+  getNotificationCountsForUser,
+  getRecentNotificationsPreview,
   getNotificationForUser,
   getNotificationByHrefForUser: (href, userId) => db.prepare(`
     SELECT * FROM notifications WHERE href=? AND user_id=? ORDER BY id DESC LIMIT 1

@@ -1,6 +1,6 @@
 <%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
-<link rel="stylesheet" href="/month-concept.css?v=8.4.4">
-<script defer src="/month-action-continuity.js?v=8.4.4"></script>
+<link rel="stylesheet" href="/month-concept.css?v=8.4.5">
+<script defer src="/month-action-continuity.js?v=8.4.5"></script>
 
 <%
   function isSelfParticipant(person) {
@@ -534,7 +534,28 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    body.op-month-bulk-selecting .op-month-ledger-section::after {
+      content: '';
+      display: block;
+      height: var(--op-month-selection-safety-space, 270px);
+      pointer-events: none;
+    }
+    /* Tablets em retrato seguem a experiencia Mobile mesmo acima de 767 px. */
+    body.op-device-phone .op-month-row,
+    body.op-device-phone .op-month-row * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
     @media (max-width: 767px) {
+      /* Toque prolongado na compra nunca seleciona texto nativo do Android. */
+      .op-month-row, .op-month-row * {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+      }
+      .op-month-selection-toolbar { padding: 0.72rem; }
       .op-month-row {
         overflow: hidden;
       }
@@ -659,6 +680,11 @@
       transform: translateY(0);
     }
 
+    @media (min-width: 350px) and (max-width: 767px) {
+      .op-month-selection-toolbar .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .op-month-selection-toolbar .op-btn { min-height: 40px; padding: 8px 4px; font-size: .73rem; }
+    }
+
     @media (max-width: 640px) {
       .op-month-hero-actions {
         width: 100%;
@@ -703,6 +729,17 @@
         width: min(760px, calc(100vw - var(--op-desktop-v2-sidebar-w, 0px) - 3rem));
       }
     }
+
+    /* A rotação pode usar Mobile/PWA em tablets com viewport acima de 767px. */
+    body.op-device-phone .op-month-selection-toolbar {
+      left: 1rem;
+      right: 1rem;
+      bottom: calc(var(--op-mobile-bottom-clearance, 5.75rem) + 0.75rem);
+      width: auto;
+      padding: 0.72rem;
+      transform: translateY(1.5rem);
+    }
+    body.op-device-phone .op-month-selection-toolbar.is-visible { transform: translateY(0); }
   </style>
 
   <script>
@@ -877,6 +914,48 @@
       const bulkCancelBtn = document.getElementById('monthBulkCancelBtn');
       const selectedIds = new Set();
       let selectionMode = false;
+      // Espaco calculado pela altura real da barra, sem estimativas por dispositivo.
+      function syncSelectionClearance() {
+        const mobile = document.body.classList.contains('op-device-phone') || window.matchMedia('(max-width: 767px)').matches;
+        document.body.classList.toggle('op-month-bulk-selecting', Boolean(selectionMode && mobile));
+        if (!selectionMode || !mobile || !toolbar) {
+          document.documentElement.style.removeProperty('--op-month-selection-safety-space');
+          return;
+        }
+        const rect = toolbar.getBoundingClientRect();
+        const bottomSpace = Math.max(0, window.innerHeight - rect.bottom);
+        document.documentElement.style.setProperty('--op-month-selection-safety-space',
+          `${Math.ceil(rect.height + bottomSpace + 20)}px`);
+      }
+
+      function revealSelectionRow(txnId) {
+        if (!selectionMode || !(document.body.classList.contains('op-device-phone') || window.matchMedia('(max-width: 767px)').matches) || !toolbar) return;
+        const row = rowById.get(String(txnId || ''));
+        if (!(row instanceof HTMLElement)) return;
+        window.requestAnimationFrame(() => {
+          syncSelectionClearance();
+          const bar = toolbar.getBoundingClientRect();
+          const purchase = row.getBoundingClientRect();
+          if (purchase.top > window.innerHeight || purchase.bottom < 0) return;
+          // A margem considera tambem o deslocamento de entrada da barra (24px).
+          const overlap = purchase.bottom - bar.top + 44;
+          if (overlap > 0) window.scrollBy({ top: Math.min(overlap, window.innerHeight * 0.45), behavior: 'auto' });
+        });
+      }
+
+      window.addEventListener('resize', syncSelectionClearance, { passive: true });
+      if (toolbar && typeof ResizeObserver === 'function') {
+        new ResizeObserver(syncSelectionClearance).observe(toolbar);
+      }
+      // Sem texto selecionado/callout nativo ao segurar compras no Android.
+      document.addEventListener('selectstart', (event) => {
+        if (!window.matchMedia('(pointer: coarse)').matches) return;
+        if (!(event.target instanceof Element)) return;
+        if (event.target.closest('.op-month-row') && !event.target.closest('input, textarea, [contenteditable]')) {
+          event.preventDefault();
+        }
+      }, true);
+
       let monthSheetState = null;
       let messageTimer = null;
 
@@ -977,6 +1056,7 @@
         });
 
         if (toolbar) toolbar.classList.toggle('is-visible', selectionMode);
+        syncSelectionClearance();
         if (selectionCountEl) selectionCountEl.textContent = String(selectedCount);
 
         const allAllowCategory = selectedCount > 0;
@@ -1016,6 +1096,7 @@
           if (txnsById.has(String(txnId))) selectedIds.add(String(txnId));
         });
         updateSelectionUI();
+        if (initialIds.length) revealSelectionRow(initialIds[0]);
       }
 
       function exitSelectionMode() {

@@ -3625,7 +3625,19 @@ html.dark .op-summary-share-action--whatsapp { color: #79dca9; }
   font-size: .75rem;
   cursor: pointer;
 }
+/* Desktop keeps both bulk actions. PWA shows one contextual action at a time. */
 .ap-alert-text-action--secondary { color: var(--ap-muted); font-weight: 600; }
+.ap-alert-clear-label-mobile { display: none; }
+.ap-alert-inline-error { margin: 0 22px; padding: 8px 12px; border-radius: 8px; background: var(--ap-soft); color: var(--ap-ink); font-size: .78rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.ap-alert-inline-error [data-notification-refresh] { min-height: 34px; padding: 6px 10px; border: 1px solid var(--ap-line); border-radius: 8px; font-weight: 650; }
+.ap-alert-inline-error [data-notification-refresh][hidden] { display: none; }
+.ap-alert-clear-confirm { flex: 0 0 auto; margin: 8px 22px; padding: 12px; border: 1px solid var(--ap-line); border-radius: 12px; background: var(--ap-surface); color: var(--ap-ink); font-size: .83rem; }
+.ap-alert-clear-confirm p { margin: 0 0 10px; }
+.ap-alert-clear-confirm__actions { display: flex; justify-content: flex-end; gap: 8px; }
+.ap-alert-clear-confirm__actions button { min-height: 38px; padding: 8px 12px; border-radius: 9px; border: 1px solid var(--ap-line); font-weight: 650; }
+.ap-alert-clear-confirm__actions [data-notification-clear-accept] { color: #b91c1c; border-color: #f4b6b6; }
+.ap-alert-inline-error[hidden], .ap-alert-clear-confirm[hidden], .ap-alert-bulk form[hidden] { display: none !important; }
+
 .ap-alert-text-action:hover { text-decoration: underline; }
 .op-notification-center__body.ap-alert-list {
   flex: 1 1 auto;
@@ -3926,9 +3938,13 @@ body.op-device-phone .ap-alert-toolbar {
 }
 body.op-device-phone .ap-alert-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; min-width: 0; }
 body.op-device-phone .ap-alert-filter { width: 100%; font-size: .77rem; min-height: 38px; padding: 8px 4px; }
-/* Acoes e Limpar lidas permanecem no Desktop; PWA usa apenas os dois filtros e leitura em lote. */
-body.op-device-phone .ap-alert-filter[data-notification-filter="actions"],
-body.op-device-phone .ap-alert-text-action--secondary { display: none; }
+/* PWA: apenas os filtros principais; a acao muda conforme existam avisos nao lidos. */
+body.op-device-phone .ap-alert-filter[data-notification-filter="actions"] { display: none; }
+body.op-device-phone .ap-alert-clear-label-desktop { display: none; }
+body.op-device-phone .ap-alert-clear-label-mobile { display: inline; }
+body.op-device-phone .ap-alert-bulk form[data-hide-on-mobile="1"] { display: none; }
+body.op-device-phone .ap-alert-inline-error { margin-inline: 14px; }
+body.op-device-phone .ap-alert-clear-confirm { margin-inline: 14px; }
 body.op-device-phone .ap-alert-bulk { justify-content: flex-end; min-width: 0; }
 body.op-device-phone .ap-alert-text-action { min-height: 38px; max-width: 125px; font-size: .71rem; line-height: 1.25; text-align: right; white-space: normal; }
 body.op-device-phone .op-notification-center__body.ap-alert-list { padding: 0 14px 18px; }
@@ -15034,3 +15050,6 @@ html[data-op-ui="v4"] .am-screen .am-file-field input[type="file"]:focus-visible
 /* Realistic contact-chip SVG must fit on all card previews, including
    Pluggy technical screens that reuse the shared credit-card-front partial. */
 .op-credit-card-chip svg{display:block;grid-column:1/-1;grid-row:1/-1;width:100%;height:100%}
+
+/* 8.4.5 — identificacao discreta da versao no final do menu Mais. */
+.op-mobile-more__version { margin: 12px 0 0; text-align: center; font-size: .69rem; font-weight: 500; color: var(--op-mobile-pro-muted, var(--ap-muted)); letter-spacing: .01em; }

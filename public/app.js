@@ -3431,6 +3431,10 @@
   }
 
   async function togglePush(button, statusEl) {
+    const notificationCenter = button.closest('[data-notification-center]');
+    const insideCenter = notificationCenter instanceof HTMLElement;
+    const inlineError = insideCenter ? notificationCenter.querySelector('[data-notification-error]') : null;
+    if (inlineError instanceof HTMLElement) { inlineError.hidden = true; inlineError.textContent = ''; }
     const publicKey = getPushPublicKey(button);
     if (!publicKey) {
       setPushToggleState(button, statusEl, 'unsupported');
@@ -3454,7 +3458,7 @@
         await removeSubscriptionFromServer(existingSubscription.endpoint);
         await existingSubscription.unsubscribe();
         const nextState = await syncPushUi();
-        showPushToast(nextState === 'blocked'
+        if (!insideCenter) showPushToast(nextState === 'blocked'
           ? 'Os alertas ficaram bloqueados neste navegador.'
           : 'Alertas desativados neste aparelho.', 'info');
         return;
@@ -3475,12 +3479,14 @@
 
       await sendSubscriptionToServer(subscription);
       await syncPushUi();
-      showPushToast('Alertas ativados neste aparelho.', 'success');
+      if (!insideCenter) showPushToast('Alertas ativados neste aparelho.', 'success');
     } catch (error) {
       console.error(error);
       await syncPushUi().catch((syncError) => console.error(syncError));
       const message = error?.message || 'Não deu para configurar os alertas neste aparelho agora.';
-      if (typeof window.showAppAlert === 'function') {
+      if (insideCenter) {
+        if (inlineError instanceof HTMLElement) { inlineError.textContent = message; inlineError.hidden = false; }
+      } else if (typeof window.showAppAlert === 'function') {
         await window.showAppAlert({ title: 'Alertas neste aparelho', message, tone: 'error' });
       } else if (typeof window.showAppToast === 'function') {
         window.showAppToast(message, { tone: 'error', title: 'Alertas neste aparelho' });
@@ -3501,7 +3507,6 @@
     const filters = Array.from(center.querySelectorAll('[data-notification-filter]'));
     const entries = () => Array.from(center.querySelectorAll('[data-notification-entry]'));
     const groups = Array.from(center.querySelectorAll('[data-notification-group]'));
-    const emptyFilter = center.querySelector('[data-notification-empty-filter]');
     let opener = null;
     let activeFilter = 'all';
     let closeTimer = null;
@@ -3538,6 +3543,7 @@
       groups.forEach((group) => {
         group.hidden = !Array.from(group.querySelectorAll('[data-notification-entry]')).some((entry) => !entry.hidden);
       });
+      const emptyFilter = center.querySelector('[data-notification-empty-filter]');
       if (emptyFilter instanceof HTMLElement) {
         emptyFilter.hidden = visibleTotal > 0;
         emptyFilter.textContent = entries().length
@@ -3560,7 +3566,9 @@
       center.setAttribute('aria-hidden', 'false');
       document.body.classList.add('op-notification-center-open');
       applyFilter('all');
+      hideClearConfirmation();
       setExpanded(true);
+      void refreshPreview().catch(() => {});
       window.requestAnimationFrame(() => {
         const first = center.querySelector('.ap-alert-close');
         if (!center.classList.contains('is-closing') && first instanceof HTMLElement) first.focus({ preventScroll: true });
@@ -3579,6 +3587,7 @@
 
     function closeCenter() {
       if (center.classList.contains('hidden') || center.classList.contains('is-closing')) return;
+      hideClearConfirmation();
       if (openSwipeShell) setSwipeRevealed(openSwipeShell, false);
       setExpanded(false);
       if (!isPhone() || reduceMotion()) {
@@ -3589,10 +3598,62 @@
       closeTimer = window.setTimeout(finishClose, 230);
     }
 
-    // A notificacao, e nao a compra, e removida. O gesto apenas revela o botao.
-    const swipeShells = Array.from(center.querySelectorAll('[data-notification-swipe-shell]'));
+    // Mutacoes internas nao recarregam a pagina nem exibem toasts globais.
+    const list = center.querySelector('[data-notification-list]');
+    const inlineError = center.querySelector('[data-notification-error]');
+    const clearConfirm = center.querySelector('[data-notification-clear-confirm]');
+    const clearAccept = center.querySelector('[data-notification-clear-accept]');
+    const clearCancel = center.querySelector('[data-notification-clear-cancel]');
     let openSwipeShell = null;
     let suppressSwipeClickUntil = 0;
+    let busy = false;
+    let pendingClearForm = null;
+    let previewSequence = 0;
+
+    function showInlineError(message = '', canRefresh = false) {
+      if (!(inlineError instanceof HTMLElement)) return;
+      const text = inlineError.querySelector('[data-notification-error-text]');
+      const retry = inlineError.querySelector('[data-notification-refresh]');
+      if (text instanceof HTMLElement) text.textContent = message;
+      if (retry instanceof HTMLElement) retry.hidden = !canRefresh;
+      inlineError.hidden = !message;
+    }
+
+    function setCounts(counts) {
+      if (!counts || !Number.isFinite(Number(counts.unread)) || !Number.isFinite(Number(counts.read))) return;
+      const unread = Math.max(0, Number(counts.unread));
+      const read = Math.max(0, Number(counts.read));
+      center.dataset.notificationUnreadCount = String(unread);
+      center.dataset.notificationReadCount = String(read);
+      const heading = center.querySelector('.ap-alert-heading p');
+      if (heading instanceof HTMLElement) heading.textContent = unread
+        ? `${unread} ${unread === 1 ? 'não lida' : 'não lidas'}`
+        : 'Seus avisos em um só lugar';
+      document.querySelectorAll('[data-push-center-icon]').forEach((icon) => {
+        if (!(icon instanceof HTMLElement)) return;
+        let badge = icon.querySelector('.op-utility-btn__badge');
+        if (!unread) { badge?.remove(); return; }
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'op-utility-btn__badge';
+          icon.appendChild(badge);
+        }
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+      });
+      const markForm = center.querySelector('[data-notification-mark-all-form]');
+      const clearForm = center.querySelector('[data-notification-clear-read-form]');
+      if (markForm instanceof HTMLElement) markForm.hidden = unread === 0;
+      if (clearForm instanceof HTMLElement) {
+        clearForm.hidden = read === 0;
+        // Em celular, Limpar todos so aparece quando nao existem avisos nao lidos.
+        clearForm.dataset.hideOnMobile = unread > 0 ? '1' : '0';
+      }
+    }
+
+    function hideClearConfirmation() {
+      pendingClearForm = null;
+      if (clearConfirm instanceof HTMLElement) clearConfirm.hidden = true;
+    }
 
     function setSwipeRevealed(shell, revealed) {
       if (!(shell instanceof HTMLElement)) return;
@@ -3605,31 +3666,12 @@
       else if (openSwipeShell === shell) openSwipeShell = null;
     }
 
-    function updateUnreadAfterDelete(shell) {
-      const entry = shell.querySelector('[data-notification-entry]');
-      if (!(entry instanceof HTMLElement) || entry.dataset.notificationRead !== '0') return;
-      const current = Math.max(0, Number(center.dataset.notificationUnreadCount) || 0);
-      const next = Math.max(0, current - 1);
-      center.dataset.notificationUnreadCount = String(next);
-      const heading = center.querySelector('.ap-alert-heading p');
-      if (heading instanceof HTMLElement) {
-        heading.textContent = next ? `${next} ${next === 1 ? 'n\u00e3o lida' : 'n\u00e3o lidas'}` : 'Seus avisos em um s\u00f3 lugar';
-      }
-      document.querySelectorAll('[data-push-center-icon]').forEach((icon) => {
-        if (!(icon instanceof HTMLElement)) return;
-        let badge = icon.querySelector('.op-utility-btn__badge');
-        if (next === 0) { if (badge) badge.remove(); return; }
-        if (!badge) { badge = document.createElement('span'); badge.className = 'op-utility-btn__badge'; icon.appendChild(badge); }
-        badge.textContent = next > 99 ? '99+' : String(next);
-      });
-      const markAll = center.querySelector('[data-notification-mark-all-form]');
-      if (markAll instanceof HTMLElement && next === 0) markAll.hidden = true;
-    }
-
-    swipeShells.forEach((shell) => {
+    function bindSwipeShells() {
+      center.querySelectorAll('[data-notification-swipe-shell]').forEach((shell) => {
+      if (shell.dataset.notificationSwipeBound === '1') return;
+      shell.dataset.notificationSwipeBound = '1';
       if (!(shell instanceof HTMLElement)) return;
       const entry = shell.querySelector('[data-notification-entry]');
-      const form = shell.querySelector('[data-notification-delete-form]');
       let start = null;
       let tracking = null;
       let shifted = false;
@@ -3678,39 +3720,82 @@
           }
         });
       }
-      if (form instanceof HTMLFormElement) {
-        form.addEventListener('submit', async (event) => {
-          event.preventDefault();
-          if (!isPhone() || !shell.classList.contains('is-revealed')) return;
-          const button = form.querySelector('.ap-alert-swipe-delete');
-          if (button instanceof HTMLButtonElement) button.disabled = true;
-          try {
-            const response = await fetch(form.action, {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-              body: new URLSearchParams(new FormData(form))
-            });
-            const contentType = String(response.headers.get('content-type') || '');
-            const result = contentType.includes('application/json') ? await response.json() : null;
-            if (!response.ok || !result?.ok) throw new Error('N\u00e3o foi poss\u00edvel excluir este aviso. Atualize a lista e tente novamente.');
-            updateUnreadAfterDelete(shell);
-            if (openSwipeShell === shell) openSwipeShell = null;
-            const focusTarget = center.querySelector('[data-notification-filter="all"]');
-            shell.remove();
-            applyFilter(activeFilter);
-            if (focusTarget instanceof HTMLElement) focusTarget.focus();
-            if (typeof window.showAppToast === 'function') window.showAppToast('Notifica\u00e7\u00e3o exclu\u00edda.', { tone: 'success' });
-          } catch (error) {
-            if (button instanceof HTMLButtonElement) button.disabled = false;
-            const message = error?.message || 'Falha ao excluir aviso.';
-            if (typeof window.showAppToast === 'function') window.showAppToast(message, { tone: 'error' });
-            else if (typeof window.showAppAlert === 'function') window.showAppAlert({ title: 'Notifica\u00e7\u00f5es', message, tone: 'error' });
-            else console.error('[notifications] delete', error);
-          }
+      });
+    }
+
+    async function refreshPreview() {
+      const currentPreview = ++previewSequence;
+      const response = await fetch('/notifications/preview', {
+        method: 'GET', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      const data = response.ok ? await response.json() : null;
+      if (!data?.ok || typeof data.html !== 'string' || !data.counts) throw new Error('refresh-failed');
+      if (currentPreview !== previewSequence || !(list instanceof HTMLElement)) return;
+      const scrollTop = list.scrollTop;
+      if (openSwipeShell) setSwipeRevealed(openSwipeShell, false);
+      // HTML provem do EJS autenticado, com escape dos titulos e mensagens.
+      list.innerHTML = data.html;
+      setCounts(data.counts);
+      bindSwipeShells();
+      applyFilter(activeFilter);
+      list.scrollTop = Math.min(scrollTop, list.scrollHeight);
+    }
+
+    async function submitNotificationAction(form) {
+      if (busy || !(form instanceof HTMLFormElement)) return;
+      busy = true;
+      ++previewSequence; // Uma leitura antiga nao substitui o resultado da alteracao.
+      showInlineError();
+      const button = form.querySelector('button[type="submit"]');
+      if (button instanceof HTMLButtonElement) button.disabled = true;
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: new URLSearchParams(new FormData(form))
         });
+        const result = String(response.headers.get('content-type') || '').includes('application/json')
+          ? await response.json() : null;
+        if (!response.ok || !result?.ok) throw new Error('Não foi possível concluir a ação. Tente novamente.');
+        // O POST ja foi confirmado: uma falha so na lista nao invalida a operacao.
+        setCounts(result.counts);
+        hideClearConfirmation();
+        try { await refreshPreview(); }
+        catch (_error) { showInlineError('Alteração concluída. Não foi possível atualizar a lista.', true); }
+      } catch (error) {
+        showInlineError(error?.message || 'Não foi possível concluir a ação.');
+      } finally {
+        busy = false;
+        if (button instanceof HTMLButtonElement && button.isConnected) button.disabled = false;
       }
+    }
+
+    center.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement)) return;
+      if (!form.matches('[data-notification-mark-all-form], [data-notification-clear-read-form], [data-notification-read-form], [data-notification-delete-form]')) return;
+      event.preventDefault();
+      if (busy) return;
+      if (form.matches('[data-notification-clear-read-form]')) {
+        pendingClearForm = form;
+        showInlineError();
+        if (clearConfirm instanceof HTMLElement) clearConfirm.hidden = false;
+        return;
+      }
+      hideClearConfirmation();
+      void submitNotificationAction(form);
     });
+    clearCancel?.addEventListener('click', hideClearConfirmation);
+    clearAccept?.addEventListener('click', () => {
+      if (pendingClearForm) void submitNotificationAction(pendingClearForm);
+    });
+    center.querySelector('[data-notification-refresh]')?.addEventListener('click', () => {
+      showInlineError();
+      void refreshPreview().catch(() => showInlineError('Não foi possível atualizar a lista.', true));
+    });
+    bindSwipeShells();
+    setCounts({ unread: center.dataset.notificationUnreadCount, read: center.dataset.notificationReadCount });
     center.addEventListener('click', (event) => {
       if (Date.now() < suppressSwipeClickUntil && event.target.closest('.ap-alert-entry')) {
         event.preventDefault(); event.stopPropagation();
@@ -3721,11 +3806,13 @@
     closeButtons.forEach((button) => button.addEventListener('click', closeCenter));
     if (backdrop instanceof HTMLElement) backdrop.addEventListener('click', closeCenter);
     filters.forEach((button) => button.addEventListener('click', () => {
+      hideClearConfirmation();
       if (openSwipeShell) setSwipeRevealed(openSwipeShell, false);
       applyFilter(button.dataset.notificationFilter);
     }));
     window.addEventListener('resize', () => {
       if (!center.classList.contains('hidden') && isPhone() && activeFilter === 'actions') applyFilter('all');
+      setCounts({ unread: center.dataset.notificationUnreadCount, read: center.dataset.notificationReadCount });
     });
     document.addEventListener('keydown', (event) => {
       if (center.classList.contains('hidden')) return;

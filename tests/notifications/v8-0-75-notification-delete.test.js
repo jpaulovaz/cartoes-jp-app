@@ -46,7 +46,7 @@ test('8.0.75: POST exclusivo e autenticado reutiliza CSRF existente', () => {
   const controller = read('src/controllers/notifications.controller.js');
   assert.match(controller,/deleteNotification\(req, res\)/);
   assert.match(controller,/service\.deleteNotification\(Number\(req\.params\.id\), req\.user\.id\)/);
-  assert.match(controller,/res\.set\('Cache-Control', 'no-store'\)/);
+  assert.match(controller,/res\.set\('Cache-Control', 'no-store, private'\)/);
   assert.match(read('src/pluggy/routes.js'),/timingSafeEqual/);
   assert.match(read('server.runtime.js'),/notificationCsrfToken = require\('\.\/src\/pluggy\/routes'\)\.createCsrfToken\(req\)/);
 });
@@ -70,7 +70,7 @@ test('8.0.75: PWA so duas opcoes e leitura em lote, Desktop preserva Acoes', () 
 });
 
 test('8.0.75: deslizar revela, clique executa POST e aguarda confirmacao antes de remover', () => {
-  const html = read('views/partials/header.ejs');
+  const html = read('views/partials/header.ejs') + read('views/partials/notification-center-items.ejs');
   const app = read('public/app.js');
   const css = read('public/app.css');
   assert.match(html,/data-notification-swipe-shell/);
@@ -83,7 +83,8 @@ test('8.0.75: deslizar revela, clique executa POST e aguarda confirmacao antes d
   assert.match(app,/if \(dx < -38\) setSwipeRevealed\(shell, true\)/);
   assert.match(app,/new URLSearchParams\(new FormData\(form\)\)/);
   assert.match(app,/if \(!response\.ok \|\| !result\?\.ok\) throw/);
-  assert.match(app,/shell\.remove\(\)/);
+  assert.match(app,/list\.innerHTML = data\.html/);
+  assert.match(app,/bindSwipeShells\(\)/);
   assert.match(css,/is-revealed > \.ap-alert-entry/);
   assert.match(css,/background: #b8323d/);
 });

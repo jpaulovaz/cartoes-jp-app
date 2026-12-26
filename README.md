@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.4.4` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.4.5` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,17 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.4.5 — seleção múltipla, notificações e versão PWA
+
+PATCH sobre 8.4.4: corrige a seleção nativa de texto e a sobreposição da barra
+nas últimas compras da `/month`, preservando carregamento progressivo e rateios.
+A Central de Notificações mantém o painel aberto após marcar, limpar ou excluir
+avisos, sem confirmações flutuantes. No PWA, a ação alterna de **Marcar todas
+como lidas** para **Limpar todos** quando não há avisos pendentes, com confirmação
+de limpeza dentro do painel. O menu **Mais** mostra a versão real do servidor
+no rodapé. Não há alterações financeiras, migrações ou dependências novas.
+Consultar `docs/releases/8.4.5.md` para contratos, limites e validação.
 
 ## Pré-Produção 8.4.4 — seletor de participantes e salvamento sem redirecionamento
 

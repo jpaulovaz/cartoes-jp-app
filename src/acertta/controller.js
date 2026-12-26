@@ -9,6 +9,7 @@ function createAcerttaController({repo,service,createCsrfToken}) {
       return res.render('acertta', {
         title:'Acertta | Assistente financeiro',
         acerttaCsrfToken:createCsrfToken(req),
+        acerttaFirstName:String(req.user.name||req.user.email||'').trim().split(/\s+/)[0].slice(0,50)||'você',
         initialThreads:repo.listConversations(user(req))
       });
     },

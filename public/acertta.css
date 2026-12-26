@@ -36,4 +36,33 @@
 .ap-acertta-disclaimer {margin:0 16px 12px;font-size:11px;color:var(--ap-text-muted,#718487);text-align:center;}
 .ap-acertta-sr-only {position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden;}
 html.dark .ap-acertta-page {--ap-surface:#17262a;--ap-surface-soft:#26373a;--ap-border:#385054;--ap-text:#e5f1f1;--ap-text-muted:#afc0c2;}
-@media(max-width:720px) {.ap-acertta-page {padding:10px 10px calc(80px + env(safe-area-inset-bottom,0px));}.ap-acertta-status{display:none}.ap-acertta-workspace {display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 195px);min-height:350px;}.ap-acertta-history{flex:0 0 auto;padding:8px 12px;max-height:105px;}.ap-acertta-threads{flex-direction:row;overflow-x:auto;min-height:30px;}.ap-acertta-thread{flex:0 0 auto;max-width:170px;font-size:12px;padding:6px 8px;}.ap-acertta-clear{display:none}.ap-acertta-main{flex:1;min-height:0}.ap-acertta-messages{padding:14px}.ap-acertta-message{max-width:96%}.ap-acertta-header{margin-bottom:10px}.ap-acertta-welcome h2{font-size:18px}.ap-acertta-compose{margin:0 10px;}}
+/* PWA: somente a lista de mensagens rola; campo de digitação permanece visível acima do menu inferior. */
+@media (max-width:720px), (hover:none) and (pointer:coarse) and (max-width:920px) {
+  .ap-acertta-page {
+    width:100%;box-sizing:border-box;
+    padding:8px 10px 0;display:flex;flex-direction:column;overflow:hidden;
+    height:var(--acertta-mobile-height,calc(100dvh - 165px));min-height:0;
+  }
+  .ap-acertta-header {flex:0 0 auto;margin-bottom:8px;gap:10px;}
+  .ap-acertta-header h1 {font-size:22px;}
+  .ap-acertta-status {display:none;}
+  .ap-acertta-workspace {display:flex;flex:1;flex-direction:column;gap:8px;min-height:0;height:auto;}
+  .ap-acertta-history {flex:0 0 auto;max-height:100px;min-height:0;padding:8px 12px;overflow:hidden;}
+  .ap-acertta-history-header {flex-shrink:0;}
+  .ap-acertta-history-actions button {white-space:nowrap;}
+  .ap-acertta-threads {flex-direction:row;overflow-x:auto;min-height:30px;flex:0 0 auto;}
+  .ap-acertta-thread {flex:0 0 auto;max-width:170px;font-size:12px;padding:6px 8px;}
+  .ap-acertta-clear {display:none;}
+  .ap-acertta-main {display:flex;flex:1;min-height:0;max-height:100%;overflow:hidden;}
+  .ap-acertta-messages {min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;}
+  .ap-acertta-message {max-width:96%;}
+  .ap-acertta-welcome {margin:auto;max-width:100%;}
+  .ap-acertta-welcome-icon {width:52px;height:52px;flex-basis:52px;margin-bottom:10px;}
+  .ap-acertta-welcome h2 {font-size:18px;}
+  .ap-acertta-welcome p {font-size:13px;margin-bottom:12px;}
+  .ap-acertta-compose {flex:0 0 auto;margin:0 10px;padding:8px 0;align-items:center;}
+  .ap-acertta-compose textarea {resize:none;max-height:92px;min-height:44px;}
+  .ap-acertta-disclaimer {flex:0 0 auto;margin:0 8px 6px;font-size:10px;}
+  .ap-acertta-page.ap-acertta-keyboard-open .ap-acertta-history {display:none;}
+  .ap-acertta-page.ap-acertta-keyboard-open .ap-acertta-disclaimer {display:none;}
+}

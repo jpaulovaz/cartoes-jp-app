@@ -5,12 +5,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const at = file => fs.readFileSync(path.join(__dirname,'../..',file),'utf8');
 
-test('8.6.1 SemVer in package and lockfile', () => {
+test('current SemVer in package and lockfile', () => {
  const pkg = JSON.parse(at('package.json'));
  const lock = JSON.parse(at('package-lock.json'));
- assert.equal(pkg.version,'8.6.1');
- assert.equal(lock.version,'8.6.1');
- assert.equal(lock.packages[''].version,'8.6.1');
+ assert.equal(pkg.version,'8.7.0');
+ assert.equal(lock.version,'8.7.0');
+ assert.equal(lock.packages[''].version,'8.7.0');
 });
 test('quick + menu retains four original actions and adds Acertta', () => {
  const js = at('public/finance-quick-add-v820.js');
@@ -69,10 +69,12 @@ test('Acertta page uses dedicated mark without changing data access', () => {
 });
 test('PWA precaches modified assets and new mark with fresh cache key', () => {
  const sw=at('public/sw.js');
- assert.match(sw,/acerttapay-static-v8\.6\.1-acertta/);
- for(const asset of ['rebrand.css','finance-quick-add-v820.css','finance-quick-add-v820.js','pwa-sheet-gestures-v850.css','acertta.css','acertta-mark-128.png','acertta-mark-512.png','acertta-mark.svg']) {
+ assert.match(sw,/acerttapay-static-v8\.7\.0-acertta/);
+ for(const asset of ['rebrand.css','finance-quick-add-v820.css','finance-quick-add-v820.js','pwa-sheet-gestures-v850.css','acertta-mark-128.png','acertta-mark-512.png','acertta-mark.svg']) {
    assert.ok(sw.includes('/'+asset+'?v=8.6.1'),asset);
  }
+ assert.ok(sw.includes('/acertta.css?v=8.7.0'));
+ assert.ok(sw.includes('/acertta.js?v=8.7.0'));
 });
 test('no financial or authorization logic touched by UX patch', () => {
  const script=at('scripts/install-preprod-8.6.1.sh');

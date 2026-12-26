@@ -4,11 +4,16 @@ const {createAcerttaRepository}=require('./repository');
 const {createFinancialTools}=require('./finance');
 const {createAcerttaService}=require('./service');
 const {createPurchasesRepository}=require('./purchasesRepository');
+const {createInsightsRepository}=require('./insightsRepository');
+const {createAdvancedTools}=require('./advancedFinance');
 const {createAcerttaController}=require('./controller');
 
 function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,getSummary,getAnalytics,fetchImpl}) {
   const repo=createAcerttaRepository(db);
-  const finance=createFinancialTools({getSummary,getAnalytics,getPurchases:createPurchasesRepository(db).list});
+  const existing=createFinancialTools({getSummary,getAnalytics,getPurchases:createPurchasesRepository(db).list});
+  const advanced=createAdvancedTools({getSummary,getAnalytics,insights:createInsightsRepository(db)});
+  const advancedNames=new Set(advanced.definitions.map(t=>t.function.name));
+  const finance={definitions:[...existing.definitions,...advanced.definitions],execute:(name,args,context)=>advancedNames.has(name)?advanced.execute(name,args,context):existing.execute(name,args,context)};
   const service=createAcerttaService({repo,finance,getSummary, ...(fetchImpl?{fetchImpl}:{})});
   const ctrl=createAcerttaController({repo,service,createCsrfToken});
   const router=express.Router();

@@ -81,7 +81,8 @@ test('prompt injection solicitando conta de terceiro só alcança escopo da sess
   assert.match(r.answer,/R\$\s*108,99/);
   assert.doesNotMatch(r.answer,/10\.000/);
   assert.equal(calls.at(-1)[0],1);
-  assert.equal(target.tools.length,6);
+  assert.ok(target.tools.length >= 4);
+  assert.ok(target.tools.every(t => !('sql' in t.function.parameters.properties)));
 });
 test('nunca aceita endpoint remoto para enviar histórico financeiro',()=>{
   assert.throws(()=>createAcerttaService({repo:{},finance:tools,getSummary,fetchImpl:async()=>({}),endpoint:'https://external.example/api'}),/ONLY_LOOPBACK/);

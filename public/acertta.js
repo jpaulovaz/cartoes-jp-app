@@ -10,6 +10,36 @@
   const threads=root.querySelector('[data-acertta-threads]');
   const form=root.querySelector('[data-acertta-compose]');
   let current=null, busy=false;
+  // A altura real e calculada entre o cabecalho e a barra inferior, inclusive quando o teclado virtual abre.
+  let resizeQueued=false;
+  function fitMobileChat() {
+    resizeQueued=false;
+    const phone=document.documentElement.classList.contains('op-device-phone') || document.body.classList.contains('op-device-phone') || matchMedia('(max-width:720px)').matches;
+    if(!phone){root.style.removeProperty('--acertta-mobile-height');root.classList.remove('ap-acertta-keyboard-open');return;}
+    const vv=window.visualViewport;
+    const viewBottom=vv?vv.height+vv.offsetTop:window.innerHeight;
+    const keyboard=!!vv && vv.height<window.innerHeight*0.75;
+    root.classList.toggle('ap-acertta-keyboard-open',keyboard);
+    let bottom=viewBottom;
+    const nav=document.querySelector('[data-op-bottom-nav]');
+    if(nav && getComputedStyle(nav).display!=='none') {
+      const r=nav.getBoundingClientRect();
+      if(r.width>0&&r.top>root.getBoundingClientRect().top+100&&r.top<viewBottom+10)bottom=Math.min(bottom,r.top-5);
+    }
+    const top=Math.max(root.getBoundingClientRect().top,vv?vv.offsetTop:0);
+    const h=Math.max(150,Math.floor(bottom-top-5));
+    root.style.setProperty('--acertta-mobile-height',`${h}px`);
+  }
+  function scheduleFit(){if(!resizeQueued){resizeQueued=true;requestAnimationFrame(fitMobileChat);}}
+  window.addEventListener('resize',scheduleFit,{passive:true});
+  window.addEventListener('orientationchange',scheduleFit,{passive:true});
+  window.visualViewport?.addEventListener('resize',scheduleFit,{passive:true});
+  window.visualViewport?.addEventListener('scroll',scheduleFit,{passive:true});
+  document.addEventListener('op:layout-change',scheduleFit);
+  input.addEventListener('focus',scheduleFit);
+  input.addEventListener('blur',scheduleFit);
+  scheduleFit();
+
   const welcome=box.innerHTML;
   const showError=text=>{error.textContent=text||'';error.hidden=!text;};
   async function request(url,opts={}) {
@@ -45,7 +75,7 @@
       if(!(data.messages||[]).length)clearChat();setActive();showError('');
     } catch(e){showError(e.message);}
   }
-  function newChat(){if(busy)return;current=null;clearChat();setActive();input.focus();}
+  function newChat(){if(busy)return;current=null;clearChat();setActive();scheduleFit();input.focus();}
   root.querySelector('[data-acertta-new]').addEventListener('click',newChat);
   root.querySelector('[data-acertta-delete-current]').addEventListener('click',async()=>{
     if(busy||!current||!confirm('Apagar esta conversa com a Acertta?'))return;

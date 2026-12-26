@@ -1,5 +1,12 @@
 # AcerttaPay
 
+## AcerttaPay 8.7.0 — Acertta com consultas historicas e PWA corrigido
+
+- Assistente Acertta (Ollama local): interpretação de mês passado, últimos N meses, intervalos, datas de compra, parcelas futuras e perguntas de continuidade; até 24 competências por comparativo financeiro (categorias até 12).
+- Todos os cálculos e permissões continuam no backend. Sem SQL livre, consultas a outras contas, escrita financeira nem migração React/Ionic.
+- PWA: apresentação pessoal no chat e campo de digitação visível, acima da barra inferior, inclusive com ajuste de altura ao teclado virtual.
+- Sem alterações de tabela, dependências npm ou `.env`; reinício PM2 e atualização de cache PWA. Leia `docs/releases/8.7.0.md` e `docs/CONTINUIDADE_8.7.0.md`.
+
 ## AcerttaPay 8.6.1 — identidade da Acertta e menu Mobile/PWA
 
 - Base: 8.6.0 com hotfix Node 20, arquitetura Express/EJS/SQLite homologada na linha principal (sem React/Ionic).
@@ -12,7 +19,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.6.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.7.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

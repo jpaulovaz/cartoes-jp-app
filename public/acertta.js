@@ -50,10 +50,29 @@
     if (!response.ok) throw new Error(data.error||'Não foi possível concluir a ação.');
     return data;
   }
+  // Only a small set of verified, relative application routes can become links.
+  // Everything else remains textContent, never innerHTML from model output.
+  function renderAnswer(element, content) {
+    const value=String(content||'');
+    const links=/\[([^\]\n]{1,55})\]\((\/[^\s)]{1,110})\)/g;
+    const allowed=/^\/(?:month|summary|cards-overview|analytics|detalhamento|bank-account)\/20\d{2}\/(?:[1-9]|1[0-2])$|^\/(?:geral|cards|people|pluggy|import|settings|acertta|admin)$/;
+    let position=0,match;
+    element.textContent='';
+    while ((match=links.exec(value))) {
+      element.appendChild(document.createTextNode(value.slice(position,match.index)));
+      const url=match[2];
+      if (allowed.test(url)) {
+        const anchor=document.createElement('a');anchor.href=url;anchor.textContent=match[1];anchor.className='ap-acertta-deeplink';
+        element.appendChild(anchor);
+      } else element.appendChild(document.createTextNode(match[0]));
+      position=match.index+match[0].length;
+    }
+    element.appendChild(document.createTextNode(value.slice(position)));
+  }
   function message(role,content) {
     const el=document.createElement('div');
     el.className='ap-acertta-message';el.dataset.role=role;
-    el.textContent=String(content||'');
+    if (role==='assistant') renderAnswer(el,content);else el.textContent=String(content||'');
     if (box.querySelector('.ap-acertta-welcome')) box.textContent='';
     box.appendChild(el);box.scrollTop=box.scrollHeight;
     return el;
@@ -97,7 +116,7 @@
     const bubble=message('user',question);const loading=message('assistant','Consultando...');input.value='';
     try{
       const result=await request('/acertta/api/ask',{method:'POST',body:JSON.stringify({_csrf:csrf,threadId:initial,message:question})});
-      current=result.threadId;loading.textContent=result.answer;await refreshThreads();
+      current=result.threadId;renderAnswer(loading,result.answer);await refreshThreads();
     }catch(err){bubble.remove();loading.remove();input.value=question;showError(err.message);if(!box.querySelector('.ap-acertta-message'))clearChat();}
     finally{busy=false;send.disabled=false;send.textContent='Enviar';}
   });

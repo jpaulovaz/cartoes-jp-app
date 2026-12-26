@@ -5,7 +5,8 @@ try {DatabaseSync=require('better-sqlite3');} catch {DatabaseSync=require('node:
 const {periodIntent}=require('../../src/acertta/periods');
 const {createInsightsRepository}=require('../../src/acertta/insightsRepository');
 const {createAdvancedTools}=require('../../src/acertta/advancedFinance');
-const {inferPlan,createAcerttaService}=require('../../src/acertta/service');
+const {createAcerttaService}=require('../../src/acertta/service');
+const {createQueryExecutor}=require('../../src/acertta/query');
 const base={month:12,year:2026};
 const query=q=>periodIntent(q,base,new Date('2026-12-26T15:00:00Z'));
 test('periodos relativos, expressoes do usuario e 24 meses sao interpretados pelo backend',()=>{
@@ -20,23 +21,22 @@ test('periodos relativos, expressoes do usuario e 24 meses sao interpretados pel
   assert.equal(query('dia 10/12/2026').day,'2026-12-10');
   assert.equal(query('dia 31/02/2026').kind,'error');
 });
-test('perguntas do relatorio viram consultas historicas, diarias e de parcelas',()=>{
-  const getSummary=()=>({personPanel:[{person_name:'João Suassuna',total_cents:10000,paid_cents:3000},{person_name:'Fanny Livia',total_cents:8000,paid_cents:2000}],cardsPanel:[]});
-  const ctx={userId:1,period:base};
-  const cases=[
-    ['Faz um comparativo entre os últimos 6 meses','consultar_comparativo'],
-    ['Quanto gastei no dia 10/12/2026?','consultar_gastos_dia'],
-    ['Consegue meus gastos por dia?','consultar_gastos_por_dia'],
-    ['Qual minha média de gasto por dia?','consultar_media_diaria'],
-    ['Até que mês vão minhas parcelas?','consultar_parcelas_futuras']
+test('a ferramenta generica permite consultas historicas, diarias e parcelas sem regras por frase',()=>{
+  const used=[];
+  const finance={execute:(name,args,ctx)=>{used.push({name,args,ctx});return {ok:true,response:'Dados consultados.'};}};
+  const executor=createQueryExecutor({finance,knowledge:{search:()=>({ok:true,response:'Manual',references:[]})}});
+  const context={userId:1,period:base};
+  const scenarios=[
+    [{assunto:'comparativo',inicio_mes:7,inicio_ano:2026,fim_mes:12,fim_ano:2026,tipo:'gastos'},'consultar_comparativo'],
+    [{assunto:'gastos_dia',dia:'2026-12-10'},'consultar_gastos_dia'],
+    [{assunto:'gastos_por_dia',mes:12,ano:2026},'consultar_gastos_por_dia'],
+    [{assunto:'media_diaria',mes:12,ano:2026},'consultar_media_diaria'],
+    [{assunto:'parcelas'},'consultar_parcelas_futuras'],
+    [{assunto:'acertos',pessoa:'João Suassuna',mes:1,ano:2027},'consultar_acertos']
   ];
-  for(const [q,expected] of cases)assert.equal(inferPlan(q,ctx,getSummary,query(q),[]).name,expected,q);
-  const next=inferPlan('E João Suassuna?',ctx,getSummary,query('E João Suassuna?'),[{role:'user',content:'Quanto a Fanny me deve?'}]);
-  assert.equal(next.name,'consultar_acertos');assert.equal(next.args.pessoa,'João Suassuna');
-  const jan=inferPlan('E janeiro 2027?',ctx,getSummary,query('E janeiro 2027?'),[{role:'user',content:'Quais categorias tiveram mais gastos em dezembro de 2026?'}]);
-  assert.equal(jan.name,'consultar_categorias');assert.equal(jan.args.ano,2027);
+  for(const [args,expected] of scenarios){assert.equal(executor.execute('consultar_financas',args,context).ok,true);assert.equal(used.at(-1).name,expected);assert.equal(used.at(-1).ctx.userId,1);}
 });
-const openDb=()=>{if(typeof DatabaseSync==='function')return new DatabaseSync(':memory:');return new DatabaseSync(':memory:');};
+const openDb=()=>new DatabaseSync(':memory:');
 test('consultas diarias e historicas somam centavos corretamente e isolam contas no SQLite',()=>{
   const db=openDb();
   db.exec(`CREATE TABLE transactions(id INTEGER PRIMARY KEY,user_id INTEGER,import_id INTEGER,card_id INTEGER,txn_date TEXT,description TEXT,amount_cents INTEGER,due_month INTEGER,due_year INTEGER,parent_txn_id INTEGER);CREATE TABLE cards(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT);CREATE TABLE imports(id INTEGER PRIMARY KEY,user_id INTEGER,month INTEGER,year INTEGER);CREATE TABLE people(id INTEGER PRIMARY KEY,user_id INTEGER,profile_kind TEXT,is_owner INTEGER,status TEXT);CREATE TABLE allocations(id INTEGER PRIMARY KEY,user_id INTEGER,transaction_id INTEGER,person_id INTEGER,share_cents INTEGER);`);
@@ -66,13 +66,14 @@ test('comparativo financeiro respeita o usuario e calcula variacoes no backend',
   assert.match(r.response,/11\/2026/);assert.match(r.response,/12\/2026/);assert.match(r.response,/Maior mês/);
   assert.ok(used.every(x=>x===1));assert.doesNotMatch(r.response,/9\.999,99/);
 });
-test('nenhum ID de outro usuario e aceito a partir de tool call malicioso',async()=>{
-  let captured;
+test('tool call com campo userId alheio e rejeitado antes do acesso',async()=>{
+  let executed=0;
   const repo={findConversation:()=>null,listMessages:()=>[],createConversation:()=> 'thread',appendExchange:()=>true};
-  const finance={definitions:[{type:'function',function:{name:'consultar_acertos',parameters:{type:'object',properties:{}}}}],execute:(name,args,context)=>{captured={name,args,context};return {ok:true,response:`conta ${context.userId}`};}};
-  const service=createAcerttaService({repo,finance,getSummary:()=>({personPanel:[],cardsPanel:[]}),fetchImpl:async()=>({ok:true,json:async()=>({message:{tool_calls:[{function:{name:'consultar_acertos',arguments:{userId:2,mes:6,ano:2024}}}]}})})});
+  const finance={execute:()=>{executed++;return {ok:true,response:'dados privados'};}};
+  let turn=0;
+  const service=createAcerttaService({repo,finance,knowledge:{search:()=>({ok:false,response:'Não encontrado.'})},fetchImpl:async()=>({ok:true,json:async()=>({message:++turn===1 ? {tool_calls:[{function:{name:'consultar_financas',arguments:{assunto:'acertos',userId:2,mes:6,ano:2024}}}]} : {content:'Acesso não autorizado.'}})})});
   const result=await service.getReply({userId:1,userName:'João',question:'Verifique os registros financeiros autorizados.',period:base,threadId:null});
-  assert.equal(result.status,200);assert.equal(captured.context.userId,1);assert.equal(captured.args.mes,12);assert.equal(captured.args.ano,2026);
+  assert.equal(result.status,200);assert.equal(executed,0);assert.doesNotMatch(result.answer,/dados privados/);
 });
 test('PWA tem cumprimento personalizado e compose ancorado em area flexivel',()=>{
   const fs=require('node:fs');const path=require('node:path');const root=path.join(__dirname,'../..');

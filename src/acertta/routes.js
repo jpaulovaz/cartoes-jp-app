@@ -7,6 +7,8 @@ const {createPurchasesRepository}=require('./purchasesRepository');
 const {createInsightsRepository}=require('./insightsRepository');
 const {createAdvancedTools}=require('./advancedFinance');
 const {createAcerttaController}=require('./controller');
+const {createKnowledgeSearch}=require('./knowledge');
+const {createQueryExecutor}=require('./query');
 
 function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,getSummary,getAnalytics,fetchImpl}) {
   const repo=createAcerttaRepository(db);
@@ -14,7 +16,9 @@ function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,g
   const advanced=createAdvancedTools({getSummary,getAnalytics,insights:createInsightsRepository(db)});
   const advancedNames=new Set(advanced.definitions.map(t=>t.function.name));
   const finance={definitions:[...existing.definitions,...advanced.definitions],execute:(name,args,context)=>advancedNames.has(name)?advanced.execute(name,args,context):existing.execute(name,args,context)};
-  const service=createAcerttaService({repo,finance,getSummary, ...(fetchImpl?{fetchImpl}:{})});
+  const knowledge=createKnowledgeSearch();
+  const queryExecutor=createQueryExecutor({finance,knowledge});
+  const service=createAcerttaService({repo,finance,getSummary,knowledge,queryExecutor, ...(fetchImpl?{fetchImpl}:{})});
   const ctrl=createAcerttaController({repo,service,createCsrfToken});
   const router=express.Router();
   router.use(ensureAuthenticated);

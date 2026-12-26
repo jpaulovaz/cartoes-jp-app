@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.7.0-acertta';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.7.0-acertta';
+const STATIC_CACHE = 'acerttapay-static-v8.8.0-acertta';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.8.0-acertta';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -38,8 +38,8 @@ const PRECACHE_URLS = [
   '/brand-mark.svg',
   '/brand-wallet.png',
   '/app.js?v=8.6.0',
-  '/acertta.css?v=8.7.0',
-  '/acertta.js?v=8.7.0',
+  '/acertta.css?v=8.8.0',
+  '/acertta.js?v=8.8.0',
   '/acertta-mark-128.png?v=8.6.1',
   '/acertta-mark-512.png?v=8.6.1',
   '/acertta-mark.svg?v=8.6.1',

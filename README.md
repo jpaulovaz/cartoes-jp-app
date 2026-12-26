@@ -1,5 +1,12 @@
 # AcerttaPay
 
+## AcerttaPay 8.8.0 — Acertta com pesquisa no manual e seleção inteligente de consultas
+
+- A assistente Acertta interpreta perguntas com Qwen3/Ollama e escolhe ferramentas genéricas de consulta, em vez de depender de respostas predefinidas por palavras-chave.
+- Manual oficial em `docs/acertta/conhecimento` indexado para busca local; respostas de ajuda podem incluir links internos seguros para as telas existentes do aplicativo.
+- Isolamento rigoroso: a IA não tem acesso ao arquivo SQLite, não executa SQL nem escolhe o usuário; consultas permanecem restritas à sessão autenticada e o backend continua responsável pelos centavos e pelas permissões.
+- Sem alterações no banco, dependências ou `.env` neste pacote. Leia `docs/releases/8.8.0.md` e `docs/CONTINUIDADE_8.8.0.md`. Homologação no servidor e PWA ainda necessária.
+
 ## AcerttaPay 8.7.0 — Acertta com consultas historicas e PWA corrigido
 
 - Assistente Acertta (Ollama local): interpretação de mês passado, últimos N meses, intervalos, datas de compra, parcelas futuras e perguntas de continuidade; até 24 competências por comparativo financeiro (categorias até 12).
@@ -19,7 +26,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.7.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.8.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

@@ -66,3 +66,6 @@ html.dark .ap-acertta-page {--ap-surface:#17262a;--ap-surface-soft:#26373a;--ap-
   .ap-acertta-page.ap-acertta-keyboard-open .ap-acertta-history {display:none;}
   .ap-acertta-page.ap-acertta-keyboard-open .ap-acertta-disclaimer {display:none;}
 }
+
+.ap-acertta-deeplink {color:var(--ap-primary,#087d6b);text-decoration:underline;text-underline-offset:3px;font-weight:650;}
+.ap-acertta-deeplink:focus-visible {outline:2px solid currentColor;outline-offset:3px;border-radius:3px;}

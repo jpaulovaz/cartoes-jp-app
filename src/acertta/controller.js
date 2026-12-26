@@ -33,7 +33,7 @@ function createAcerttaController({repo,service,createCsrfToken}) {
       const period=nav && Number(nav.year)>=2000 && Number(nav.month)>=1 && Number(nav.month)<=12
         ? {year:Number(nav.year),month:Number(nav.month)}
         : {year:Number(parts.year),month:Number(parts.month)};
-      const result=await service.getReply({userId:user(req),userName:req.user.name||req.user.email,question:question.trim(),threadId,period});
+      const result=await service.getReply({userId:user(req),userName:req.user.name||req.user.email,question:question.trim(),threadId,period,isAdmin:req.user.role==='admin'});
       return res.status(result.status).json(result.status===200 ? {ok:true,threadId:result.threadId,answer:result.answer} : {ok:false,error:result.error});
     },
     remove(req,res) {

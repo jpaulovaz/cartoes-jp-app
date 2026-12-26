@@ -131,6 +131,6 @@ test('8.3.5: global surface theme and cache are versioned',()=>{
  const sw=read('public/sw.js');
  const version=JSON.parse(read('package.json')).version;
  assert.ok(sw.includes('acerttapay-static-v'+version+'-'));
- assert.match(sw,/purchase-unified-v835\.css\?v=8\.3\.5/);
+ assert.match(sw,/purchase-unified-v835\.css\?v=8\.4\.3/);
  assert.equal(JSON.parse(read('package-lock.json')).version,version);
 });

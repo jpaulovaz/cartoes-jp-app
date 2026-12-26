@@ -1,0 +1,2 @@
+# Remover explicitamente do repositório (git rm); ZIP incremental não exclui arquivos.
+public/month-action-continuity.css

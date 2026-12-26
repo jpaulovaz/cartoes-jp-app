@@ -1,7 +1,6 @@
 <%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
-<link rel="stylesheet" href="/month-concept.css?v=8.4.2">
-<link rel="stylesheet" href="/month-action-continuity.css">
-<script defer src="/month-action-continuity.js?v=8.4.2"></script>
+<link rel="stylesheet" href="/month-concept.css?v=8.4.3">
+<script defer src="/month-action-continuity.js?v=8.4.3"></script>
 
 <%
   function isSelfParticipant(person) {
@@ -479,7 +478,7 @@
                data-offset="<%= monthInitialRowsForView.length %>"
                data-total="<%= ledgerItemCount %>"
                data-signature="<%= monthPagingSignature %>">
-            <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-month-load-more-button>Mostrar mais compras</button>
+            <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-month-load-more-button hidden>Mostrar mais compras</button>
             <span class="op-month-load-more__status" data-month-load-more-status role="status" aria-live="polite"></span>
           </div>
         <% } %>
@@ -1400,6 +1399,11 @@ Tente novamente em instantes.`,
         input.checked = checked;
 
         const displayName = (person.is_self || String(person.profile_kind || '').toLowerCase() === 'self' || person.is_owner) ? 'Eu' : String(person.name || '').trim();
+        // Only shorten the visible card label. The full name remains on the
+        // checkbox for screen readers and on hover for disambiguation.
+        const firstName = displayName === 'Eu' ? 'Eu' : (displayName.split(/\s+/u)[0] || 'Pessoa');
+        label.title = displayName || 'Pessoa';
+        input.setAttribute('aria-label', displayName || 'Pessoa');
         const photoUrl = getParticipantPhotoUrlClient(person);
         const initialsSource = String(person.name || displayName || 'OP').trim();
         const initials = initialsSource.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join('') || 'OP';
@@ -1424,7 +1428,7 @@ Tente novamente em instantes.`,
 
         const name = document.createElement('span');
         name.className = 'ap-purchase-person-name min-w-0 text-sm font-bold leading-5 text-ap-neutral-800 dark:text-ap-neutral-100';
-        name.textContent = displayName || 'Pessoa';
+        name.textContent = firstName;
 
         card.appendChild(name);
         label.appendChild(input);
@@ -1786,7 +1790,7 @@ Tente novamente em instantes.`,
           selectionSection.appendChild(empty);
         } else {
           const grid = document.createElement('div');
-          grid.className = 'ap-purchase-person-grid grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-5 items-stretch';
+          grid.className = 'ap-purchase-person-grid grid items-stretch';
           sortedPeople.forEach(person => {
             grid.appendChild(buildPersonCard(person, initialSelectedIds.includes(Number(person.id))));
           });
@@ -2724,6 +2728,9 @@ Tente novamente em instantes.`,
         let loadingMore = false;
         let stopped = false;
         let observer = null;
+        const hasAutoLoad = 'IntersectionObserver' in window;
+        // This is a fallback only: the regular experience is scroll to load.
+        if (moreButton) moreButton.hidden = hasAutoLoad;
         async function loadMoreMonthRows() {
           if (loadingMore || stopped || !tbody || offset >= batchTotal) return;
           loadingMore = true;
@@ -2739,7 +2746,7 @@ Tente novamente em instantes.`,
             if (response.status === 409) {
               stopped = true;
               if (moreStatus) moreStatus.textContent = 'A lista mudou. Atualize a página.';
-              if (moreButton) { moreButton.textContent = 'Atualizar página'; moreButton.disabled = false; }
+              if (moreButton) { moreButton.hidden = false; moreButton.textContent = 'Atualizar página'; moreButton.disabled = false; }
               observer?.disconnect();
               return;
             }
@@ -2783,13 +2790,18 @@ Tente novamente em instantes.`,
               moreContainer.remove();
             } else {
               if (moreStatus) moreStatus.textContent = '';
+              if (moreButton) { moreButton.hidden = hasAutoLoad; moreButton.textContent = 'Mostrar mais compras'; }
+              // Reconnect after a previous transient failure; never retry endlessly.
+              observer?.observe(moreContainer);
               if (window.__apMonthPendingScrollTarget) {
                 // Continue loading only until the previously selected row is available.
                 window.setTimeout(() => loadMoreMonthRows(), 0);
               }
             }
           } catch (_error) {
+            observer?.disconnect();
             if (moreStatus) moreStatus.textContent = 'Não foi possível carregar mais compras.';
+            if (moreButton) { moreButton.hidden = false; moreButton.textContent = 'Tentar novamente'; }
           } finally {
             loadingMore = false;
             if (moreButton && !stopped) moreButton.disabled = false;
@@ -2799,7 +2811,7 @@ Tente novamente em instantes.`,
           if (stopped) window.location.reload();
           else loadMoreMonthRows();
         });
-        if ('IntersectionObserver' in window) {
+        if (hasAutoLoad) {
           observer = new IntersectionObserver(entries => {
             if (entries.some(entry => entry.isIntersecting)) loadMoreMonthRows();
           }, { rootMargin: '0px 0px 360px 0px' });

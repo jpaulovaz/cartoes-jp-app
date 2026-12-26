@@ -79,7 +79,11 @@ test('HTML inicial é limitado; compras restantes usam a mesma partial EJS',()=>
   assert.match(view,/loadMoreMonthRows\(\)/);
   assert.match(view,/bindMonthRow\(row\)/);
   assert.match(view,/observer\.observe\(moreContainer\)/);
-  assert.match(view,/Mostrar mais compras/);
+  assert.match(view,/data-month-load-more-button hidden>Mostrar mais compras/);
+  assert.match(view,/if \(moreButton\) moreButton.hidden = hasAutoLoad/);
+  assert.match(view,/moreButton.hidden = false; moreButton.textContent = 'Tentar novamente'/);
+  assert.match(view,/moreButton.hidden = false; moreButton.textContent = 'Atualizar página'/);
+  assert.match(view,/if \(hasAutoLoad\)/);
   assert.match(read('public/app.js'),/monthRoot\.addEventListener\('click'/);
 });
 
@@ -95,11 +99,11 @@ test('identificação dos participantes continua seguindo a regra visual anterio
   assert.equal(monthLedgerRowHelpers.getParticipantPhotoUrl({linked_user_photo_url:'/a.jpg'}),'/a.jpg');
 });
 
-test('imagens de origem Pluggy não atrasam o load; continuidade libera no DOMContentLoaded',()=>{
+test('imagens de origem Pluggy não atrasam o load; removido overlay após salvar',()=>{
   assert.match(read('views/partials/month-ledger-rows.ejs'),/loading="lazy" decoding="async" data-pluggy-origin-logo/);
   const js=read('public/month-action-continuity.js');
-  assert.match(js,/addEventListener\('DOMContentLoaded', finishRestore/);
-  assert.doesNotMatch(js,/addEventListener\('load', finishRestore/);
+  assert.doesNotMatch(js,/DOMContentLoaded|ap-month-action-transition__spinner/);
+  assert.match(js,/window\.location\.reload\(\)/);
 });
 
 

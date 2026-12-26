@@ -92,7 +92,7 @@ test('8.0.71: release consistente, cache atualizado, sem mudanca de dependencias
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
   assertReleaseMetadata();
-  assert.match(read('public/sw.js'), /'\/month-concept\.css\?v=8\.4\.2'/);
+  assert.ok(read('public/sw.js').includes(`'/month-concept.css?v=${pkg.version}'`));
   assert.match(read('README.md'), /Atualizacao 8\.0\.71/);
   assert.match(read('docs/releases/8.0.71.md'), /8\.0\.70/);
   assert.equal(pkg.scripts.migrate,'node scripts/migrate.js');

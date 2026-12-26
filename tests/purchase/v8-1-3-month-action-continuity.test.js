@@ -5,131 +5,87 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = p => fs.readFileSync(path.join(root,p),'utf8');
 const script = read('public/month-action-continuity.js');
 
-function fixture(storage = new Map(), url = '/month/2026/12', readyState = 'loading') {
+function fixture(url = '/month/2026/12', shouldThrowStorage = false) {
   const events = new Map();
-  const timers = [];
-  const frames = [];
-  const document = {
-    readyState,
-    body: { nodes: [], appendChild(node) { this.nodes.push(node); } },
-    createElement() {
-      const children = new Map();
-      return {
-        hidden: true,
-        attrs: {},
-        classList: { add() {}, remove() {} },
-        setAttribute(key, val) { this.attrs[key] = val; },
-        querySelector(sel) { if (!children.has(sel)) children.set(sel, { textContent: '' }); return children.get(sel); }
-      };
-    },
-    screen: { setAttribute() {}, removeAttribute() {} },
-    querySelector() { return this.screen; }
+  const storage = new Map([['acerttapay:month-action-transition:v1', 'legacy-state']]);
+  const body = { appendChild() { throw new Error('Overlay de tela inteira não deve ser criado'); } };
+  const document = { body, createElement() { throw new Error('DOM de transição removido'); } };
+  const location = {
+    pathname: url, assigned: null, reloadCount: 0,
+    assign(url) { this.assigned = url; }, reload() { this.reloadCount++; }
   };
-  const location = { pathname: url, reloadCount: 0, assigned: null, reload() { this.reloadCount++; }, assign(v) { this.assigned = v; } };
   const window = {
     location,
     sessionStorage: {
-      getItem(k) { return storage.has(k) ? storage.get(k) : null; },
-      setItem(k, v) { storage.set(k, v); },
-      removeItem(k) { storage.delete(k); }
+      removeItem(key) { if (shouldThrowStorage) throw new Error('Storage blocked'); storage.delete(key); }
     },
-    setTimeout(callback, ms) { const x = { callback, ms }; timers.push(x); return x; },
-    clearTimeout(x) { const index = timers.indexOf(x); if (index > -1) timers.splice(index, 1); },
-    requestAnimationFrame(callback) { frames.push(callback); },
-    addEventListener(name, callback) { events.set(name, callback); }
+    addEventListener(name, fn) { events.set(name, fn); }
   };
-  vm.runInNewContext(script, { window, document, Date, JSON, Number });
-  const flushFrames = () => { while (frames.length) frames.shift()(); };
-  const panel = () => document.body.nodes[0];
-  const title = () => panel()?.querySelector('[data-month-action-transition-title]').textContent;
-  return { storage, events, timers, frames, window, document, panel, title, flushFrames };
+  vm.runInNewContext(script, { window, document });
+  return { window, document, storage, events };
 }
 
-const KEY = 'acerttapay:month-action-transition:v1';
-
-test('8.1.3: POST tradicional exibe salvando e nao afirma sucesso antecipado', () => {
+test('8.4.3: POST mantém trava de duplo envio sem criar overlay', () => {
   const fx = fixture();
   assert.equal(fx.window.AcMonthActionContinuity.beginSubmission('Salvando divisão…'), true);
-  assert.equal(fx.title(), 'Salvando divisão…');
-  assert.equal(JSON.parse(fx.storage.get(KEY)).phase, 'pending');
-  assert.equal(fx.window.AcMonthActionContinuity.beginSubmission('Enviando…'), false);
+  assert.equal(fx.window.AcMonthActionContinuity.beginSubmission('Salvando divisão…'), false);
+  assert.equal(fx.storage.has('acerttapay:month-action-transition:v1'), false);
   fx.window.AcMonthActionContinuity.cancel();
-  assert.equal(fx.panel().hidden, true);
-  assert.equal(fx.storage.has(KEY), false);
+  assert.equal(fx.window.AcMonthActionContinuity.beginSubmission(), true);
 });
 
-test('8.4.2: AJAX confirmado desaparece apos DOMContentLoaded e pintura, sem esperar imagens', () => {
+test('8.4.3: AJAX confirmado navega imediatamente sem animação artificial', () => {
   const fx = fixture();
   assert.equal(fx.window.AcMonthActionContinuity.confirmAndNavigate(), true);
-  assert.equal(fx.title(), 'Alterações salvas');
-  assert.equal(JSON.parse(fx.storage.get(KEY)).phase, 'confirmed');
-  const navigate = fx.timers.find(t => t.ms === 16);
-  assert.ok(navigate);
-  navigate.callback();
   assert.equal(fx.window.location.reloadCount, 1);
-  const next = fixture(fx.storage);
-  assert.equal(next.title(), 'Alterações salvas');
-  assert.equal(next.panel().hidden, false);
-  next.events.get('DOMContentLoaded')();
-  next.flushFrames();
-  assert.equal(next.panel().hidden, true);
-  assert.equal(next.storage.has(KEY), false);
+  assert.equal(fx.window.AcMonthActionContinuity.confirmAndNavigate(), false);
+  const another = fixture();
+  assert.equal(another.window.AcMonthActionContinuity.confirmAndNavigate('/month/2027/1'), true);
+  assert.equal(another.window.location.assigned, '/month/2027/1');
 });
 
-test('8.1.3: POST tradicional retornado ao mes exibe texto neutro; BFCache cancela', () => {
+test('8.4.3: páginas restauradas do cache liberam estado; storage indisponível não impede navegação', () => {
   const fx = fixture();
-  fx.window.AcMonthActionContinuity.beginSubmission('Atualizando recorrência…');
-  const next = fixture(fx.storage);
-  assert.equal(next.title(), 'Atualizando compras…');
-  assert.doesNotMatch(next.title(), /salvas/i);
-  next.events.get('pageshow')({ persisted: true });
-  assert.equal(next.panel().hidden, true);
-  assert.equal(next.storage.has(KEY), false);
+  fx.window.AcMonthActionContinuity.beginSubmission();
+  fx.events.get('pageshow')({ persisted: true });
+  assert.equal(fx.window.AcMonthActionContinuity.beginSubmission(), true);
+  const blocked = fixture('/month/2026/12', true);
+  assert.equal(blocked.window.AcMonthActionContinuity.confirmAndNavigate(), true);
+  assert.equal(blocked.window.location.reloadCount, 1);
 });
 
-test('8.1.3: estado expirado ou rota externa nao restaura overlay', () => {
-  const storage = new Map([[KEY, JSON.stringify({ phase: 'confirmed', at: Date.now() - 150000 })]]);
-  assert.equal(fixture(storage).panel(), undefined);
-  assert.equal(storage.has(KEY), false);
-  const other = fixture(new Map(), '/summary/2026/12');
-  assert.equal(other.window.AcMonthActionContinuity, undefined);
+test('8.4.3: nenhuma transição é injetada nas páginas externas ou depois de voltar de um POST', () => {
+  const outside = fixture('/summary/2026/12');
+  assert.equal(outside.window.AcMonthActionContinuity, undefined);
+  assert.doesNotMatch(script, /requestAnimationFrame|setTimeout|createElement|ap-month-action-transition__spinner/);
+  assert.equal(fs.existsSync(path.join(root,'public/month-action-continuity.css')), false);
+  assert.doesNotMatch(read('views/month.ejs'), /href="\/month-action-continuity\.css"/);
 });
 
-test('8.1.3: todos os caminhos JSON em /month utilizam transicao depois do sucesso', () => {
+test('8.4.3: confirmação de rateio e outras ações financeiras conserva reload somente após sucesso', () => {
   const month = read('views/month.ejs');
   assert.match(month, /await fetch\(url,[\s\S]*?finishMonthAction\(true\);[\s\S]*?AcMonthActionContinuity\.confirmAndNavigate\(\)/);
   assert.match(month, /await fetch\(`\/txn\/\$\{item\.id\}\/edit`[\s\S]*?finishMonthAction\(true\);[\s\S]*?AcMonthActionContinuity\.confirmAndNavigate\(data\.redirect/);
   assert.match(month, /if \(done\)[\s\S]*?AcMonthActionContinuity\.confirmAndNavigate\(\)/);
   assert.match(month, /window\.alert\('Envio concluído\.'\);[\s\S]*?AcMonthActionContinuity\.confirmAndNavigate\(\)/);
-  assert.match(month, /else window\.location\.reload\(\)/);
-  assert.match(month, /window\.location\.href = data\.redirect/);
-  assert.doesNotMatch(month, /setTimeout\(\(\) => window\.location\.reload\(\), 450\)/);
   assert.match(month, /beginSubmission\('Registrando contestação…'\)/);
   assert.match(month, /beginSubmission\('Reenviando compra…'\)/);
+  assert.match(read('public/app.js'), /function beginForm\(form, submitter = null, label = null\)[\s\S]*?AcMonthActionContinuity\?\.beginSubmission/);
+  assert.match(read('public/app.js'), /function stopForm\(form\)[\s\S]*?AcMonthActionContinuity\?\.cancel/);
+  assert.match(month, /<script defer src="\/month-action-continuity\.js\?v=8\.4\.3"><\/script>/);
 });
 
-test('8.1.3: formulario de compras usa feedback global sem alterar CSRF ou POST', () => {
-  const app = read('public/app.js');
-  assert.match(app, /function beginForm\(form, submitter = null, label = null\)[\s\S]*?AcMonthActionContinuity\?\.beginSubmission/);
-  assert.match(app, /function stopForm\(form\)[\s\S]*?AcMonthActionContinuity\?\.cancel/);
-  const month = read('views/month.ejs');
-  assert.match(month, /<script defer src="\/month-action-continuity\.js\?v=8\.4\.2"><\/script>/);
-  assert.match(month, /include\('partials\/manual-purchase-desktop'/);
-  assert.match(read('views/partials/manual-purchase-desktop.ejs'), /<form action="\/txn\/manual" method="POST"/);
-  assert.match(read('public/month-action-continuity.css'), /prefers-reduced-motion/);
-});
-
-test('8.1.3: versao, lockfile e cache com novos assets estao sincronizados', () => {
-  const pkg = JSON.parse(read('package.json'));
-  const lock = JSON.parse(read('package-lock.json'));
-  const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.1.4');
+test('8.4.3: versão, lockfile e cache mantêm apenas o script sem CSS de overlay', () => {
+  const pkg=JSON.parse(read('package.json'));
+  const lock=JSON.parse(read('package-lock.json'));
+  const sw=read('public/sw.js');
+  assert.equal(pkg.version,'8.4.3');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(sw, /v8\.1\.4-tailwind-static1/);
-  assert.match(sw, /'\/month-action-continuity\.js'/);
-  assert.match(sw, /'\/month-action-continuity\.css'/);
+  assert.match(sw, /v8\.4\.3-month-refinement1/);
+  assert.match(sw, /'\/month-action-continuity\.js\?v=8\.4\.3'/);
+  assert.doesNotMatch(sw, /'\/month-action-continuity\.css'/);
 });

@@ -94,6 +94,6 @@ test('8.0.70: versoes, PWA e dependencias coerentes', () => {
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
   assertReleaseMetadata();
-  assert.match(read('public/sw.js'),/'\/month-concept\.css\?v=8\.4\.2'/);
+  assert.ok(read('public/sw.js').includes(`'/month-concept.css?v=${pkg.version}'`));
   assert.match(read('README.md'),/Atualiza[cç][aã]o 8\.0\.70/i);
 });

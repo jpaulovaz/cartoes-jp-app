@@ -2,7 +2,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.4.2` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.4.3` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -28,6 +28,25 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 **Estado das branches no GitHub:** o conteúdo deste README documenta o **fluxo pretendido**, mas **não confirma** que a `main` já foi sincronizada, que a branch Laboratório existe ou que houve push/merge. Essas ações dependem de execução e revisão no repositório do usuário.
 
 ---
+
+## Pré-Produção 8.4.3 — refinamentos do carregamento /month e seletor de participantes
+
+PATCH sobre a 8.4.2, sem migrations ou alterações financeiras. A lista mensal
+continua trazendo 40 compras inicialmente e as seguintes pela rolagem. O botão
+"Mostrar mais compras" só aparece se o navegador não suportar a observação de
+rolagem, se houver erro de rede ("Tentar novamente") ou se a lista tiver
+mudado ("Atualizar página"). O overlay de tela inteira com spinner que era
+exibido após operações financeiras foi removido; a confirmação permanece
+condicionada ao sucesso HTTP e o feedback no botão durante o salvamento foi
+preservado. Após salvar um rateio, a atualização da /month mantém o carregamento
+progressivo. No seletor de participantes, os cartões têm largura mínima
+adaptável, o mesmo tamanho e nomes visíveis apenas pelo primeiro nome,
+sempre em uma linha. O nome integral continua acessível e os IDs/valores
+usados na gravação não são alterados.
+
+**Remoção no Git:** `git rm public/month-action-continuity.css` ao aplicar
+esta release; o ZIP incremental não remove arquivos existentes.
+Detalhes: `docs/releases/8.4.3.md`.
 
 ## Pre-Producao 8.4.2 - compras da pagina /month em carregamento progressivo
 

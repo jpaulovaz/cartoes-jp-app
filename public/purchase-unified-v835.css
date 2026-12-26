@@ -31,8 +31,10 @@
 .ap-delete-scope-option:has(input:checked){border-color:var(--ap-danger);background:var(--ap-soft)}
 .ap-delete-scope-option:focus-within{outline:2px solid var(--ap-teal);outline-offset:2px}
 .ap-delete-summary{padding:13px 15px;border-radius:12px;border:1px solid var(--ap-line);background:var(--ap-soft);color:var(--ap-ink);font-size:.9rem;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
-.ap-purchase-person-grid>label{display:block;min-width:0}
-.ap-purchase-person-card{min-height:144px;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px}
-.ap-purchase-person-name{display:flex;align-items:center;justify-content:center;min-height:40px;max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.35}
+/* Cards use the available modal width, never compress names into 5 narrow columns. */
+.ap-purchase-person-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.75rem}
+.ap-purchase-person-grid>label{display:block;min-width:0;width:100%}
+.ap-purchase-person-card{min-height:144px;height:100%;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;box-sizing:border-box}
+.ap-purchase-person-name{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;text-align:center;line-height:1.35}
 @media(max-width:640px){.ap-manual-desktop__body{padding:14px 15px 20px}.ap-manual-desktop__header{padding:14px 15px}.ap-purchase-form__two{gap:10px}.ap-purchase-person-card{min-height:134px}}
 html.dark .ap-purchase-form :is(input:not([type=checkbox]),select){color-scheme:dark}

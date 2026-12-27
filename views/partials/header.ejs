@@ -197,7 +197,7 @@
   <link rel="stylesheet" href="/app.css?v=8.6.1" />
   <link rel="stylesheet" href="/rebrand.css?v=8.6.1" />
   <% if (typeof currentPath === 'string' && /^\/acertta(?:\/|$)/.test(currentPath)) { %>
-    <link rel="stylesheet" href="/acertta.css?v=8.10.0" />
+    <link rel="stylesheet" href="/acertta.css?v=8.10.2" />
   <% } %>
   <link rel="stylesheet" href="/design-system.css?v=8.3.1" />
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
@@ -231,7 +231,7 @@
   <% } %>
   <script defer src="/desktop-drawer-v830.js?v=8.3.0"></script>
   <script defer src="/app.js?v=8.6.0"></script>
-  <script defer src="/finance-quick-add-v820.js?v=8.6.1"></script>
+  <script defer src="/finance-quick-add-v820.js?v=8.10.2"></script>
   <script defer src="/form-sheet-v823.js?v=8.6.0"></script>
   <script defer src="/pwa-sheet-gestures-v850.js?v=8.6.0"></script>
   <% if (typeof currentPath === 'string' && /^\/detalhamento(?:\/|$)/.test(currentPath)) { %>
@@ -398,7 +398,7 @@
         <% apDesktopNav.forEach((link) => { %>
           <% if (link.group) { %><span class="op-desktop-v2-nav__group-label"><%- link.group %></span><% } %>
           <a href="<%= link.href %>" data-nav-key="<%= link.key %>" class="op-desktop-v2-nav__link">
-            <% if (link.icon === 'acertta') { %><img src="/acertta-mark-128.png?v=8.6.1" width="18" height="18" class="ap-acertta-nav-icon" alt="" aria-hidden="true"><% } else { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- apDesktopIcons[link.icon] || apDesktopIcons.home %></svg><% } %>
+            <% if (link.icon === 'acertta') { %><img src="/acertta-rosto.png?v=8.10.2" width="18" height="18" class="ap-acertta-nav-icon" alt="" aria-hidden="true"><% } else { %><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- apDesktopIcons[link.icon] || apDesktopIcons.home %></svg><% } %>
             <span><%- link.label %></span>
           </a>
         <% }); %>

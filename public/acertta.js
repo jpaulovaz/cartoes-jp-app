@@ -52,7 +52,7 @@
   }
   // Render a deliberately small subset of Markdown with DOM nodes. Model content
   // never passes through innerHTML, and external/unverified URLs stay plain text.
-  const allowedLink=/^\/(?:month|summary|cards-overview|analytics|detalhamento|bank-account)\/20\d{2}\/(?:[1-9]|1[0-2])$|^\/(?:geral|cards|people|pluggy|import|settings|acertta|admin)$/;
+  const allowedLink=/^\/admin\?section=ai$|^\/(?:month|summary|cards-overview|analytics|detalhamento|bank-account)\/20\d{2}\/(?:[1-9]|1[0-2])$|^\/(?:geral|cards|people|pluggy|import|settings|acertta|admin)$/;
   function decodeText(value){
     // Decodifica apenas entidades NUMERICAS como texto, nunca como HTML.
     return String(value||'').replace(/&#(?:x([a-f0-9]{1,6})|([0-9]{1,7}));/gi,(_match,hex,dec)=>{
@@ -110,6 +110,24 @@
     box.appendChild(el);box.scrollTop=box.scrollHeight;
     return el;
   }
+  // Mascote aprovado: animacao restrita ao estado de consulta; acessivel e sem
+  // progresso ficticio. O estado parado e mostrado com reduced-motion.
+  function renderConsulting(element){
+    element.classList.add('ap-acertta-loading');
+    element.setAttribute('role','status');
+    element.setAttribute('aria-label','Acertta está consultando. Preparando sua resposta.');
+    element.textContent='';
+    const face=document.createElement('span');face.className='ap-acertta-loading-avatar';face.setAttribute('aria-hidden','true');
+    const animated=document.createElement('img');animated.src='/acertta-consultando.gif?v=8.10.2';animated.alt='';animated.className='ap-acertta-loading-animated';animated.width=68;animated.height=68;
+    const still=document.createElement('img');still.src='/acertta-rosto.png?v=8.10.2';still.alt='';still.className='ap-acertta-loading-still';still.width=68;still.height=68;
+    face.append(animated,still);
+    const label=document.createElement('span');label.className='ap-acertta-loading-copy';
+    const heading=document.createElement('strong');heading.textContent='Acertta está consultando';
+    const detail=document.createElement('span');detail.className='ap-acertta-loading-detail';detail.textContent='Preparando sua resposta';
+    const dots=document.createElement('span');dots.className='ap-acertta-loading-dots';dots.setAttribute('aria-hidden','true');
+    for(let i=0;i<3;i++)dots.appendChild(document.createElement('i'));
+    detail.appendChild(dots);label.append(heading,detail);element.append(face,label);
+  }
   function clearChat() {box.innerHTML=welcome;showError('');}
   function setActive() {threads.querySelectorAll('[data-acertta-thread]').forEach(b=>b.setAttribute('aria-current',String(b.dataset.acerttaThread===current)));}
   async function refreshThreads() {
@@ -130,14 +148,14 @@
   function newChat(){if(busy)return;current=null;clearChat();setActive();scheduleFit();input.focus();}
   root.querySelector('[data-acertta-new]').addEventListener('click',newChat);
   root.querySelector('[data-acertta-delete-current]').addEventListener('click',async()=>{
-    if(busy||!current||!confirm('Apagar esta conversa com a Acertta?'))return;
+    if(busy||!current||!confirm('Apagar esta conversa com o Acertta?'))return;
     try{await request(`/acertta/api/conversations/${encodeURIComponent(current)}`,{method:'DELETE',body:JSON.stringify({_csrf:csrf})});newChat();await refreshThreads();}
     catch(e){showError(e.message);}
   });
   threads.addEventListener('click',e=>{const b=e.target.closest('[data-acertta-thread]');if(b)loadThread(b.dataset.acerttaThread);});
   root.querySelectorAll('[data-acertta-suggest]').forEach(b=>b.addEventListener('click',()=>{input.value=b.dataset.acerttaSuggest||'';input.focus();}));
   root.querySelector('[data-acertta-clear-all]').addEventListener('click',async()=>{
-    if(busy||!confirm('Apagar todas as suas conversas com a Acertta? Essa ação não poderá ser desfeita.'))return;
+    if(busy||!confirm('Apagar todas as suas conversas com o Acertta? Essa ação não poderá ser desfeita.'))return;
     try {await request('/acertta/api/conversations',{method:'DELETE',body:JSON.stringify({_csrf:csrf})});newChat();await refreshThreads();}
     catch(e){showError(e.message);}
   });
@@ -146,10 +164,10 @@
     const question=input.value.trim();if(!question||question.length>700)return;
     busy=true;send.disabled=true;send.textContent='Respondendo...';showError('');
     const initial=current;
-    const bubble=message('user',question);const loading=message('assistant','Consultando...');input.value='';
+    const bubble=message('user',question);const loading=message('assistant','');renderConsulting(loading);input.value='';
     try{
       const result=await request('/acertta/api/ask',{method:'POST',body:JSON.stringify({_csrf:csrf,threadId:initial,message:question})});
-      current=result.threadId;renderAnswer(loading,result.answer);await refreshThreads();
+      current=result.threadId;loading.classList.remove('ap-acertta-loading');loading.removeAttribute('role');loading.removeAttribute('aria-label');renderAnswer(loading,result.answer);await refreshThreads();
     }catch(err){bubble.remove();loading.remove();input.value=question;showError(err.message);if(!box.querySelector('.ap-acertta-message'))clearChat();}
     finally{busy=false;send.disabled=false;send.textContent='Enviar';}
   });

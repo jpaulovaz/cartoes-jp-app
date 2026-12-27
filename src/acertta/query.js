@@ -128,7 +128,7 @@ function createQueryExecutor({finance, knowledge}) {
       const selected=options.periodos?.at(-1)||output.evidence?.periods?.at(-1)||chosen;
       const href=`/${page}/${selected.ano}/${selected.mes}`;
       return {ok:true,response:String(output.response||'').slice(0,2800),
-        evidence:{topic:args.assunto,filters:{pessoa:options.pessoa||'',cartao:options.cartao||'',descricao:options.descricao||'',categoria:options.categoria||''},
+        evidence:{topic:args.assunto,filters:{pessoa:options.pessoa||'',cartao:options.cartao||'',descricao:options.descricao||'',categoria:options.categoria||'',tipo:options.tipo||''},
           periods:options.periodos||[{mes:chosen.mes,ano:chosen.ano}],...(output.evidence||{})},
         references:knownRoute(href,!!context.isAdmin)?[{label:{summary:'Resumo','cards-overview':'Cartões e faturas',analytics:'Análises',month:'Compras'}[page],href}]:[]};
     } catch(err) {

@@ -3,7 +3,7 @@
 // A knowledge-only, read-only index. Neither the model nor the HTTP caller chooses file paths.
 const fs = require('node:fs');
 const path = require('node:path');
-const INDEX_FILE = path.resolve(__dirname, '../../docs/acertta/conhecimento/trechos_conhecimento_8.10.1.jsonl');
+const INDEX_FILE = path.resolve(__dirname, '../../docs/acertta/conhecimento/trechos_conhecimento_8.10.2.jsonl');
 const STOP = new Set('a o as os um uma uns umas e ou de da do das dos em no na nos nas para por com como qual quais que se eu voce você meu minha meus minhas seu sua seus suas me onde faz fazer posso preciso quero estou esta estão esse essa isso sobre ao aos'.split(' '));
 const fold = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 const terms = text => [...new Set((fold(text).match(/[a-z0-9]{3,}/g) || [])
@@ -23,10 +23,10 @@ const HELP_ROUTES = Object.freeze([
   { key: '/import', label: 'Importar fatura', build: () => '/import' },
   { key: '/settings', label: 'Configurações', build: () => '/settings' },
   { key: '/acertta', label: 'Acertta', build: () => '/acertta' },
-  { key: '/admin', label: 'Administração', admin: true, build: () => '/admin' }
+  { key: '/admin', label: 'Integrações de IA', admin: true, build: () => '/admin?section=ai' }
 ]);
 function knownRoute(url, isAdmin = false) {
-  return HELP_ROUTES.some(r => (!r.admin || isAdmin) && r.key === url) ||
+  return (isAdmin && url==='/admin?section=ai') || HELP_ROUTES.some(r => (!r.admin || isAdmin) && r.key === url) ||
     (/^\/(?:month|summary|cards-overview|analytics|detalhamento|bank-account)\/20\d{2}\/(?:[1-9]|1[0-2])$/.test(url));
 }
 function loadDocuments() {
@@ -44,7 +44,10 @@ function createKnowledgeSearch({ records = loadDocuments() } = {}) {
     if (!tokens.length) return {ok:false,response:'Informe uma dúvida mais específica sobre o aplicativo.',references:[]};
     const ranked = documents.map(d => {
       const all = new Set(d.words), title = new Set(d.titleWords), keywords = new Set(d.keywordWords);
-      const score = tokens.reduce((sum, token) => sum + (title.has(token) ? 8 : keywords.has(token) ? 7 : all.has(token) ? 2 : 0), 0);
+      const lead = new Set(terms(String(d.text).slice(0,420)));
+      // Ao responder, priorize o trecho que ja contem a explicacao logo no inicio;
+      // evita devolver FAQ generica antes da regra financeira efetiva.
+      const score = tokens.reduce((sum, token) => sum + (title.has(token) ? 8 : keywords.has(token) ? 7 : all.has(token) ? 2 : 0) + (lead.has(token) ? 5 : 0), 0);
       return {d, score};
     }).filter(item => item.score > 0).sort((a,b) => b.score-a.score).slice(0,2);
     if (!ranked.length) return {ok:false,response:'Não encontrei uma instrução confirmada no manual para esse assunto. Posso ajudar a localizar uma tela ou explicar uma função documentada.',references:[]};

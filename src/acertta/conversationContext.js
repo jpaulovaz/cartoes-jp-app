@@ -43,7 +43,7 @@ function responseConflictsWithImplicitPeriod(answer,implicit){
 // DO USUARIO, nao um valor presente numa resposta gerada pelo modelo.
 function inferredContinuationMonth(question,history,selected,now=new Date()) {
   const q=normalize(question);
-  if(!/^(?:e\b|mas\s+e\b|quanto\s+ao?\b)/.test(q))return null;
+  if(!/^(?:e\b|mas\s+e\b|quanto\s+ao?\b|quanto\s+os\s+dois\b|dess[aeo]s?\b)/.test(q))return null;
   if(/\b20\d{2}\b|\b(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|passado|proximo)\b/.test(q))return null;
   const prior=(history||[]).filter(m=>m.role==='user').slice().reverse();
   for(const m of prior) {

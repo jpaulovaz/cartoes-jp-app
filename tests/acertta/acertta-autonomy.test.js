@@ -82,7 +82,7 @@ test('PWA tem cumprimento personalizado e compose ancorado em area flexivel',()=
   const ejs=fs.readFileSync(path.join(root,'views/acertta.ejs'),'utf8');
   const css=fs.readFileSync(path.join(root,'public/acertta.css'),'utf8');
   const js=fs.readFileSync(path.join(root,'public/acertta.js'),'utf8');
-  assert.match(ejs,/Oi, <%= acerttaFirstName %>! Sou a Acertta/);
+  assert.match(ejs,/Oi, <%= acerttaFirstName %>! Sou o Acertta/);
   assert.match(css,/--acertta-mobile-height/);assert.match(css,/ap-acertta-compose \{flex:0 0 auto/);
   assert.match(js,/visualViewport/);assert.match(js,/data-op-bottom-nav/);
 });

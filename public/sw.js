@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.10.1-ai-admin';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.10.1-ai-admin';
+const STATIC_CACHE = 'acerttapay-static-v8.10.2-acertta-mascote';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.10.2-acertta-mascote';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -20,7 +20,7 @@ const PRECACHE_URLS = [
   '/finance-control-v820.css?v=8.2.7',
   '/finance-control-v820.js?v=8.3.1',
   '/finance-quick-add-v820.css?v=8.6.1',
-  '/finance-quick-add-v820.js?v=8.6.1',
+  '/finance-quick-add-v820.js?v=8.10.2',
   '/geral-v81.css?v=8.0.81',
   '/geral-v81.js',
   '/summary-v82.css?v=8.0.82',
@@ -38,8 +38,11 @@ const PRECACHE_URLS = [
   '/brand-mark.svg',
   '/brand-wallet.png',
   '/app.js?v=8.6.0',
-  '/acertta.css?v=8.10.0',
-  '/acertta.js?v=8.10.0',
+  '/acertta.css?v=8.10.2',
+  '/acertta.js?v=8.10.2',
+  '/acertta-personagem.png?v=8.10.2',
+  '/acertta-rosto.png?v=8.10.2',
+  '/acertta-consultando.gif?v=8.10.2',
   '/acertta-mark-128.png?v=8.6.1',
   '/acertta-mark-512.png?v=8.6.1',
   '/acertta-mark.svg?v=8.6.1',

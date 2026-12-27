@@ -20,7 +20,7 @@ function extractPerson(question,continuation=false) {
   const text=String(question||'').trim();
   const re=continuation
     ? /^(?:e|mas e)\s+(?:o|a)\s+([^?.,!]{2,85})\s*[?!.]?$/i
-    : /\b(?:quanto|o que|queria saber quanto|quero saber quanto)\s+(?:o|a)\s+([^?.,!]{2,85}?)\s+(?:me deve|ja me pagou|pagou|deve|ainda deve)\b/i;
+    : /\b(?:quanto|o que|queria saber quanto|quero saber quanto)\s+(?:(?:o|a)\s+)?([^?.,!]{2,85}?)\s+(?:me deve|ja me pagou|pagou|deve|ainda deve)\b/i;
   const m=text.match(re);
   return m?norm(m[1]).replace(/\s+$/,''):'';
 }
@@ -35,9 +35,30 @@ function requestedPeriod(question,implicit=null) {
 function requirements(question,implicit=null,history=[]) {
   const text=norm(question);
   const latest=/\b(?:ultimas?|recentes?)\s+compras?\b|\bcompras?\s+(?:mais\s+)?(?:recentes?|ultimas?)\b/.test(text);
-  const continuation=/^(?:e\b|mas e\b)/.test(text) && (history||[]).some(m=>m.role==='user');
+  const prior=(history||[]).filter(m=>m.role==='user').map(m=>String(m.content||'')).slice(-8);
+  const continuation=/^(?:e\b|mas e\b|dess[aeo]s?\b|quanto\s+os\s+dois\b|qual\s+foi\b)/.test(text) && prior.length>0;
   const person=extractPerson(question,continuation);
-  return {latest,specificSpend:extractSpecificSpend(question),person,period:requestedPeriod(question,implicit)};
+  // Referencias a elementos da conversa anterior sao restricoes sobre a
+  // evidencia; nao podem autorizar consultas a outras contas.
+  const combined=/\b(?:os dois|ambos|juntos)\b/.test(text) && /\b(?:deve|devem|receber|pagou|pagaram)\b/.test(text);
+  const people=[];
+  if(combined)for(const q of prior.slice().reverse()){
+    const name=extractPerson(q,/^(?:e|mas e)\b/i.test(q.trim()));
+    if(name&&!people.includes(name))people.push(name);
+    if(people.length===2)break;
+  }
+  const isSubset=/\b(?:dessas|desses|daquelas|daqueles|entre essas|entre esses)\b/.test(text);
+  const prevRecent=prior.slice(-6).some(q=>/\b(?:ultimas?|recentes?)\s+compras?\b|\bcompras?\s+(?:mais\s+)?(?:recentes?|ultimas?)\b/.test(norm(q)));
+  const inheritedSpend=continuation&&!person&&!combined?prior.slice().reverse().map(extractSpecificSpend).find(Boolean)||'':'';
+  const isComparison=/\b(?:compare|comparativo|comparacao)\b/.test(text) ||
+    (/\bmedia\s+mensal\b/.test(text) && /\bmeses\b/.test(text));
+  const prevSpent=prior.slice(-5).some(q=>/\b(?:gastos pessoais|meus gastos|gastei)\b/.test(norm(q)));
+  const carrySpent=continuation && /^(?:e\b|mas e\b)/.test(text) && prevSpent;
+  return {latest:latest||(isSubset&&prevRecent),recentSubset:isSubset&&prevRecent,
+    specificSpend:extractSpecificSpend(question)||inheritedSpend,person,
+    people:people.length===2?people:[],comparison:isComparison,
+    metric:carrySpent||/\b(?:gastos pessoais|meus gastos)\b/.test(text)||(/\bmedia\s+mensal\b/.test(text)&&prevSpent)?'gastos':'',
+    period:requestedPeriod(question,implicit)};
 }
 function sameFilter(haystack,needle) {
   const h=singular(haystack),n=singular(needle);
@@ -49,6 +70,9 @@ function matchesEvidence(fact,req) {
   const periods=e.periods||[];
   if(!fact?.ok)return false;
   if(req.latest && e.topic!=='compras_recentes')return false;
+  if(req.comparison && e.topic!=='comparativo')return false;
+  if(req.metric==='gastos' && !['gastos','gastos_filtrados','comparativo'].includes(e.topic))return false;
+  if(req.metric==='gastos' && e.topic==='comparativo' && filters.tipo!=='gastos')return false;
   if(req.specificSpend && (e.topic!=='gastos_filtrados' ||
     ![filters.descricao,filters.categoria].some(value=>sameFilter(value,req.specificSpend))))return false;
   if(req.person && (!['acertos','comparativo'].includes(e.topic) ||
@@ -57,5 +81,23 @@ function matchesEvidence(fact,req) {
       !periods.some(p=>p.mes===req.period.mes&&p.ano===req.period.ano))return false;
   return true;
 }
-function groundedFacts(facts,req) {return facts.filter(f=>f.kind==='finance' && matchesEvidence(f,req));}
+function groundedFacts(facts,req) {
+  const valid=facts.filter(f=>f.kind==='finance' && matchesEvidence(f,req));
+  if(!req.people?.length)return valid;
+  const selected=req.people.map(name=>valid.find(f=>f.evidence?.topic==='acertos' && sameFilter(f.evidence.filters?.pessoa,name)));
+  if(selected.some(f=>!f))return [];
+  // Somar apenas saldos pendentes ja calculados pelo painel, em centavos, da
+  // mesma competencia e da mesma conta autorizada. Nunca usar fatura no lugar.
+  const months=selected.map(f=>JSON.stringify(f.evidence.periods?.[0]||{}));
+  if(months.some(m=>m!==months[0]))return [];
+  const values=selected.map(f=>f.evidence.metrics?.find(x=>x.name==='remaining')?.cents);
+  if(values.some(n=>!Number.isSafeInteger(n)))return [];
+  const sum=values.reduce((a,b)=>a+b,0);
+  if(!Number.isSafeInteger(sum))return [];
+  const value='R$ '+(sum/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const aggregate={ok:true,kind:'finance',response:`Total pendente das duas pessoas consultadas: ${value}.`,
+    evidence:{topic:'acertos_agregados',people:req.people,periods:selected[0].evidence.periods,
+      metrics:[{name:'remaining_total',cents:sum}],parts:values}};
+  return [...selected,aggregate];
+}
 module.exports={requirements,matchesEvidence,groundedFacts,extractSpecificSpend,extractPerson,requestedPeriod};

@@ -27,11 +27,11 @@ test('Markdown de compras com asteriscos e entidades numericas nao executa HTML'
   assert.equal(made.some(x=>['IMG','IFRAME','SCRIPT'].includes(x.tagName)),false);
   assert.ok(made.some(x=>x.tagName==='P'&&x.children.some(y=>y.textContent.includes('<img'))));
 });
-test('scripts e estilos da Acertta invalidam cache PWA na versao 8.10.0',()=>{
+test('scripts e estilos da Acertta invalidam cache PWA na versao 8.10.1',()=>{
   const sw=fs.readFileSync(path.join(root,'public/sw.js'),'utf8');
   const ejs=fs.readFileSync(path.join(root,'views/acertta.ejs'),'utf8');
   const header=fs.readFileSync(path.join(root,'views/partials/header.ejs'),'utf8');
-  assert.match(sw,/acerttapay-static-v8\.10\.0/);
+  assert.match(sw,/acerttapay-static-v8\.10\.1-ai-admin/);
   assert.match(sw,/acertta\.js\?v=8\.10\.0/);
   assert.match(sw,/acertta\.css\?v=8\.10\.0/);
   assert.match(ejs,/acertta\.js\?v=8\.10\.0/);

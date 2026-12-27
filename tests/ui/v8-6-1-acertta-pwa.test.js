@@ -9,7 +9,7 @@ test('current SemVer in package and lockfile', () => {
  const pkg = JSON.parse(at('package.json'));
  const lock = JSON.parse(at('package-lock.json'));
  assert.match(pkg.version,/^\d+\.\d+\.\d+$/);
- assert.equal(pkg.version,'8.10.0');
+ assert.equal(pkg.version,'8.10.1');
  assert.equal(lock.version,pkg.version);
  assert.equal(lock.packages[''].version,pkg.version);
 });
@@ -70,7 +70,7 @@ test('Acertta page uses dedicated mark without changing data access', () => {
 });
 test('PWA precaches modified assets and new mark with fresh cache key', () => {
  const sw=at('public/sw.js');
- assert.match(sw,/acerttapay-static-v8\.10\.0-acertta/);
+ assert.match(sw,/acerttapay-static-v8\.10\.1-ai-admin/);
  for(const asset of ['rebrand.css','finance-quick-add-v820.css','finance-quick-add-v820.js','pwa-sheet-gestures-v850.css','acertta-mark-128.png','acertta-mark-512.png','acertta-mark.svg']) {
    assert.ok(sw.includes('/'+asset+'?v=8.6.1'),asset);
  }

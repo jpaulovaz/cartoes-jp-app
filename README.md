@@ -1,60 +1,21 @@
-## AcerttaPay 8.10.0 — Acertta migrada para Gemini (Pré-Produção)
-
-- Assistente Acertta utiliza a **API Gemini** e a credencial já cadastrada em **Admin → Fatura em PDF com IA**. Não depende do Ollama nem da GPU local; conversação, ferramentas financeiras e manual permanecem separados de Faturas por IA.
-- Ativar em **Admin → Acertta — assistente Gemini** somente após revisar privacidade, projeto **pago** da API, rate limits e orçamento. Por padrão, permanece desligada. Modelo econômico inicial: `gemini-3.1-flash-lite`, independente do modelo das faturas. Limite conservador por processo e integração read-only.
-- **Dados autorizados enviados ao Google:** perguntas, histórico curto e resultados selecionados pelo backend. Nunca a chave ao navegador, SQL livre ou acesso a dados de outras contas. Avisar os usuários antes de habilitar o serviço.
-- A interface, iconografia, conversas individuais e rotas `/acertta` são preservadas. Documentos existentes de releases anteriores descrevem Ollama apenas historicamente; o runtime atual não utiliza Ollama.
-- Instalar: `sh scripts/install-preprod-8.10.0.sh`; após homologar o Gemini, inspecionar `--plan-ollama-removal` e executar `--remove-ollama` com confirmação explícita para desinstalar serviço, executáveis e modelos. A limpeza é **irreversível** quanto aos pesos baixados e não é condição para a primeira instalação.
-- Nenhuma migration, dependência nova ou alteração no `.env`; atualizar cache PWA e conferir a privacidade e a cobrança da API. Ver `docs/releases/8.10.0.md` e `docs/CONTINUIDADE_8.10.0.md`.
-
 # AcerttaPay
 
-## AcerttaPay 8.9.0 — consultas especificas e respostas fundamentadas da Acertta
+## Atualização 8.10.1 — Integrações de IA (Pré-Produção)
 
-- Nova pesquisa de **gastos pessoais filtrados** por descrição, categoria ou cartão, com total calculado a partir dos rateios do próprio perfil, sem confundir gasto geral com um item específico.
-- Nova consulta **compras recentes** independente do mês selecionado, usando data da compra; os itens exibem valores integrais, não uma soma presumida do usuário.
-- Validação de evidências por assunto, pessoa, período e filtros. O backend rejeita números de consultas incompatíveis, reduz inversões entre recebido/atribuído/pendente e solicita nova consulta quando necessário.
-- Continuidade de mês para perguntas como “E o João Suassuna?”, sem ampliar acesso a contas de terceiros. Links internos são aprovados no backend e exibidos uma vez.
-- Markdown seguro com melhor legibilidade e tratamento de entidades numéricas sem interpretar HTML externo.
-- Novas regressões de SQLite, isolamento de usuários, conversas encadeadas e respostas equivocadas. Sem migration, dependências npm, `.env` ou mudança nos contratos financeiros. Pré-Produção: `scripts/install-preprod-8.9.0.sh`.
-- Consulte `docs/releases/8.9.0.md` e `docs/CONTINUIDADE_8.9.0.md`. Homologação real no Ollama Qwen3 e PWA continua pendente.
+- A administração concentra as funcionalidades em **Admin → Operação avançada → Integrações de IA** (`/admin?section=ai`). Links antigos de fatura ou Acertta redirecionam para esta seção; formulários antigos de gravação são recusados sem alterar dados.
+- **Chave Gemini API compartilhada** com duas funções independentes: **assistente Acertta** e **leitura de faturas em PDF**. Cada uma tem seu próprio controle de ativação, modelo e limites. O uso da OpenAI na leitura de faturas continua independente.
+- A Acertta utiliza **Gemini via HTTPS**, acessa apenas consultas autorizadas e mantém a interface Desktop/Mobile/PWA e histórico por usuário. Não tem motor local nem executor de SQL ou operações financeiras de escrita. A integração permanece desligada até o Admin ativá-la.
+- Os dados necessários para as respostas podem ser enviados ao Google. Confirmar faturamento pago, privacidade, avisos aos usuários e cotas antes de habilitar.
+- O manual **ativo** foi atualizado para refletir a integração e a navegação atuais; versões anteriores permanecem como histórico em `docs/releases` e `docs/CONTINUIDADE_*`.
+- Corrigido fundo de `/admin` para utilizar `--ap-bg` (paleta padrão), em claro e escuro. Inclui regressões e roteiro de avaliação do Gemini em `docs/acertta/HOMOLOGACAO_GEMINI_8.10.1.md`.
+- Instalação: `sh scripts/install-preprod-8.10.1.sh`. Sem migration, novas dependências nem mudança no `.env`. Reabrir o PWA após atualizar o cache.
+- A **desinstalação do Ollama do computador é separada e destrutiva**, somente após homologação Gemini e confirmação de que outros serviços não o utilizam: `--plan-ollama-removal` (somente leitura) seguido de `--remove-ollama` (solicita confirmação). O instalador não executa a exclusão automaticamente.
 
-## AcerttaPay 8.8.1 — correções de compreensão e ajuda da Acertta
-
-- Consultas de pagamentos e acertos de pessoas da **própria rede** deixam de ser confundidas com acesso à conta privada delas. Nenhuma permissão foi ampliada.
-- Continuidade entre meses: depois de outubro–dezembro/2026, “E janeiro?” usa janeiro/2027 quando o contexto sustenta essa interpretação; ano informado explicitamente sempre prevalece.
-- Manual ativo 8.8.1: rateio entre pessoas separado de parcelamento; busca por termos funcionais e referências verificadas, sem rotas por frase.
-- Para gastos pessoais, pagamentos e rateios, os links de consulta priorizam **Resumo**. Categorias continuam em Análises.
-- Respostas procedimentais exigem fundamentação no manual; respostas financeiras, em dados autorizados. Textos Markdown simples são exibidos com segurança no chat.
-- Sem alteração de tabelas, dependências ou `.env`. Leia `docs/releases/8.8.1.md` e `docs/CONTINUIDADE_8.8.1.md`. Teste prático com Ollama em Pré-Produção permanece necessário.
-
-## AcerttaPay 8.8.0 — Acertta com pesquisa no manual e seleção inteligente de consultas
-
-- A assistente Acertta interpreta perguntas com Qwen3/Ollama e escolhe ferramentas genéricas de consulta, em vez de depender de respostas predefinidas por palavras-chave.
-- Manual oficial em `docs/acertta/conhecimento` indexado para busca local; respostas de ajuda podem incluir links internos seguros para as telas existentes do aplicativo.
-- Isolamento rigoroso: a IA não tem acesso ao arquivo SQLite, não executa SQL nem escolhe o usuário; consultas permanecem restritas à sessão autenticada e o backend continua responsável pelos centavos e pelas permissões.
-- Sem alterações no banco, dependências ou `.env` neste pacote. Leia `docs/releases/8.8.0.md` e `docs/CONTINUIDADE_8.8.0.md`. Homologação no servidor e PWA ainda necessária.
-
-## AcerttaPay 8.7.0 — Acertta com consultas historicas e PWA corrigido
-
-- Assistente Acertta (Ollama local): interpretação de mês passado, últimos N meses, intervalos, datas de compra, parcelas futuras e perguntas de continuidade; até 24 competências por comparativo financeiro (categorias até 12).
-- Todos os cálculos e permissões continuam no backend. Sem SQL livre, consultas a outras contas, escrita financeira nem migração React/Ionic.
-- PWA: apresentação pessoal no chat e campo de digitação visível, acima da barra inferior, inclusive com ajuste de altura ao teclado virtual.
-- Sem alterações de tabela, dependências npm ou `.env`; reinício PM2 e atualização de cache PWA. Leia `docs/releases/8.7.0.md` e `docs/CONTINUIDADE_8.7.0.md`.
-
-## AcerttaPay 8.6.1 — identidade da Acertta e menu Mobile/PWA
-
-- Base: 8.6.0 com hotfix Node 20, arquitetura Express/EJS/SQLite homologada na linha principal (sem React/Ionic).
-- Menu Mais: centralizacao horizontal unica no CSS de origem, preservando gestos verticais; sem transformacao de -50% que cortava itens no Android.
-- Menu +: agora oferece "Conversar com a Acertta", mantendo Nova compra, recebimento, despesa fixa e variavel.
-- Acertta: icone original aprovado, transparente, no menu +, barra lateral Desktop e pagina /acertta.
-- Sem novas migracoes ou alteracoes financeiras. Atualize o cache PWA fechando e reabrindo o aplicativo.
-- Detalhes: `docs/releases/8.6.1.md`, `docs/CONTINUIDADE_8.6.1.md`.
-
+**Histórico da implantação:** consultar as notas por versão em `docs/releases/8.6.0.md` a `8.10.0.md`. Os relatórios antigos descrevem a arquitetura da época e não o comportamento atual.
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.10.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.10.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB
@@ -82,11 +43,9 @@ O documento cobre arquitetura e contratos financeiros, inventário SQL, persist�
 ---
 
 
-## Acertta 8.6.0 — assistente financeiro local
+## Acertta — assistente com Gemini
 
-A Acertta é um assistente de consultas somente leitura integrado à UI EJS Desktop/PWA. Usa o Ollama no próprio servidor (`127.0.0.1:11434`) e o modelo `qwen3:4b-instruct`, sem enviar dados a provedores externos. Perguntas sobre faturas e acertos utilizam os demonstrativos já calculados por `/summary`; categorias reutilizam `/analytics`. Não há SQL gerado pelo modelo, nem escrita financeira, nem acesso direto do modelo ao SQLite.
-
-As conversas pertencem ao usuário autenticado, com exclusão explícita na página `/acertta`; a migration aditiva cria `acertta_conversations` e `acertta_messages`. O modelo não é treinado com os dados dos usuários. Exige `npm run migrate` ao atualizar e reabertura do PWA para cache novo. Ver `docs/releases/8.6.0.md` e `docs/CONTINUIDADE_8.6.0.md`.
+A Acertta opera com a API Gemini, se ativada em `Admin → Integrações de IA`. Conversas são separadas por usuário, com consultas financeiras de leitura, cálculos no backend e busca no manual verificado. O modelo **não** possui acesso direto ao SQLite. As perguntas e resultados autorizados enviados ao provedor externo estão sujeitos às configurações e termos de privacidade do Google. A chave é gerenciada pelo Admin e nunca é incluída nas páginas do chat. A versão atual não requer novas migrations para a Acertta.
 
 ## Pré-Produção 8.5.1 — continuidade dos modais PWA e correção de fechamento
 

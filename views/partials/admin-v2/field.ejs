@@ -18,6 +18,7 @@
   <div class="field-value" data-au-field-value>
     <% if(isSwitch){ %>
       <span class="switch-label" data-au-switch-label><%= field.boolValue?'Ligado':'Desligado' %></span>
+      <input type="hidden" name="__present_<%=key%>" value="1">
       <input class="setting-switch" type="checkbox" name="<%=key%>" value="1" data-au-switch aria-label="<%= field.label %>" <%= field.boolValue?'checked':'' %>>
     <% } else { %>
       <span class="field-display <%= !field.value&&!field.secretConfigured?'hint':'' %>" data-au-display title="<%= secret?'Valor protegido':valueLabel %>"><%= valueLabel %></span>

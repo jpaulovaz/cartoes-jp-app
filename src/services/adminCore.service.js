@@ -24,6 +24,11 @@ function createAdminCoreService(deps = {}) {
     if (forbidden) return { forbidden };
 
     const safeSectionKey = String(sectionKey || '').trim();
+    // Forms opened before this update must never disable other AI services by
+    // submitting a partial section against the new, unified configuration.
+    if (['acertta','statementPdf'].includes(safeSectionKey)) {
+      return {state:{error:'As opções de IA agora ficam em Integrações de IA. Abra a seção e salve novamente.', activeSection:'ai'}};
+    }
     const section = repository.getSettingSection(safeSectionKey);
     if (!section) {
       return {
@@ -38,6 +43,15 @@ function createAdminCoreService(deps = {}) {
       const nextValues = {};
 
       definitions.forEach((definition) => {
+        // A unified IA form may be submitted by an outdated client. Preserve
+        // keys omitted from a partial request instead of switching services off.
+        const present = definition.input === 'switch'
+          ? body[`__present_${definition.key}`] === '1'
+          : Object.prototype.hasOwnProperty.call(body, definition.key);
+        if (safeSectionKey === 'ai' && !present) {
+          nextValues[definition.key] = String(previousValues[definition.key] ?? '');
+          return;
+        }
         const rawValue = definition.input === 'switch'
           ? (body[definition.key] ? '1' : '0')
           : body[definition.key];

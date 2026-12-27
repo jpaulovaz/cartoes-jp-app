@@ -11,7 +11,7 @@
     { key:'push',title:'Alertas e push',group:'Comunicação',icon:'bell',desc:'VAPID e agendas' },
     { key:'messages',title:'Mensagens do app',group:'Comunicação',icon:'messages',desc:'Catálogo de mensagens' },
     { key:'backup',title:'Backup e restauração',group:'Operação avançada',icon:'archive',desc:'Rotina e recuperação' },
-    { key:'statementPdf',title:'Fatura em PDF com IA',group:'Operação avançada',icon:'file',desc:'Provedores de leitura' },
+    { key:'ai',title:'Integrações de IA',group:'Operação avançada',icon:'file',desc:'Faturas PDF e assistente Acertta; chave Gemini compartilhada' },
     { key:'database',title:'Banco e manutenção',group:'Sistema',icon:'database',desc:'SQLite e VACUUM' },
     { key:'system',title:'Sistema',group:'Sistema',icon:'settings',desc:'Porta e desempenho' }
   ];
@@ -50,7 +50,13 @@
     email:[['Ativação','Mensagens automáticas',['WELCOME_EMAIL_ENABLED']],['Conexão SMTP','Servidor, transporte e autenticação',['MAIL_SMTP_HOST','MAIL_SMTP_PORT','MAIL_SMTP_SECURE','MAIL_SMTP_REQUIRE_TLS','MAIL_SMTP_USER','MAIL_SMTP_PASS']],['Identidade de envio','Remetente e respostas',['MAIL_FROM_EMAIL','MAIL_FROM_NAME','MAIL_REPLY_TO']],['Convites','Mensagem de boas-vindas',['WELCOME_EMAIL_SUBJECT','WELCOME_EMAIL_LOGIN_URL']]],
     push:[['Infraestrutura VAPID','Chaves para notificações push',['VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT']],['Agenda de notificações','Horários, limites e intervalos',['CARD_DUE_PUSH_ENABLED','CARD_DUE_PUSH_TIMEZONE','CARD_DUE_PUSH_HOUR','CARD_DUE_PUSH_MINUTE','CARD_DUE_PUSH_MAX_SENDS_PER_DAY','CARD_DUE_PUSH_REPEAT_INTERVAL_MINUTES','CARD_DUE_PUSH_CHECK_INTERVAL_MINUTES']]],
     backup:[['Agendamento','Periodicidade e retenção',['BACKUP_ENABLED','BACKUP_FREQUENCY','BACKUP_TIMEZONE','BACKUP_HOUR','BACKUP_MINUTE','BACKUP_WEEKDAY','BACKUP_KEEP_COUNT']],['Destinos locais','Pastas independentes para as cópias',['BACKUP_LOCAL_PRIMARY_DIR','BACKUP_LOCAL_SECONDARY_DIR']],['Google Drive','Cópia adicional na nuvem',['BACKUP_GOOGLE_ENABLED','BACKUP_GOOGLE_FOLDER_NAME']]],
-    statementPdf:[['Disponibilidade','Provedores habilitados em /import',['STATEMENT_PDF_ENABLED','STATEMENT_PDF_GEMINI_ENABLED','STATEMENT_PDF_OPENAI_ENABLED']],['Provedores e modelos','Credenciais e processamento',['STATEMENT_PDF_GEMINI_API_KEY','STATEMENT_PDF_OPENAI_API_KEY','STATEMENT_PDF_GEMINI_MODEL','STATEMENT_PDF_OPENAI_MODEL']],['Diagnóstico e limites','Tempo, retenção e tentativas',['STATEMENT_PDF_PROVIDER_TIMEOUT_MS','STATEMENT_PDF_DEBUG_ENABLED','STATEMENT_PDF_RETENTION_DAYS','STATEMENT_PDF_MAX_RETRIES']]],
+    ai:[
+      ['Ativar integrações','Ative cada função de forma independente, sem alterar as demais.', ['ACERTTA_GEMINI_ENABLED','STATEMENT_PDF_ENABLED','STATEMENT_PDF_GEMINI_ENABLED','STATEMENT_PDF_OPENAI_ENABLED']],
+      ['Chaves dos provedores','A chave Gemini é única para faturas e Acertta; jamais aparece em texto aberto.', ['STATEMENT_PDF_GEMINI_API_KEY','STATEMENT_PDF_OPENAI_API_KEY']],
+      ['Acertta — conversas','Modelo econômico e limites exclusivos da assistente.', ['ACERTTA_GEMINI_MODEL','ACERTTA_GEMINI_DAILY_REQUESTS','ACERTTA_GEMINI_OUTPUT_TOKENS','ACERTTA_GEMINI_TIMEOUT_MS']],
+      ['Faturas em PDF','Modelos exclusivos da extração de faturas.', ['STATEMENT_PDF_GEMINI_MODEL','STATEMENT_PDF_OPENAI_MODEL']],
+      ['Diagnóstico das faturas','Tempo, retenção e tentativas da importação de documentos.', ['STATEMENT_PDF_PROVIDER_TIMEOUT_MS','STATEMENT_PDF_DEBUG_ENABLED','STATEMENT_PDF_RETENTION_DAYS','STATEMENT_PDF_MAX_RETRIES']]
+    ],
     system:[['Desempenho e operação','Limites do servidor',['PERFORMANCE_SLOW_REQUEST_MS','PORT']]]
   };
   const adminSections = Array.isArray(settingsSections) ? settingsSections : [];
@@ -65,12 +71,12 @@
     google:'Credenciais e endereço de retorno da autenticação.',security:'Proteção de sessões e encerramento por inatividade.',
     whatsapp:'Integração para envio de mensagens pelo WhatsApp.',email:'SMTP, remetente e convites por e-mail.',
     push:'Notificações push, VAPID e rotinas automáticas.',backup:'Rotina, destinos e recuperação de backups.',
-    statementPdf:'Leitura de faturas PDF e limites dos provedores.',database:'Estado do SQLite e ações de manutenção.',
+    ai:'Ative Acertta e leitura de faturas independentemente, utilizando a mesma chave Gemini.',database:'Estado do SQLite e ações de manutenção.',
     system:'Parâmetros do servidor e desempenho.'
   }[section] || activeNav.desc;
 %>
-<link rel="stylesheet" href="/admin-prototype.css?v=8.0.56">
-<div id="adminV2" class="op-page-shell admin-v2 ap-ui-screen ap-ui-screen--admin" data-admin-ui="8.0.56" data-admin-section="<%= section %>">
+<link rel="stylesheet" href="/admin-prototype.css?v=8.10.1">
+<div id="adminV2" class="op-page-shell admin-v2 ap-ui-screen ap-ui-screen--admin" data-admin-ui="8.10.1" data-admin-section="<%= section %>">
   <header class="intro">
     <div><div class="overline">Área administrativa</div><h1>Controle do aplicativo</h1><p>Configurações e operação com a linguagem visual do AcerttaPay.</p></div>
     <a class="btn quiet" href="/admin/messages"><%- ico('messages',16) %> Mensagens do app</a>
@@ -116,5 +122,5 @@
   <%- include('partials/admin-v2/dialogs', { emailState, ico }) %>
 </div>
 <script defer src="/admin-prototype-catalog.js?v=8.0.56"></script>
-<script defer src="/admin-prototype.js?v=8.0.56"></script>
+<script defer src="/admin-prototype.js?v=8.10.1"></script>
 <%- include('partials/footer') %>

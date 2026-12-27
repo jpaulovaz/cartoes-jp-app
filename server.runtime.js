@@ -2434,7 +2434,9 @@ function buildAdminSettingsSections(sectionKeys = null) {
 }
 
 function normalizeAdminSectionKey(value) {
-  const requested = String(value || 'overview').trim();
+  const legacy = String(value || 'overview').trim();
+  // Bookmarks to the former two AI sections now open the unified panel.
+  const requested = ['acertta','statementPdf'].includes(legacy) ? 'ai' : legacy;
   const allowed = new Set(['overview', 'access', 'database', ...SETTING_SECTIONS.map((section) => section.key)]);
   return allowed.has(requested) ? requested : 'overview';
 }

@@ -1,0 +1,3 @@
+DELETE_FILES_8.10.1.txt
+scripts/install-preprod-8.10.0.sh
+scripts/remove-ollama-8.10.0.sh

@@ -54,20 +54,11 @@ const SETTING_SECTIONS = [
     icon: 'archive'
   },
   {
-    key: 'acertta',
-    title: 'Acertta — assistente Gemini',
-    eyebrow: 'Conversas com IA',
-    description: 'Gerencia a assistente com Gemini. A chave da API é compartilhada com Fatura em PDF; modelo e consumo são independentes.',
-    shortDescription: 'Modelo, limite de uso e envio de dados ao Gemini.',
-    group: 'operations',
-    icon: 'sparkles'
-  },
-  {
-    key: 'statementPdf',
-    title: 'Fatura em PDF com IA',
-    eyebrow: 'Importação assistida',
-    description: 'Liga o envio de PDF, escolhe os provedores e define como o app guarda a trilha técnica dessa leitura.',
-    shortDescription: 'Controla a importação de fatura em PDF com IA.',
+    key: 'ai',
+    title: 'Integrações de IA',
+    eyebrow: 'Faturas e assistente Acertta',
+    description: 'Uma chave Gemini compartilhada, com ativação, modelos e limites independentes para as faturas e as conversas.',
+    shortDescription: 'Gemini da Acertta e leitura de faturas em um único lugar.',
     group: 'operations',
     icon: 'sparkles'
   },
@@ -616,8 +607,8 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_ENABLED',
-    section: 'statementPdf',
-    label: 'Liberar PDF em /import',
+    section: 'ai',
+    label: 'Ativar importação de faturas em PDF',
     helper: 'Liga o bloco Trazer PDF na mesma tela do CSV.',
     input: 'switch',
     defaultValue: '1',
@@ -626,7 +617,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'ACERTTA_GEMINI_ENABLED',
-    section: 'acertta',
+    section: 'ai',
     label: 'Ativar conversas com Gemini (nuvem)',
     helper: 'Ao ativar, perguntas e resultados financeiros autorizados serão enviados à API do Google. Use projeto com faturamento pago, confira condições de privacidade e informe os usuários. A importação de faturas não é alterada.',
     input: 'switch',
@@ -636,7 +627,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'ACERTTA_GEMINI_MODEL',
-    section: 'acertta',
+    section: 'ai',
     label: 'Modelo Gemini da Acertta',
     helper: 'Independente do modelo Gemini utilizado para converter faturas em PDF.',
     input: 'select',
@@ -650,7 +641,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'ACERTTA_GEMINI_DAILY_REQUESTS',
-    section: 'acertta',
+    section: 'ai',
     label: 'Limite de requisições Gemini por dia',
     helper: 'Limite aproximado por processo PM2. Inclui as consultas intermediárias da IA, não apenas as perguntas. Configure também cotas e alerta de orçamento no Google.',
     input: 'number',
@@ -658,23 +649,23 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'ACERTTA_GEMINI_OUTPUT_TOKENS',
-    section: 'acertta',
+    section: 'ai',
     label: 'Limite de tokens por resposta do modelo',
     helper: 'Limita o tamanho da geração e ajuda a controlar custo e respostas interrompidas.',
     input:'number',defaultValue:'1400',min:500,max:2400,step:100,required:false,autoReload:true
   },
   {
     key: 'ACERTTA_GEMINI_TIMEOUT_MS',
-    section: 'acertta',
+    section: 'ai',
     label: 'Timeout de cada chamada Gemini (ms)',
     helper: 'Cada pergunta pode precisar de mais de uma chamada para executar ferramentas autorizadas.',
     input:'number',defaultValue:'45000',min:10000,max:90000,step:1000,required:false,autoReload:true
   },
   {
     key: 'STATEMENT_PDF_GEMINI_ENABLED',
-    section: 'statementPdf',
-    label: 'Usar Gemini',
-    helper: 'Quando ligado e com chave válida, o Gemini entra como primeiro leitor da fatura.',
+    section: 'ai',
+    label: 'Usar Gemini nas faturas',
+    helper: 'Ativa a leitura de faturas pelo Gemini; independente do chat da Acertta.',
     input: 'switch',
     defaultValue: '1',
     required: false,
@@ -682,9 +673,9 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_OPENAI_ENABLED',
-    section: 'statementPdf',
-    label: 'Usar OpenAI',
-    helper: 'Pode trabalhar sozinho ou como segunda opinião quando o Gemini deixar dúvida.',
+    section: 'ai',
+    label: 'Usar OpenAI nas faturas',
+    helper: 'Pode trabalhar sozinho ou como segunda opinião na leitura de faturas; não altera a Acertta.',
     input: 'switch',
     defaultValue: '0',
     required: false,
@@ -692,9 +683,9 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_GEMINI_API_KEY',
-    section: 'statementPdf',
-    label: 'Chave da Gemini API',
-    helper: 'Chave usada para ler a fatura pelo Gemini.',
+    section: 'ai',
+    label: 'Chave Gemini API (compartilhada)',
+    helper: 'A mesma chave atende à Acertta e à leitura de faturas quando cada função estiver ligada. Nunca é enviada ao navegador.',
     input: 'password',
     defaultValue: '',
     placeholder: 'Cole a chave da Gemini API',
@@ -710,7 +701,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_OPENAI_API_KEY',
-    section: 'statementPdf',
+    section: 'ai',
     label: 'Chave da OpenAI API',
     helper: 'Chave usada para a revalidação ou para o fluxo principal quando só a OpenAI estiver ligada.',
     input: 'password',
@@ -728,9 +719,9 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_GEMINI_MODEL',
-    section: 'statementPdf',
-    label: 'Modelo Gemini',
-    helper: 'Modelo padrão do Gemini para a leitura estruturada da fatura.',
+    section: 'ai',
+    label: 'Modelo Gemini das faturas',
+    helper: 'Usado somente para extrair informações de PDFs. O modelo da Acertta é independente.',
     input: 'text',
     defaultValue: 'gemini-3.1-pro-preview',
     placeholder: 'gemini-3.1-pro-preview',
@@ -740,7 +731,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_OPENAI_MODEL',
-    section: 'statementPdf',
+    section: 'ai',
     label: 'Modelo OpenAI',
     helper: 'Modelo padrão da OpenAI para a segunda checagem ou leitura principal.',
     input: 'text',
@@ -752,7 +743,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_PROVIDER_TIMEOUT_MS',
-    section: 'statementPdf',
+    section: 'ai',
     label: 'Timeout do provedor (ms)',
     helper: 'Quanto tempo o app espera a IA antes de marcar timeout. Se a fatura vier maratonista, esse folego extra ajuda.',
     input: 'number',
@@ -765,7 +756,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_DEBUG_ENABLED',
-    section: 'statementPdf',
+    section: 'ai',
     label: 'Guardar trilha técnica de debug',
     helper: 'Mantém texto extraído, retorno bruto do provedor e JSON normalizado para diagnóstico no preprod.',
     input: 'switch',
@@ -775,7 +766,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_RETENTION_DAYS',
-    section: 'statementPdf',
+    section: 'ai',
     label: 'Retenção dos artefatos (dias)',
     helper: 'Quantos dias o app guarda PDF, JSON e CSV gerados antes de fazer a faxina automática.',
     input: 'number',
@@ -788,7 +779,7 @@ const SETTING_DEFINITIONS = [
   },
   {
     key: 'STATEMENT_PDF_MAX_RETRIES',
-    section: 'statementPdf',
+    section: 'ai',
     label: 'Tentativas máximas por job',
     helper: 'Limite saudável para nova tentativa antes de assumir que a fatura precisa de mais cuidado humano.',
     input: 'number',

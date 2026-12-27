@@ -1,5 +1,14 @@
 # AcerttaPay
 
+## AcerttaPay 8.8.1 — correções de compreensão e ajuda da Acertta
+
+- Consultas de pagamentos e acertos de pessoas da **própria rede** deixam de ser confundidas com acesso à conta privada delas. Nenhuma permissão foi ampliada.
+- Continuidade entre meses: depois de outubro–dezembro/2026, “E janeiro?” usa janeiro/2027 quando o contexto sustenta essa interpretação; ano informado explicitamente sempre prevalece.
+- Manual ativo 8.8.1: rateio entre pessoas separado de parcelamento; busca por termos funcionais e referências verificadas, sem rotas por frase.
+- Para gastos pessoais, pagamentos e rateios, os links de consulta priorizam **Resumo**. Categorias continuam em Análises.
+- Respostas procedimentais exigem fundamentação no manual; respostas financeiras, em dados autorizados. Textos Markdown simples são exibidos com segurança no chat.
+- Sem alteração de tabelas, dependências ou `.env`. Leia `docs/releases/8.8.1.md` e `docs/CONTINUIDADE_8.8.1.md`. Teste prático com Ollama em Pré-Produção permanece necessário.
+
 ## AcerttaPay 8.8.0 — Acertta com pesquisa no manual e seleção inteligente de consultas
 
 - A assistente Acertta interpreta perguntas com Qwen3/Ollama e escolhe ferramentas genéricas de consulta, em vez de depender de respostas predefinidas por palavras-chave.
@@ -26,7 +35,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.8.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.8.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

@@ -30,10 +30,18 @@ function createQueryExecutor({finance, knowledge}) {
     const toolName=Object.prototype.hasOwnProperty.call(FINANCE_TOPICS,args.assunto)?FINANCE_TOPICS[args.assunto]:null;
     if (!toolName) return bad('Tipo de consulta não disponível.');
     if (['pessoa','cartao','descricao'].some(x=>args[x]!==undefined&&typeof args[x]!=='string')) return bad('Filtro de texto inválido.');
-    const chosen = args.mes===undefined && args.ano===undefined
+    let chosen = args.mes===undefined && args.ano===undefined
       ? {mes:context.period.month,ano:context.period.year}
       : period(asNumber(args.mes),asNumber(args.ano));
     if (!chosen) return bad('Informe mês e ano válidos para esta consulta.');
+    // Se a pessoa falou um mês sem ano após um intervalo explícito, o backend
+    // valida o ano implícito pelo contexto, evitando janeiro/2026 após dezembro/2026.
+    // O modelo não consegue definir nem modificar esta referência de conversa.
+    const implicit=context.implicitPeriod;
+    if (implicit && args.mes===implicit.mes && Number.isInteger(implicit.ano)
+        && !['consultar_comparativo','consultar_compras_historicas'].includes(toolName)) {
+      chosen={mes:implicit.mes,ano:implicit.ano};
+    }
     const options={mes:chosen.mes,ano:chosen.ano};
     if(args.pessoa!==undefined) options.pessoa=cleanInput(args.pessoa);
     if(args.cartao!==undefined) options.cartao=cleanInput(args.cartao);
@@ -78,7 +86,13 @@ function createQueryExecutor({finance, knowledge}) {
     try {
       const output=finance.execute(toolName,options,{userId:context.userId,period:context.period});
       if(!output?.ok)return bad(String(output?.response||'Consulta não disponível.').slice(0,250));
-      const page=toolName.includes('acertos')?'summary':toolName.includes('faturas')?'cards-overview':toolName.includes('categoria')||toolName.includes('gastos')||toolName==='consultar_comparativo'?'analytics':'month';
+      // O Resumo é o destino de referência para valores individuais, cartões e acertos.
+      // Análises permanece o destino das categorias e tendências agregadas.
+      const page=toolName==='consultar_comparativo'
+        ? (options.tipo==='categorias'?'analytics':'summary')
+        : (toolName.includes('categoria')?'analytics':toolName==='consultar_faturas'?'cards-overview':
+            toolName.includes('compra') || toolName==='consultar_gastos_dia' || toolName==='consultar_gastos_por_dia'?'month':
+            toolName==='consultar_parcelas_futuras'?'cards-overview':'summary');
       const selected=options.periodos?.at(-1)||chosen;
       const href=`/${page}/${selected.ano}/${selected.mes}`;
       return {ok:true,response:String(output.response||'').slice(0,2800),references:knownRoute(href,!!context.isAdmin)?[{label:{summary:'Resumo','cards-overview':'Cartões e faturas',analytics:'Análises',month:'Compras'}[page],href}]:[]};
@@ -91,7 +105,7 @@ function createQueryExecutor({finance, knowledge}) {
   return {execute};
 }
 const definitions=[
-  {type:'function',function:{name:'consultar_financas',description:'Consulta dados FINANCEIROS autorizados da pessoa autenticada: faturas, valores pagos, acertos por pessoa, compras, categorias, séries mensais, parcelas e gastos por data. Para intervalo escolha assunto comparativo ou compras_historicas. Não envie IDs de usuário. Use mês e ano EXPLÍCITOS para evitar períodos errados.',parameters:{type:'object',properties:{assunto:{type:'string',enum:Object.keys(FINANCE_TOPICS)},mes:{type:'integer'},ano:{type:'integer'},pessoa:{type:'string'},cartao:{type:'string'},descricao:{type:'string'},dia:{type:'string',description:'Data da compra em AAAA-MM-DD'},tipo:{type:'string',enum:['gastos','faturas','acertos','categorias','completo']},inicio_mes:{type:'integer'},inicio_ano:{type:'integer'},fim_mes:{type:'integer'},fim_ano:{type:'integer'},quantos_meses:{type:'integer',description:'Número de meses até 24 para comparar, a partir do mês atual caso mês/ano não sejam informados.'}},required:['assunto'],additionalProperties:false}}},
+  {type:'function',function:{name:'consultar_financas',description:'Consulta FINANCEIRA do usuário autenticado, inclusive os acertos DELE com pessoas da rede (quanto uma pessoa pagou, deve e falta receber). Consultar Rafael nos acertos do usuário NÃO significa acessar a conta privada de Rafael. Para vários meses use assunto comparativo, tipo acertos e pessoa opcional; para gastos individuais use gastos/comparativo. Para datas e parcelas use respectivos assuntos. O servidor fixa a identidade. Não envie IDs de usuários, SQL nem tabelas.',parameters:{type:'object',properties:{assunto:{type:'string',enum:Object.keys(FINANCE_TOPICS)},mes:{type:'integer'},ano:{type:'integer'},pessoa:{type:'string'},cartao:{type:'string'},descricao:{type:'string'},dia:{type:'string',description:'Data da compra em AAAA-MM-DD'},tipo:{type:'string',enum:['gastos','faturas','acertos','categorias','completo']},inicio_mes:{type:'integer'},inicio_ano:{type:'integer'},fim_mes:{type:'integer'},fim_ano:{type:'integer'},quantos_meses:{type:'integer',description:'Número de meses até 24 para comparar, a partir do mês atual caso mês/ano não sejam informados.'}},required:['assunto'],additionalProperties:false}}},
   {type:'function',function:{name:'buscar_manual',description:'Busca no manual oficial como usar o AcerttaPay, suas telas, botões, regras e rotas de navegação. Consulte antes de ensinar passos ou indicar links.',parameters:{type:'object',properties:{pergunta:{type:'string',description:'Assunto ou dúvida sobre a utilização do aplicativo.'}},required:['pergunta'],additionalProperties:false}}}
 ];
 module.exports={createQueryExecutor,definitions,FINANCE_TOPICS};

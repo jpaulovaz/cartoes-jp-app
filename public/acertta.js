@@ -50,24 +50,50 @@
     if (!response.ok) throw new Error(data.error||'Não foi possível concluir a ação.');
     return data;
   }
-  // Only a small set of verified, relative application routes can become links.
-  // Everything else remains textContent, never innerHTML from model output.
-  function renderAnswer(element, content) {
-    const value=String(content||'');
-    const links=/\[([^\]\n]{1,55})\]\((\/[^\s)]{1,110})\)/g;
-    const allowed=/^\/(?:month|summary|cards-overview|analytics|detalhamento|bank-account)\/20\d{2}\/(?:[1-9]|1[0-2])$|^\/(?:geral|cards|people|pluggy|import|settings|acertta|admin)$/;
-    let position=0,match;
-    element.textContent='';
-    while ((match=links.exec(value))) {
-      element.appendChild(document.createTextNode(value.slice(position,match.index)));
-      const url=match[2];
-      if (allowed.test(url)) {
-        const anchor=document.createElement('a');anchor.href=url;anchor.textContent=match[1];anchor.className='ap-acertta-deeplink';
-        element.appendChild(anchor);
-      } else element.appendChild(document.createTextNode(match[0]));
-      position=match.index+match[0].length;
+  // Render a deliberately small subset of Markdown with DOM nodes. Model content
+  // never passes through innerHTML, and external/unverified URLs stay plain text.
+  const allowedLink=/^\/(?:month|summary|cards-overview|analytics|detalhamento|bank-account)\/20\d{2}\/(?:[1-9]|1[0-2])$|^\/(?:geral|cards|people|pluggy|import|settings|acertta|admin)$/;
+  function renderInline(parent,value) {
+    const text=String(value||'');
+    const pattern=/\[([^\]\n]{1,55})\]\((\/[^\s)]{1,110})\)|\*\*([^*\n]+)\*\*|`([^`\n]+)`|\*([^*\n]+)\*/g;
+    let index=0,m;
+    while((m=pattern.exec(text))!==null) {
+      if(m.index>index)parent.appendChild(document.createTextNode(text.slice(index,m.index)));
+      if(m[1]!==undefined) {
+        if(allowedLink.test(m[2])){
+          const a=document.createElement('a');a.href=m[2];a.className='ap-acertta-deeplink';a.textContent=m[1];parent.appendChild(a);
+        }else parent.appendChild(document.createTextNode(m[0]));
+      }else{
+        const tag=m[3]!==undefined?'strong':m[4]!==undefined?'code':'em';
+        const el=document.createElement(tag);el.textContent=m[3]??m[4]??m[5];parent.appendChild(el);
+      }
+      index=m.index+m[0].length;
     }
-    element.appendChild(document.createTextNode(value.slice(position)));
+    if(index<text.length)parent.appendChild(document.createTextNode(text.slice(index)));
+  }
+  function renderAnswer(element,content){
+    const lines=String(content||'').replace(/\r\n?/g,'\n').split('\n');
+    element.textContent='';
+    let currentList=null;
+    for(const rawLine of lines){
+      const line=rawLine.trim();
+      if(!line){currentList=null;continue;}
+      const heading=line.match(/^#{1,3}\s+(.+)$/);
+      if(heading){const h=document.createElement('h3');renderInline(h,heading[1]);element.appendChild(h);currentList=null;continue;}
+      const bullet=line.match(/^[-*•]\s+(.+)$/);
+      const numeric=line.match(/^\d+[.)]\s+(.+)$/);
+      if(bullet||numeric){
+        const tag=numeric?'ol':'ul';
+        if(!currentList||currentList.tagName.toLowerCase()!==tag){currentList=document.createElement(tag);element.appendChild(currentList);}
+        const li=document.createElement('li');renderInline(li,(bullet||numeric)[1]);currentList.appendChild(li);
+        continue;
+      }
+      currentList=null;
+      const quotation=line.match(/^>\s*(.+)$/);
+      const paragraph=document.createElement(quotation?'blockquote':'p');
+      renderInline(paragraph,quotation?quotation[1]:line);
+      element.appendChild(paragraph);
+    }
   }
   function message(role,content) {
     const el=document.createElement('div');

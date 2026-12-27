@@ -69,3 +69,13 @@ html.dark .ap-acertta-page {--ap-surface:#17262a;--ap-surface-soft:#26373a;--ap-
 
 .ap-acertta-deeplink {color:var(--ap-primary,#087d6b);text-decoration:underline;text-underline-offset:3px;font-weight:650;}
 .ap-acertta-deeplink:focus-visible {outline:2px solid currentColor;outline-offset:3px;border-radius:3px;}
+
+/* Verified, limited Markdown within assistant messages. No HTML from the model. */
+.ap-acertta-message[data-role="assistant"] {white-space:normal;}
+.ap-acertta-message[data-role="assistant"] p {margin:0 0 8px;}
+.ap-acertta-message[data-role="assistant"] p:last-child {margin-bottom:0;}
+.ap-acertta-message[data-role="assistant"] h3 {font-size:14px;line-height:1.4;font-weight:700;margin:8px 0 6px;}
+.ap-acertta-message[data-role="assistant"] ul,.ap-acertta-message[data-role="assistant"] ol {margin:3px 0 9px;padding-left:22px;list-style:revert;}
+.ap-acertta-message[data-role="assistant"] li {padding:2px 0;}
+.ap-acertta-message[data-role="assistant"] blockquote {margin:8px 0;padding:6px 10px;border-left:3px solid var(--ap-primary,#087d6b);color:var(--ap-text-muted,#667b7d);}
+.ap-acertta-message[data-role="assistant"] code {font-family:ui-monospace,SFMono-Regular,monospace;font-size:.92em;overflow-wrap:anywhere;}

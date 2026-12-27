@@ -1,0 +1,42 @@
+'use strict';
+
+// Date and topic continuity is calculated from this user's conversation only.
+// It does NOT determine authorization or choose a financial query from keywords.
+const {normalize,periodIntent}=require('./periods');
+const MONTHS=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const FINANCIAL_CONTEXT=/\b(?:gasto\w*|pag\w*|receb\w*|fatura\w*|acerto\w*|rateio\w*|compra\w*|saldo\w*|valor\w*|despesa\w*|compar\w*|cart\w*|parcela\w*)\b/;
+function recentFinancialContext(history) {
+  return (history||[]).filter(m=>m.role==='user').slice(-3).some(m=>FINANCIAL_CONTEXT.test(normalize(m.content)));
+}
+function inferredImplicitMonth(question,history,selected,now=new Date()) {
+  const text=normalize(question);
+  if(/\b20\d{2}\b|\b(?:passado|passada|anterior|retrasado|retrasada|proximo|proxima|que vem)\b/.test(text))return null;
+  const mentions=MONTHS.map((name,index)=>({name,mes:index+1})).filter(p=>new RegExp(`\\b${p.name}\\b`).test(text));
+  if(mentions.length!==1)return null;
+  const past=(history||[]).filter(m=>m.role==='user').slice().reverse();
+  for(const m of past){
+    const historical=normalize(m.content);
+    const explicit=/\b20\d{2}\b/.test(historical) || /\b(?:ultim|proxim|trimestre|semestre|ano passado)\w*/.test(historical);
+    if(!explicit)continue;
+    const intent=periodIntent(m.content,selected,now);
+    if(intent.kind==='error'||!intent.periods?.length)continue;
+    const anchor=intent.periods.at(-1);
+    const candidates=[-1,0,1].map(n=>({mes:mentions[0].mes,ano:anchor.ano+n}));
+    const diff=p=>(p.ano-anchor.ano)*12+p.mes-anchor.mes;
+    candidates.sort((a,b)=>Math.abs(diff(a))-Math.abs(diff(b))||diff(b)-diff(a));
+    return {mes:mentions[0].mes,ano:candidates[0].ano};
+  }
+  return null;
+}
+function responseConflictsWithImplicitPeriod(answer,implicit){
+  if(!implicit || !Number.isInteger(implicit.mes) || !Number.isInteger(implicit.ano))return false;
+  const text=normalize(answer);
+  const name=MONTHS[implicit.mes-1];
+  if(!name)return false;
+  const named=new RegExp(`\\b${name}\\s+(?:de\\s+)?(20\\d{2})\\b`,'g');
+  for(const m of text.matchAll(named))if(Number(m[1])!==implicit.ano)return true;
+  const numeric=new RegExp(`\\b0?${implicit.mes}\\/(20\\d{2})\\b`,'g');
+  for(const m of text.matchAll(numeric))if(Number(m[1])!==implicit.ano)return true;
+  return false;
+}
+module.exports={recentFinancialContext,inferredImplicitMonth,responseConflictsWithImplicitPeriod};

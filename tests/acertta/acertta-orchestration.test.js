@@ -103,7 +103,7 @@ test('pergunta sobre uso do app consulta manual e acrescenta somente rota autori
     response({role:'assistant',tool_calls:[tool('buscar_manual',{pergunta:'Como cadastrar uma nova compra no PWA?'})]}) :
     response({role:'assistant',content:'Toque em + e selecione Nova compra. Depois preencha e salve.'})});
   const r=await service.getReply(convo(1,'Como cadastro uma compra?'));
-  assert.equal(r.status,200);assert.match(r.answer,/Abrir:.*\/month\/2026\/12/);
+  assert.equal(r.status,200);assert.match(r.answer,/\[Abrir Compras\]\(\/month\/2026\/12\)/);
 });
 test('não há leitura de banco por SQL fornecido pelo modelo, mesmo com instrução de outra conta',async()=>{
   recorded.length=0;let count=0;

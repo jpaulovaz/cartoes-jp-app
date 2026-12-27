@@ -1,5 +1,15 @@
 # AcerttaPay
 
+## AcerttaPay 8.9.0 — consultas especificas e respostas fundamentadas da Acertta
+
+- Nova pesquisa de **gastos pessoais filtrados** por descrição, categoria ou cartão, com total calculado a partir dos rateios do próprio perfil, sem confundir gasto geral com um item específico.
+- Nova consulta **compras recentes** independente do mês selecionado, usando data da compra; os itens exibem valores integrais, não uma soma presumida do usuário.
+- Validação de evidências por assunto, pessoa, período e filtros. O backend rejeita números de consultas incompatíveis, reduz inversões entre recebido/atribuído/pendente e solicita nova consulta quando necessário.
+- Continuidade de mês para perguntas como “E o João Suassuna?”, sem ampliar acesso a contas de terceiros. Links internos são aprovados no backend e exibidos uma vez.
+- Markdown seguro com melhor legibilidade e tratamento de entidades numéricas sem interpretar HTML externo.
+- Novas regressões de SQLite, isolamento de usuários, conversas encadeadas e respostas equivocadas. Sem migration, dependências npm, `.env` ou mudança nos contratos financeiros. Pré-Produção: `scripts/install-preprod-8.9.0.sh`.
+- Consulte `docs/releases/8.9.0.md` e `docs/CONTINUIDADE_8.9.0.md`. Homologação real no Ollama Qwen3 e PWA continua pendente.
+
 ## AcerttaPay 8.8.1 — correções de compreensão e ajuda da Acertta
 
 - Consultas de pagamentos e acertos de pessoas da **própria rede** deixam de ser confundidas com acesso à conta privada delas. Nenhuma permissão foi ampliada.
@@ -35,7 +45,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.8.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.9.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

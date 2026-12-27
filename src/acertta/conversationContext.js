@@ -4,7 +4,7 @@
 // It does NOT determine authorization or choose a financial query from keywords.
 const {normalize,periodIntent}=require('./periods');
 const MONTHS=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-const FINANCIAL_CONTEXT=/\b(?:gasto\w*|pag\w*|receb\w*|fatura\w*|acerto\w*|rateio\w*|compra\w*|saldo\w*|valor\w*|despesa\w*|compar\w*|cart\w*|parcela\w*)\b/;
+const FINANCIAL_CONTEXT=/\b(?:gasto\w*|pag\w*|receb\w*|fatura\w*|acerto\w*|rateio\w*|compra\w*|saldo\w*|valor\w*|despesa\w*|compar\w*|cart\w*|parcela\w*|dev\w*|falta\w*|receber)\b/;
 function recentFinancialContext(history) {
   return (history||[]).filter(m=>m.role==='user').slice(-3).some(m=>FINANCIAL_CONTEXT.test(normalize(m.content)));
 }
@@ -39,4 +39,19 @@ function responseConflictsWithImplicitPeriod(answer,implicit){
   for(const m of text.matchAll(numeric))if(Number(m[1])!==implicit.ano)return true;
   return false;
 }
-module.exports={recentFinancialContext,inferredImplicitMonth,responseConflictsWithImplicitPeriod};
+// Perguntas curtas sobre outra pessoa herdam o ultimo mes explicitado na conversa
+// DO USUARIO, nao um valor presente numa resposta gerada pelo modelo.
+function inferredContinuationMonth(question,history,selected,now=new Date()) {
+  const q=normalize(question);
+  if(!/^(?:e\b|mas\s+e\b|quanto\s+ao?\b)/.test(q))return null;
+  if(/\b20\d{2}\b|\b(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|passado|proximo)\b/.test(q))return null;
+  const prior=(history||[]).filter(m=>m.role==='user').slice().reverse();
+  for(const m of prior) {
+    const t=normalize(m.content);
+    if(!/\b20\d{2}\b|\b(?:ultimos?|mes passado|proximo mes)\b/.test(t))continue;
+    const intent=periodIntent(m.content,selected,now);
+    if(intent.kind!=='error' && intent.periods?.length)return intent.periods.at(-1);
+  }
+  return null;
+}
+module.exports={recentFinancialContext,inferredImplicitMonth,inferredContinuationMonth,responseConflictsWithImplicitPeriod};

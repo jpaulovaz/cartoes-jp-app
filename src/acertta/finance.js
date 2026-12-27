@@ -55,7 +55,9 @@ function createFinancialTools({ getSummary, getAnalytics, getPurchases }) {
           : `Não encontrei acertos registrados para ${personName} na sua conta em ${period.label}.` };
         const owed = Number(match.total_cents || 0);
         const paid = Number(match.paid_cents || 0);
-        return { ok: true, response: `${match.person_name}, em ${period.label}:\nTotal atribuído: ${money(owed)}\nRecebido registrado: ${money(paid)}\nFalta receber: ${money(Math.max(0, owed - paid))}${paid > owed ? `\nRecebimento acima do atribuído: ${money(paid - owed)}` : ''}\n\nEsses pagamentos são os valores registrados no AcerttaPay, não comprovantes bancários.` };
+        return { ok: true, response: `${match.person_name}, em ${period.label}:\nTotal atribuído: ${money(owed)}\nRecebido registrado: ${money(paid)}\nFalta receber: ${money(Math.max(0, owed - paid))}${paid > owed ? `\nRecebimento acima do atribuído: ${money(paid - owed)}` : ''}\n\nEsses pagamentos são os valores registrados no AcerttaPay, não comprovantes bancários.`,
+          evidence:{topic:'acertos',filters:{pessoa:match.person_name},periods:[{mes:period.month,ano:period.year}],
+            metrics:[{name:'attributed',cents:owed},{name:'received',cents:paid},{name:'remaining',cents:Math.max(0,owed-paid)}]} };
       }
       if (!rows.length) return { ok: true, response: `Não há acertos registrados em ${period.label} na sua conta.` };
       const total = rows.reduce((sum, r) => sum + Number(r.total_cents || 0), 0);

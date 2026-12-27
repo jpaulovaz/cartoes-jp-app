@@ -76,12 +76,15 @@ test('compras: competência efetiva e filtro do dono em SQL real, sem vazamento 
   db.exec(`
     CREATE TABLE cards(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL);
     CREATE TABLE imports(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, month INTEGER, year INTEGER);
+    CREATE TABLE people(id INTEGER PRIMARY KEY,user_id INTEGER,is_owner INTEGER,profile_kind TEXT,status TEXT);
+    CREATE TABLE purchase_categories(id INTEGER PRIMARY KEY,user_id INTEGER,name TEXT,normalized_name TEXT);
+    CREATE TABLE allocations(id INTEGER PRIMARY KEY,user_id INTEGER,transaction_id INTEGER,person_id INTEGER,share_cents INTEGER);
     CREATE TABLE transactions(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, card_id INTEGER NOT NULL,
-      import_id INTEGER, due_month INTEGER, due_year INTEGER, description TEXT, amount_cents INTEGER, txn_date TEXT);
+      import_id INTEGER, due_month INTEGER, due_year INTEGER, description TEXT, amount_cents INTEGER, txn_date TEXT,purchase_category_id INTEGER);
     INSERT INTO cards VALUES(10,1,'Local'),(20,2,'Outro');
     INSERT INTO imports VALUES(1,1,12,2026);
-    INSERT INTO transactions VALUES(1,1,10,1,NULL,NULL,'Mercado',6500,'2026-12-01');
-    INSERT INTO transactions VALUES(2,2,20,NULL,12,2026,'Segredo',999999,'2026-12-02');
+    INSERT INTO transactions VALUES(1,1,10,1,NULL,NULL,'Mercado',6500,'2026-12-01',NULL);
+    INSERT INTO transactions VALUES(2,2,20,NULL,12,2026,'Segredo',999999,'2026-12-02',NULL);
   `);
   const repo=createPurchasesRepository(db);
   assert.deepEqual(repo.list(1,12,2026).map(x=>x.description),['Mercado']);

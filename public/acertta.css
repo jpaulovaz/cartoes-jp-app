@@ -79,3 +79,19 @@ html.dark .ap-acertta-page {--ap-surface:#17262a;--ap-surface-soft:#26373a;--ap-
 .ap-acertta-message[data-role="assistant"] li {padding:2px 0;}
 .ap-acertta-message[data-role="assistant"] blockquote {margin:8px 0;padding:6px 10px;border-left:3px solid var(--ap-primary,#087d6b);color:var(--ap-text-muted,#667b7d);}
 .ap-acertta-message[data-role="assistant"] code {font-family:ui-monospace,SFMono-Regular,monospace;font-size:.92em;overflow-wrap:anywhere;}
+
+/* Acertta 8.9.0: leitura hierarquizada, sem cards ou indicadores artificiais. */
+.ap-acertta-message[data-role="assistant"] {line-height:1.62;font-size:14px;letter-spacing:.002em;}
+.ap-acertta-message[data-role="assistant"] h3 {font-size:15px;line-height:1.4;margin:4px 0 10px;letter-spacing:-.01em;}
+.ap-acertta-message[data-role="assistant"] strong {font-weight:740;font-variant-numeric:tabular-nums;}
+.ap-acertta-message[data-role="assistant"] ul,.ap-acertta-message[data-role="assistant"] ol {margin:8px 0 11px;padding-left:21px;}
+.ap-acertta-message[data-role="assistant"] li {line-height:1.55;padding:3px 0;}
+.ap-acertta-message[data-role="assistant"] .ap-acertta-deeplink {display:inline-flex;align-items:center;
+  padding:6px 11px;border-radius:10px;text-decoration:none;background:rgba(7,125,107,.09);
+  color:var(--ap-primary,#087d6b);font-weight:680;max-width:100%;overflow-wrap:anywhere;}
+.ap-acertta-message[data-role="assistant"] .ap-acertta-deeplink:hover {background:rgba(7,125,107,.16);}
+html.dark .ap-acertta-message[data-role="assistant"] .ap-acertta-deeplink {color:#8cdec8;background:rgba(7,125,107,.25);}
+@media (max-width:720px) {
+  .ap-acertta-message[data-role="assistant"] {font-size:14px;line-height:1.55;}
+  .ap-acertta-message[data-role="assistant"] h3 {font-size:14px;}
+}

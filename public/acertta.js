@@ -53,9 +53,16 @@
   // Render a deliberately small subset of Markdown with DOM nodes. Model content
   // never passes through innerHTML, and external/unverified URLs stay plain text.
   const allowedLink=/^\/(?:month|summary|cards-overview|analytics|detalhamento|bank-account)\/20\d{2}\/(?:[1-9]|1[0-2])$|^\/(?:geral|cards|people|pluggy|import|settings|acertta|admin)$/;
+  function decodeText(value){
+    // Decodifica apenas entidades NUMERICAS como texto, nunca como HTML.
+    return String(value||'').replace(/&#(?:x([a-f0-9]{1,6})|([0-9]{1,7}));/gi,(_match,hex,dec)=>{
+      const cp=parseInt(hex||dec,hex?16:10);
+      return cp>=32 && cp<=0x10ffff && !(cp>=0xd800&&cp<=0xdfff)?String.fromCodePoint(cp):' ';
+    }).replace(/&nbsp;/gi,' ').replace(/\\([*`\[\]\\])/g,'$1');
+  }
   function renderInline(parent,value) {
-    const text=String(value||'');
-    const pattern=/\[([^\]\n]{1,55})\]\((\/[^\s)]{1,110})\)|\*\*([^*\n]+)\*\*|`([^`\n]+)`|\*([^*\n]+)\*/g;
+    const text=decodeText(value);
+    const pattern=/\[([^\]\n]{1,55})\]\((\/[^\s)]{1,110})\)|\*\*([^\n]+?)\*\*|`([^`\n]+)`|\*([^*\n]+)\*/g;
     let index=0,m;
     while((m=pattern.exec(text))!==null) {
       if(m.index>index)parent.appendChild(document.createTextNode(text.slice(index,m.index)));

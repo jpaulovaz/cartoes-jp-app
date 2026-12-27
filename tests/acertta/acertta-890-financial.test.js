@@ -4,7 +4,9 @@ const assert=require('node:assert/strict');
 const {createPurchasesRepository}=require('../../src/acertta/purchasesRepository');
 const {createPurchaseInsights}=require('../../src/acertta/purchaseInsights');
 const {createQueryExecutor}=require('../../src/acertta/query');
-const {createAcerttaService,validAnswer}=require('../../src/acertta/service');
+const {createAcerttaService: createServiceReal,validAnswer}=require('../../src/acertta/service');
+const {domainModelMock}=require('./helpers/domain-model-mock');
+const createAcerttaService=(options)=>createServiceReal({...options,modelClient:domainModelMock(options.fetchImpl)});
 const {inferredContinuationMonth}=require('../../src/acertta/conversationContext');
 const {requirements,groundedFacts}=require('../../src/acertta/grounding');
 function createTestDb(){

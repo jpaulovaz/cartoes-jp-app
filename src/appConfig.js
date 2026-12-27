@@ -54,6 +54,15 @@ const SETTING_SECTIONS = [
     icon: 'archive'
   },
   {
+    key: 'acertta',
+    title: 'Acertta — assistente Gemini',
+    eyebrow: 'Conversas com IA',
+    description: 'Gerencia a assistente com Gemini. A chave da API é compartilhada com Fatura em PDF; modelo e consumo são independentes.',
+    shortDescription: 'Modelo, limite de uso e envio de dados ao Gemini.',
+    group: 'operations',
+    icon: 'sparkles'
+  },
+  {
     key: 'statementPdf',
     title: 'Fatura em PDF com IA',
     eyebrow: 'Importação assistida',
@@ -614,6 +623,52 @@ const SETTING_DEFINITIONS = [
     defaultValue: '1',
     required: false,
     autoReload: true
+  },
+  {
+    key: 'ACERTTA_GEMINI_ENABLED',
+    section: 'acertta',
+    label: 'Ativar conversas com Gemini (nuvem)',
+    helper: 'Ao ativar, perguntas e resultados financeiros autorizados serão enviados à API do Google. Use projeto com faturamento pago, confira condições de privacidade e informe os usuários. A importação de faturas não é alterada.',
+    input: 'switch',
+    defaultValue: '0',
+    required: false,
+    autoReload: true
+  },
+  {
+    key: 'ACERTTA_GEMINI_MODEL',
+    section: 'acertta',
+    label: 'Modelo Gemini da Acertta',
+    helper: 'Independente do modelo Gemini utilizado para converter faturas em PDF.',
+    input: 'select',
+    options: [
+      {value:'gemini-3.1-flash-lite',label:'Gemini 3.1 Flash-Lite (econômico)'},
+      {value:'gemini-3.5-flash-lite',label:'Gemini 3.5 Flash-Lite'}
+    ],
+    defaultValue: 'gemini-3.1-flash-lite',
+    required: false,
+    autoReload: true
+  },
+  {
+    key: 'ACERTTA_GEMINI_DAILY_REQUESTS',
+    section: 'acertta',
+    label: 'Limite de requisições Gemini por dia',
+    helper: 'Limite aproximado por processo PM2. Inclui as consultas intermediárias da IA, não apenas as perguntas. Configure também cotas e alerta de orçamento no Google.',
+    input: 'number',
+    defaultValue: '120',min:10,max:5000,step:10,required:false,autoReload:true
+  },
+  {
+    key: 'ACERTTA_GEMINI_OUTPUT_TOKENS',
+    section: 'acertta',
+    label: 'Limite de tokens por resposta do modelo',
+    helper: 'Limita o tamanho da geração e ajuda a controlar custo e respostas interrompidas.',
+    input:'number',defaultValue:'1400',min:500,max:2400,step:100,required:false,autoReload:true
+  },
+  {
+    key: 'ACERTTA_GEMINI_TIMEOUT_MS',
+    section: 'acertta',
+    label: 'Timeout de cada chamada Gemini (ms)',
+    helper: 'Cada pergunta pode precisar de mais de uma chamada para executar ferramentas autorizadas.',
+    input:'number',defaultValue:'45000',min:10000,max:90000,step:1000,required:false,autoReload:true
   },
   {
     key: 'STATEMENT_PDF_GEMINI_ENABLED',

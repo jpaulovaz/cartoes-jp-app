@@ -10,6 +10,7 @@ const {createAcerttaController}=require('./controller');
 const {createKnowledgeSearch}=require('./knowledge');
 const {createQueryExecutor}=require('./query');
 const {createPurchaseInsights}=require('./purchaseInsights');
+const {createGeminiSettings}=require('./geminiSettings');
 
 function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,getSummary,getAnalytics,fetchImpl}) {
   const repo=createAcerttaRepository(db);
@@ -23,7 +24,8 @@ function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,g
     execute:(name,args,context)=>purchaseNames.has(name)?purchaseInsights.execute(name,args,context):advancedNames.has(name)?advanced.execute(name,args,context):existing.execute(name,args,context)};
   const knowledge=createKnowledgeSearch();
   const queryExecutor=createQueryExecutor({finance,knowledge});
-  const service=createAcerttaService({repo,finance,getSummary,knowledge,queryExecutor, ...(fetchImpl?{fetchImpl}:{})});
+  const service=createAcerttaService({repo,finance,getSummary,knowledge,queryExecutor,
+    getGeminiConfig:createGeminiSettings(db),...(fetchImpl?{fetchImpl}:{})});
   const ctrl=createAcerttaController({repo,service,createCsrfToken});
   const router=express.Router();
   router.use(ensureAuthenticated);

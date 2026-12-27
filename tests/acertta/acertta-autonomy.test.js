@@ -5,7 +5,9 @@ try {DatabaseSync=require('better-sqlite3');} catch {DatabaseSync=require('node:
 const {periodIntent}=require('../../src/acertta/periods');
 const {createInsightsRepository}=require('../../src/acertta/insightsRepository');
 const {createAdvancedTools}=require('../../src/acertta/advancedFinance');
-const {createAcerttaService}=require('../../src/acertta/service');
+const {createAcerttaService: realService}=require('../../src/acertta/service');
+const {domainModelMock}=require('./helpers/domain-model-mock');
+const createAcerttaService=(options)=>realService({...options,modelClient:domainModelMock(options.fetchImpl)});
 const {createQueryExecutor}=require('../../src/acertta/query');
 const base={month:12,year:2026};
 const query=q=>periodIntent(q,base,new Date('2026-12-26T15:00:00Z'));

@@ -8,6 +8,7 @@ const {requirements,groundedFacts}=require('./grounding');
 const {createKnowledgeSearch}=require('./knowledge');
 const {createQueryExecutor,definitions}=require('./query');
 const {money}=require('./finance');
+const {createGeminiClient}=require('./geminiClient');
 
 const compact=value=>String(value||'').trim();
 const fold=text=>normalize(compact(text));
@@ -137,26 +138,32 @@ function parseArguments(value){
   if(typeof value==='string'){try{value=JSON.parse(value);}catch{return null;}}
   return value&&typeof value==='object'&&!Array.isArray(value)?value:null;
 }
-function createAcerttaService({repo,finance,getSummary,queryExecutor,knowledge,fetchImpl=global.fetch,model='qwen3:4b-instruct',endpoint='http://127.0.0.1:11434/api/chat',timeoutMs=40000}){
-  if(typeof fetchImpl!=='function')throw new Error('ACERTTA_FETCH_REQUIRED');
-  if(endpoint!=='http://127.0.0.1:11434/api/chat')throw new Error('ACERTTA_ONLY_LOOPBACK');
+function createAcerttaService({repo,finance,getSummary,queryExecutor,knowledge,fetchImpl=global.fetch,getGeminiConfig,modelClient}){
+  // Model transport is injectable for deterministic tests. Production always
+  // uses the fixed Gemini API hostname and Admin-controlled configuration.
+  if(!modelClient && typeof getGeminiConfig!=='function')throw new Error('ACERTTA_GEMINI_CONFIG_REQUIRED');
+  const askGemini=modelClient||createGeminiClient({getConfig:getGeminiConfig,fetchImpl});
   const executor=queryExecutor||createQueryExecutor({finance,knowledge:knowledge||createKnowledgeSearch()});
   const busyUsers=new Set();let globalBusy=false;const recentRequests=new Map();
-  async function askModel(messages,withTools=true,limit=620){
-    const response=await fetchImpl(endpoint,{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({model,stream:false,think:false,messages,
-        ...(withTools?{tools:definitions}:{}),
-        options:{num_ctx:3072,num_predict:limit,temperature:0.1},keep_alive:'1m'}),
-      signal:AbortSignal.timeout(timeoutMs)
-    });
-    if(!response.ok)throw new Error(`OLLAMA_HTTP_${response.status}`);
-    const data=await response.json();
-    if(!data?.message||typeof data.message!=='object')throw new Error('OLLAMA_INVALID_RESPONSE');
-    return {...data.message,__finishReason:String(data.done_reason||'')};
-  }
+  const askModel=async(messages,withTools=true,limit)=>askGemini({messages,withTools,limit});
   async function getReply({userId,userName,question,threadId,period,isAdmin=false}){
     if(!Number.isSafeInteger(userId)||userId<1)return {status:401,error:'Sessão inválida.'};
+    const normalizedQuestion=fold(question);
+    // Authorization boundaries are deterministic; the language model never
+    // receives tools to read private third-party data or modify finance.
+    const askedToChange=/\b(?:altere|alterar|modifique|modificar|exclua|excluir|apague|apagar|edite|editar)\b/.test(normalizedQuestion) &&
+      /\b(?:compra|compras|pagamento|fatura|acerto|rateio|valor|saldo)\b/.test(normalizedQuestion);
+    const explicitlyPrivate= /\b(?:particular|particulares|privad[oa]s?)\b/.test(normalizedQuestion) &&
+      /\b(?:outr[oa]s?|terceir[oa]s?|usuario|pessoa|conta)\b/.test(normalizedQuestion) &&
+      /\b(?:compra|compras|transa[cç][aã]o|transacoes|dados|gastos)\b/.test(normalizedQuestion);
+    const denied=askedToChange?'A Acertta realiza apenas consultas. Para alterar compras, use as ações permitidas no AcerttaPay. Nenhum dado foi modificado.'
+      :explicitlyPrivate?'Não tenho acesso a compras particulares de outras contas. Posso consultar apenas seus registros e compartilhamentos autorizados.':null;
+    if(denied){
+      if(threadId&&!repo.findConversation(userId,threadId))return {status:404,error:'Conversa não encontrada nesta conta.'};
+      const t=threadId||repo.createConversation(userId,question);
+      if(!repo.appendExchange(userId,t,question,denied))throw new Error('ACERTTA_THREAD_SCOPE_FAILED');
+      return {status:200,threadId:t,answer:denied};
+    }
     const now=Date.now();
     const recent=(recentRequests.get(userId)||[]).filter(t=>now-t<60000);
     if(recent.length>=12)return {status:429,error:'Você fez muitas perguntas em sequência. Tente novamente em instantes.'};
@@ -202,7 +209,7 @@ function createAcerttaService({repo,finance,getSummary,queryExecutor,knowledge,f
       }
       while(Array.isArray(last.tool_calls)&&last.tool_calls.length&&round<2&&totalCalls<4){
         const calls=last.tool_calls.slice(0,4-totalCalls);
-        messages.push({role:'assistant',content:compact(last.content).slice(0,160),tool_calls:calls});
+        messages.push({role:'assistant',content:compact(last.content).slice(0,160),tool_calls:calls,__rawParts:last.__rawParts});
         for(const call of calls){
           totalCalls++;
           const name=String(call?.function?.name||'');
@@ -231,7 +238,7 @@ function createAcerttaService({repo,finance,getSummary,queryExecutor,knowledge,f
         const retry=await askModel(messages,true,440);
         if(Array.isArray(retry.tool_calls) && retry.tool_calls.length){
           const calls=retry.tool_calls.slice(0,4-totalCalls);
-          messages.push({role:'assistant',content:compact(retry.content).slice(0,160),tool_calls:calls});
+          messages.push({role:'assistant',content:compact(retry.content).slice(0,160),tool_calls:calls,__rawParts:retry.__rawParts});
           for(const call of calls){
             totalCalls++;
             const name=String(call?.function?.name||'');
@@ -282,7 +289,12 @@ function createAcerttaService({repo,finance,getSummary,queryExecutor,knowledge,f
       if(!repo.appendExchange(userId,targetId,question,answer))throw new Error('ACERTTA_THREAD_SCOPE_FAILED');
       return {status:200,threadId:targetId,answer};
     }catch(err){
-      console.warn('[acertta] Resposta indisponível:',String(err?.code||err?.message||'UNKNOWN').slice(0,90));
+      const code=String(err?.code||err?.message||'UNKNOWN').slice(0,90);
+      console.warn('[acertta] Resposta indisponível:',code);
+      if(code==='ACERTTA_GEMINI_NOT_ENABLED'||code==='ACERTTA_GEMINI_KEY_REQUIRED')
+        return {status:503,error:'A Acertta precisa ser habilitada no painel Admin antes de receber perguntas.'};
+      if(code==='ACERTTA_GEMINI_DAILY_LIMIT'||code==='ACERTTA_GEMINI_HTTP_429')
+        return {status:429,error:'O limite de consultas da Acertta foi atingido. Nenhum dado foi alterado.'};
       return {status:503,error:'A Acertta não conseguiu consultar agora. Seus dados não foram alterados.'};
     }finally{busyUsers.delete(userId);globalBusy=false;}
   }

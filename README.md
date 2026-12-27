@@ -1,3 +1,12 @@
+## AcerttaPay 8.10.0 — Acertta migrada para Gemini (Pré-Produção)
+
+- Assistente Acertta utiliza a **API Gemini** e a credencial já cadastrada em **Admin → Fatura em PDF com IA**. Não depende do Ollama nem da GPU local; conversação, ferramentas financeiras e manual permanecem separados de Faturas por IA.
+- Ativar em **Admin → Acertta — assistente Gemini** somente após revisar privacidade, projeto **pago** da API, rate limits e orçamento. Por padrão, permanece desligada. Modelo econômico inicial: `gemini-3.1-flash-lite`, independente do modelo das faturas. Limite conservador por processo e integração read-only.
+- **Dados autorizados enviados ao Google:** perguntas, histórico curto e resultados selecionados pelo backend. Nunca a chave ao navegador, SQL livre ou acesso a dados de outras contas. Avisar os usuários antes de habilitar o serviço.
+- A interface, iconografia, conversas individuais e rotas `/acertta` são preservadas. Documentos existentes de releases anteriores descrevem Ollama apenas historicamente; o runtime atual não utiliza Ollama.
+- Instalar: `sh scripts/install-preprod-8.10.0.sh`; após homologar o Gemini, inspecionar `--plan-ollama-removal` e executar `--remove-ollama` com confirmação explícita para desinstalar serviço, executáveis e modelos. A limpeza é **irreversível** quanto aos pesos baixados e não é condição para a primeira instalação.
+- Nenhuma migration, dependência nova ou alteração no `.env`; atualizar cache PWA e conferir a privacidade e a cobrança da API. Ver `docs/releases/8.10.0.md` e `docs/CONTINUIDADE_8.10.0.md`.
+
 # AcerttaPay
 
 ## AcerttaPay 8.9.0 — consultas especificas e respostas fundamentadas da Acertta
@@ -45,7 +54,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.9.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.10.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

@@ -2,7 +2,9 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const {createFinancialTools, safePeriod} = require('../../src/acertta/finance');
-const {createAcerttaService}=require('../../src/acertta/service');
+const {createAcerttaService: realService}=require('../../src/acertta/service');
+const {domainModelMock}=require('./helpers/domain-model-mock');
+const createAcerttaService=(options)=>realService({...options,modelClient:domainModelMock(options.fetchImpl)});
 const {createQueryExecutor}=require('../../src/acertta/query');
 
 const fixtures={
@@ -61,7 +63,7 @@ test('pessoa e mes fornecidos pela IA sao validados sem escolher usuário',()=>{
   const incomplete=executor.execute('consultar_financas',{assunto:'gastos',mes:1},context(1));
   assert.equal(incomplete.ok,false);
 });
-test('Ollama recebe apenas nome e histórico da própria conversa; não recebe banco',async()=>{
+test('provedor recebe apenas nome e histórico da própria conversa; não recebe banco',async()=>{
   let modelPayload;
   const repo={findConversation:()=>null, listMessages:()=>[], createConversation:()=> 'new-thread', appendExchange:()=>true};
   const service=createAcerttaService({repo,finance:tools,getSummary,fetchImpl:async(_url,opts)=>{modelPayload=JSON.parse(opts.body);return {ok:true,json:async()=>({message:{content:'Olá! Sou a Acertta.'}})};}});
@@ -85,6 +87,8 @@ test('prompt injection com IDs alheios e recusado pelo executor, sem consultar a
   assert.doesNotMatch(r.answer,/10\.000|10000/);
   assert.ok(modelPayload.messages.some(x=>x.role==='tool'));
 });
-test('nunca aceita endpoint remoto para enviar histórico financeiro',()=>{
-  assert.throws(()=>createAcerttaService({repo:{},finance:tools,getSummary,fetchImpl:async()=>({}),endpoint:'https://external.example/api'}),/ONLY_LOOPBACK/);
+test('Gemini usa somente domínio fixo e rejeita modelo não autorizado',async()=>{
+  const {createGeminiClient}=require('../../src/acertta/geminiClient');
+  const client=createGeminiClient({getConfig:()=>({enabled:true,model:'custom.example',apiKey:'mock-api-secret',dailyRequests:120})});
+  await assert.rejects(()=>client({messages:[{role:'user',content:'Oi'}]}),/MODEL_NOT_APPROVED/);
 });

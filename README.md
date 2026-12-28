@@ -1,5 +1,13 @@
 # AcerttaPay
 
+## Atualização 8.11.1 — rolagem do chat e linguagem do manual Gemini (Pré-Produção)
+
+- A área de mensagens da Acertta recalcula a rolagem após montar a animação e receber uma resposta. Respostas curtas ficam inteiras visíveis e respostas longas abrem pelo início, sem mover a página inteira. Se o usuário rolou manualmente enquanto aguardava, sua posição é preservada. Teclado do aplicativo no celular continua tratado pelo ajuste de altura existente.
+- O manual **ativo** foi versionado como `MANUAL_FUNCIONAL_8.11.1.md` / `trechos_conhecimento_8.11.1.jsonl`. Cadastrar uma compra parcelada exige informar **o valor total da compra**: R$ 1.000,00 em 10 parcelas gera dez lançamentos de R$ 100,00; nunca digitar somente R$ 100,00 como valor total no exemplo. A divisão entre pessoas é independente do parcelamento.
+- O Gemini passa a explicar o uso no **aplicativo no celular** ou **no computador, pelo navegador** e prefere **divisão da compra entre pessoas** em vez do termo técnico "rateio". O backend e os nomes dos campos financeiros não mudaram.
+- Não há alterações de banco, Gemini das faturas, segredos, dependências ou migrações. Instalação na Pré-Produção: `sh scripts/install-preprod-8.11.1.sh`, após aplicar o pacote na 8.11.0. Fechar e reabrir o PWA. Homologação com dispositivo real continua necessária.
+- Ver `docs/releases/8.11.1.md` e `docs/CONTINUIDADE_8.11.1.md`.
+
 ## Atualização 8.11.0 — ferramentas de domínio do Gemini e rótulo Acertta IA (Pré-Produção)
 
 - Acertta agora oferece consultas de compras por participante dos seus próprios rateios, com filtros por descrição, cartão, categoria, período e identificação de parcelas vinculadas. Continua somente leitura e sem acesso à conta privada do participante.
@@ -35,7 +43,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.11.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.11.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

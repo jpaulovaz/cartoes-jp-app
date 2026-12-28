@@ -29,6 +29,7 @@
     const top=Math.max(root.getBoundingClientRect().top,vv?vv.offsetTop:0);
     const h=Math.max(150,Math.floor(bottom-top-5));
     root.style.setProperty('--acertta-mobile-height',`${h}px`);
+    if(busy && !userMovedDuringRequest){const loading=box.querySelector('.ap-acertta-message.ap-acertta-loading');if(loading)queueChatScroll(loading,'end');}
   }
   function scheduleFit(){if(!resizeQueued){resizeQueued=true;requestAnimationFrame(fitMobileChat);}}
   window.addEventListener('resize',scheduleFit,{passive:true});
@@ -107,9 +108,42 @@
     el.className='ap-acertta-message';el.dataset.role=role;
     if (role==='assistant') renderAnswer(el,content);else el.textContent=String(content||'');
     if (box.querySelector('.ap-acertta-welcome')) box.textContent='';
-    box.appendChild(el);box.scrollTop=box.scrollHeight;
+    box.appendChild(el);queueChatScroll(el);
     return el;
   }
+  // Rola somente a lista de mensagens, depois do conteudo ser renderizado.
+  // O modo "answer" mostra o INICIO de uma resposta maior que a area visivel.
+  let scrollFrame=0, userMovedDuringRequest=false;
+  function scrollTargetForMessage(view, mode) {
+    const maximum=Math.max(0, view.scrollHeight-view.viewportHeight);
+    if(mode==='answer' && view.messageHeight>view.viewportHeight-24) {
+      return Math.max(0,Math.min(maximum,view.scrollTop+view.messageTop-view.viewportTop-12));
+    }
+    return maximum;
+  }
+  function queueChatScroll(element,mode='end',force=false){
+    if(!element || (!force && busy && userMovedDuringRequest))return;
+    if(scrollFrame)cancelAnimationFrame(scrollFrame);
+    scrollFrame=requestAnimationFrame(()=>{
+      scrollFrame=0;
+      if(!box.contains(element) || (!force && busy && userMovedDuringRequest))return;
+      const viewport=box.getBoundingClientRect();
+      const message=element.getBoundingClientRect();
+      box.scrollTop=scrollTargetForMessage({
+        scrollTop:box.scrollTop,scrollHeight:box.scrollHeight,
+        viewportHeight:box.clientHeight,viewportTop:viewport.top,
+        messageHeight:message.height,messageTop:message.top
+      },mode);
+    });
+  }
+  // Se a pessoa rolar a conversa enquanto o Gemini responde, nao tomar o controle.
+  const markUserMoved=()=>{if(busy)userMovedDuringRequest=true;};
+  box.addEventListener('wheel',markUserMoved,{passive:true});
+  box.addEventListener('touchmove',markUserMoved,{passive:true});
+  box.addEventListener('pointerdown',markUserMoved,{passive:true});
+  box.addEventListener('keydown',e=>{
+    if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(e.key))markUserMoved();
+  });
   // Mascote aprovado: animacao restrita ao estado de consulta; acessivel e sem
   // progresso ficticio. O estado parado e mostrado com reduced-motion.
   function renderConsulting(element){
@@ -162,12 +196,12 @@
   form.addEventListener('submit',async e=>{
     e.preventDefault();if(busy)return;
     const question=input.value.trim();if(!question||question.length>700)return;
-    busy=true;send.disabled=true;send.textContent='Respondendo...';showError('');
+    busy=true;userMovedDuringRequest=false;send.disabled=true;send.textContent='Respondendo...';showError('');
     const initial=current;
-    const bubble=message('user',question);const loading=message('assistant','');renderConsulting(loading);input.value='';
+    const bubble=message('user',question);const loading=message('assistant','');renderConsulting(loading);queueChatScroll(loading,'end',true);input.value='';
     try{
       const result=await request('/acertta/api/ask',{method:'POST',body:JSON.stringify({_csrf:csrf,threadId:initial,message:question})});
-      current=result.threadId;loading.classList.remove('ap-acertta-loading');loading.removeAttribute('role');loading.removeAttribute('aria-label');renderAnswer(loading,result.answer);await refreshThreads();
+      current=result.threadId;loading.classList.remove('ap-acertta-loading');loading.removeAttribute('role');loading.removeAttribute('aria-label');renderAnswer(loading,result.answer);queueChatScroll(loading,'answer');await refreshThreads();
     }catch(err){bubble.remove();loading.remove();input.value=question;showError(err.message);if(!box.querySelector('.ap-acertta-message'))clearChat();}
     finally{busy=false;send.disabled=false;send.textContent='Enviar';}
   });

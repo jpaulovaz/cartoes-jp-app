@@ -218,7 +218,9 @@ function createBankAccountsService(deps = {}) {
     const safeItem=validateUuid(itemId); const selected=[...new Set((Array.isArray(accountIds)?accountIds:[accountIds]).filter(Boolean).map(validateUuid))];
     if(!selected.length)throw new Error('BANK_ACCOUNT_SELECTION_REQUIRED');
     const api=await createClientForUser(pluggyRepository,userId,{...(fetchImpl?{fetchImpl}:{}),...(env?{env}: {})});
-    const data=await api.allAccounts(safeItem); discoverAccounts(userId,safeItem,data.results);
+    const activeItem=pluggyRepository.getItem(userId,safeItem);
+    if(!activeItem)throw new Error('BANK_ITEM_NOT_FOUND');
+    const data=await api.allAccounts(activeItem.remote_item_id||safeItem); discoverAccounts(userId,safeItem,data.results);
     const remote=new Map(data.results.filter(a=>String(a?.type||'').toUpperCase()==='BANK').map(a=>[String(a.id).toLowerCase(),a]));
     for(const id of selected){if(!remote.has(id))throw new Error('BANK_ACCOUNT_NOT_FOUND');}
     for(const id of selected)repository.setEnabled(userId,safeItem,id,true,new Date().toISOString());

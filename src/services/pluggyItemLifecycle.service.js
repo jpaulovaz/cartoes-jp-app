@@ -30,11 +30,20 @@ function createPluggyItemLifecycleService(deps = {}) {
     const safeItemId = validateUuid(itemId);
     if (!safeUserId) throw new Error('WEBHOOK_USER_INVALID');
 
-    const existing = repository.getItem(safeUserId, safeItemId);
+    const existing = repository.findCurrentItemByRemoteId
+      ? repository.findCurrentItemByRemoteId(safeUserId,safeItemId)
+      : repository.getItem(safeUserId,safeItemId);
+    // A late item/created event for a previously retired remote ID must not
+    // register it again or overwrite metadata for the current replacement.
+    const retiredLocal = repository.getItem(safeUserId,safeItemId);
+    if (!existing && retiredLocal?.remote_item_id && retiredLocal.remote_item_id !== safeItemId) {
+      return { action:'ignored_retired_item', itemId:retiredLocal.item_id,
+        item:retiredLocal, institution:institutionName(retiredLocal), syncPerformed:false, syncRunId:null };
+    }
     if (existing) {
       return {
         action: 'already_registered',
-        itemId: safeItemId,
+        itemId: existing.item_id,
         item: existing,
         institution: institutionName(existing),
         syncPerformed: false,
@@ -82,7 +91,9 @@ function createPluggyItemLifecycleService(deps = {}) {
     const safeItemId = validateUuid(itemId);
     if (!safeUserId) throw new Error('WEBHOOK_USER_INVALID');
 
-    const existing = repository.getItem(safeUserId, safeItemId);
+    const existing = repository.findCurrentItemByRemoteId
+      ? repository.findCurrentItemByRemoteId(safeUserId,safeItemId)
+      : repository.getItem(safeUserId,safeItemId);
     if (!existing) {
       return {
         action: 'not_registered',
@@ -92,12 +103,14 @@ function createPluggyItemLifecycleService(deps = {}) {
       };
     }
 
-    repository.markItemRemoteDeleted(safeUserId, safeItemId);
+    // An old Item may emit item/deleted after cutover: never deactivate its
+    // replacement. Only the currently active remote ID can deactivate it.
+    repository.markItemRemoteDeleted(safeUserId, existing.item_id);
     if (bankAccountService && typeof bankAccountService.handleItemRemoved === 'function') {
-      bankAccountService.handleItemRemoved(safeUserId, safeItemId);
+      bankAccountService.handleItemRemoved(safeUserId, existing.item_id);
     }
 
-    const item = repository.getItem(safeUserId, safeItemId);
+    const item = repository.getItem(safeUserId, existing.item_id);
     return {
       action: 'deactivated',
       itemId: safeItemId,

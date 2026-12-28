@@ -1,5 +1,15 @@
 # AcerttaPay
 
+## Atualização 8.12.0 — Substituição protegida de Item ID Pluggy (Pré-Produção)
+
+- Em **Open Finance → instituição → lápis → Editar instituição**, foi acrescentada a operação **Substituir Item ID**. As edições de instituição oficial e nome personalizado continuam independentes.
+- A troca separa o `item_id` interno/estável do `remote_item_id` utilizado na API da Pluggy; todas as compras, parcelas, contas, associações, decisões de compartilhamento e históricos existentes mantêm seus IDs locais. Novos eventos do webhook são associados ao Item interno correto.
+- **Fail-closed:** a prévia, somente leitura, exige conexão atualizada, conector/proprietário compatíveis, e identidades remotas idênticas de contas, transações e faturas referenciadas. Se a Pluggy gerar novos IDs, bloqueia a substituição: esta versão não remapeia contas ou transações por nome ou final do cartão.
+- Confirmação manual independente: token de sessão, validade de 5 minutos, revalidação completa, confirmação textual `SUBSTITUIR`, backup SQLite consistente, transação com rollback e auditoria da troca. **Nenhum Item é excluído na Pluggy.**
+- Instalação **exige migration aditiva** (`npm run migrate`) e backup consistente prévio. O instalador `scripts/install-preprod-8.12.0.sh` executa esses passos com confirmação operacional no servidor de Pré-Produção. Sem novas dependências npm, mudanças de `.env` ou alteração da Acertta/Gemini.
+- Antes de habilitar sincronização automática no novo Item, validar a conexão e os resultados no ambiente real, comparando os registros antigos e novos. Um rollback que envolva schema deve ser planejado com restauração do backup anterior, não apenas revertendo o Git.
+- Detalhes e limitações em `docs/releases/8.12.0.md` e `docs/CONTINUIDADE_8.12.0.md`.
+
 ## Atualização 8.11.1 — rolagem do chat e linguagem do manual Gemini (Pré-Produção)
 
 - A área de mensagens da Acertta recalcula a rolagem após montar a animação e receber uma resposta. Respostas curtas ficam inteiras visíveis e respostas longas abrem pelo início, sem mover a página inteira. Se o usuário rolou manualmente enquanto aguardava, sua posição é preservada. Teclado do aplicativo no celular continua tratado pelo ajuste de altura existente.
@@ -43,7 +53,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.11.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.12.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

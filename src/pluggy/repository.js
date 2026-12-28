@@ -83,6 +83,7 @@ function createRepository(db) {
     const official = manual || automatic;
     return {
       ...row,
+      external_item_id: row.remote_item_id || row.item_id,
       institution_auto_display_name: automatic || 'Instituição não identificada',
       institution_official_display_name: official || 'Instituição não identificada',
       institution_display_name: custom || official || 'Instituição não identificada',
@@ -103,7 +104,23 @@ function createRepository(db) {
   function getItem(userId, itemId) {
     return decorateItem(db.prepare('SELECT * FROM pluggy_items WHERE user_id=? AND item_id=?').get(userId, itemId));
   }
+  function findCurrentItemByRemoteId(userId, remoteItemId) {
+    if (!tableColumns('pluggy_items').has('remote_item_id')) return getItem(userId,remoteItemId);
+    return decorateItem(db.prepare(`SELECT * FROM pluggy_items
+      WHERE user_id=? AND (remote_item_id=? OR (remote_item_id IS NULL AND item_id=?))
+      LIMIT 1`).get(userId, remoteItemId, remoteItemId));
+  }
   function addItem(userId, itemId, labelOrItem, itemOrAccounts, maybeAccounts) {
+    // The stable local ID cannot be registered again as an active remote ID
+    // after it has been replaced; a late item/created event must not restore it.
+    const formerLocal = getItem(userId, itemId);
+    if (formerLocal?.remote_item_id && formerLocal.remote_item_id !== itemId) {
+      throw Object.assign(new Error('ITEM_ALREADY_LINKED'), { code:'ITEM_ALREADY_LINKED' });
+    }
+    const existingRemote = findCurrentItemByRemoteId(userId, itemId);
+    if (existingRemote && existingRemote.item_id !== itemId) {
+      throw Object.assign(new Error('ITEM_ALREADY_LINKED'), { code:'ITEM_ALREADY_LINKED' });
+    }
     const legacy = typeof labelOrItem !== 'object' || labelOrItem === null || Array.isArray(labelOrItem);
     const legacyLabel = legacy ? shortText(labelOrItem, 80) : '';
     const item = legacy ? itemOrAccounts : labelOrItem;
@@ -607,7 +624,7 @@ function createRepository(db) {
     })();
     return true;
   }
-  return { credentialsStatus, privateCredentials, saveCredentials, setEnabled, removeCredentials, listItems, getItem,
+  return { credentialsStatus, privateCredentials, saveCredentials, setEnabled, removeCredentials, listItems, getItem, findCurrentItemByRemoteId,
     addItem, beginRun, failRun, commitSnapshot, listAccounts, listBills, stats, movements, runs,
     openFinanceDirectoryState, openFinanceDirectoryMeta, listOpenFinanceDirectoryOrganisations, findOpenFinanceAuthorisationServer,
     replaceOpenFinanceDirectory, getInstitutionLogoCache, saveInstitutionLogoCache,

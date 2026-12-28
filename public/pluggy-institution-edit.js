@@ -65,6 +65,67 @@
   search?.addEventListener('focus',lookup);
   search?.addEventListener('input',function(){serverInput.value='';save.disabled=true;clearTimeout(timer);timer=setTimeout(lookup,180);});
   customInput?.addEventListener('keydown',function(event){if(event.key==='Enter')event.stopPropagation();});
+  // The remote Item replacement is separate from saving the official name.
+  const replaceForm=modal.querySelector('[data-item-id-preview-form]');
+  const replaceResult=modal.querySelector('[data-item-id-preview-result]');
+  const replaceConfirm=modal.querySelector('[data-item-id-confirm-form]');
+  const replaceInput=replaceForm?.querySelector('[name="new_item_id"]');
+  const replaceButton=replaceForm?.querySelector('[data-item-id-preview-button]');
+  const confirmToken=replaceConfirm?.querySelector('[data-item-id-token]');
+  const confirmCheck=replaceConfirm?.querySelector('[data-item-id-confirm-check]');
+  const confirmPhrase=replaceConfirm?.querySelector('[data-item-id-confirm-phrase]');
+  const confirmButton=replaceConfirm?.querySelector('[data-item-id-confirm-button]');
+  function resetReplacement(){
+    replaceConfirm?.classList.add('hidden');
+    if(confirmToken)confirmToken.value='';
+    if(confirmCheck)confirmCheck.checked=false;
+    if(confirmPhrase)confirmPhrase.value='';
+    if(confirmButton)confirmButton.disabled=true;
+  }
+  replaceInput?.addEventListener('input',resetReplacement);
+  const updateConfirmation=()=>{
+    if(confirmButton)confirmButton.disabled=!(confirmToken?.value&&confirmCheck?.checked&&confirmPhrase?.value.trim()==='SUBSTITUIR');
+  };
+  confirmCheck?.addEventListener('change',updateConfirmation);
+  confirmPhrase?.addEventListener('input',updateConfirmation);
+  replaceForm?.addEventListener('submit',async function(event){
+    event.preventDefault();
+    resetReplacement();
+    if(!replaceInput?.value.trim()||!replaceForm.reportValidity())return;
+    if(replaceResult){replaceResult.classList.remove('hidden');replaceResult.textContent='Conferindo a conexão e os vínculos existentes na Pluggy...';}
+    if(replaceButton)replaceButton.disabled=true;
+    try{
+      const response=await fetch(replaceForm.action,{method:'POST',credentials:'same-origin',
+        headers:{accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams(new FormData(replaceForm))});
+      const data=await response.json();
+      if(data.ok&&data.token){
+        const c=data.counts||{};
+        const impacts=[
+          ['Compras vinculadas',c.pluggy_financial_links],
+          ['Grupos de parcelas',c.pluggy_installment_groups],
+          ['Parcelas vinculadas',c.pluggy_installment_members],
+          ['Compartilhamentos/regras',Number(c.purchase_share_pluggy_rules||0)+Number(c.pluggy_shared_financial_links||0)+Number(c.pluggy_card_shares||0)],
+          ['Movimentações bancárias',c.pluggy_bank_transactions],
+          ['Eventos de webhook',c.pluggy_webhook_events]
+        ];
+        const lines=[
+          'Correspondência confirmada. Os registros existentes permanecerão vinculados à mesma instituição.',
+          'Contas verificadas: '+Number(data.verifiedAccounts||0)+'. Faturas: '+Number(data.verifiedBills||0)+'. Transações: '+Number(data.verifiedTransactions||0)+'.',
+          'Dependências preservadas: '+(impacts.filter(([,n])=>Number(n)>0).map(([label,n])=>label+': '+Number(n)).join('; ')||'sem registros adicionais detectados')+'.',
+          'A referência interna não será alterada. Confira os dados e confirme a substituição abaixo.'
+        ];
+        if(replaceResult)replaceResult.textContent=lines.join(' ');
+        confirmToken.value=data.token;
+        replaceConfirm?.classList.remove('hidden');
+      }else{
+        const reasons=Array.isArray(data.blockers)?data.blockers.map(b=>b.message).filter(Boolean):[];
+        if(replaceResult)replaceResult.textContent=[data.error||'A substituição foi bloqueada. Nenhum dado foi alterado.',...reasons].join(' ');
+      }
+    }catch(_){if(replaceResult)replaceResult.textContent='Não foi possível concluir a validação. Nenhuma alteração foi realizada.';}
+    finally{if(replaceButton)replaceButton.disabled=false;}
+  });
+
 })();
 document.querySelectorAll('[data-institution-logo]').forEach(function(image){
   image.addEventListener('error',function(){

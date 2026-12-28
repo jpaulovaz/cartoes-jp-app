@@ -20,7 +20,7 @@ function externalFetchFor(opts = {}) {
 
 async function enrichInstitution(repo, api, userId, itemId, accounts, opts = {}) {
   let identity = null;
-  try { identity = await api.identity(itemId); } catch (_) { identity = null; }
+  try { identity = await api.identity(opts.remoteItemId || itemId); } catch (_) { identity = null; }
 
   const directory = createOpenFinanceDirectory(repo, { fetchImpl: externalFetchFor(opts) });
   let resolution;
@@ -56,6 +56,9 @@ async function registerItem(repo, userId, itemId, opts = {}) {
 async function syncItem(repo, userId, itemId, opts = {}) {
   const item = repo.getItem(userId, itemId);
   if (!item) throw new PluggyApiError('ITEM_NOT_FOUND', 404);
+  // itemId is the stable local identity. API requests use the validated remote
+  // replacement ID (when present) without changing financial or sharing keys.
+  const remoteItemId = item.remote_item_id || itemId;
   const runId = repo.beginRun(userId, itemId, opts.triggerKind || 'manual');
   if (!runId) throw new PluggyApiError('SYNC_ALREADY_RUNNING', 409);
   let pages = 0;
@@ -66,12 +69,12 @@ async function syncItem(repo, userId, itemId, opts = {}) {
       try { categoryCatalog = await opts.refreshCategoryCatalog(api); }
       catch (error) { categoryCatalog = { refreshed: false, warning: safeError(error) }; }
     }
-    const remote = await api.item(itemId);
-    if (String(remote.id || '').toLowerCase() !== itemId) throw new PluggyApiError('MISMATCH_ITEM');
+    const remote = await api.item(remoteItemId);
+    if (String(remote.id || '').toLowerCase() !== remoteItemId) throw new PluggyApiError('MISMATCH_ITEM');
     if (remote.status !== 'UPDATED' || (remote.executionStatus && remote.executionStatus !== 'SUCCESS')) {
       throw new PluggyApiError(remote.error?.code === 'USER_AUTHORIZATION_EXPIRED' ? 'AUTHORIZATION_EXPIRED' : 'ITEM_NOT_READY');
     }
-    const accountsData = await api.allAccounts(itemId);
+    const accountsData = await api.allAccounts(remoteItemId);
     pages += accountsData.pages;
     const entries = [];
     for (const account of accountsData.results) {
@@ -82,7 +85,7 @@ async function syncItem(repo, userId, itemId, opts = {}) {
       entries.push({ account, bills: billsData.results, transactions: txData.results });
     }
     const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results, { deferFinalStatus: !!opts.deferFinalStatus });
-    await enrichInstitution(repo, api, userId, itemId, accountsData.results, opts);
+    await enrichInstitution(repo, api, userId, itemId, accountsData.results, { ...opts, remoteItemId });
     let bank = null;
     if (opts.bankAccountService && typeof opts.bankAccountService.processSnapshot === 'function') {
       try {

@@ -27,12 +27,14 @@ function createPluggyWebhookRepository(deps = {}) {
      WHERE client_id = ?
      ORDER BY user_id
   `);
+  const hasRemoteItemId = db.prepare('PRAGMA table_info(pluggy_items)').all().some(col => col.name === 'remote_item_id');
+  const activeRemoteExpr = hasRemoteItemId ? 'COALESCE(i.remote_item_id,i.item_id)' : 'i.item_id';
   const itemOwnersStmt = db.prepare(`
     SELECT i.user_id, i.item_id, i.label, i.institution_name, i.institution_custom_name,
            i.connector_name, i.auto_sync_enabled, c.enabled AS credentials_enabled
       FROM pluggy_items i
       JOIN pluggy_credentials c ON c.user_id = i.user_id
-     WHERE c.client_id = ? AND i.item_id = ?
+     WHERE c.client_id = ? AND ${activeRemoteExpr} = ?
      ORDER BY i.user_id
   `);
   const eligibilityStmt = db.prepare(`
@@ -44,7 +46,7 @@ function createPluggyWebhookRepository(deps = {}) {
         ON p.user_id = i.user_id AND p.item_id = i.item_id
       LEFT JOIN pluggy_credentials c
         ON c.user_id = i.user_id
-     WHERE i.user_id = ? AND i.item_id = ?
+     WHERE i.user_id = ? AND ${activeRemoteExpr} = ?
      LIMIT 1
   `);
   const pendingStmt = db.prepare(`

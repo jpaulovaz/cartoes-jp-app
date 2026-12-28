@@ -16,6 +16,7 @@ const { createOpenFinanceDirectory } = require('./openfinance-directory');
 const { fold } = require('./institution-resolver');
 const { createPluggyWebhookConfigService } = require('../services/pluggyWebhookConfig.service');
 const { createBankAccountsService } = require('../services/bankAccounts.service');
+const { createItemIdReplacementService, TTL_MS } = require('./item-id-replacement');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -31,6 +32,14 @@ const messages = {
   CREDENTIALS_NOT_CONFIGURED: 'Cadastre e ative as credenciais antes de conectar.',
   INVALID_ITEM_ID: 'Informe um Item ID UUID valido.',
   MISMATCH_ITEM: 'O Item ID retornado pela Pluggy e diferente do solicitado.',
+  ITEM_ALREADY_LINKED: 'Este Item ID já é usado por uma conexão cadastrada.',
+  PREVIEW_STALE: 'A conexão mudou após a validação. Valide novamente antes de substituir.',
+  REVALIDATION_REQUIRED: 'A validação não foi concluída. Nenhuma alteração foi realizada.',
+  MIGRATION_REQUIRED: 'Execute npm run migrate antes de substituir o Item ID.',
+  ACTIVE_OPERATION: 'Aguarde a conclusão das consultas ou tarefas pendentes.',
+  BACKUP_NOT_AVAILABLE: 'Não foi possível gerar o backup SQLite consistente; nada foi alterado.',
+  BACKUP_EMPTY: 'O backup SQLite não foi confirmado; nada foi alterado.',
+  SQLITE_INTEGRITY_FAILED: 'A integridade do banco não foi confirmada; operação desfeita.',
   NETWORK_OR_PARSE_ERROR: 'Falha na consulta. Confira a internet e tente novamente. Dados anteriores preservados.',
   TIMEOUT: 'A Pluggy demorou para responder. Os dados anteriores foram preservados.',
   ACCOUNT_NOT_FOUND: 'A conta nao pertence a esta conexao ou nao esta mais disponivel.',
@@ -157,6 +166,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return safeRenderView(res,view,{...locals,tabOnly:fragment});
   }
   const clientOpts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{})};
+  const itemChanger=createItemIdReplacementService({db,repo,clientOptions:clientOpts});
   const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
   function itemFor(req) {
     const itemId=validateUuid(req.params.itemId);
@@ -288,6 +298,9 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     let itemId;
     try{itemId=validateUuid(req.body.item_id);}catch(error){setFlash(req,'error',friendly(error));return res.redirect('/pluggy?adicionar=1');}
     try {
+      if(repo.findCurrentItemByRemoteId(req.user.id,itemId)){
+        throw Object.assign(new Error('ITEM_ALREADY_LINKED'),{code:'ITEM_ALREADY_LINKED'});
+      }
       const registered=await registerItem(repo,req.user.id,itemId,clientOpts);
       const bankDiscovery=bankAccounts.discoverAccounts(req.user.id,itemId,registered.accounts||[],registered.metadataWarning?{error:registered.metadataWarning}:{});
       if (jobQueue) {
@@ -347,6 +360,61 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       l5.setItemAutoSync(req.user.id,itemId,enabled);
       setFlash(req,'success',enabled?'Consultas automáticas desta instituição retomadas.':'Consultas automáticas desta instituição pausadas. A opção Verificar agora permanece disponível.');
     }catch(error){setFlash(req,'error',friendly(error));}
+    return res.redirect(`/pluggy/items/${itemId}`);
+  });
+
+  // Item ID replacement lives in the existing institution edit modal. Validation
+  // is read-only and never registers a second Item or changes financial rows.
+  router.post('/items/:itemId/item-id/preview',csrfCheck,async(req,res)=>{
+    let itemId,newId;
+    try{[itemId]=itemFor(req);newId=validateUuid(req.body?.new_item_id);
+      if(!repo.getItem(req.user.id,itemId))return res.status(404).json({ok:false,error:'Conexão não encontrada.'});
+    }catch(_){return res.status(400).json({ok:false,error:'Informe um Item ID válido.'});}
+    // One remote validation every 10s per session; the REST API can be expensive.
+    const last=req.session?.pluggyItemPreviewAttempt||0;
+    if(Date.now()-last<10000)return res.status(429).json({ok:false,error:'Aguarde alguns segundos antes de validar novamente.'});
+    req.session.pluggyItemPreviewAttempt=Date.now();
+    req.session.pluggyItemChange=null;
+    try{
+      const plan=await itemChanger.preview(req.user.id,itemId,newId);
+      let token=null;
+      if(plan.ok){
+        token=crypto.randomBytes(32).toString('hex');
+        req.session.pluggyItemChange={userId:req.user.id,itemId,newId,token,
+          expiresAt:Date.now()+TTL_MS,localEvidenceSha:plan.localEvidenceSha,
+          remoteEvidenceSha:plan.remoteEvidenceSha,oldRemoteItemId:plan.oldRemoteItemId};
+      }
+      return res.status(plan.ok?200:409).json({ok:plan.ok,blockers:plan.blockers,counts:plan.counts,
+        verifiedAccounts:plan.accountsVerified,verifiedBills:plan.billsVerified,
+        verifiedTransactions:plan.transactionsVerified,token});
+    }catch(err){return res.status(503).json({ok:false,error:friendly(err)});}
+  });
+
+  router.post('/items/:itemId/item-id/commit',csrfCheck,async(req,res)=>{
+    let itemId;
+    try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).send('Conexão não encontrada.');}
+    const state=req.session?.pluggyItemChange;
+    // An isolated, time-limited token is mandatory; CSRF alone is insufficient.
+    const valid=state&&Number(state.userId)===Number(req.user.id)&&state.itemId===itemId&&
+      state.expiresAt>Date.now()&&req.body?.confirm_phrase==='SUBSTITUIR'&&req.body?.confirm_change==='yes'&&
+      typeof req.body?.token==='string'&&req.body.token.length===64&&
+      crypto.timingSafeEqual(Buffer.from(state.token),Buffer.from(req.body.token));
+    req.session.pluggyItemChange=null;
+    if(!valid){setFlash(req,'error','Substituição não confirmada ou validação expirada. Nenhum dado foi alterado.');
+      return res.redirect(`/pluggy/items/${itemId}`);}
+    try{
+      // Full revalidation before a mandatory WAL-consistent SQLite backup and
+      // an atomic update of the remote pointer only.
+      const fresh=await itemChanger.preview(req.user.id,itemId,state.newId);
+      const expected={oldRemoteItemId:state.oldRemoteItemId,newRemoteItemId:state.newId,
+        localEvidenceSha:state.localEvidenceSha,remoteEvidenceSha:state.remoteEvidenceSha};
+      if(!fresh.ok||fresh.localEvidenceSha!==expected.localEvidenceSha||fresh.remoteEvidenceSha!==expected.remoteEvidenceSha){
+        throw Object.assign(new Error('PREVIEW_STALE'),{code:'PREVIEW_STALE'});
+      }
+      const backup=await itemChanger.backup(req.user.id,itemId);
+      const changed=itemChanger.commit(req.user.id,itemId,fresh,expected,backup.path);
+      setFlash(req,'success',`Item ID substituído. ${changed.newRemoteItemId.slice(0,8)}… será usado nas próximas consultas. Compras, vínculos e histórico locais permanecem associados à mesma conexão.`);
+    }catch(err){setFlash(req,'error',friendly(err));}
     return res.redirect(`/pluggy/items/${itemId}`);
   });
 

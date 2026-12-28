@@ -271,7 +271,7 @@ function createPluggyWebhookService(deps = {}) {
         body: fallbackBody,
         messageKey,
         messageVariables: { instituicao: result.institution || 'Instituição Pluggy' },
-        href: row.item_id ? `/pluggy/items/${encodeURIComponent(String(row.item_id))}` : '/pluggy',
+        href: result?.item?.item_id ? `/pluggy/items/${encodeURIComponent(String(result.item.item_id))}` : '/pluggy',
         relatedType: 'pluggy_webhook_event',
         relatedId: Number(row.id)
       });
@@ -291,7 +291,7 @@ function createPluggyWebhookService(deps = {}) {
         type: 'pluggy_webhook_received',
         title: 'Webhook Pluggy recebido',
         body: details || 'A Pluggy enviou um novo evento para a sua integração.',
-        href: row.item_id ? `/pluggy/items/${encodeURIComponent(String(row.item_id))}/diagnostico` : '/settings#pluggy',
+        href: row.item_id ? `/pluggy/items/${encodeURIComponent(String(repository.getSyncEligibility(row.user_id,row.item_id)?.item_id||row.item_id))}/diagnostico` : '/settings#pluggy',
         relatedType: 'pluggy_webhook_event',
         relatedId: Number(row.id)
       });
@@ -434,8 +434,9 @@ function createPluggyWebhookService(deps = {}) {
           continue;
         }
 
-        const key = `${row.user_id}:${row.item_id}`;
-        if (!groups.has(key)) groups.set(key, { userId: Number(row.user_id), itemId: row.item_id, rows: [] });
+        const canonicalItemId=String(eligibility.item_id);
+        const key = `${row.user_id}:${canonicalItemId}`;
+        if (!groups.has(key)) groups.set(key, { userId: Number(row.user_id), itemId: canonicalItemId, rows: [] });
         groups.get(key).rows.push(row);
       }
 

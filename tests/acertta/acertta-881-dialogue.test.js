@@ -92,7 +92,8 @@ test('a instrução sobre rateio é recuperada mesmo que o modelo não chame bus
   const out=await ask(service,'O que é o AcerttaPay e como funciona um rateio?');
   assert.equal(out.status,200);
   assert.match(out.answer,/manual do AcerttaPay explica/i);
-  assert.match(out.answer,/rateio/i);
+  assert.match(out.answer,/divisão de uma compra entre pessoas/i);
+  assert.doesNotMatch(out.answer,/\brateio\b/i);
   assert.match(out.answer,/pessoas/i);
   assert.match(out.answer,/\/summary\/2026\/12/);
   assert.ok(requests[0].messages.some(m=>m.role==='system'&&m.content.includes('Manual verificado')));

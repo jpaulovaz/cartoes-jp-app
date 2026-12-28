@@ -3,7 +3,7 @@
 // A knowledge-only, read-only index. Neither the model nor the HTTP caller chooses file paths.
 const fs = require('node:fs');
 const path = require('node:path');
-const INDEX_FILE = path.resolve(__dirname, '../../docs/acertta/conhecimento/trechos_conhecimento_8.10.2.jsonl');
+const INDEX_FILE = path.resolve(__dirname, '../../docs/acertta/conhecimento/trechos_conhecimento_8.11.1.jsonl');
 const STOP = new Set('a o as os um uma uns umas e ou de da do das dos em no na nos nas para por com como qual quais que se eu voce você meu minha meus minhas seu sua seus suas me onde faz fazer posso preciso quero estou esta estão esse essa isso sobre ao aos'.split(' '));
 const fold = text => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 const terms = text => [...new Set((fold(text).match(/[a-z0-9]{3,}/g) || [])

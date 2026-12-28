@@ -110,8 +110,8 @@ test('fundo Admin acompanha a paleta do aplicativo nos dois temas e componentes 
 
 test('manual ativo ensina Gemini, chave compartilhada e privacidade sem modelo local obsoleto',()=>{
   const docs=loadDocuments();
-  assert.equal(docs.length,32);
-  assert.ok(docs.every(d=>d.version==='8.10.2'));
+  assert.equal(docs.length,33);
+  assert.ok(docs.every(d=>d.version==='8.11.1'));
   const text=docs.map(d=>d.text).join('\n');
   assert.match(text,/API Gemini|Gemini do Google/);
   assert.match(text,/Integrações de IA/);
@@ -130,7 +130,7 @@ test('não há dependência de runtime no motor local; script de limpeza é sepa
       assert.doesNotMatch(source,/127\.0\.0\.1:11434|ollama\.com|\/api\/chat|qwen3/i,file);
     }
   }
-  const installer=read('scripts/install-preprod-8.11.0.sh');
+  const installer=read('scripts/install-preprod-8.11.1.sh');
   assert.match(installer,/--plan-ollama-removal/);
   assert.match(installer,/--remove-ollama/);
   assert.doesNotMatch(installer,/sudo systemctl stop ollama/);
@@ -139,9 +139,9 @@ test('não há dependência de runtime no motor local; script de limpeza é sepa
 test('versão e cache da nova UI alinhados',()=>{
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.11.0');
+  assert.equal(pkg.version,'8.11.1');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.11\.0-acertta-tools/);
+  assert.match(read('public/sw.js'),/v8\.11\.1-acertta-scroll/);
   assert.match(read('README.md'),/Integrações de IA/);
 });

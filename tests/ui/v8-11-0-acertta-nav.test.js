@@ -18,7 +18,7 @@ test('menu + do Mobile e PWA exibe IA sem duplicar no Mais',()=>{
 });
 test('PWA tem cache e JS incrementados sem invalidação global de outros fluxos',()=>{
   const sw=file('public/sw.js'),head=file('views/partials/header.ejs');
-  assert.match(sw,/acerttapay-static-v8\.11\.1-acertta-scroll/);
+  assert.match(sw,/acerttapay-static-v8\.11\.0-acertta-tools/);
   assert.ok(sw.includes('/finance-quick-add-v820.js?v=8.11.0'));
   assert.ok(head.includes('/finance-quick-add-v820.js?v=8.11.0'));
   assert.ok(sw.includes('/acertta-personagem.png?v=8.10.2'));

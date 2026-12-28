@@ -2,6 +2,7 @@
 
 const {shift,rangeMonths,localToday}=require('./periods');
 const {knownRoute}=require('./knowledge');
+const {definitions:domainDefinitions}=require('./domainTools');
 
 const FINANCE_TOPICS = Object.freeze({
   faturas:'consultar_faturas', acertos:'consultar_acertos', resumo:'consultar_resumo',
@@ -26,7 +27,7 @@ const period = (m,y) => (Number.isInteger(m)&&m>=1&&m<=12&&Number.isInteger(y)&&
 const asNumber = n => typeof n==='number'&&Number.isInteger(n)?n:null;
 const cleanInput = v => typeof v==='string'?v.trim().slice(0,80):'';
 function bad(message) {return {ok:false,response:message,references:[]};}
-function createQueryExecutor({finance, knowledge}) {
+function createQueryExecutor({finance, knowledge, domains}) {
   if (!finance || typeof finance.execute!=='function') throw new Error('ACERTTA_FINANCE_EXECUTOR_REQUIRED');
   if (!knowledge || typeof knowledge.search!=='function') throw new Error('ACERTTA_KNOWLEDGE_REQUIRED');
   function execute(name, args, context) {
@@ -35,6 +36,10 @@ function createQueryExecutor({finance, knowledge}) {
     if (name==='buscar_manual') {
       if (Object.keys(args).some(key=>key!=='pergunta') || typeof args.pergunta!=='string') return bad('Informe o assunto do manual que deseja consultar.');
       return knowledge.search(args.pergunta,context);
+    }
+    if(domainDefinitions.some(def=>def.function.name===name)){
+      if(!domains || typeof domains.execute!=='function')return bad('Consulta não disponível.');
+      return domains.execute(name,args,context);
     }
     if(name!=='consultar_financas' || Object.keys(args).some(key => !FIELDS.has(key))) return bad('Consulta não autorizada.');
     const toolName=Object.prototype.hasOwnProperty.call(FINANCE_TOPICS,args.assunto)?FINANCE_TOPICS[args.assunto]:null;
@@ -143,4 +148,5 @@ const definitions=[
   {type:'function',function:{name:'consultar_financas',description:'Consulta FINANCEIRA do usuário autenticado, inclusive os acertos DELE com pessoas da rede (quanto uma pessoa pagou, deve e falta receber). Consultar Rafael nos acertos do usuário NÃO significa acessar a conta privada de Rafael. Para varios meses use comparativo; para acertos por pessoa use acertos ou comparativo com tipo acertos. Para gasto com item, produto ou categoria ESPECIFICA use gastos_filtrados com descricao ou categoria, nunca gastos geral. Para as ultimas compras sem limite de mes use compras_recentes, sem mes/ano. Para datas e parcelas use respectivos assuntos. O servidor fixa a identidade. Não envie IDs de usuários, SQL nem tabelas.',parameters:{type:'object',properties:{assunto:{type:'string',enum:Object.keys(FINANCE_TOPICS)},mes:{type:'integer'},ano:{type:'integer'},pessoa:{type:'string'},cartao:{type:'string'},descricao:{type:'string'},categoria:{type:'string',description:'Nome da categoria no AcerttaPay para filtrar gastos pessoais.'},dia:{type:'string',description:'Data da compra em AAAA-MM-DD'},tipo:{type:'string',enum:['gastos','faturas','acertos','categorias','completo']},inicio_mes:{type:'integer'},inicio_ano:{type:'integer'},fim_mes:{type:'integer'},fim_ano:{type:'integer'},quantos_meses:{type:'integer',description:'Número de meses até 24 para comparar, a partir do mês atual caso mês/ano não sejam informados.'}},required:['assunto'],additionalProperties:false}}},
   {type:'function',function:{name:'buscar_manual',description:'Busca no manual oficial como usar o AcerttaPay, suas telas, botões, regras e rotas de navegação. Consulte antes de ensinar passos ou indicar links.',parameters:{type:'object',properties:{pergunta:{type:'string',description:'Assunto ou dúvida sobre a utilização do aplicativo.'}},required:['pergunta'],additionalProperties:false}}}
 ];
+definitions.push(...domainDefinitions);
 module.exports={createQueryExecutor,definitions,FINANCE_TOPICS};

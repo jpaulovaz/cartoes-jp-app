@@ -26,7 +26,9 @@ test('o provedor usa dominio fixo do Google, credencial no cabecalho e nao no co
   const body=JSON.parse(seen[0].options.body);
   assert.equal(body.contents[0].role,'user');
   assert.equal(body.systemInstruction.parts[0].text,'Apenas a conta autenticada.');
-  assert.deepEqual(body.tools[0].functionDeclarations.map(x=>x.name).sort(),['buscar_manual','consultar_financas']);
+  const names=body.tools[0].functionDeclarations.map(x=>x.name);
+  for(const name of ['buscar_manual','consultar_financas','pesquisar_compras','consultar_controle_financeiro','consultar_contas_bancarias','consultar_open_finance'])assert.ok(names.includes(name),name);
+  assert.equal(names.length,new Set(names).size);
   assert.ok(!JSON.stringify(body).includes(cfg().apiKey));
   assert.ok(!JSON.stringify(body.tools).includes('userId'));
   assert.ok(!JSON.stringify(body.tools).includes('sql'));

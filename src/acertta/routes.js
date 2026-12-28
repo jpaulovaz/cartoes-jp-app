@@ -11,8 +11,9 @@ const {createKnowledgeSearch}=require('./knowledge');
 const {createQueryExecutor}=require('./query');
 const {createPurchaseInsights}=require('./purchaseInsights');
 const {createGeminiSettings}=require('./geminiSettings');
+const {createDomainTools}=require('./domainTools');
 
-function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,getSummary,getAnalytics,fetchImpl}) {
+function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,getSummary,getAnalytics,fetchImpl,financeControlService}) {
   const repo=createAcerttaRepository(db);
   const purchases=createPurchasesRepository(db);
   const existing=createFinancialTools({getSummary,getAnalytics,getPurchases:purchases.list});
@@ -23,7 +24,8 @@ function createAcerttaRouter({db,ensureAuthenticated,csrfCheck,createCsrfToken,g
   const finance={definitions:[...existing.definitions,...advanced.definitions,...purchaseInsights.definitions],
     execute:(name,args,context)=>purchaseNames.has(name)?purchaseInsights.execute(name,args,context):advancedNames.has(name)?advanced.execute(name,args,context):existing.execute(name,args,context)};
   const knowledge=createKnowledgeSearch();
-  const queryExecutor=createQueryExecutor({finance,knowledge});
+  const domains=createDomainTools({db,financeControl:financeControlService});
+  const queryExecutor=createQueryExecutor({finance,knowledge,domains});
   const service=createAcerttaService({repo,finance,getSummary,knowledge,queryExecutor,
     getGeminiConfig:createGeminiSettings(db),...(fetchImpl?{fetchImpl}:{})});
   const ctrl=createAcerttaController({repo,service,createCsrfToken});

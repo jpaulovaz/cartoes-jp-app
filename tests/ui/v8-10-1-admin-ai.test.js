@@ -130,7 +130,7 @@ test('não há dependência de runtime no motor local; script de limpeza é sepa
       assert.doesNotMatch(source,/127\.0\.0\.1:11434|ollama\.com|\/api\/chat|qwen3/i,file);
     }
   }
-  const installer=read('scripts/install-preprod-8.10.2.sh');
+  const installer=read('scripts/install-preprod-8.11.0.sh');
   assert.match(installer,/--plan-ollama-removal/);
   assert.match(installer,/--remove-ollama/);
   assert.doesNotMatch(installer,/sudo systemctl stop ollama/);
@@ -139,9 +139,9 @@ test('não há dependência de runtime no motor local; script de limpeza é sepa
 test('versão e cache da nova UI alinhados',()=>{
   const pkg=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version,'8.10.2');
+  assert.equal(pkg.version,'8.11.0');
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
-  assert.match(read('public/sw.js'),/v8\.10\.2-acertta-mascote/);
+  assert.match(read('public/sw.js'),/v8\.11\.0-acertta-tools/);
   assert.match(read('README.md'),/Integrações de IA/);
 });

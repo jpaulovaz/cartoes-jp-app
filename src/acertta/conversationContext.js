@@ -54,4 +54,18 @@ function inferredContinuationMonth(question,history,selected,now=new Date()) {
   }
   return null;
 }
-module.exports={recentFinancialContext,inferredImplicitMonth,inferredContinuationMonth,responseConflictsWithImplicitPeriod};
+// Preserva o mes em perguntas referenciais sobre pessoa ou lista anterior.
+// Somente perguntas do proprio usuario estabelecem o periodo de referencia.
+function inferredReferencedMonth(question,history,selected,now=new Date()){
+  const q=normalize(question);
+  if(/\b20\d{2}\b|\b(?:mes passado|proximo mes|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/.test(q))return null;
+  if(!/\b(?:dele|dela|dessas|desses|desse|dessa|daquelas|daqueles)\b/.test(q))return null;
+  const prior=(history||[]).filter(m=>m.role==='user').slice().reverse();
+  for(const m of prior){
+    if(!/\b20\d{2}\b/.test(normalize(m.content)))continue;
+    const intent=periodIntent(m.content,selected,now);
+    if(intent.kind!=='error'&&intent.periods?.length===1)return intent.periods[0];
+  }
+  return null;
+}
+module.exports={recentFinancialContext,inferredImplicitMonth,inferredContinuationMonth,inferredReferencedMonth,responseConflictsWithImplicitPeriod};

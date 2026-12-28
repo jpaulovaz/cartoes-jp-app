@@ -1,5 +1,15 @@
 # AcerttaPay
 
+## Atualização 8.11.0 — ferramentas de domínio do Gemini e rótulo Acertta IA (Pré-Produção)
+
+- Acertta agora oferece consultas de compras por participante dos seus próprios rateios, com filtros por descrição, cartão, categoria, período e identificação de parcelas vinculadas. Continua somente leitura e sem acesso à conta privada do participante.
+- Novas consultas para Controle Financeiro, metadados dos cartões, Minha Rede, contas bancárias habilitadas, instituições Pluggy, notificações e importações. Serviço/repositório do app permanecem responsáveis pela autorização, centavos e regras de negócio.
+- Aumentado o catálogo de duas para dez funções Gemini (oito domínios novos). Não disponibiliza SQL livre, chaves nem user_id ao modelo. Limites de consulta, validação de evidências e continuidade de contexto foram reforçados.
+- Menu lateral e ação rápida Mobile/PWA exibem **Acertta IA**; nome interno do assistente continua **Acertta**. Cache PWA atualizado.
+- Sem mudança do motor Gemini, das faturas PDF, de migrations, pacotes npm ou `.env`. **Instalação e homologação na Pré-Produção ainda pendentes**: `sh scripts/install-preprod-8.11.0.sh` após aplicar o ZIP e publicar. Reabrir o PWA.
+- Ver `docs/releases/8.11.0.md` e `docs/CONTINUIDADE_8.11.0.md`. Não presumir que todas as funções do AcerttaPay estejam integralmente disponíveis à IA.
+
+
 ## Atualizacao 8.10.2 - personagem Acertta e respostas Gemini (Pre-Producao)
 
 - Personagem masculino aprovado no chat, inspirado apenas livremente na referencia fotografica enviada, aplicado a recepcao e acessos da Acertta (Desktop e PWA). Imagens PNG transparentes, sem substituir a marca geral AcerttaPay.
@@ -25,7 +35,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.10.2` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.11.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

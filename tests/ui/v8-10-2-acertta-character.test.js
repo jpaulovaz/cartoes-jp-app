@@ -37,11 +37,12 @@ test('animacao do rosto tem frames sem bibliotecas ou acesso a rede e tem altern
 
 test('PWA e EJS invalidam cache de todos os assets alterados, sem alterar cartoes ou faturas',()=>{
   const sw=read('public/sw.js');
-  assert.match(sw,/acerttapay-static-v8\.10\.2-acertta-mascote/);
-  for(const asset of ['acertta-personagem.png','acertta-rosto.png','acertta-consultando.gif','acertta.css','acertta.js','finance-quick-add-v820.js'])
+  assert.match(sw,/acerttapay-static-v8\.11\.0-acertta-tools/);
+  for(const asset of ['acertta-personagem.png','acertta-rosto.png','acertta-consultando.gif','acertta.css','acertta.js'])
     assert.ok(sw.includes('/'+asset+'?v=8.10.2'),asset);
-  assert.match(read('views/partials/header.ejs'),/finance-quick-add-v820\.js\?v=8\.10\.2/);
+  assert.ok(sw.includes('/finance-quick-add-v820.js?v=8.11.0'));
+  assert.match(read('views/partials/header.ejs'),/finance-quick-add-v820\.js\?v=8\.11\.0/);
   assert.match(read('views/acertta.ejs'),/acertta\.js\?v=8\.10\.2/);
-  assert.equal(JSON.parse(read('package.json')).version,'8.10.2');
-  assert.equal(JSON.parse(read('package-lock.json')).version,'8.10.2');
+  assert.equal(JSON.parse(read('package.json')).version,'8.11.0');
+  assert.equal(JSON.parse(read('package-lock.json')).version,'8.11.0');
 });

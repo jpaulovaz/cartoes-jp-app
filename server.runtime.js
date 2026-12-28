@@ -12737,6 +12737,7 @@ app.use('/acertta', createAcerttaRouter({
   ensureAuthenticated,
   csrfCheck: require('./src/pluggy/routes').csrfCheck,
   createCsrfToken: require('./src/pluggy/routes').createCsrfToken,
+  financeControlService,
   getSummary: (userId, month, year) => buildMonthlyReviewViewModel(userId, month, year, { includeAnalytics:false }),
   getAnalytics: (userId, month, year) => buildMonthlyReviewViewModel(userId, month, year, { includeAnalytics:true })
 }));

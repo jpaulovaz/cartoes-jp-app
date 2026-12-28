@@ -48,6 +48,15 @@ function requirements(question,implicit=null,history=[]) {
     if(people.length===2)break;
   }
   const isSubset=/\b(?:dessas|desses|daquelas|daqueles|entre essas|entre esses)\b/.test(text);
+  // "as compras dele" aponta para a ultima pessoa mencionada PELO USUARIO.
+  // Respostas geradas pelo modelo nao podem estabelecer autorizacao ou identidade.
+  const purchases=/\b(?:compra|compras|comprou)\b/.test(text);
+  const possessive=purchases && /\b(?:dele|dela|desse participante|dessa pessoa)\b/.test(text);
+  const directPurchases=purchases?text.match(/\bcompras?\s+(?:de|do|da)\s+([^?.,!]{2,80})/):null;
+  const directName=directPurchases&&!/^(?:cartao|mes|ano|categoria|periodo|hoje|ontem|dezembro|janeiro)\b/.test(directPurchases[1])?directPurchases[1].replace(/\s+(?:em|no|na|dos|das)\b.*$/,'').trim():'';
+  const referencedPerson=possessive?prior.slice().reverse().map(q=>extractPerson(q,/^(?:e|mas e)\b/i.test(q.trim()))).find(Boolean)||'':'';
+  const personPurchases=directName||referencedPerson;
+  const unresolvedPerson=Boolean(possessive&&!personPurchases);
   const prevRecent=prior.slice(-6).some(q=>/\b(?:ultimas?|recentes?)\s+compras?\b|\bcompras?\s+(?:mais\s+)?(?:recentes?|ultimas?)\b/.test(norm(q)));
   const inheritedSpend=continuation&&!person&&!combined?prior.slice().reverse().map(extractSpecificSpend).find(Boolean)||'':'';
   const isComparison=/\b(?:compare|comparativo|comparacao)\b/.test(text) ||
@@ -55,6 +64,7 @@ function requirements(question,implicit=null,history=[]) {
   const prevSpent=prior.slice(-5).some(q=>/\b(?:gastos pessoais|meus gastos|gastei)\b/.test(norm(q)));
   const carrySpent=continuation && /^(?:e\b|mas e\b)/.test(text) && prevSpent;
   return {latest:latest||(isSubset&&prevRecent),recentSubset:isSubset&&prevRecent,
+    personPurchases,unresolvedPerson,
     specificSpend:extractSpecificSpend(question)||inheritedSpend,person,
     people:people.length===2?people:[],comparison:isComparison,
     metric:carrySpent||/\b(?:gastos pessoais|meus gastos)\b/.test(text)||(/\bmedia\s+mensal\b/.test(text)&&prevSpent)?'gastos':'',
@@ -69,7 +79,10 @@ function matchesEvidence(fact,req) {
   const filters=e.filters||{};
   const periods=e.periods||[];
   if(!fact?.ok)return false;
-  if(req.latest && e.topic!=='compras_recentes')return false;
+  if(req.unresolvedPerson)return false;
+  if(req.personPurchases && (e.topic!=='pesquisa_compras' || !sameFilter(filters.pessoa,req.personPurchases)))return false;
+  if(req.recentSubset && (e.topic!=='pesquisa_compras'||e.scope!=='recentes'||e.subset!==true))return false;
+  if(req.latest && !req.personPurchases && !req.recentSubset && !(e.topic==='compras_recentes'||(e.topic==='pesquisa_compras'&&e.scope==='recentes')))return false;
   if(req.comparison && e.topic!=='comparativo')return false;
   if(req.metric==='gastos' && !['gastos','gastos_filtrados','comparativo'].includes(e.topic))return false;
   if(req.metric==='gastos' && e.topic==='comparativo' && filters.tipo!=='gastos')return false;
@@ -77,7 +90,7 @@ function matchesEvidence(fact,req) {
     ![filters.descricao,filters.categoria].some(value=>sameFilter(value,req.specificSpend))))return false;
   if(req.person && (!['acertos','comparativo'].includes(e.topic) ||
     !sameFilter(filters.pessoa,req.person)))return false;
-  if(req.period && e.topic!=='compras_recentes' && periods.length &&
+  if(req.period && e.topic!=='compras_recentes' && e.scope!=='recentes' && periods.length &&
       !periods.some(p=>p.mes===req.period.mes&&p.ano===req.period.ano))return false;
   return true;
 }

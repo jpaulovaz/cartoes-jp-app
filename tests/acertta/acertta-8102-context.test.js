@@ -67,7 +67,9 @@ test('pergunta referencial sobre dez compras rejeita parcelamentos da conta inte
   const other={ok:true,kind:'finance',evidence:{topic:'parcelas',periods:[]}};
   const recent={ok:true,kind:'finance',evidence:{topic:'compras_recentes',periods:[]}};
   assert.equal(groundedFacts([other],r).length,0);
-  assert.equal(groundedFacts([recent],r).length,1);
+  assert.equal(groundedFacts([recent],r).length,0,'lista geral sem dados de parcelamento não prova o subconjunto');
+  const scoped={ok:true,kind:'finance',evidence:{topic:'pesquisa_compras',scope:'recentes',subset:true,filters:{},periods:[]}};
+  assert.equal(groundedFacts([scoped],r).length,1);
 });
 
 test('continua gastos pessoais e descricoes sem confundir faturas ou gasto geral',()=>{

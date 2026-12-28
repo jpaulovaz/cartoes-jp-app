@@ -1,13 +1,14 @@
 #!/bin/sh
 # Remocao EXPLICITA e controlada do Ollama instalado por systemd (Linux).
-# DRY-RUN por padrao. Nao executa limpeza se AcerttaPay nao estiver em 8.10.1.
+# DRY-RUN por padrao. Bloqueia versoes nao avaliadas do AcerttaPay.
 # Nao remove drivers NVIDIA, outros programas, dados financeiros ou pastas do benchmark.
+# Compatibilidade somente com as versoes de Gemini 8.10.1 a 8.11.0.
 set -eu
 cd "$(dirname "$0")/.."
 mode=${1:---dry-run}
 case "$mode" in --dry-run|--execute) ;; *) echo 'Uso: sh scripts/remove-ollama-8.10.1.sh [--dry-run|--execute]' >&2;exit 2;; esac
 version=$(node -p "require('./package.json').version")
-[ "$version" = '8.10.1' ] || { echo "BLOQUEADO: AcerttaPay $version, esperado 8.10.1";exit 1; }
+case "$version" in 8.10.1|8.10.2|8.11.0) ;; *) echo "BLOQUEADO: AcerttaPay $version, esperado 8.10.1, 8.10.2 ou 8.11.0"; exit 1 ;; esac
 for source in src/acertta/service.js src/acertta/geminiClient.js; do
   if grep -Eiq '127\.0\.0\.1:11434|/api/chat|ollama\.com' "$source"; then
     echo "BLOQUEADO: referencia ao servico local ainda presente em $source" >&2;exit 1

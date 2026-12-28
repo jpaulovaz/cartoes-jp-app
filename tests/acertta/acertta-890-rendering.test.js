@@ -31,7 +31,7 @@ test('scripts e estilos da Acertta invalidam cache PWA na versao 8.10.2',()=>{
   const sw=fs.readFileSync(path.join(root,'public/sw.js'),'utf8');
   const ejs=fs.readFileSync(path.join(root,'views/acertta.ejs'),'utf8');
   const header=fs.readFileSync(path.join(root,'views/partials/header.ejs'),'utf8');
-  assert.match(sw,/acerttapay-static-v8\.10\.2-acertta-mascote/);
+  assert.match(sw,/acerttapay-static-v8\.11\.0-acertta-tools/);
   assert.match(sw,/acertta\.js\?v=8\.10\.2/);
   assert.match(sw,/acertta\.css\?v=8\.10\.2/);
   assert.match(ejs,/acertta\.js\?v=8\.10\.2/);

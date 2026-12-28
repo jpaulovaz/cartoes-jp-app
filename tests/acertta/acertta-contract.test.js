@@ -33,7 +33,7 @@ test('layout EJS, navegação e cache PWA atualizados sem React/Ionic',()=>{
   assert.doesNotMatch(footer,/href="\/acertta"/);
   assert.match(menu,/data-quick-action="acertta"/);
   assert.match(menu,/window\.location\.assign\('\/acertta'\)/);
-  assert.match(get('public/sw.js'),/acerttapay-static-v8\.10\.2-acertta-mascote/);
+  assert.match(get('public/sw.js'),/acerttapay-static-v8\.11\.0-acertta-tools/);
   assert.match(get('public/sw.js'),/acertta\.js\?v=8\.10\.2/);
   assert.doesNotMatch(get('package.json'),/react|ionic/i);
 });

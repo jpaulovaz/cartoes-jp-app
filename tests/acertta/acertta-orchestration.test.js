@@ -30,7 +30,9 @@ test('ferramenta financeira genérica não tem userId, SQL, tabelas ou conexões
   const f=definitions.find(d=>d.function.name==='consultar_financas');
   assert.ok(f);assert.ok(!('user_id' in f.function.parameters.properties));
   assert.ok(!('sql' in f.function.parameters.properties));
-  assert.deepEqual(definitions.map(d=>d.function.name).sort(),['buscar_manual','consultar_financas']);
+  const names=definitions.map(d=>d.function.name);
+  for(const name of ['buscar_manual','consultar_financas','pesquisar_compras','consultar_controle_financeiro','consultar_contas_bancarias','consultar_open_finance'])assert.ok(names.includes(name),name);
+  assert.equal(names.length,new Set(names).size);
 });
 test('um payload malicioso com userId, sql ou account_id é recusado ANTES da consulta',()=>{
   recorded.length=0;
@@ -65,7 +67,7 @@ test('o modelo escolhe a consulta e recebe dados da conta autenticada em ferrame
   const r=await service.getReply(convo());
   assert.equal(r.status,200);assert.match(r.answer,/R\$ 80,00/);
   assert.equal(recorded.length,1);assert.equal(recorded[0].scope.userId,1);
-  assert.equal(requests[0].tools.length,2);
+  assert.equal(requests[0].tools.length,definitions.length);
   assert.equal(requests[1].messages.at(-1).role,'tool');
   assert.ok(!JSON.stringify(requests).includes('userId":1'));
 });

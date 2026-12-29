@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.12.0-pluggy-item-change';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.12.0-pluggy-item-change';
+const STATIC_CACHE = 'acerttapay-static-v8.12.1-month-live';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.12.1-month-live';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -31,13 +31,14 @@ const PRECACHE_URLS = [
   '/auth-access.css',
   '/final-screens.css',
   '/month-concept.css?v=8.6.0',
+  '/month-live.css?v=8.12.1',
   '/purchase-unified-v835.css?v=8.6.0',
   '/financial-indicators-v836.css?v=8.6.0',
-  '/month-action-continuity.js?v=8.6.0',
+  '/month-action-continuity.js?v=8.12.1',
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.6.0',
+  '/app.js?v=8.12.1',
   '/acertta.css?v=8.11.1',
   '/acertta.js?v=8.11.1',
   '/acertta-personagem.png?v=8.10.2',

@@ -182,8 +182,8 @@ test('8.1.2: month async actions show busy after deciding scope, not during conf
   assert.match(month, /beginMonthAction\(loadingLabel\);[\s\S]*?await fetch\(url/);
   assert.match(month, /finishMonthAction\(false\);[\s\S]*?showAllocMessage\(error.message/);
   assert.match(month, /monthSheetState\.busy\) return/);
-  assert.match(month, /showProgress\('Registrando contestação…'\)/);
-  assert.match(month, /showProgress\('Reenviando compra…'\)/);
+  assert.match(month, /postSharingAction\([\s\S]*?'Registrando contestação…'/);
+  assert.match(month, /postSharingAction\([\s\S]*?'Reenviando compra…'/);
 });
 
 test('8.1.2: programmed POST confirmation preserves chosen submitter and handles error rollback', () => {

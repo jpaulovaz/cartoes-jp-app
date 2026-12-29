@@ -16,7 +16,7 @@ test('8.4.4: refresh mensal autenticado usa mesmo filtro e pagina de 40, sem mut
   const end=runtime.indexOf('// Mesmo contrato financeiro de /summary',refresh);
   const fragment=runtime.slice(refresh,end);
   assert.ok(begin>0&&refresh>begin&&end>refresh);
-  for(const snippet of ['setNoStoreHeaders(res)','monthPage(monthLedgerRows, 0)','monthRowsSignature(monthLedgerRows)','calculateMonthPageKpis(monthOverviewForKpis(userId, month, year))','monthLedgerRowsForView: page.rows','updatedEntries: txns.filter']) {
+  for(const snippet of ['setNoStoreHeaders(res)','liveMonthSlice(monthLedgerRows, visibleCount)','monthRowsSignature(monthLedgerRows)','calculateMonthPageKpis(monthOverviewForKpis(userId, month, year))','monthLedgerRowsForView: page.rows','updatedEntries: txns.filter']) {
     assert.ok(runtime.slice(begin,end).includes(snippet),snippet);
   }
   assert.match(fragment,/res\.render\(template, locals/);
@@ -62,10 +62,13 @@ test('8.4.4: lista e KPIs atualizam sem reload, assinatura de rolagem renovada',
   assert.match(month,/url\.search = params\.toString\(\)/);
   assert.match(month,/\+ '\/refresh'/);
   assert.match(month,/params\.set\('created_ids', createdIds\.join\(','\)\)/);
-  assert.match(month,/if \(!relevant \|\| refreshingAfterPurchase \|\| !tbody\) return/);
+  assert.match(month,/if \(!relevant \|\| !tbody\) return/);
+  assert.match(month,/pendingCreatedIds\.add\(id\)/);
   assert.match(month,/desktopKpis\.innerHTML = data\.kpisDesktopHtml/);
   assert.match(month,/mobileKpis\.innerHTML = data\.kpisMobileHtml/);
-  assert.match(month,/tbody\.replaceChildren/);
+  assert.match(month,/tbody\.insertBefore/);
+  assert.match(month,/existing\.outerHTML === fresh\.outerHTML/);
+  assert.doesNotMatch(month,/tbody\.replaceChildren/);
   assert.match(month,/installRefreshedPaging\(data\)/);
   assert.match(month,/\+\+paginationEpoch/);
   assert.match(month,/if \(runEpoch !== paginationEpoch\) return/);

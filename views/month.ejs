@@ -1,6 +1,7 @@
 <%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
 <link rel="stylesheet" href="/month-concept.css?v=8.5.0">
-<script defer src="/month-action-continuity.js?v=8.5.0"></script>
+<link rel="stylesheet" href="/month-live.css?v=8.12.1">
+<script defer src="/month-action-continuity.js?v=8.12.1"></script>
 
 <%
   function isSelfParticipant(person) {
@@ -94,6 +95,7 @@
         <a href="/month/<%= year %>/<%= month %>/export.csv">Exportar CSV</a>
       </nav>
       <div id="allocMsg" role="status" aria-live="polite"></div>
+      <div id="monthLiveStatus" class="op-month-live-status" role="status" aria-live="polite" aria-atomic="true" hidden><span class="op-month-live-status__indicator" aria-hidden="true"></span><span data-month-live-status-label></span></div>
     </section>
     <section class="op-month-concept-desktop-kpis" aria-label="Resumo financeiro do mês">
       <%- include('partials/month-concept-kpis') %>
@@ -223,20 +225,20 @@
               </div>
               <div class="op-month-recurring-item__actions">
                 <% if (rule.status === 'active') { %>
-                  <form method="post" action="/recurring/<%= rule.id %>/state"
+                  <form method="post" action="/recurring/<%= rule.id %>/state" data-month-live-recurring="1"
                     data-confirm-prompt="Pausar a compra recorrente <%= rule.description %>? Se o lançamento deste mês ainda não aconteceu, ele sai junto com os próximos. Se já aconteceu, o período atual permanece registrado."
                     data-confirm-phrase="Eu confirmo">
                     <input type="hidden" name="action" value="pause">
                     <button class="op-btn op-btn--compact op-btn-ghost" type="submit">Pausar</button>
                   </form>
                 <% } else if (rule.status === 'paused') { %>
-                  <form method="post" action="/recurring/<%= rule.id %>/state">
+                  <form method="post" action="/recurring/<%= rule.id %>/state" data-month-live-recurring="1">
                     <input type="hidden" name="action" value="resume">
                     <button class="op-btn op-btn--compact op-btn-success" type="submit">Retomar</button>
                   </form>
                 <% } %>
                 <% if (rule.status !== 'ended') { %>
-                  <form method="post" action="/recurring/<%= rule.id %>/state"
+                  <form method="post" action="/recurring/<%= rule.id %>/state" data-month-live-recurring="1"
                     data-confirm-prompt="Encerrar a compra recorrente <%= rule.description %>? Se o lançamento deste mês ainda não aconteceu, ele sai junto com os próximos. O que já aconteceu permanece no histórico."
                     data-confirm-phrase="Eu confirmo">
                     <input type="hidden" name="action" value="end">
@@ -913,6 +915,7 @@
       const bulkDeleteBtn = document.getElementById('monthBulkDeleteBtn');
       const bulkCancelBtn = document.getElementById('monthBulkCancelBtn');
       const selectedIds = new Set();
+      const pendingTxnRefreshIds = new Set();
       let selectionMode = false;
       // Espaco calculado pela altura real da barra, sem estimativas por dispositivo.
       function syncSelectionClearance() {
@@ -1010,6 +1013,21 @@
         }, 4500);
       }
 
+      const monthLiveStatus = document.getElementById('monthLiveStatus');
+      if (monthLiveStatus && monthLiveStatus.parentElement !== document.body) document.body.appendChild(monthLiveStatus);
+      let monthStatusTimer = null;
+      function showMonthStatus(label, state = 'busy') {
+        if (!monthLiveStatus) return;
+        if (monthStatusTimer) window.clearTimeout(monthStatusTimer);
+        monthLiveStatus.dataset.state = state;
+        monthLiveStatus.querySelector('[data-month-live-status-label]').textContent = label;
+        monthLiveStatus.hidden = false;
+        if (state !== 'busy') {
+          monthStatusTimer = window.setTimeout(() => { monthLiveStatus.hidden = true; }, 2300);
+        }
+      }
+      window.AcMonthShowStatus = showMonthStatus;
+
       function getTxnItem(txnId) {
         return txnsById.get(String(txnId)) || null;
       }
@@ -1093,7 +1111,7 @@
         if (isClosed) return;
         selectionMode = true;
         (initialIds || []).forEach(txnId => {
-          if (txnsById.has(String(txnId))) selectedIds.add(String(txnId));
+          if (txnsById.has(String(txnId)) && !pendingTxnRefreshIds.has(String(txnId))) selectedIds.add(String(txnId));
         });
         updateSelectionUI();
         if (initialIds.length) revealSelectionRow(initialIds[0]);
@@ -1107,7 +1125,7 @@
 
       function toggleSelection(txnId) {
         const key = String(txnId || '');
-        if (!txnsById.has(key)) return;
+        if (!txnsById.has(key) || pendingTxnRefreshIds.has(key)) return;
         if (selectedIds.has(key)) selectedIds.delete(key);
         else selectedIds.add(key);
         updateSelectionUI();
@@ -1190,6 +1208,7 @@
 
       // O carregamento começa após validação e escolha do alcance (não durante o diálogo).
       function beginMonthAction(label) {
+        showMonthStatus(label, 'busy');
         const state = monthSheetState;
         if (!state || state.busy) return;
         state.busy = true;
@@ -1203,12 +1222,13 @@
 
       function finishMonthAction(success = false) {
         const state = monthSheetState;
-        if (!state) return;
-        state.busy = false;
-        if (success) return; // Manter feedback até o redirecionamento ou fechamento do painel.
-        const button = state.actions.querySelector('button');
-        if (button) window.AcPurchaseActionFeedback?.stopButton(button);
+        if (state) {
+          state.busy = false;
+          const button = state.actions.querySelector('button');
+          if (button) window.AcPurchaseActionFeedback?.stopButton(button);
+        }
         window.AcPurchaseActionFeedback?.hideProgress();
+        if (!success) showMonthStatus('Não foi possível salvar', 'error');
       }
 
       function openMonthSheet({ title = 'Ações', subtitle = '', body = null, actions = [], onClose = null, size = 'default', kind = '' } = {}) {
@@ -1431,18 +1451,15 @@ Tente novamente em instantes.`,
             data = null;
           }
 
-          if (!response.ok || !data || data.ok === false) {
+          if (!response.ok || !data || data.ok !== true) {
             throw new Error((data && data.error) || (data && data.message) || 'Não foi possível concluir a ação.');
           }
 
           showAllocMessage(data.message || 'Ação concluída com sucesso.', 'success');
           finishMonthAction(true);
           exitSelectionMode();
-          if (window.AcMonthActionContinuity?.confirmAndNavigate) {
-            window.AcMonthActionContinuity.confirmAndNavigate();
-          } else {
-            window.location.reload();
-          }
+          // O POST ja foi confirmado. Atualizar apenas a lista e os totais, sem navegar.
+          void refreshMonthInPlace({ successMessage: data.message || 'Compras atualizadas', lockIds: payload.txn_ids });
           return true;
         } catch (error) {
           console.error(error);
@@ -1771,16 +1788,13 @@ Tente novamente em instantes.`,
                   });
                   let data = null;
                   try { data = await response.json(); } catch (_) { data = null; }
-                  if (!response.ok || !data || data.ok === false) {
+                  if (!response.ok || !data || data.ok !== true) {
                     throw new Error((data && data.error) || (data && data.message) || 'Não consegui salvar essa edição agora.');
                   }
                   showAllocMessage(data.message || 'Compra atualizada com sucesso.', 'success');
                   finishMonthAction(true);
-                  if (window.AcMonthActionContinuity?.confirmAndNavigate) {
-                    window.AcMonthActionContinuity.confirmAndNavigate(data.redirect || `/month/${currentYear}/${currentMonth}`);
-                  } else {
-                    window.location.href = data.redirect || `/month/${currentYear}/${currentMonth}`;
-                  }
+                  ensureMonthSheet().close();
+                  void refreshMonthInPlace({ successMessage: data.message || 'Compra salva', lockIds: [item.id] });
                   return false;
                 } catch (error) {
                   console.error(error);
@@ -2559,9 +2573,8 @@ Tente novamente em instantes.`,
             if ((s.processable || 0) > 0 && window.confirm(message)) {
               window.AcPurchaseActionFeedback?.showProgress('Enviando compras…');
               await executeShareHistory(txnIds, includeFuture);
-              window.alert('Envio concluído.');
-              if (window.AcMonthActionContinuity?.confirmAndNavigate) window.AcMonthActionContinuity.confirmAndNavigate();
-              else window.location.reload();
+              showAllocMessage('Envio concluído.', 'success');
+              void refreshMonthInPlace({ successMessage: 'Compras enviadas', lockIds: txnIds });
             }
             return;
           }
@@ -2580,11 +2593,35 @@ Tente novamente em instantes.`,
             }
           });
           if (done) {
-            if (window.AcMonthActionContinuity?.confirmAndNavigate) window.AcMonthActionContinuity.confirmAndNavigate();
-            else window.location.reload();
+            showAllocMessage('Envio concluído.', 'success');
+            void refreshMonthInPlace({ successMessage: 'Compras enviadas', lockIds: txnIds });
           }
         } catch (error) { showMessage(error.message || 'Não consegui enviar essas compras.', 'error'); }
         finally { window.AcPurchaseActionFeedback?.hideProgress(); }
+      }
+
+      async function postSharingAction(url, extra, label, successMessage, lockIds = []) {
+        lockIds.forEach(id => pendingTxnRefreshIds.add(String(id)));
+        showMonthStatus(label, 'busy');
+        try {
+          const body = new URLSearchParams({ _csrf: purchaseSharingCSRF, return_to: location.pathname + location.search, ...extra });
+          const response = await fetch(url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: body.toString()
+          });
+          if (response.redirected) throw new Error('A sessão pode ter expirado. Atualize a página e tente novamente.');
+          const data = await response.json().catch(() => null);
+          if (!response.ok || !data || data.ok !== true) throw new Error(data?.error || 'Não foi possível concluir a ação.');
+          showAllocMessage(data.message || successMessage, 'success');
+          void refreshMonthInPlace({ successMessage, lockIds });
+          return true;
+        } catch (error) {
+          lockIds.forEach(id => pendingTxnRefreshIds.delete(String(id)));
+          showMonthStatus('Não foi possível concluir', 'error');
+          showAllocMessage(error.message || 'Não foi possível concluir a ação.', 'error');
+          return false;
+        }
       }
 
       async function contestReceived(item) {
@@ -2593,7 +2630,7 @@ Tente novamente em instantes.`,
           const choice = await window.showActionDialog({ title: 'Contestar compra', message: item.description, options: [{ label: 'Somente esta', value: 'single', tone: 'danger' }, { label: 'Esta e próximas', value: 'future', tone: 'danger' }, { label: 'Cancelar', value: null, tone: 'cancel' }] });
           if (!choice) return; scope = choice;
         }
-        const form=document.createElement('form'); form.method='post'; form.action=`/sharing/projections/${item.share_projection_id}/contest`; form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="scope" value="${scope}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`; document.body.appendChild(form); window.AcPurchaseActionFeedback?.showProgress('Registrando contestação…'); window.AcMonthActionContinuity?.beginSubmission('Registrando contestação…'); form.submit();
+        await postSharingAction(`/sharing/projections/${item.share_projection_id}/contest`, { scope }, 'Registrando contestação…', 'Compra contestada', [item.id]);
       }
 
       function openReadOnlyPurchaseDetails(txnId) {
@@ -2679,9 +2716,7 @@ Tente novamente em instantes.`,
             group=groups.find(g=>String(g.groupId)===String(selectedGroupId))||null;
           }
           if(group?.groupId){
-            const form=document.createElement('form');form.method='post';form.action=`/sharing/contests/${group.groupId}/resend`;
-            form.innerHTML=`<input type="hidden" name="_csrf" value="${purchaseSharingCSRF}"><input type="hidden" name="return_to" value="${location.pathname+location.search}">`;
-            document.body.appendChild(form);window.AcPurchaseActionFeedback?.showProgress('Reenviando compra…');window.AcMonthActionContinuity?.beginSubmission('Reenviando compra…');form.submit();
+            await postSharingAction(`/sharing/contests/${encodeURIComponent(group.groupId)}/resend`, {}, 'Reenviando compra…', 'Compra reenviada', [txnId]);
           }
           return;
         }
@@ -2718,6 +2753,10 @@ Tente novamente em instantes.`,
       function handleRowActivation(row, event) {
         const txnId = String(row.dataset.txnId || '');
         if (!txnId) return;
+        if (pendingTxnRefreshIds.has(txnId)) {
+          showMonthStatus('Atualizando esta compra…', 'busy');
+          return;
+        }
 
         if (selectionMode) {
           toggleSelection(txnId);
@@ -2953,40 +2992,72 @@ Tente novamente em instantes.`,
         watchMore();
       }
 
+      // Reconciliacao incremental: o servidor fornece HTML autenticado para a
+      // janela carregada e valores oficiais; somente linhas alteradas trocam no DOM.
       let refreshingAfterPurchase = false;
-      window.addEventListener('op:manual-purchase-created', async (event) => {
-        const detail = event?.detail || {};
-        const createdIds = Array.isArray(detail.createdTxnIds) ? detail.createdTxnIds.filter(id => Number.isSafeInteger(Number(id)) && Number(id) > 0).slice(0, 99) : [];
-        const relevant = Array.isArray(detail.competences)
-          ? detail.competences.some(entry => Number(entry.year) === currentYear && Number(entry.month) === currentMonth)
-          : Number(detail.competence?.year) === currentYear && Number(detail.competence?.month) === currentMonth;
-        if (!relevant || refreshingAfterPurchase || !tbody) return;
-        refreshingAfterPurchase = true;
+      const pendingCreatedIds = new Set();
+      let monthRefreshEpoch = 0;
+      async function refreshMonthInPlace({ createdIds = [], lockIds = [], successMessage = 'Informações atualizadas' } = {}) {
+        if (!tbody) return false;
+        (Array.isArray(lockIds) ? lockIds : []).forEach(id => pendingTxnRefreshIds.add(String(id)));
+        const epoch = ++monthRefreshEpoch;
+        showMonthStatus('Atualizando compras…', 'busy');
         try {
           const url = new URL(window.location.pathname.replace(/\/+$/, '') + '/refresh', window.location.origin);
           const params = new URLSearchParams(window.location.search);
           params.delete('focus_txn');
           params.set('created_ids', createdIds.join(','));
+          params.set('visible_count', String(Math.max(40, rows.length)));
           url.search = params.toString();
           const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+          if (epoch !== monthRefreshEpoch) return false;
           if (!response.ok || response.redirected) throw new Error('refresh-http');
           const data = await response.json();
-          if (!data || data.ok !== true || typeof data.rowsHtml !== 'string' || !/^[a-f0-9]{64}$/.test(data.signature) || !Number.isInteger(data.nextOffset) || !Number.isInteger(data.total) || data.total < data.nextOffset) {
+          if (!data || data.ok !== true || typeof data.rowsHtml !== 'string' || !/^[a-f0-9]{64}$/.test(data.signature) || !Number.isInteger(data.nextOffset) || !Number.isInteger(data.total) || data.total < data.nextOffset || !Array.isArray(data.currentEntries)) {
             throw new Error('refresh-invalid');
           }
           const template = document.createElement('template');
           template.innerHTML = '<table><tbody>' + data.rowsHtml + '</tbody></table>';
           const parsedBody = template.content.querySelector('tbody');
           if (!parsedBody || parsedBody.querySelectorAll('[data-month-row]').length !== data.nextOffset) throw new Error('refresh-rows');
-          // Parse before mutating the live DOM. Any network/format failure leaves
-          // the current list untouched and does not falsely claim a lost purchase.
-          const desktopKpis = document.querySelector('.op-month-concept-desktop-kpis');
-          const mobileKpis = document.querySelector('.op-month-concept-mobile-kpis');
-          if (desktopKpis && typeof data.kpisDesktopHtml === 'string') desktopKpis.innerHTML = data.kpisDesktopHtml;
-          if (mobileKpis && typeof data.kpisMobileHtml === 'string') mobileKpis.innerHTML = data.kpisMobileHtml;
-          if (Array.isArray(data.updatedEntries)) {
-            data.updatedEntries.forEach(entry => txnsById.set(String(entry.id), entry));
+          const newRows = Array.from(parsedBody.children);
+          if (newRows.some(row => !row.hasAttribute('data-month-row') || !row.dataset.txnId)) throw new Error('refresh-markup');
+          const newIds = newRows.map(row => String(row.dataset.txnId));
+          if (new Set(newIds).size !== newIds.length) throw new Error('refresh-duplicate');
+
+          // Capturar a ancora no momento da mutacao, nao no inicio do fetch:
+          // o usuario pode continuar rolando enquanto a lista e atualizada.
+          const scrollBefore = window.scrollY;
+          const anchor = rows.find(row => row.isConnected && row.getBoundingClientRect().bottom > 0 && row.getBoundingClientRect().top < window.innerHeight);
+          const anchorId = String(anchor?.dataset.txnId || '');
+          const anchorTop = anchor?.getBoundingClientRect().top ?? 0;
+          const anchorIndex = anchor ? rows.indexOf(anchor) : -1;
+          // Uma outra selecao pode ter sido iniciada enquanto o GET estava em voo;
+          // nao desmontar essa interacao. Limpar apenas itens que sairam da lista.
+          const oldNodes = new Map(Array.from(tbody.children).map(node => [String(node.dataset.txnId || ''), node]));
+          const desired = newRows.map(fresh => {
+            const id = String(fresh.dataset.txnId);
+            const existing = oldNodes.get(id);
+            if (existing && existing.outerHTML === fresh.outerHTML) return existing;
+            bindMonthRow(fresh);
+            return fresh;
+          });
+          // Reordenar de tras para frente; as linhas iguais permanecem com seus listeners.
+          let next = null;
+          for (let index = desired.length - 1; index >= 0; index -= 1) {
+            const node = desired[index];
+            if (node.nextSibling !== next) tbody.insertBefore(node, next);
+            next = node;
           }
+          const keep = new Set(desired);
+          Array.from(tbody.children).forEach(node => { if (!keep.has(node)) node.remove(); });
+          rows.splice(0, rows.length, ...desired);
+          rowById.clear();
+          desired.forEach(row => rowById.set(String(row.dataset.txnId), row));
+          Array.from(selectedIds).forEach(id => { if (!rowById.has(String(id))) selectedIds.delete(String(id)); });
+
+          txnsById.clear();
+          data.currentEntries.forEach(entry => txnsById.set(String(entry.id), entry));
           if (Array.isArray(data.categories)) {
             data.categories.forEach(category => {
               if (!purchaseCategories.some(existing => Number(existing.id) === Number(category.id))) {
@@ -2994,33 +3065,59 @@ Tente novamente em instantes.`,
                 sortedPurchaseCategories.push(category);
               }
             });
+            sortedPurchaseCategories.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', { sensitivity: 'base' }));
           }
-          exitSelectionMode();
-          rows.splice(0, rows.length);
-          rowById.clear();
-          tbody.replaceChildren(...Array.from(parsedBody.children));
-          Array.from(tbody.querySelectorAll('[data-month-row][data-txn-id]')).forEach(row => {
-            const id = String(row.dataset.txnId || '');
-            if (!id || rowById.has(id)) return;
-            rows.push(row);
-            rowById.set(id, row);
-            bindMonthRow(row);
-          });
+          const desktopKpis = document.querySelector('.op-month-concept-desktop-kpis');
+          const mobileKpis = document.querySelector('.op-month-concept-mobile-kpis');
+          if (desktopKpis && typeof data.kpisDesktopHtml === 'string') desktopKpis.innerHTML = data.kpisDesktopHtml;
+          if (mobileKpis && typeof data.kpisMobileHtml === 'string') mobileKpis.innerHTML = data.kpisMobileHtml;
           installRefreshedPaging(data);
           const emptyState = document.querySelector('.op-month-ledger-section + .op-empty-state');
           if (emptyState) emptyState.hidden = data.total > 0;
           updateSelectionUI();
+          // Evitar o salto na tela, inclusive quando o filtro remove a compra.
+          const restoreId = rowById.has(anchorId) ? anchorId : String(desired[Math.min(Math.max(0, anchorIndex), desired.length - 1)]?.dataset.txnId || '');
+          const restoreRow = rowById.get(restoreId);
+          if (restoreRow && anchorIndex >= 0) {
+            const delta = restoreRow.getBoundingClientRect().top - anchorTop;
+            if (delta) window.scrollBy({ top: delta, behavior: 'auto' });
+          } else if (window.scrollY !== scrollBefore) {
+            window.scrollTo({ top: scrollBefore, behavior: 'auto' });
+          }
           const firstCreated = createdIds.map(String).find(id => rowById.has(id));
           if (firstCreated) {
             const target = rowById.get(firstCreated);
             target.classList.add('op-month-row--focused');
             window.setTimeout(() => target.classList.remove('op-month-row--focused'), 3500);
           }
-        } catch (_error) {
-          // The purchase is already committed. A refresh failure is not a save failure.
-          if (typeof window.showAppToast === 'function') {
-            window.showAppToast('Compra salva. Atualize a página para ver a lista.', { tone: 'info' });
-          }
+          pendingTxnRefreshIds.clear();
+          showMonthStatus(successMessage, 'success');
+          return true;
+        } catch (error) {
+          if (epoch !== monthRefreshEpoch) return false;
+          // O POST foi concluido: falha no GET nao significa falha ao salvar.
+          showMonthStatus('Salvo. Lista ainda não atualizada.', 'warning');
+          if (typeof window.showAppToast === 'function') window.showAppToast('Alteração salva. Atualize a página para conferir a lista.', { tone: 'info' });
+          return false;
+        }
+      }
+      window.AcMonthLiveRefresh = refreshMonthInPlace;
+      window.addEventListener('op:manual-purchase-created', async (event) => {
+        const detail = event?.detail || {};
+        const createdIds = Array.isArray(detail.createdTxnIds) ? detail.createdTxnIds.filter(id => Number.isSafeInteger(Number(id)) && Number(id) > 0).slice(0, 99) : [];
+        const relevant = Array.isArray(detail.competences)
+          ? detail.competences.some(entry => Number(entry.year) === currentYear && Number(entry.month) === currentMonth)
+          : Number(detail.competence?.year) === currentYear && Number(detail.competence?.month) === currentMonth;
+        if (!relevant || !tbody) return;
+        createdIds.forEach(id => pendingCreatedIds.add(id));
+        if (refreshingAfterPurchase) return;
+        refreshingAfterPurchase = true;
+        try {
+          do {
+            const ids = Array.from(pendingCreatedIds);
+            pendingCreatedIds.clear();
+            await refreshMonthInPlace({ createdIds: ids, successMessage: 'Compra salva' });
+          } while (pendingCreatedIds.size);
         } finally { refreshingAfterPurchase = false; }
       });
 
@@ -3061,6 +3158,87 @@ Tente novamente em instantes.`,
 
     // Fixed overlay belongs to the document layer, not a transformed responsive panel.
     document.body.appendChild(modal);
+    const stateLabels = { active: 'Ativa', paused: 'Pausada', ended: 'Encerrada' };
+    function updateRecurringOverview() {
+      const counts = { active: 0, paused: 0, ended: 0 };
+      modal.querySelectorAll('.op-month-recurring-state').forEach(node => {
+        if (node.classList.contains('op-month-recurring-state--active')) counts.active++;
+        else if (node.classList.contains('op-month-recurring-state--paused')) counts.paused++;
+        else if (node.classList.contains('op-month-recurring-state--ended')) counts.ended++;
+      });
+      const summary = `${counts.active} ${counts.active === 1 ? 'ativa' : 'ativas'} · ${counts.paused} ${counts.paused === 1 ? 'pausada' : 'pausadas'}${counts.ended ? ` · ${counts.ended} ${counts.ended === 1 ? 'encerrada' : 'encerradas'}` : ''}`;
+      document.querySelectorAll('.op-month-recurring-overview__copy p').forEach(node => { node.textContent = summary; });
+    }
+    function applyRecurringState(form, state) {
+      const item = form.closest('.op-month-recurring-item');
+      const status = item?.querySelector('.op-month-recurring-state');
+      const actions = item?.querySelector('.op-month-recurring-item__actions');
+      if (!status || !actions || !stateLabels[state]) return;
+      status.className = `op-month-recurring-state op-month-recurring-state--${state}`;
+      status.textContent = stateLabels[state];
+      const otherForms = Array.from(actions.querySelectorAll('form[data-month-live-recurring]'));
+      otherForms.forEach(other => {
+        const actionInput = other.querySelector('input[name="action"]');
+        const button = other.querySelector('button[type="submit"]');
+        if (!actionInput || !button) return;
+        if (state === 'ended') { other.remove(); return; }
+        if (actionInput.value === 'pause' || actionInput.value === 'resume') {
+          actionInput.value = state === 'active' ? 'pause' : 'resume';
+          button.textContent = state === 'active' ? 'Pausar' : 'Retomar';
+          button.className = state === 'active' ? 'op-btn op-btn--compact op-btn-ghost' : 'op-btn op-btn--compact op-btn-success';
+          if (state === 'active') {
+            other.dataset.confirmPrompt = `Pausar a compra recorrente ${item.querySelector('.op-month-recurring-item__description strong')?.textContent || ''}? Os lançamentos futuros serão removidos conforme a data.`;
+            other.dataset.confirmPhrase = 'Eu confirmo';
+          } else { delete other.dataset.confirmPrompt; delete other.dataset.confirmPhrase; }
+        }
+      });
+      // Apos a reativacao, criar novamente o controle Pausar (ausente no estado pausado).
+      if (state === 'active' && !actions.querySelector('input[value="pause"]')) {
+        const candidate = otherForms.find(other => other.querySelector('input[name="action"]'));
+        if (candidate && candidate.isConnected) {
+          candidate.querySelector('input[name="action"]').value = 'pause';
+          candidate.querySelector('button').textContent = 'Pausar';
+          candidate.querySelector('button').className = 'op-btn op-btn--compact op-btn-ghost';
+          candidate.dataset.confirmPrompt = `Pausar a compra recorrente ${item.querySelector('.op-month-recurring-item__description strong')?.textContent || ''}?`;
+          candidate.dataset.confirmPhrase = 'Eu confirmo';
+        }
+      }
+      updateRecurringOverview();
+    }
+    if (typeof window !== 'undefined') window.AcMonthLiveRecurring = async function(form) {
+      if (!(form instanceof HTMLFormElement) || form.dataset.saving === '1') return;
+      form.dataset.saving = '1';
+      const button = form.querySelector('button[type="submit"]');
+      if (button) button.disabled = true;
+      window.AcMonthShowStatus?.('Atualizando recorrência…', 'busy');
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: new URLSearchParams(new FormData(form)).toString()
+        });
+        if (response.redirected) throw new Error('Sessão expirada. Atualize a página.');
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result || result.ok !== true) throw new Error(result?.error || 'Não foi possível atualizar a recorrência.');
+        applyRecurringState(form, result.state);
+        window.AcMonthShowStatus?.(result.message || 'Recorrência atualizada', 'success');
+        void window.AcMonthLiveRefresh?.({ successMessage: 'Recorrência atualizada' });
+      } catch (error) {
+        window.AcMonthShowStatus?.('Não foi possível atualizar', 'error');
+        if (typeof window.showAppToast === 'function') window.showAppToast(error.message || 'Não foi possível atualizar a recorrência.', { tone: 'error' });
+      } finally {
+        delete form.dataset.saving;
+        if (button && button.isConnected) button.disabled = false;
+      }
+    };
+    // Retomar nao exige confirmacao; Pausar/Encerrar passam pelo dialogo do app.js.
+    modal.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || form.dataset.monthLiveRecurring !== '1') return;
+      if (form.dataset.confirmPrompt) return; // Confirmacao global chama AcMonthLiveRecurring.
+      event.preventDefault();
+      void window.AcMonthLiveRecurring(form);
+    });
     let returnFocus = null;
     function closeRecurring() {
       if (modal.hidden) return;

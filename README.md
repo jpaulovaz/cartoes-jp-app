@@ -1,3 +1,13 @@
+## AcerttaPay 8.12.1 — Compras do mês sem recarga completa (Pré-Produção)
+
+PATCH de interface da rota `/month` sobre a versão **8.12.0**. Operações individuais e em lote de categoria, participantes, edição, movimentação e exclusão, além de envio, contestação, reenvio e gerenciamento das recorrências, passam a atualizar as compras e os indicadores financeiros em segundo plano na página, preservando filtros, rolagem e compras já carregadas. O servidor confirma cada gravação antes de atualizar a lista; não há cálculo financeiro no navegador. A funcionalidade de cadastro manual já assíncrona reutiliza a mesma reconciliação.
+
+A rota autenticada `/month/:year/:month/refresh` aceita `visible_count` entre 1 e 2000 (normalizado para no mínimo 40), retorna linhas HTML com as mesmas regras de filtro, assinatura e KPIs originais. Se houver falha no refresh depois de um POST confirmado, a compra continua salva e a interface informa que a lista precisa de atualização manual, sem refazer o POST. Formulários tradicionais mantêm fallback para recarga quando JavaScript não está disponível. Nenhuma migration, `.env` ou nova dependência npm é necessária. Feche e reabra o PWA para atualizar o cache.
+
+Documentação: `docs/releases/8.12.1.md` e `docs/CONTINUIDADE_8.12.1.md`. Testes dirigidos: `node --test tests/ui/v8-12-1-month-live-actions.test.js tests/performance/v8-4-4-month-live-refresh.test.js tests/performance/v8-4-2-month-progressive.test.js`. Homologação visual e de operações financeiras com dados reais permanecem pendentes na Pré-Produção.
+
+---
+
 # AcerttaPay
 
 ## Atualização 8.12.0 — Substituição protegida de Item ID Pluggy (Pré-Produção)
@@ -53,7 +63,7 @@
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.12.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.12.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

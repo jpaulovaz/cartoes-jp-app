@@ -10843,6 +10843,7 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
 });
 
 const { MONTH_LEDGER_PAGE_SIZE, monthRowsSignature, parseOffset, monthPage, monthLedgerRowHelpers } = require('./src/services/monthLedgerPaging.service');
+const { parseLiveVisibleCount, liveMonthSlice } = require('./src/services/monthLiveRefresh.service');
 
 let monthOverviewRepository = null;
 function monthOverviewForKpis(userId, month, year) {
@@ -11103,7 +11104,11 @@ function renderMonthWithProgressiveRows(req, res) {
       .filter(value => /^\d{1,12}$/.test(value))
       .slice(0, 99).map(Number);
     const requestedSet = new Set(requestedIds);
-    const page = monthPage(monthLedgerRows, 0);
+    const visibleCount = parseLiveVisibleCount(req.query.visible_count);
+    if (visibleCount === null) return res.status(400).json({ ok: false, message: 'Quantidade de compras inválida para atualização.' });
+    // O fragmento anterior continua começando com 40 registros. A interface
+    // pode pedir a janela ja carregada sem perder paginacao, filtros ou scroll.
+    const page = liveMonthSlice(monthLedgerRows, visibleCount);
     const renderedSet = new Set(page.rows.map(row => Number(row.txn?.id || row.id)));
     const monthFinancialKpis = calculateMonthPageKpis(monthOverviewForKpis(userId, month, year));
     const clientEntry = (t) => ({
@@ -11148,6 +11153,8 @@ function renderMonthWithProgressiveRows(req, res) {
       total: page.total, nextOffset: page.nextOffset, hasMore: page.hasMore,
       signature: monthPagingSignature,
       updatedEntries: txns.filter(t => requestedSet.has(Number(t.id)) || renderedSet.has(Number(t.id))).map(clientEntry),
+      // Completar mapa usado pelos dialogs (inclusive itens ainda nao renderizados).
+      currentEntries: txns.map(clientEntry),
       categories: activePurchaseCategories.map(c => ({ id: Number(c.id), name: c.name }))
     })).catch(err => {
       console.error('[month-refresh] render error', err?.message || err);
@@ -11366,12 +11373,14 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
 });
 
 app.post("/recurring/:id/state", ensureAuthenticated, (req, res) => {
+  const jsonMode = req.get('X-Requested-With') === 'XMLHttpRequest' && req.accepts('json');
   const userId = req.user.id;
   const ruleId = Number(req.params.id);
   const action = String(req.body.action || '').trim().toLowerCase();
   const rule = db.prepare("SELECT * FROM recurring_rules WHERE id = ? AND user_id = ?").get(ruleId, userId);
 
   if (!rule) {
+    if (jsonMode) return res.status(404).json({ ok: false, error: 'Lançamento recorrente não encontrado.' });
     setFlash(req, "error", "Lançamento recorrente não encontrado.");
     return res.redirect(redirectBackOr(req, "/geral"));
   }
@@ -11381,13 +11390,16 @@ app.post("/recurring/:id/state", ensureAuthenticated, (req, res) => {
   const currentMonth = today.month() + 1;
 
   const keepCurrentMonth = shouldKeepCurrentRecurringMonth(rule, today);
+  let message = '';
+  let state = '';
 
   if (action === 'pause') {
     db.prepare("UPDATE recurring_rules SET status = 'paused', updated_at = ? WHERE id = ? AND user_id = ?").run(nowIso(), ruleId, userId);
     removeFutureRecurringTransactions(userId, ruleId, currentYear, currentMonth, { includeCurrentMonth: !keepCurrentMonth });
-    setFlash(req, "success", keepCurrentMonth
+    state = 'paused';
+    message = keepCurrentMonth
       ? `${rule.description} foi pausado. O mês atual foi preservado no histórico; os lançamentos futuros foram removidos.`
-      : `${rule.description} foi pausado. O lançamento deste mês e os futuros foram removidos porque ainda não haviam ocorrido.`);
+      : `${rule.description} foi pausado. O lançamento deste mês e os futuros foram removidos porque ainda não haviam ocorrido.`;
   } else if (action === 'resume') {
     db.prepare(`
       UPDATE recurring_rules
@@ -11399,17 +11411,23 @@ app.post("/recurring/:id/state", ensureAuthenticated, (req, res) => {
       includeCurrentMonthBeforeDate: true,
       scope: 'target_only'
     });
-    setFlash(req, "success", `${rule.description} foi reativado.`);
+    state = 'active';
+    message = `${rule.description} foi reativado.`;
   } else if (action === 'end') {
     db.prepare("UPDATE recurring_rules SET status = 'ended', ended_at = ?, updated_at = ? WHERE id = ? AND user_id = ?").run(nowIso(), nowIso(), ruleId, userId);
     removeFutureRecurringTransactions(userId, ruleId, currentYear, currentMonth, { includeCurrentMonth: !keepCurrentMonth });
-    setFlash(req, "success", keepCurrentMonth
+    state = 'ended';
+    message = keepCurrentMonth
       ? `${rule.description} foi encerrado. O lançamento deste mês foi preservado; os futuros foram removidos.`
-      : `${rule.description} foi encerrado. O lançamento deste mês e os próximos foram removidos porque ainda não haviam ocorrido.`);
+      : `${rule.description} foi encerrado. O lançamento deste mês e os próximos foram removidos porque ainda não haviam ocorrido.`;
   } else {
+    if (jsonMode) return res.status(400).json({ ok: false, error: 'Ação inválida para lançamento recorrente.' });
     setFlash(req, "error", "Ação inválida para lançamento recorrente.");
+    return res.redirect(redirectBackOr(req, "/geral"));
   }
 
+  if (jsonMode) return res.json({ ok: true, message, ruleId, state });
+  setFlash(req, 'success', message);
   return res.redirect(redirectBackOr(req, "/geral"));
 });
 

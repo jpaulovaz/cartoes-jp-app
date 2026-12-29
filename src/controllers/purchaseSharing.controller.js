@@ -91,10 +91,13 @@ function createPurchaseSharingController(deps = {}) {
       }
     },
     requestResend(req, res) {
+      const asyncMode = req.get?.('X-Requested-With') === 'XMLHttpRequest' && req.accepts?.('json');
       try {
         service.requestResend(req.user.id, String(req.params.groupId || ''));
+        if (asyncMode) return res.json({ ok: true, message: 'Compra reenviada para aprovação.' });
         setFlash(req, 'success', 'Compra reenviada para aprovação.');
       } catch (error) {
+        if (asyncMode) return sendJsonError(res, error, 'Não foi possível reenviar a compra.');
         setFlash(req, 'error', friendly(error, 'Não foi possível reenviar a compra.'));
       }
       return res.redirect(redirectBack(req, '/geral'));
@@ -118,10 +121,13 @@ function createPurchaseSharingController(deps = {}) {
       }
     },
     contest(req, res) {
+      const asyncMode = req.get?.('X-Requested-With') === 'XMLHttpRequest' && req.accepts?.('json');
       try {
         service.contest(req.user.id, Number(req.params.id), String(req.body.scope || 'single'));
+        if (asyncMode) return res.json({ ok: true, message: 'Compra contestada.' });
         setFlash(req, 'success', 'Compra contestada.');
       } catch (error) {
+        if (asyncMode) return sendJsonError(res, error, 'Não foi possível contestar a compra.');
         setFlash(req, 'error', friendly(error, 'Não foi possível contestar a compra.'));
       }
       return res.redirect(redirectBack(req, '/geral'));

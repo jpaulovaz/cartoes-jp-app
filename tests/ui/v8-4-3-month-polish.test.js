@@ -69,7 +69,7 @@ test('8.4.3: após rateio, rota mantém limite inicial de 40 e sem animação bl
   assert.match(runtime,/monthInitialLimit: MONTH_LEDGER_PAGE_SIZE/);
   assert.match(view,/focusTxnId \? monthLedgerRowsForView : monthLedgerRowsForView\.slice\(0, monthInitialLimit\)/);
   assert.match(view,/await postBulkAction\(`\/month\/\$\{currentYear\}\/\$\{currentMonth\}\/bulk\/alloc`, payload\)/);
-  assert.match(view,/AcMonthActionContinuity\.confirmAndNavigate\(\)/);
+  assert.match(view,/void refreshMonthInPlace\(\{ successMessage: data\.message \|\| 'Compras atualizadas'/);
   assert.doesNotMatch(view,/month-action-continuity\.css/);
   assert.equal(fs.existsSync(path.join(root,'public/month-action-continuity.css')), false);
 });

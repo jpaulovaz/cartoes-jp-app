@@ -3972,8 +3972,12 @@
       }
 
       form.dataset.scopeFlowHandled = '1';
-      window.AcPurchaseActionFeedback?.beginForm(form, selectedSubmitter);
-      HTMLFormElement.prototype.submit.call(form);
+      if (form.dataset.monthLiveRecurring === '1' && typeof window.AcMonthLiveRecurring === 'function') {
+        await window.AcMonthLiveRecurring(form);
+      } else {
+        window.AcPurchaseActionFeedback?.beginForm(form, selectedSubmitter);
+        HTMLFormElement.prototype.submit.call(form);
+      }
       delete form.dataset.scopeFlowHandled;
     })().catch((error) => {
       console.error(error);

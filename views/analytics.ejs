@@ -35,7 +35,12 @@
   }).join(', ');
   const flowSource = typeof financeCashFlow === 'object' && financeCashFlow ? financeCashFlow : {};
   const flowTrend = Array.isArray(flowSource.points) ? flowSource.points : [];
-  const currentFlow = flowTrend[flowTrend.length-1] || {income_cents:0,total_outflow_cents:0,result_cents:0,pending_cents:0};
+  const currentFlow = flowSource.current || flowTrend[flowTrend.length-1] || {income_cents:0,total_outflow_cents:0,result_cents:0,pending_cents:0};
+  const flowHistory = flowTrend.slice(-12);
+  const scope = analyticsScope || {mode:'people',ids:[],people:[],label:'Você'};
+  const scopeIsSelf = scope.mode==='people' && scope.ids.length===1 && Number(scope.ids[0])===Number(scope.selfPersonId);
+  const scopeTitle = scope.mode==='all' ? 'Todas as compras' : scopeIsSelf ? 'Seus gastos' : scope.ids.length===1 ? `Gastos de ${scope.label}` : 'Gastos dos participantes selecionados';
+  const categoryHref = id => `/month/${year}/${month}?f_category=${encodeURIComponent(id == null ? 'none' : id)}${scope.mode==='people'&&scope.ids.length===1 ? `&f_person=${Number(scope.ids[0])}` : ''}`;
   const payloadJson = JSON.stringify({monthlyTrend, cardTrendByCard, flowTrend}).replace(/</g,'\\u003c');
   const percentText = (amount, total) => total > 0 ? `${(Number(amount || 0) * 100 / total).toLocaleString('pt-BR',{ maximumFractionDigits: 1 })}%` : '0%';
   const signedPercent = (value) => value === null ? 'Sem base de comparação' : `${value > 0 ? '+' : ''}${value}%`;
@@ -55,12 +60,40 @@
       <h1 class="op-page-hero__title">Análises</h1>
       <p class="op-page-hero__subtitle">Entenda seus gastos, acompanhe cartões e visualize seu fluxo financeiro.</p>
     </div>
+    <div class="ap-analytics-participants" data-analytics-participant-filter <%= activeAnalyticsTab === 'flow' ? 'hidden' : '' %>>
+      <span class="ap-analytics-participants__label">Participantes</span>
+      <button type="button" class="ap-analytics-participants__toggle" data-analytics-participant-toggle aria-haspopup="true" aria-expanded="false" aria-controls="analytics-participant-options">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2.5 19v-1.7a5.5 5.5 0 0 1 11 0V19M15 15a4 4 0 0 1 6 3.5V19"/></svg>
+        <span data-analytics-participant-label><%= scope.label %></span>
+        <svg class="ap-analytics-participants__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="ap-analytics-participants__panel" id="analytics-participant-options" data-analytics-participant-panel hidden>
+        <div class="ap-analytics-participants__panel-title">Visualizar gastos de</div>
+        <label class="ap-analytics-participants__option ap-analytics-participants__option--all">
+          <input type="checkbox" value="all" data-analytics-participant-option <%= scope.mode === 'all' ? 'checked' : '' %>>
+          <span>Todas as compras</span>
+        </label>
+        <div class="ap-analytics-participants__list" role="group" aria-label="Participantes">
+          <% (scope.people || []).forEach(person => { %>
+            <label class="ap-analytics-participants__option">
+              <input type="checkbox" value="<%= Number(person.id) %>" data-analytics-participant-option <%= scope.mode === 'people' && scope.ids.includes(Number(person.id)) ? 'checked' : '' %>>
+              <span><%= person.name %></span>
+            </label>
+          <% }); %>
+        </div>
+        <div class="ap-analytics-participants__actions">
+          <button type="button" data-analytics-participant-cancel>Cancelar</button>
+          <button type="button" data-analytics-participant-apply>Aplicar</button>
+        </div>
+        <span class="ap-analytics-participants__error" data-analytics-participant-error role="alert" hidden></span>
+      </div>
+    </div>
   </header>
 
   <section data-op-tabs class="op-analytics-v7__workspace" aria-label="Relatórios financeiros">
     <nav class="op-tab-strip op-analytics-v7__tabs" role="tablist" aria-label="Visões das análises">
       <% [['overview','Visão geral','overview'],['spending','Gastos','spending'],['cards','Cartões','cards'],['flow','Fluxo','flow']].forEach(([key,label,iconName],index) => { %>
-      <button type="button" id="analytics-tab-<%= key %>" class="op-analytics-v7__tab <%= index === 0 ? 'is-active' : '' %>" data-op-tab-target="<%= key %>" role="tab" aria-selected="<%= index === 0 ? 'true' : 'false' %>" aria-controls="analytics-panel-<%= key %>" tabindex="<%= index === 0 ? '0' : '-1' %>">
+      <button type="button" id="analytics-tab-<%= key %>" class="op-analytics-v7__tab <%= key === activeAnalyticsTab ? 'is-active' : '' %>" data-op-tab-target="<%= key %>" role="tab" aria-selected="<%= key === activeAnalyticsTab ? 'true' : 'false' %>" aria-controls="analytics-panel-<%= key %>" tabindex="<%= key === activeAnalyticsTab ? '0' : '-1' %>">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- icon(iconName) %></svg>
         <span><%= label %></span>
       </button>
@@ -68,13 +101,13 @@
     </nav>
 
     <div class="op-analytics-v7__panels">
-      <section id="analytics-panel-overview" data-op-tab-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview">
+      <section id="analytics-panel-overview" data-op-tab-panel="overview" role="tabpanel" aria-labelledby="analytics-tab-overview" <%= activeAnalyticsTab !== 'overview' ? 'hidden' : '' %>>
         <div class="op-analytics-v7__kpis">
           <article class="op-analytics-v7__kpi op-analytics-v7__kpi--main ap-indicator ap-indicator--expense">
             <%- include("partials/financial-indicator-icon", {kind:"expense"}) %>
             <span class="op-analytics-v7__kpi-label">Gastos no mês</span>
             <strong><%= formatBRLFromCents(currentSpendCents) %></strong>
-            <small><%= currentLabel %> · Sua parte nos cartões</small>
+            <small><%= currentLabel %> · <%= scopeTitle %></small>
           </article>
           <article class="op-analytics-v7__kpi ap-indicator ap-indicator--<%= deltaCents > 0 ? "expense" : (deltaCents < 0 ? "income" : "forecast") %>">
             <%- include("partials/financial-indicator-icon", {kind:deltaCents > 0 ? "expense" : (deltaCents < 0 ? "income" : "forecast")}) %>
@@ -86,7 +119,7 @@
             <%- include("partials/financial-indicator-icon", {kind:"forecast"}) %>
             <span class="op-analytics-v7__kpi-label">Média dos últimos 6 meses</span>
             <strong><%= formatBRLFromCents(averageSixCents) %></strong>
-            <small>Referência para comparar seus gastos</small>
+            <small>Referência para comparar os gastos selecionados</small>
           </article>
         </div>
 
@@ -94,7 +127,7 @@
           <section class="op-analytics-v7__chart-block">
             <article class="op-analytics-v7__panel op-analytics-v7__panel--trend" aria-labelledby="analytics-overview-trend-title">
             <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading">
-              <div><h2 id="analytics-overview-trend-title">Evolução dos gastos</h2><p>Histórico mensal da sua parte nas faturas</p></div>
+              <div><h2 id="analytics-overview-trend-title">Evolução dos gastos</h2><p><%= scopeTitle %> · últimos meses</p></div>
               <div class="op-analytics-v7__range" aria-label="Período do gráfico de gastos">
                 <button type="button" data-analytics-range="3">3m</button>
                 <button type="button" data-analytics-range="6">6m</button>
@@ -112,7 +145,7 @@
             <% if(positiveCategories.length){ %>
             <div class="op-analytics-v7__top-categories">
               <% positiveCategories.slice(0,5).forEach((item) => { const amount = Number(item.total_cents || 0); %>
-                <a class="op-analytics-v7__category-mini" href="/month/<%= year %>/<%= month %>?f_category=<%= encodeURIComponent(item.id == null ? 'none' : item.id) %>">
+                <a class="op-analytics-v7__category-mini" href="<%= categoryHref(item.id) %>">
                   <span class="op-analytics-v7__category-top"><strong><%= item.label %></strong><b><%= formatBRLFromCents(amount) %></b></span>
                   <small><%= percentText(amount,categoryTotal) %> do total</small>
                   <span class="op-analytics-v7__meter"><span style="width:<%= Math.max(0,Math.min(100,100*amount/categoryMax)) %>%"></span></span>
@@ -127,7 +160,7 @@
       </section>
 
       <section id="analytics-panel-spending" data-op-tab-panel="spending" role="tabpanel" aria-labelledby="analytics-tab-spending" hidden>
-        <header class="op-analytics-v7__section-intro"><div><h2>Onde você gastou</h2><p>Distribuição por categoria e comparação com o mês anterior.</p></div><small><%= categoryTxnCount %> compras categorizadas · <%= categories.length %> categorias</small></header>
+        <header class="op-analytics-v7__section-intro"><div><h2><%= scopeIsSelf ? 'Onde você gastou' : scopeTitle %></h2><p>Distribuição por categoria e comparação com o mês anterior.</p></div><small><%= categoryTxnCount %> compras categorizadas · <%= categories.length %> categorias</small></header>
         <div class="op-analytics-v7__two-column op-analytics-v7__two-column--spending">
           <section class="op-analytics-v7__chart-block">
             <article class="op-analytics-v7__panel" aria-labelledby="analytics-spending-composition-title">
@@ -171,14 +204,14 @@
             <table class="op-analytics-v7__table"><thead><tr><th>Categoria</th><th class="is-numeric">Compras</th><th class="is-numeric">Participação</th><th class="is-numeric">Total</th><th class="is-numeric">Vs. <%= compareLabel %></th></tr></thead>
               <tbody data-analytics-category-rows>
                 <% categories.forEach((item,i) => { const amount=Number(item.total_cents||0);const delta=Number(item.delta_cents||0); %>
-                  <tr data-analytics-category-item data-category-name="<%= String(item.label||'').toLowerCase() %>" data-category-amount="<%= amount %>" data-category-delta="<%= delta %>" data-category-index="<%= i %>"><td><a class="op-analytics-v7__table-category" href="/month/<%= year %>/<%= month %>?f_category=<%= encodeURIComponent(item.id == null ? 'none' : item.id) %>"><span class="op-analytics-v7__swatch" style="background:<%= colorSlots[i % colorSlots.length] %>"></span><span><strong><%= item.label %></strong><span class="op-analytics-v7__row-meter"><span style="width:<%= Math.max(0,Math.min(100,amount*100/categoryMax)) %>%"></span></span></span></a></td><td class="is-numeric"><%= Number(item.txn_count||0) %></td><td class="is-numeric"><%= percentText(amount,categoryTotal) %></td><td class="is-numeric op-analytics-v7__table-strong"><%= formatBRLFromCents(amount) %></td><td class="is-numeric op-analytics-v7__variation <%= deltaTone(delta) %>"><%= delta > 0 ? '+' : delta < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(delta)) %></td></tr>
+                  <tr data-analytics-category-item data-category-name="<%= String(item.label||'').toLowerCase() %>" data-category-amount="<%= amount %>" data-category-delta="<%= delta %>" data-category-index="<%= i %>"><td><a class="op-analytics-v7__table-category" href="<%= categoryHref(item.id) %>"><span class="op-analytics-v7__swatch" style="background:<%= colorSlots[i % colorSlots.length] %>"></span><span><strong><%= item.label %></strong><span class="op-analytics-v7__row-meter"><span style="width:<%= Math.max(0,Math.min(100,amount*100/categoryMax)) %>%"></span></span></span></a></td><td class="is-numeric"><%= Number(item.txn_count||0) %></td><td class="is-numeric"><%= percentText(amount,categoryTotal) %></td><td class="is-numeric op-analytics-v7__table-strong"><%= formatBRLFromCents(amount) %></td><td class="is-numeric op-analytics-v7__variation <%= deltaTone(delta) %>"><%= delta > 0 ? '+' : delta < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(delta)) %></td></tr>
                 <% }); %>
               </tbody>
             </table>
           </div>
           <div class="op-analytics-v7__mobile-category-list" data-analytics-category-mobile>
             <% categories.forEach((item,i) => { const amount=Number(item.total_cents||0); const delta=Number(item.delta_cents||0); %>
-              <a href="/month/<%= year %>/<%= month %>?f_category=<%= encodeURIComponent(item.id == null ? 'none' : item.id) %>" data-analytics-category-item data-category-name="<%= String(item.label||'').toLowerCase() %>" data-category-amount="<%= amount %>" data-category-delta="<%= delta %>" data-category-index="<%= i %>">
+              <a href="<%= categoryHref(item.id) %>" data-analytics-category-item data-category-name="<%= String(item.label||'').toLowerCase() %>" data-category-amount="<%= amount %>" data-category-delta="<%= delta %>" data-category-index="<%= i %>">
                 <span><strong><%= item.label %></strong><small><%= Number(item.txn_count||0) %> compras · <%= percentText(amount,categoryTotal) %></small></span><span class="op-analytics-v7__mobile-category-value"><b><%= formatBRLFromCents(amount) %></b><small class="op-analytics-v7__variation <%= deltaTone(delta) %>"><%= delta > 0 ? '+' : delta < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(delta)) %></small></span>
               </a>
             <% }); %>
@@ -189,7 +222,7 @@
       </section>
 
       <section id="analytics-panel-cards" data-op-tab-panel="cards" role="tabpanel" aria-labelledby="analytics-tab-cards" hidden>
-        <header class="op-analytics-v7__section-intro"><div><h2>Gastos por cartão</h2><p>Acompanhe a evolução e a participação dos seus cartões.</p></div></header>
+        <header class="op-analytics-v7__section-intro"><div><h2>Gastos por cartão</h2><p><%= scopeTitle %> por cartão, na competência das faturas.</p></div></header>
         <div class="op-analytics-v7__card-workspace">
           <section class="op-analytics-v7__chart-block">
             <article class="op-analytics-v7__panel op-analytics-v7__panel--card-trend" aria-labelledby="analytics-card-trend-title">
@@ -210,27 +243,47 @@
         </div>
       </section>
 
-      <section id="analytics-panel-flow" data-op-tab-panel="flow" role="tabpanel" aria-labelledby="analytics-tab-flow" hidden>
-        <header class="op-analytics-v7__section-intro"><div><h2>Fluxo financeiro</h2><p>Valores recebidos e pagos, pelas datas reais.</p></div></header>
-        <div class="op-analytics-v7__kpis ap-finance-flow-kpis">
-          <% [['Recebido',currentFlow.income_cents,'income'],['Pago',currentFlow.total_outflow_cents,'paid'],['Resultado',currentFlow.result_cents,currentFlow.result_cents < 0 ? 'expense' : 'wallet'],['Pendente',currentFlow.pending_cents,'pending']].forEach(([label,cents,tone])=>{ %>
-          <article class="op-analytics-v7__kpi ap-indicator ap-indicator--<%=tone%>"><%- include("partials/financial-indicator-icon", {kind:tone}) %><span class="op-analytics-v7__kpi-label"><%=label%> · <%=selectedMonthName%></span><strong class="<%=cents<0?'is-negative':''%>"><%=formatBRLFromCents(cents)%></strong></article>
-          <% }); %>
-        </div>
-        <div class="op-analytics-v7__flow-workspace">
+      <section id="analytics-panel-flow" data-op-tab-panel="flow" role="tabpanel" aria-labelledby="analytics-tab-flow" <%= activeAnalyticsTab !== 'flow' ? 'hidden' : '' %>>
+        <header class="op-analytics-v7__section-intro"><div><h2>Meu fluxo financeiro</h2><p>Recebimentos e despesas do Controle Financeiro, com pagamentos de faturas por competência.</p></div></header>
+        <div class="ap-analytics-flow__top">
+          <article class="op-analytics-v7__panel ap-analytics-flow__result ap-indicator ap-indicator--<%= Number(currentFlow.result_cents||0)<0 ? 'expense' : 'wallet' %>">
+            <span class="op-analytics-v7__kpi-label">Resultado do mês</span>
+            <strong class="ap-analytics-flow__amount <%= Number(currentFlow.result_cents||0)<0 ? 'is-negative' : '' %>"><%= Number(currentFlow.result_cents||0)>0 ? '+' : Number(currentFlow.result_cents||0)<0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(Number(currentFlow.result_cents||0))) %></strong>
+            <p>Recebido menos despesas pagas e pagamentos de cartões.</p>
+            <div class="ap-analytics-flow__result-breakdown">
+              <div><span>Recebido</span><b><%= formatBRLFromCents(currentFlow.income_cents) %></b></div>
+              <div><span>Despesas pagas</span><b><%= formatBRLFromCents(currentFlow.paid_finance_cents) %></b></div>
+              <div><span>Cartões pagos</span><b><%= formatBRLFromCents(currentFlow.paid_cards_cents) %></b></div>
+            </div>
+          </article>
           <section class="op-analytics-v7__chart-block">
-            <article class="op-analytics-v7__panel">
-              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-chart-title">Recebimentos e pagamentos</h3><p>Últimos 12 meses</p></div></header>
+            <article class="op-analytics-v7__panel ap-analytics-flow__chart">
+              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-chart-title">Evolução do resultado</h3><p>12 meses · consolidado por competência</p></div></header>
               <div class="op-analytics-v7__graph" data-analytics-flow-chart aria-labelledby="analytics-flow-chart-title"></div>
             </article>
           </section>
+          <aside class="op-analytics-v7__panel ap-analytics-flow__pending" aria-label="Compromissos em aberto">
+            <h3>Compromissos em aberto</h3>
+            <strong><%= formatBRLFromCents(currentFlow.pending_cents) %></strong>
+            <p>Valores do mês selecionado ainda não quitados.</p>
+            <div class="ap-analytics-flow__pending-breakdown">
+              <div><span>Faturas dos cartões</span><b><%= formatBRLFromCents(currentFlow.pending_cards_cents) %></b></div>
+              <div><span>Despesas fixas</span><b><%= formatBRLFromCents(currentFlow.pending_fixed_cents) %></b></div>
+              <div><span>Despesas variáveis</span><b><%= formatBRLFromCents(currentFlow.pending_variable_cents) %></b></div>
+            </div>
+            <a href="/summary/<%= year %>/<%= month %>">Ver faturas</a>
+            <a href="/detalhamento/<%= year %>/<%= month %>#ac-finance-control" data-analytics-finance-link>Ver despesas</a>
+          </aside>
+        </div>
+        <p class="ap-analytics-flow__basis">Pagamentos de cartões são associados ao mês da fatura, mesmo quando pagos em outra data. Este resultado não representa o saldo bancário disponível nem soma automaticamente recebimentos de outras pessoas.</p>
+        <div class="ap-analytics-flow__history">
           <section class="op-analytics-v7__chart-block">
             <article class="op-analytics-v7__panel op-analytics-v7__flow-history">
-              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3>Histórico mensal</h3></div></header>
+              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-history-title">Histórico mensal</h3><p>Detalhamento dos valores que compõem o resultado.</p></div></header>
               <div class="op-analytics-v7__table-scroll"><table class="op-analytics-v7__table">
-                <thead><tr><th>Mês</th><th>Recebido</th><th>Pago</th><th>Resultado</th><th>Pendente</th></tr></thead>
-                <tbody><% flowTrend.forEach(point=>{ %>
-                  <tr><td><%=monthNames[point.month-1]%>/<%=point.year%></td><td><%=formatBRLFromCents(point.income_cents)%></td><td><%=formatBRLFromCents(point.total_outflow_cents)%></td><td><%=formatBRLFromCents(point.result_cents)%></td><td><%=formatBRLFromCents(point.pending_cents)%></td></tr>
+                <thead><tr><th>Mês</th><th>Recebido</th><th>Despesas pagas</th><th>Cartões pagos</th><th>Resultado</th></tr></thead>
+                <tbody><% flowHistory.slice().reverse().forEach(point=>{ %>
+                  <tr><td><%=monthNames[point.month-1]%>/<%=point.year%></td><td><%=formatBRLFromCents(point.income_cents)%></td><td><%=formatBRLFromCents(point.paid_finance_cents)%></td><td><%=formatBRLFromCents(point.paid_cards_cents)%></td><td class="op-analytics-v7__result <%= Number(point.result_cents)<0?'is-negative':'' %>"><%=Number(point.result_cents)>0?'+':Number(point.result_cents)<0?'−':''%><%=formatBRLFromCents(Math.abs(Number(point.result_cents||0)))%></td></tr>
                 <% }); %></tbody>
               </table></div>
             </article>

@@ -17,7 +17,13 @@ function createSummaryController(deps = {}) {
 
   return {
     renderAnalyticsPage(req, res) {
-      const result = service.getAnalyticsPage(req.user.id, req.params);
+      let result;
+      try {
+        result = service.getAnalyticsPage(req.user.id, req.params, req.query);
+      } catch (error) {
+        if (error && error.code === 'ANALYTICS_SELECTION_INVALID') return sendBadRequest(res, error.message);
+        throw error;
+      }
       if (result.badRequest) return sendBadRequest(res, result.badRequest);
       return safeRenderView(res, 'analytics', {
         ...result.viewModel,

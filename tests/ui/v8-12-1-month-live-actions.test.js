@@ -125,10 +125,19 @@ test('8.12.1: UI mostra progresso discreto, sem bloquear tela; assets/versioname
   assert.doesNotMatch(css, /!important/);
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pkg.version, '8.12.1');
+  assert.match(pkg.version, /^8\.\d+\.\d+$/); // O contrato continua valido nos releases posteriores.
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   const sw = read('public/sw.js');
-  for (const token of ["'/month-live.css?v=8.12.1'", "'/app.js?v=8.12.1'", "'/month-action-continuity.js?v=8.12.1'"]) assert.ok(sw.includes(token),token);
-  assert.match(read('views/partials/header.ejs'), /app\.js\?v=8\.12\.1/);
+  const monthView = read('views/month.ejs');
+  const header = read('views/partials/header.ejs');
+  // Assets inalterados de /month podem manter a versao de origem; o precache
+  // precisa corresponder EXATAMENTE a URL que a pagina solicita.
+  for (const asset of ['/month-live.css', '/month-action-continuity.js']) {
+    const hit = monthView.match(new RegExp(`${asset.replace('.', '\\.')}\\?v=([0-9.]+)`));
+    assert.ok(hit, `O HTML deve carregar ${asset}`);
+    assert.ok(sw.includes(`'${asset}?v=${hit[1]}'`), `Cache nao corresponde a versao de ${asset}`);
+  }
+  assert.ok(sw.includes(`'/app.js?v=${pkg.version}'`));
+  assert.ok(header.includes(`app.js?v=${pkg.version}`));
 });

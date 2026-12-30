@@ -157,7 +157,10 @@ test('8.0.27: category filters, sorting and links apply to full dataset, not onl
   assert.match(view,/data-analytics-category-mobile/);
 
 
-  assert.match(view,/f_category=<%= encodeURIComponent/);
+  assert.match(view,/const categoryHref = id =>/);
+  assert.match(view,/f_category=\$\{encodeURIComponent/);
+  assert.match(view,/f_person=\$\{Number\(scope\.ids\[0\]\)\}/);
+  assert.match(view,/<%= categoryHref\(item\.id\) %>/);
 
 
   assert.match(js,/function filterCategories\(/);

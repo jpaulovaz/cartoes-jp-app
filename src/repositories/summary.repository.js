@@ -13,6 +13,28 @@ function createSummaryRepository(deps = {}) {
     nowIso
   } = deps;
 
+  function getCardPaymentsForMonths(userId, points = []) {
+    if (!db) return new Map();
+    const periods = (Array.isArray(points) ? points : []).slice(-12).filter(row =>
+      Number.isInteger(Number(row.year)) && Number.isInteger(Number(row.month)) && Number(row.month) >= 1 && Number(row.month) <= 12
+    );
+    if (!periods.length) return new Map();
+    const where = periods.map(() => '(s.year = ? AND s.month = ?)').join(' OR ');
+    const params = periods.flatMap(row => [Number(row.year), Number(row.month)]);
+    const rows = db.prepare(`
+      SELECT s.year, s.month, COALESCE(SUM(s.paid_cents), 0) AS paid_cents
+      FROM card_statements s
+      JOIN cards c ON c.id = s.card_id AND c.user_id = s.user_id
+      LEFT JOIN purchase_share_synthetic_cards sc ON sc.card_id = c.id AND sc.recipient_user_id = c.user_id
+      WHERE s.user_id = ? AND sc.card_id IS NULL AND (${where})
+      GROUP BY s.year, s.month
+    `).all(userId, ...params);
+    return new Map(rows.map(row => [
+      `${Number(row.year)}-${String(row.month).padStart(2, '0')}`,
+      Number(row.paid_cents || 0)
+    ]));
+  }
+
   // A expectativa do cliente e verificada na mesma transacao que grava o novo
   // pagamento. Uma repeticao do mesmo POST ou duas abas com dados antigos
   // nao podem executar duas vezes um lancamento aditivo.
@@ -76,6 +98,7 @@ function createSummaryRepository(deps = {}) {
   }
 
   return {
+    getCardPaymentsForMonths,
     parseMonthYear,
     buildMonthlyReviewViewModel,
     isMonthClosed,

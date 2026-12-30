@@ -111,14 +111,16 @@ function createFinanceControlService({db,repository}={}){
   for(let i=0;i<12;i++){
    const key=shiftMonth(start,i),[y,m]=key.split('-').map(Number);
    const realized=movementMap.get(key)||{income:0,paid:0};
-   let pending=variablePending.get(key)||0;
+   const pendingVariable=variablePending.get(key)||0;
+   let pendingFixed=0;
    for(const ctx of plans){
     if(!includesMonth(ctx.plan,key))continue;
     const item=buildFixed(ctx.plan,key,ctx);
-    if(item&&!item.paused&&!item.paid_at)pending+=Number(item.amount_cents||0);
+    if(item&&!item.paused&&!item.paid_at)pendingFixed+=Number(item.amount_cents||0);
    }
    points.push({year:y,month:m,key,income_cents:realized.income,total_outflow_cents:realized.paid,
-    result_cents:realized.income-realized.paid,pending_cents:pending});
+    result_cents:realized.income-realized.paid,pending_cents:pendingVariable+pendingFixed,
+    pending_fixed_cents:pendingFixed,pending_variable_cents:pendingVariable});
   }
   return {points,current:points[11]};
  }

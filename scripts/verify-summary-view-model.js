@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { resolveAnalyticsSelection } = require('../src/services/analyticsSelection.service');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'server.runtime.js'), 'utf8');
 const first = source.indexOf('function buildMonthlyReviewViewModel(userId, month, year, options = {}) {');
@@ -53,6 +54,19 @@ const sandbox = {
   buildAnalyticsBreakdown: (rows) => ({ count: rows.length }),
   isSelfPersonRow: (person) => person.id === 1,
   getSelfPerson: () => people[0],
+  getPeopleAll: () => people,
+  resolveAnalyticsSelection,
+  getSelectedAnalyticsCategories: (_userId, selection) => {
+    assert.deepEqual(selection.ids, [1], 'Analytics deve iniciar no titular');
+    return [{ id: 1, label: 'Mercado', total_cents: 4000, is_uncategorized: false }];
+  },
+  getSelectedAnalyticsTrend: (_userId, selection) => {
+    assert.deepEqual(selection.ids, [1], 'Analytics deve usar o mesmo filtro nas séries');
+    return [
+      { key: '2026-11', year: 2026, month: 11, label: 'Nov', total_cents: 5000, own_card_cents: 5000 },
+      { key: '2026-12', year: 2026, month: 12, label: 'Dez', total_cents: 6000, own_card_cents: 6000 }
+    ];
+  },
   getPersonShareCategoryDistribution: () => [
     { label: 'Mercado', total_cents: 4000, is_uncategorized: false }
   ],
@@ -83,6 +97,8 @@ assert.equal(model.personPanel[0].paid_cents, 1500);
 assert.equal(model.personPanel[0].auto_paid_cents, 0);
 assert.equal(model.personPanel[1].manual_paid_cents, 2400);
 assert.equal(model.analyticsCharts.kpis.totalSpentCents, 6000);
+assert.equal(model.analyticsScope.label, 'Você');
+assert.deepEqual(Array.from(model.analyticsScope.ids), [1]);
 assert.equal(model.analyticsCharts.kpis.totalPaidCardsCents, 2500);
 assert.equal(model.analyticsCharts.kpis.totalRemainingCardsCents, 7500);
 assert.equal(model.personalFinancialSnapshot.totalCents, 6000);

@@ -35,6 +35,8 @@ test('Fluxo de caixa usa a data efetiva, sem antecipar despesas futuras ou inclu
  assert.equal(december.pending_cents,0); // already paid in January, not pending now
  assert.equal(january.total_outflow_cents,25122);
  assert.equal(january.pending_cents,10000); // January fixed is still unpaid
+ assert.equal(january.pending_fixed_cents,10000);
+ assert.equal(january.pending_variable_cents,0);
  assert.equal(february.total_outflow_cents,0);
  assert.equal(february.pending_cents,10000);
  assert.equal(data.current.key,'2027-02');
@@ -55,6 +57,10 @@ test('Resumo de analytics inclui fluxo novo sem tocar nas outras fontes de gráf
  const repo={parseMonthYear:()=>({year:2026,month:12}),buildMonthlyReviewViewModel:()=>model};
  const service=createSummaryService({repository:repo,getFinanceCashFlow:()=>flow});
  const result=service.getAnalyticsPage(1,{month:12,year:2026});
- assert.equal(result.viewModel.financeCashFlow,flow);
+ assert.notEqual(result.viewModel.financeCashFlow,flow);
+ assert.equal(result.viewModel.financeCashFlow.current.total_outflow_cents,50);
+ assert.equal(result.viewModel.financeCashFlow.current.paid_cards_cents,0);
+ assert.equal(result.viewModel.financeCashFlow.current.result_cents,50);
+ assert.equal(flow.points[0].total_outflow_cents,50); // módulo original não é modificado
  assert.deepEqual(result.viewModel.analyticsCharts,model.analyticsCharts);
 });

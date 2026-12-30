@@ -4847,7 +4847,16 @@
           }
         });
 
-        panels.forEach((panel) => {
+        const analyticsRoot = root.closest('[data-analytics-v7]');
+        const filter = analyticsRoot?.querySelector('[data-analytics-participant-filter]');
+        if (filter) {
+          filter.hidden = targetId === 'flow';
+          const popup = filter.querySelector('[data-analytics-participant-panel]');
+          if (popup) popup.hidden = true;
+          const toggle = filter.querySelector('[data-analytics-participant-toggle]');
+          if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        }
+        root.querySelectorAll('[data-op-tab-panel]').forEach((panel) => {
           const isActive = panel.getAttribute('data-op-tab-panel') === targetId;
           panel.hidden = !isActive;
           if (isActive && panel.closest('[data-analytics-v7]') && window.matchMedia('(max-width: 640px)').matches) {
@@ -5534,21 +5543,31 @@
   function renderFlow(node, points) {
     if (!node) return;
     const rows=Array.isArray(points)?points.filter(Boolean).slice(-12):[];
-    if (!rows.length) return emptyChart(node,'Ainda não há entradas ou saídas suficientes para comparar.');
-    const max=Math.max(1,...rows.flatMap(p=>[numericValue(p,'income_cents'),numericValue(p,'total_outflow_cents')])) * 1.1;
-    const width=Math.max(590,Math.min(730,rows.length*51+80)),height=205,left=54,right=12,top=13,bottom=34,chartH=height-top-bottom;
-    const barWidth=rows.length>=10?10:14,step=(width-left-right)/rows.length;
-    const yVal=v=>(top+chartH-chartH*v/max);
-    const grid=Array.from({length:4},(_,i)=>{const ratio=i/3,y=top+chartH*ratio;return `<line class="op-analytics-v7__graph-grid" x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text class="op-analytics-v7__graph-axis" text-anchor="end" x="${left-10}" y="${y+4}">${compactMoney(max*(1-ratio))}</text>`}).join('');
-    const bars=rows.map((p,i)=>{
-      const income=numericValue(p,'income_cents'),out=numericValue(p,'total_outflow_cents');
-      const center=left+(i+.5)*step;
-      const hi=Math.max(0,top+chartH-yVal(income)),ho=Math.max(0,top+chartH-yVal(out));
-      return `<g class="op-analytics-v7__flow-group" data-analytics-flow-year="${Number(p.year)}" data-analytics-flow-month="${Number(p.month)}" tabindex="0" role="link" aria-label="${monthLabel(p)}: entradas ${money(income)}, saídas ${money(out)}. Abrir mês"><title>${monthLabel(p)} · Entradas ${money(income)} · Saídas ${money(out)}</title><rect x="${center-barWidth-2}" y="${yVal(income)}" width="${barWidth}" height="${hi}" rx="3" class="op-analytics-v7__flow-income"/><rect x="${center+2}" y="${yVal(out)}" width="${barWidth}" height="${ho}" rx="3" class="op-analytics-v7__flow-out"/><text class="op-analytics-v7__graph-axis" text-anchor="middle" x="${center}" y="${height-10}">${monthLabel(p)}</text></g>`;
+    if (!rows.length) return emptyChart(node,'Ainda não há registros financeiros neste período.');
+    const values=rows.map(p=>{const value=Number(p?.result_cents||0);return Number.isFinite(value)?value:0;});
+    const maxPositive=Math.max(0,...values),maxNegative=Math.max(0,...values.map(v=>-v));
+    const span=Math.max(1,maxPositive+maxNegative),padding=span*.09;
+    const width=Math.max(590,Math.min(800,rows.length*56+80)),height=220,left=63,right=14,top=18,bottom=35,usableH=height-top-bottom;
+    const scaleMax=maxPositive+padding,scaleMin=maxNegative+padding;
+    const yVal=v=>top+(scaleMax-v)/(scaleMax+scaleMin)*usableH;
+    const zero=yVal(0),step=(width-left-right)/rows.length,barWidth=rows.length>=10?22:27;
+    const grid=[maxPositive,0,-maxNegative].map(v=>{
+      const y=yVal(v);
+      return `<line class="op-analytics-v7__graph-grid ${v===0?'op-analytics-v7__flow-zero':''}" x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text class="op-analytics-v7__graph-axis" text-anchor="end" x="${left-8}" y="${y-4}">${compactMoney(v)}</text>`;
     }).join('');
-    node.innerHTML=`<div class="op-analytics-v7__graph-scroll" role="region" aria-label="Comparativo mensal de entradas e saídas" tabindex="0"><div class="op-analytics-v7__graph-stage" style="--chart-natural-width:${width}px"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Entradas e saídas por mês" class="op-analytics-v7__graph-svg">${grid}${bars}</svg></div></div><div class="op-analytics-v7__flow-legend"><span><i style="background:var(--ap-teal)"></i>Entradas</span><span><i style="background:#c4aa84"></i>Saídas</span></div>`;
+    const bars=rows.map((point,index)=>{
+      const value=values[index],center=left+(index+.5)*step;
+      const y=Math.min(zero,yVal(value)),heightBar=Math.abs(yVal(value)-zero);
+      const cls=value>=0?'op-analytics-v7__flow-positive':'op-analytics-v7__flow-negative';
+      const received=numericValue(point,'income_cents'),expenses=numericValue(point,'paid_finance_cents'),cards=numericValue(point,'paid_cards_cents');
+      const title=`${monthLabel(point)} · Resultado ${money(value)} · Recebido ${money(received)} · Despesas ${money(expenses)} · Cartões ${money(cards)}`;
+      return `<g class="op-analytics-v7__flow-group" data-analytics-flow-year="${Number(point.year)}" data-analytics-flow-month="${Number(point.month)}" tabindex="0" role="link" aria-label="${title}. Abrir mês"><title>${title}</title>${value===0?'':`<rect x="${center-barWidth/2}" y="${y}" width="${barWidth}" height="${Math.max(1,heightBar)}" rx="3" class="${cls}"/>`}<text class="op-analytics-v7__graph-axis" text-anchor="middle" x="${center}" y="${height-11}">${monthLabel(point)}</text></g>`;
+    }).join('');
+    node.innerHTML=`<div class="op-analytics-v7__graph-scroll" role="region" aria-label="Evolução mensal do resultado consolidado" tabindex="0"><div class="op-analytics-v7__graph-stage" style="--chart-natural-width:${width}px"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Resultado consolidado por mês, valores positivos e negativos" class="op-analytics-v7__graph-svg">${grid}${bars}</svg></div></div>`;
     const scroller=node.querySelector('.op-analytics-v7__graph-scroll');
-    if(scroller && window.matchMedia('(max-width: 480px)').matches){ requestAnimationFrame(()=>{scroller.scrollLeft=Math.max(0,scroller.scrollWidth-scroller.clientWidth);}); }
+    if (scroller && window.matchMedia('(max-width: 480px)').matches) {
+      requestAnimationFrame(()=>{scroller.scrollLeft=Math.max(0,scroller.scrollWidth-scroller.clientWidth);});
+    }
     node.querySelectorAll('[data-analytics-flow-year]').forEach(group=>{
       const go=()=>{const y=Number(group.dataset.analyticsFlowYear),m=Number(group.dataset.analyticsFlowMonth);if(Number.isInteger(y)&&Number.isInteger(m)&&m>=1&&m<=12)window.location.assign(`/detalhamento/${y}/${m}`)};
       group.addEventListener('click',go);group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
@@ -5683,7 +5702,80 @@
     clear?.addEventListener('click',()=>{selectedCardIds.clear();drawCardReport();});
     drawCardReport();
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initAnalytics,{once:true});else initAnalytics();
+  function initAnalyticsParticipantPicker(){
+    const root=document.querySelector('[data-analytics-v7]');
+    const box=root?.querySelector('[data-analytics-participant-filter]');
+    if (!box || box.dataset.analyticsBound === '1') return;
+    box.dataset.analyticsBound='1';
+    const toggle=box.querySelector('[data-analytics-participant-toggle]');
+    const popup=box.querySelector('[data-analytics-participant-panel]');
+    const all=popup?.querySelector('[data-analytics-participant-option][value="all"]');
+    const options=[...(popup?.querySelectorAll('[data-analytics-participant-option]:not([value="all"])')||[])];
+    const apply=box.querySelector('[data-analytics-participant-apply]');
+    const cancel=box.querySelector('[data-analytics-participant-cancel]');
+    const error=box.querySelector('[data-analytics-participant-error]');
+    if(!toggle||!popup||!all||!apply)return;
+    const committedAll=all.checked;
+    const committedIds=new Set(options.filter(option=>option.checked).map(option=>option.value));
+    const restore=()=>{all.checked=committedAll;options.forEach(option=>{option.checked=committedIds.has(option.value);});};
+    const hide=()=>{restore();popup.hidden=true;toggle.setAttribute('aria-expanded','false');};
+    const setError=text=>{if(!error)return;error.textContent=text;error.hidden=!text;};
+    toggle.addEventListener('click',()=>{
+      if (!popup.hidden) {hide();return;}
+      popup.hidden=false;toggle.setAttribute('aria-expanded','true');setError('');
+    });
+    all.addEventListener('change',()=>{if(all.checked)options.forEach(option=>{option.checked=false;});});
+    options.forEach(option=>option.addEventListener('change',()=>{if(option.checked)all.checked=false;}));
+    cancel?.addEventListener('click',hide);
+    box.addEventListener('keydown',event=>{if(event.key==='Escape'){hide();toggle.focus();}});
+    const outside=event=>{if(!box.isConnected){document.removeEventListener('pointerdown',outside);return;}if(!box.contains(event.target))hide();};
+    document.addEventListener('pointerdown',outside);
+    apply.addEventListener('click',async()=>{
+      const chosen=options.filter(option=>option.checked).map(option=>option.value);
+      if(!all.checked&&!chosen.length){setError('Selecione ao menos uma pessoa ou Todas as compras.');return;}
+      const selected=all.checked?'all':chosen.join(',');
+      const url=new URL(window.location.href);url.searchParams.set('participants',selected);
+      apply.disabled=true;apply.textContent='Atualizando…';setError('');
+      try {
+        const response=await fetch(url.toString(),{credentials:'same-origin',cache:'no-store',headers:{'Accept':'text/html','X-Requested-With':'XMLHttpRequest'}});
+        if(!response.ok)throw new Error('Não foi possível consultar os gastos selecionados.');
+        const documentNext=new DOMParser().parseFromString(await response.text(),'text/html');
+        const nextRoot=documentNext.querySelector('[data-analytics-v7]');
+        if(!nextRoot)throw new Error('Sessão expirada ou resposta inválida. Atualize a página e tente novamente.');
+        const currentRoot=document.querySelector('[data-analytics-v7]');
+        const active=currentRoot.querySelector('[data-op-tab-target][aria-selected="true"]')?.dataset.opTabTarget||'overview';
+        const y=window.scrollY;
+        const search=currentRoot.querySelector('[data-analytics-category-search]')?.value||'';
+        const sort=currentRoot.querySelector('[data-analytics-category-sort]')?.value||'amount';
+        const range=currentRoot.querySelector('[data-analytics-range].is-active')?.dataset.analyticsRange||'12';
+        // Validar a resposta completa ANTES de tocar no DOM; falhas de rede
+        // nao podem deixar tres paineis representando escopos diferentes.
+        const keys=['overview','spending','cards'];
+        const pairs=keys.map(key=>({key,old:currentRoot.querySelector(`[data-op-tab-panel="${key}"]`),fresh:nextRoot.querySelector(`[data-op-tab-panel="${key}"]`)}));
+        const payload=currentRoot.querySelector('[data-analytics-payload]');
+        const incoming=nextRoot.querySelector('[data-analytics-payload]');
+        const incomingBox=nextRoot.querySelector('[data-analytics-participant-filter]');
+        if(pairs.some(pair=>!pair.old||!pair.fresh)||!payload||!incoming||!incomingBox)
+          throw new Error('A resposta não contém todas as análises.');
+        // Trocar apenas as tres visoes afetadas; Fluxo permanece pessoal.
+        pairs.forEach(({key,old,fresh})=>{fresh.hidden=key!==active;old.replaceWith(document.importNode(fresh,true));});
+        payload.textContent=incoming.textContent;
+        box.replaceWith(document.importNode(incomingBox,true));
+        const newSearch=currentRoot.querySelector('[data-analytics-category-search]');if(newSearch)newSearch.value=search;
+        const newSort=currentRoot.querySelector('[data-analytics-category-sort]');if(newSort)newSort.value=sort;
+        initAnalytics();
+        const rangeButton=currentRoot.querySelector(`[data-analytics-range="${range}"]`);
+        if(rangeButton&&range!=='12')rangeButton.click();
+        initAnalyticsParticipantPicker();
+        window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+        window.scrollTo({top:y,behavior:'instant'});
+        currentRoot.querySelector('[data-analytics-participant-toggle]')?.focus({preventScroll:true});
+      }catch(err){setError(err?.message||'Não foi possível atualizar os dados.');}
+      finally{apply.disabled=false;apply.textContent='Aplicar';}
+    });
+  }
+  function initPageAnalytics(){initAnalytics();initAnalyticsParticipantPicker();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPageAnalytics,{once:true});else initPageAnalytics();
 })();
 
 (function bindAcerttaPayRichSelects(){

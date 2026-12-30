@@ -43,6 +43,7 @@ const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const { createSessionStore } = require('./src/app/sessionStore');
 const db = require("./src/db");
 const { version: APP_VERSION } = require('./package.json');
+const { resolveAnalyticsSelection } = require('./src/services/analyticsSelection.service');
 const { createNotificationNavigationRepository } = require('./src/repositories/notificationNavigation.repository');
 const { createNotificationNavigationService } = require('./src/services/notificationNavigation.service');
 const { buildMonthTransactionHref, parseFocusedTransactionId } = require('./src/services/transactionNavigation.service');
@@ -12316,6 +12317,75 @@ function getPersonShareMonthlyTrend(userId, personId, month, year, monthsBack = 
 }
 
 
+// Relatorios por participantes: contas sao filtradas no backend (nunca pelo HTML).
+// Valores escolhidos somam somente allocations; "all" soma cada compra integral.
+function getSelectedAnalyticsCategories(userId, selection, month, year) {
+  if (selection.mode === 'people' && selection.ids.length === 1) {
+    return getPersonShareCategoryDistribution(userId, selection.ids[0], month, year);
+  }
+  const all = selection.mode === 'all';
+  const mask = all ? '' : selection.ids.map(() => '?').join(',');
+  const from = all ? `transactions t` : `allocations a JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id`;
+  const amount = all ? 't.amount_cents' : 'a.share_cents';
+  const scopeWhere = all ? 't.user_id = ? AND t.amount_cents > 0' :
+    `a.user_id = ? AND a.person_id IN (${mask}) AND a.share_cents > 0`;
+  const values = all ? [userId] : [userId, ...selection.ids];
+  const rows = db.prepare(`
+    SELECT t.purchase_category_id AS category_id,
+      COALESCE(NULLIF(TRIM(pc.name), ''), 'Sem categoria') AS label,
+      SUM(${amount}) AS total_cents,
+      COUNT(DISTINCT t.id) AS txn_count,
+      CASE WHEN t.purchase_category_id IS NULL THEN 1 ELSE 0 END AS is_uncategorized
+    FROM ${from}
+    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
+    LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
+    WHERE ${scopeWhere}
+      AND ((${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
+           (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?))
+    GROUP BY t.purchase_category_id, label
+    HAVING SUM(${amount}) > 0
+    ORDER BY total_cents DESC, label COLLATE NOCASE ASC
+  `).all(...values, month, year, month, year);
+  return rows.map(row => ({
+    id: row.category_id == null ? null : Number(row.category_id),
+    label: row.label,
+    total_cents: Number(row.total_cents || 0),
+    txn_count: Number(row.txn_count || 0),
+    is_uncategorized: Number(row.is_uncategorized || 0) === 1
+  }));
+}
+
+function getSelectedAnalyticsTrend(userId, selection, month, year, monthsBack = 11) {
+  if (selection.mode === 'people' && selection.ids.length === 1) {
+    return getPersonShareMonthlyTrend(userId, selection.ids[0], month, year, monthsBack);
+  }
+  const all = selection.mode === 'all';
+  const mask = all ? '' : selection.ids.map(() => '?').join(',');
+  const from = all ? 'transactions t' : 'allocations a JOIN transactions t ON t.id = a.transaction_id AND t.user_id = a.user_id';
+  const amount = all ? 't.amount_cents' : 'a.share_cents';
+  const scopeWhere = all ? 't.user_id = ?' : `a.user_id = ? AND a.person_id IN (${mask})`;
+  const values = all ? [userId] : [userId, ...selection.ids];
+  const statement = db.prepare(`
+    SELECT COALESCE(SUM(${amount}), 0) AS total_cents
+    FROM ${from}
+    LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
+    WHERE ${scopeWhere}
+      AND ((${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?) OR
+           (${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?))
+  `);
+  const points = [];
+  for (let offset = Math.max(0, Number(monthsBack || 0)) * -1; offset <= 0; offset++) {
+    const ref = shiftMonth(year, month, offset);
+    const row = statement.get(...values, ref.month, ref.year, ref.month, ref.year);
+    points.push({ month: ref.month, year: ref.year,
+      key: `${ref.year}-${String(ref.month).padStart(2, '0')}`,
+      label: `${String(ref.month).padStart(2, '0')}/${ref.year}`,
+      total_cents: Number(row?.total_cents || 0),
+      is_current: ref.month === Number(month) && ref.year === Number(year) });
+  }
+  return points;
+}
+
 function buildAnalyticsBreakdown(items, { idKey = 'id', labelKey = 'label', totalKey = 'total_cents', paidKey = 'paid_cents', activeKey = null } = {}) {
   const rows = Array.isArray(items) ? items : [];
   const normalized = rows
@@ -12350,7 +12420,7 @@ function buildAnalyticsBreakdown(items, { idKey = 'id', labelKey = 'label', tota
   }));
 }
 
-function getCardMonthlyTrend(userId, month, year, span = 6, { personId = null } = {}) {
+function getCardMonthlyTrend(userId, month, year, span = 6, { personId = null, personIds = null, allPurchases = false } = {}) {
   const refs = [];
   for (let offset = Math.max(0, Number(span || 6)) - 1; offset >= 0; offset -= 1) {
     refs.push(shiftMonth(year, month, -offset));
@@ -12359,9 +12429,10 @@ function getCardMonthlyTrend(userId, month, year, span = 6, { personId = null } 
 
   const conditions = refs.map(() => `(${EFFECTIVE_DUE_MONTH_SQL} = ? AND ${EFFECTIVE_DUE_YEAR_SQL} = ?)`).join(' OR ');
   const params = refs.flatMap((ref) => [ref.month, ref.year]);
-  const safePersonId = Number(personId || 0);
+  const selectedIds = allPurchases ? [] : (Array.isArray(personIds) ? personIds : (personId ? [personId] : []));
+  const safeIds = [...new Set(selectedIds.map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
 
-  const rows = safePersonId
+  const rows = safeIds.length
     ? db.prepare(`
         SELECT
           t.card_id,
@@ -12374,11 +12445,11 @@ function getCardMonthlyTrend(userId, month, year, span = 6, { personId = null } 
         JOIN cards c ON c.id = t.card_id AND c.user_id = t.user_id
         LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
         WHERE a.user_id = ?
-          AND a.person_id = ?
+          AND a.person_id IN (${safeIds.map(() => '?').join(',')})
           AND a.share_cents > 0
           AND (${conditions})
         GROUP BY t.card_id, c.name, ref_year, ref_month
-      `).all(userId, safePersonId, ...params)
+      `).all(userId, ...safeIds, ...params)
     : db.prepare(`
         SELECT
           t.card_id,
@@ -12556,6 +12627,7 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
       return {
         card_id: card.id,
         card_name: card.name,
+        is_synthetic: !!card.is_synthetic,
         logo_path: !card.is_synthetic && logoItemByCard.has(Number(card.id))
           ? `/pluggy/items/${encodeURIComponent(logoItemByCard.get(Number(card.id)))}/logo`
           : '/brand-mark.svg',
@@ -12619,12 +12691,21 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
   });
   const selfPerson = people.find((person) => isSelfPersonRow(person)) || getSelfPerson(userId) || null;
   const selfPersonId = Number(selfPerson?.id || 0);
+  const selectablePeople = [...new Map([...getPeopleAll(userId), ...people]
+    .map(person => [Number(person.id), person])).values()];
+  let analyticsScope;
+  try {
+    analyticsScope = resolveAnalyticsSelection(options.analyticsParticipants, selectablePeople, selfPersonId);
+  } catch (error) {
+    error.code = 'ANALYTICS_SELECTION_INVALID';
+    throw error;
+  }
   const selfPersonPanel = selfPersonId
     ? personPanel.find((item) => Number(item.person_id || 0) === selfPersonId) || null
     : null;
-  const personalCategories = getPersonShareCategoryDistribution(userId, selfPersonId, month, year);
+  const personalCategories = getSelectedAnalyticsCategories(userId, analyticsScope, month, year);
   const previousAnalyticsRef = shiftMonth(year, month, -1);
-  const previousPersonalCategories = getPersonShareCategoryDistribution(userId, selfPersonId, previousAnalyticsRef.month, previousAnalyticsRef.year);
+  const previousPersonalCategories = getSelectedAnalyticsCategories(userId, analyticsScope, previousAnalyticsRef.month, previousAnalyticsRef.year);
   const previousCategoryMap = new Map(previousPersonalCategories.map((item) => [item.id == null ? 'uncategorized' : String(item.id), Number(item.total_cents || 0)]));
   const categoryComparisons = personalCategories.map((item) => {
     const key = item.id == null ? 'uncategorized' : String(item.id);
@@ -12638,10 +12719,12 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
       delta_pct: previousTotalCents > 0 ? Math.round((deltaCents / previousTotalCents) * 100) : null
     };
   });
-  const personalMonthlyTrend = getPersonShareMonthlyTrend(userId, selfPersonId, month, year, 11);
-  const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 12);
+  const personalMonthlyTrend = getSelectedAnalyticsTrend(userId, analyticsScope, month, year, 11);
+  const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 12, {
+    personIds: analyticsScope.ids, allPurchases: analyticsScope.mode === 'all'
+  });
   const personalCardShareCents = Number(selfPersonPanel?.total_cents || 0);
-  const personalTotalSpendCents = personalCardShareCents;
+  const personalTotalSpendCents = Number(personalMonthlyTrend.at(-1)?.total_cents || 0);
   const personalFinancialSnapshot = {
     ownCardShareCents: personalCardShareCents,
     totalCents: personalTotalSpendCents
@@ -12718,6 +12801,13 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
     peopleBreakdown,
     cardBreakdown,
     analyticsCharts,
+    analyticsScope: {
+      ...analyticsScope,
+      people: selectablePeople.map(person => ({
+        id: Number(person.id), name: Number(person.id) === selfPersonId ? 'Você' : String(person.name || 'Participante'),
+        isSelf: Number(person.id) === selfPersonId
+      }))
+    },
     cardMonthlyTrend,
     selfPerson,
     isClosed,

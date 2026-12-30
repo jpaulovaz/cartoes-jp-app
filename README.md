@@ -1,3 +1,11 @@
+## AcerttaPay 8.13.0 — Análises por participantes e Fluxo consolidado (Pré-Produção)
+
+MINOR da rota `/analytics`, sobre baseline **8.12.1**: seletor múltiplo compacto no cabeçalho; abre sempre em **Você**, pode combinar pessoas ou mostrar **Todas as compras** (valor integral de cada compra uma vez). Seletor oculto somente na aba Fluxo, reaparecendo com a seleção anterior nas demais abas. Alteração por `fetch` atualiza exclusivamente as análises afetadas, preservando a aba, a posição da página e os filtros de categoria. O servidor valida cada participante contra os registros da conta autenticada. O filtro é exclusivo para Análises; ao abrir Compras, somente o filtro individual pode ser transportado à tela `/month` (que não possui filtro múltiplo).
+
+Fluxo pessoal: resultado = recebimentos efetivamente registrados no Controle Financeiro − despesas pagas por data efetiva − pagamentos de faturas por competência, sem somar novamente as compras. Compromissos em aberto = faturas de cartões locais ainda não quitadas + despesas fixas/variáveis pendentes no mês selecionado. Os gráficos mensais mostram resultado positivo/negativo; a tabela preserva valores e explicita a origem. **Não é saldo bancário nem fluxo de caixa por data estrita**, pois os pagamentos de cartão são contabilizados na competência da fatura. Não entram automaticamente pagamentos entre pessoas; cartões sintéticos recebidos por compartilhamento são excluídos do pagamento consolidado.
+
+Sem migração, novas dependências, mudanças nos contratos de pagamentos ou dados. Assets e service worker versionados. Testes dirigidos: `node --test tests/finance/v8-13-analytics-participants-flow.test.js tests/finance/v8-2-1-flow.test.js` (a segunda exige as dependências da aplicação). Homologação visual e com dados financeiros reais pendente na Pré-Produção. Documentação: `docs/releases/8.13.0.md` e `docs/CONTINUIDADE_8.13.0.md`.
+
 ## AcerttaPay 8.12.1 — Compras do mês sem recarga completa (Pré-Produção)
 
 PATCH de interface da rota `/month` sobre a versão **8.12.0**. Operações individuais e em lote de categoria, participantes, edição, movimentação e exclusão, além de envio, contestação, reenvio e gerenciamento das recorrências, passam a atualizar as compras e os indicadores financeiros em segundo plano na página, preservando filtros, rolagem e compras já carregadas. O servidor confirma cada gravação antes de atualizar a lista; não há cálculo financeiro no navegador. A funcionalidade de cadastro manual já assíncrona reutiliza a mesma reconciliação.
@@ -63,7 +71,7 @@ Documentação: `docs/releases/8.12.1.md` e `docs/CONTINUIDADE_8.12.1.md`. Teste
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.12.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.13.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

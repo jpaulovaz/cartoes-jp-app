@@ -1,4 +1,5 @@
 const { createSummaryRepository } = require('../repositories/summary.repository');
+const { combineAnalyticsFlow } = require('./analyticsFlow.service');
 
 function createSummaryService(deps = {}) {
   const repository = deps.repository || createSummaryRepository(deps);
@@ -11,14 +12,17 @@ function createSummaryService(deps = {}) {
     return parsed;
   }
 
-  function getAnalyticsPage(userId, params = {}) {
+  function getAnalyticsPage(userId, params = {}, filters = {}) {
     const parsed = parseParams(params);
     if (parsed.badRequest) return parsed;
-    const viewModel = repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: true });
-    // Cash flow is sourced only from the new financial module. Card analytics stays independent.
-    const financeCashFlow = typeof deps.getFinanceCashFlow === 'function'
+    const viewModel = repository.buildMonthlyReviewViewModel(userId, parsed.month, parsed.year, { includeAnalytics: true, analyticsParticipants: filters.participants });
+    // Controle Financeiro: datas efetivas. Cartoes: competencia das faturas.
+    const financeFlow = typeof deps.getFinanceCashFlow === 'function'
       ? deps.getFinanceCashFlow(userId, parsed.year, parsed.month) : null;
-    return { viewModel: { ...viewModel, financeCashFlow } };
+    const cardPayments = financeFlow && typeof repository.getCardPaymentsForMonths === 'function'
+      ? repository.getCardPaymentsForMonths(userId, financeFlow.points) : new Map();
+    const financeCashFlow = combineAnalyticsFlow(financeFlow, cardPayments, viewModel.cardsPanel);
+    return { viewModel: { ...viewModel, financeCashFlow, activeAnalyticsTab: filters.tab === 'flow' ? 'flow' : 'overview' } };
   }
 
   function getSummaryPage(userId, params = {}) {

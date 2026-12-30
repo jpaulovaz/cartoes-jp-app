@@ -1967,3 +1967,7 @@ Visão Geral, Cartões e Fluxo de `/analytics` foram compactadas conforme concei
 
 
 </details>
+
+### 8.14.4 — Revisão segura em lote da reconexão Pluggy
+
+A instituição com Item ID substituído apresenta, no lápis da instituição, a revisão de transações em lote. A revisão pesquisa possíveis compras locais (manuais, PDF/CSV e Pluggy), separa ambiguidades e permite decisões em lote sem alterar compras ou rateios. A decisão de “confirmar como nova” é bloqueada quando há candidato local ou histórico ambíguo; compras equivalentes podem ser mantidas sem importação duplicada. O estado da sincronização financeira permanece pausado até sua liberação consciente. Veja `docs/releases/8.14.4.md`. Instalar: `sh scripts/install-preprod-8.14.4.sh --dry-run`, depois `--execute` na Pré-Produção após revisão e backup.

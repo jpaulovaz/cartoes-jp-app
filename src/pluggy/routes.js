@@ -48,7 +48,14 @@ const messages = {
   SQLITE_INTEGRITY_FAILED: 'A integridade do banco não foi confirmada; operação desfeita.',
   ALIAS_CONFLICT: 'O novo Item reutiliza um identificador associado a outra conta ou transação. Nenhum dado foi alterado.',
   REVIEW_INVALID_DECISION: 'Decisão de revisão inválida.',
-  REVIEW_CONFIRM_REQUIRED: 'Confirme a revisão digitando REVISADO.',
+  REVIEW_CONFIRM_REQUIRED: 'Confirme a decisão antes de continuar.',
+  REVIEW_INVALID_SCOPE: 'Seleção de revisão inválida.',
+  REVIEW_INVALID_SELECTION: 'Existem registros repetidos na seleção.',
+  REVIEW_EMPTY_SELECTION: 'Selecione pelo menos uma transação elegível.',
+  REVIEW_TOO_MANY: 'Há muitas pendências para esta operação. Faça lotes menores.',
+  REVIEW_UNSAFE_BATCH: 'Esta ação em lote não é permitida para o grupo selecionado.',
+  REVIEW_DUPLICATE_SUSPECTED: 'Existe compra local ou histórico ambíguo na seleção. Confira os registros antes de importar.',
+  REVIEW_STALE: 'As pendências ou as compras locais mudaram. Recarregue a revisão antes de confirmar.',
   REVIEW_NOT_PENDING: 'A transação não está mais aguardando revisão.',
   REVIEW_ALREADY_LINKED: 'Esta transação já foi vinculada a um registro local.',
   ITEM_REPLACEMENT_REVIEW_REQUIRED: 'Revise as transações pendentes antes de reativar a sincronização ou mudar a política.',
@@ -470,9 +477,24 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   router.get('/items/:itemId/item-id/review',(req,res)=>{
     try {
       const itemId=validateUuid(req.params.itemId);
-      return res.json({ok:true,...itemReview.listPending(req.user.id,itemId,{offset:req.query?.offset,limit:20})});
+      return res.json({ok:true,...itemReview.listPending(req.user.id,itemId,{offset:req.query?.offset,limit:20,group:req.query?.group})});
     }catch(e){return res.status(400).json({ok:false,error:friendly(e)});}
   });
+  router.post('/items/:itemId/item-id/review/bulk',csrfCheck,(req,res)=>{
+    try {
+      const itemId=validateUuid(req.params.itemId);
+      const body=req.body||{};
+      // The server never trusts client-side eligibility or counts. All rows
+      // are rechecked inside an immediate SQLite transaction before updating.
+      const entries=Array.isArray(body.entries)?body.entries:[];
+      const result=itemReview.decideBatch(req.user.id,itemId,{
+        decision:body.decision,scope:body.scope,entries,
+        confirm:body.confirm,expectedDigest:body.digest
+      });
+      return res.json({ok:true,...result});
+    }catch(e){return res.status(409).json({ok:false,error:friendly(e)});}
+  });
+
   router.post('/items/:itemId/item-id/review',csrfCheck,(req,res)=>{
     try {
       const itemId=validateUuid(req.params.itemId);

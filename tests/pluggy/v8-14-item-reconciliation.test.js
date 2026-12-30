@@ -165,6 +165,10 @@ test('collector uses new API IDs but preserves local purchase keys and historica
 test('review is owner-scoped and decisions only affect remote hold eligibility',async()=>{
   const f=dbFixture();try{
     const p=await f.changer.preview(1,OLD,NEW),b=await f.changer.backup(1,OLD);f.changer.commit(1,OLD,p,p,b.path);
+    // 8.14.4 requires the current local card association before a hold can be
+    // confirmed as new. This test exercises the valid mapped-card path.
+    f.db.prepare(`INSERT OR REPLACE INTO pluggy_account_links(user_id,item_id,account_id,card_id,updated_at)
+      VALUES(1,?,?,1,'test')`).run(OLD,OLD_C);
     const review=createItemIdReviewService(f.db,f.repo);
     assert.equal(review.listPending(1,OLD).total,4);
     assert.throws(()=>review.listPending(2,OLD),/ITEM_NOT_FOUND/);

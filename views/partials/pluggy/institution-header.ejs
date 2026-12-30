@@ -12,6 +12,9 @@
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20l4.5-1 10.268-10.268a2.5 2.5 0 10-3.536-3.536L4.964 15.464 4 20z"/></svg>
         </button>
       </div>
+      <% if(Number(item.replacement_review_required)===1){ %>
+      <button type="button" class="op-btn op-btn-secondary op-btn--compact mt-2" data-item-id-review-open>Revisar pendências da reconexão</button>
+      <% } %>
       <p class="op-page-hero__subtitle mt-3"><%= item.connector_name %> • <%= String(item.remote_status || '').toUpperCase()==='DELETED' ? 'Desativada na Pluggy' : (item.remote_status || 'sem status') %></p>
     </div>
   </div>

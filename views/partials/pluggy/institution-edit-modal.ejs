@@ -90,12 +90,40 @@
               <p class="mt-1 text-xs" data-item-id-operation-history-text></p>
             </details>
             <% if (Number(item.replacement_review_required)===1) { %>
-            <details class="mt-4 rounded-lg border border-ap-neutral-200 px-3 py-3 dark:border-ap-neutral-700"
-              data-item-id-review data-review-url="/pluggy/items/<%= item.item_id %>/item-id/review">
-              <summary class="cursor-pointer font-semibold text-sm text-ap-neutral-900 dark:text-white">Revisar transações da reconexão</summary>
-              <p class="mt-2 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Transações sem correspondência segura não foram importadas. Confira cada uma antes de liberá-la como nova ou ignorá-la.</p>
-              <button type="button" class="op-btn op-btn-ghost op-btn--compact mt-3" data-item-id-review-load>Mostrar pendências</button>
-              <div class="mt-3 space-y-2" data-item-id-review-list aria-live="polite"></div>
+            <details class="ap-item-review mt-4" data-item-id-review
+              data-review-url="/pluggy/items/<%= item.item_id %>/item-id/review">
+              <summary class="ap-item-review-toggle">Revisar transações da reconexão <span class="ap-item-review-count" data-item-id-review-count>pendentes</span></summary>
+              <p class="ap-item-review-note">Sem correspondência antiga não significa compra nova. As possíveis compras manuais e duplicidades aparecem antes da decisão. Nenhuma compra local será alterada aqui.</p>
+              <div class="ap-item-review-toolbar">
+                <label class="ap-item-review-filter-label" for="ap-item-review-filter">Mostrar
+                  <select id="ap-item-review-filter" class="op-input" data-item-id-review-filter>
+                    <option value="all">Todas</option>
+                    <option value="existing">Possíveis compras existentes</option>
+                    <option value="clear">Sem candidato local</option>
+                    <option value="ambiguous">Correspondência ambígua</option>
+                  </select>
+                </label>
+                <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-item-id-review-load>Carregar pendências</button>
+              </div>
+              <div class="ap-item-review-summary" data-item-id-review-summary aria-live="polite"></div>
+              <div class="ap-item-review-selection" data-item-id-review-selection hidden>
+                <label class="ap-item-review-select-label"><input type="checkbox" data-item-id-review-select-page> Selecionar página</label>
+                <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-item-id-review-clear>Limpar seleção</button>
+                <span data-item-id-review-selected-count>0 selecionadas</span>
+              </div>
+              <div class="ap-item-review-list" data-item-id-review-list aria-live="polite"></div>
+              <div class="ap-item-review-actions" data-item-id-review-actions hidden>
+                <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-item-id-review-action="ignored" data-scope="selected">Ignorar selecionadas</button>
+                <button type="button" class="op-btn op-btn-primary op-btn--compact" data-item-id-review-action="independent" data-scope="selected">Confirmar selecionadas como novas</button>
+              </div>
+              <div class="ap-item-review-bulk" data-item-id-review-bulk hidden>
+                <p class="ap-item-review-bulk-title">Resolver em lote</p>
+                <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-item-id-review-action="ignored" data-scope="existing">Manter todas as compras existentes</button>
+                <button type="button" class="op-btn op-btn-primary op-btn--compact" data-item-id-review-action="independent" data-scope="clear">Confirmar todas sem candidato local</button>
+                <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-item-id-review-action="ignored" data-scope="all">Ignorar todas as pendências</button>
+              </div>
+              <p class="ap-item-review-feedback" data-item-id-review-feedback role="status" aria-live="polite"></p>
+              <p class="ap-item-review-note">Uma confirmação por lote. Registros ambíguos não entram no lote de novas compras. A sincronização permanece pausada até a revisão terminar e você reativá-la.</p>
             </details>
             <% } %>
           </div>

@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { createRepository } = require('../../src/pluggy/repository');
 const { migratePluggyV812 } = require('../../src/pluggy/schema-v812');
+const {migratePluggyV814}=require('../../src/pluggy/schema-v814');
 const { createItemIdReplacementService } = require('../../src/pluggy/item-id-replacement');
 const { createPluggyWebhookRepository } = require('../../src/repositories/pluggyWebhook.repository');
 const { createPluggyItemLifecycleService } = require('../../src/services/pluggyItemLifecycle.service');
@@ -58,6 +59,7 @@ function database(){
     INSERT INTO purchase_share_pluggy_rules VALUES(1,'${OLD}','${ACCOUNT}','active');
   `);
   migratePluggyV812(db);
+  migratePluggyV814(db);
   return db;
 }
 function fakeClient({connector='Demo Banco',owner='João',accountId=ACCOUNT,transId=TRANS,billId=BILL,
@@ -68,8 +70,8 @@ function fakeClient({connector='Demo Banco',owner='João',accountId=ACCOUNT,tran
   return {
     item:async id=>item(id),
     allAccounts:async()=>({results:[a],pages:1}),
-    bills:async()=>({results:[{id:billId,dueDate:'2027-01-10'}],pages:1}),
-    transactions:async()=>({results:[{id:transId,accountId,date:'2026-12-28',amount:transactionAmount}],pages:1})
+    bills:async()=>({results:[{id:billId,dueDate:'2027-01-10',totalAmount:100}],pages:1}),
+    transactions:async()=>({results:[{id:transId,accountId,date:'2026-12-28',amount:transactionAmount,description:'Compra'}],pages:1})
   };
 }
 function fixture(options={}){
@@ -102,13 +104,27 @@ test('safe preview is read-only; commit switches remote ID, keeps financial/shar
   }finally{x.clean();}
 });
 
-test('changed account IDs cannot silently inherit cards or purchases',async()=>{
+test('changed account ID with matching account evidence may map without changing local keys',async()=>{
   const x=fixture({accountId:'66666666-6666-4666-8666-666666666666'});
-  try{const plan=await x.service.preview(1,OLD,NEW);assert.equal(plan.ok,false);assert.ok(plan.blockers.some(x=>x.code==='ACCOUNT_MISSING'));assert.equal(x.repo.getItem(1,OLD).remote_item_id,null);}finally{x.clean();}
+  try{
+    const plan=await x.service.preview(1,OLD,NEW);
+    assert.equal(plan.ok,true,JSON.stringify(plan.blockers));
+    assert.equal(plan.reconciliation.accountAliases[0].localAccountId,ACCOUNT);
+    const backup=await x.service.backup(1,OLD);
+    x.service.commit(1,OLD,plan,plan,backup.path);
+    assert.equal(x.db.prepare('SELECT account_id FROM pluggy_financial_links').get().account_id,ACCOUNT);
+  }finally{x.clean();}
 });
-test('changed transaction IDs block rather than duplicating financial links',async()=>{
-  const x=fixture({transId:'77777777-7777-4777-8777-777777777777'});
-  try{const plan=await x.service.preview(1,OLD,NEW);assert.equal(plan.ok,false);assert.ok(plan.blockers.some(x=>x.code==='TRANSACTION_MISSING'));}finally{x.clean();}
+test('changed transaction IDs are mapped only when financial signature is unique',async()=>{
+  const remoteId='77777777-7777-4777-8777-777777777777';
+  const x=fixture({transId:remoteId});
+  try{
+    const plan=await x.service.preview(1,OLD,NEW);
+    assert.equal(plan.ok,true);assert.equal(plan.reconciliation.transactionAliases.length,1);
+    const backup=await x.service.backup(1,OLD);
+    x.service.commit(1,OLD,plan,plan,backup.path);
+    assert.equal(x.repo.getRemoteBridge(1,OLD).localTransaction(ACCOUNT,remoteId),TRANS);
+  }finally{x.clean();}
 });
 test('mismatched connector or owner is blocked',async()=>{
   for(const options of [{connector:'Outro Banco'},{owner:'Outra Pessoa'}]){
@@ -222,8 +238,9 @@ test('missing date from new remote transaction cannot validate a dated old trans
       transactions:async()=>({results:[{id:TRANS,accountId:ACCOUNT,amount:100}],pages:1})
     }),backupFn:async file=>fs.writeFileSync(file,'test')});
     const plan=await svc.preview(1,OLD,NEW);
-    assert.equal(plan.ok,false);
-    assert.ok(plan.blockers.some(b=>b.code==='TRANSACTION_DIFFERENT'));
+    assert.equal(plan.ok,true);
+    assert.equal(plan.review.quarantined,1);
+    assert.equal(plan.transactionsVerified,0);
   }finally{x.clean();}
 });
 

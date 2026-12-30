@@ -37,9 +37,18 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
   const reviveLink=db.prepare(`UPDATE pluggy_financial_links SET local_txn_id=?,state='active',bank_status=?,kind=?,
      source_digest=?,updated_at=?,deleted_at=NULL WHERE user_id=? AND item_id=? AND account_id=? AND transaction_id=? AND state='user_deleted'`);
   const addAlloc=db.prepare('INSERT INTO allocations(user_id,transaction_id,person_id,share_cents,created_at) VALUES(?,?,?,?,?)');
-  function candidates(userId,itemId,policy){
+  const hasLegacy=!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_item_replacement_legacy'").get();
+  const legacySeen=hasLegacy?db.prepare(`SELECT last_seen_run_id FROM pluggy_item_replacement_legacy
+    WHERE user_id=? AND local_item_id=? AND kind='credit' AND local_account_id=? AND local_record_id=?`):null;
+  const latestRun=db.prepare('SELECT id FROM pluggy_sync_runs WHERE user_id=? AND item_id=? ORDER BY id DESC LIMIT 1');
+  function candidates(userId,itemId,policy,{currentOnly=false}={}){
     const selected=[];
+    const runId=currentOnly?Number(latestRun.get(userId,itemId)?.id||0):0;
     for(const raw of statement.iterate(userId,itemId)){
+      if(currentOnly&&legacySeen){
+        const legacy=legacySeen.get(userId,itemId,raw.account_id,raw.transaction_id);
+        if(legacy&&Number(legacy.last_seen_run_id)!==runId)continue;
+      }
       const row=characterizeRow(raw,policy);
       if(row.state==='selected'||(policy.mode==='auto'&&row.state==='ready'))selected.push(row);
     }
@@ -164,7 +173,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     const policy=policies.getPolicy(userId,itemId);
     const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0,migrated:0};
     if(!policy||policy.mode!=='auto'||!policy.activated_at)return outcome;
-    const rows=candidates(userId,itemId,policy);
+    const rows=candidates(userId,itemId,policy,{currentOnly:true});
     const work=()=>{
       for(const row of rows){
         const one=buildTxn(row,userId);

@@ -109,11 +109,12 @@
           ['Movimentações bancárias',c.pluggy_bank_transactions],
           ['Eventos de webhook',c.pluggy_webhook_events]
         ];
+        const r=data.review||{};
         const lines=[
-          'Correspondência confirmada. Os registros existentes permanecerão vinculados à mesma instituição.',
-          'Contas verificadas: '+Number(data.verifiedAccounts||0)+'. Faturas: '+Number(data.verifiedBills||0)+'. Transações: '+Number(data.verifiedTransactions||0)+'.',
-          'Dependências preservadas: '+(impacts.filter(([,n])=>Number(n)>0).map(([label,n])=>label+': '+Number(n)).join('; ')||'sem registros adicionais detectados')+'.',
-          'A referência interna não será alterada. Confira os dados e confirme a substituição abaixo.'
+          'Contas reconhecidas: '+Number(r.accountsMapped||0)+'. Transações associáveis: '+Number(r.transactionsMapped||0)+'. Faturas associáveis: '+Number(r.billsMapped||0)+'.',
+          'Em revisão: '+Number(r.quarantined||0)+' transações novas sem correspondência segura. Histórico sem correspondência: '+Number(r.unmatchedHistorical||0)+' transações e '+Number(r.unmatchedHistoricalBills||0)+' faturas (preservados).',
+          'Vínculos preservados: '+(impacts.filter(([,n])=>Number(n)>0).map(([label,n])=>label+': '+Number(n)).join('; ')||'nenhuma dependência adicional')+'.',
+          'A sincronização automática ficará pausada. As contas bancárias poderão ser reativadas após a revisão.'
         ];
         if(replaceResult)replaceResult.textContent=lines.join(' ');
         confirmToken.value=data.token;
@@ -125,6 +126,68 @@
     }catch(_){if(replaceResult)replaceResult.textContent='Não foi possível concluir a validação. Nenhuma alteração foi realizada.';}
     finally{if(replaceButton)replaceButton.disabled=false;}
   });
+  // Optional per-transaction review is available only after the Item changes.
+  const review=modal.querySelector('[data-item-id-review]');
+  const reviewList=review?.querySelector('[data-item-id-review-list]');
+  const reviewButton=review?.querySelector('[data-item-id-review-load]');
+  const reviewUrl=review?.dataset.reviewUrl;
+  let reviewOffset=0;
+  const currency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+  async function decideReview(row,decision){
+    const message=decision==='independent'
+      ? 'Este registro será tratado como lançamento independente na próxima sincronização. Confirme apenas se não representar uma compra já existente.'
+      : 'Este registro será ignorado na nova conexão; o histórico local será preservado.';
+    if(!window.confirm(message))return;
+    const phrase=window.prompt('Digite REVISADO para confirmar a decisão sobre esta transação:');
+    if(phrase!=='REVISADO')return;
+    try{
+      const body=new URLSearchParams({_csrf:replaceForm?.querySelector('[name="_csrf"]')?.value||'',
+        account_id:row.remote_account_id,transaction_id:row.remote_transaction_id,
+        decision,confirm_phrase:phrase});
+      const response=await fetch(reviewUrl,{method:'POST',credentials:'same-origin',
+        headers:{accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body});
+      const result=await response.json();
+      if(!result.ok)throw new Error(result.error||'Não foi possível registrar a revisão.');
+      reviewOffset=0;await loadReview();
+    }catch(e){if(reviewList)reviewList.textContent=e.message||'Falha ao registrar a revisão.';}
+  }
+  async function loadReview(){
+    if(!reviewUrl||!reviewList)return;
+    reviewList.textContent='Carregando...';
+    try{
+      const response=await fetch(reviewUrl+'?offset='+reviewOffset,{credentials:'same-origin',headers:{accept:'application/json'}});
+      const data=await response.json();if(!data.ok)throw new Error(data.error||'Erro ao carregar revisão.');
+      reviewList.textContent='';
+      const count=document.createElement('p');count.className='text-xs text-ap-neutral-500 dark:text-ap-neutral-400';
+      count.textContent=Number(data.total||0)+' transações aguardando revisão';reviewList.appendChild(count);
+      if(!data.rows?.length)return;
+      data.rows.forEach(function(row){
+        const box=document.createElement('div');box.className='rounded-lg border border-ap-neutral-200 p-2 dark:border-ap-neutral-700';
+        const description=document.createElement('p');description.className='break-words text-sm font-semibold';
+        description.textContent=row.description||'Transação Pluggy';box.appendChild(description);
+        const meta=document.createElement('p');meta.className='mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400';
+        meta.textContent=[row.transaction_date||'Sem data',
+          row.amount_cents==null?'Sem valor':currency.format(Number(row.amount_cents)/100),
+          row.reason==='AMBIGUOUS_HISTORY'?'Possível duplicidade':'Sem correspondência antiga'].join(' · ');
+        box.appendChild(meta);
+        const actions=document.createElement('div');actions.className='mt-2 flex flex-wrap gap-2';
+        for(const [decision,label] of [['ignored','Ignorar'],['independent','Confirmar como nova']]){
+          const button=document.createElement('button');button.type='button';button.className='op-btn op-btn-ghost op-btn--compact';
+          button.textContent=label;button.addEventListener('click',()=>decideReview(row,decision));actions.appendChild(button);
+        }
+        box.appendChild(actions);reviewList.appendChild(box);
+      });
+      if(reviewOffset+data.rows.length<Number(data.total||0)){
+        const more=document.createElement('button');more.type='button';more.className='op-btn op-btn-ghost op-btn--compact';more.textContent='Ver próximas';
+        more.addEventListener('click',()=>{reviewOffset+=data.rows.length;loadReview();});reviewList.appendChild(more);
+      }
+      if(reviewOffset>0){
+        const back=document.createElement('button');back.type='button';back.className='op-btn op-btn-ghost op-btn--compact';back.textContent='Voltar ao início';
+        back.addEventListener('click',()=>{reviewOffset=0;loadReview();});reviewList.appendChild(back);
+      }
+    }catch(e){reviewList.textContent=e.message||'Falha ao carregar registros.';}
+  }
+  reviewButton?.addEventListener('click',()=>{reviewOffset=0;loadReview();});
 
 })();
 document.querySelectorAll('[data-institution-logo]').forEach(function(image){

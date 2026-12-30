@@ -17,6 +17,7 @@ const { fold } = require('./institution-resolver');
 const { createPluggyWebhookConfigService } = require('../services/pluggyWebhookConfig.service');
 const { createBankAccountsService } = require('../services/bankAccounts.service');
 const { createItemIdReplacementService, TTL_MS } = require('./item-id-replacement');
+const {createItemIdReviewService}=require('./item-id-review-v814');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -40,6 +41,13 @@ const messages = {
   BACKUP_NOT_AVAILABLE: 'Não foi possível gerar o backup SQLite consistente; nada foi alterado.',
   BACKUP_EMPTY: 'O backup SQLite não foi confirmado; nada foi alterado.',
   SQLITE_INTEGRITY_FAILED: 'A integridade do banco não foi confirmada; operação desfeita.',
+  ALIAS_CONFLICT: 'O novo Item reutiliza um identificador associado a outra conta ou transação. Nenhum dado foi alterado.',
+  REVIEW_INVALID_DECISION: 'Decisão de revisão inválida.',
+  REVIEW_CONFIRM_REQUIRED: 'Confirme a revisão digitando REVISADO.',
+  REVIEW_NOT_PENDING: 'A transação não está mais aguardando revisão.',
+  REVIEW_ALREADY_LINKED: 'Esta transação já foi vinculada a um registro local.',
+  ITEM_REPLACEMENT_REVIEW_REQUIRED: 'Revise as transações pendentes antes de reativar a sincronização ou mudar a política.',
+  ITEM_REPLACEMENT_PAUSED: 'A sincronização financeira da conexão substituída está pausada. Revise as pendências e reative conscientemente.',
   NETWORK_OR_PARSE_ERROR: 'Falha na consulta. Confira a internet e tente novamente. Dados anteriores preservados.',
   TIMEOUT: 'A Pluggy demorou para responder. Os dados anteriores foram preservados.',
   ACCOUNT_NOT_FOUND: 'A conta nao pertence a esta conexao ou nao esta mais disponivel.',
@@ -167,6 +175,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   }
   const clientOpts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{})};
   const itemChanger=createItemIdReplacementService({db,repo,clientOptions:clientOpts});
+  const itemReview=createItemIdReviewService(db,repo);
   const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
   function itemFor(req) {
     const itemId=validateUuid(req.params.itemId);
@@ -386,7 +395,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       }
       return res.status(plan.ok?200:409).json({ok:plan.ok,blockers:plan.blockers,counts:plan.counts,
         verifiedAccounts:plan.accountsVerified,verifiedBills:plan.billsVerified,
-        verifiedTransactions:plan.transactionsVerified,token});
+        verifiedTransactions:plan.transactionsVerified,review:plan.review,token});
     }catch(err){return res.status(503).json({ok:false,error:friendly(err)});}
   });
 
@@ -413,9 +422,24 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       }
       const backup=await itemChanger.backup(req.user.id,itemId);
       const changed=itemChanger.commit(req.user.id,itemId,fresh,expected,backup.path);
-      setFlash(req,'success',`Item ID substituído. ${changed.newRemoteItemId.slice(0,8)}… será usado nas próximas consultas. Compras, vínculos e histórico locais permanecem associados à mesma conexão.`);
+      setFlash(req,'success',`Item ID atualizado (${changed.newRemoteItemId.slice(0,8)}…). Histórico preservado e IDs remotos conciliados. ${changed.review?.quarantined||0} transações aguardam revisão. Sincronização automática pausada; confira as pendências antes de reativar.`);
     }catch(err){setFlash(req,'error',friendly(err));}
     return res.redirect(`/pluggy/items/${itemId}`);
+  });
+
+  router.get('/items/:itemId/item-id/review',(req,res)=>{
+    try {
+      const itemId=validateUuid(req.params.itemId);
+      return res.json({ok:true,...itemReview.listPending(req.user.id,itemId,{offset:req.query?.offset,limit:20})});
+    }catch(e){return res.status(400).json({ok:false,error:friendly(e)});}
+  });
+  router.post('/items/:itemId/item-id/review',csrfCheck,(req,res)=>{
+    try {
+      const itemId=validateUuid(req.params.itemId);
+      const result=itemReview.decide(req.user.id,itemId,req.body?.account_id,req.body?.transaction_id,
+        req.body?.decision,String(req.body?.confirm_phrase||''));
+      return res.json({ok:true,...result});
+    }catch(e){return res.status(409).json({ok:false,error:friendly(e)});}
   });
 
   router.post('/items/:itemId/institution',csrfCheck,async(req,res)=>{

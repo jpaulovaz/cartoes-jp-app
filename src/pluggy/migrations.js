@@ -31,7 +31,8 @@ function migratePluggyAll(db, { logger = null } = {}) {
     ['7.11.0', require('./schema-v711').migratePluggyV711],
     ['7.13.0', require('./schema-v713').migratePluggyV713],
     ['7.13.1', require('./schema-v7131').migratePluggyV7131],
-    ['8.12.0', require('./schema-v812').migratePluggyV812]
+    ['8.12.0', require('./schema-v812').migratePluggyV812],
+    ['8.14.0', require('./schema-v814').migratePluggyV814]
   ];
 
   for (const [name, migrate] of steps) {

@@ -104,6 +104,20 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   const modeSchedule=db.prepare('UPDATE pluggy_items SET next_sync_at=?,last_import_at=COALESCE(?,last_import_at),updated_at=? WHERE user_id=? AND item_id=?');
   const priorFinancialLink=db.prepare('SELECT 1 FROM pluggy_financial_links WHERE user_id=? AND item_id=? LIMIT 1');
   const priorScheduledRun=db.prepare("SELECT 1 FROM pluggy_sync_runs WHERE user_id=? AND item_id=? AND trigger_kind='scheduled' LIMIT 1");
+  // Replaced Items must never silently resume financial writes through a manual
+  // check, policy edit, or scheduled job. The owner must review and then
+  // explicitly resume the Item's auto-sync toggle.
+  const isReplacedItem=item=>!!(item?.remote_item_id &&
+    String(item.remote_item_id).toLowerCase()!==String(item.item_id).toLowerCase());
+  const replacementPaused=item=>isReplacedItem(item)&&
+    (!Number(item.auto_sync_enabled)||Number(item.replacement_review_required)===1);
+  const requireReplacementReady=(userId,itemId)=>{
+    const item=repo.getItem(userId,itemId);
+    if(item&&isReplacedItem(item)&&Number(item.replacement_review_required)===1)
+      throw Object.assign(new Error('ITEM_REPLACEMENT_REVIEW_REQUIRED'),{code:'ITEM_REPLACEMENT_REVIEW_REQUIRED'});
+    return item;
+  };
+
   const openIssuesStmt=db.prepare(`SELECT * FROM pluggy_reconciliation_queue WHERE user_id=? AND item_id=? AND status='open' ORDER BY updated_at DESC,id DESC LIMIT ?`);
   const auditsStmt=db.prepare(`SELECT * FROM pluggy_audit_events WHERE user_id=? AND item_id=? ORDER BY id DESC LIMIT ?`);
 
@@ -157,10 +171,19 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
       deleteGuard.run(link.user_id,link.local_txn_id,token);
     }
   }
-  function reconcileExisting(userId,itemId){
+  const legacySeen=tableExists(db,'pluggy_item_replacement_legacy')?db.prepare(`
+    SELECT last_seen_run_id FROM pluggy_item_replacement_legacy
+    WHERE user_id=? AND local_item_id=? AND kind='credit'
+      AND local_account_id=? AND local_record_id=?`):null;
+  function reconcileExisting(userId,itemId,runId){
     const result={updated:0,confirmed:0,removed:0,review:0,changes:[],protectedChanges:[]};
     for(const link of activeLinks.all(userId,itemId)){
       if(!link.found_local){queueIssue(link,'broken_local_link',link.source_digest,{localTxnId:link.local_txn_id});result.review++;continue;}
+      // A recreated Item may have a shorter remote history. Preserve every
+      // previously-linked local purchase unless its precise remote alias was
+      // actually observed in THIS run. Do not start remote-missing deletion.
+      const legacy=legacySeen?.get(userId,itemId,link.account_id,link.transaction_id);
+      if(legacy&&Number(legacy.last_seen_run_id)!==Number(runId))continue;
       const remote=remoteById.get(userId,itemId,link.account_id,link.transaction_id);
       if(!remote){
         const stamp=nowIso();absenceUpsert.run(userId,itemId,link.account_id,link.transaction_id,stamp,stamp);
@@ -238,6 +261,8 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     return result;
   }
   function activateAfterFinancialConfirmation(userId,itemId){
+    const itemBefore=requireReplacementReady(userId,itemId);
+    if(replacementPaused(itemBefore))throw Object.assign(new Error('ITEM_REPLACEMENT_PAUSED'),{code:'ITEM_REPLACEMENT_PAUSED'});
     const stamp=nowIso();
     if(activatePolicy.run(stamp,stamp,userId,itemId).changes!==1)throw new Error('L5_POLICY_ACTIVATION_FAILED');
     const item=repo.getItem(userId,itemId),policy=policies.getPolicy(userId,itemId);
@@ -246,6 +271,8 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     return policies.getPolicy(userId,itemId);
   }
   function activateConfiguredPolicy(userId,itemId){
+    const itemBefore=requireReplacementReady(userId,itemId);
+    if(replacementPaused(itemBefore))throw Object.assign(new Error('ITEM_REPLACEMENT_PAUSED'),{code:'ITEM_REPLACEMENT_PAUSED'});
     const stamp=nowIso();
     if(!repo.getItem(userId,itemId))throw new Error('L3_ITEM_NOT_FOUND');
     if(!policies.getPolicy(userId,itemId))throw new Error('L3_POLICY_REQUIRED');
@@ -273,6 +300,8 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
       priorFinancialLink.get(userId,itemId)||priorScheduledRun.get(userId,itemId));
   }
   function applyModeChangeImmediately(userId,itemId){
+    const itemBefore=requireReplacementReady(userId,itemId);
+    if(replacementPaused(itemBefore))throw Object.assign(new Error('ITEM_REPLACEMENT_PAUSED'),{code:'ITEM_REPLACEMENT_PAUSED'});
     const policy=policies.getPolicy(userId,itemId);
     const item=repo.getItem(userId,itemId);
     if(!policy||!item)throw new Error('L3_POLICY_REQUIRED');
@@ -313,9 +342,23 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     return syncItem(repo,userId,itemId,{...opts,triggerKind,bankAccountService:bankAccounts,deferFinalStatus:true}).then(snapshot=>{
       const runId=snapshot.runId;
       try{
+        if(replacementPaused(repo.getItem(userId,itemId))){
+          // Snapshot collection remains available to populate the review queue.
+          // Financial reconciliation, installments, imports, projections and
+          // notifications stay frozen until explicit owner reactivation.
+          const pending=db.prepare(`SELECT COUNT(*) AS n FROM pluggy_item_replacement_holds
+            WHERE user_id=? AND local_item_id=? AND reviewed_at IS NULL`).get(userId,itemId)?.n||0;
+          db.transaction(()=>{
+            itemSchedule.run(null,nowIso(),null,userId,itemId);
+            runFinish.run('SUCCESS',nowIso(),0,0,0,0,pending,runId,userId,itemId);
+          })();
+          return {...snapshot,imported:0,updated:0,confirmed:0,removed:0,review:pending,
+            duplicateNew:0,changes:[],protectedChanges:[],newTransactions:0,
+            nextSyncAt:null,financialWritesPaused:true};
+        }
         const installmentGrouping=installmentGroups?installmentGroups.reconcileItem(userId,itemId):{groupsCreated:0,membersLinked:0,ambiguous:0};
         const outcome=db.transaction(()=>{
-          const existing=reconcileExisting(userId,itemId);
+          const existing=reconcileExisting(userId,itemId,runId);
           const policy=policies.getPolicy(userId,itemId);
           const imported=policy?.mode==='auto'&&policy?.activated_at?finance.applyAutomatic(userId,itemId,{withinTransaction:true}):{created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0};
           const review=existing.review+Number(imported.closed||0)+Number(imported.blocked||0)+Number(imported.date||0)+Number(imported.broken||0)+Number(imported.duplicate_review||0);
@@ -380,6 +423,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   }
   function setItemAutoSync(userId,itemId,enabled){
     if(!repo.getItem(userId,itemId))throw new Error('L3_ITEM_NOT_FOUND');
+    if(enabled)requireReplacementReady(userId,itemId);
     const policy=policies.getPolicy(userId,itemId);
     const next=enabled&&policy?.activated_at&&policy.mode!=='manual'?new Date(Date.now()+intervalMs).toISOString():null;
     if(toggleItem.run(enabled?1:0,next,userId,itemId).changes!==1)throw new Error('L5_ITEM_SYNC_TOGGLE_FAILED');

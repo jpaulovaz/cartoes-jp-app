@@ -53,7 +53,7 @@
               <h3 class="font-bold text-ap-neutral-900 dark:text-white">Conexão Pluggy</h3>
               <span class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Operação avançada</span>
             </div>
-            <p class="mb-3 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Troque o identificador remoto sem recriar a instituição no AcerttaPay. A validação compara contas, faturas e transações antes de permitir a mudança.</p>
+            <p class="mb-3 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Vincule uma conexão recriada à instituição existente, preservando compras e rateios. Registros sem correspondência segura ficarão separados para revisão.</p>
             <p class="mb-3 break-all rounded-lg bg-ap-neutral-50 p-3 text-xs text-ap-neutral-600 dark:bg-ap-neutral-800 dark:text-ap-neutral-300">Item ID atual: <strong><%= item.external_item_id || item.item_id %></strong></p>
             <form method="post" action="/pluggy/items/<%= item.item_id %>/item-id/preview" data-item-id-preview-form class="space-y-3">
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
@@ -67,13 +67,22 @@
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
               <input type="hidden" name="token" value="" data-item-id-token>
               <p class="text-sm font-semibold text-ap-neutral-900 dark:text-white">Confirmação da substituição</p>
-              <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">O AcerttaPay criará um backup consistente do banco antes de alterar a referência remota. O histórico e os vínculos locais não serão regravados.</p>
-              <label class="flex items-start gap-2 text-sm text-ap-neutral-700 dark:text-ap-neutral-300"><input type="checkbox" name="confirm_change" value="yes" required data-item-id-confirm-check> <span>Conferi a prévia e autorizo usar o novo Item ID nas futuras consultas.</span></label>
+              <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Antes da mudança será criado um backup SQLite. Compras, parcelas e vínculos locais serão preservados. Transações não comprovadas ficarão em revisão e a sincronização automática continuará pausada.</p>
+              <label class="flex items-start gap-2 text-sm text-ap-neutral-700 dark:text-ap-neutral-300"><input type="checkbox" name="confirm_change" value="yes" required data-item-id-confirm-check> <span>Conferi as correspondências e os registros em revisão. Autorizo a troca do Item ID, mantendo a sincronização automática pausada.</span></label>
               <label class="block text-sm text-ap-neutral-700 dark:text-ap-neutral-300">Digite <strong>SUBSTITUIR</strong> para confirmar
                 <input type="text" name="confirm_phrase" autocomplete="off" required class="op-input mt-1 block w-full" data-item-id-confirm-phrase>
               </label>
               <div class="flex justify-end"><button type="submit" class="op-btn op-btn-primary op-btn--compact" data-item-id-confirm-button disabled>Substituir Item ID</button></div>
             </form>
+            <% if (Number(item.replacement_review_required)===1) { %>
+            <details class="mt-4 rounded-lg border border-ap-neutral-200 px-3 py-3 dark:border-ap-neutral-700"
+              data-item-id-review data-review-url="/pluggy/items/<%= item.item_id %>/item-id/review">
+              <summary class="cursor-pointer font-semibold text-sm text-ap-neutral-900 dark:text-white">Revisar transações da reconexão</summary>
+              <p class="mt-2 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Transações sem correspondência segura não foram importadas. Confira cada uma antes de liberá-la como nova ou ignorá-la.</p>
+              <button type="button" class="op-btn op-btn-ghost op-btn--compact mt-3" data-item-id-review-load>Mostrar pendências</button>
+              <div class="mt-3 space-y-2" data-item-id-review-list aria-live="polite"></div>
+            </details>
+            <% } %>
           </div>
           <div class="flex justify-end"><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Cancelar</button></div>
         </div>

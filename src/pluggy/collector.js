@@ -77,14 +77,34 @@ async function syncItem(repo, userId, itemId, opts = {}) {
     const accountsData = await api.allAccounts(remoteItemId);
     pages += accountsData.pages;
     const entries = [];
+    const newHolds=[];
+    const bridge=typeof repo.getRemoteBridge==='function'?repo.getRemoteBridge(userId,itemId):null;
     for (const account of accountsData.results) {
       if (account.type !== 'CREDIT' || account.subtype !== 'CREDIT_CARD') continue;
       const billsData = await api.bills(account.id);
       const txData = await api.transactions(account.id);
       pages += billsData.pages + txData.pages;
-      entries.push({ account, bills: billsData.results, transactions: txData.results });
+      if(!Array.isArray(billsData.results)||!Array.isArray(txData.results))throw new PluggyApiError('INVALID_SNAPSHOT_RESPONSE');
+      const remoteAccountId=String(account.id).toLowerCase();
+      const localAccountId=bridge?bridge.localAccount(remoteAccountId):remoteAccountId;
+      const bills=billsData.results.map(b=>({...b,
+        id:bridge?bridge.localBill(remoteAccountId,b.id):b.id}));
+      const transactions=txData.results.filter(t=>{
+        const reason=bridge?.holdReason?.(remoteAccountId,t);
+        if(reason&&reason!=='PREEXISTING_HOLD')newHolds.push({remoteAccountId,
+          remoteTransactionId:String(t.id).toLowerCase(),kind:'credit',reason,
+          transactionDate:String(t.date||'').slice(0,10),amountCents:Math.round(Number(t.amount)*100),
+          description:String(t.description||'').slice(0,250),status:String(t.status||'').slice(0,32)});
+        return !reason;
+      }).map(t=>{
+        const m=t.creditCardMetadata||{};
+        return {...t,accountId:localAccountId,
+          id:bridge?bridge.localTransaction(remoteAccountId,t.id):t.id,
+          creditCardMetadata:{...m,billId:m.billId&&bridge?bridge.localBill(remoteAccountId,m.billId):m.billId}};
+      });
+      entries.push({account:{...account,id:localAccountId},bills,transactions});
     }
-    const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results, { deferFinalStatus: !!opts.deferFinalStatus });
+    const counts = repo.commitSnapshot(userId, itemId, runId, remote, entries, pages, accountsData.results, { deferFinalStatus: !!opts.deferFinalStatus,newHolds });
     await enrichInstitution(repo, api, userId, itemId, accountsData.results, { ...opts, remoteItemId });
     let bank = null;
     if (opts.bankAccountService && typeof opts.bankAccountService.processSnapshot === 'function') {

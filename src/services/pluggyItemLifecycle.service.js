@@ -36,9 +36,10 @@ function createPluggyItemLifecycleService(deps = {}) {
     // A late item/created event for a previously retired remote ID must not
     // register it again or overwrite metadata for the current replacement.
     const retiredLocal = repository.getItem(safeUserId,safeItemId);
-    if (!existing && retiredLocal?.remote_item_id && retiredLocal.remote_item_id !== safeItemId) {
-      return { action:'ignored_retired_item', itemId:retiredLocal.item_id,
-        item:retiredLocal, institution:institutionName(retiredLocal), syncPerformed:false, syncRunId:null };
+    const retiredRemote = repository.wasRetiredRemoteItem?.(safeUserId,safeItemId);
+    if (!existing && (retiredRemote || (retiredLocal?.remote_item_id && retiredLocal.remote_item_id !== safeItemId))) {
+      return { action:'ignored_retired_item', itemId:retiredLocal?.item_id||safeItemId,
+        item:retiredLocal||null, institution:institutionName(retiredLocal), syncPerformed:false, syncRunId:null };
     }
     if (existing) {
       return {

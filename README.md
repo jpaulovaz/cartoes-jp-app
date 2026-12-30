@@ -1,3 +1,9 @@
+## AcerttaPay 8.14.0 — Reconexão segura de Item ID Pluggy (Pré-Produção)
+
+MINOR sobre a baseline **8.13.2**: ao recriar um Item na mesma instituição, o AcerttaPay aceita mudanças de IDs remotos de contas/cartões, transações e faturas mediante conferência de identidade e correspondências únicas. **Item e IDs locais permanecem imutáveis**; a migration aditiva guarda aliases, registros históricos, exceções sob revisão e auditoria. Compras, parcelas, rateios, meses fechados e compartilhamentos não são regravados pela substituição. Lançamentos ambíguos e históricos reaparecidos são isolados antes da importação; novos lançamentos posteriores à troca continuam elegíveis após revisão e reativação explícita. Eventos atrasados de Items desativados não recriam conexões antigas. A conta bancária desativada não é reativada silenciosamente.
+
+**A sincronização/importação financeira fica pausada após a troca**, inclusive em “Verificar agora”; o usuário revisa as pendências no modal do lápis e só depois reativa o agendamento. É obrigatório `npm run migrate` após **backup SQLite consistente**, reiniciar o PM2 e reabrir o PWA. Nenhuma troca real é executada durante a instalação. Requer `package.json`/lockfile `8.14.0`; sem nova dependência e sem `.env` novo. Instalação: `sh scripts/install-preprod-8.14.0.sh --dry-run` e, após revisão, `sh scripts/install-preprod-8.14.0.sh`. Documentação: `docs/releases/8.14.0.md`, `docs/CONTINUIDADE_8.14.0.md`. **Pendente de instalação/homologação na Pré-Produção.**
+
 ## AcerttaPay 8.13.2 — Fluxo compacto e evolução mensal legível (Pré-Produção)
 
 PATCH exclusivamente na aba **Análises → Fluxo**. A tela usa uma faixa compacta com **Diferença estimada do mês**, Recebido, **Cartões · meus gastos** e **Despesas previstas**. A evolução passa a ocupar a largura da seção com alternância entre 6 e 12 meses, e as despesas pendentes (fixas/variáveis) ficam em uma linha compacta. Histórico completo preservado em detalhes recolhidos. A soma integral das faturas de terceiros não aparece na visão pessoal; mantém-se disponível nas áreas próprias de Cartões e Resumo.
@@ -81,7 +87,7 @@ Documentação: `docs/releases/8.12.1.md` e `docs/CONTINUIDADE_8.12.1.md`. Teste
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.13.2` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.14.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

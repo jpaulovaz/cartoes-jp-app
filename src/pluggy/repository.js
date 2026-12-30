@@ -3,6 +3,7 @@ const { encryptSecret, decryptSecret } = require('./crypto');
 const { compactSpaces, normalizePluggyDisplayText, normalizeInstitutionDisplayText, connectionMetadata } = require('./display');
 const { characterize } = require('./preview-l3');
 const ISO = () => new Date().toISOString();
+const {createRemoteIdBridge}=require('./remote-id-bridge');
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 function cents(amount) {
   if (amount === null || amount === undefined || amount === '') return null;
@@ -48,6 +49,7 @@ function createRepository(db) {
     return tableColumnsCache.get(key);
   }
 
+  function getRemoteBridge(userId,itemId){return createRemoteIdBridge(db,userId,itemId);}
   function credentialsStatus(userId) {
     const r = db.prepare('SELECT user_id, client_id, enabled, updated_at FROM pluggy_credentials WHERE user_id=?').get(userId);
     return r ? { configured: true, enabled: !!r.enabled, clientSuffix: String(r.client_id).slice(-5), updatedAt: r.updated_at } : { configured: false, enabled: false };
@@ -110,9 +112,19 @@ function createRepository(db) {
       WHERE user_id=? AND (remote_item_id=? OR (remote_item_id IS NULL AND item_id=?))
       LIMIT 1`).get(userId, remoteItemId, remoteItemId));
   }
+  function wasRetiredRemoteItem(userId,remoteId) {
+    if(!tableExists('pluggy_item_id_change_history'))return false;
+    const hit=db.prepare(`SELECT 1 FROM pluggy_item_id_change_history h
+      WHERE h.user_id=? AND (h.previous_remote_item_id=? OR h.new_remote_item_id=?)
+      AND EXISTS (SELECT 1 FROM pluggy_items i WHERE i.user_id=h.user_id AND i.item_id=h.local_item_id
+        AND COALESCE(i.remote_item_id,i.item_id)<>?) LIMIT 1`)
+      .get(userId,remoteId,remoteId,remoteId);
+    return !!hit;
+  }
   function addItem(userId, itemId, labelOrItem, itemOrAccounts, maybeAccounts) {
     // The stable local ID cannot be registered again as an active remote ID
     // after it has been replaced; a late item/created event must not restore it.
+    if(wasRetiredRemoteItem(userId,itemId))throw Object.assign(new Error('ITEM_ALREADY_LINKED'),{code:'ITEM_ALREADY_LINKED'});
     const formerLocal = getItem(userId, itemId);
     if (formerLocal?.remote_item_id && formerLocal.remote_item_id !== itemId) {
       throw Object.assign(new Error('ITEM_ALREADY_LINKED'), { code:'ITEM_ALREADY_LINKED' });
@@ -168,8 +180,13 @@ function createRepository(db) {
         .run(now, shortText(code, 80), now, userId, itemId);
     })();
   }
-  function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = [], { deferFinalStatus = false } = {}) {
+  function commitSnapshot(userId, itemId, runId, item, accountEntries, pages, metadataAccounts = [], { deferFinalStatus = false,newHolds=[] } = {}) {
     const now = ISO();
+    const remoteItem=getItem(userId,itemId);
+    const replacement=!!(remoteItem?.remote_item_id && String(remoteItem.remote_item_id)!==String(itemId) && tableExists('pluggy_item_replacement_legacy'));
+    const stagedReplacement=replacement&&(!Number(remoteItem.auto_sync_enabled)||Number(remoteItem.replacement_review_required)===1);
+    const markLegacySeen=replacement?db.prepare(`UPDATE pluggy_item_replacement_legacy SET last_seen_run_id=?
+      WHERE user_id=? AND local_item_id=? AND kind=? AND local_account_id=? AND local_record_id=?`):null;
     const hasAvailableCreditLimit = tableColumns('pluggy_accounts').has('available_credit_limit_cents');
     const transactionColumns = tableColumns('pluggy_transactions');
     const hasCategoryMetadata = ['category_name','category_id'].every(name => transactionColumns.has(name));
@@ -182,19 +199,46 @@ function createRepository(db) {
     if (hasMerchantMetadata) transactionInsertColumns.push('merchant_cnpj','merchant_name','merchant_business_name');
     const statements = {
       accounts: hasAvailableCreditLimit
-        ? db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json,available_credit_limit_cents) VALUES (?,?,?,?,?,?,?,?,?,?)`)
-        : db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)`),
-      bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?)`),
+        ? db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json,available_credit_limit_cents) VALUES (?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(user_id,item_id,account_id) DO UPDATE SET
+          name=excluded.name,last4=excluded.last4,brand=excluded.brand,level=excluded.level,
+          account_status=excluded.account_status,additional_cards_json=excluded.additional_cards_json,
+          available_credit_limit_cents=excluded.available_credit_limit_cents`)
+        : db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(user_id,item_id,account_id) DO UPDATE SET
+          name=excluded.name,last4=excluded.last4,brand=excluded.brand,level=excluded.level,
+          account_status=excluded.account_status,additional_cards_json=excluded.additional_cards_json`),
+      bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,item_id,account_id,bill_id) DO UPDATE SET
+          due_date=excluded.due_date,closing_date=excluded.closing_date,total_cents=excluded.total_cents`),
       transactions: db.prepare(`INSERT INTO pluggy_transactions(${transactionInsertColumns.join(',')})
-        VALUES (${transactionInsertColumns.map(() => '?').join(',')})`)
+        VALUES (${transactionInsertColumns.map(() => '?').join(',')})
+        ON CONFLICT(user_id,item_id,account_id,transaction_id) DO UPDATE SET
+        ${transactionInsertColumns.filter(c=>!['user_id','item_id','account_id','transaction_id'].includes(c))
+          .map(c=>`${c}=excluded.${c}`).join(',')}`)
     };
     const counts = { accounts: 0, bills: 0, transactions: 0 };
     const canSyncCardDays = tableExists('cards') && tableExists('pluggy_account_links');
     db.transaction(() => {
       // Replacing a snapshot is an atomic operation. Partial API fetches never reach here.
-      db.prepare('DELETE FROM pluggy_transactions WHERE user_id=? AND item_id=?').run(userId, itemId);
-      db.prepare('DELETE FROM pluggy_bills WHERE user_id=? AND item_id=?').run(userId, itemId);
-      db.prepare('DELETE FROM pluggy_accounts WHERE user_id=? AND item_id=?').run(userId, itemId);
+      if(replacement){
+        // Historical IDs are stable. Never discard rows that were present before
+        // an Item replacement merely because the new consent has a shorter window.
+        db.prepare(`DELETE FROM pluggy_transactions WHERE user_id=? AND item_id=? AND NOT EXISTS (
+          SELECT 1 FROM pluggy_item_replacement_legacy l WHERE l.user_id=pluggy_transactions.user_id
+          AND l.local_item_id=pluggy_transactions.item_id AND l.kind='credit'
+          AND l.local_account_id=pluggy_transactions.account_id
+          AND l.local_record_id=pluggy_transactions.transaction_id)`).run(userId,itemId);
+        db.prepare(`DELETE FROM pluggy_bills WHERE user_id=? AND item_id=? AND NOT EXISTS (
+          SELECT 1 FROM pluggy_item_replacement_legacy l WHERE l.user_id=pluggy_bills.user_id
+          AND l.local_item_id=pluggy_bills.item_id AND l.kind='bill'
+          AND l.local_account_id=pluggy_bills.account_id AND l.local_record_id=pluggy_bills.bill_id)`)
+          .run(userId,itemId);
+        // Old credit accounts remain valid local keys for cards and sharing.
+      }else{
+        db.prepare('DELETE FROM pluggy_transactions WHERE user_id=? AND item_id=?').run(userId,itemId);
+        db.prepare('DELETE FROM pluggy_bills WHERE user_id=? AND item_id=?').run(userId,itemId);
+        db.prepare('DELETE FROM pluggy_accounts WHERE user_id=? AND item_id=?').run(userId,itemId);
+      }
       for (const entry of accountEntries) {
         const a = entry.account;
         if (!a?.id || a.type !== 'CREDIT' || a.subtype !== 'CREDIT_CARD') {
@@ -212,9 +256,10 @@ function createRepository(db) {
           statements.bills.run(userId, itemId, accountId, String(b.id).toLowerCase(),
             isoOrNull(b.dueDate), isoOrNull(b.billClosingDate), cents(b.totalAmount));
           counts.bills += 1;
+          if(markLegacySeen)markLegacySeen.run(runId,userId,itemId,'bill',accountId,String(b.id).toLowerCase());
         }
         const currentBill = pickCurrentBill(entry.bills);
-        if (currentBill && canSyncCardDays) {
+        if (currentBill && canSyncCardDays && !stagedReplacement) {
           const dueDay = dayFromIso(currentBill.dueDate);
           const closeDay = dayFromIso(currentBill.billClosingDate);
           if (dueDay || closeDay) {
@@ -255,7 +300,21 @@ function createRepository(db) {
           }
           statements.transactions.run(...transactionArgs);
           counts.transactions += 1;
+          if(markLegacySeen)markLegacySeen.run(runId,userId,itemId,'credit',accountId,String(t.id).toLowerCase());
         }
+      }
+      if(replacement&&newHolds.length){
+        const holdInsert=db.prepare(`INSERT OR IGNORE INTO pluggy_item_replacement_holds
+          (user_id,local_item_id,remote_account_id,remote_transaction_id,kind,reason,change_history_id,
+            created_at,transaction_date,amount_cents,description,status)
+          VALUES (?,?,?,?,?,?,?, ?,?,?,?,?)`);
+        const history=db.prepare(`SELECT id FROM pluggy_item_id_change_history WHERE user_id=? AND local_item_id=?
+          ORDER BY id DESC LIMIT 1`).get(userId,itemId);
+        if(!history)throw new Error('REPLACEMENT_HISTORY_MISSING');
+        let added=0;
+        for(const h of newHolds)added+=holdInsert.run(userId,itemId,h.remoteAccountId,h.remoteTransactionId,
+          h.kind,h.reason,history.id,now,h.transactionDate,h.amountCents,h.description,h.status).changes;
+        if(added)db.prepare('UPDATE pluggy_items SET replacement_review_required=1 WHERE user_id=? AND item_id=?').run(userId,itemId);
       }
       const metadata = connectionMetadata(metadataAccounts);
       const institutionName = shortText(metadata.institutionName, 100);
@@ -624,7 +683,7 @@ function createRepository(db) {
     })();
     return true;
   }
-  return { credentialsStatus, privateCredentials, saveCredentials, setEnabled, removeCredentials, listItems, getItem, findCurrentItemByRemoteId,
+  return { getRemoteBridge, wasRetiredRemoteItem, credentialsStatus, privateCredentials, saveCredentials, setEnabled, removeCredentials, listItems, getItem, findCurrentItemByRemoteId,
     addItem, beginRun, failRun, commitSnapshot, listAccounts, listBills, stats, movements, runs,
     openFinanceDirectoryState, openFinanceDirectoryMeta, listOpenFinanceDirectoryOrganisations, findOpenFinanceAuthorisationServer,
     replaceOpenFinanceDirectory, getInstitutionLogoCache, saveInstitutionLogoCache,

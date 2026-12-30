@@ -179,12 +179,25 @@ function createBankAccountsService(deps = {}) {
     };
   }
   async function syncOne(userId,itemId,account,api){
-    const accountId=validateUuid(account.id); const next=nextSync();
+    const remoteAccountId=validateUuid(account.id);
+    const bridge=pluggyRepository.getRemoteBridge?.(userId,itemId);
+    const accountId=bridge?bridge.localAccount(remoteAccountId):remoteAccountId;
+    const next=nextSync();
     try{
-      const data=await api.transactions(accountId);
+      const data=await api.transactions(remoteAccountId);
+      if(!Array.isArray(data.results))throw new Error('INVALID_BANK_TRANSACTIONS_RESPONSE');
       const windowStartIso=bankHistoryStart();
-      const mapped=(data.results||[]).map(tx=>mapTransaction(tx,account)).filter(row=>row.transactionDate && row.transactionDate>=windowStartIso);
-      repository.replaceTransactions(userId,itemId,accountId,mapped,windowStartIso);
+      const newHolds=[];
+      const mapped=data.results.filter(tx=>{
+        const reason=bridge?.holdReason?.(remoteAccountId,tx);
+        if(reason&&reason!=='PREEXISTING_HOLD')newHolds.push({remoteAccountId,
+          remoteTransactionId:String(tx.id).toLowerCase(),kind:'bank',reason,
+          transactionDate:String(tx.date||'').slice(0,10),amountCents:CENTS(tx.amount),
+          description:compact(tx.description,250),status:compact(tx.status,32)});
+        return !reason;
+      }).map(tx=>({...mapTransaction(tx,account),transactionId:bridge?bridge.localTransaction(remoteAccountId,tx.id):validateUuid(tx.id)}))
+        .filter(row=>row.transactionDate && row.transactionDate>=windowStartIso);
+      repository.replaceTransactions(userId,itemId,accountId,mapped,windowStartIso,newHolds);
       repository.syncSuccess(userId,itemId,accountId,next);
       return {accountId,transactions:mapped.length,pages:Number(data.pages||0),ok:true};
     }catch(error){repository.syncFailure(userId,itemId,accountId,safeError(error),new Date(Date.now()+30*60*1000).toISOString());return {accountId,transactions:0,pages:0,ok:false,error:safeError(error)};}
@@ -206,8 +219,11 @@ function createBankAccountsService(deps = {}) {
     return matches.length?repository.markSelfTransfer(userId,matches,'account_pair'):0;
   }
   async function processSnapshot({userId,itemId,api,accounts,triggerKind='manual'}={}){
-    const discovery=discoverAccounts(userId,itemId,accounts);
-    const remoteById=new Map((accounts||[]).filter(a=>String(a?.type||'').toUpperCase()==='BANK').map(a=>[String(a.id).toLowerCase(),a]));
+    const bridge=pluggyRepository.getRemoteBridge?.(userId,itemId);
+    const localAccounts=(accounts||[]).map(a=>({...a,id:bridge?bridge.localAccount(a.id):a.id}));
+    const discovery=discoverAccounts(userId,itemId,localAccounts);
+    const remoteById=new Map((accounts||[]).filter(a=>String(a?.type||'').toUpperCase()==='BANK')
+      .map(a=>[bridge?bridge.localAccount(a.id):String(a.id).toLowerCase(),a]));
     const active=repository.listForItem(userId,itemId).filter(row=>Number(row.enabled)===1&&Number(row.remote_present)===1);
     const results=[];
     for(const local of active){const remote=remoteById.get(String(local.account_id).toLowerCase());if(remote)results.push(await syncOne(userId,itemId,remote,api));}
@@ -220,8 +236,11 @@ function createBankAccountsService(deps = {}) {
     const api=await createClientForUser(pluggyRepository,userId,{...(fetchImpl?{fetchImpl}:{}),...(env?{env}: {})});
     const activeItem=pluggyRepository.getItem(userId,safeItem);
     if(!activeItem)throw new Error('BANK_ITEM_NOT_FOUND');
-    const data=await api.allAccounts(activeItem.remote_item_id||safeItem); discoverAccounts(userId,safeItem,data.results);
-    const remote=new Map(data.results.filter(a=>String(a?.type||'').toUpperCase()==='BANK').map(a=>[String(a.id).toLowerCase(),a]));
+    const data=await api.allAccounts(activeItem.remote_item_id||safeItem);
+    const bridge=pluggyRepository.getRemoteBridge?.(userId,safeItem);
+    discoverAccounts(userId,safeItem,data.results.map(a=>({...a,id:bridge?bridge.localAccount(a.id):a.id})));
+    const remote=new Map(data.results.filter(a=>String(a?.type||'').toUpperCase()==='BANK')
+      .map(a=>[bridge?bridge.localAccount(a.id):String(a.id).toLowerCase(),a]));
     for(const id of selected){if(!remote.has(id))throw new Error('BANK_ACCOUNT_NOT_FOUND');}
     for(const id of selected)repository.setEnabled(userId,safeItem,id,true,new Date().toISOString());
     const synced=[];for(const id of selected)synced.push(await syncOne(userId,safeItem,remote.get(id),api));

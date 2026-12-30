@@ -93,9 +93,14 @@ function createBankAccountsRepository({ db } = {}) {
     UPDATE pluggy_bank_accounts SET last_synced_at=?,next_sync_at=?,last_error=?,updated_at=?
     WHERE user_id=? AND item_id=? AND account_id=?
   `);
+  const hasLegacy=!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_item_replacement_legacy'").get();
   const markTransactionsMissingStmt = db.prepare(`
     UPDATE pluggy_bank_transactions SET remote_present=0,updated_at=?
     WHERE user_id=? AND item_id=? AND account_id=? AND transaction_date>=?
+    ${hasLegacy?`AND NOT EXISTS (SELECT 1 FROM pluggy_item_replacement_legacy l
+      WHERE l.user_id=pluggy_bank_transactions.user_id AND l.local_item_id=pluggy_bank_transactions.item_id
+      AND l.local_account_id=pluggy_bank_transactions.account_id
+      AND l.local_record_id=pluggy_bank_transactions.transaction_id AND l.kind='bank')`:''}
   `);
   const upsertTransactionStmt = db.prepare(`
     INSERT INTO pluggy_bank_transactions(
@@ -177,7 +182,7 @@ function createBankAccountsRepository({ db } = {}) {
   function disableItem(userId,itemId){const now=ISO();return disableItemStmt.run(now,now,Number(userId),String(itemId)).changes;}
   function syncSuccess(userId,itemId,accountId,nextSyncAt){const now=ISO();syncSuccessStmt.run(now,now,nextSyncAt,now,Number(userId),String(itemId),String(accountId));}
   function syncFailure(userId,itemId,accountId,error,nextSyncAt){const now=ISO();syncFailureStmt.run(now,nextSyncAt,String(error||'SYNC_FAILED').slice(0,300),now,Number(userId),String(itemId),String(accountId));}
-  function replaceTransactions(userId,itemId,accountId,rows=[],windowStartIso='1970-01-01T00:00:00.000Z'){
+  function replaceTransactions(userId,itemId,accountId,rows=[],windowStartIso='1970-01-01T00:00:00.000Z',newHolds=[]){
     const now=ISO();
     return db.transaction(()=>{
       // Pluggy exposes a rolling bank-history window. Mark as remotely absent only
@@ -190,6 +195,18 @@ function createBankAccountsRepository({ db } = {}) {
           row.categoryName||null,row.categoryId||null,row.description||'',row.descriptionRaw||'',row.currencyCode||'BRL',row.paymentMethod||null,row.paymentReason||null,row.counterpartyName||null,row.sourceFingerprint||null,
           row.isSelfTransfer?1:0,row.selfTransferSource||null,row.isCreditCardPayment?1:0,row.creditCardPaymentSource||null,row.isFuturePending?1:0,row.remoteCreatedAt||null,row.remoteUpdatedAt||null,existing?.first_seen_at||now,now,existing?.created_at||now,now
         );
+      }
+      if(newHolds.length&&hasLegacy){
+        const hist=db.prepare(`SELECT id FROM pluggy_item_id_change_history WHERE user_id=? AND local_item_id=?
+          ORDER BY id DESC LIMIT 1`).get(userId,itemId);
+        if(!hist)throw new Error('REPLACEMENT_HISTORY_MISSING');
+        const insert=db.prepare(`INSERT OR IGNORE INTO pluggy_item_replacement_holds
+          (user_id,local_item_id,remote_account_id,remote_transaction_id,kind,reason,change_history_id,
+           created_at,transaction_date,amount_cents,description,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
+        let added=0;
+        for(const row of newHolds)added+=insert.run(userId,itemId,row.remoteAccountId,row.remoteTransactionId,
+          'bank',row.reason,hist.id,now,row.transactionDate,row.amountCents,row.description,row.status).changes;
+        if(added)db.prepare('UPDATE pluggy_items SET replacement_review_required=1 WHERE user_id=? AND item_id=?').run(userId,itemId);
       }
       return rows.length;
     })();

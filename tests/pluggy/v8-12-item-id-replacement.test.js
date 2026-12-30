@@ -17,17 +17,28 @@ const ACCOUNT='33333333-3333-4333-8333-333333333333';
 const TRANS='44444444-4444-4444-8444-444444444444';
 const BILL='55555555-5555-4555-8555-555555555555';
 const STAMP='2026-12-28T00:00:00.000Z';
-function database(){
+function database(storage=':memory:'){
   let db;
-  try { const Better=require('better-sqlite3'); db=new Better(':memory:'); }
+  try { const Better=require('better-sqlite3'); db=new Better(storage); }
   catch(_){
-    const {DatabaseSync}=require('node:sqlite');db=new DatabaseSync(':memory:');
-    db.transaction=callback=>()=>{
-      db.exec('BEGIN IMMEDIATE');
-      try{const out=callback();db.exec('COMMIT');return out;}
-      catch(err){db.exec('ROLLBACK');throw err;}
+    const {DatabaseSync}=require('node:sqlite');db=new DatabaseSync(storage);
+    db.transaction=callback=>{
+      const immediate=()=>{
+        db.exec('BEGIN IMMEDIATE');
+        try{const out=callback();db.exec('COMMIT');return out;}
+        catch(err){db.exec('ROLLBACK');throw err;}
+      };
+      // Only used as a fixture adapter; production uses better-sqlite3.
+      const deferred=()=>{
+        db.exec('BEGIN');
+        try{const out=callback();db.exec('COMMIT');return out;}
+        catch(err){db.exec('ROLLBACK');throw err;}
+      };
+      deferred.immediate=immediate;
+      return deferred;
     };
   }
+  if(storage!==':memory:')db.exec('PRAGMA journal_mode=WAL;');
   db.exec(`
     PRAGMA foreign_keys=ON;
     CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);
@@ -254,4 +265,50 @@ test('retired remote Item cannot be re-registered after it was replaced',async()
     assert.equal(retired.action,'ignored_retired_item');
     assert.equal(x.repo.getItem(1,OLD).remote_item_id,NEW);
   }finally{x.clean();}
+});
+
+// The original 8.14.1 implementation used BEGIN (DEFERRED): an unrelated
+// concurrent write after the first SELECT invalidated its WAL snapshot and
+// raised SQLITE_BUSY_SNAPSHOT when the Item UPDATE started. The real commit
+// must reserve the writer lock before accessing any local evidence.
+test('WAL: commit reserves the writer lock before the first read (no SQLITE_BUSY_SNAPSHOT)',async()=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'acerttapay-itemid-wal-'));
+  const filename=path.join(dir,'shared.sqlite');
+  const db=database(filename);
+  let writer;
+  try {
+    try{writer=new (require('better-sqlite3'))(filename);}catch(_){writer=new (require('node:sqlite').DatabaseSync)(filename);}
+    writer.exec('PRAGMA busy_timeout=0;');
+    db.exec('CREATE TABLE unrelated_updates(id INTEGER PRIMARY KEY, note TEXT);');
+    const repo=createRepository(db),originalGetItem=repo.getItem;
+    let trigger=false,concurrentResult='not-called';
+    repo.getItem=(...args)=>{
+      const item=originalGetItem(...args); // Establishes a read snapshot with DEFERRED.
+      if(trigger){
+        trigger=false;
+        try{
+          writer.prepare('INSERT INTO unrelated_updates(note) VALUES (?)').run('different-user-update');
+          concurrentResult='writer-succeeded';
+        }catch(e){
+          assert.match(String(e.code||'')+' '+String(e.message||''),/SQLITE_BUSY|database is locked/i);
+          concurrentResult='writer-blocked';
+        }
+      }
+      return item;
+    };
+    const service=createItemIdReplacementService({db,repo,clientFactory:async()=>fakeClient(),
+      backupRoot:dir,backupFn:async file=>fs.writeFileSync(file,'fixture-backup')});
+    const plan=await service.preview(1,OLD,NEW);
+    assert.equal(plan.ok,true,JSON.stringify(plan.blockers));
+    const backup=await service.backup(1,OLD);
+    trigger=true;
+    service.commit(1,OLD,plan,plan,backup.path);
+    assert.equal(concurrentResult,'writer-blocked');
+    assert.equal(repo.getItem(1,OLD).remote_item_id,NEW);
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM pluggy_item_id_change_history').get().n,1);
+    writer.prepare('INSERT INTO unrelated_updates(note) VALUES (?)').run('after-commit');
+    assert.equal(db.prepare('SELECT COUNT(*) n FROM unrelated_updates').get().n,1);
+  }finally{
+    writer?.close(); db.close(); fs.rmSync(dir,{recursive:true,force:true});
+  }
 });

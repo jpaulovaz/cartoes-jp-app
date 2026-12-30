@@ -42,7 +42,7 @@ function dbFixture(){
  CREATE TABLE person_payments(id INTEGER PRIMARY KEY,user_id INTEGER,person_id INTEGER,month INTEGER,year INTEGER,paid_cents INTEGER,created_at TEXT,updated_at TEXT);
  INSERT INTO cards VALUES(1,1,'Cartão',1,5,12,'','VISA','x');
  INSERT INTO people VALUES(1,1,'Contato',1,'active');`);
- db.transaction=fn=>(...args)=>{db.exec('BEGIN');try{const r=fn(...args);db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};
+ db.transaction=fn=>{const run=begin=>(...args)=>{db.exec(begin);try{const r=fn(...args);db.exec('COMMIT');return r;}catch(e){db.exec('ROLLBACK');throw e;}};const deferred=run('BEGIN');deferred.immediate=run('BEGIN IMMEDIATE');return deferred;};
  migratePluggyL1(db);migratePluggyL2(db);migratePluggyL3(db);migratePluggyL4(db);migratePluggyL5(db);
  migratePluggyV56(db);migrateBankAccountsV714(db);migratePluggyV812(db);migratePluggyV814(db);
  const repo=createRepository(db);

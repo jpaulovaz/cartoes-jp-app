@@ -242,7 +242,11 @@ function createItemIdReplacementService({db,repo,clientFactory=createClientForUs
       return {localItemId,previousRemoteItemId:expected.oldRemoteItemId,newRemoteItemId:fresh.newRemoteItemId,
         backupFilename:path.basename(backupFile),historyId,review:fresh.review,autoSyncEnabled:false};
     });
-    return tx();
+    // BEGIN IMMEDIATE obtains the SQLite WAL writer reservation before the
+    // first read. A DEFERRED transaction reads a snapshot during localEvidence()
+    // and can fail with SQLITE_BUSY_SNAPSHOT if another connection writes
+    // before our first UPDATE. Never retry a stale snapshot implicitly.
+    return tx.immediate();
   }
   return {preview,backup,commit,localEvidence};
 }

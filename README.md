@@ -1,3 +1,11 @@
+## AcerttaPay 8.14.2 - Correcao SQLITE_BUSY_SNAPSHOT na troca Pluggy (Pre-Producao)
+
+- Corrige o erro real de 30/12/2026: a operacao da 8.14.1 validou a nova conexao, concluiu o backup, mas falhou na etapa `committing` com `SQLITE_BUSY_SNAPSHOT`. O Item remoto antigo foi mantido e nao houve historico de substituicao.
+- Causa confirmada por teste com duas conexoes SQLite em WAL: `db.transaction()` da 8.14.1 usa transacao DEFERRED e le o snapshot antes da primeira escrita; uma escrita concorrente invalida a promocao para escritor. `commit()` agora usa `BEGIN IMMEDIATE` via `transaction.immediate()`, reservando a escrita antes das leituras, com validacao do hash e rollback inalterados. A conexao dedicada do worker usa `busy_timeout=15000` para concorrencia transitoria; conflitos prolongados continuam falhando com seguranca.
+- Teste de concorrencia regressivo: falha sobre 8.14.1 e passa na 8.14.2. Sem mudancas de regras financeiras, migration, EJS, JS/CSS visual, cache PWA, dependencia npm ou `.env`. O worker e a UI de progresso da 8.14.1 foram mantidos.
+- Instalacao: `sh scripts/install-preprod-8.14.2.sh --dry-run` e, apos revisar, `--execute`. Instalador gera backup SQLite consistente, verifica a integridade e reinicia o PM2. A instalacao nao troca o Item ID; usuario faz nova validacao e confirmacao manual, mantendo o auto-sync pausado para revisao.
+- Ver `docs/releases/8.14.2.md` e `docs/CONTINUIDADE_8.14.2.md`. Implementado e testado localmente; homologacao com Pluggy real pendente.
+
 ## AcerttaPay 8.14.1 - Substituicao de Item ID controlada (Pre-Producao)
 
 - Corrige o fluxo da 8.14.0: o POST de confirmacao apenas registra uma operacao autenticada com CSRF/token em SQLite e responde HTTP 202; uma Worker Thread independente executa a revalidacao Pluggy, backup SQLite consistente e commit atomico.

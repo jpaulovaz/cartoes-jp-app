@@ -6,6 +6,9 @@ const {workerData,parentPort,isMainThread}=require('node:worker_threads');
 const path=require('node:path');
 const Database=require('better-sqlite3');
 const db=require('../db');
+// Dedicated worker connection: wait briefly for other WAL writers before
+// BEGIN IMMEDIATE, but never bypass evidence validation or duplicate a commit.
+db.pragma('busy_timeout = 15000');
 if(!workerData?.dbPath||!db.name||path.resolve(db.name)!==path.resolve(workerData.dbPath)) {
   throw new Error('WORKER_DB_PATH_MISMATCH');
 }

@@ -1,2 +1,0 @@
-# Remover explicitamente do repositorio (git rm); o ZIP incremental nao apaga arquivos.
-public/docs/guia-backup-organizapay.pdf

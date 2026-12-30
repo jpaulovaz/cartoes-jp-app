@@ -1,6 +1,0 @@
-# Remocao do script substituido no Git - apenas codigo legado.
-# Executar na copia Git do repositorio ANTES do commit 8.10.2:
-scripts/install-preprod-8.10.1.sh
-
-# Exemplo: git rm scripts/install-preprod-8.10.1.sh
-# NAO remover o desinstalador de Ollama 8.10.1: permanece para limpeza opcional com dry-run, separada da instalacao.

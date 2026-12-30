@@ -1,2 +1,0 @@
-scripts/install-preprod-8.6.0.sh
-scripts/install-preprod-8.9.0.sh

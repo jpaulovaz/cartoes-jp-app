@@ -53,7 +53,7 @@
               <h3 class="font-bold text-ap-neutral-900 dark:text-white">Conexão Pluggy</h3>
               <span class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Operação avançada</span>
             </div>
-            <p class="mb-3 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Vincule uma conexão recriada à instituição existente, preservando compras e rateios. Registros sem correspondência segura ficarão separados para revisão.</p>
+            <p class="mb-3 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Vincule uma conexão recriada à instituição existente, preservando compras e rateios. Compras já existentes serão preservadas. Se houver dúvidas, use a Importação e as Duplicidades habituais.</p>
             <p class="mb-3 break-all rounded-lg bg-ap-neutral-50 p-3 text-xs text-ap-neutral-600 dark:bg-ap-neutral-800 dark:text-ap-neutral-300">Item ID atual: <strong><%= item.external_item_id || item.item_id %></strong></p>
             <form method="post" action="/pluggy/items/<%= item.item_id %>/item-id/preview" data-item-id-preview-form class="space-y-3">
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
@@ -67,10 +67,10 @@
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
               <input type="hidden" name="token" value="" data-item-id-token>
               <p class="text-sm font-semibold text-ap-neutral-900 dark:text-white">Confirmação da substituição</p>
-              <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Antes da mudança será criado um backup SQLite. Compras, parcelas e vínculos locais serão preservados. Transações não comprovadas ficarão em revisão e a sincronização automática continuará pausada.</p>
+              <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Antes da mudança será criado um backup SQLite. Compras, parcelas e vínculos locais serão preservados. Novos lançamentos sem correspondência segura não serão importados automaticamente. Você poderá conferi-los na Importação.</p>
               <label class="ap-item-confirm-tile" data-item-id-confirm-label>
                 <input class="ap-item-confirm-check" type="checkbox" name="confirm_change" value="yes" required data-item-id-confirm-check>
-                <span class="ap-item-confirm-copy"><strong>Confirmo a substituição do Item ID</strong><span>Conferi os registros em revisão e autorizo a troca. A sincronização automática permanecerá pausada.</span></span>
+                <span class="ap-item-confirm-copy"><strong>Confirmo a substituição do Item ID</strong><span>Conferi a conexão e autorizo a troca. A sincronização automática ficará pausada até eu reativá-la.</span></span>
               </label>
               <label class="block text-sm text-ap-neutral-700 dark:text-ap-neutral-300">Digite <strong>SUBSTITUIR</strong> para confirmar
                 <input type="text" name="confirm_phrase" autocomplete="off" required class="op-input mt-1 block w-full" data-item-id-confirm-phrase>
@@ -89,43 +89,7 @@
               <summary>Última tentativa de substituição</summary>
               <p class="mt-1 text-xs" data-item-id-operation-history-text></p>
             </details>
-            <% if (Number(item.replacement_review_required)===1) { %>
-            <details class="ap-item-review mt-4" data-item-id-review
-              data-review-url="/pluggy/items/<%= item.item_id %>/item-id/review">
-              <summary class="ap-item-review-toggle">Revisar transações da reconexão <span class="ap-item-review-count" data-item-id-review-count>pendentes</span></summary>
-              <p class="ap-item-review-note">Sem correspondência antiga não significa compra nova. As possíveis compras manuais e duplicidades aparecem antes da decisão. Nenhuma compra local será alterada aqui.</p>
-              <div class="ap-item-review-toolbar">
-                <label class="ap-item-review-filter-label" for="ap-item-review-filter">Mostrar
-                  <select id="ap-item-review-filter" class="op-input" data-item-id-review-filter>
-                    <option value="all">Todas</option>
-                    <option value="existing">Possíveis compras existentes</option>
-                    <option value="clear">Sem candidato local</option>
-                    <option value="ambiguous">Correspondência ambígua</option>
-                  </select>
-                </label>
-                <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-item-id-review-load>Carregar pendências</button>
-              </div>
-              <div class="ap-item-review-summary" data-item-id-review-summary aria-live="polite"></div>
-              <div class="ap-item-review-selection" data-item-id-review-selection hidden>
-                <label class="ap-item-review-select-label"><input type="checkbox" data-item-id-review-select-page> Selecionar página</label>
-                <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-item-id-review-clear>Limpar seleção</button>
-                <span data-item-id-review-selected-count>0 selecionadas</span>
-              </div>
-              <div class="ap-item-review-list" data-item-id-review-list aria-live="polite"></div>
-              <div class="ap-item-review-actions" data-item-id-review-actions hidden>
-                <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-item-id-review-action="ignored" data-scope="selected">Ignorar selecionadas</button>
-                <button type="button" class="op-btn op-btn-primary op-btn--compact" data-item-id-review-action="independent" data-scope="selected">Confirmar selecionadas como novas</button>
-              </div>
-              <div class="ap-item-review-bulk" data-item-id-review-bulk hidden>
-                <p class="ap-item-review-bulk-title">Resolver em lote</p>
-                <button type="button" class="op-btn op-btn-secondary op-btn--compact" data-item-id-review-action="ignored" data-scope="existing">Manter todas as compras existentes</button>
-                <button type="button" class="op-btn op-btn-primary op-btn--compact" data-item-id-review-action="independent" data-scope="clear">Confirmar todas sem candidato local</button>
-                <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-item-id-review-action="ignored" data-scope="all">Ignorar todas as pendências</button>
-              </div>
-              <p class="ap-item-review-feedback" data-item-id-review-feedback role="status" aria-live="polite"></p>
-              <p class="ap-item-review-note">Uma confirmação por lote. Registros ambíguos não entram no lote de novas compras. A sincronização permanece pausada até a revisão terminar e você reativá-la.</p>
-            </details>
-            <% } %>
+
           </div>
           <div class="flex justify-end"><button type="button" class="op-btn op-btn-ghost op-btn--compact" data-institution-name-close>Cancelar</button></div>
         </div>

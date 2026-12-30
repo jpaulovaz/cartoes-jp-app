@@ -165,7 +165,7 @@ function createItemIdReplacementService({db,repo,clientFactory=createClientForUs
         WHERE user_id=? AND item_id=? AND COALESCE(remote_item_id,item_id)=?`)
         .run(fresh.newRemoteItemId,now,fresh.remoteStatus,fresh.remoteExecutionStatus,
           fresh.remoteConsentExpiresAt,fresh.remoteUpdatedAt,
-          plan.holds.length?1:0,
+          0, // Per-transaction review in the normal import page replaces the global hold.
           now,now,userId,localItemId,expected.oldRemoteItemId);
       if(updated.changes!==1)throw error('PREVIEW_STALE');
       const h=db.prepare(`INSERT INTO pluggy_item_id_change_history
@@ -225,8 +225,8 @@ function createItemIdReplacementService({db,repo,clientFactory=createClientForUs
         insertHold.run(userId,localItemId,hld.remoteAccountId,hld.remoteTransactionId,
           hld.kind,hld.reason,historyId,now,hld.transactionDate,hld.amountCents,hld.description,hld.status);
       }
-      db.prepare('UPDATE pluggy_items SET replacement_review_required=(SELECT CASE WHEN COUNT(*)>0 THEN 1 ELSE 0 END FROM pluggy_item_replacement_holds WHERE user_id=? AND local_item_id=? AND reviewed_at IS NULL) WHERE user_id=? AND item_id=?')
-        .run(userId,localItemId,userId,localItemId);
+      // Keep all unresolved holds for audit and the standard import preview.
+      // They no longer require a parallel review workflow.
       const insertLegacy=db.prepare(`INSERT OR IGNORE INTO pluggy_item_replacement_legacy
         (user_id,local_item_id,local_account_id,local_record_id,kind,change_history_id,created_at)
         VALUES (?,?,?,?,?,?,?)`);

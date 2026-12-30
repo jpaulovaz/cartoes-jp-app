@@ -423,7 +423,14 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   }
   function setItemAutoSync(userId,itemId,enabled){
     if(!repo.getItem(userId,itemId))throw new Error('L3_ITEM_NOT_FOUND');
-    if(enabled)requireReplacementReady(userId,itemId);
+    const current=repo.getItem(userId,itemId);
+    if(enabled&&isReplacedItem(current)&&Number(current.replacement_review_required)===1){
+      const bridge=repo.getRemoteBridge(userId,itemId);
+      if(!bridge?.active)throw Object.assign(new Error('ITEM_REPLACEMENT_REVIEW_REQUIRED'),{code:'ITEM_REPLACEMENT_REVIEW_REQUIRED'});
+      // The owner's explicit reactivation moves old global holds to native
+      // per-row review; no purchases or hold decisions are changed here.
+      db.prepare('UPDATE pluggy_items SET replacement_review_required=0 WHERE user_id=? AND item_id=?').run(userId,itemId);
+    }else if(enabled)requireReplacementReady(userId,itemId);
     const policy=policies.getPolicy(userId,itemId);
     const next=enabled&&policy?.activated_at&&policy.mode!=='manual'?new Date(Date.now()+intervalMs).toISOString():null;
     if(toggleItem.run(enabled?1:0,next,userId,itemId).changes!==1)throw new Error('L5_ITEM_SYNC_TOGGLE_FAILED');

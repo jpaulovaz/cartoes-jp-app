@@ -1,0 +1,55 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const version=require('../../package.json').version;
+test('reconnection preserves existing institution controls; no parallel inbox',()=>{
+  const header=read('views/partials/pluggy/institution-header.ejs');
+  const modal=read('views/partials/pluggy/institution-edit-modal.ejs');
+  const js=read('public/pluggy-institution-edit.js');
+  const css=read('public/pluggy-item-replacement-v8141.css');
+  assert.match(header,/data-institution-name-open/);
+  assert.match(modal,/data-item-id-preview-form/);
+  assert.match(modal,/data-item-id-confirm-form/);
+  for(const txt of [header,modal,js,css])assert.doesNotMatch(txt,/data-item-id-review|ap-item-review/);
+  assert.doesNotMatch(header,/Compras autorizadas na reconexão|Revisar pendências da reconexão/);
+});
+test('existing native import and duplicates remain the only user-facing review',()=>{
+  const routes=read('src/pluggy/routes.js');
+  const importView=read('views/pluggy-import.ejs');
+  const nav=read('views/partials/pluggy/page-nav.ejs');
+  assert.match(routes,/router\.get\('\/items\/:itemId\/importacao'/);
+  assert.match(routes,/router\.post\('\/duplicidades\/resolve-bulk'/);
+  assert.match(routes,/finance\.applyAutomatic/);
+  assert.match(nav,/>Importação<\/a>/);
+  assert.match(importView,/Ver lançamentos para conferir/);
+  assert.match(importView,/Selecionar para importar/);
+  assert.match(importView,/data-import-policy-input/);
+});
+test('reconnection protects individual historical entries, not all future transactions',()=>{
+  const preview=read('src/pluggy/preview-l3.js');
+  const repo=read('src/pluggy/repository.js');
+  const bridge=read('src/pluggy/remote-id-bridge.js');
+  const duplicates=read('src/pluggy/duplicates-fin07b1.js');
+  assert.match(preview,/reconnection_review_required/);
+  assert.match(preview,/if\(needsNativeReview\)autoReady=false/);
+  assert.match(preview,/if\(needsNativeReview\)state='review'/);
+  assert.match(bridge,/isIgnored:/);
+  assert.match(duplicates,/localLegacyMatchesStmt/);
+  assert.doesNotMatch(repo,/if\(added\)db\.prepare\('UPDATE pluggy_items SET replacement_review_required=1/);
+});
+test('cache and lockfile match current release',()=>{
+  const pkg=require('../../package.json'),lock=require('../../package-lock.json');
+  const sw=read('public/sw.js');
+  const nav=read('views/partials/pluggy/page-nav.ejs');
+  assert.equal(version,'8.15.0');
+  assert.equal(lock.version,version);
+  assert.equal(lock.packages[''].version,version);
+  assert.deepEqual(pkg.dependencies,lock.packages[''].dependencies);
+  assert.match(sw,/acerttapay-static-v8\.15\.0-pluggy/);
+  assert.match(nav,/pluggy-institution-edit\.js\?v=8\.15\.0/);
+  assert.match(nav,/pluggy-item-replacement-v8141\.css\?v=8\.15\.0/);
+});

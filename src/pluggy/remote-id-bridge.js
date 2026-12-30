@@ -4,6 +4,7 @@
  * Resolve Pluggy's current remote IDs to stable local IDs. No side effects.
  * Historical backfills arriving after the cutover are also held out for review.
  */
+const {originalDate}=require('./dates-l4a');
 const key=(a,b)=>String(a||'').toLowerCase()+'|'+String(b||'').toLowerCase();
 const lower=value=>String(value||'').toLowerCase();
 const norm=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -59,6 +60,8 @@ function createRemoteIdBridge(db,userId,itemId){
     WHERE user_id=? AND local_item_id=? AND new_remote_item_id=? ORDER BY id DESC LIMIT 1`)
     .get(userId,itemId,item.remote_item_id);
   const cutover=String(last?.committed_at||'').slice(0,10);
+  const ignored=new Set(holds.filter(r=>r.reviewed_at&&r.review_decision==='ignored')
+    .map(r=>key(r.remote_account_id,r.remote_transaction_id)));
   function holdReason(remoteAccountId,tx){
     const idKey=key(remoteAccountId,tx?.id);
     if(heldTx.has(idKey))return 'PREEXISTING_HOLD';
@@ -67,15 +70,23 @@ function createRemoteIdBridge(db,userId,itemId){
     const localAcc=accountMap.get(lower(remoteAccountId))||lower(remoteAccountId);
     if(knownNew.has(key(localAcc,tx?.id)))return null;
     if(oldSignatures.has(signature(localAcc,tx)))return 'LATE_HISTORICAL_MATCH';
-    const date=String(tx?.date||'').slice(0,10);
-    if(cutover&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<=cutover))return 'LATE_HISTORICAL_BACKFILL';
+    // A future bank entry may refer to an installment purchased BEFORE the
+    // connection changed. Use the purchase timestamp, not only Pluggy date.
+    const card=tx?.creditCardMetadata||{};
+    const date=originalDate({
+      transaction_date:tx?.date,purchase_date:card.purchaseDate,
+      transaction_datetime:card.transactionDateTime,
+      installment_number:card.installmentNumber,total_installments:card.totalInstallments
+    });
+    if(cutover&&(!date||date<=cutover))return 'LATE_HISTORICAL_BACKFILL';
     return null;
   }
   return {active:true,
     localAccount:id=>accountMap.get(lower(id))||lower(id),
     localTransaction:(account,id)=>txMap.get(key(account,id))||lower(id),
     localBill:(account,id)=>billMap.get(key(account,id))||lower(id),
-    held:(account,id)=>heldTx.has(key(account,id)),holdReason
+    held:(account,id)=>heldTx.has(key(account,id)),
+    isIgnored:(account,id)=>ignored.has(key(account,id)),holdReason
   };
 }
 module.exports={createRemoteIdBridge,identityBridge};

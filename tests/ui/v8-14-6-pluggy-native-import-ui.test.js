@@ -25,8 +25,8 @@ test('8.14.6: original import and duplication flows remain accessible',()=>{
   assert.match(routes,/router\.get\('\/items\/:itemId\/importacao'/);
   assert.match(routes,/router\.post\('\/duplicidades\/resolve-bulk'/);
   assert.match(routes,/finance\.importRemote/);
-  assert.match(modal,/data-item-id-review-action/);
-  assert.match(modal,/replacement_review_required/);
+  assert.doesNotMatch(modal,/data-item-id-review-action|data-item-id-review/);
+  assert.match(modal,/data-item-id-preview-form/);
 });
 
 test('8.14.6: unused UI asset and styles are actually removed',()=>{
@@ -38,20 +38,21 @@ test('8.14.6: unused UI asset and styles are actually removed',()=>{
   assert.doesNotMatch(nav,/pluggy-reconnection-import-v8145\.js/);
   assert.doesNotMatch(sw,/pluggy-reconnection-import-v8145\.js/);
   assert.doesNotMatch(css,/\.ap-reconnect-import/);
-  assert.match(css,/\.ap-item-review/,'protect real pending-item review styles');
-  assert.match(nav,/pluggy-institution-edit\.js\?v=8\.14\.6/);
-  assert.match(nav,/pluggy-item-replacement-v8141\.css\?v=8\.14\.6/);
-  assert.match(sw,/acerttapay-static-v8\.14\.6-pluggy/);
-  assert.match(sw,/pluggy-institution-edit\.js\?v=8\.14\.6/);
-  assert.match(sw,/pluggy-item-replacement-v8141\.css\?v=8\.14\.6/);
+  assert.doesNotMatch(css,/\.ap-item-review/,'old parallel review styles were removed');
+  assert.match(css,/\.ap-item-confirm-tile/,'keep the confirmation of the Item ID change');
+  assert.match(nav,/pluggy-institution-edit\.js\?v=8\.15\.0/);
+  assert.match(nav,/pluggy-item-replacement-v8141\.css\?v=8\.15\.0/);
+  assert.match(sw,/acerttapay-static-v8\.15\.0-pluggy/);
+  assert.match(sw,/pluggy-institution-edit\.js\?v=8\.15\.0/);
+  assert.match(sw,/pluggy-item-replacement-v8141\.css\?v=8\.15\.0/);
 });
 
 test('8.14.6: versioning matches lockfile without changes to dependency resolution',()=>{
   const pkg=require(path.join(root,'package.json'));
   const lock=require(path.join(root,'package-lock.json'));
-  assert.equal(pkg.version,'8.14.6');
-  assert.equal(lock.version,'8.14.6');
-  assert.equal(lock.packages[''].version,'8.14.6');
+  assert.equal(pkg.version,'8.15.0');
+  assert.equal(lock.version,'8.15.0');
+  assert.equal(lock.packages[''].version,'8.15.0');
   assert.deepEqual(pkg.dependencies,lock.packages[''].dependencies);
 });
 

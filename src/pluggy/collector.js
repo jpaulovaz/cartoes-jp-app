@@ -95,7 +95,10 @@ async function syncItem(repo, userId, itemId, opts = {}) {
           remoteTransactionId:String(t.id).toLowerCase(),kind:'credit',reason,
           transactionDate:String(t.date||'').slice(0,10),amountCents:Math.round(Number(t.amount)*100),
           description:String(t.description||'').slice(0,250),status:String(t.status||'').slice(0,32)});
-        return !reason;
+        // The reconnection's historical candidates now participate in the
+        // standard Importacao/Duplicidades path. Only an explicit 'ignore' is
+        // excluded. The native financial policy prevents automatic backfills.
+        return !bridge?.isIgnored?.(remoteAccountId,t.id);
       }).map(t=>{
         const m=t.creditCardMetadata||{};
         return {...t,accountId:localAccountId,

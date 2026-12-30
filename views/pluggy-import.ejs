@@ -168,7 +168,12 @@
       </section>
     <% } %>
   <% } %>
-  <% if(policy && policy.mode!=='auto' && preview){ %>
+  <% if(policy && policy.mode==='auto' && item.last_success_at && item.remote_item_id && item.remote_item_id!==item.item_id && !preview){ %>
+    <p class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300">
+      <a class="op-btn op-btn-ghost op-btn--compact" href="<%= base %>?state=review">Ver lançamentos para conferir</a>
+    </p>
+  <% } %>
+  <% if(policy && preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
       <div><h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Revisar transações</h2><p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Escolha o que quer importar, ignorar ou deixar para depois.</p></div>
       <form method="get" action="<%= base %>" class="flex flex-wrap items-end gap-3">

@@ -318,7 +318,9 @@ function createRepository(db) {
         let added=0;
         for(const h of newHolds)added+=holdInsert.run(userId,itemId,h.remoteAccountId,h.remoteTransactionId,
           h.kind,h.reason,history.id,now,h.transactionDate,h.amountCents,h.description,h.status).changes;
-        if(added)db.prepare('UPDATE pluggy_items SET replacement_review_required=1 WHERE user_id=? AND item_id=?').run(userId,itemId);
+        // Holds remain auditable, but the native import flow reviews each
+        // historical row. Do not globally suspend future transactions.
+        void added;
       }
       const metadata = connectionMetadata(metadataAccounts);
       const institutionName = shortText(metadata.institutionName, 100);

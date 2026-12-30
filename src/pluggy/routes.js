@@ -719,7 +719,12 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     const policy=policies.getPolicy(req.user.id,itemId);
     // No modo automatico, a importacao e as decisoes continuam nos servicos;
     // esta tela nao precisa calcular a previa nem a lista de revisao manual.
-    const needsManualReview=Boolean(policy && policy.mode!=='auto');
+    // A recreated connection uses the existing Importacao listing, including
+    // when its normal policy is automatic. No second reconnection inbox.
+    const isReconnected=!!(item.remote_item_id&&item.remote_item_id!==item.item_id);
+    const inspectNative=String(req.query.state||'')==='review'||String(req.query.state||'')==='all'||
+      String(req.query.state||'')==='selected'||String(req.query.state||'')==='outside';
+    const needsManualReview=Boolean(policy && (policy.mode!=='auto'||(isReconnected&&inspectNative)));
     const preview=needsManualReview&&item.last_success_at?previewer.preview(req.user.id,itemId,policy,req.query):null;
     return renderTabPage(req,res,'pluggy-import',{
       title:'AcerttaPay | Política de importação',item,policy,preview,

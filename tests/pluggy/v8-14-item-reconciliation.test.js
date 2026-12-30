@@ -130,7 +130,7 @@ test('recreated Item: maps unique, holds duplicate pairs, retains historical abs
   }finally{f.cleanup();}
 });
 
-test('collector uses new API IDs but preserves local purchase keys and historical bills after snapshot',async()=>{
+test('collector exposes old unmatched remote IDs to native review without changing local purchases or bills',async()=>{
   const f=dbFixture();try{
     const p=await f.changer.preview(1,OLD,NEW),backup=await f.changer.backup(1,OLD);
     f.changer.commit(1,OLD,p,p,backup.path);
@@ -149,12 +149,17 @@ test('collector uses new API IDs but preserves local purchase keys and historica
       return {ok:true,json:async()=>result};
     };
     const result=await syncItem(f.repo,1,OLD,{fetchImpl});
-    assert.equal(result.transactions,1);
-    assert.equal(f.db.prepare('SELECT COUNT(*) n FROM pluggy_transactions WHERE user_id=1 AND item_id=?').get(OLD).n,4);
+    // 8.15: all four remote entries are retained in the ordinary snapshot;
+    // only mapped UID(11) may have a local financial link. Unknown historic
+    // entries are per-row review, not silently discarded.
+    assert.equal(result.transactions,4);
+    assert.equal(f.db.prepare('SELECT COUNT(*) n FROM pluggy_transactions WHERE user_id=1 AND item_id=?').get(OLD).n,7);
     assert.equal(f.db.prepare('SELECT COUNT(*) n FROM pluggy_bills WHERE user_id=1 AND item_id=?').get(OLD).n,2);
     assert.ok(f.db.prepare('SELECT 1 FROM pluggy_transactions WHERE transaction_id=? AND account_id=?').get(UID(1),OLD_C));
     assert.ok(f.db.prepare('SELECT 1 FROM pluggy_transactions WHERE transaction_id=? AND account_id=?').get(UID(4),OLD_C));
-    assert.ok(!f.db.prepare('SELECT 1 FROM pluggy_transactions WHERE transaction_id=?').get(UID(12)));
+    assert.ok(f.db.prepare('SELECT 1 FROM pluggy_transactions WHERE transaction_id=?').get(UID(12)));
+    assert.ok(f.db.prepare('SELECT 1 FROM pluggy_transactions WHERE transaction_id=?').get(UID(14)));
+    assert.equal(f.db.prepare('SELECT COUNT(*) n FROM pluggy_financial_links').get().n,4);
     assert.equal(f.db.prepare('SELECT COUNT(*) n FROM transactions').get().n,4);
     assert.ok(requested.some(x=>x.includes('accountId='+NEW_C)));
     assert.equal(f.db.prepare('SELECT last_seen_run_id FROM pluggy_item_replacement_legacy WHERE kind=\'credit\' AND local_record_id=?').get(UID(1)).last_seen_run_id,result.runId);
@@ -228,14 +233,19 @@ test('second replacement with another regenerated set of IDs keeps the local ide
   }finally{f.cleanup();}
 });
 
-test('replaced item cannot reactivate synchronization while review remains pending',async()=>{
+test('explicit reactivation leaves uncertain historical holds in per-row review and preserves purchases',async()=>{
   const {createL5Service}=require('../../src/pluggy/sync-l5');
   const f=dbFixture();try{
     const p=await f.changer.preview(1,OLD,NEW),b=await f.changer.backup(1,OLD);
     f.changer.commit(1,OLD,p,p,b.path);
     const l5=createL5Service(f.db,{bankAccountService:{processSnapshot:async()=>({})}});
-    assert.throws(()=>l5.setItemAutoSync(1,OLD,true),/ITEM_REPLACEMENT_REVIEW_REQUIRED/);
-    assert.equal(f.db.prepare('SELECT auto_sync_enabled FROM pluggy_items').get().auto_sync_enabled,0);
+    // 8.15 deliberately removes the global hold; reactivation is opt-in.
+    // Each unresolved historic transaction is still blocked from auto import.
+    const resumed=l5.setItemAutoSync(1,OLD,true);
+    assert.equal(resumed.auto_sync_enabled,1);
+    assert.equal(f.db.prepare('SELECT replacement_review_required FROM pluggy_items').get().replacement_review_required,0);
+    assert.equal(f.db.prepare('SELECT COUNT(*) n FROM transactions').get().n,4);
+    assert.equal(f.db.prepare('SELECT COUNT(*) n FROM pluggy_item_replacement_holds WHERE reviewed_at IS NULL').get().n,4);
   }finally{f.cleanup();}
 });
 

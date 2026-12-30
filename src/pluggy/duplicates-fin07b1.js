@@ -68,6 +68,19 @@ function createDuplicateService(db,{onNewCases=null}={}){
       )
     ORDER BY CASE WHEN t.import_id IS NULL THEN 0 ELSE 1 END,t.id ASC`);
 
+  const hasNativeLegacy=tableExists(db,'pluggy_item_replacement_legacy');
+  const localLegacyMatchesStmt=hasNativeLegacy?db.prepare(`SELECT t.id,t.txn_date,t.description,t.amount_cents,t.card_id,t.import_id,
+    t.due_month,t.due_year,c.name AS card_name,old.local_item_id AS previous_item_id
+    FROM pluggy_item_replacement_legacy old
+    JOIN pluggy_financial_links l ON l.user_id=old.user_id AND l.item_id=old.local_item_id
+      AND l.account_id=old.local_account_id AND l.transaction_id=old.local_record_id
+      AND l.state='active'
+    JOIN transactions t ON t.user_id=l.user_id AND t.id=l.local_txn_id
+    LEFT JOIN cards c ON c.user_id=t.user_id AND c.id=t.card_id
+    WHERE old.user_id=? AND old.local_item_id=? AND old.kind='credit'
+      AND t.card_id=? AND t.txn_date=? AND t.amount_cents=?
+      AND t.due_month=? AND t.due_year=? AND l.transaction_id<>?
+    ORDER BY t.id LIMIT 101`):null;
   const bankIdentityMatchesStmt=db.prepare(`SELECT t.id,t.txn_date,t.description,t.amount_cents,t.card_id,t.import_id,
       t.due_month,t.due_year,c.name AS card_name,l.item_id AS previous_item_id
     FROM pluggy_financial_links l
@@ -148,12 +161,23 @@ function createDuplicateService(db,{onNewCases=null}={}){
       if(result.created&&notify)emitNewCases(userId,1,[result.case]);
       return {blocked:true,created:result.created,decision:null,case:result.case};
     }
-    if(existing?.status==='resolved'&&existing.decision==='import_anyway')return {blocked:false,created:false,decision:'import_anyway',case:existing};
-    if(existing?.status==='resolved'&&existing.decision==='keep_existing')return {blocked:true,created:false,decision:'keep_existing',case:existing};
     const otherItemMatches=crossItemFinancialMatchesStmt.all(userId,row.card_id,date,Number(row.amount_cents||0),month,year,row.item_id);
-    const matches=[...otherItemMatches,...ownerMatchesStmt.all(userId,row.card_id,date,Number(row.amount_cents||0),month,year)];
+    const legacyMatches=localLegacyMatchesStmt?localLegacyMatchesStmt.all(userId,row.item_id,
+      row.card_id,date,Number(row.amount_cents||0),month,year,row.transaction_id):[];
+    const matches=[...legacyMatches,...otherItemMatches,...ownerMatchesStmt.all(userId,row.card_id,date,Number(row.amount_cents||0),month,year)];
+    // A prior keep-existing decision is no longer valid after its manual
+    // candidate was deleted. Re-evaluate live matches on every import.
+    if(existing?.status==='resolved'&&existing.decision==='keep_existing'&&!matches.length){
+      db.prepare(`UPDATE pluggy_duplicate_cases SET decision='no_longer_match',
+        resolved_at=?,updated_at=? WHERE id=? AND viewer_user_id=? AND decision='keep_existing'`)
+        .run(nowIso(),nowIso(),existing.id,userId);
+    }
+    if(existing?.status==='resolved'&&existing.decision==='import_anyway'&&!legacyMatches.length)
+      return {blocked:false,created:false,decision:'import_anyway',case:existing};
+    if(existing?.status==='resolved'&&existing.decision==='keep_existing'&&matches.length)
+      return {blocked:true,created:false,decision:'keep_existing',case:existing};
     const result=ensureCase({viewerUserId:userId,ownerUserId:userId,itemId:row.item_id,accountId:row.account_id,transactionId:row.transaction_id,
-      context:'owner',shareId:0,cardLast4:row.card_last4,matches,pluggyLocalTxnId,extra:{date,month,year,cardId:Number(row.card_id||0),crossItemFinancialMatch:otherItemMatches.length>0}});
+      context:'owner',shareId:0,cardLast4:row.card_last4,matches,pluggyLocalTxnId,extra:{date,month,year,cardId:Number(row.card_id||0),crossItemFinancialMatch:otherItemMatches.length>0,legacySameItemMatch:legacyMatches.length>0}});
     if(result.created&&notify)emitNewCases(userId,1,[result.case]);
     return {blocked:result.hasMatch&&!['import_anyway','no_longer_match'].includes(result.decision),created:result.created,decision:result.decision,case:result.case};
   }

@@ -59,26 +59,33 @@ function characterize(row,policy,now=new Date(),competenceInfo=null){
   if(row.classification==='ignored'&&kind==='purchase')reasons.push('Final marcado como ignorado');
   if(row.classification==='administrative'&&kind==='purchase')reasons.push('Final administrativo (não é cartão de compra)');
   if(row.match_existing)reasons.push('Existe lançamento local semelhante; não é duplicidade confirmada');
-  const autoReady=scopeEligible&&!!month&&!!originalDate(row)&&!info.ambiguous&&!info.conflict&&!!row.card_id&&!!row.local_card_name &&
+  let autoReady=scopeEligible&&!!month&&!!originalDate(row)&&!info.ambiguous&&!info.conflict&&!!row.card_id&&!!row.local_card_name &&
     ['POSTED','PENDING'].includes(row.status)&&
     ((kind==='purchase'&&row.classification==='card')||
       (['refund','cashback','fee'].includes(kind)&&row.classification!=='ignored'))&&
     !(row.status==='POSTED'&&row.bill_id&&!row.bill_due_date);
+  const needsNativeReview=!!row.reconnection_review_required;
   // Even manual inclusion must have a linked card and a bank competence.
+  if(needsNativeReview)autoReady=false;
   const canInclude=!!month&&!!originalDate(row)&&!!row.card_id&&!!row.local_card_name&&kind!=='payment' &&
     ['POSTED','PENDING'].includes(row.status)&&
     !(kind==='purchase'&&row.classification!=='card') &&
-    row.classification!=='ignored'&&!info.ambiguous&&!info.conflict &&
+    row.classification!=='ignored'&&!row.reconnection_ignored&&!info.ambiguous&&!info.conflict &&
     !(row.status==='POSTED'&&row.bill_id&&!row.bill_due_date);
+  if(needsNativeReview)reasons.push('Confira este lançamento do histórico antes de importar');
   const fingerprint=sourceDigest(row);
   const stale=!!row.decision && row.decision_digest!==fingerprint;
   const explicit=row.decision||null;
   let state='review';
-  if(kind==='payment'||(kind==='purchase'&&['ignored','administrative'].includes(row.classification)))state='ignored';
+  if(row.reconnection_ignored||kind==='payment'||(kind==='purchase'&&['ignored','administrative'].includes(row.classification)))state='ignored';
   else if(explicit==='ignore')state='ignored';
-  else if(!scopeEligible&&explicit!=='include')state='outside';
   else if(!canInclude)state='blocked';
   else if(explicit==='include'&&!stale)state='selected';
+  // Reconnected historical records appear in the *existing* Importacao review
+  // even when the automatic policy normally starts at the next competence.
+  // Scope is not widened: this only exposes the explicit, per-row choice.
+  else if(needsNativeReview)state='review';
+  else if(!scopeEligible&&explicit!=='include')state='outside';
   else if(explicit==='later'||(explicit==='include'&&stale))state='review';
   else if(autoReady&&policy.mode==='auto')state='ready';
   else state='review';
@@ -91,7 +98,36 @@ function characterize(row,policy,now=new Date(),competenceInfo=null){
 }
 function createPreviewService(db){
   const competenceResolver=createCompetenceResolver(db);
-  const characterizeResolved=(row,policy,now=new Date())=>characterize(row,policy,now,competenceResolver.resolve(row));
+  const hasTable=name=>!!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name);
+  const hasReconnection=hasTable('pluggy_item_replacement_holds')&&hasTable('pluggy_item_account_aliases')&&hasTable('pluggy_item_replacement_legacy');
+  const reconnectionItem=hasReconnection?db.prepare('SELECT remote_item_id,remote_item_changed_at FROM pluggy_items WHERE user_id=? AND item_id=?'):null;
+  const reconnectionHold=hasReconnection?db.prepare(`SELECT h.review_decision,h.reviewed_at FROM pluggy_item_replacement_holds h
+    JOIN pluggy_item_account_aliases a ON a.user_id=h.user_id AND a.local_item_id=h.local_item_id
+      AND a.remote_account_id=h.remote_account_id
+    WHERE h.user_id=? AND h.local_item_id=? AND a.local_account_id=?
+      AND h.remote_transaction_id=? ORDER BY h.change_history_id DESC LIMIT 1`):null;
+  const reconnectionLegacy=hasReconnection?db.prepare(`SELECT 1 FROM pluggy_item_replacement_legacy
+    WHERE user_id=? AND local_item_id=? AND kind='credit' AND local_account_id=? AND local_record_id=?`):null;
+  function addReconnectionHints(row){
+    if(!reconnectionItem)return row;
+    const item=reconnectionItem.get(row.user_id,row.item_id);
+    if(!item?.remote_item_id||item.remote_item_id===row.item_id)return row;
+    const hold=reconnectionHold.get(row.user_id,row.item_id,row.account_id,row.transaction_id);
+    // Pluggy's date can describe a future installment; the original purchase
+    // date is the stronger evidence for pre-cutover history.
+    const date=originalDate(row),changed=String(item.remote_item_changed_at||'').slice(0,10);
+    const old=!!reconnectionLegacy.get(row.user_id,row.item_id,row.account_id,row.transaction_id);
+    const independent=hold?.reviewed_at&&hold.review_decision==='independent';
+    // Unknown pre-cutover IDs are shown in the ordinary Importacao view but
+    // never automatically imported, even with a broad auto/all policy.
+    return {...row,reconnection_ignored:!!(hold?.reviewed_at&&hold.review_decision==='ignored'),
+      reconnection_review_required:!independent&&(
+        !!(hold&&!hold.reviewed_at)||(!old&&!!changed&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<=changed)))};
+  }
+  const characterizeResolved=(row,policy,now=new Date())=>{
+    const hinted=addReconnectionHints(row);
+    return characterize(hinted,policy,now,competenceResolver.resolve(hinted));
+  };
   const statement=db.prepare(`SELECT t.*,a.name AS bank_account_name,
     l.card_id,c.name AS local_card_name,c.close_day,c.due_day,c.active AS card_active,
     e.classification,e.person_id,p.name AS person_name,

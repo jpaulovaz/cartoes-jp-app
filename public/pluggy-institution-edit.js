@@ -17,6 +17,7 @@
     modal.classList.toggle('hidden',!open);
     modal.setAttribute('aria-hidden',open?'false':'true');
     document.body.classList.toggle('overflow-hidden',open);
+    if(open)checkLatestOperation();
     if(open && !window.matchMedia('(max-width:767px)').matches && !document.body.classList.contains('op-device-phone'))setTimeout(function(){search?.focus();},0);
   }
   function closeResults(){results?.classList.add('hidden');}
@@ -126,6 +127,103 @@
     }catch(_){if(replaceResult)replaceResult.textContent='Não foi possível concluir a validação. Nenhuma alteração foi realizada.';}
     finally{if(replaceButton)replaceButton.disabled=false;}
   });
+  // A replacement is tracked by SQLite, not by this browser's connection.
+  const operationBox=modal.querySelector('[data-item-id-operation]');
+  const operationTitle=operationBox?.querySelector('[data-item-id-operation-title]');
+  const operationMessage=operationBox?.querySelector('[data-item-id-operation-message]');
+  const operationRefresh=operationBox?.querySelector('[data-item-id-operation-refresh]');
+  const operationReload=operationBox?.querySelector('[data-item-id-operation-reload]');
+  const operationUrl=operationBox?.dataset.itemIdOperationUrl;
+  let operationTimer=null,operationId=null,operationRunning=false,recoveryPolling=false;
+  const stages={
+    queued:['Substituicao confirmada','Preparando a operacao no servidor. Nao e necessario manter esta pagina aberta.'],
+    validating:['Validando a conexao','Reconferindo dados e correspondencias antes de gravar.'],
+    backing_up:['Protegendo os dados','Criando e verificando o backup SQLite.'],
+    committing:['Gravando a substituicao','Associando os novos identificadores e preservando compras, rateios e parcelas.'],
+    completed:['Substituicao concluida','O novo Item ID foi registrado. A sincronizacao automatica permanece pausada para revisao. Recarregue a pagina para conferir.'],
+    failed:['Substituicao nao concluida','A operacao falhou. Confira o estado da conexao antes de validar novamente.'],
+    interrupted:['Operacao interrompida','O processo foi interrompido. Confira o Item ID atual e valide novamente apenas se ele continuar antigo.']
+  };
+  function renderOperation(op){
+    if(!operationBox||!op){
+      operationBox?.classList.add('hidden');
+      return;
+    }
+    operationId=op.id;
+    recoveryPolling=false;
+    const active=['queued','validating','backing_up','committing'].includes(op.status);
+    operationRunning=active;
+    const [title,message]=stages[op.status]||stages.interrupted;
+    operationBox.classList.remove('hidden');
+    operationBox.dataset.status=op.status;
+    if(operationTitle)operationTitle.textContent=title;
+    if(operationMessage)operationMessage.textContent=message+(op.backupCreated&&op.status!=='completed'?' Backup gerado.':'');
+    operationReload?.classList.toggle('hidden',op.status!=='completed');
+    if(replaceButton)replaceButton.disabled=active;
+    if(confirmButton)confirmButton.disabled=true;
+    if(active)replaceConfirm?.classList.add('hidden');
+    if(!active&&op.status!=='completed')resetReplacement();
+  }
+  function schedulePoll(){
+    clearTimeout(operationTimer);
+    if(operationRunning||recoveryPolling)operationTimer=setTimeout(checkLatestOperation,1800);
+  }
+  async function checkLatestOperation(){
+    if(!operationUrl)return;
+    clearTimeout(operationTimer);
+    try{
+      const response=await fetch(operationUrl+'/latest',{credentials:'same-origin',
+        cache:'no-store',headers:{accept:'application/json'}});
+      if(!response.ok)throw new Error('state-unavailable');
+      const data=await response.json();
+      const op=data.operation;
+      // Old completed jobs do not need to remain on every visit.
+      if(op&&Date.now()-Date.parse(op.createdAt)<24*60*60*1000)renderOperation(op);
+      else if(!operationRunning){
+        recoveryPolling=false;
+        renderOperation(null);
+        if(replaceButton)replaceButton.disabled=false;
+      }
+    }catch(_){
+      if((operationRunning||recoveryPolling)&&operationMessage)
+        operationMessage.textContent='Sem resposta do servidor. A operacao pode continuar; o estado sera consultado novamente.';
+    }
+    schedulePoll();
+  }
+  operationRefresh?.addEventListener('click',checkLatestOperation);
+  operationReload?.addEventListener('click',()=>window.location.reload());
+  replaceConfirm?.addEventListener('submit',async function(event){
+    event.preventDefault();
+    if(operationRunning)return;
+    if(!confirmCheck?.checked||confirmPhrase?.value.trim()!=='SUBSTITUIR'||!confirmToken?.value)return;
+    if(!replaceConfirm.reportValidity())return;
+    if(confirmButton)confirmButton.disabled=true;
+    if(replaceResult){replaceResult.classList.remove('hidden');replaceResult.textContent='Registrando a substituicao. Consulte o andamento abaixo.';}
+    try{
+      const response=await fetch(replaceConfirm.action,{method:'POST',credentials:'same-origin',
+        headers:{accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
+        body:new URLSearchParams(new FormData(replaceConfirm))});
+      const data=await response.json();
+      if(!response.ok||!data.ok||!data.operation){
+        if(replaceResult)replaceResult.textContent=data.error||'A operacao nao foi iniciada. Valide novamente.';
+        resetReplacement();
+        await checkLatestOperation();
+        return;
+      }
+      renderOperation(data.operation);
+      schedulePoll();
+    }catch(_){
+      if(replaceResult)replaceResult.textContent='A resposta da confirmacao nao chegou. Nao envie novamente; consultaremos o estado da operacao.';
+      recoveryPolling=true;
+      if(operationBox)operationBox.classList.remove('hidden');
+      if(operationTitle)operationTitle.textContent='Verificando o resultado';
+      if(operationMessage)operationMessage.textContent='O servidor pode continuar processando mesmo sem resposta do navegador.';
+      // If the proxy dropped the response after the enqueue, polling will find it.
+      await checkLatestOperation();
+      if(!operationRunning)resetReplacement();
+    }
+  });
+  checkLatestOperation();
   // Optional per-transaction review is available only after the Item changes.
   const review=modal.querySelector('[data-item-id-review]');
   const reviewList=review?.querySelector('[data-item-id-review-list]');

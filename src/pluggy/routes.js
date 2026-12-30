@@ -18,6 +18,7 @@ const { createPluggyWebhookConfigService } = require('../services/pluggyWebhookC
 const { createBankAccountsService } = require('../services/bankAccounts.service');
 const { createItemIdReplacementService, TTL_MS } = require('./item-id-replacement');
 const {createItemIdReviewService}=require('./item-id-review-v814');
+const {createItemReplacementOperations}=require('./item-replacement-operations-v8141');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -35,7 +36,11 @@ const messages = {
   MISMATCH_ITEM: 'O Item ID retornado pela Pluggy e diferente do solicitado.',
   ITEM_ALREADY_LINKED: 'Este Item ID já é usado por uma conexão cadastrada.',
   PREVIEW_STALE: 'A conexão mudou após a validação. Valide novamente antes de substituir.',
-  REVALIDATION_REQUIRED: 'A validação não foi concluída. Nenhuma alteração foi realizada.',
+  REVALIDATION_REQUIRED: 'A validacao nao foi concluida. Nenhuma alteracao foi realizada.',
+  WORKER_INTERRUPTED: 'A operacao foi interrompida. Confira o estado da conexao e valide novamente.',
+  WORKER_START_FAILED: 'Nao foi possivel iniciar a substituicao. Confira o estado antes de tentar novamente.',
+  WORKER_FAILED: 'A operacao nao foi concluida. Confira o estado antes de validar novamente.',
+  BACKUP_INTEGRITY_FAILED: 'O backup nao passou na verificacao de integridade. A troca nao foi aplicada.',
   MIGRATION_REQUIRED: 'Execute npm run migrate antes de substituir o Item ID.',
   ACTIVE_OPERATION: 'Aguarde a conclusão das consultas ou tarefas pendentes.',
   BACKUP_NOT_AVAILABLE: 'Não foi possível gerar o backup SQLite consistente; nada foi alterado.',
@@ -175,6 +180,10 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   }
   const clientOpts={...(fetchImpl?{fetchImpl}:{}),...(directoryFetchImpl!==undefined?{directoryFetchImpl}:{})};
   const itemChanger=createItemIdReplacementService({db,repo,clientOptions:clientOpts});
+  // Other Pluggy pages must remain available if a deployment missed the
+  // additive migration. Item replacement itself fails closed until migrated.
+  const itemOperations=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_item_replacement_operations'").get()
+    ? createItemReplacementOperations({db}):null;
   const itemReview=createItemIdReviewService(db,repo);
   const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
   function itemFor(req) {
@@ -336,6 +345,10 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     const currentItem=repo.getItem(req.user.id,itemId);
     if(!currentItem)return res.status(404).send('Conexao nao encontrada.');
+    if(itemOperations?.active(req.user.id,itemId)){
+      setFlash(req,'error','Uma substituicao de Item ID esta em andamento. Aguarde a conclusao antes de consultar a Pluggy.');
+      return res.redirect(`/pluggy/items/${itemId}`);
+    }
     if(String(currentItem.remote_status||'').toUpperCase()==='DELETED'){
       setFlash(req,'error','Esta instituição foi desativada na Pluggy. O histórico foi preservado, mas novas consultas não estão disponíveis para este Item ID.');
       return res.redirect(`/pluggy/items/${itemId}`);
@@ -360,6 +373,10 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
+    if(itemOperations?.active(req.user.id,itemId)){
+      setFlash(req,'error','A substituicao de Item ID precisa terminar antes de reativar a sincronizacao.');
+      return res.redirect(`/pluggy/items/${itemId}`);
+    }
     if(String(item.remote_status||'').toUpperCase()==='DELETED'){
       setFlash(req,'error','Esta instituição foi desativada na Pluggy e não pode retomar consultas com este Item ID.');
       return res.redirect(`/pluggy/items/${itemId}`);
@@ -385,6 +402,8 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     req.session.pluggyItemPreviewAttempt=Date.now();
     req.session.pluggyItemChange=null;
     try{
+      if(!itemOperations)return res.status(503).json({ok:false,error:messages.MIGRATION_REQUIRED});
+      if(itemOperations?.active(req.user.id,itemId))return res.status(409).json({ok:false,error:'Uma substituicao ja esta em andamento nesta instituicao.'});
       const plan=await itemChanger.preview(req.user.id,itemId,newId);
       let token=null;
       if(plan.ok){
@@ -399,32 +418,53 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     }catch(err){return res.status(503).json({ok:false,error:friendly(err)});}
   });
 
-  router.post('/items/:itemId/item-id/commit',csrfCheck,async(req,res)=>{
+  // Always return the operation state from persisted SQLite, not a session
+  // token or a response tied to the long-running reconciliation.
+  router.get('/items/:itemId/item-id/operation/latest',(req,res)=>{
+    try {
+      if(!itemOperations)return res.status(503).json({ok:false,error:messages.MIGRATION_REQUIRED});
+      const itemId=validateUuid(req.params.itemId);
+      return res.json({ok:true,operation:itemOperations.latest(req.user.id,itemId)});
+    }catch(e){return res.status(404).json({ok:false,error:friendly(e)});}
+  });
+  router.get('/items/:itemId/item-id/operation/:operationId',(req,res)=>{
+    try {
+      if(!itemOperations)return res.status(503).json({ok:false,error:messages.MIGRATION_REQUIRED});
+      const itemId=validateUuid(req.params.itemId);
+      const operationId=validateUuid(req.params.operationId);
+      const operation=itemOperations.get(req.user.id,itemId,operationId);
+      if(!operation)return res.status(404).json({ok:false,error:'Operacao nao encontrada.'});
+      return res.json({ok:true,operation});
+    }catch(e){return res.status(404).json({ok:false,error:friendly(e)});}
+  });
+
+  router.post('/items/:itemId/item-id/commit',csrfCheck,(req,res)=>{
     let itemId;
-    try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).send('Conexão não encontrada.');}
+    const wantsJson=req.get('accept')?.includes('application/json');
+    const finishError=(message,status=409)=>{
+      if(wantsJson)return res.status(status).json({ok:false,error:message});
+      setFlash(req,'error',message);
+      return res.redirect(`/pluggy/items/${itemId}`);
+    };
+    try{itemId=validateUuid(req.params.itemId);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
+    if(!itemOperations)return finishError(messages.MIGRATION_REQUIRED,503);
+    // Only a short, authenticated and explicitly confirmed request can enqueue
+    // work. The worker is independent of the browser / reverse proxy lifetime.
     const state=req.session?.pluggyItemChange;
-    // An isolated, time-limited token is mandatory; CSRF alone is insufficient.
     const valid=state&&Number(state.userId)===Number(req.user.id)&&state.itemId===itemId&&
       state.expiresAt>Date.now()&&req.body?.confirm_phrase==='SUBSTITUIR'&&req.body?.confirm_change==='yes'&&
       typeof req.body?.token==='string'&&req.body.token.length===64&&
       crypto.timingSafeEqual(Buffer.from(state.token),Buffer.from(req.body.token));
-    req.session.pluggyItemChange=null;
-    if(!valid){setFlash(req,'error','Substituição não confirmada ou validação expirada. Nenhum dado foi alterado.');
-      return res.redirect(`/pluggy/items/${itemId}`);}
+    if(!valid)return finishError('Substituicao nao confirmada ou validacao expirada. Nenhuma nova operacao foi iniciada.');
     try{
-      // Full revalidation before a mandatory WAL-consistent SQLite backup and
-      // an atomic update of the remote pointer only.
-      const fresh=await itemChanger.preview(req.user.id,itemId,state.newId);
-      const expected={oldRemoteItemId:state.oldRemoteItemId,newRemoteItemId:state.newId,
-        localEvidenceSha:state.localEvidenceSha,remoteEvidenceSha:state.remoteEvidenceSha};
-      if(!fresh.ok||fresh.localEvidenceSha!==expected.localEvidenceSha||fresh.remoteEvidenceSha!==expected.remoteEvidenceSha){
-        throw Object.assign(new Error('PREVIEW_STALE'),{code:'PREVIEW_STALE'});
-      }
-      const backup=await itemChanger.backup(req.user.id,itemId);
-      const changed=itemChanger.commit(req.user.id,itemId,fresh,expected,backup.path);
-      setFlash(req,'success',`Item ID atualizado (${changed.newRemoteItemId.slice(0,8)}…). Histórico preservado e IDs remotos conciliados. ${changed.review?.quarantined||0} transações aguardam revisão. Sincronização automática pausada; confira as pendências antes de reativar.`);
-    }catch(err){setFlash(req,'error',friendly(err));}
-    return res.redirect(`/pluggy/items/${itemId}`);
+      const operation=itemOperations.start({userId:req.user.id,itemId,newRemoteItemId:state.newId,
+        oldRemoteItemId:state.oldRemoteItemId,localEvidenceSha:state.localEvidenceSha,
+        remoteEvidenceSha:state.remoteEvidenceSha});
+      req.session.pluggyItemChange=null;
+      if(wantsJson)return res.status(202).json({ok:true,operation});
+      setFlash(req,'info','Substituicao iniciada. Consulte o andamento no modal da instituicao.');
+      return res.redirect(`/pluggy/items/${itemId}`);
+    }catch(e){return finishError(friendly(e));}
   });
 
   router.get('/items/:itemId/item-id/review',(req,res)=>{

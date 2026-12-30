@@ -158,6 +158,10 @@ function createRepository(db) {
   function beginRun(userId, itemId, triggerKind = 'manual') {
     const now = ISO();
     return db.transaction(() => {
+      // A replacement worker must not race a new snapshot while it validates
+      // and commits the account / transaction alias mappings.
+      if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_item_replacement_operations'").get()&&
+        db.prepare("SELECT 1 FROM pluggy_item_replacement_operations WHERE user_id=? AND local_item_id=? AND status IN ('queued','validating','backing_up','committing') LIMIT 1").get(userId,itemId))return null;
       // A killed PM2 process must not leave a permanent lock.
       db.prepare(`UPDATE pluggy_sync_runs SET status='ABANDONED', finished_at=?
         WHERE user_id=? AND item_id=? AND status='RUNNING' AND started_at < ?`)

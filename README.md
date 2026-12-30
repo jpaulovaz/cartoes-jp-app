@@ -1,3 +1,12 @@
+## AcerttaPay 8.14.1 - Substituicao de Item ID controlada (Pre-Producao)
+
+- Corrige o fluxo da 8.14.0: o POST de confirmacao apenas registra uma operacao autenticada com CSRF/token em SQLite e responde HTTP 202; uma Worker Thread independente executa a revalidacao Pluggy, backup SQLite consistente e commit atomico.
+- Acompanhar o andamento pelo modal do lapis (consultas GET somente para o proprietario). A operacao persiste no servidor mesmo apos fechar a pagina ou perder a resposta do SWAG. Uma reinicializacao marca a operacao nao concluida como interrompida; sucesso apos commit e recuperado pelo ponteiro remoto e historico auditavel.
+- Nova migration aditiva `src/pluggy/schema-v8141.js`, tabela de operacoes, trava de simultaneidade por Item e impedimento de snapshot enquanto substitui. Nova marcacao obrigatoria mais visivel, responsiva e acessivel.
+- Compras, parcelas, rateios, projecoes, IDs locais e regras financeiras permanecem como na 8.14.0. Nenhuma substituicao de Item e executada ao instalar o pacote.
+- Instalar apenas apos validar o diff e executar `sh scripts/install-preprod-8.14.1.sh --dry-run`; `--execute` cria backup WAL, executa `npm run migrate`, confere integridade e reinicia PM2. Node 20 e suportado; nenhuma nova dependencia ou `.env`.
+- Pre-Producao e homologacao obrigatorias; estado implementado/testado localmente nao equivale a homologado. Ver `docs/releases/8.14.1.md`.
+
 ## AcerttaPay 8.14.0 — Reconexão segura de Item ID Pluggy (Pré-Produção)
 
 MINOR sobre a baseline **8.13.2**: ao recriar um Item na mesma instituição, o AcerttaPay aceita mudanças de IDs remotos de contas/cartões, transações e faturas mediante conferência de identidade e correspondências únicas. **Item e IDs locais permanecem imutáveis**; a migration aditiva guarda aliases, registros históricos, exceções sob revisão e auditoria. Compras, parcelas, rateios, meses fechados e compartilhamentos não são regravados pela substituição. Lançamentos ambíguos e históricos reaparecidos são isolados antes da importação; novos lançamentos posteriores à troca continuam elegíveis após revisão e reativação explícita. Eventos atrasados de Items desativados não recriam conexões antigas. A conta bancária desativada não é reativada silenciosamente.

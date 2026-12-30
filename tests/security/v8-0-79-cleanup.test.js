@@ -77,11 +77,11 @@ test('operacoes de upload possuem limite e tipo de foto restrito', () => {
   assert.ok(runtime.includes("app.disable('x-powered-by')"));
 });
 
-test('scripts de limpeza historicos nao executam em versoes posteriores', () => {
-  const script = read('scripts/remove-v7-legacy-automation.js');
-  const upgrade = read('scripts/preprod-upgrade.sh');
-  assert.match(script, /pkg\.name[^\n]+acerttapay-app/);
-  assert.match(script, /\['7\.0\.0', '8\.0\.0'\]\.includes\(pkg\.version\)/);
-  assert.match(upgrade, /CURRENT_VERSION.*8\.0\.0/);
-  assert.ok(upgrade.indexOf('CURRENT_VERSION') < upgrade.indexOf('node scripts/remove-v7-legacy-automation.js'));
+test('limpeza do repositorio 8.15.2 exige confirmacao e protege caminhos operacionais', () => {
+  const script = read('scripts/cleanup-repository-8.15.2.py');
+  assert.match(script, /--confirm/);
+  assert.match(script, /--dry-run/);
+  assert.match(script, /sha256/);
+  assert.match(script, /symlink/);
+  assert.match(script, /repository-cleanup-v8152/);
 });

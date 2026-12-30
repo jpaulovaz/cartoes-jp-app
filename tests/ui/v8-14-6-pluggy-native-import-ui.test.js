@@ -40,19 +40,21 @@ test('8.14.6: unused UI asset and styles are actually removed',()=>{
   assert.doesNotMatch(css,/\.ap-reconnect-import/);
   assert.doesNotMatch(css,/\.ap-item-review/,'old parallel review styles were removed');
   assert.match(css,/\.ap-item-confirm-tile/,'keep the confirmation of the Item ID change');
-  assert.match(nav,/pluggy-institution-edit\.js\?v=8\.15\.1/);
-  assert.match(nav,/pluggy-item-replacement-v8141\.css\?v=8\.15\.1/);
-  assert.match(sw,/acerttapay-static-v8\.15\.1-pluggy-ux/);
-  assert.match(sw,/pluggy-institution-edit\.js\?v=8\.15\.1/);
-  assert.match(sw,/pluggy-item-replacement-v8141\.css\?v=8\.15\.1/);
+  const pkg=require(path.join(root,'package.json'));
+  const pwa=pkg.pwaAssetVersion || pkg.version;
+  assert.ok(nav.includes('pluggy-institution-edit.js?v='+pwa));
+  assert.ok(nav.includes('pluggy-item-replacement-v8141.css?v='+pwa));
+  assert.ok(sw.includes('acerttapay-static-v'+pwa+'-pluggy-ux'));
+  assert.ok(sw.includes('pluggy-institution-edit.js?v='+pwa));
+  assert.ok(sw.includes('pluggy-item-replacement-v8141.css?v='+pwa));
 });
 
 test('8.14.6: versioning matches lockfile without changes to dependency resolution',()=>{
   const pkg=require(path.join(root,'package.json'));
   const lock=require(path.join(root,'package-lock.json'));
-  assert.equal(pkg.version,'8.15.1');
-  assert.equal(lock.version,'8.15.1');
-  assert.equal(lock.packages[''].version,'8.15.1');
+  assert.match(pkg.version,/^8\.\d+\.\d+$/);
+  assert.equal(lock.version,pkg.version);
+  assert.equal(lock.packages[''].version,pkg.version);
   assert.deepEqual(pkg.dependencies,lock.packages[''].dependencies);
 });
 

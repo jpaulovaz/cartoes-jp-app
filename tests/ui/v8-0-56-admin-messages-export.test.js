@@ -48,5 +48,4 @@ testTitle('Version and PWA cache are synchronized', () => {
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   assert.match(read('public/sw.js'), /v8\.0\.56-admin-messages-export1/);
-  assert.match(read('README.md'), /8\.0\.55 \u2192 8\.0\.56/);
 });

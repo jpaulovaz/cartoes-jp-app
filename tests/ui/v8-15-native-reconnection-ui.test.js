@@ -45,11 +45,12 @@ test('cache and lockfile match current release',()=>{
   const pkg=require('../../package.json'),lock=require('../../package-lock.json');
   const sw=read('public/sw.js');
   const nav=read('views/partials/pluggy/page-nav.ejs');
-  assert.equal(version,'8.15.1');
+  assert.match(version,/^8\.\d+\.\d+$/);
   assert.equal(lock.version,version);
   assert.equal(lock.packages[''].version,version);
   assert.deepEqual(pkg.dependencies,lock.packages[''].dependencies);
-  assert.match(sw,/acerttapay-static-v8\.15\.1-pluggy-ux/);
-  assert.match(nav,/pluggy-institution-edit\.js\?v=8\.15\.1/);
-  assert.match(nav,/pluggy-item-replacement-v8141\.css\?v=8\.15\.1/);
+  const pwa=pkg.pwaAssetVersion || pkg.version;
+  assert.ok(sw.includes('acerttapay-static-v'+pwa+'-pluggy-ux'));
+  assert.ok(nav.includes('pluggy-institution-edit.js?v='+pwa));
+  assert.ok(nav.includes('pluggy-item-replacement-v8141.css?v='+pwa));
 });

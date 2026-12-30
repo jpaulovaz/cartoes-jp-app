@@ -1,22 +1,29 @@
-# AcerttaPay 8.0.4 — upgrade de Pré-Produção
+# Pré-Produção — atualização segura do AcerttaPay
 
-## Incremental 8.0.3 → 8.0.4
+Última revisão: 8.15.2. Este roteiro não homologa o software automaticamente.
 
-1. Confirmar a instalação completa 8.0.3 e manter backup operacional consistente do SQLite (WAL) pela política de segurança habitual.
-2. Aplicar somente o incremental 8.0.4 sobre 8.0.3; conferir diff, seguir fluxo Git e `git pull` no servidor.
-3. Reiniciar Node/PM2 e fechar/reabrir o PWA para o cache `acerttapay-static-v8.0.4-summary-polish1` e `acerttapay-runtime-v8.0.4-summary-polish1`.
-4. Sem nova migration, alteração de `.env`, `npm install`/`npm ci` ou rebuild de dependências.
+1. Confirmar a baseline pelo `package.json` e `package-lock.json`, executar os testes
+   relevantes e revisar o diff antes de publicar a branch `desenvolvimento`.
+2. O `git pull --ff-only` aplica inclusões, modificações e **exclusões que tenham sido
+   commitadas com `git rm`**; sobrepor um ZIP incremental sozinho não exclui arquivos.
+3. Para a higiene 8.15.2, rodar na cópia de trabalho:
+   `python3 scripts/cleanup-repository-8.15.2.py` (dry-run por padrão).
+   Após conferir os alvos e confirmar, usar
+   `python3 scripts/cleanup-repository-8.15.2.py --execute --confirm LIMPAR_8_15_2`.
+   Nenhum arquivo fora da lista de hashes será removido; arquivos modificados bloqueiam.
+4. No servidor, executar:
 
-## Homologação dirigida
+   ```bash
+   cd /opt/cartoes-jp-app
+   git pull --ff-only
+   node -p "require('./package.json').version"
+   sh scripts/install-preprod-8.15.2.sh --dry-run
+   sh scripts/install-preprod-8.15.2.sh --execute
+   ```
 
-- `/summary` Desktop em larguras ≥1366 px, claro/escuro: resumo com quatro indicadores e linha separadora, cabeçalhos sem faixas vazias nas três tabelas.
-- Tabelas Desktop: valores longos alinhados e sem quebra em **Valor pago / Valor recebido**, lápis separado, datas e pagamentos editáveis, mês fechado protegido.
-- Distribuição: rótulo **Compartilhar**, WhatsApp para administradores com contato, ícone universal para os demais; links e permissões intactos.
-- Acertos por pessoa e Distribuição: miniatura local > foto vinculada somente com amizade ativa > iniciais; dois primeiros nomes na mesma linha na Distribuição, mantendo o título com o nome completo; confirmar com nomes longos em Desktop e rolagem horizontal no Mobile.
-- Mobile/PWA: composição preservada em 320/360/390 px, rótulos financeiros atualizados, sem overflow ou mudança de fluxo.
-- Atualização das métricas e progresso depois do salvamento confirmado, valor negativo com contraste em claro/escuro.
-- Regressão `/bank-account`, compras, compartilhamento e Pluggy.
+5. Conferir PM2, endpoints, logs e interface; declarar homologação somente após testes reais.
 
-## Rollback
-
-Restaurar arquivos da 8.0.3 e reiniciar Node/PM2; fechar e reabrir PWA. Banco não exige downgrade.
+Este PATCH não contém migration, dependências ou mudanças dos assets do PWA. Nenhum
+backup de banco é necessário **por causa da limpeza de arquivos**, mas a política de
+backup habitual do ambiente permanece. Rollback: reverter o commit de higiene ou
+restaurar a revisão 8.15.1 do código e reiniciar PM2; banco e `.env` permanecem intactos.

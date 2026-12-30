@@ -44,9 +44,10 @@ test('8.3.2: modal financeiro preservado na versão 8.3.3 e assets renovados', (
   assert.equal(lock.version, pack.version);
   assert.equal(lock.packages[''].version, pack.version);
   assert.deepEqual(pack.dependencies, lock.packages[''].dependencies);
-  assert.ok(header.includes('/app.js?v=' + pack.version));
-  assert.ok(sw.includes('/app.js?v=' + pack.version));
-  assert.ok(sw.includes('acerttapay-static-v' + pack.version + '-'));
-  assert.ok(sw.includes('acerttapay-runtime-v' + pack.version + '-'));
+  const pwaVersion = pack.pwaAssetVersion || pack.version;
+  assert.ok(header.includes('/app.js?v=' + pwaVersion));
+  assert.ok(sw.includes('/app.js?v=' + pwaVersion));
+  assert.ok(sw.includes('acerttapay-static-v' + pwaVersion + '-'));
+  assert.ok(sw.includes('acerttapay-runtime-v' + pwaVersion + '-'));
   assert.match(header, /\/finance-control-v820\.js\?v=8\.3\.1/);
 });

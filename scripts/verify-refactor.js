@@ -72,7 +72,7 @@ const required = [
 
   'views/admin.ejs', 'views/admin-messages.ejs',
 
-  'src/routes/monthTools.routes.js', 'src/services/monthTools.service.js', 'src/repositories/monthTools.repository.js', 'docs/releases/8.1.5.md',
+  'src/routes/monthTools.routes.js', 'src/services/monthTools.service.js', 'src/repositories/monthTools.repository.js', 
   'src/pix.js', 'src/brazil-locations.js', 'src/routes/socialShare.routes.js',
 
   'src/messageCatalog.js', 'src/services/databaseMaintenance.service.js',
@@ -101,15 +101,15 @@ const required = [
 
   'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs',
 
-  'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
+  'tests/pluggy/v7-14-bank-accounts.test.js',   
 
-  'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md',
+   
 
-  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md',
+  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 
 
-  'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'docs/releases/8.0.1.md', 'docs/releases/8.0.2.md', 'docs/releases/8.0.3.md', 'docs/releases/8.0.4.md', 'docs/releases/8.0.5.md', 'docs/releases/8.0.7.md', 'tests/ui/v8-0-6-summary-mobile-visual.test.js', 'tests/ui/v8-0-5-summary-pending.test.js', 'tests/ui/v8-0-4-summary-desktop-polish.test.js', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js',
+  'public/design-system.css',              'tests/ui/v8-0-4-summary-desktop-polish.test.js', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js',
 
-    'docs/releases/8.0.14.md',  'docs/releases/8.0.9.md', 'docs/releases/8.0.10.md', 'tests/ui/v8-0-10-detail-polish.test.js', 'docs/releases/8.0.11.md', 'tests/ui/v8-0-11-detail-modal-rows.test.js', 'src/services/dashboardPreview.service.js', 'docs/releases/8.0.12.md', 'tests/ui/v8-0-12-detail-preview.test.js', 'docs/releases/8.0.14.md', 'docs/releases/8.0.15.md', 'docs/releases/8.0.18.md', 'docs/releases/8.0.19.md', 'docs/releases/8.0.20.md', 'docs/releases/8.0.21.md', 'docs/releases/8.0.22.md', 'docs/releases/8.0.23.md', 'tests/ui/v8-0-22-cards-month-nav.test.js', 'tests/ui/v8-0-21-month-compact-batch.test.js', 'tests/finance/v8-0-19-geral-historical-summary-consistency.test.js', 'tests/ui/v8-0-16-geral-summary-cards.test.js', 'src/repositories/geralRadar.repository.js', 'src/services/geralRadar.service.js', 'tests/ui/v8-0-15-geral-radar.test.js', 'tests/ui/v8-0-13-detail-descriptions.test.js',
+        'tests/ui/v8-0-10-detail-polish.test.js',  'tests/ui/v8-0-11-detail-modal-rows.test.js', 'src/services/dashboardPreview.service.js',  'tests/ui/v8-0-12-detail-preview.test.js',         'tests/ui/v8-0-22-cards-month-nav.test.js', 'tests/ui/v8-0-21-month-compact-batch.test.js', 'tests/finance/v8-0-19-geral-historical-summary-consistency.test.js', 'tests/ui/v8-0-16-geral-summary-cards.test.js', 'src/repositories/geralRadar.repository.js', 'src/services/geralRadar.service.js', 'tests/ui/v8-0-15-geral-radar.test.js', 'tests/ui/v8-0-13-detail-descriptions.test.js',
 
   'src/sharing/schema-v800.js', 'src/sharing/repository.js', 'src/sharing/service.js', 'src/controllers/purchaseSharing.controller.js', 'src/routes/purchaseSharing.routes.js',
 
@@ -373,7 +373,7 @@ fail(runtime.includes('upsertPersonPaymentsForMonth') && runtime.includes('getLo
 
 fail(migration.includes('CREATE TABLE IF NOT EXISTS person_payments') && migration.includes('idx_payments_user'), 'Migração de restauração de pagamentos manuais ausente');
 
-fail(exists('scripts/restore-local-payments.py'), 'Utilitário de recuperação de pagamentos históricos ausente');
+// Utilitario historico removido na 8.15.2; recuperavel no historico Git.
 
 fail(migration.includes("require('./migrate-v5-remove-sharing')(db)"), 'Migração v5 não é chamada');
 

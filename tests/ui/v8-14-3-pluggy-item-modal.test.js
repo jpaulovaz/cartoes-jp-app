@@ -159,7 +159,8 @@ test('UI/asset versions and old-operation history are scoped to modal',()=>{
   const sw=fs.readFileSync(path.join(root,'public/sw.js'),'utf8');
   assert.match(view,/data-item-id-operation-history/);
   assert.match(view,/data-item-id-operation-history-text/);
-  const version=require('../../package.json').version;
+  const pkg=require('../../package.json');
+  const version=pkg.pwaAssetVersion || pkg.version;
   assert.ok(nav.includes('pluggy-institution-edit.js?v='+version));
   assert.ok(sw.includes('acerttapay-static-v'+version+'-pluggy'));
   assert.ok(sw.includes('pluggy-institution-edit.js?v='+version));

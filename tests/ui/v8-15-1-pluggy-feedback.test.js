@@ -161,14 +161,15 @@ test('8.15.1: versioning, PWA cache and native preview remain consistent',()=>{
   const lock=JSON.parse(read('package-lock.json'));
   const sw=read('public/sw.js');
   const header=read('views/partials/header.ejs');
-  assert.equal(pkg.version,'8.15.1');
+  assert.match(pkg.version,/^8\.\d+\.\d+$/);
   assert.equal(lock.version,pkg.version);
   assert.equal(lock.packages[''].version,pkg.version);
   assert.deepEqual(pkg.dependencies,lock.packages[''].dependencies);
-  assert.match(sw,/acerttapay-static-v8\.15\.1-pluggy-ux/);
+  const pwa=pkg.pwaAssetVersion || pkg.version;
+  assert.ok(sw.includes('acerttapay-static-v'+pwa+'-pluggy-ux'));
   for(const asset of ['design-system.css','app.js']){
-    assert.ok(header.includes('/'+asset+'?v=8.15.1'));
-    assert.ok(sw.includes('/'+asset+'?v=8.15.1'));
+    assert.ok(header.includes('/'+asset+'?v='+pwa));
+    assert.ok(sw.includes('/'+asset+'?v='+pwa));
   }
   const routes=read('src/pluggy/routes.js');
   assert.match(routes,/previewer\.preview\(req\.user\.id,itemId,policy,req\.query\)/);

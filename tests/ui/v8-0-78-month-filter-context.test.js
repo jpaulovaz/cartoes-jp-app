@@ -167,5 +167,4 @@ test('8.0.78: versao, cache, instalacao e artefatos coerentes', () => {
   assertReleaseMetadata();
   assert.match(sw,/'\/month-filter-session\.js'/);
   assert.match(read('views/partials/header.ejs'),/<script src="\/month-filter-session\.js"><\/script>/);
-  assert.match(read('README.md'),/Atualizacao 8\.0\.78/);
 });

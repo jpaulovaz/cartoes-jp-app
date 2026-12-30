@@ -56,7 +56,6 @@ test('8.0.54 Pix: mesma página, servidor e proteção de secret existentes',()=
  assert.equal(view.includes('pluggySecret'),false);
  assert.match(view,/data-settings-prototype="8\.0\.54"/);
  assert.match(read('public/sw.js'),/v8\.0\.54-settings-pix-compact1/);
- assert.match(read('README.md'),/Atualização 8\.0\.54/);
  assert.match(read('docs\/releases\/8.0.54.md'),/POST \/settings\/pix/);
  const pkg=JSON.parse(read('package.json'));const lock=JSON.parse(read('package-lock.json'));
  assert.equal(pkg.version,'8.0.54');assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);

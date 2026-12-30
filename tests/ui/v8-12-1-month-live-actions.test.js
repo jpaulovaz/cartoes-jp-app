@@ -138,6 +138,7 @@ test('8.12.1: UI mostra progresso discreto, sem bloquear tela; assets/versioname
     assert.ok(hit, `O HTML deve carregar ${asset}`);
     assert.ok(sw.includes(`'${asset}?v=${hit[1]}'`), `Cache nao corresponde a versao de ${asset}`);
   }
-  assert.ok(sw.includes(`'/app.js?v=${pkg.version}'`));
-  assert.ok(header.includes(`app.js?v=${pkg.version}`));
+  const assetsVersion = pkg.pwaAssetVersion || pkg.version;
+  assert.ok(sw.includes(`'/app.js?v=${assetsVersion}'`));
+  assert.ok(header.includes(`app.js?v=${assetsVersion}`));
 });

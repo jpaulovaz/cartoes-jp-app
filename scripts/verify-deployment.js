@@ -38,9 +38,9 @@ fail(lock?.packages?.['node_modules/nodemailer']?.version === '6.10.1', 'lock fi
 
 const required = [
 
-  'server.js', 'server.runtime.js', 'scripts/migrate.js', 'scripts/retire-monthly-finances-preprod.py', 'src/routes/monthTools.routes.js', 'src/services/monthTools.service.js', 'src/repositories/monthTools.repository.js', 'docs/releases/8.1.5.md', 'scripts/cleanup-preprod.js',
+  'server.js', 'server.runtime.js', 'scripts/migrate.js',  'src/routes/monthTools.routes.js', 'src/services/monthTools.service.js', 'src/repositories/monthTools.repository.js',  
 
-  'scripts/remove-v7-legacy-automation.js', 'DELETE_FILES_7.0.0.txt',
+   
 
   'src/pluggy/migrations.js', 'src/pluggy/schema-v74.js', 'src/pluggy/local-card-sharing-v74.js', 'src/pluggy/routes.js', 'src/pluggy/finance-l4.js', 'src/pluggy/identity-migration-l734.js', 'src/pluggy/schema-v734.js', 'scripts/reset-pluggy-preprod.js',
 
@@ -52,13 +52,13 @@ const required = [
 
   'src/purchase-categories/schema-v712.js', 'src/routes/purchaseCategories.routes.js', 'src/controllers/purchaseCategories.controller.js', 'src/services/purchaseCategories.service.js',
 
-  'views/partials/settings/categories-section.ejs', 'tests/ui/v7-12-category-settings-picklists.test.js', 'tests/ui/v7-12-2-settings-stack-modal-parity.test.js', 'tests/ui/v7-12-3-settings-refinements.test.js', 'tests/ui/v7-12-4-mobile-purchase-filters.test.js', 'tests/ui/v7-12-5-mobile-pluggy-alignment.test.js', 'tests/purchase-categories/v7-12-category-lifecycle.test.js', 'docs/releases/7.13.1.md',
+  'views/partials/settings/categories-section.ejs',      'tests/purchase-categories/v7-12-category-lifecycle.test.js', 
 
-  'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js', 'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs', 'tests/pluggy/v7-14-bank-accounts.test.js', 'tests/ui/v7-14-bank-account-ui.test.js', 'tests/ui/v7-14-2-bank-account-financial-position.test.js', 'tests/ui/v7-14-3-bank-account-scope-polish.test.js',
+  'src/bank-accounts/schema-v714.js', 'src/repositories/bankAccounts.repository.js', 'src/services/bankAccounts.service.js', 'src/controllers/bankAccounts.controller.js', 'src/routes/bankAccounts.routes.js', 'views/bank-account.ejs', 'tests/pluggy/v7-14-bank-accounts.test.js',   
 
-  'tests/ui/v7-14-5-consolidated-polish.test.js', 'docs/releases/7.14.5.md',
+   
 
-  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js', 'docs/releases/7.14.6.md', 'docs/releases/7.16.0.md', 'docs/releases/7.16.1.md', 'docs/releases/8.0.0.md', 'docs/releases/8.0.1.md', 'docs/releases/8.0.2.md', 'docs/releases/8.0.3.md', 'docs/releases/8.0.4.md', 'docs/releases/8.0.5.md', 'docs/releases/8.0.6.md', 'docs/releases/8.0.7.md', 'docs/releases/8.0.8.md', 'docs/releases/8.0.9.md', 'docs/releases/8.0.10.md', 'tests/ui/v8-0-10-detail-polish.test.js', 'docs/releases/8.0.11.md', 'tests/ui/v8-0-11-detail-modal-rows.test.js', 'src/services/dashboardPreview.service.js', 'docs/releases/8.0.12.md', 'tests/ui/v8-0-12-detail-preview.test.js', 'docs/releases/8.0.14.md', 'docs/releases/8.0.15.md', 'docs/releases/8.0.18.md', 'docs/releases/8.0.19.md', 'docs/releases/8.0.20.md', 'docs/releases/8.0.21.md', 'tests/ui/v8-0-21-month-compact-batch.test.js', 'tests/finance/v8-0-19-geral-historical-summary-consistency.test.js', 'tests/ui/v8-0-16-geral-summary-cards.test.js', 'src/repositories/geralRadar.repository.js', 'src/services/geralRadar.service.js', 'views/partials/geral-month-card.ejs', 'views/partials/geral-month-cards.ejs', 'tests/ui/v8-0-15-geral-radar.test.js', 'tests/ui/v8-0-13-detail-descriptions.test.js',   'docs/releases/8.0.14.md',  'tests/ui/v8-0-8-summary-payment-actions.test.js', 'tests/ui/v8-0-7-summary-mobile-vertical-center.test.js', 'tests/ui/v8-0-6-summary-mobile-visual.test.js', 'tests/ui/v8-0-5-summary-pending.test.js', 'tests/ui/v8-0-4-summary-desktop-polish.test.js', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js', 'public/design-system.css', 'tests/ui/v7-16-visual-consolidation.test.js', 'tests/ui/v7-16-1-bank-account-reference-hotfix.test.js',
+  'src/services/pluggyItemLifecycle.service.js', 'tests/pluggy/v7-14-6-webhook-item-lifecycle.test.js',               'tests/ui/v8-0-10-detail-polish.test.js',  'tests/ui/v8-0-11-detail-modal-rows.test.js', 'src/services/dashboardPreview.service.js',  'tests/ui/v8-0-12-detail-preview.test.js',       'tests/ui/v8-0-21-month-compact-batch.test.js', 'tests/finance/v8-0-19-geral-historical-summary-consistency.test.js', 'tests/ui/v8-0-16-geral-summary-cards.test.js', 'src/repositories/geralRadar.repository.js', 'src/services/geralRadar.service.js', 'views/partials/geral-month-card.ejs', 'views/partials/geral-month-cards.ejs', 'tests/ui/v8-0-15-geral-radar.test.js', 'tests/ui/v8-0-13-detail-descriptions.test.js',         'tests/ui/v8-0-4-summary-desktop-polish.test.js', 'tests/ui/v8-0-2-month-sharing-avatar-ring.test.js', 'tests/ui/v8-0-3-summary-consolidation.test.js', 'tests/sharing/v8-0-1-delivery-status.test.js', 'tests/ui/v8-0-1-navigation-pin-modal.test.js', 'public/design-system.css',  
 
   'src/repositories/cards.repository.js', 'src/services/cards.service.js', 'src/services/purchaseAttention.service.js', 'src/db/attentionNotificationMigration.js', 'views/cards.ejs', 'views/partials/credit-card-front.ejs',
 
@@ -66,11 +66,9 @@ const required = [
 
   'src/sharing/schema-v800.js', 'src/sharing/repository.js', 'src/sharing/service.js', 'src/controllers/purchaseSharing.controller.js', 'src/routes/purchaseSharing.routes.js',
 
-  'views/sharing-duplicate.ejs', 'views/sharing-contest.ejs', 'views/sharing-resend.ejs', 'tests/sharing/v8-0-purchase-sharing.test.js', 'tests/sharing/v8-0-sharing-integration.test.js', 'docs/releases/8.0.0.md',
+  'views/sharing-duplicate.ejs', 'views/sharing-contest.ejs', 'views/sharing-resend.ejs', 'tests/sharing/v8-0-purchase-sharing.test.js', 'tests/sharing/v8-0-sharing-integration.test.js', 
 
-  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', 'tests/ui/v6-1-navigation-installments.test.js'
-
-];
+  'tests/pluggy/fin-07c1-shared-finance.test.js', 'tests/pluggy/v6-1-installment-groups.test.js', 'tests/pluggy/v7-1-category-backfill.test.js', 'tests/pluggy/v7-11-category-localization.test.js', 'tests/ui/ui-07bcd1-settings-layout.test.js', ];
 
 required.forEach((rel) => fail(exists(rel), `arquivo essencial ausente: ${rel}`));
 
@@ -106,9 +104,7 @@ obsolete.forEach((rel) => fail(!exists(rel), `artefato obsoleto ainda presente: 
 
 
 
-const cleanupPreprod = read('scripts/cleanup-preprod.js');
-
-fail(cleanupPreprod.includes("pkg.version !== '8.0.0'"), 'cleanup-preprod nao corresponde a versao 8.0.0');
+// O upgrade 8.0.0 e a antiga limpeza v7 foram aposentados na 8.15.2.
 
 
 

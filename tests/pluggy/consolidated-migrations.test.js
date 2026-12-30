@@ -28,13 +28,15 @@ test('migratePluggyAll aplica a cadeia final na ordem e e idempotente',()=>{
     const first=migratePluggyAll(db);
     const second=migratePluggyAll(db);
     assert.deepEqual(first.steps,second.steps);
-    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1','7.1','7.3.4','7.4.0','7.8.0','7.11.0','7.13.0','7.13.1','8.12.0','8.14.0','8.14.1']);
+    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1','7.1','7.3.4','7.4.0','7.8.0','7.11.0','7.13.0','7.13.1','8.12.0','8.14.0','8.14.1','8.14.5']);
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_financial_bank_identity'").get());
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_txn_duplicate_lookup'").get());
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_webhook_events_pending'").get());
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_webhook_configs_enabled'").get());
     const tables=new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r=>r.name));
     for(const name of ['pluggy_credentials','pluggy_items','pluggy_account_links','pluggy_card_endings','pluggy_import_policies','pluggy_financial_links','pluggy_seen_transactions','pluggy_card_ending_shares','pluggy_duplicate_cases','pluggy_shared_financial_links','pluggy_openfinance_directory_meta','pluggy_openfinance_organisations','pluggy_institution_logo_cache','pluggy_category_catalog','pluggy_category_mappings','pluggy_webhook_events','pluggy_webhook_configs']) assert.ok(tables.has(name),name);
+    assert.ok(tables.has('pluggy_reconnection_import_jobs'));
+    assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='ux_pluggy_reconnection_import_active'").get());
     const cols=db.prepare('PRAGMA table_info(pluggy_card_ending_shares)').all().map(r=>r.name);
     assert.ok(cols.includes('recipient_card_id'));
     const itemCols=db.prepare('PRAGMA table_info(pluggy_items)').all().map(r=>r.name);

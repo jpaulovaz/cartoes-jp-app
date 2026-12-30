@@ -19,6 +19,7 @@ const { createBankAccountsService } = require('../services/bankAccounts.service'
 const { createItemIdReplacementService, TTL_MS } = require('./item-id-replacement');
 const {createItemIdReviewService}=require('./item-id-review-v814');
 const {createItemReplacementOperations}=require('./item-replacement-operations-v8141');
+const {createReconnectionImportService}=require('./reconnection-import-v8145');
 
 const messages = {
   HTTP_400: 'Solicitacao rejeitada pela Pluggy.',
@@ -58,6 +59,16 @@ const messages = {
   REVIEW_STALE: 'As pendências ou as compras locais mudaram. Recarregue a revisão antes de confirmar.',
   REVIEW_NOT_PENDING: 'A transação não está mais aguardando revisão.',
   REVIEW_ALREADY_LINKED: 'Esta transação já foi vinculada a um registro local.',
+  IMPORT_SELECTION_INVALID: 'Selecione até 250 compras autorizadas, sem repetições.',
+  IMPORT_CONFIRM_REQUIRED: 'Confirme o lote antes de iniciar a importação.',
+  IMPORT_REPLACEMENT_REQUIRED: 'Esta instituição não possui reconexão substituída.',
+  IMPORT_ITEM_DELETED: 'A conexão atual não está disponível na Pluggy.',
+  IMPORT_ALREADY_RUNNING: 'Já existe um lote de importação em andamento.',
+  IMPORT_STALE: 'O Item ID ou a seleção mudou. Atualize a página antes de continuar.',
+  IMPORT_NOT_APPROVED: 'A seleção contém lançamentos que não foram autorizados como novos.',
+  IMPORT_CARD_UNLINKED: 'Associe um cartão local ativo antes de importar.',
+  IMPORT_ALREADY_SUPPRESSED: 'Há lançamentos excluídos ou bloqueados anteriormente; não serão recriados.',
+  IMPORT_INTERRUPTED: 'A execução foi interrompida. Consulte o relatório antes de reenviar.',
   ITEM_REPLACEMENT_REVIEW_REQUIRED: 'Revise as transações pendentes antes de reativar a sincronização ou mudar a política.',
   ITEM_REPLACEMENT_PAUSED: 'A sincronização financeira da conexão substituída está pausada. Revise as pendências e reative conscientemente.',
   NETWORK_OR_PARSE_ERROR: 'Falha na consulta. Confira a internet e tente novamente. Dados anteriores preservados.',
@@ -192,6 +203,17 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   const itemOperations=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_item_replacement_operations'").get()
     ? createItemReplacementOperations({db}):null;
   const itemReview=createItemIdReviewService(db,repo);
+  const importApproved=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pluggy_reconnection_import_jobs'").get()
+    ? createReconnectionImportService({db,repo,finance,fetchOptions:clientOpts,
+        onImported:({userId,itemId,report})=>{
+          if(duplicates){
+            const newCases=report.created?duplicates.scanOwnerImported(userId,itemId,{notify:false}):0;
+            if(newCases||report.duplicate_new)duplicates.emitNewCases(userId,newCases+Number(report.duplicate_new||0));
+            if(report.created)duplicates.scanRecipientSharesForOwner(userId,itemId,{notify:true});
+          }
+          if(report.created)(purchaseSharingService||shares)?.syncRecipientProjectionsForOwner?.(userId,itemId,
+            {notifyDuplicates:true,source:'reconnect_import'});
+        }}) : null;
   const redirectAccount=(itemId,accountId)=>`/pluggy/items/${itemId}/accounts/${accountId}`;
   function itemFor(req) {
     const itemId=validateUuid(req.params.itemId);
@@ -492,6 +514,40 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
         confirm:body.confirm,expectedDigest:body.digest
       });
       return res.json({ok:true,...result});
+    }catch(e){return res.status(409).json({ok:false,error:friendly(e)});}
+  });
+
+  // Owner-approved reconnection purchases: explicit one-time batch import.
+  // Only signed-in owners; every remote identity and financial decision is
+  // revalidated server-side. No general policy change or automatic import.
+  router.get('/items/:itemId/item-id/import-approved',(req,res)=>{
+    try{
+      if(!importApproved)throw Object.assign(new Error('MIGRATION_REQUIRED'),{code:'MIGRATION_REQUIRED'});
+      const itemId=validateUuid(req.params.itemId);
+      return res.json({ok:true,...importApproved.list(req.user.id,itemId),job:importApproved.latest(req.user.id,itemId)});
+    }catch(e){return res.status(409).json({ok:false,error:friendly(e)});}
+  });
+  router.post('/items/:itemId/item-id/import-approved/start',csrfCheck,(req,res)=>{
+    try{
+      if(!importApproved)throw Object.assign(new Error('MIGRATION_REQUIRED'),{code:'MIGRATION_REQUIRED'});
+      const itemId=validateUuid(req.params.itemId);
+      const result=importApproved.start(req.user.id,itemId,{
+        entries:req.body?.entries,confirm:req.body?.confirm,expectedDigest:req.body?.digest});
+      return res.status(202).json({ok:true,job:result});
+    }catch(e){return res.status(409).json({ok:false,error:friendly(e)});}
+  });
+  router.get('/items/:itemId/item-id/import-approved/jobs/latest',(req,res)=>{
+    try{
+      if(!importApproved)throw Object.assign(new Error('MIGRATION_REQUIRED'),{code:'MIGRATION_REQUIRED'});
+      const itemId=validateUuid(req.params.itemId);
+      return res.json({ok:true,job:importApproved.latest(req.user.id,itemId)});
+    }catch(e){return res.status(409).json({ok:false,error:friendly(e)});}
+  });
+  router.get('/items/:itemId/item-id/import-approved/jobs/:jobId',(req,res)=>{
+    try{
+      if(!importApproved)throw Object.assign(new Error('MIGRATION_REQUIRED'),{code:'MIGRATION_REQUIRED'});
+      const itemId=validateUuid(req.params.itemId);
+      return res.json({ok:true,job:importApproved.get(req.user.id,itemId,req.params.jobId)});
     }catch(e){return res.status(409).json({ok:false,error:friendly(e)});}
   });
 

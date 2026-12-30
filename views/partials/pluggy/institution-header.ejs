@@ -19,3 +19,31 @@
     </div>
   </div>
 </header>
+
+<% if(item.remote_item_id && String(item.remote_item_id).toLowerCase()!==String(item.item_id).toLowerCase()){ %>
+<section class="ap-reconnect-import hidden" data-reconnect-import
+  data-import-url="/pluggy/items/<%= item.item_id %>/item-id/import-approved"
+  aria-label="Importação de compras autorizadas após reconexão">
+  <input type="hidden" data-import-csrf value="<%= pluggyCSRF %>">
+  <div class="ap-reconnect-import-head">
+    <div>
+      <h2>Compras autorizadas na reconexão</h2>
+      <p>Decisões já registradas. Selecione as compras que deseja importar agora.</p>
+    </div>
+    <span class="ap-reconnect-import-count" data-import-count></span>
+  </div>
+  <div class="ap-reconnect-import-summary" data-import-summary role="status" aria-live="polite"></div>
+  <div class="ap-reconnect-import-toolbar">
+    <label><input type="checkbox" data-import-select-all> Selecionar todas as disponíveis</label>
+    <span data-import-selected>0 selecionadas</span>
+  </div>
+  <div class="ap-reconnect-import-list" data-import-list></div>
+  <div class="ap-reconnect-import-actions">
+    <button type="button" class="op-btn op-btn-primary op-btn--compact" data-import-start disabled>Importar selecionadas agora</button>
+    <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-import-refresh>Atualizar lista</button>
+  </div>
+  <div class="ap-reconnect-import-job hidden" data-import-job role="status" aria-live="polite"></div>
+  <div class="ap-reconnect-import-report" data-import-report></div>
+  <p class="ap-reconnect-import-note">Antes de importar, o AcerttaPay verifica novamente compras existentes, cartão, competência e meses fechados. A política de sincronização não é alterada. Movimentações bancárias são tratadas separadamente.</p>
+</section>
+<% } %>

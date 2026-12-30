@@ -24,12 +24,18 @@ function createRemoteIdBridge(db,userId,itemId){
     FROM pluggy_item_transaction_aliases WHERE user_id=? AND local_item_id=?`).all(userId,itemId);
   const bills=db.prepare(`SELECT remote_account_id,remote_bill_id,local_bill_id
     FROM pluggy_item_bill_aliases WHERE user_id=? AND local_item_id=?`).all(userId,itemId);
-  const holds=db.prepare(`SELECT remote_account_id,remote_transaction_id FROM pluggy_item_replacement_holds
-    WHERE user_id=? AND local_item_id=? AND (reviewed_at IS NULL OR review_decision='ignored')`).all(userId,itemId);
+  const holds=db.prepare(`SELECT remote_account_id,remote_transaction_id,review_decision,reviewed_at
+    FROM pluggy_item_replacement_holds WHERE user_id=? AND local_item_id=?`).all(userId,itemId);
   const accountMap=new Map(aliases.map(r=>[lower(r.remote_account_id),lower(r.local_account_id)]));
   const txMap=new Map(transactions.map(r=>[key(r.remote_account_id,r.remote_transaction_id),lower(r.local_transaction_id)]));
   const billMap=new Map(bills.map(r=>[key(r.remote_account_id,r.remote_bill_id),lower(r.local_bill_id)]));
-  const heldTx=new Set(holds.map(r=>key(r.remote_account_id,r.remote_transaction_id)));
+  const heldTx=new Set(holds.filter(r=>!r.reviewed_at||r.review_decision==='ignored')
+    .map(r=>key(r.remote_account_id,r.remote_transaction_id)));
+  // An explicit, owner-confirmed decision is authoritative for this remote ID.
+  // Historical heuristics must not silently quarantine it again. The financial
+  // import still checks duplicates, card, competence and closed months.
+  const independent=new Set(holds.filter(r=>r.reviewed_at&&r.review_decision==='independent')
+    .map(r=>key(r.remote_account_id,r.remote_transaction_id)));
   const knownNew=new Set(),oldSignatures=new Set();
   const historical=[
     ['credit','pluggy_transactions'],['bank','pluggy_bank_transactions']
@@ -56,6 +62,7 @@ function createRemoteIdBridge(db,userId,itemId){
   function holdReason(remoteAccountId,tx){
     const idKey=key(remoteAccountId,tx?.id);
     if(heldTx.has(idKey))return 'PREEXISTING_HOLD';
+    if(independent.has(idKey))return null;
     if(txMap.has(idKey))return null;
     const localAcc=accountMap.get(lower(remoteAccountId))||lower(remoteAccountId);
     if(knownNew.has(key(localAcc,tx?.id)))return null;

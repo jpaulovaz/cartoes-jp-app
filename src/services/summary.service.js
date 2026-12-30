@@ -19,9 +19,12 @@ function createSummaryService(deps = {}) {
     // Controle Financeiro: datas efetivas. Cartoes: competencia das faturas.
     const financeFlow = typeof deps.getFinanceCashFlow === 'function'
       ? deps.getFinanceCashFlow(userId, parsed.year, parsed.month) : null;
+    const ownCardExpenses = new Map((viewModel.ownCardMonthlyTrend || []).map(row => [String(row.key), Number(row.total_cents || 0)]));
     const cardPayments = financeFlow && typeof repository.getCardPaymentsForMonths === 'function'
       ? repository.getCardPaymentsForMonths(userId, financeFlow.points) : new Map();
-    const financeCashFlow = combineAnalyticsFlow(financeFlow, cardPayments, viewModel.cardsPanel);
+    const personReceipts = financeFlow && typeof repository.getOtherPersonPaymentsForMonths === 'function'
+      ? repository.getOtherPersonPaymentsForMonths(userId, viewModel.analyticsScope?.selfPersonId, financeFlow.points) : new Map();
+    const financeCashFlow = combineAnalyticsFlow(financeFlow, {ownCardExpenses, cardPayments, personReceipts, cardsPanel:viewModel.cardsPanel});
     return { viewModel: { ...viewModel, financeCashFlow, activeAnalyticsTab: filters.tab === 'flow' ? 'flow' : 'overview' } };
   }
 

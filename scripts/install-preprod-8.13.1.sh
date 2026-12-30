@@ -1,5 +1,5 @@
 #!/bin/sh
-# AcerttaPay 8.13.0: alteracoes somente leitura em Analytics. Sem migracao.
+# AcerttaPay 8.13.1: correcao de Fluxo pessoal, somente leitura em Analytics. Sem migracao.
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-}" in
@@ -8,10 +8,10 @@ case "${1:-}" in
     node -p "'AcerttaPay ' + require('./package.json').version"
     exit 0 ;;
   '') ;;
-  *) echo 'Uso: sh scripts/install-preprod-8.13.0.sh [--dry-run]' >&2; exit 2 ;;
+  *) echo 'Uso: sh scripts/install-preprod-8.13.1.sh [--dry-run]' >&2; exit 2 ;;
 esac
 version=$(node -p "require('./package.json').version")
-[ "$version" = '8.13.0' ] || { echo "BLOQUEADO: esperado 8.13.0, encontrado $version" >&2; exit 1; }
+[ "$version" = '8.13.1' ] || { echo "BLOQUEADO: esperado 8.13.1, encontrado $version" >&2; exit 1; }
 node -e "const p=require('./package.json'),l=require('./package-lock.json');if(p.version!==l.version||p.version!==l.packages[''].version)process.exit(1)"
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   branch=$(git branch --show-current)
@@ -31,5 +31,5 @@ npm run verify:summary
 npm run verify:summary-ui
 command -v pm2 >/dev/null 2>&1 || { echo 'BLOQUEADO: PM2 ausente.' >&2; exit 1; }
 pm2 restart acerttapay --update-env
-printf '%s\n' 'ACERTTAPAY_8_13_0_INSTALADO_PENDENTE_HOMOLOGACAO'
+printf '%s\n' 'ACERTTAPAY_8_13_1_INSTALADO_PENDENTE_HOMOLOGACAO'
 printf '%s\n' 'Feche e reabra o aplicativo no celular para atualizar o cache.'

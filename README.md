@@ -1,3 +1,7 @@
+## AcerttaPay 8.13.1 — Fluxo pessoal corrigido (Pré-Produção)
+
+PATCH de `/analytics` sobre 8.13.0: **Resultado pessoal** = recebimentos do Controle Financeiro (datas efetivas) − despesas pagas do Controle Financeiro (datas efetivas) − valores das compras atribuídos a **Você** pela competência da fatura. Não subtrai mais as faturas integrais. Pagamentos integrais ao banco e acertos registrados de pessoas aparecem separadamente como informativos, sem duplicação. Compromissos em aberto mantêm o total de faturas a pagar (devido ao banco), despesas fixas e variáveis; a tela identifica esses escopos. Gráfico/áreas ajustados para aproximar o conceito aprovado. Sem mudanças no banco ou nas transações e pagamentos. Arquivos e instruções: `docs/releases/8.13.1.md` e `docs/CONTINUIDADE_8.13.1.md`. **Instalação e homologação pendentes.**
+
 ## AcerttaPay 8.13.0 — Análises por participantes e Fluxo consolidado (Pré-Produção)
 
 MINOR da rota `/analytics`, sobre baseline **8.12.1**: seletor múltiplo compacto no cabeçalho; abre sempre em **Você**, pode combinar pessoas ou mostrar **Todas as compras** (valor integral de cada compra uma vez). Seletor oculto somente na aba Fluxo, reaparecendo com a seleção anterior nas demais abas. Alteração por `fetch` atualiza exclusivamente as análises afetadas, preservando a aba, a posição da página e os filtros de categoria. O servidor valida cada participante contra os registros da conta autenticada. O filtro é exclusivo para Análises; ao abrir Compras, somente o filtro individual pode ser transportado à tela `/month` (que não possui filtro múltiplo).
@@ -71,7 +75,7 @@ Documentação: `docs/releases/8.12.1.md` e `docs/CONTINUIDADE_8.12.1.md`. Teste
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.13.0` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.13.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

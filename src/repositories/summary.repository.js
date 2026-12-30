@@ -35,6 +35,29 @@ function createSummaryRepository(deps = {}) {
     ]));
   }
 
+  // Pagamentos manuais dos acertos sao apresentados em separado no Fluxo;
+  // nunca sao inferidos como receitas de caixa ou somados automaticamente.
+  function getOtherPersonPaymentsForMonths(userId, selfPersonId, points = []) {
+    if (!db) return new Map();
+    const periods = (Array.isArray(points) ? points : []).slice(-12).filter(row =>
+      Number.isInteger(Number(row.year)) && Number.isInteger(Number(row.month)) && Number(row.month) >= 1 && Number(row.month) <= 12
+    );
+    if (!periods.length) return new Map();
+    const where = periods.map(() => '(pp.year = ? AND pp.month = ?)').join(' OR ');
+    const params = periods.flatMap(row => [Number(row.year), Number(row.month)]);
+    const rows = db.prepare(`
+      SELECT pp.year, pp.month, COALESCE(SUM(pp.paid_cents), 0) AS received_cents
+      FROM person_payments pp
+      JOIN people p ON p.id = pp.person_id AND p.user_id = pp.user_id
+      WHERE pp.user_id = ? AND pp.person_id <> ? AND (${where})
+      GROUP BY pp.year, pp.month
+    `).all(userId, Number(selfPersonId || 0), ...params);
+    return new Map(rows.map(row => [
+      `${Number(row.year)}-${String(row.month).padStart(2, '0')}`,
+      Number(row.received_cents || 0)
+    ]));
+  }
+
   // A expectativa do cliente e verificada na mesma transacao que grava o novo
   // pagamento. Uma repeticao do mesmo POST ou duas abas com dados antigos
   // nao podem executar duas vezes um lancamento aditivo.
@@ -99,6 +122,7 @@ function createSummaryRepository(deps = {}) {
 
   return {
     getCardPaymentsForMonths,
+    getOtherPersonPaymentsForMonths,
     parseMonthYear,
     buildMonthlyReviewViewModel,
     isMonthClosed,

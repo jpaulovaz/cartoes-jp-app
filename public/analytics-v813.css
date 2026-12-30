@@ -1,4 +1,4 @@
-/* AcerttaPay 8.13.0 — seletor contextual e fluxo pessoal consolidado. */
+/* AcerttaPay 8.13.1 — seletor contextual e fluxo pessoal por competencia. */
 .op-screen--analytics .ap-analytics-participants[hidden],
 .op-screen--analytics .ap-analytics-participants__panel[hidden],
 .op-screen--analytics .ap-analytics-participants__error[hidden] {display:none;}
@@ -22,53 +22,76 @@
 .op-screen--analytics .ap-analytics-participants__actions [data-analytics-participant-apply] {background:var(--ap-teal); border-color:var(--ap-teal); color:#fff;}
 .op-screen--analytics .ap-analytics-participants__actions button:disabled {opacity:.65; cursor:wait;}
 .op-screen--analytics .ap-analytics-participants__error {display:block; color:var(--ap-danger); font-size:.73rem; padding:.5rem .2rem .1rem;}
-.op-screen--analytics .ap-analytics-flow__top {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.44fr) minmax(0,.98fr); gap:1rem; align-items:stretch;}
+/* Aba Fluxo: composição próxima ao conceito aprovado e isolada do restante do aplicativo. */
+.op-screen--analytics .ap-analytics-flow__top {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.75fr) minmax(0,1.05fr);gap:.9rem;align-items:stretch;}
 .op-screen--analytics .ap-analytics-flow__top > * {min-width:0;}
-.op-screen--analytics .ap-analytics-flow__top .op-analytics-v7__panel {height:100%;}
-.op-screen--analytics .ap-analytics-flow__result,.op-screen--analytics .ap-analytics-flow__pending {padding:1rem 1.1rem;}
-.op-screen--analytics .ap-analytics-flow__result .ap-analytics-flow__amount {display:block; font-size:clamp(1.4rem,2.4vw,1.95rem); line-height:1.23; color:var(--ap-teal-deep); letter-spacing:-.035em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; margin:.55rem 0 .7rem;}
+.op-screen--analytics .ap-analytics-flow__top .op-analytics-v7__panel {height:100%;min-height:22rem;}
+.op-screen--analytics .ap-analytics-flow__result,.op-screen--analytics .ap-analytics-flow__pending {padding:1.1rem 1.15rem;}
+.op-screen--analytics .ap-analytics-flow__result {border-top:3px solid var(--ap-teal);}
+.op-screen--analytics .ap-analytics-flow__result--negative {border-top-color:var(--ap-danger);}
+.op-screen--analytics .ap-analytics-flow__result .op-analytics-v7__kpi-label {font-weight:780;font-size:.89rem;color:var(--ap-ink);}
+.op-screen--analytics .ap-analytics-flow__result .ap-analytics-flow__amount {display:block;font-size:clamp(1.65rem,2.25vw,2.2rem);line-height:1.16;color:var(--ap-teal-deep);letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:.8rem 0 .75rem;font-weight:800;}
 .op-screen--analytics .ap-analytics-flow__result .ap-analytics-flow__amount.is-negative {color:var(--ap-danger);}
-.op-screen--analytics .ap-analytics-flow__result p,.op-screen--analytics .ap-analytics-flow__pending p {color:var(--ap-muted); font-size:.73rem; line-height:1.45; margin:0 0 .85rem;}
-.op-screen--analytics .ap-analytics-flow__result-breakdown,.op-screen--analytics .ap-analytics-flow__pending-breakdown {display:grid; gap:.6rem; margin-top:.6rem; padding-top:.75rem; border-top:1px solid var(--ap-line);}
-.op-screen--analytics .ap-analytics-flow__result-breakdown div,.op-screen--analytics .ap-analytics-flow__pending-breakdown div {display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; font-size:.72rem;}
-.op-screen--analytics .ap-analytics-flow__result-breakdown span,.op-screen--analytics .ap-analytics-flow__pending-breakdown span {color:var(--ap-muted);}
-.op-screen--analytics .ap-analytics-flow__result-breakdown b,.op-screen--analytics .ap-analytics-flow__pending-breakdown b {white-space:nowrap; font-variant-numeric:tabular-nums; font-size:.74rem; color:var(--ap-ink);}
-.op-screen--analytics .ap-analytics-flow__chart .op-analytics-v7__graph {min-height:13rem; padding:.5rem .4rem .2rem;}
+.op-screen--analytics .ap-analytics-flow__result p,.op-screen--analytics .ap-analytics-flow__pending p {color:var(--ap-muted);font-size:.77rem;line-height:1.52;margin:0 0 .85rem;}
+.op-screen--analytics .ap-analytics-flow__result-breakdown,.op-screen--analytics .ap-analytics-flow__pending-breakdown {display:grid;gap:.05rem;margin-top:1.15rem;padding-top:.5rem;border-top:1px solid var(--ap-line);}
+.op-screen--analytics .ap-analytics-flow__result-breakdown div,.op-screen--analytics .ap-analytics-flow__pending-breakdown div {display:flex;justify-content:space-between;align-items:baseline;gap:.7rem;font-size:.75rem;min-height:2.35rem;padding:.55rem 0;border-bottom:1px solid var(--ap-line);}
+.op-screen--analytics .ap-analytics-flow__result-breakdown div:last-child,.op-screen--analytics .ap-analytics-flow__pending-breakdown div:last-child {border-bottom:0;}
+.op-screen--analytics .ap-analytics-flow__result-breakdown span,.op-screen--analytics .ap-analytics-flow__pending-breakdown span {color:var(--ap-muted);line-height:1.4;}
+.op-screen--analytics .ap-analytics-flow__result-breakdown b,.op-screen--analytics .ap-analytics-flow__pending-breakdown b {white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.78rem;color:var(--ap-ink);font-weight:780;}
+.op-screen--analytics .ap-analytics-flow__chart {padding:1.05rem .95rem .75rem;}
+.op-screen--analytics .ap-analytics-flow__chart .op-analytics-v7__graph {min-height:15.5rem;padding:.35rem 0 0;}
 .op-screen--analytics .ap-analytics-flow__chart .op-analytics-v7__graph-svg {min-height:0;}
-.op-screen--analytics .ap-analytics-flow__pending h3 {font-size:.89rem; font-weight:780; margin:0 0 .5rem;}
-.op-screen--analytics .ap-analytics-flow__pending > strong {font-size:clamp(1.3rem,2vw,1.75rem); display:block; color:var(--ap-ink); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; letter-spacing:-.035em; margin-bottom:.35rem;}
-.op-screen--analytics .ap-analytics-flow__pending > a {display:inline-flex; margin:.75rem .85rem 0 0; color:var(--ap-teal-deep); font-size:.73rem; font-weight:760; text-decoration:none;}
+.op-screen--analytics .ap-analytics-flow__chart .op-analytics-v7__chart-heading {padding:0 0 .65rem;margin:0;border-bottom:1px solid var(--ap-line);}
+.op-screen--analytics .ap-analytics-flow__pending h3 {font-size:.94rem;font-weight:800;margin:0 0 .6rem;}
+.op-screen--analytics .ap-analytics-flow__pending > strong {font-size:clamp(1.4rem,2.1vw,1.95rem);display:block;color:var(--ap-teal-deep);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;letter-spacing:-.035em;margin-bottom:.4rem;}
+.op-screen--analytics .ap-analytics-flow__pending > a {display:inline-flex;margin:.8rem .8rem 0 0;color:var(--ap-teal-deep);font-size:.77rem;font-weight:760;text-decoration:none;}
 .op-screen--analytics .ap-analytics-flow__pending > a:hover {text-decoration:underline;}
-.op-screen--analytics .ap-analytics-flow__basis {font-size:.7rem; color:var(--ap-muted); margin:.8rem .2rem 1rem; line-height:1.5;}
+.op-screen--analytics .ap-analytics-flow__reference {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem 1.2rem;background:var(--ap-soft);border:1px solid var(--ap-line);border-radius:var(--ap-radius-control);padding:.75rem 1rem;margin:.9rem 0 .55rem;}
+.op-screen--analytics .ap-analytics-flow__reference>div {display:flex;justify-content:space-between;align-items:center;gap:.7rem;min-width:0;font-size:.76rem;}
+.op-screen--analytics .ap-analytics-flow__reference span {color:var(--ap-muted);line-height:1.4;}
+.op-screen--analytics .ap-analytics-flow__reference small {font-size:.67rem;}
+.op-screen--analytics .ap-analytics-flow__reference strong {color:var(--ap-ink);font-size:.84rem;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.op-screen--analytics .ap-analytics-flow__reference>p {margin:0;grid-column:1/-1;color:var(--ap-muted);font-size:.69rem;line-height:1.4;}
+.op-screen--analytics .ap-analytics-flow__basis {font-size:.72rem;color:var(--ap-muted);margin:.35rem .15rem 1rem;line-height:1.5;}
 .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__table-scroll {max-height:19rem;}
-.op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__table {min-width:39rem;}
+.op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__table {min-width:44rem;}
 .op-screen--analytics .op-analytics-v7__flow-positive {fill:var(--ap-teal);}
 .op-screen--analytics .op-analytics-v7__flow-negative {fill:var(--ap-danger);}
-.op-screen--analytics .op-analytics-v7__flow-zero {stroke:var(--ap-ink);stroke-width:1;stroke-opacity:.35;}
-.op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__result {font-weight:760;}
-@media(max-width:1180px) {
-  .op-screen--analytics .ap-analytics-flow__top {grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);}
-  .op-screen--analytics .ap-analytics-flow__top .ap-analytics-flow__pending {grid-column:1 / -1;}
+.op-screen--analytics .op-analytics-v7__flow-current {fill:var(--ap-soft);}
+.op-screen--analytics .op-analytics-v7__flow-group:focus-visible {outline:none;}
+.op-screen--analytics .op-analytics-v7__flow-group:focus-visible .op-analytics-v7__flow-current {stroke:var(--ap-teal);stroke-width:2;}
+.op-screen--analytics .op-analytics-v7__flow-zero {stroke:var(--ap-ink);stroke-width:1;stroke-opacity:.4;}
+.op-screen--analytics .op-analytics-v7__flow-value {font-size:11px;font-weight:760;fill:var(--ap-teal-deep);font-variant-numeric:tabular-nums;}
+.op-screen--analytics .op-analytics-v7__flow-value.is-negative {fill:var(--ap-danger);}
+.op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__result {font-weight:780;}
+@media(max-width:1250px) {
+  .op-screen--analytics .ap-analytics-flow__top {grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);}
+  .op-screen--analytics .ap-analytics-flow__top .ap-analytics-flow__pending {grid-column:1/-1;min-height:0;}
 }
-@media(max-width:780px) {
+@media(max-width:820px) {
   .op-screen--analytics .ap-analytics-flow__top {grid-template-columns:minmax(0,1fr);}
   .op-screen--analytics .ap-analytics-flow__top .ap-analytics-flow__pending {grid-column:auto;}
+  .op-screen--analytics .ap-analytics-flow__top .op-analytics-v7__panel {min-height:0;}
+  .op-screen--analytics .ap-analytics-flow__chart .op-analytics-v7__graph-stage {min-width:var(--chart-natural-width);}
+  .op-screen--analytics .ap-analytics-flow__reference {grid-template-columns:1fr;}
 }
 @media(max-width:720px) {
-  .op-screen--analytics .ap-analytics-participants {width:100%; justify-content:space-between; margin:0;}
-  .op-screen--analytics .ap-analytics-participants__toggle {min-width:0; width:57%; max-width:17rem;}
+  .op-screen--analytics .ap-analytics-participants {width:100%;justify-content:space-between;margin:0;}
+  .op-screen--analytics .ap-analytics-participants__toggle {min-width:0;width:57%;max-width:17rem;}
   .op-screen--analytics .op-analytics-v7__hero {gap:.75rem;}
+  .op-screen--analytics .ap-analytics-flow__result,.op-screen--analytics .ap-analytics-flow__pending {padding:1rem;}
+  .op-screen--analytics .ap-analytics-flow__reference>div {flex-wrap:wrap;}
 }
 @media(max-width:480px) {
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__table {min-width:0;}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody tr {grid-template-columns:repeat(2,minmax(0,1fr));}
-  .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:first-child {grid-column:1 / -1;grid-row:1;}
+  .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:first-child {grid-column:1/-1;grid-row:1;}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(2) {grid-column:1;grid-row:2;}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(3) {grid-column:2;grid-row:2;}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(4) {grid-column:1;grid-row:3;}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(5) {grid-column:2;grid-row:3;}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(2)::before {content:'Recebido';}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(3)::before {content:'Despesas pagas';}
-  .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(4)::before {content:'Cartões pagos';}
+  .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(4)::before {content:'Gastos nos cartões';}
   .op-screen--analytics .ap-analytics-flow__history .op-analytics-v7__flow-history tbody td:nth-child(5)::before {content:'Resultado';}
 }

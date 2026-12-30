@@ -12720,6 +12720,8 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
     };
   });
   const personalMonthlyTrend = getSelectedAnalyticsTrend(userId, analyticsScope, month, year, 11);
+  // Fluxo pessoal independe do filtro de participantes e sempre segue a série do titular.
+  const ownCardMonthlyTrend = getPersonShareMonthlyTrend(userId, selfPersonId, month, year, 11);
   const cardMonthlyTrend = getCardMonthlyTrend(userId, month, year, 12, {
     personIds: analyticsScope.ids, allPurchases: analyticsScope.mode === 'all'
   });
@@ -12801,6 +12803,7 @@ function buildMonthlyReviewViewModel(userId, month, year, options = {}) {
     peopleBreakdown,
     cardBreakdown,
     analyticsCharts,
+    ownCardMonthlyTrend,
     analyticsScope: {
       ...analyticsScope,
       people: selectablePeople.map(person => ({

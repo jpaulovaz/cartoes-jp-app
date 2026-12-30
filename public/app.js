@@ -4420,7 +4420,9 @@
       disabled: button.disabled,
       html: button instanceof HTMLButtonElement ? button.innerHTML : null,
       value: button instanceof HTMLInputElement ? button.value : null,
-      ariaBusy: button.getAttribute('aria-busy')
+      ariaBusy: button.getAttribute('aria-busy'),
+      ariaLabel: button.getAttribute('aria-label'),
+      title: button.getAttribute('title')
     };
     activeButtons.set(button, original);
     button.disabled = true;
@@ -4430,9 +4432,15 @@
       const spinner = document.createElement('span');
       spinner.className = 'op-submit-spinner';
       spinner.setAttribute('aria-hidden', 'true');
-      const text = document.createElement('span');
-      text.textContent = String(label || 'Processando…');
-      button.replaceChildren(spinner, text);
+      if (button.getAttribute('data-submit-icon-only') !== null) {
+        button.replaceChildren(spinner);
+        button.setAttribute('aria-label', String(label || 'Processando…'));
+        button.setAttribute('title', String(label || 'Processando…'));
+      } else {
+        const text = document.createElement('span');
+        text.textContent = String(label || 'Processando…');
+        button.replaceChildren(spinner, text);
+      }
     } else {
       button.value = String(label || 'Processando…');
     }
@@ -4449,6 +4457,10 @@
     button.classList.remove('op-button-loading');
     if (state.ariaBusy === null) button.removeAttribute('aria-busy');
     else button.setAttribute('aria-busy', state.ariaBusy);
+    if (state.ariaLabel === null) button.removeAttribute('aria-label');
+    else button.setAttribute('aria-label', state.ariaLabel);
+    if (state.title === null) button.removeAttribute('title');
+    else button.setAttribute('title', state.title);
   }
 
   function showProgress(label = 'Processando…') {

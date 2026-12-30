@@ -70,7 +70,7 @@ const messages = {
   IMPORT_ALREADY_SUPPRESSED: 'Há lançamentos excluídos ou bloqueados anteriormente; não serão recriados.',
   IMPORT_INTERRUPTED: 'A execução foi interrompida. Consulte o relatório antes de reenviar.',
   ITEM_REPLACEMENT_REVIEW_REQUIRED: 'Revise as transações pendentes antes de reativar a sincronização ou mudar a política.',
-  ITEM_REPLACEMENT_PAUSED: 'A sincronização financeira da conexão substituída está pausada. Revise as pendências e reative conscientemente.',
+  ITEM_REPLACEMENT_PAUSED: 'Consultas pausadas. Reative as consultas desta instituição antes de salvar a configuração de importação.',
   NETWORK_OR_PARSE_ERROR: 'Falha na consulta. Confira a internet e tente novamente. Dados anteriores preservados.',
   TIMEOUT: 'A Pluggy demorou para responder. Os dados anteriores foram preservados.',
   ACCOUNT_NOT_FOUND: 'A conta nao pertence a esta conexao ou nao esta mais disponivel.',
@@ -415,7 +415,8 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       l5.setItemAutoSync(req.user.id,itemId,enabled);
       setFlash(req,'success',enabled?'Consultas automáticas desta instituição retomadas.':'Consultas automáticas desta instituição pausadas. A opção Verificar agora permanece disponível.');
     }catch(error){setFlash(req,'error',friendly(error));}
-    return res.redirect(`/pluggy/items/${itemId}`);
+    return res.redirect(req.body?.return_to==='importacao'
+      ? `/pluggy/items/${itemId}/importacao` : `/pluggy/items/${itemId}`);
   });
 
   // Item ID replacement lives in the existing institution edit modal. Validation
@@ -741,6 +742,16 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     try{
+      // Do not persist the selected import mode before checking the pause:
+      // an error must not leave a partially saved policy.
+      const replaced=!!(item.remote_item_id &&
+        String(item.remote_item_id).toLowerCase()!==String(item.item_id).toLowerCase());
+      if(replaced && Number(item.replacement_review_required)===1){
+        throw Object.assign(new Error('ITEM_REPLACEMENT_REVIEW_REQUIRED'),{code:'ITEM_REPLACEMENT_REVIEW_REQUIRED'});
+      }
+      if(replaced && Number(item.auto_sync_enabled)!==1){
+        throw Object.assign(new Error('ITEM_REPLACEMENT_PAUSED'),{code:'ITEM_REPLACEMENT_PAUSED'});
+      }
       const saved=policies.savePolicy(req.user.id,itemId,req.body);
       const applied=l5.activateConfiguredPolicy(req.user.id,itemId);
       const dup=applied.importResult?.duplicate_review||0;

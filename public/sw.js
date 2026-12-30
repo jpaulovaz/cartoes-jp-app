@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'acerttapay-static-v8.15.0-pluggy';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.15.0-pluggy';
+const STATIC_CACHE = 'acerttapay-static-v8.15.1-pluggy-ux';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.15.1-pluggy-ux';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
@@ -9,7 +9,7 @@ const PRECACHE_URLS = [
   '/people-social.css',
   '/settings-prototype.css',
   '/admin-prototype.css?v=8.10.1',
-  '/design-system.css?v=8.3.1',
+  '/design-system.css?v=8.15.1',
   '/form-sheet-v822.css?v=8.3.5',
   '/form-sheet-v823.js?v=8.6.0',
   '/pwa-sheet-gestures-v850.css?v=8.6.1',
@@ -38,9 +38,9 @@ const PRECACHE_URLS = [
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.13.2',
-  '/pluggy-institution-edit.js?v=8.15.0',
-  '/pluggy-item-replacement-v8141.css?v=8.15.0',
+  '/app.js?v=8.15.1',
+  '/pluggy-institution-edit.js?v=8.15.1',
+  '/pluggy-item-replacement-v8141.css?v=8.15.1',
   '/analytics-v813.css?v=8.13.2',
   '/acertta.css?v=8.11.1',
   '/acertta.js?v=8.11.1',

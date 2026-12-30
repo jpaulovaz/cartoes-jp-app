@@ -19,7 +19,7 @@
         <form action="/pluggy/items/<%= item.item_id %>/sync/toggle" method="post" class="ap-of-sync-toggle-form">
           <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
           <input type="hidden" name="enabled" value="<%= item.auto_sync_enabled ? '0' : '1' %>">
-          <button type="submit" class="op-btn op-btn-ghost ap-of-sync-toggle" data-sync-state="<%= item.auto_sync_enabled ? 'active' : 'paused' %>"
+          <button type="submit" class="op-btn op-btn-ghost ap-of-sync-toggle" data-submit-icon-only data-loading-label="<%= item.auto_sync_enabled ? 'Pausando consultas…' : 'Reativando consultas…' %>" data-sync-state="<%= item.auto_sync_enabled ? 'active' : 'paused' %>"
             aria-label="<%= item.auto_sync_enabled ? 'Pausar consultas automáticas' : 'Retomar consultas automáticas' %>"
             title="<%= item.auto_sync_enabled ? 'Pausar consultas automáticas' : 'Retomar consultas automáticas' %>">
             <% if(item.auto_sync_enabled){ %>

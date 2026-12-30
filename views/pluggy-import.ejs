@@ -12,6 +12,8 @@
 <% const effectiveReferenceMonth=policy?.reference_month||automaticReferenceMonth; %>
 <% const selectedScope=policy?.scope||'current'; %>
 <% const selectedMode=policy?.mode||'auto'; %>
+<% const replacedConnection=!!(item.remote_item_id && String(item.remote_item_id).toLowerCase()!==String(item.item_id).toLowerCase()); %>
+<% const replacementPaused=replacedConnection && Number(item.auto_sync_enabled)!==1; %>
 <% const selectedScopeLabel=(scopeOptions.find(o=>o[0]===selectedScope)||scopeOptions[0])[1]; %>
 <% const selectedModeLabel=(modeOptions.find(o=>o[0]===selectedMode)||modeOptions[0])[1]; %>
 <% const plusOneMonth=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return value; let [y,m]=String(value).split('-').map(Number); m+=1; if(m>12){m=1;y+=1;} return String(y)+'-'+String(m).padStart(2,'0'); }; %>
@@ -85,6 +87,20 @@
       <% if(policy?.scope==='new'&&policy.baseline_at){ %><p class="text-xs text-ap-neutral-500">Base inicial fixada em: <%= readable(policy.baseline_at) %>.</p><% } %>
       <div class="flex flex-wrap items-center justify-end gap-3"><button class="op-btn op-btn-primary op-btn--compact" type="submit">Salvar configuração</button></div>
     </form>
+    <% if(replacementPaused && String(item.remote_status||'').toUpperCase()!=='DELETED'){ %>
+      <div class="ap-of-import-paused" role="status" data-import-paused-state>
+        <div>
+          <strong>Consultas pausadas</strong>
+          <p>Para ativar a importação automática, primeiro reative as consultas desta instituição.</p>
+        </div>
+        <form method="post" action="/pluggy/items/<%= item.item_id %>/sync/toggle" class="ap-of-import-resume-form">
+          <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
+          <input type="hidden" name="enabled" value="1">
+          <input type="hidden" name="return_to" value="importacao">
+          <button type="submit" class="op-btn op-btn-primary op-btn--compact" data-loading-label="Reativando consultas…">Reativar consultas</button>
+        </form>
+      </div>
+    <% } %>
   </section>
   <% if(policy && policy.mode!=='auto' && !preview){ %>
     <section class="op-surface-card op-pluggy-panel-v6 ap-of-panel ap-of-import-summary bg-white dark:bg-ap-neutral-800 rounded-xl p-6"><div class="ap-of-section-head"><div><h2>Resumo encontrado</h2><p>Aguardando uma consulta.</p></div></div><p class="text-sm">Use <strong>Verificar agora</strong> na instituição para carregar as transações disponíveis.</p></section>
@@ -137,7 +153,7 @@
     <% } %>
   <% } %>
   <% if(policy && (policy.mode==='auto' || preview)){ %>
-    <% if (policy?.activated_at) { %>
+    <% if (policy?.activated_at && (policy.mode==='manual' || Number(item.auto_sync_enabled)===1)) { %>
       <section class="rounded-xl border border-ap-positive-200 dark:border-ap-positive-800 bg-ap-positive-50/70 dark:bg-ap-positive-950/20 p-4 text-sm text-ap-positive-800 dark:text-ap-positive-200 ap-ui-card">
         <strong><%= policy.mode==='auto'?'Automático ativo':(policy.mode==='review'?'Com revisão ativo':'Manual ativo') %>.</strong>
         <%= policy.mode==='auto'?' Transações elegíveis entram sozinhas; possíveis duplicidades aguardam sua decisão.':(policy.mode==='review'?' A conexão é consultada automaticamente e novas transações aguardam sua revisão.':' Nenhuma consulta automática é executada.') %>
@@ -170,11 +186,17 @@
   <% } %>
   <% if(policy && policy.mode==='auto' && item.last_success_at && item.remote_item_id && item.remote_item_id!==item.item_id && !preview){ %>
     <p class="text-sm text-ap-neutral-600 dark:text-ap-neutral-300">
-      <a class="op-btn op-btn-ghost op-btn--compact" href="<%= base %>?state=review">Ver lançamentos para conferir</a>
+      <a class="op-btn op-btn-ghost op-btn--compact ap-of-review-open" data-import-review-open href="<%= base %>?state=review#ap-import-review-result">Ver lançamentos para conferir</a>
     </p>
   <% } %>
-  <% if(policy && preview){ %>
-    <section class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
+  <% if(policy && preview && policy.mode==='auto' && String(preview.filters?.state||'')==='review' && Number(preview.matching||0)===0){ %>
+    <section id="ap-import-review-result" class="op-surface-card op-pluggy-panel-v6 ap-of-import-review-empty rounded-xl p-5 sm:p-6" role="status">
+      <strong>Nenhum lançamento para conferir</strong>
+      <p>A revisão está em dia.</p>
+      <a href="<%= base %>?state=all" class="op-btn op-btn-ghost op-btn--compact">Ver todas as transações</a>
+    </section>
+  <% } else if(policy && preview){ %>
+    <section id="ap-import-review-result" class="op-surface-card op-pluggy-panel-v6 bg-white dark:bg-ap-neutral-800 rounded-xl p-5 sm:p-6 space-y-4">
       <div><h2 class="text-lg font-bold text-ap-neutral-900 dark:text-white">Revisar transações</h2><p class="mt-1 text-sm text-ap-neutral-600 dark:text-ap-neutral-300">Escolha o que quer importar, ignorar ou deixar para depois.</p></div>
       <form method="get" action="<%= base %>" class="flex flex-wrap items-end gap-3">
         <label class="text-xs font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">Situação
@@ -246,6 +268,29 @@
 <% } %>
 <script data-ap-of-tab-init>
   (function(){
+    const reviewLink=document.querySelector('[data-import-review-open]');
+    if(reviewLink && reviewLink.dataset.initialized!=='1'){
+      reviewLink.dataset.initialized='1';
+      const original=reviewLink.innerHTML;
+      reviewLink.addEventListener('click',event=>{
+        if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+        if(reviewLink.dataset.busy==='1'){event.preventDefault();return;}
+        reviewLink.dataset.busy='1';
+        reviewLink.setAttribute('aria-busy','true');
+        const spinner=document.createElement('span');
+        spinner.className='op-submit-spinner';
+        spinner.setAttribute('aria-hidden','true');
+        const label=document.createElement('span');
+        label.textContent='Consultando…';
+        reviewLink.replaceChildren(spinner,label);
+        // Restore the original link if the user returns via browser back/forward cache.
+        window.addEventListener('pageshow',()=>{
+          reviewLink.dataset.busy='0';
+          reviewLink.removeAttribute('aria-busy');
+          reviewLink.innerHTML=original;
+        },{once:true});
+      });
+    }
     const form=document.querySelector('form[action$="/importacao/politica"]');
     if(!form)return;
     const scope=form.querySelector('input[name="scope"]');

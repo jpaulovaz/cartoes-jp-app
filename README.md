@@ -1,3 +1,7 @@
+## AcerttaPay 8.15.1 — Feedback e reativacao de consultas Pluggy (Pre-Producao)
+
+PATCH de UX sobre **8.15.0**: a Importacao da instituicao reconectada informa quando as consultas estiverem pausadas e oferece **Reativar consultas**, com confirmacao explicita pelo endpoint existente; configuracoes bloqueadas nao sao gravadas parcialmente. O botao de pausar/retomar exibira somente spinner dentro do controle de 40 px (sem a palavra Processando invadir cards vizinhos). O link **Ver lancamentos para conferir** mostra estado Consultando... e resultado visivel mesmo quando a lista estiver vazia. Nenhuma nova fila de reconexao, nenhuma importacao automatica forcada, nenhuma alteracao de compras, competencias, parcelas, rateios ou dados Pluggy. Sem migration ou nova dependencia. Atualiza cache PWA. Instalacao: `sh scripts/install-preprod-8.15.1.sh --dry-run` seguido de `--execute` apos conferencia; ver `docs/releases/8.15.1.md`.
+
 
 ## AcerttaPay 8.14.3 — Modal de substituição Pluggy
 

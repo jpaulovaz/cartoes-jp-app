@@ -46,3 +46,11 @@
   .ap-item-confirm-tile { padding: 0.85rem; }
   .ap-item-confirm-copy { font-size: 0.81rem; }
 }
+
+/* Previous failed operations are available on demand, never a blocking banner. */
+.ap-item-operation-history { color: #64748b; font-size: 0.82rem; }
+.ap-item-operation-history summary { cursor: pointer; width: fit-content; font-weight: 600; }
+.ap-item-operation-history summary:hover { color: #166d54; }
+.ap-item-operation-history p { overflow-wrap: anywhere; }
+.dark .ap-item-operation-history { color: #aab9c8; }
+.dark .ap-item-operation-history summary:hover { color: #6ed5ae; }

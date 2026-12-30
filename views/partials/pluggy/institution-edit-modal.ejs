@@ -85,6 +85,10 @@
                 <button type="button" class="op-btn op-btn-primary op-btn--compact hidden" data-item-id-operation-reload>Recarregar página</button>
               </div>
             </div>
+            <details class="ap-item-operation-history mt-3 hidden" data-item-id-operation-history>
+              <summary>Última tentativa de substituição</summary>
+              <p class="mt-1 text-xs" data-item-id-operation-history-text></p>
+            </details>
             <% if (Number(item.replacement_review_required)===1) { %>
             <details class="mt-4 rounded-lg border border-ap-neutral-200 px-3 py-3 dark:border-ap-neutral-700"
               data-item-id-review data-review-url="/pluggy/items/<%= item.item_id %>/item-id/review">

@@ -66,7 +66,7 @@
   search?.addEventListener('focus',lookup);
   search?.addEventListener('input',function(){serverInput.value='';save.disabled=true;clearTimeout(timer);timer=setTimeout(lookup,180);});
   customInput?.addEventListener('keydown',function(event){if(event.key==='Enter')event.stopPropagation();});
-  // The remote Item replacement is separate from saving the official name.
+  // Remote Item replacement is separate from saving the institution identity.
   const replaceForm=modal.querySelector('[data-item-id-preview-form]');
   const replaceResult=modal.querySelector('[data-item-id-preview-result]');
   const replaceConfirm=modal.querySelector('[data-item-id-confirm-form]');
@@ -76,31 +76,210 @@
   const confirmCheck=replaceConfirm?.querySelector('[data-item-id-confirm-check]');
   const confirmPhrase=replaceConfirm?.querySelector('[data-item-id-confirm-phrase]');
   const confirmButton=replaceConfirm?.querySelector('[data-item-id-confirm-button]');
+  const operationBox=modal.querySelector('[data-item-id-operation]');
+  const operationTitle=operationBox?.querySelector('[data-item-id-operation-title]');
+  const operationMessage=operationBox?.querySelector('[data-item-id-operation-message]');
+  const operationRefresh=operationBox?.querySelector('[data-item-id-operation-refresh]');
+  const operationReload=operationBox?.querySelector('[data-item-id-operation-reload]');
+  const operationUrl=operationBox?.dataset.itemIdOperationUrl;
+  const operationHistory=modal.querySelector('[data-item-id-operation-history]');
+  const operationHistoryText=operationHistory?.querySelector('[data-item-id-operation-history-text]');
+  const ACTIVE_STATES=new Set(['queued','validating','backing_up','committing']);
+  const EXPIRED_AFTER_MS=5*60*1000; // Same TTL as the server's one-time preview token.
+  const RECENT_OPERATION_MS=24*60*60*1000;
+  let operationTimer=null,expiryTimer=null,operationId=null,lastKnownOperation=null;
+  let operationRunning=false,recoveryPolling=false,recoveryNeedsReload=false,commitSubmitting=false,previewRunning=false;
+  let previewValidatedAt=0,flowRevision=0,operationFetchSeq=0;
+  let latestBeforeSubmit=null,submitStartedAt=0;
+  const stages={
+    queued:['Substituição confirmada','Preparando a operação no servidor. Não é necessário manter esta página aberta.'],
+    validating:['Validando a conexão','Reconferindo dados e correspondências antes de gravar.'],
+    backing_up:['Protegendo os dados','Criando e verificando o backup SQLite.'],
+    committing:['Gravando a substituição','Associando os novos identificadores e preservando compras, rateios e parcelas.'],
+    completed:['Substituição concluída','O novo Item ID foi registrado. A sincronização automática permanece pausada para revisão. Recarregue a página para conferir.'],
+    failed:['Substituição não concluída','A operação falhou. Confira o estado da conexão antes de validar novamente.'],
+    interrupted:['Operação interrompida','O processo foi interrompido. Confira o Item ID atual e valide novamente apenas se ele continuar antigo.']
+  };
+  function isRecent(op){
+    const stamp=Date.parse(op?.createdAt||'');
+    return !!(op&&Number.isFinite(stamp)&&stamp<=Date.now()+60000&&Date.now()-stamp<RECENT_OPERATION_MS);
+  }
+  function setPreviewMessage(message){
+    if(replaceResult){replaceResult.classList.remove('hidden');replaceResult.textContent=message;}
+  }
   function resetReplacement(){
+    clearTimeout(expiryTimer);
+    previewValidatedAt=0;
     replaceConfirm?.classList.add('hidden');
     if(confirmToken)confirmToken.value='';
     if(confirmCheck)confirmCheck.checked=false;
     if(confirmPhrase)confirmPhrase.value='';
     if(confirmButton)confirmButton.disabled=true;
   }
-  replaceInput?.addEventListener('input',resetReplacement);
-  const updateConfirmation=()=>{
-    if(confirmButton)confirmButton.disabled=!(confirmToken?.value&&confirmCheck?.checked&&confirmPhrase?.value.trim()==='SUBSTITUIR');
-  };
+  function previewExpired(){return !!(previewValidatedAt&&Date.now()>=previewValidatedAt+EXPIRED_AFTER_MS);}
+  function expirePreview(){
+    if(!previewValidatedAt||operationRunning||commitSubmitting||recoveryPolling)return;
+    if(!previewExpired())return;
+    resetReplacement();
+    setPreviewMessage('A validação expirou. Clique em "Validar novo Item ID" para conferir os dados novamente.');
+  }
+  function updateConfirmation(){
+    if(previewExpired()){expirePreview();return;}
+    if(confirmButton)confirmButton.disabled=!(previewValidatedAt&&confirmToken?.value&&confirmCheck?.checked&&
+      confirmPhrase?.value.trim()==='SUBSTITUIR'&&!operationRunning&&!commitSubmitting&&!recoveryPolling&&!recoveryNeedsReload&&!previewRunning);
+  }
+  function updateAvailability(){
+    const blocked=operationRunning||recoveryPolling||recoveryNeedsReload||commitSubmitting;
+    if(replaceButton)replaceButton.disabled=blocked||previewRunning;
+    if(replaceInput)replaceInput.disabled=blocked;
+    updateConfirmation();
+  }
+  function showHistory(op){
+    if(!operationHistory)return;
+    const previous=isRecent(op)&&['failed','interrupted','completed'].includes(op.status);
+    operationHistory.classList.toggle('hidden',!previous);
+    if(!previous)return;
+    const label=op.status==='completed'?'Concluída':op.status==='failed'?'Não concluída':'Interrompida';
+    const date=new Date(op.finishedAt||op.createdAt);
+    const stamp=Number.isFinite(date.getTime())?date.toLocaleString('pt-BR'):'Data indisponível';
+    const reason=op.errorCode?' · Código: '+String(op.errorCode).slice(0,80):'';
+    if(operationHistoryText)operationHistoryText.textContent=label+' · '+stamp+reason+'. Esta tentativa não bloqueia uma nova validação.';
+  }
+  function clearCurrentPanel(){
+    operationBox?.classList.add('hidden');
+    if(operationBox)delete operationBox.dataset.status;
+    operationReload?.classList.add('hidden');
+  }
+  function renderOperation(op){
+    if(!operationBox||!op)return;
+    operationId=op.id;
+    lastKnownOperation=op;
+    recoveryPolling=false;
+    recoveryNeedsReload=false;
+    commitSubmitting=false;
+    operationRunning=ACTIVE_STATES.has(op.status);
+    const [title,message]=stages[op.status]||stages.interrupted;
+    operationBox.classList.remove('hidden');
+    operationBox.dataset.status=op.status;
+    if(operationTitle)operationTitle.textContent=title;
+    if(operationMessage)operationMessage.textContent=message+(op.backupCreated&&op.status!=='completed'?' Backup gerado.':'');
+    operationReload?.classList.toggle('hidden',op.status!=='completed');
+    if(operationRunning||op.status==='completed'||op.status==='failed'||op.status==='interrupted')resetReplacement();
+    showHistory(null);
+    updateAvailability();
+    if(op.status==='completed'){
+      // The page still contains the original remote ID: reload before another replacement.
+      if(replaceButton)replaceButton.disabled=true;
+      if(replaceInput)replaceInput.disabled=true;
+    }
+  }
+  function schedulePoll(){
+    clearTimeout(operationTimer);
+    if(operationRunning||recoveryPolling||commitSubmitting)operationTimer=setTimeout(checkLatestOperation,1800);
+  }
+  function finishUnregisteredRecovery(){
+    // The commit endpoint registers the job synchronously. After repeated valid
+    // status reads with no NEW job, require a page reload instead of retrying.
+    if(!recoveryPolling||Date.now()-submitStartedAt<12000)return;
+    recoveryPolling=false;
+    recoveryNeedsReload=true;
+    resetReplacement();
+    if(operationBox){operationBox.classList.remove('hidden');operationBox.dataset.status='interrupted';}
+    if(operationTitle)operationTitle.textContent='Nenhuma nova operação registrada';
+    if(operationMessage)operationMessage.textContent='O servidor não registrou esta tentativa. Recarregue a página e confira o Item ID atual antes de validar novamente.';
+    operationReload?.classList.remove('hidden');
+    if(replaceButton)replaceButton.disabled=true;
+    if(replaceInput)replaceInput.disabled=true;
+  }
+  async function checkLatestOperation(){
+    if(!operationUrl)return;
+    clearTimeout(operationTimer);
+    const revision=flowRevision,requestId=++operationFetchSeq;
+    try{
+      const response=await fetch(operationUrl+'/latest',{credentials:'same-origin',cache:'no-store',headers:{accept:'application/json'}});
+      if(!response.ok)throw new Error('state-unavailable');
+      const data=await response.json();
+      // An old GET must never replace a newer preview, token, or accepted commit.
+      if(revision!==flowRevision||requestId!==operationFetchSeq)return;
+      if(!data.ok)throw new Error('invalid-operation-state');
+      const op=data.operation;
+      if(!isRecent(op)){
+        finishUnregisteredRecovery();
+        if(!operationRunning&&!recoveryPolling&&!commitSubmitting&&!recoveryNeedsReload){
+          clearCurrentPanel();
+          showHistory(null);
+          updateAvailability();
+        }
+        return;
+      }
+      lastKnownOperation=op;
+      if(ACTIVE_STATES.has(op.status)){
+        // Another tab may have started the operation: always respect the server's lock.
+        ++flowRevision;
+        previewRunning=false;
+        renderOperation(op);
+        return;
+      }
+      const isThisAttempt=!!(operationId&&operationId===op.id) ||
+        !!((recoveryPolling||recoveryNeedsReload||commitSubmitting)&&op.id!==latestBeforeSubmit&&
+          Date.parse(op.createdAt)>=submitStartedAt-3000);
+      if(op.status==='completed'){
+        if(isThisAttempt)renderOperation(op);
+        else {
+          showHistory(op);
+          if(!recoveryPolling&&!recoveryNeedsReload&&!commitSubmitting&&!operationRunning)clearCurrentPanel();
+          updateAvailability();
+        }
+      }else if(op.status==='failed'||op.status==='interrupted'){
+        if(isThisAttempt)renderOperation(op);
+        else {
+          // Historical failures stay available as history, never as a live blocker.
+          showHistory(op);
+          if(!recoveryPolling&&!recoveryNeedsReload&&!commitSubmitting&&!operationRunning)clearCurrentPanel();
+          updateAvailability();
+          finishUnregisteredRecovery();
+        }
+      }
+    }catch(_){
+      if(revision===flowRevision&&requestId===operationFetchSeq&&(operationRunning||recoveryPolling||commitSubmitting)&&operationMessage)
+        operationMessage.textContent='Sem resposta do servidor. A operação pode continuar; consulte o estado novamente.';
+    }finally{
+      if(revision===flowRevision&&requestId===operationFetchSeq)schedulePoll();
+    }
+  }
+  // Changing the ID invalidates every pending preview and stale status response.
+  replaceInput?.addEventListener('input',function(){
+    if(operationRunning||recoveryPolling||recoveryNeedsReload||commitSubmitting)return;
+    ++flowRevision;
+    previewRunning=false;
+    operationId=null;
+    resetReplacement();
+    replaceResult?.classList.add('hidden');
+    clearCurrentPanel();
+    showHistory(lastKnownOperation);
+    updateAvailability();
+  });
   confirmCheck?.addEventListener('change',updateConfirmation);
   confirmPhrase?.addEventListener('input',updateConfirmation);
   replaceForm?.addEventListener('submit',async function(event){
     event.preventDefault();
-    resetReplacement();
+    if(operationRunning||recoveryPolling||recoveryNeedsReload||commitSubmitting||previewRunning)return;
     if(!replaceInput?.value.trim()||!replaceForm.reportValidity())return;
-    if(replaceResult){replaceResult.classList.remove('hidden');replaceResult.textContent='Conferindo a conexão e os vínculos existentes na Pluggy...';}
-    if(replaceButton)replaceButton.disabled=true;
+    const revision=++flowRevision;
+    previewRunning=true;
+    operationId=null;
+    resetReplacement();
+    clearCurrentPanel();
+    showHistory(lastKnownOperation);
+    setPreviewMessage('Conferindo a conexão e os vínculos existentes na Pluggy...');
+    updateAvailability();
     try{
       const response=await fetch(replaceForm.action,{method:'POST',credentials:'same-origin',
         headers:{accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
         body:new URLSearchParams(new FormData(replaceForm))});
       const data=await response.json();
-      if(data.ok&&data.token){
+      if(revision!==flowRevision)return;
+      if(response.ok&&data.ok&&data.token){
         const c=data.counts||{};
         const impacts=[
           ['Compras vinculadas',c.pluggy_financial_links],
@@ -117,110 +296,63 @@
           'Vínculos preservados: '+(impacts.filter(([,n])=>Number(n)>0).map(([label,n])=>label+': '+Number(n)).join('; ')||'nenhuma dependência adicional')+'.',
           'A sincronização automática ficará pausada. As contas bancárias poderão ser reativadas após a revisão.'
         ];
-        if(replaceResult)replaceResult.textContent=lines.join(' ');
-        confirmToken.value=data.token;
+        setPreviewMessage(lines.join(' '));
+        if(confirmToken)confirmToken.value=data.token;
+        if(confirmCheck)confirmCheck.checked=false;
+        if(confirmPhrase)confirmPhrase.value='';
+        previewValidatedAt=Date.now();
+        expiryTimer=setTimeout(expirePreview,EXPIRED_AFTER_MS+50);
         replaceConfirm?.classList.remove('hidden');
       }else{
         const reasons=Array.isArray(data.blockers)?data.blockers.map(b=>b.message).filter(Boolean):[];
-        if(replaceResult)replaceResult.textContent=[data.error||'A substituição foi bloqueada. Nenhum dado foi alterado.',...reasons].join(' ');
-      }
-    }catch(_){if(replaceResult)replaceResult.textContent='Não foi possível concluir a validação. Nenhuma alteração foi realizada.';}
-    finally{if(replaceButton)replaceButton.disabled=false;}
-  });
-  // A replacement is tracked by SQLite, not by this browser's connection.
-  const operationBox=modal.querySelector('[data-item-id-operation]');
-  const operationTitle=operationBox?.querySelector('[data-item-id-operation-title]');
-  const operationMessage=operationBox?.querySelector('[data-item-id-operation-message]');
-  const operationRefresh=operationBox?.querySelector('[data-item-id-operation-refresh]');
-  const operationReload=operationBox?.querySelector('[data-item-id-operation-reload]');
-  const operationUrl=operationBox?.dataset.itemIdOperationUrl;
-  let operationTimer=null,operationId=null,operationRunning=false,recoveryPolling=false;
-  const stages={
-    queued:['Substituicao confirmada','Preparando a operacao no servidor. Nao e necessario manter esta pagina aberta.'],
-    validating:['Validando a conexao','Reconferindo dados e correspondencias antes de gravar.'],
-    backing_up:['Protegendo os dados','Criando e verificando o backup SQLite.'],
-    committing:['Gravando a substituicao','Associando os novos identificadores e preservando compras, rateios e parcelas.'],
-    completed:['Substituicao concluida','O novo Item ID foi registrado. A sincronizacao automatica permanece pausada para revisao. Recarregue a pagina para conferir.'],
-    failed:['Substituicao nao concluida','A operacao falhou. Confira o estado da conexao antes de validar novamente.'],
-    interrupted:['Operacao interrompida','O processo foi interrompido. Confira o Item ID atual e valide novamente apenas se ele continuar antigo.']
-  };
-  function renderOperation(op){
-    if(!operationBox||!op){
-      operationBox?.classList.add('hidden');
-      return;
-    }
-    operationId=op.id;
-    recoveryPolling=false;
-    const active=['queued','validating','backing_up','committing'].includes(op.status);
-    operationRunning=active;
-    const [title,message]=stages[op.status]||stages.interrupted;
-    operationBox.classList.remove('hidden');
-    operationBox.dataset.status=op.status;
-    if(operationTitle)operationTitle.textContent=title;
-    if(operationMessage)operationMessage.textContent=message+(op.backupCreated&&op.status!=='completed'?' Backup gerado.':'');
-    operationReload?.classList.toggle('hidden',op.status!=='completed');
-    if(replaceButton)replaceButton.disabled=active;
-    if(confirmButton)confirmButton.disabled=true;
-    if(active)replaceConfirm?.classList.add('hidden');
-    if(!active&&op.status!=='completed')resetReplacement();
-  }
-  function schedulePoll(){
-    clearTimeout(operationTimer);
-    if(operationRunning||recoveryPolling)operationTimer=setTimeout(checkLatestOperation,1800);
-  }
-  async function checkLatestOperation(){
-    if(!operationUrl)return;
-    clearTimeout(operationTimer);
-    try{
-      const response=await fetch(operationUrl+'/latest',{credentials:'same-origin',
-        cache:'no-store',headers:{accept:'application/json'}});
-      if(!response.ok)throw new Error('state-unavailable');
-      const data=await response.json();
-      const op=data.operation;
-      // Old completed jobs do not need to remain on every visit.
-      if(op&&Date.now()-Date.parse(op.createdAt)<24*60*60*1000)renderOperation(op);
-      else if(!operationRunning){
-        recoveryPolling=false;
-        renderOperation(null);
-        if(replaceButton)replaceButton.disabled=false;
+        setPreviewMessage([data.error||'A substituição foi bloqueada. Nenhum dado foi alterado.',...reasons].join(' '));
       }
     }catch(_){
-      if((operationRunning||recoveryPolling)&&operationMessage)
-        operationMessage.textContent='Sem resposta do servidor. A operacao pode continuar; o estado sera consultado novamente.';
+      if(revision===flowRevision)setPreviewMessage('Não foi possível concluir a validação. Nenhuma alteração foi realizada.');
+    }finally{
+      if(revision===flowRevision){previewRunning=false;updateAvailability();}
     }
-    schedulePoll();
-  }
+  });
   operationRefresh?.addEventListener('click',checkLatestOperation);
   operationReload?.addEventListener('click',()=>window.location.reload());
   replaceConfirm?.addEventListener('submit',async function(event){
     event.preventDefault();
-    if(operationRunning)return;
+    if(operationRunning||recoveryPolling||recoveryNeedsReload||commitSubmitting||previewRunning)return;
+    if(previewExpired()){expirePreview();return;}
     if(!confirmCheck?.checked||confirmPhrase?.value.trim()!=='SUBSTITUIR'||!confirmToken?.value)return;
     if(!replaceConfirm.reportValidity())return;
-    if(confirmButton)confirmButton.disabled=true;
-    if(replaceResult){replaceResult.classList.remove('hidden');replaceResult.textContent='Registrando a substituicao. Consulte o andamento abaixo.';}
+    ++flowRevision;
+    commitSubmitting=true;
+    latestBeforeSubmit=lastKnownOperation?.id||null;
+    submitStartedAt=Date.now();
+    clearTimeout(expiryTimer);
+    updateAvailability();
+    setPreviewMessage('Registrando a substituição. Consulte o andamento abaixo.');
     try{
       const response=await fetch(replaceConfirm.action,{method:'POST',credentials:'same-origin',
         headers:{accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},
         body:new URLSearchParams(new FormData(replaceConfirm))});
       const data=await response.json();
       if(!response.ok||!data.ok||!data.operation){
-        if(replaceResult)replaceResult.textContent=data.error||'A operacao nao foi iniciada. Valide novamente.';
+        commitSubmitting=false;
+        setPreviewMessage(data.error||'A operação não foi iniciada. Valide novamente.');
         resetReplacement();
+        updateAvailability();
         await checkLatestOperation();
         return;
       }
       renderOperation(data.operation);
       schedulePoll();
     }catch(_){
-      if(replaceResult)replaceResult.textContent='A resposta da confirmacao nao chegou. Nao envie novamente; consultaremos o estado da operacao.';
+      // Network failure is not permission to POST again. Resolve by read-only polling.
+      commitSubmitting=false;
       recoveryPolling=true;
+      setPreviewMessage('A resposta da confirmação não chegou. Não envie novamente; consultaremos o estado da operação.');
       if(operationBox)operationBox.classList.remove('hidden');
       if(operationTitle)operationTitle.textContent='Verificando o resultado';
       if(operationMessage)operationMessage.textContent='O servidor pode continuar processando mesmo sem resposta do navegador.';
-      // If the proxy dropped the response after the enqueue, polling will find it.
+      updateAvailability();
       await checkLatestOperation();
-      if(!operationRunning)resetReplacement();
     }
   });
   checkLatestOperation();

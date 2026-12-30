@@ -1,3 +1,8 @@
+
+## AcerttaPay 8.14.3 — Modal de substituição Pluggy
+
+PATCH de interface que separa o histórico de operações anteriores da nova validação de Item ID, corrige respostas fora de ordem, respeita a expiração de cinco minutos do token e impede uma segunda confirmação em caso de conexão perdida. Operações pendentes continuam bloqueando mudanças concorrentes. Cache do JS/CSS e Service Worker atualizado. **Não altera SQLite, migrations ou regras financeiras** nesta versão. Detalhes e homologação: `docs/releases/8.14.3.md` e `docs/CONTINUIDADE_8.14.3.md`.
+
 ## AcerttaPay 8.14.2 - Correcao SQLITE_BUSY_SNAPSHOT na troca Pluggy (Pre-Producao)
 
 - Corrige o erro real de 30/12/2026: a operacao da 8.14.1 validou a nova conexao, concluiu o backup, mas falhou na etapa `committing` com `SQLITE_BUSY_SNAPSHOT`. O Item remoto antigo foi mantido e nao houve historico de substituicao.

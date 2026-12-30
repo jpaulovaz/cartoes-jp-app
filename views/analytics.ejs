@@ -244,56 +244,62 @@
       </section>
 
       <section id="analytics-panel-flow" data-op-tab-panel="flow" role="tabpanel" aria-labelledby="analytics-tab-flow" <%= activeAnalyticsTab !== 'flow' ? 'hidden' : '' %>>
-        <header class="op-analytics-v7__section-intro"><div><h2>Meu fluxo financeiro</h2><p>Visão pessoal do mês: Controle Financeiro e gastos atribuídos a você nas faturas.</p></div></header>
-        <div class="ap-analytics-flow__top">
-          <article class="op-analytics-v7__panel ap-analytics-flow__result <%= Number(currentFlow.result_cents||0)<0 ? 'ap-analytics-flow__result--negative' : 'ap-analytics-flow__result--positive' %>">
-            <span class="op-analytics-v7__kpi-label">Resultado pessoal do mês</span>
-            <strong class="ap-analytics-flow__amount <%= Number(currentFlow.result_cents||0)<0 ? 'is-negative' : '' %>"><%= Number(currentFlow.result_cents||0)>0 ? '+' : Number(currentFlow.result_cents||0)<0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(Number(currentFlow.result_cents||0))) %></strong>
-            <p>Recebimentos do Controle Financeiro menos despesas pagas e gastos atribuídos a você nas faturas.</p>
-            <div class="ap-analytics-flow__result-breakdown">
-              <div><span>Recebido</span><b><%= formatBRLFromCents(currentFlow.income_cents) %></b></div>
-              <div><span>Despesas pagas</span><b><%= formatBRLFromCents(currentFlow.paid_finance_cents) %></b></div>
-              <div><span>Seus gastos nos cartões</span><b><%= formatBRLFromCents(currentFlow.personal_cards_cents) %></b></div>
+        <header class="op-analytics-v7__section-intro ap-analytics-flow__intro"><div><h2>Meu fluxo financeiro</h2></div></header>
+
+        <section class="op-analytics-v7__panel ap-analytics-flow__strip" aria-label="Resumo pessoal do mês">
+          <div class="ap-analytics-flow__estimate <%= Number(currentFlow.estimated_result_cents || 0) < 0 ? 'is-negative' : '' %>">
+            <span>Diferença estimada do mês</span>
+            <strong class="ap-analytics-flow__amount"><%= Number(currentFlow.estimated_result_cents || 0) > 0 ? '+' : Number(currentFlow.estimated_result_cents || 0) < 0 ? '−' : '' %><%= formatBRLFromCents(Math.abs(Number(currentFlow.estimated_result_cents || 0))) %></strong>
+          </div>
+          <div class="ap-analytics-flow__stat">
+            <span class="ap-analytics-flow__stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></span>
+            <div><span>Recebido</span><strong><%= formatBRLFromCents(currentFlow.income_cents) %></strong></div>
+          </div>
+          <div class="ap-analytics-flow__stat">
+            <span class="ap-analytics-flow__stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span>
+            <div><span>Cartões · meus gastos</span><strong><%= formatBRLFromCents(currentFlow.personal_cards_cents) %></strong></div>
+          </div>
+          <div class="ap-analytics-flow__stat">
+            <span class="ap-analytics-flow__stat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h6"/></svg></span>
+            <div><span>Despesas previstas</span><strong><%= formatBRLFromCents(currentFlow.estimated_expenses_cents) %></strong></div>
+          </div>
+        </section>
+
+        <section class="op-analytics-v7__chart-block"><article class="op-analytics-v7__panel ap-analytics-flow__wide-chart" aria-labelledby="analytics-flow-chart-title">
+          <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading ap-analytics-flow__chart-toolbar">
+            <h3 id="analytics-flow-chart-title">Evolução mensal</h3>
+            <div class="ap-analytics-flow__chart-range" role="group" aria-label="Período do gráfico">
+              <button type="button" class="is-active" data-analytics-flow-range="6" aria-pressed="true">6 meses</button>
+              <button type="button" data-analytics-flow-range="12" aria-pressed="false">12 meses</button>
             </div>
-          </article>
-          <section class="op-analytics-v7__chart-block">
-            <article class="op-analytics-v7__panel ap-analytics-flow__chart">
-              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-chart-title">Evolução do resultado</h3><p>12 meses · visão pessoal por competência</p></div></header>
-              <div class="op-analytics-v7__graph" data-analytics-flow-chart aria-labelledby="analytics-flow-chart-title"></div>
-            </article>
-          </section>
-          <aside class="op-analytics-v7__panel ap-analytics-flow__pending" aria-label="Compromissos em aberto">
-            <h3>Compromissos em aberto</h3>
-            <strong><%= formatBRLFromCents(currentFlow.pending_cents) %></strong>
-            <p>Valores do mês selecionado ainda não quitados.</p>
-            <div class="ap-analytics-flow__pending-breakdown">
-              <div><span>Faturas dos cartões (total)</span><b><%= formatBRLFromCents(currentFlow.pending_cards_cents) %></b></div>
-              <div><span>Despesas fixas</span><b><%= formatBRLFromCents(currentFlow.pending_fixed_cents) %></b></div>
-              <div><span>Despesas variáveis</span><b><%= formatBRLFromCents(currentFlow.pending_variable_cents) %></b></div>
-            </div>
-            <a href="/summary/<%= year %>/<%= month %>">Ver faturas</a>
-            <a href="/detalhamento/<%= year %>/<%= month %>#ac-finance-control" data-analytics-finance-link>Ver despesas</a>
-          </aside>
-        </div>
-        <div class="ap-analytics-flow__reference" aria-label="Informações complementares não somadas ao resultado">
-          <div><span>Faturas pagas ao banco <small>(valor integral)</small></span><strong><%= formatBRLFromCents(currentFlow.paid_cards_cents) %></strong></div>
-          <div><span>Acertos recebidos de pessoas <small>(registrados no Resumo)</small></span><strong><%= formatBRLFromCents(currentFlow.received_people_cents) %></strong></div>
-          <p>Valores informativos, não somados ao resultado pessoal. O recebimento de acertos pode já estar registrado no Controle Financeiro.</p>
-        </div>
-        <p class="ap-analytics-flow__basis">Gastos nos cartões seguem a competência da fatura; recebimentos e despesas pagas seguem suas datas efetivas. O resultado é indicativo, não saldo bancário. Faturas em aberto mostram o total devido ao banco.</p>
-        <div class="ap-analytics-flow__history">
-          <section class="op-analytics-v7__chart-block">
-            <article class="op-analytics-v7__panel op-analytics-v7__flow-history">
-              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><div><h3 id="analytics-flow-history-title">Histórico mensal</h3><p>Valores utilizados no resultado pessoal de cada mês.</p></div></header>
+          </header>
+          <div class="op-analytics-v7__graph" data-analytics-flow-chart aria-labelledby="analytics-flow-chart-title"></div>
+        </article></section>
+
+        <section class="op-analytics-v7__panel ap-analytics-flow__pending-strip" aria-label="Despesas pendentes">
+          <div class="ap-analytics-flow__pending-name"><span class="ap-analytics-flow__pending-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M8 2v4m8-4v4M8 10h8m-8 4h5"/></svg></span><h3>Despesas pendentes</h3></div>
+          <strong class="ap-analytics-flow__pending-value"><%= formatBRLFromCents(currentFlow.pending_finance_cents) %></strong>
+          <div class="ap-analytics-flow__pending-detail"><span>Fixas</span><b><%= formatBRLFromCents(currentFlow.pending_fixed_cents) %></b></div>
+          <div class="ap-analytics-flow__pending-detail"><span>Variáveis</span><b><%= formatBRLFromCents(currentFlow.pending_variable_cents) %></b></div>
+          <a class="ap-analytics-flow__pending-link" href="/detalhamento/<%= year %>/<%= month %>#ac-finance-control" data-analytics-finance-link>Ver despesas <span aria-hidden="true">›</span></a>
+        </section>
+
+        <details class="ap-analytics-flow__details">
+          <summary>Histórico e detalhes <span aria-hidden="true">⌄</span></summary>
+          <div class="ap-analytics-flow__details-body">
+            <section class="op-analytics-v7__chart-block"><article class="op-analytics-v7__panel ap-analytics-flow__history">
+              <header class="op-analytics-v7__panel-head op-analytics-v7__chart-heading"><h3 id="analytics-flow-history-title">Histórico mensal</h3></header>
               <div class="op-analytics-v7__table-scroll"><table class="op-analytics-v7__table">
-                <thead><tr><th>Mês</th><th>Recebido</th><th>Despesas pagas</th><th>Seus gastos nos cartões</th><th>Resultado</th></tr></thead>
-                <tbody><% flowHistory.slice().reverse().forEach(point=>{ %>
-                  <tr><td><%=monthNames[point.month-1]%>/<%=point.year%></td><td><%=formatBRLFromCents(point.income_cents)%></td><td><%=formatBRLFromCents(point.paid_finance_cents)%></td><td><%=formatBRLFromCents(point.personal_cards_cents)%></td><td class="op-analytics-v7__result <%= Number(point.result_cents)<0?'is-negative':'' %>"><%=Number(point.result_cents)>0?'+':Number(point.result_cents)<0?'−':''%><%=formatBRLFromCents(Math.abs(Number(point.result_cents||0)))%></td></tr>
+                <thead><tr><th>Mês</th><th>Recebido</th><th>Cartões · meus gastos</th><th>Despesas previstas</th><th>Diferença estimada</th></tr></thead>
+                <tbody><% flowHistory.slice().reverse().forEach(point => { %>
+                  <tr><td><%=monthNames[point.month-1]%>/<%=point.year%></td><td><%=formatBRLFromCents(point.income_cents)%></td><td><%=formatBRLFromCents(point.personal_cards_cents)%></td><td><%=formatBRLFromCents(point.estimated_expenses_cents)%></td><td class="op-analytics-v7__result <%= Number(point.estimated_result_cents)<0?'is-negative':'' %>"><%=Number(point.estimated_result_cents)>0?'+':Number(point.estimated_result_cents)<0?'−':''%><%=formatBRLFromCents(Math.abs(Number(point.estimated_result_cents||0)))%></td></tr>
                 <% }); %></tbody>
               </table></div>
-            </article>
-          </section>
-        </div>
+            </article></section>
+            <p class="ap-analytics-flow__details-note">Estimativa por mês: recebimentos e despesas pagas por data efetiva; gastos dos cartões pela competência; despesas pendentes do mês. Não representa saldo bancário.</p>
+            <p class="ap-analytics-flow__details-note">Faturas integrais e acertos entre pessoas continuam disponíveis em Cartões e Resumo, sem serem somados a esta estimativa.</p>
+          </div>
+        </details>
       </section>
     </div>
   </section>

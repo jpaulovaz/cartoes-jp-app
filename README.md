@@ -1,3 +1,9 @@
+## AcerttaPay 8.13.2 — Fluxo compacto e evolução mensal legível (Pré-Produção)
+
+PATCH exclusivamente na aba **Análises → Fluxo**. A tela usa uma faixa compacta com **Diferença estimada do mês**, Recebido, **Cartões · meus gastos** e **Despesas previstas**. A evolução passa a ocupar a largura da seção com alternância entre 6 e 12 meses, e as despesas pendentes (fixas/variáveis) ficam em uma linha compacta. Histórico completo preservado em detalhes recolhidos. A soma integral das faturas de terceiros não aparece na visão pessoal; mantém-se disponível nas áreas próprias de Cartões e Resumo.
+
+A diferença estimada considera recebimentos do Controle Financeiro por data efetiva menos gastos do titular nas faturas por competência menos despesas pagas por data efetiva e despesas ainda pendentes do mês. É uma **estimativa de planejamento**, não saldo bancário ou fluxo de caixa realizado. Cálculo anterior da 8.13.1 preservado internamente para regressão; não há alteração em compras, valores, pagamentos, dados ou schema. Detalhes: `docs/releases/8.13.2.md` e `docs/CONTINUIDADE_8.13.2.md`. **Instalação e homologação na Pré-Produção pendentes.**
+
 ## AcerttaPay 8.13.1 — Fluxo pessoal corrigido (Pré-Produção)
 
 PATCH de `/analytics` sobre 8.13.0: **Resultado pessoal** = recebimentos do Controle Financeiro (datas efetivas) − despesas pagas do Controle Financeiro (datas efetivas) − valores das compras atribuídos a **Você** pela competência da fatura. Não subtrai mais as faturas integrais. Pagamentos integrais ao banco e acertos registrados de pessoas aparecem separadamente como informativos, sem duplicação. Compromissos em aberto mantêm o total de faturas a pagar (devido ao banco), despesas fixas e variáveis; a tela identifica esses escopos. Gráfico/áreas ajustados para aproximar o conceito aprovado. Sem mudanças no banco ou nas transações e pagamentos. Arquivos e instruções: `docs/releases/8.13.1.md` e `docs/CONTINUIDADE_8.13.1.md`. **Instalação e homologação pendentes.**
@@ -75,7 +81,7 @@ Documentação: `docs/releases/8.12.1.md` e `docs/CONTINUIDADE_8.12.1.md`. Teste
 
 Aplicação de controle financeiro pessoal e compartilhado para **cartões, compras, faturas, rateios, pessoas, contas bancárias e Pluggy/Open Finance**, com interfaces Desktop e Mobile/PWA.
 
-**Versão de código documentada:** `8.13.1` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
+**Versão de código documentada:** `8.13.2` (`package.json` e `package-lock.json`). **Banco suportado atualmente:** SQLite. **MariaDB:** desenvolvimento suspenso, não disponível para seleção, migração ou execução do aplicativo. A instalação/homologação de cada PATCH na Pré-Produção depende de confirmação no ambiente do usuário.
 
 <a id="branches-e-laboratorio-mariadb"></a>
 ## Branches, ambientes e Laboratório MariaDB

@@ -5540,48 +5540,55 @@
     }
   }
 
-  function renderFlow(node, points) {
+  function renderFlow(node, points, range = 6) {
     if (!node) return;
-    const rows=Array.isArray(points)?points.filter(Boolean).slice(-12):[];
+    const count=Number(range)===12?12:6;
+    const rows=Array.isArray(points)?points.filter(Boolean).slice(-count):[];
     if (!rows.length) return emptyChart(node,'Ainda não há dados para a evolução pessoal.');
-    const values=rows.map(p=>{const value=Number(p?.result_cents||0);return Number.isFinite(value)?value:0;});
+    // Valor estimado e calculado no backend; a renderizacao nao refaz totais.
+    const values=rows.map(p=>{
+      const value=Number(p?.estimated_result_cents ?? p?.result_cents ?? 0);
+      return Number.isFinite(value)?value:0;
+    });
     const positive=Math.max(0,...values),negative=Math.max(0,...values.map(v=>-v));
-    const span=Math.max(1,positive+negative),padding=span*.12;
-    const width=732,height=288,left=59,right=13,top=34,bottom=43;
+    const span=Math.max(100,positive+negative),padding=span*.13;
+    const width=count===6?900:1040,height=328,left=77,right=22,top=42,bottom=47;
     const usableH=height-top-bottom;
     const maxValue=positive+padding,minValue=-negative-padding;
     const yVal=value=>top+(maxValue-value)/(maxValue-minValue)*usableH;
-    const zero=yVal(0),step=(width-left-right)/rows.length,barWidth=Math.min(32,step*.58);
+    const zero=yVal(0),step=(width-left-right)/rows.length,barWidth=Math.min(count===6?76:53,step*.62);
     const shortValue=value=>{
       const amount=Math.abs(Number(value)||0)/100;
-      const shown=amount>=1000?`${(amount/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})}k`:
+      const shown=amount>=1000000?`${(amount/1000000).toLocaleString('pt-BR',{maximumFractionDigits:1})} mi`:
+        amount>=1000?`${(amount/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})} mil`:
         amount.toLocaleString('pt-BR',{maximumFractionDigits:0});
       return `${value<0?'−':value>0?'+':''}${shown}`;
     };
-    const ticks=[positive,0,-negative].filter((v,i,arr)=>arr.indexOf(v)===i);
+    const ticks=[maxValue,maxValue/2,0,minValue/2,minValue];
     const grid=ticks.map(v=>{
       const y=yVal(v);
-      return `<line class="op-analytics-v7__graph-grid ${v===0?'op-analytics-v7__flow-zero':''}" x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text class="op-analytics-v7__graph-axis" text-anchor="end" x="${left-8}" y="${y+4}">${compactMoney(v)}</text>`;
+      return `<line class="op-analytics-v7__graph-grid ${v===0?'op-analytics-v7__flow-zero':''}" x1="${left}" y1="${y}" x2="${width-right}" y2="${y}"/><text class="op-analytics-v7__graph-axis" text-anchor="end" x="${left-9}" y="${y+4}">${compactMoney(v)}</text>`;
     }).join('');
     const bars=rows.map((point,index)=>{
       const value=values[index],center=left+(index+.5)*step;
       const y=Math.min(zero,yVal(value)),heightBar=Math.abs(yVal(value)-zero);
       const cls=value>=0?'op-analytics-v7__flow-positive':'op-analytics-v7__flow-negative';
-      const received=numericValue(point,'income_cents'),expenses=numericValue(point,'paid_finance_cents'),cards=Number(point?.personal_cards_cents||0);
-      const title=`${monthLabel(point)} · Resultado pessoal ${money(value)} · Recebido ${money(received)} · Despesas pagas ${money(expenses)} · Seus gastos nos cartões ${money(cards)}`;
+      const received=numericValue(point,'income_cents');
+      const expenses=numericValue(point,'estimated_expenses_cents');
+      const cards=Number(point?.personal_cards_cents||0);
+      const title=`${monthLabel(point)} · Resultado pessoal ${money(value)} · Recebido ${money(received)} · Despesas previstas ${money(expenses)} · Seus gastos nos cartões ${money(cards)}`;
       const isCurrent=index===rows.length-1;
-      const labelY=value>=0?Math.max(top-7,y-8):Math.min(height-bottom-7,y+heightBar+15);
+      const labelY=value>0?Math.max(top-7,y-10):value<0?Math.min(height-bottom-7,y+heightBar+17):zero-9;
       return `<g class="op-analytics-v7__flow-group${isCurrent?' is-current':''}" data-analytics-flow-year="${Number(point.year)}" data-analytics-flow-month="${Number(point.month)}" tabindex="0" role="link" aria-label="${title}. Abrir mês">`+
-        (isCurrent?`<rect class="op-analytics-v7__flow-current" x="${center-step*.44}" y="${top-15}" width="${step*.88}" height="${height-bottom-top+24}" rx="8"/>`:'')+
+        (isCurrent?`<rect class="op-analytics-v7__flow-current" x="${center-step*.4}" y="${top-15}" width="${step*.8}" height="${height-bottom-top+28}" rx="9"/>`:'')+
         `<title>${title}</title>`+
-        (value===0?`<circle cx="${center}" cy="${zero}" r="3" fill="var(--ap-muted)"/>`:
-          `<rect x="${center-barWidth/2}" y="${y}" width="${barWidth}" height="${Math.max(2,heightBar)}" rx="3" class="${cls}"/>`)+
-        `<text class="op-analytics-v7__flow-value ${value<0?'is-negative':''}" text-anchor="middle" x="${center}" y="${value===0?zero-8:labelY}">${shortValue(value)}</text>`+
+        (value!==0?`<rect class="${cls}" x="${center-barWidth/2}" y="${y}" width="${barWidth}" height="${heightBar}" rx="4"/>`:'')+
+        `<text class="op-analytics-v7__flow-value ${value<0?'is-negative':''}" text-anchor="middle" x="${center}" y="${labelY}">${shortValue(value)}</text>`+
         `<text class="op-analytics-v7__graph-axis op-analytics-v7__flow-month" text-anchor="middle" x="${center}" y="${height-12}">${monthLabel(point)}</text></g>`;
     }).join('');
     node.innerHTML=`<div class="op-analytics-v7__graph-scroll" role="region" aria-label="Evolução mensal do resultado pessoal" tabindex="0"><div class="op-analytics-v7__graph-stage" style="--chart-natural-width:${width}px"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Resultado pessoal por mês, valores positivos e negativos" class="op-analytics-v7__graph-svg">${grid}${bars}</svg></div></div>`;
     const scroller=node.querySelector('.op-analytics-v7__graph-scroll');
-    if (scroller && window.matchMedia('(max-width: 480px)').matches) {
+    if (scroller && window.matchMedia('(max-width: 640px)').matches) {
       requestAnimationFrame(()=>{scroller.scrollLeft=Math.max(0,scroller.scrollWidth-scroller.clientWidth);});
     }
     node.querySelectorAll('[data-analytics-flow-year]').forEach(group=>{
@@ -5651,7 +5658,17 @@
       root.querySelectorAll('[data-analytics-range]').forEach(b=>{const active=b===button;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));});
       drawSpend();
     }));
-    drawSpend();renderFlow(root.querySelector('[data-analytics-flow-chart]'),payload.flowTrend||[]);
+    drawSpend();
+    let flowRange=6;
+    const drawFlow=()=>renderFlow(root.querySelector('[data-analytics-flow-chart]'),payload.flowTrend||[],flowRange);
+    root.querySelectorAll('[data-analytics-flow-range]').forEach(button=>button.addEventListener('click',()=>{
+      flowRange=Number(button.dataset.analyticsFlowRange)===12?12:6;
+      root.querySelectorAll('[data-analytics-flow-range]').forEach(b=>{
+        const active=b===button;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));
+      });
+      drawFlow();
+    }));
+    drawFlow();
     root.querySelectorAll('[data-analytics-go]').forEach(button=>button.addEventListener('click',()=>{
       const tab=root.querySelector(`[data-op-tab-target="${button.dataset.analyticsGo}"]`); if(tab){tab.click();tab.scrollIntoView({block:'nearest',behavior:'smooth'});}
     }));

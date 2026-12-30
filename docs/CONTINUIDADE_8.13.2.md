@@ -1,0 +1,9 @@
+# Continuidade — AcerttaPay 8.13.2
+
+- **Baseline:** projeto consolidado 8.13.1 recebido e conferido com incremental 8.13.1 (package/lock iguais); patch visual/consulta somente em Análises → Fluxo.
+- **Aprovado e implementado localmente:** trocar três painéis altos por quatro KPIs compactos, gráfico do resultado estimado de 6/12 meses em largura total, compromissos apenas do Controle Financeiro numa faixa curta, detalhes mensais recolhidos por padrão. Fluxo sempre pessoal, seletor de pessoas oculto na aba e preservado nas demais.
+- **Cálculos:** campos legados `result_cents`, pagamentos integrais, acertos recebidos e compromissos integrais continuam disponíveis internamente. Adicionados `estimated_result_cents` e `estimated_expenses_cents` para o novo painel, calculados em centavos no serviço. Valores de faturas de terceiros nunca entram na estimativa pessoal.
+- **Limitações:** competência das compras e data efetiva do Controle Financeiro misturadas na estimativa; não é saldo bancário, valor pago ao banco ou fluxo de caixa realizado. Histórico de pendências reflete situação atual. Não duplicar recebimentos de acertos manuais. Comparar fontes na homologação real.
+- **Alterações técnicas:** `views/analytics.ejs`, `public/analytics-v813.css`, `public/app.js`, `src/services/analyticsFlow.service.js`, testes dirigidos; versionamento package/lock/headers/SW; README/docs/script. Nenhuma migration, escrita no banco ou nova dependência.
+- **Instalação:** ZIP incremental sobre 8.13.1, `git rm scripts/install-preprod-8.13.1.sh`, commit/push em `desenvolvimento`, `git pull --ff-only`, `sh scripts/install-preprod-8.13.2.sh --dry-run`, `sh scripts/install-preprod-8.13.2.sh`, fechar/reabrir PWA. Rollback Git/PM2/cache para 8.13.1.
+- **Estado:** implementado e submetido a testes locais. Instalação e homologação na Pré-Produção não executadas. Ver `docs/releases/8.13.2.md`.

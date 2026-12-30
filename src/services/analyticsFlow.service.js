@@ -44,6 +44,11 @@ function combineAnalyticsFlow(flow, {
     const isCurrent = index === rows.length - 1;
     const personalOutflow = sumCents([paidFinance, ownCards]);
     const result = sumCents([income, -personalOutflow]);
+    // Projecao do mes: despesas ja pagas pela data efetiva mais os compromissos
+    // ainda abertos daquele mes. Nao inclui faturas integrais de terceiros.
+    // Mantemos result_cents (criterio 8.13.1) para retrocompatibilidade.
+    const estimatedExpenses = sumCents([paidFinance, pendingFinance]);
+    const estimatedResult = sumCents([income, -ownCards, -estimatedExpenses]);
     const pendingCards = isCurrent ? openCardsCents : 0;
     return {
       ...row,
@@ -54,6 +59,8 @@ function combineAnalyticsFlow(flow, {
       received_people_cents: receivedPeople, // Acertos manuais: nunca somar ao resultado.
       total_outflow_cents: personalOutflow,
       result_cents: result,
+      estimated_expenses_cents: estimatedExpenses,
+      estimated_result_cents: estimatedResult,
       pending_finance_cents: pendingFinance,
       pending_fixed_cents: pendingFixed,
       pending_variable_cents: pendingVariable,

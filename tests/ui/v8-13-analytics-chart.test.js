@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 const code = fs.readFileSync(path.resolve(__dirname, '../../public/app.js'), 'utf8');
-const start = code.indexOf('  function renderFlow(node, points) {');
+const start = code.indexOf('  function renderFlow(node, points, range = 6) {');
 const end = code.indexOf('  // Only the selected card series', start);
 
 test('8.13: gráfico de fluxo preserva meses positivos e negativos com as cores corretas', () => {
@@ -36,17 +36,23 @@ test('8.13: gráfico de fluxo preserva meses positivos e negativos com as cores 
 test('8.13: seletor multiplo e fluxo pessoal preservam contratos do template', () => {
   const template = fs.readFileSync(path.resolve(__dirname,'../../views/analytics.ejs'), 'utf8');
   for (const item of ['data-analytics-participant-filter','data-analytics-participant-option','data-analytics-participant-apply',
-    'data-op-tab-panel="flow"','pending_fixed_cents','pending_variable_cents','pending_cards_cents',
+    'data-op-tab-panel="flow"','pending_fixed_cents','pending_variable_cents','pending_finance_cents',
     'data-analytics-flow-chart']) assert.ok(template.includes(item), `Falta ${item}`);
   assert.ok(code.includes("filter.hidden = targetId === 'flow'"));
   assert.ok(code.includes('getAttribute(\'data-op-tab-panel\')'));
 });
 
-test('8.13.1: HTML explica resultado pessoal e separa pagamentos integrais e acertos', () => {
+test('8.13.2: a visao limpa conserva o gasto pessoal e exclui totais integrais', () => {
   const template = fs.readFileSync(path.resolve(__dirname,'../../views/analytics.ejs'), 'utf8');
-  assert.match(template, /Seus gastos nos cartões/);
-  assert.match(template, /Faturas pagas ao banco/);
-  assert.match(template, /Acertos recebidos de pessoas/);
-  assert.match(template, /gastos atribuídos a você/i);
-  assert.doesNotMatch(template, /<th>Cartões pagos<\/th>/);
+  const flow = template.slice(template.indexOf('id="analytics-panel-flow"'));
+  assert.match(flow, /Cartões · meus gastos/);
+  assert.match(flow, /currentFlow.personal_cards_cents/);
+  assert.match(flow, /currentFlow.estimated_result_cents/);
+  assert.match(flow, /currentFlow.pending_finance_cents/);
+  assert.doesNotMatch(flow, /currentFlow.pending_cards_cents/);
+  assert.doesNotMatch(flow, /currentFlow.paid_cards_cents/);
+  assert.doesNotMatch(flow, /currentFlow.received_people_cents/);
+  assert.match(flow, /<details class="ap-analytics-flow__details">/);
+  assert.match(flow, /data-analytics-flow-range="6"/);
+  assert.match(flow, /data-analytics-flow-range="12"/);
 });

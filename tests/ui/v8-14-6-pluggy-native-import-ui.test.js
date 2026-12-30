@@ -1,0 +1,67 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=path.resolve(__dirname,'../..');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+
+test('8.14.6: institution no longer renders reconnection-import panel for any item',()=>{
+  const header=read('views/partials/pluggy/institution-header.ejs');
+  assert.doesNotMatch(header,/Compras autorizadas na reconex[aã]o|data-reconnect-import|import-approved/);
+  assert.doesNotMatch(header,/Selecionar todas as dispon[ií]veis|Importar selecionadas agora/);
+  assert.match(header,/data-ap-of-institution-hero/);
+  assert.match(header,/institution_display_name/);
+  assert.match(header,/data-institution-name-open/);
+});
+
+test('8.14.6: original import and duplication flows remain accessible',()=>{
+  const nav=read('views/partials/pluggy/page-nav.ejs');
+  const routes=read('src/pluggy/routes.js');
+  const modal=read('views/partials/pluggy/institution-edit-modal.ejs');
+  assert.match(nav,/\/importacao/);
+  assert.match(nav,/>Importação<\/a>/);
+  assert.match(nav,/\/transacoes/);
+  assert.match(routes,/router\.get\('\/items\/:itemId\/importacao'/);
+  assert.match(routes,/router\.post\('\/duplicidades\/resolve-bulk'/);
+  assert.match(routes,/finance\.importRemote/);
+  assert.match(modal,/data-item-id-review-action/);
+  assert.match(modal,/replacement_review_required/);
+});
+
+test('8.14.6: unused UI asset and styles are actually removed',()=>{
+  const nav=read('views/partials/pluggy/page-nav.ejs');
+  const css=read('public/pluggy-item-replacement-v8141.css');
+  const sw=read('public/sw.js');
+  assert.equal(fs.existsSync(path.join(root,'public/pluggy-reconnection-import-v8145.js')),false);
+  assert.equal(fs.existsSync(path.join(root,'tests/ui/v8-14-5-reconnection-import-ui.test.js')),false);
+  assert.doesNotMatch(nav,/pluggy-reconnection-import-v8145\.js/);
+  assert.doesNotMatch(sw,/pluggy-reconnection-import-v8145\.js/);
+  assert.doesNotMatch(css,/\.ap-reconnect-import/);
+  assert.match(css,/\.ap-item-review/,'protect real pending-item review styles');
+  assert.match(nav,/pluggy-institution-edit\.js\?v=8\.14\.6/);
+  assert.match(nav,/pluggy-item-replacement-v8141\.css\?v=8\.14\.6/);
+  assert.match(sw,/acerttapay-static-v8\.14\.6-pluggy/);
+  assert.match(sw,/pluggy-institution-edit\.js\?v=8\.14\.6/);
+  assert.match(sw,/pluggy-item-replacement-v8141\.css\?v=8\.14\.6/);
+});
+
+test('8.14.6: versioning matches lockfile without changes to dependency resolution',()=>{
+  const pkg=require(path.join(root,'package.json'));
+  const lock=require(path.join(root,'package-lock.json'));
+  assert.equal(pkg.version,'8.14.6');
+  assert.equal(lock.version,'8.14.6');
+  assert.equal(lock.packages[''].version,'8.14.6');
+  assert.deepEqual(pkg.dependencies,lock.packages[''].dependencies);
+});
+
+test('8.14.6: existing server reconciliation and audit routes stay available',()=>{
+  const routes=read('src/pluggy/routes.js');
+  const bridge=read('src/pluggy/remote-id-bridge.js');
+  const backend=read('src/pluggy/reconnection-import-v8145.js');
+  assert.match(routes,/router\.get\('\/items\/:itemId\/item-id\/import-approved'/);
+  assert.match(routes,/router\.post\('\/items\/:itemId\/item-id\/import-approved\/start'/);
+  assert.match(bridge,/review_decision==='independent'/);
+  assert.match(bridge,/review_decision==='ignored'/);
+  assert.match(backend,/finance\.importRemote/);
+});

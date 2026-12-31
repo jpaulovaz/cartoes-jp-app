@@ -386,3 +386,34 @@ test('8.3.7: successful full processing records final success and schedules next
     assert.equal(run.status,'SUCCESS');
   }finally{x.db.close();}
 });
+
+
+test('status reconciliation does not silently repair historical midnight dates from older releases',()=>{
+  const pending=txn(1,{status:'PENDING',date:'2026-12-29T03:00:00.000Z',
+    purchaseDate:'2026-12-29T00:00:00.000Z'});
+  const x=fixture([pending]);try{
+    const imported=local(x);
+    assert.equal(imported.txn_date,'2026-12-29');
+    // Simulate a local row written by the pre-8.16.1 parser. The test uses
+    // the official financial write guard; no production database is touched.
+    const token='old-date-fixture';
+    x.db.prepare('INSERT INTO pluggy_financial_write_guards(user_id,local_txn_id,token,created_at) VALUES(?,?,?,?)')
+      .run(1,imported.id,token,'2026-12-01');
+    const oldRaw={...JSON.parse(imported.raw_json),originalPurchaseDate:'2026-12-28'};
+    x.db.prepare('UPDATE transactions SET txn_date=?,raw_json=? WHERE user_id=1 AND id=?')
+      .run('2026-12-28',JSON.stringify(oldRaw),imported.id);
+    x.db.prepare('DELETE FROM pluggy_financial_write_guards WHERE user_id=1 AND local_txn_id=? AND token=?')
+      .run(imported.id,token);
+    assert.equal(local(x).txn_date,'2026-12-28');
+    const posted=txn(1,{status:'POSTED',date:pending.date,purchaseDate:'2026-12-29T00:00:00.000Z',billId:BILL.id});
+    resnapshot(x,[posted]);
+    const result=x.db.transaction(()=>x.l5.reconcileExisting(1,ITEM))();
+    assert.equal(result.confirmed,1);
+    assert.equal(local(x).id,imported.id);
+    assert.equal(link(x).bank_status,'POSTED');
+    assert.equal(local(x).txn_date,'2026-12-28');
+    assert.equal(JSON.parse(local(x).raw_json).originalPurchaseDate,'2026-12-28');
+    assert.equal(local(x).due_month,1);
+    assert.equal(local(x).due_year,2027);
+  }finally{x.db.close();}
+});

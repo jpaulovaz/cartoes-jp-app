@@ -5,7 +5,7 @@ const {createRepository}=require('./repository');
 const {createPolicyService,sourceDigest}=require('./policy-l3');
 const {createPreviewService,classify}=require('./preview-l3');
 const {createFinanceService}=require('./finance-l4');
-const {originalDate}=require('./dates-l4a');
+const {originalDate,chooseOriginalDate,isUtcMidnight}=require('./dates-l4a');
 const {createDiscoveryService}=require('./discovery-l5-1');
 const {createDuplicateService}=require('./duplicates-fin07b1');
 const {createInstallmentGroupService}=require('./installments-v61');
@@ -20,6 +20,17 @@ function tableExists(db,name){return !!db.prepare("SELECT 1 FROM sqlite_master W
 function safeParse(value){try{return JSON.parse(String(value||'{}'))||{};}catch(_){return {};}}
 function monthKey(year,month){return `${String(year).padStart(4,'0')}-${String(month).padStart(2,'0')}`;}
 function uniqueMonths(...items){return [...new Set(items.filter(Boolean))];}
+// Data-only UTC midnight was interpreted as yesterday by releases through
+// 8.16.0. Do not silently rewrite an already-linked historical transaction
+// just because another field (e.g. PENDING -> POSTED) changed on a sync.
+// Historical date corrections require a separately approved operation.
+function isLegacyMidnightDate(link,remote,correctDay){
+  if(!correctDay||!isUtcMidnight(chooseOriginalDate(remote)))return false;
+  const instant=new Date(correctDay+'T00:00:00.000Z');
+  if(!Number.isFinite(instant.valueOf()))return false;
+  instant.setUTCDate(instant.getUTCDate()-1);
+  return String(link?.txn_date||'')===instant.toISOString().slice(0,10);
+}
 function buildDescription(row){
   const part=row.installment_number&&row.total_installments?
     ` (${String(row.installment_number).padStart(2,'0')}/${String(row.total_installments).padStart(2,'0')})`:'';
@@ -232,6 +243,12 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
       const [year,month]=comp.month.split('-').map(Number);
       const desired={txnDate:date,description:buildDescription(remote),amountCents:Number(remote.amount_cents),
         cardLast4:remote.card_last4||null,month,year,raw:buildRawInfo(remote,kind,comp)};
+      // Protect dates imported under the former parser until the approved
+      // historical-audit phase. All newly imported rows use the corrected date.
+      if(isLegacyMidnightDate(link,remote,date)){
+        desired.txnDate=link.txn_date;
+        desired.raw.originalPurchaseDate=link.txn_date;
+      }
       const sensitive=String(link.txn_date||'')!==String(desired.txnDate||'')||
         String(link.local_description||'')!==String(desired.description||'')||Number(link.local_amount_cents)!==Number(desired.amountCents)||
         String(link.local_card_number||'')!==String(desired.cardLast4||'')||Number(link.local_due_month)!==month||Number(link.local_due_year)!==year;

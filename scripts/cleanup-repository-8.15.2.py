@@ -402,7 +402,7 @@ def _check_project() -> None:
         lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         _blocked("package/lock indisponivel ou invalido: " + str(e))
-    if pkg.get("name") != "acerttapay-app" or pkg.get("version") not in {VERSION, "8.16.0"}:
+    if pkg.get("name") != "acerttapay-app" or pkg.get("version") not in {VERSION, "8.16.0", "8.16.1"}:
         _blocked("package.json de outra versao/projeto")
     actual_version = pkg["version"]
     if lock.get("version") != actual_version or lock.get("packages",{}).get("",{}).get("version") != actual_version:

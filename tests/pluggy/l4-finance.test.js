@@ -218,3 +218,20 @@ test('calendar-only bank date retains date and immutable trigger also protects r
     assert.throws(()=>x.db.prepare("UPDATE transactions SET created_at='test' WHERE id=?").run(r.id),/PLUGGY_FINANCIAL_IMMUTABLE/);
   }finally{close(x);}
 });
+
+
+test('UTC midnight placeholder imports correct purchase date without shifting invoice competence',()=>{
+  const row=txn(808,'COMPRA CSF',12.99,{transactionDateTime:'2026-12-29T00:00:00.000Z'});
+  row.date='2026-12-29T03:00:00.000Z';
+  const x=fixture([row]);try{
+    assert.equal(x.finance.apply(1,ITEM,x.approve()).created,1);
+    const imported=list(x)[0];
+    assert.equal(imported.txn_date,'2026-12-29');
+    assert.equal(imported.due_month,1);
+    assert.equal(imported.due_year,2027);
+    const provenance=JSON.parse(imported.raw_json);
+    assert.equal(provenance.originalPurchaseDate,'2026-12-29');
+    assert.equal(provenance.bankTransactionDateTime,'2026-12-29T00:00:00.000Z');
+    assert.equal(provenance.bankDate,'2026-12-29T03:00:00.000Z');
+  }finally{close(x);}
+});

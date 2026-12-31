@@ -1,11 +1,21 @@
-# AcerttaPay — 8.16.0
+# AcerttaPay — 8.16.1
 
-Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.0** acrescenta
-variáveis contextuais editáveis em toda a Central de Mensagens, mantendo os 60 modelos e
-separando o nome personalizado da instituição Pluggy, o nome oficial e o cartão local.
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.1** corrige a interpretação de transações Pluggy com horário artificial
+`00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
+continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
+da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Base:** 8.15.2 de limpeza do repositório. Pré-Produção até homologação explícita.
-Não altera centavos, competência, importação Pluggy, schema SQLite ou dependências npm.
+**Base:** 8.16.0 (após a limpeza 8.15.2). Pré-Produção até homologação explícita.
+Sem alteração de centavos, regras de competência, schema SQLite ou dependências npm.
+
+### Pluggy — data bancária sem horário (8.16.1)
+
+- Quando a data/hora de origem for exatamente `00:00:00Z`, preservar o dia informado.
+- Demais horários UTC seguem a conversão `America/Sao_Paulo`, inclusive `00:00:00.001Z`.
+- Importações novas usam a regra. Compras já importadas com dia anterior **não são corrigidas
+  automaticamente** por esta versão; serão auditadas e tratadas em etapa separada.
+- O ZIP 8.16.1 não altera assets PWA. `pwaAssetVersion` permanece 8.16.0.
+- Ver [notas 8.16.1](docs/releases/8.16.1.md) e [continuidade 8.16.1](docs/CONTINUIDADE_8.16.1.md).
 
 ### Central de Mensagens — variáveis e CSV
 
@@ -56,28 +66,22 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção
+## Atualização na Pré-Produção — 8.16.1
 
-1. Parta da versão **8.15.2**, depois de revisar e confirmar a limpeza do repositório.
-   Em caso de bloqueio por CRLF/LF na limpeza, o script atualizado em 8.16.0 reconhece
-   exclusivamente essas duas representações do mesmo conteúdo; ainda bloqueia arquivos
-   realmente modificados. Não use `rm -rf` nem desative a validação.
-2. Aplique o ZIP incremental 8.16.0 no Git, confira diff, `package.json` e lockfile,
-   faça commit e push para `desenvolvimento`.
-3. No servidor de Pré-Produção execute:
+1. Aplicar o ZIP incremental sobre **8.16.0**, conferir diff e versões `package.json`/lockfile;
+   commit/push na branch `desenvolvimento`.
+2. No servidor, após confirmar que não há sincronização/reconexão em andamento:
 
 ```bash
 cd /opt/cartoes-jp-app
 git pull --ff-only
-sh scripts/install-preprod-8.16.0.sh --dry-run
-sh scripts/install-preprod-8.16.0.sh --execute
+sh scripts/install-preprod-8.16.1.sh --dry-run
+sh scripts/install-preprod-8.16.1.sh --execute
 ```
 
-O instalador verifica as versões, sintaxe e testes específicos. No `--execute`, bloqueia
-operações Pluggy em andamento, exige SQLite íntegro, cria backup WAL-aware e reinicia o PM2.
-Sem migration, `npm ci` ou mudança de `.env`. Reabra o PWA para carregar os novos CSS/cache.
-
-Consulte [notas 8.16.0](docs/releases/8.16.0.md) e [continuidade](docs/CONTINUIDADE_8.16.0.md).
+O instalador verifica versão, sintaxe e regressões de data, faz backup SQLite consistente
+em WAL e reinicia o PM2. Não há migration, `npm ci`, mudança de `.env` nem cache PWA novo.
+Para atualizar o catálogo de mensagens, ver [notas 8.16.0](docs/releases/8.16.0.md).
 
 ## Testes e verificações
 
@@ -90,6 +94,8 @@ npm run verify:summary
 npm run verify:summary-ui
 node --test tests/deployment/v8-15-2-repo-cleanup.test.js
 node --test tests/messages/v8-16-0-message-variables.test.js
+node --test tests/pluggy/v8-16-1-date-normalization.test.js
+node --test tests/pluggy/l4-finance.test.js tests/pluggy/l5-sync.test.js
 ```
 
 O nome de versão em um teste **não torna o teste descartável**: a suíte mantém regressões

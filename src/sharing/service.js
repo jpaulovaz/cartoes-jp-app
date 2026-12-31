@@ -257,9 +257,18 @@ function createPurchaseSharingService(deps = {}) {
       origin: r.import_id ? 'PDF/CSV' : 'Manual', safeReplace: !r.import_id
     }));
   }
+  function purchaseMessageContext(source) {
+    const month = Number(source?.effective_month || source?.due_month || 0);
+    const year = Number(source?.effective_year || source?.due_year || 0);
+    return {
+      cartao: String(source?.owner_card_name || '').trim(),
+      final_cartao: String(source?.owner_card_last4 || '').replace(/\D/g, '').slice(-4),
+      competencia: month >= 1 && month <= 12 && year > 0 ? `${String(month).padStart(2,'0')}/${year}` : ''
+    };
+  }
   function notifyDuplicate(projection, source) {
     const owner = repo.getUser(projection.owner_user_id);
-    const msg = catalog('notification.purchase_share.duplicate', { pessoa: owner?.name || 'Um contato', descricao: source.description || 'uma compra', valor: formatBRL(projection.shared_amount_cents) }, 'Compra recebida precisa de revisão', `${owner?.name || 'Um contato'} enviou ${source.description || 'uma compra'} de ${formatBRL(projection.shared_amount_cents)}.`);
+    const msg = catalog('notification.purchase_share.duplicate', { pessoa: owner?.name || 'Um contato', descricao: source.description || 'uma compra', valor: formatBRL(projection.shared_amount_cents), ...purchaseMessageContext(source) }, 'Compra recebida precisa de revisão', `${owner?.name || 'Um contato'} enviou ${source.description || 'uma compra'} de ${formatBRL(projection.shared_amount_cents)}.`);
     createNotification({
       userId: projection.recipient_user_id,
       type: 'purchase_share_duplicate',
@@ -273,7 +282,7 @@ function createPurchaseSharingService(deps = {}) {
     const owner = repo.getUser(projection.owner_user_id);
     const name = owner?.name || 'Um contato';
     const key = aggregated ? 'notification.purchase_share.received.multi' : 'notification.purchase_share.received.single';
-    const msg = catalog(key, { n_compras: count, pessoa: name, descricao: source.description || 'Compra', valor: formatBRL(totalCents ?? projection.shared_amount_cents) }, aggregated ? `${count} compras recebidas` : 'Compra recebida', aggregated ? `${name}: ${formatBRL(totalCents ?? projection.shared_amount_cents)}.` : `${source.description || 'Compra'} · ${formatBRL(projection.shared_amount_cents)} · ${name}`);
+    const msg = catalog(key, { n_compras: count, pessoa: name, descricao: source.description || 'Compra', descricao_primeira: source.description || 'Compra', valor: formatBRL(totalCents ?? projection.shared_amount_cents), ...purchaseMessageContext(source) }, aggregated ? `${count} compras recebidas` : 'Compra recebida', aggregated ? `${name}: ${formatBRL(totalCents ?? projection.shared_amount_cents)}.` : `${source.description || 'Compra'} · ${formatBRL(projection.shared_amount_cents)} · ${name}`);
     createNotification({
       userId: projection.recipient_user_id,
       type: aggregated ? 'purchase_shares_received' : 'purchase_share_received',
@@ -286,7 +295,7 @@ function createPurchaseSharingService(deps = {}) {
   function notifyClosed(projection, source) {
     const owner = repo.getUser(projection.owner_user_id);
     const competence = `${String(source.effective_month || source.due_month).padStart(2, '0')}/${source.effective_year || source.due_year}`;
-    const msg = catalog('notification.purchase_share.closed_month', { pessoa: owner?.name || 'Um contato', competencia: competence }, 'Compra aguardando reabertura', `${owner?.name || 'Um contato'} enviou uma compra para ${competence}.`);
+    const msg = catalog('notification.purchase_share.closed_month', { pessoa: owner?.name || 'Um contato', ...purchaseMessageContext(source), competencia: competence, descricao: source.description || '' }, 'Compra aguardando reabertura', `${owner?.name || 'Um contato'} enviou uma compra para ${competence}.`);
     createNotification({ userId: projection.recipient_user_id, type: 'purchase_share_closed_month', title: msg.title,
       body: msg.body,
       href: `/month/${source.effective_year || source.due_year}/${source.effective_month || source.due_month}`,
@@ -294,7 +303,7 @@ function createPurchaseSharingService(deps = {}) {
   }
   function notifyRemoved(projection, source) {
     const owner = repo.getUser(projection.owner_user_id);
-    const msg = catalog('notification.purchase_share.removed', { descricao: source?.description || 'Uma compra', pessoa: owner?.name || 'um contato' }, 'Compra retirada', `${source?.description || 'Uma compra'} de ${owner?.name || 'um contato'} foi retirada.`);
+    const msg = catalog('notification.purchase_share.removed', { descricao: source?.description || 'Uma compra', pessoa: owner?.name || 'um contato', ...purchaseMessageContext(source) }, 'Compra retirada', `${source?.description || 'Uma compra'} de ${owner?.name || 'um contato'} foi retirada.`);
     createNotification({ userId: projection.recipient_user_id, type: 'purchase_share_removed', title: msg.title,
       body: msg.body,
       href: null, relatedType: 'purchase_share', relatedId: projection.id, groupKey: 'sharing_activity' });
@@ -720,14 +729,14 @@ function createPurchaseSharingService(deps = {}) {
 
   function notifyContest(p, source) {
     const recipient = repo.getUser(p.recipient_user_id);
-    const msg = catalog('notification.purchase_share.contested', { pessoa: recipient?.name || 'Seu contato', descricao: source.description || 'uma compra', valor: formatBRL(p.shared_amount_cents) }, 'Compra contestada', `${recipient?.name || 'Seu contato'} contestou ${source.description || 'uma compra'} de ${formatBRL(p.shared_amount_cents)}.`);
+    const msg = catalog('notification.purchase_share.contested', { pessoa: recipient?.name || 'Seu contato', descricao: source.description || 'uma compra', valor: formatBRL(p.shared_amount_cents), ...purchaseMessageContext(source) }, 'Compra contestada', `${recipient?.name || 'Seu contato'} contestou ${source.description || 'uma compra'} de ${formatBRL(p.shared_amount_cents)}.`);
     createNotification({ userId: p.owner_user_id, type: 'purchase_share_contested', title: msg.title,
       body: msg.body,
       href: `/sharing/contests/${p.contest_group_id}`, relatedType: 'purchase_share', relatedId: p.id, groupKey: 'sharing_activity' });
   }
   function notifyResend(p, source) {
     const owner = repo.getUser(p.owner_user_id);
-    const msg = catalog('notification.purchase_share.resend', { pessoa: owner?.name || 'Um contato', descricao: source.description || 'uma compra' }, 'Compra reenviada', `${owner?.name || 'Um contato'} enviou novamente ${source.description || 'uma compra'}.`);
+    const msg = catalog('notification.purchase_share.resend', { pessoa: owner?.name || 'Um contato', descricao: source.description || 'uma compra', ...purchaseMessageContext(source) }, 'Compra reenviada', `${owner?.name || 'Um contato'} enviou novamente ${source.description || 'uma compra'}.`);
     createNotification({ userId: p.recipient_user_id, type: 'purchase_share_resend', title: msg.title,
       body: msg.body,
       href: `/sharing/resends/${p.contest_group_id || p.id}`, relatedType: 'purchase_share', relatedId: p.id, groupKey: 'sharing_activity' });

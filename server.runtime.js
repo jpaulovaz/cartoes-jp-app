@@ -6576,6 +6576,7 @@ function getCardStatementStatusForMonth(userId, month, year) {
       total_cents: totalCents,
       paid_cents: paidCents,
       remaining_cents: remainingCents,
+      card_last4: String(card.last4 || '').replace(/\D/g, '').slice(-4),
       month,
       year
     };
@@ -6630,7 +6631,11 @@ function buildDueTodayPushPayload(cards, zonedToday, sequenceNo = 1) {
     const resolved = resolveCatalogText(messageKey, {
       cartao: card.card_name,
       valor_restante: formatBRLFromCents(card.remaining_cents),
-      valor_total: formatBRLFromCents(card.total_cents)
+      valor_total: formatBRLFromCents(card.total_cents),
+      valor_pago: formatBRLFromCents(card.paid_cents),
+      competencia: `${String(card.month).padStart(2, '0')}/${card.year}`,
+      vencimento: card.due_date ? dayjs(card.due_date).format('DD/MM/YYYY') : '',
+      final_cartao: card.card_last4
     }, {
       fallbackTitle,
       fallbackBody
@@ -6652,7 +6657,13 @@ function buildDueTodayPushPayload(cards, zonedToday, sequenceNo = 1) {
   const resolved = resolveCatalogText(messageKey, {
     n_faturas: formatCountLabel(cards.length, 'fatura', 'faturas'),
     previsao_cartoes: `${previewNames}${extraCount}`,
-    valor_total_pendente: formatBRLFromCents(totalRemaining)
+    valor_total_pendente: formatBRLFromCents(totalRemaining),
+    valor_total: formatBRLFromCents(cards.reduce((sum, card) => sum + Number(card.total_cents || 0), 0)),
+    quantidade: String(cards.length),
+    n_cartoes: String(new Set(cards.map(card => Number(card.card_id || 0))).size),
+    competencia: uniqueRefs.length === 1 ? `${String(cards[0].month).padStart(2, '0')}/${cards[0].year}` : '',
+    vencimento: cards.every(card => card.due_date === cards[0].due_date) && cards[0].due_date
+      ? dayjs(cards[0].due_date).format('DD/MM/YYYY') : ''
   }, {
     fallbackTitle,
     fallbackBody
@@ -8165,10 +8176,12 @@ function describePluggyChanges(event, { shared = false } = {}) {
   if (oldDescription && newDescription && oldDescription !== newDescription) parts.push(`Descrição atualizada para ${newDescription}.`);
   return parts.join(' ') || 'Os dados financeiros foram atualizados.';
 }
+const { buildPluggyNotificationContext } = require('./src/pluggy/notificationMessageContext');
 function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], runId = null }) {
   const safeRows = Array.isArray(rows) ? rows : [];
   if (!safeRows.length) return null;
-  const institution = String(item?.label || item?.connector_name || 'sua instituição').trim() || 'sua instituição';
+  const context = buildPluggyNotificationContext({ db, userId, itemId, item, rows: safeRows });
+  const institution = context.instituicao;
   const mode = String(policy?.mode || '').trim();
   const action = mode === 'review'
     ? 'Há itens novos para revisar.'
@@ -8188,7 +8201,9 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], 
       messageVariables: {
         descricao: String(row.description || 'Nova transação').trim(),
         valor: formatBRLFromCents(Number(row.amount_cents || 0)),
-        instituicao: institution,
+        valor_total: formatBRLFromCents(Number(row.amount_cents || 0)),
+        n_transacoes: '1',
+        ...context,
         acao: action
       },
       title: 'Nova transação via Pluggy',
@@ -8208,7 +8223,7 @@ function notifyPluggyNewTransactions({ userId, itemId, item, policy, rows = [], 
       n_transacoes: String(safeRows.length),
       n_movimentos: String(safeRows.length),
       valor_total: formatBRLFromCents(totalCents),
-      instituicao: institution,
+      ...context,
       acao: action
     },
     title: `${safeRows.length} novas transações via Pluggy`,
@@ -8315,12 +8330,16 @@ function notifyPluggySharedTransactionEvents({ share, events = [], source = 'syn
     const type = pluggyUserFacingType(first.kindCode);
     const typeLower = pluggyUserFacingType(first.kindCode, { lower: true });
     const monthHref = pluggyMonthHref(first.dueYear, first.dueMonth);
+    const monthKeys = new Set(rows.map(row => `${Number(row.dueYear || 0)}-${Number(row.dueMonth || 0)}`));
+    const competencia = monthKeys.size === 1 && Number(first.dueMonth || 0) >= 1 && Number(first.dueMonth || 0) <= 12 && Number(first.dueYear || 0) > 0
+      ? `${String(first.dueMonth).padStart(2,'0')}/${first.dueYear}` : '';
+    const extras = { competencia, quantidade: String(rows.length) };
     if (kind === 'assigned') {
       const total = rows.reduce((sum, row) => sum + Number(row.amountCents || 0), 0);
       notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_assigned',
         messageKey: rows.length === 1 ? 'notification.pluggy.share.assigned.single' : 'notification.pluggy.share.assigned.multi',
-        messageVariables: rows.length === 1 ? { tipo_minusculo: typeLower, descricao: first.description, valor: formatBRLFromCents(first.amountCents), cartao: card }
-          : { quantidade: String(rows.length), cartao: card, valor_total: formatBRLFromCents(total) },
+        messageVariables: rows.length === 1 ? { tipo_minusculo: typeLower, descricao: first.description, valor: formatBRLFromCents(first.amountCents), valor_total: formatBRLFromCents(first.amountCents), cartao: card, ...extras }
+          : { quantidade: String(rows.length), cartao: card, valor_total: formatBRLFromCents(total), ...extras },
         title: rows.length === 1 ? `Nova ${typeLower} atribuída a você` : 'Novas transações atribuídas a você',
         body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, foi atribuída a você no cartão ${card}.`
           : `${rows.length} transações do cartão ${card} foram atribuídas a você, totalizando ${formatBRLFromCents(total)}.`,
@@ -8328,8 +8347,8 @@ function notifyPluggySharedTransactionEvents({ share, events = [], source = 'syn
     } else if (kind === 'removed') {
       notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_removed',
         messageKey: rows.length === 1 ? 'notification.pluggy.share.removed.single' : 'notification.pluggy.share.removed.multi',
-        messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, valor: formatBRLFromCents(first.amountCents), cartao: card }
-          : { quantidade: String(rows.length), cartao: card },
+        messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, valor: formatBRLFromCents(first.amountCents), valor_total: formatBRLFromCents(first.amountCents), cartao: card, ...extras }
+          : { quantidade: String(rows.length), cartao: card, valor_total: formatBRLFromCents(rows.reduce((sum, row) => sum + Number(row.amountCents || 0), 0)), ...extras },
         title: rows.length === 1 ? `${type} retirada do seu controle` : 'Transações retiradas do seu controle',
         body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, não está mais atribuída a você no cartão ${card}.`
           : `${rows.length} transações do cartão ${card} não estão mais atribuídas a você.`,
@@ -8338,8 +8357,8 @@ function notifyPluggySharedTransactionEvents({ share, events = [], source = 'syn
       const total = rows.reduce((sum, row) => sum + Number(row.amountCents || 0), 0);
       notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_reassigned',
         messageKey: rows.length === 1 ? 'notification.pluggy.share.reassigned.single' : 'notification.pluggy.share.reassigned.multi',
-        messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, valor: formatBRLFromCents(first.amountCents), cartao: card }
-          : { quantidade: String(rows.length), cartao: card, valor_total: formatBRLFromCents(total) },
+        messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, valor: formatBRLFromCents(first.amountCents), valor_total: formatBRLFromCents(first.amountCents), cartao: card, ...extras }
+          : { quantidade: String(rows.length), cartao: card, valor_total: formatBRLFromCents(total), ...extras },
         title: rows.length === 1 ? `${type} atribuída novamente a você` : 'Transações atribuídas novamente a você',
         body: rows.length === 1 ? `${first.description}, no valor de ${formatBRLFromCents(first.amountCents)}, voltou a ser atribuída a você no cartão ${card}.`
           : `${rows.length} transações do cartão ${card} voltaram a ser atribuídas a você, totalizando ${formatBRLFromCents(total)}.`,
@@ -8347,8 +8366,8 @@ function notifyPluggySharedTransactionEvents({ share, events = [], source = 'syn
     } else if (kind === 'updated') {
       notifications.push(createNotification({ userId: recipient.id, type: 'pluggy_shared_bank_update',
         messageKey: rows.length === 1 ? 'notification.pluggy.update.shared.single' : 'notification.pluggy.update.shared.multi',
-        messageVariables: rows.length === 1 ? { tipo: type, tipo_minusculo: typeLower, cartao: card, alteracoes: describePluggyChanges(first, { shared: true }) }
-          : { quantidade: String(rows.length), cartao: card },
+        messageVariables: rows.length === 1 ? { tipo: type, tipo_minusculo: typeLower, cartao: card, alteracoes: describePluggyChanges(first, { shared: true }), ...extras }
+          : { quantidade: String(rows.length), cartao: card, ...extras },
         title: rows.length === 1 ? `${type} compartilhada atualizada` : 'Transações compartilhadas atualizadas',
         body: rows.length === 1 ? `Uma ${typeLower} atribuída a você no cartão ${card} foi atualizada pelo banco. ${describePluggyChanges(first, { shared: true })}`
           : `${rows.length} transações atribuídas a você no cartão ${card} foram atualizadas pelo banco.`,
@@ -8368,10 +8387,13 @@ function notifyPluggyTransactionChanges({ userId, itemId, changes = [], protecte
   for (const [card, rows] of byCard) {
     const first = rows[0]; const type = pluggyUserFacingType(first.kind);
     const href = rows.length === 1 && first.localTxnId ? getOwnedTransactionMonthHref(userId, first.localTxnId, pluggyMonthHref(first.after?.year, first.after?.month)) : pluggyMonthHref(first.after?.year, first.after?.month);
+    const dueMonths = new Set(rows.map(row => `${Number(row?.after?.year || 0)}-${Number(row?.after?.month || 0)}`));
+    const competencia = dueMonths.size === 1 && Number(first?.after?.month || 0) >= 1 && Number(first?.after?.month || 0) <= 12 && Number(first?.after?.year || 0) > 0
+      ? `${String(first.after.month).padStart(2,'0')}/${first.after.year}` : '';
     notifications.push(createNotification({ userId, type: 'pluggy_bank_update',
       messageKey: rows.length === 1 ? 'notification.pluggy.update.owner.single' : 'notification.pluggy.update.owner.multi',
-      messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, cartao: card, alteracoes: describePluggyChanges(first) }
-        : { quantidade: String(rows.length), cartao: card },
+      messageVariables: rows.length === 1 ? { tipo: type, descricao: first.description, cartao: card, alteracoes: describePluggyChanges(first), quantidade: '1', competencia }
+        : { quantidade: String(rows.length), cartao: card, competencia },
       title: rows.length === 1 ? `${type} atualizada pelo banco` : 'Transações atualizadas pelo banco',
       body: rows.length === 1 ? `O banco atualizou ${first.description} no cartão ${card}. ${describePluggyChanges(first)}` : `${rows.length} transações do cartão ${card} foram atualizadas pelo banco.`,
       href, relatedType: 'pluggy_item' }));
@@ -12994,7 +13016,8 @@ async function buildSharePixContext({ userId, month, year, person, totalCents, p
   const remainderText = formatBRLFromCents(amountCents);
   const captionFallback = `Oi, ${personName}! Separei o resumo de ${periodLabel}. Total: ${totalText}. Falta: ${remainderText}. Os detalhes estão na imagem.`;
   const caption = resolveCatalogText('whatsapp.summary.open.caption', {
-    pessoa: personName, periodo: periodLabel, valor_restante: remainderText
+    pessoa: personName, periodo: periodLabel, valor_restante: remainderText,
+    valor_total: totalText, valor_pago: formatBRLFromCents(Math.max(0, Number(paidCents || 0)))
   }, { fallbackTitle: 'Resumo no WhatsApp', fallbackBody: captionFallback }).body || captionFallback;
   const nativeText = `Resumo ${periodLabel} - ${personName}\nTotal: ${totalText}\nFalta: ${remainderText}` +
     (pix.available ? `\n\nPix copia e cola:\n${pix.payload}` : '');

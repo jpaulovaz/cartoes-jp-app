@@ -67,7 +67,7 @@ function interpolateTemplate(template, variables = {}) {
     .trim();
 }
 
-function validateTemplateField(entry, fieldName, candidateTemplate) {
+function validateTemplateField(entry, fieldName, candidateTemplate, { enforceKnownVariables = false } = {}) {
   const safeFieldName = fieldName === 'title' ? 'title' : 'body';
   const template = normalizeTemplateCandidate(candidateTemplate);
   if (!template.trim()) {
@@ -90,6 +90,20 @@ function validateTemplateField(entry, fieldName, candidateTemplate) {
       placeholder: name,
       message: `O placeholder {${name}} precisa continuar no ${safeFieldName}.`
     }));
+
+  if (enforceKnownVariables) {
+    const allowedNames = new Set(placeholderMap.map(variable => variable.name));
+    for (const name of presentNames) {
+      if (!allowedNames.has(name)) {
+        errors.push({
+          field: safeFieldName,
+          code: 'unknown_placeholder',
+          placeholder: name,
+          message: `A variável {${name}} não está disponível nesta mensagem.`
+        });
+      }
+    }
+  }
 
   return {
     valid: errors.length === 0,

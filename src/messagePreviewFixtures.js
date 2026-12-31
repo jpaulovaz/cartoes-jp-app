@@ -135,11 +135,30 @@ const MESSAGE_PREVIEW_FIXTURES = {
   ...ADDITIONAL_MESSAGE_PREVIEW_FIXTURES
 };
 
+const EXAMPLE_VALUES = Object.freeze({
+  pessoa: 'Maria', descricao: 'Mercado do bairro', descricao_primeira: 'Mercado do bairro',
+  valor: 'R$ 92,00', valor_total: 'R$ 286,40', valor_restante: 'R$ 120,00', valor_pago: 'R$ 80,00',
+  instituicao: 'Carrefour', instituicao_original: 'BANCO CSF S/A', banco: 'BANCO CSF S/A',
+  cartao: 'Carrefour', cartoes: 'Carrefour', final_cartao: '7125', conta: 'Cartão de crédito',
+  n_cartoes: '1', data_atualizacao: '31/12/2026', data_transacao: '30/12/2026', tipo_origem: 'cartão',
+  n_movimentos: '4', n_transacoes: '4', quantidade: '4', n_compras: '4', competencia: '01/2027',
+  vencimento: '12/01/2027', data: '31/12/2026', status: 'aceito', acao: 'Confira os detalhes.',
+  alteracoes: 'Valor atualizado.', tipo: 'Compra', tipo_minusculo: 'compra'
+});
+
 function getMessagePreviewFixture(messageKey) {
   const safeKey = String(messageKey || '').trim();
-  return safeKey && MESSAGE_PREVIEW_FIXTURES[safeKey]
-    ? { ...MESSAGE_PREVIEW_FIXTURES[safeKey] }
-    : {};
+  const { getMessageCatalogByKey } = require('./messageCatalog');
+  const entry = getMessageCatalogByKey(safeKey);
+  if (!entry) return {};
+  const fixture = { ...(MESSAGE_PREVIEW_FIXTURES[safeKey] || {}) };
+  for (const variable of entry.variables || []) {
+    if (!Object.prototype.hasOwnProperty.call(fixture, variable.name)
+        && Object.prototype.hasOwnProperty.call(EXAMPLE_VALUES, variable.name)) {
+      fixture[variable.name] = EXAMPLE_VALUES[variable.name];
+    }
+  }
+  return fixture;
 }
 
 module.exports = {

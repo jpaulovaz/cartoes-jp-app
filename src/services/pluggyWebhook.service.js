@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createPluggyWebhookRepository } = require('../repositories/pluggyWebhook.repository');
+const { itemNames } = require('../pluggy/notificationMessageContext');
 const { createPluggyWebhookConfigRepository } = require('../repositories/pluggyWebhookConfig.repository');
 
 const WEBHOOK_HEADER_NAME = 'x-acerttapay-webhook-secret';
@@ -270,7 +271,7 @@ function createPluggyWebhookService(deps = {}) {
         title: fallbackTitle,
         body: fallbackBody,
         messageKey,
-        messageVariables: { instituicao: result.institution || 'Instituição Pluggy' },
+        messageVariables: itemNames({ ...result?.item, institution_name: result?.item?.institution_name || result?.institution }),
         href: result?.item?.item_id ? `/pluggy/items/${encodeURIComponent(String(result.item.item_id))}` : '/pluggy',
         relatedType: 'pluggy_webhook_event',
         relatedId: Number(row.id)

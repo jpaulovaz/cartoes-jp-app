@@ -1,7 +1,7 @@
 {
   "name": "acerttapay-app",
-  "version": "8.15.2",
-  "pwaAssetVersion": "8.15.1",
+  "version": "8.16.0",
+  "pwaAssetVersion": "8.16.0",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

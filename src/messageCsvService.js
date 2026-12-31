@@ -1,6 +1,7 @@
 const { parse } = require('csv-parse/sync');
 const db = require('./db');
-const { ensureMessageTemplateTables, syncMessageCatalogWithDatabase } = require('./messageCatalog');
+const { ensureMessageTemplateTables, syncMessageCatalogWithDatabase, getMessageCatalogByKey } = require('./messageCatalog');
+const { getCatalogPlaceholderMap } = require('./messageResolver');
 const {
   listMessageTemplatesForAdmin,
   saveMessageTemplateCustomization,
@@ -45,7 +46,9 @@ function buildMessageCsvRows() {
     'Texto padrão': item.defaultBody,
     'Título atual': item.currentTitleTemplate,
     'Texto atual': item.currentBodyTemplate,
-    'Variáveis': item.placeholderSpec.map((placeholder) => `{${placeholder.name}}${placeholder.required ? '' : '?'}`).join(', '),
+    // Computed afresh from the internal catalog, never from the uploaded CSV.
+    'Variáveis': getCatalogPlaceholderMap(getMessageCatalogByKey(item.messageKey))
+      .map((placeholder) => `{${placeholder.name}}${placeholder.required ? '' : '?'}`).join(', '),
     'Atualizado em': formatCsvDate(item.updatedAt),
     'Atualizado por': item.updatedByLabel
   }));

@@ -116,7 +116,7 @@
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
           <h2 id="am-import-heading">Importação em lote</h2>
         </div>
-        <p>Envie o CSV, confira as mudanças e confirme antes de aplicar.</p>
+        <p>Importe textos personalizados. As variáveis disponíveis são sempre as da versão instalada, mesmo com CSV antigo.</p>
       </div>
       <form action="/admin/messages/import" method="POST" enctype="multipart/form-data" class="am-import-form">
         <input type="hidden" name="q" value="<%= filters.q %>">
@@ -320,11 +320,19 @@
                   </label>
 
                   <% if (item.placeholderSpec.length) { %>
-                    <div class="am-placeholders" aria-label="Variáveis permitidas no texto">
-                      <span>Variáveis:</span>
-                      <% item.placeholderSpec.forEach((placeholder) => { %>
-                        <code>{<%= placeholder.name %>}</code><span class="am-placeholder-note"><%= placeholder.required ? 'obrigatória' : 'opcional' %></span>
-                      <% }) %>
+                    <div class="am-variable-section">
+                      <div class="am-variable-heading">Variáveis disponíveis <span>Toque para inserir no título ou texto</span></div>
+                      <div class="am-placeholders" aria-label="Variáveis disponíveis nesta mensagem">
+                        <% item.placeholderSpec.forEach((placeholder) => { %>
+                          <button type="button" class="am-variable-token" data-message-insert-token="<%= placeholder.name %>"
+                                  title="Inserir {<%= placeholder.name %>} — <%= placeholder.required ? 'obrigatória' : 'opcional' %>"
+                                  aria-label="Inserir variável <%= placeholder.name %>">
+                            {<%= placeholder.name %>}
+                          </button>
+                          <% if (placeholder.required) { %><span class="am-placeholder-note">obrigatória</span><% } %>
+                        <% }) %>
+                      </div>
+                      <div class="am-variable-help">Variáveis opcionais podem não ter valor em todos os eventos. Use <code>[Cartão: {cartao}]</code> para ocultar o trecho quando não houver cartão identificado.</div>
                     </div>
                   <% } %>
                 </div>
@@ -726,6 +734,31 @@
         pushSendButton.disabled = false;
       }
     }
+
+    // Text insertion is local to the current editor and preserves caret/selection.
+    // Never sends a request or changes a saved template until the admin saves it.
+    document.querySelectorAll('[data-message-editor]').forEach((form) => {
+      const title = form.querySelector('[name="custom_title"]');
+      const body = form.querySelector('[name="custom_body"]');
+      let activeField = body;
+      [title, body].forEach((field) => {
+        if (field) field.addEventListener('focus', () => { activeField = field; });
+      });
+      form.querySelectorAll('[data-message-insert-token]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const name = String(button.dataset.messageInsertToken || '');
+          if (!/^[a-zA-Z0-9_]+$/.test(name)) return;
+          const field = activeField === title ? title : body;
+          if (!field) return;
+          const token = `{${name}}`;
+          const start = Number.isInteger(field.selectionStart) ? field.selectionStart : field.value.length;
+          const end = Number.isInteger(field.selectionEnd) ? field.selectionEnd : start;
+          field.setRangeText(token, start, end, 'end');
+          field.dispatchEvent(new Event('input', { bubbles: true }));
+          field.focus();
+        });
+      });
+    });
 
     document.querySelectorAll('[data-message-preview-open]').forEach((button) => {
       button.addEventListener('click', () => {

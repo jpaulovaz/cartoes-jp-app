@@ -925,7 +925,63 @@ const FINANCE_RECEIPT_MESSAGE = {
   ]
 };
 
-const MESSAGE_CATALOG = [...BASE_MESSAGE_CATALOG, ...ADDITIONAL_MESSAGE_CATALOG, FINANCE_RECEIPT_MESSAGE];
+// Source of truth for optional tokens available from event producers. This is
+// deliberately independent of any previously imported CSV or cached DB metadata.
+// A variable belongs here only when its runtime producer actually supplies it.
+const EXTRA_MESSAGE_VARIABLES = Object.freeze({
+  'whatsapp.summary.open.caption': ['valor_total', 'valor_pago'],
+  'push.card_due_today.single.first.partial': ['valor_total', 'valor_pago', 'competencia', 'vencimento', 'final_cartao'],
+  'push.card_due_today.single.first.expected': ['valor_restante', 'valor_pago', 'competencia', 'vencimento', 'final_cartao'],
+  'push.card_due_today.single.repeat.partial': ['valor_total', 'valor_pago', 'competencia', 'vencimento', 'final_cartao'],
+  'push.card_due_today.single.repeat.expected': ['valor_restante', 'valor_pago', 'competencia', 'vencimento', 'final_cartao'],
+  'push.card_due_today.multi.first': ['quantidade', 'n_cartoes', 'valor_total', 'competencia', 'vencimento'],
+  'push.card_due_today.multi.repeat': ['quantidade', 'n_cartoes', 'valor_total', 'competencia', 'vencimento'],
+  'notification.pluggy.new.single': [
+    'instituicao_original', 'banco', 'cartao', 'cartoes', 'final_cartao', 'conta',
+    'n_cartoes', 'data_atualizacao', 'data_transacao', 'quantidade', 'tipo_origem',
+    'valor_total', 'n_transacoes'
+  ],
+  'notification.pluggy.new.multi': [
+    'instituicao_original', 'banco', 'cartao', 'cartoes', 'final_cartao', 'conta',
+    'n_cartoes', 'data_atualizacao', 'data_transacao', 'quantidade', 'tipo_origem',
+  ],
+  'notification.pluggy.item.created': ['instituicao_original', 'banco'],
+  'notification.pluggy.item.deleted': ['instituicao_original', 'banco'],
+  'notification.purchase_share.received.single': ['cartao', 'final_cartao', 'competencia', 'n_compras'],
+  'notification.purchase_share.received.multi': ['descricao_primeira', 'cartao', 'final_cartao', 'competencia'],
+  'notification.purchase_share.closed_month': ['cartao', 'final_cartao', 'descricao'],
+  'notification.purchase_share.duplicate': ['cartao', 'final_cartao', 'competencia'],
+  'notification.purchase_share.removed': ['cartao', 'final_cartao', 'competencia'],
+  'notification.purchase_share.contested': ['cartao', 'final_cartao', 'competencia'],
+  'notification.purchase_share.resend': ['cartao', 'final_cartao', 'competencia'],
+  'notification.pluggy.share.assigned.single': ['quantidade', 'valor_total', 'competencia'],
+  'notification.pluggy.share.assigned.multi': ['competencia'],
+  'notification.pluggy.share.removed.single': ['quantidade', 'valor_total', 'competencia'],
+  'notification.pluggy.share.removed.multi': ['valor_total', 'competencia'],
+  'notification.pluggy.share.reassigned.single': ['quantidade', 'valor_total', 'competencia'],
+  'notification.pluggy.share.reassigned.multi': ['competencia'],
+  'notification.pluggy.update.owner.single': ['quantidade', 'competencia'],
+  'notification.pluggy.update.owner.multi': ['competencia'],
+  'notification.pluggy.update.shared.single': ['quantidade', 'competencia'],
+  'notification.pluggy.update.shared.multi': ['competencia']
+});
+function extendMessageVariables(entry) {
+  const editablePluggyKeys = new Set([
+    'notification.pluggy.new.single', 'notification.pluggy.new.multi',
+    'notification.pluggy.item.created', 'notification.pluggy.item.deleted'
+  ]);
+  const current = (Array.isArray(entry.variables) ? entry.variables : [])
+    .map(variable => editablePluggyKeys.has(entry.messageKey)
+      ? { ...variable, required: false }
+      : variable);
+  const names = new Set(current.map(variable => variable.name));
+  const extra = (EXTRA_MESSAGE_VARIABLES[entry.messageKey] || [])
+    .filter(name => !names.has(name))
+    .map(name => ({ name, required: false, fields: ['title', 'body'] }));
+  return { ...entry, variables: [...current, ...extra] };
+}
+const MESSAGE_CATALOG = [...BASE_MESSAGE_CATALOG, ...ADDITIONAL_MESSAGE_CATALOG, FINANCE_RECEIPT_MESSAGE]
+  .map(extendMessageVariables);
 
 const MESSAGE_CATALOG_BY_KEY = new Map(MESSAGE_CATALOG.map((entry) => [entry.messageKey, entry]));
 const MESSAGE_CATALOG_BY_ID = new Map(MESSAGE_CATALOG.map((entry) => [entry.catalogId, entry]));
@@ -1145,6 +1201,7 @@ function syncMessageCatalogWithDatabase(db) {
 
 module.exports = {
   MESSAGE_CATALOG,
+  EXTRA_MESSAGE_VARIABLES,
   getMessageCatalog,
   getMessageCatalogByKey,
   getMessageCatalogById,

@@ -1,11 +1,27 @@
-# AcerttaPay — 8.15.2
+# AcerttaPay — 8.16.0
 
-Aplicativo financeiro em **Node.js, Express, EJS, SQLite e PWA**, com cartões, competências,
-compras, parcelas, despesas e recebimentos, distribuições por pessoa e integração Pluggy/Open Finance.
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.0** acrescenta
+variáveis contextuais editáveis em toda a Central de Mensagens, mantendo os 60 modelos e
+separando o nome personalizado da instituição Pluggy, o nome oficial e o cartão local.
 
-**Situação:** 8.15.2 é um PATCH de higiene do repositório, destinado à Pré-Produção.
-A versão 8.15.1 é a baseline consolidada deste pacote. Nenhum deploy ou homologação é presumido.
-Não há alterações de regras financeiras, imports, migrations, schema, endpoints, ativos PWA ou dependências npm.
+**Base:** 8.15.2 de limpeza do repositório. Pré-Produção até homologação explícita.
+Não altera centavos, competência, importação Pluggy, schema SQLite ou dependências npm.
+
+### Central de Mensagens — variáveis e CSV
+
+- A coluna `Variáveis` do CSV exportado sempre representa o catálogo **da versão instalada**,
+  nunca a lista de um arquivo previamente importado. Importar CSV só edita título/texto;
+  a lista permitida é controlada pelo código.
+- Ao editar um modelo, escolha uma variável disponível para inseri-la no campo ativo.
+  Valores que não forem garantidos em todo evento são opcionais e podem estar vazios.
+- Em mensagens agrupadas por várias contas/cartões, `{cartao}` só é definido quando
+  **todas** as transações pertencem ao mesmo cartão local. `{cartoes}` pode mostrar uma lista
+  quando todos estão identificados. Não deduzir vínculo apenas pelo final bancário.
+- Para omitir um trecho cuja variável esteja vazia use `[Cartão: {cartao}]`.
+- Títulos e textos personalizados existentes são preservados, assim como o histórico.
+- Variáveis não reconhecidas são recusadas em novas edições e importações. Modelos já
+  salvos permanecem preservados; exportações não alteram sua redação.
+- As mensagens antigas já gravadas na Central de Notificações não são reescritas.
 
 ## Arquitetura
 
@@ -42,22 +58,26 @@ uploads, sessões, segredos, WAL/SHM ou backups reais.
 
 ## Atualização na Pré-Produção
 
-1. Aplicar o PATCH 8.15.2 sobre **8.15.1**, revisar o diff e executar em cópia limpa.
-2. Na cópia Git, executar `python3 scripts/cleanup-repository-8.15.2.py` (dry-run padrão);
-   revisar a lista e então `python3 scripts/cleanup-repository-8.15.2.py --execute --confirm LIMPAR_8_15_2`.
-   O script cria uma cópia dos arquivos retirados em `data/backups/repository-cleanup-v8152/`.
-3. Conferir `git status`, fazer commit das inclusões, alterações e remoções e publicar na branch
-   `desenvolvimento`. Com Git, o `git pull` no servidor aplica também as exclusões versionadas.
-4. No servidor: `git pull --ff-only`, `sh scripts/install-preprod-8.15.2.sh --dry-run` e,
-   após revisar o resultado, `sh scripts/install-preprod-8.15.2.sh --execute`.
-5. Conferir `pm2 describe acerttapay` e as rotas principais. Não há migration, `npm ci`, `.env`
-   ou limpeza de cache PWA nesta atualização: os arquivos servidos pelo navegador não mudaram.
-   Por isso `package.json` usa `pwaAssetVersion: 8.15.1` nesta versao 8.15.2;
-   os testes validam a revisao real dos assets sem exigir que ela seja igual ao PATCH.
+1. Parta da versão **8.15.2**, depois de revisar e confirmar a limpeza do repositório.
+   Em caso de bloqueio por CRLF/LF na limpeza, o script atualizado em 8.16.0 reconhece
+   exclusivamente essas duas representações do mesmo conteúdo; ainda bloqueia arquivos
+   realmente modificados. Não use `rm -rf` nem desative a validação.
+2. Aplique o ZIP incremental 8.16.0 no Git, confira diff, `package.json` e lockfile,
+   faça commit e push para `desenvolvimento`.
+3. No servidor de Pré-Produção execute:
 
-Leia [procedimento de upgrade](docs/deployment/PREPROD_UPGRADE.md),
-[notas 8.15.2](docs/releases/8.15.2.md) e [continuidade](docs/CONTINUIDADE_8.15.2.md).
-O instalador da 8.15.1 foi mantido apenas para referência e rollback de código.
+```bash
+cd /opt/cartoes-jp-app
+git pull --ff-only
+sh scripts/install-preprod-8.16.0.sh --dry-run
+sh scripts/install-preprod-8.16.0.sh --execute
+```
+
+O instalador verifica as versões, sintaxe e testes específicos. No `--execute`, bloqueia
+operações Pluggy em andamento, exige SQLite íntegro, cria backup WAL-aware e reinicia o PM2.
+Sem migration, `npm ci` ou mudança de `.env`. Reabra o PWA para carregar os novos CSS/cache.
+
+Consulte [notas 8.16.0](docs/releases/8.16.0.md) e [continuidade](docs/CONTINUIDADE_8.16.0.md).
 
 ## Testes e verificações
 
@@ -69,6 +89,7 @@ npm run verify:ui-theme
 npm run verify:summary
 npm run verify:summary-ui
 node --test tests/deployment/v8-15-2-repo-cleanup.test.js
+node --test tests/messages/v8-16-0-message-variables.test.js
 ```
 
 O nome de versão em um teste **não torna o teste descartável**: a suíte mantém regressões

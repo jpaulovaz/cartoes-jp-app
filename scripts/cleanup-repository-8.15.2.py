@@ -378,16 +378,35 @@ def _sha256(p: pathlib.Path) -> str:
     return h.hexdigest()
 
 
+def _matches_expected_hash_bytes(raw: bytes, expected_hash: str) -> bool:
+    digest = lambda data: hashlib.sha256(data).hexdigest()
+    if digest(raw) == expected_hash:
+        return True
+    # Git on Linux may normalize tracked text from CRLF in the source archive
+    # to LF. Accept only the exact reverse transform, never arbitrary edits.
+    if b"\r" not in raw and b"\n" in raw:
+        return digest(raw.replace(b"\n", b"\r\n")) == expected_hash
+    # Also support the opposite Git checkout rule for tracked text.
+    if b"\r\n" in raw and raw.replace(b"\r\n", b"").find(b"\r") == -1:
+        return digest(raw.replace(b"\r\n", b"\n")) == expected_hash
+    return False
+
+
+def _matches_expected_hash(path: pathlib.Path, expected_hash: str) -> bool:
+    return _matches_expected_hash_bytes(path.read_bytes(), expected_hash)
+
+
 def _check_project() -> None:
     try:
         pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
         lock = json.loads((ROOT / "package-lock.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         _blocked("package/lock indisponivel ou invalido: " + str(e))
-    if pkg.get("name") != "acerttapay-app" or pkg.get("version") != VERSION:
+    if pkg.get("name") != "acerttapay-app" or pkg.get("version") not in {VERSION, "8.16.0"}:
         _blocked("package.json de outra versao/projeto")
-    if lock.get("version") != VERSION or lock.get("packages",{}).get("",{}).get("version") != VERSION:
-        _blocked("package-lock.json nao corresponde a " + VERSION)
+    actual_version = pkg["version"]
+    if lock.get("version") != actual_version or lock.get("packages",{}).get("",{}).get("version") != actual_version:
+        _blocked("package-lock.json nao corresponde a " + actual_version)
 
 
 def _inspect() -> tuple[list[tuple[str,pathlib.Path,int]], list[str]]:
@@ -400,8 +419,7 @@ def _inspect() -> tuple[list[tuple[str,pathlib.Path,int]], list[str]]:
         if not path.is_file():
             problems.append(relative + " (nao e arquivo regular)")
             continue
-        actual = _sha256(path)
-        if actual != expected_hash:
+        if not _matches_expected_hash(path, expected_hash):
             problems.append(relative + " (SHA-256 diferente, NAO excluir)")
             continue
         present.append((relative,path,path.stat().st_size))
@@ -417,7 +435,7 @@ def _backup(files: list[tuple[str,pathlib.Path,int]]) -> pathlib.Path:
     try:
         with zipfile.ZipFile(staging,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for relative,path,_ in files:
-                if _sha256(path) != MANIFEST[relative]:
+                if not _matches_expected_hash(path, MANIFEST[relative]):
                     _blocked("arquivo mudou durante backup: " + relative)
                 z.write(path,relative)
             metadata={"version":VERSION,"created_at":timestamp,"kind":"repo-hygiene","hashes":{r:MANIFEST[r] for r,_,_ in files}}
@@ -438,7 +456,7 @@ def _rollback(backup: pathlib.Path, deleted: list[str]) -> None:
             if target.exists():continue
             target.parent.mkdir(parents=True,exist_ok=True)
             data=z.read(relative)
-            if hashlib.sha256(data).hexdigest()!=MANIFEST[relative]:
+            if hashlib.sha256(data).hexdigest() != MANIFEST[relative] and not _matches_expected_hash_bytes(data, MANIFEST[relative]):
                 _blocked("backup com hash divergente no rollback: "+relative)
             target.write_bytes(data)
 
@@ -478,7 +496,7 @@ def main() -> int:
     deleted=[]
     try:
         for relative,path,_ in files:
-            if not path.is_file() or _sha256(path) != MANIFEST[relative]:
+            if not path.is_file() or not _matches_expected_hash(path, MANIFEST[relative]):
                 _blocked("arquivo mudou apos o backup: " + relative)
             path.unlink()
             deleted.append(relative)

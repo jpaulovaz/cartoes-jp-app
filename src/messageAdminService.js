@@ -2,11 +2,11 @@ const db = require('./db');
 const {
   ensureMessageTemplateTables,
   syncMessageCatalogWithDatabase,
-  getMessageCatalogByKey,
-  normalizeVariableSpec
+  getMessageCatalogByKey
 } = require('./messageCatalog');
 const {
   validateTemplateField,
+  getCatalogPlaceholderMap,
   getMessageTemplateRow
 } = require('./messageResolver');
 
@@ -37,15 +37,6 @@ function normalizeSearchText(value) {
 function ensureCatalogReady() {
   ensureMessageTemplateTables(db);
   syncMessageCatalogWithDatabase(db);
-}
-
-function parseVariablesJson(value, fallbackVariables = []) {
-  try {
-    const parsed = value ? JSON.parse(value) : null;
-    return normalizeVariableSpec(Array.isArray(parsed) ? parsed : fallbackVariables);
-  } catch (error) {
-    return normalizeVariableSpec(fallbackVariables);
-  }
 }
 
 function buildTemplateState(entry, row) {
@@ -88,7 +79,9 @@ function buildMessageTemplateAdminRecord(row, draft = null) {
   if (!entry) return null;
 
   const templateState = buildTemplateState(entry, row);
-  const variables = parseVariablesJson(row?.variables_json, entry.variables || []);
+  // Never trust a stored/imported CSV variable list as the allowed set.
+  // The current code catalog is authoritative for all 60 messages.
+  const variables = getCatalogPlaceholderMap(entry);
   const hasDraftTitle = !!(draft && Object.prototype.hasOwnProperty.call(draft, 'custom_title'));
   const hasDraftBody = !!(draft && Object.prototype.hasOwnProperty.call(draft, 'custom_body'));
   const formTitle = hasDraftTitle ? String(draft.custom_title ?? '') : templateState.currentTitleTemplate;
@@ -221,8 +214,8 @@ function validateAdminMessageDraft(messageKey, { customTitle, customBody } = {})
 
   const normalizedTitle = normalizeTemplateInput(customTitle);
   const normalizedBody = normalizeTemplateInput(customBody);
-  const titleValidation = validateTemplateField(entry, 'title', normalizedTitle);
-  const bodyValidation = validateTemplateField(entry, 'body', normalizedBody);
+  const titleValidation = validateTemplateField(entry, 'title', normalizedTitle, { enforceKnownVariables: true });
+  const bodyValidation = validateTemplateField(entry, 'body', normalizedBody, { enforceKnownVariables: true });
   const errors = [...titleValidation.errors, ...bodyValidation.errors];
 
   if (errors.length) {

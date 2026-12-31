@@ -15009,6 +15009,15 @@ html[data-op-ui="v4"] .am-screen .am-file-field input[type="file"]:focus-visible
 .am-placeholders{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .55rem;font-size:.73rem;color:var(--am-muted)}
 .am-placeholders code{padding:.1rem .2rem;color:var(--ap-ink);font-size:.77rem;font-weight:700}
 .am-placeholder-note{font-size:.69rem;color:var(--am-muted)}
+.am-variable-section{display:grid;gap:.45rem}
+.am-variable-heading{font-size:.78rem;font-weight:750;color:var(--ap-ink)}
+.am-variable-heading span{font-weight:400;color:var(--am-muted);margin-left:.25rem}
+.am-placeholders{gap:.4rem .55rem}
+.am-variable-token{display:inline-flex;align-items:center;min-height:2.1rem;padding:.3rem .6rem;max-width:100%;font:600 .75rem/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;border:1px solid var(--am-line);border-radius:.55rem;color:var(--ap-ink);background:var(--am-surface,#fff);cursor:pointer;transition:border-color .15s,background .15s}
+.am-variable-token:hover{border-color:var(--am-accent);background:var(--ap-teal-soft)}
+.am-variable-token:focus-visible{outline:2px solid var(--am-accent);outline-offset:2px}
+.am-variable-help{font-size:.72rem;line-height:1.5;color:var(--am-muted)}
+.am-variable-help code{font-weight:600;color:var(--ap-ink)}
 @media (min-width:1240px){.am-message-table-heading{display:grid}}
 @media (max-width:1239px){
   .am-message-table-heading{display:none!important}

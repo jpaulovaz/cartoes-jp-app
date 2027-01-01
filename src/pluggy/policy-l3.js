@@ -27,6 +27,17 @@ function currentCalendarMonth(now=new Date()) {
   const p=localDateParts(now);
   return `${p.year}-${String(p.month).padStart(2,'0')}`;
 }
+// A relative selection is resolved once, at first activation. Existing
+// policies without a manually chosen reference retain their activation month
+// as the permanent boundary, including across calendar-year changes.
+function policyReferenceMonth(policy, now=new Date()) {
+  if(MONTH.test(String(policy?.reference_month||'')))return policy.reference_month;
+  if(policy?.activated_at){
+    const activated=new Date(policy.activated_at);
+    return Number.isFinite(activated.getTime())?currentCalendarMonth(activated):null;
+  }
+  return currentCalendarMonth(now); // Preview of a policy not yet activated.
+}
 // Kept as a compatibility alias for older internal callers/tests. Import scope
 // semantics no longer advance according to the card closing day: "current"
 // means the current calendar competence and "next" means the following one.
@@ -141,4 +152,4 @@ function createPolicyService(db){
   }
   return {getPolicy,savePolicy,getDecision,saveDecision,approvePreview,assertItem};
 }
-module.exports={createPolicyService,validatePolicy,currentCalendarMonth,currentStatementMonth,plusMonths,sourceDigest,err,MONTH};
+module.exports={createPolicyService,validatePolicy,currentCalendarMonth,currentStatementMonth,policyReferenceMonth,plusMonths,sourceDigest,err,MONTH};

@@ -63,6 +63,46 @@ function projectedClosingDay(referenceDay, closeDay, offsetMonths = 1) {
   return `${shifted}-${String(effective).padStart(2, '0')}`;
 }
 
+// Bank bill dates are authoritative for imported transactions. A historical
+// bank cycle can be projected only when two consecutive bank statements show a
+// stable close (including last-day-of-month) and plausible due dates. The
+// manually entered local closing day must never override conflicting bank data.
+function recentBankClosingDay(bills) {
+  if (bills.length < 2) return null;
+  const prev = bills[bills.length - 2], last = bills[bills.length - 1];
+  if (monthDiff(prev.closingDay.slice(0, 7), last.closingDay.slice(0, 7)) !== 1 ||
+      monthDiff(prev.dueMonth, last.dueMonth) !== 1) return null;
+  const previousDay = Number(prev.closingDay.slice(8, 10));
+  const lastDay = Number(last.closingDay.slice(8, 10));
+  const firstDue = dayFromCalendarValue(prev.due_date);
+  const secondDue = dayFromCalendarValue(last.due_date);
+  const firstGap = daysBetween(prev.closingDay, firstDue);
+  const secondGap = daysBetween(last.closingDay, secondDue);
+  if (firstGap === null || secondGap === null || firstGap <= 0 || secondGap <= 0 ||
+      firstGap > 45 || secondGap > 45) return null;
+  if (previousDay === lastDay) return lastDay;
+  const isLastDayOfMonth = date => {
+    const [year, month, day] = date.split('-').map(Number);
+    return day === daysInMonth(year, month);
+  };
+  if (isLastDayOfMonth(prev.closingDay) && isLastDayOfMonth(last.closingDay)) return 31;
+  return null;
+}
+
+// A single bank statement may be corroborated by an identical *local* close
+// setting. The local setting is never used to invent a different bank close.
+// Contradictory bank statements require another statement, regardless of the
+// local setting, because the institution may have changed its billing cycle.
+function corroboratedSingleBankClosingDay(bills, localCloseDay) {
+  if (bills.length !== 1) return null;
+  const latest = bills[0];
+  const local = Number(localCloseDay || 0);
+  if (!Number.isInteger(local) || local < 1 || local > 31) return null;
+  const [year, month, bankDay] = latest.closingDay.split('-').map(Number);
+  if (Math.min(local, daysInMonth(year, month)) !== bankDay) return null;
+  return local;
+}
+
 function forecastInfo(row, resolvedMonth) {
   const forecast = MONTH.test(String(row?.forecast_month || '')) ? String(row.forecast_month) : null;
   return {
@@ -189,7 +229,15 @@ function createCompetenceResolver(db) {
       });
     }
 
-    const closeDay = Number(row.close_day || 0) || Number(latest.closingDay.slice(8, 10));
+    // The bank may have recently moved its closing date; the local card's
+    // close_day can be stale. Never let it override bank evidence. If the
+    // bank's next close cannot be projected safely, require another bill.
+    const closeDay = recentBankClosingDay(bills) || corroboratedSingleBankClosingDay(bills, row.close_day);
+    if (!closeDay) return result(row, null, 'pending_bank_cycle_unconfirmed', {
+      reason: 'bank_closing_pattern_unconfirmed',
+      billClosingDate: latest.closingDay,
+      billDueMonth: latest.dueMonth
+    });
     const nextClosing = projectedClosingDay(latest.closingDay, closeDay, 1);
     if (nextClosing && bankDay >= nextClosing) {
       // If the bank has not supplied the next bill yet and the transaction is

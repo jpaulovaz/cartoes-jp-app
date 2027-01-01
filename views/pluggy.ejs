@@ -90,7 +90,7 @@
               <span><strong><%= o.accounts || 0 %></strong><small>contas</small></span>
               <span><strong><%= o.linkedAccounts || 0 %></strong><small>vinculadas</small></span>
               <span><strong><%= o.endings || 0 %></strong><small>finais</small></span>
-              <% if(o.pending){ %><span><strong class="ap-of-warning-text"><%= o.pending %></strong><small>a revisar</small></span><% } %>
+              <% if(o.pending){ %><span><strong class="ap-of-warning-text"><%= o.pending %></strong><small><%= o.pending===1?'final a revisar':'finais a revisar' %></small></span><% } %>
             </div>
             <div class="ap-of-institution-bottom">
               <span>Última coleta: <%= item.last_success_at ? new Date(item.last_success_at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}) : 'não informada' %></span>

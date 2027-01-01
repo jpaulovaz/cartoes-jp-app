@@ -1,12 +1,22 @@
-# AcerttaPay — 8.16.4
+# AcerttaPay — 8.16.5
 
-Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.4** aprimora o diagnóstico de bloqueios em segundo plano, preservando a reconciliação financeira direcionada da 8.16.3, o schema, as dependências npm e os assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.5** corrige o marco inicial de políticas Pluggy, a exibição da competência e a projeção conservadora do ciclo bancário; a 8.16.4 aprimora o diagnóstico de bloqueios em segundo plano, preservando a reconciliação financeira direcionada da 8.16.3, o schema, as dependências npm e os assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
 `00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
 continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
 da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Base:** 8.16.3 instalada sobre 8.16.1 consolidada + PATCH 8.16.2. Pré-Produção até homologação explícita.
-Sem alteração de centavos, regras de competência, schema SQLite ou dependências npm.
+**Base:** 8.16.4 consolidada reconstruída sobre a 8.16.1 completa + PATCHES 8.16.2, 8.16.3 e 8.16.4. Pré-Produção até homologação explícita.
+Sem alteração de centavos, dados financeiros já gravados, schema SQLite ou dependências npm.
+
+### Política Pluggy com competência inicial fixa (8.16.5)
+
+- A opção **Próxima fatura e futuras** passa a fixar o primeiro mês a partir da **ativação original** em `America/Sao_Paulo`, sem avançar automaticamente a cada virada mensal/anual. Ex.: ativação em dezembro/2026 → primeira competência janeiro/2027, permanecendo janeiro e as futuras elegíveis. O mesmo princípio vale para **Fatura atual e futuras**. Referências manuais permanecem respeitadas.
+- Compras de dezembro podem pertencer à competência de janeiro; o Pluggy pode chamar a fatura de dezembro mesmo que o AcerttaPay use janeiro (vencimento). **Competência, política e data original da compra** determinam a elegibilidade automática — nunca só `forecast_month` ou o horário `00:00:00Z`. Compras com data original anterior ao mês inicial da política `next` ficam fora da importação automática, inclusive parcelas projetadas para competências futuras; decisões manuais explícitas permanecem preservadas.
+- Para compras `PENDING`, o **ciclo informado pelo Open Finance é a fonte prioritária**, inclusive se Carrefour ou Inter alteraram recentemente fechamento/vencimento: dois ciclos recentes consistentes (dia fixo ou último dia do mês) sustentam projeção; um único ciclo pode ser corroborado por dia local coincidente, **nunca sobreposto** por um dia local divergente. Ciclos mudando/sem confirmação suficiente permanecem bloqueados para revisão. Nenhum dia do cartão local foi modificado.
+- `/pluggy/.../transacoes` agora usa o mesmo resolvedor da importação, apresenta competência calculada e a previsão informada pelo banco quando diferem, e informa motivos precisos de não importação. O contador da instituição esclarece **final a revisar**. As compras históricas já pagas continuam fora das políticas cujo marco inicial é posterior.
+- **Atenção na atualização:** políticas automáticas antigas com `reference_month` vazio poderão recuperar transações esquecidas **dentro de seu período originalmente autorizado** na próxima sincronização. Verificar políticas e simular em Pré-Produção antes de aplicar em Produção; rollback de código não desfaz compras já importadas.
+- **Sem migration, npm novo, nova flag `.env` ou asset/SW estático.** Continuidades em [8.16.5](docs/CONTINUIDADE_8.16.5.md) e [release 8.16.5](docs/releases/8.16.5.md).
+- O relatório de performance e concorrência das 8.16.1–8.16.4, solicitado para retomar a investigação em outro chat, está em [PERFORMANCE_CONCORRENCIA_CONTINUIDADE.md](docs/PERFORMANCE_CONCORRENCIA_CONTINUIDADE.md). A investigação segue pausada por decisão do usuário.
 
 ### Diagnóstico de bloqueios de fundo e Pluggy (8.16.4)
 
@@ -104,21 +114,13 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.4
+## Atualização na Pré-Produção — 8.16.5
 
-1. Aplicar o ZIP incremental sobre **8.16.3** e revisar o diff.
-2. Commit/push da branch adequada; no servidor `git pull --ff-only`.
-3. Verificar `package.json` e lockfile em 8.16.4; `node --check server.runtime.js`.
-4. Sem migration, `npm ci` ou mudança obrigatória de `.env`. Reiniciar o serviço
-   via `pm2 restart acerttapay`. O PWA não mudou, sem nova versão de cache.
-5. Diagnóstico opt-in: adicionar `ACERTTAPAY_PERF_ENABLED=1` e opcionalmente
-   `ACERTTAPAY_PERF_SQL=1` apenas no ambiente de Pré-Produção e executar
-   `pm2 restart acerttapay --update-env` após configuração. Reverter ambas a zero
-   e reiniciar ao encerrar a janela de coleta.
-
-Antes de testar duas ações financeiras simultâneas, usar dados fictícios em banco isolado,
-sem integrações reais. Não executar testes de carga contra Produção, Pluggy, n8n,
-WhatsApp ou Gemini. Ver protocolo de coleta, comandos e testes esperados em `docs/releases/8.16.4.md`.
+1. Aplicar o ZIP incremental sobre **8.16.4**, revisar diff, conferir políticas afetadas pela nova referência fixa (consulta read-only em [`release 8.16.5`](docs/releases/8.16.5.md)).
+2. Commit/push na branch correta; servidor de Pré-Produção: `git pull --ff-only`.
+3. Confirmar `package.json`/lockfile em 8.16.5; reiniciar `pm2 restart acerttapay --update-env`.
+4. **Nenhuma migration, `npm ci`, `.env` nova ou rebuild PWA.** HTML/EJS é servido da rede; reabrir a página. A instrumentação 8.16.4 segue conforme flags já instaladas.
+5. Homologar compras `PENDING/POSTED`, data UTC 00, referência fixa, competência divergente do banco, faturas anteriores excluídas, ciclo incerto bloqueado, ausência de duplicidade, meses fechados e telas Desktop/Mobile/PWA **antes de aplicar em Produção**. Uma sincronização automática pode recuperar compras previamente excluídas pela janela móvel; revisar impacto primeiro.
 
 ## Testes e verificações
 
@@ -126,6 +128,7 @@ WhatsApp ou Gemini. Ver protocolo de coleta, comandos e testes esperados em `doc
 npm test
 npm run test:performance   # Node 22+
 npm run test:sharing:reconcile  # Node 22+
+node --test tests/pluggy/v8-16-5-policy-competence.test.js  # Node 22+
 npm run verify:refactor
 npm run verify:deployment
 npm run verify:ui-theme

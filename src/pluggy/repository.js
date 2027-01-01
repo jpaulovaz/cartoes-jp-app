@@ -2,6 +2,7 @@
 const { encryptSecret, decryptSecret } = require('./crypto');
 const { compactSpaces, normalizePluggyDisplayText, normalizeInstitutionDisplayText, connectionMetadata } = require('./display');
 const { characterize } = require('./preview-l3');
+const { createCompetenceResolver } = require('./competence-l79');
 const ISO = () => new Date().toISOString();
 const {createRemoteIdBridge}=require('./remote-id-bridge');
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -422,6 +423,7 @@ function createRepository(db) {
       hasLinks ? 'l.state AS import_state, l.local_txn_id' : 'NULL AS import_state, NULL AS local_txn_id',
       hasAccountLinks ? 'al.card_id' : 'NULL AS card_id',
       hasCards && hasAccountLinks ? 'c.name AS local_card_name, c.active AS card_active' : 'NULL AS local_card_name, NULL AS card_active',
+      hasCards && hasAccountLinks ? 'c.close_day, c.due_day' : 'NULL AS close_day, NULL AS due_day',
       hasEndings ? 'e.classification, e.person_id' : 'NULL AS classification, NULL AS person_id',
       hasBills ? 'b.due_date AS bill_due_date' : 'NULL AS bill_due_date',
       hasReview ? 'd.decision AS review_decision, d.source_digest AS review_digest' : 'NULL AS review_decision, NULL AS review_digest',
@@ -429,6 +431,7 @@ function createRepository(db) {
       hasDuplicates ? 'dc.status AS duplicate_status, dc.decision AS duplicate_decision' : 'NULL AS duplicate_status, NULL AS duplicate_decision'
     ].join(', ');
 
+    const competenceResolver = hasBills ? createCompetenceResolver(db) : null;
     const policy = hasPolicies ? db.prepare('SELECT * FROM pluggy_import_policies WHERE user_id=? AND item_id=?').get(userId, itemId) || null : null;
     const policyFields = hasPolicies ? tableColumns('pluggy_import_policies') : new Set();
     const closedMonths = hasClosedMonths
@@ -445,7 +448,7 @@ function createRepository(db) {
       'Final marcado como ignorado':'Final do cart\u00e3o marcado como ignorado',
       'Final administrativo (n\u00e3o \u00e9 cart\u00e3o de compra)':'Final classificado como administrativo'
     }[reason] || reason);
-    function importReason(row) {
+    function importReason(row, competenceInfo) {
       if (row.import_state === 'active') return '';
       if (row.import_state === 'user_deleted') return 'Exclu\u00edda pelo usu\u00e1rio';
       if (row.import_state === 'bank_deleted') return 'Removida na origem';
@@ -461,9 +464,17 @@ function createRepository(db) {
           ...row,
           decision: row.review_decision,
           decision_digest: row.review_digest
-        }, policy);
+        }, policy, new Date(), competenceInfo);
       } catch (_) {}
       if (!characterized) return 'Aguardando an\u00e1lise';
+      if (!characterized.month && competenceInfo?.reason === 'pending_too_far_after_latest_close')
+        return 'Ciclo bancário antigo; aguarda nova fatura da instituição';
+      if (!characterized.month && competenceInfo?.reason === 'next_cycle_close_already_reached')
+        return 'Próximo fechamento ainda não confirmado pelo banco';
+      if (!characterized.month && competenceInfo?.reason === 'bank_closing_pattern_unconfirmed')
+        return 'Fechamento bancário ainda não confirmado; aguarda nova fatura';
+      if (!characterized.month && competenceInfo?.reason === 'no_bill_cycle')
+        return 'Faturas bancárias insuficientes para conciliar';
       if (characterized.month && closedMonths?.has(characterized.month)) return 'Mês fechado';
       if (characterized.kind === 'payment') return 'Pagamento de fatura';
       if (characterized.state === 'outside') return 'Fora do escopo de importa\u00e7\u00e3o';
@@ -482,12 +493,20 @@ function createRepository(db) {
     const rows = db.prepare(`SELECT t.*, ${extras}
       ${joins} ${where}
       ORDER BY COALESCE(t.forecast_month,'9999-99') DESC, t.transaction_date DESC, t.transaction_id DESC LIMIT 50 OFFSET ?`)
-      .all(...args, (page - 1) * 50).map(row => ({
-        ...row,
-        imported_label: row.import_state === 'active' ? 'Sim' : (row.import_state ? 'Exclu\u00edda' : 'N\u00e3o'),
-        imported_tone: row.import_state === 'active' ? 'success' : (row.import_state ? 'danger' : 'muted'),
-        import_reason: importReason(row)
-      }));
+      .all(...args, (page - 1) * 50).map(row => {
+        // Same competence resolver as Importacao; the Pluggy forecast is
+        // displayed as bank metadata, never as the reconciled competence.
+        const competenceInfo = competenceResolver ? competenceResolver.resolve(row) : null;
+        return {
+          ...row,
+          resolved_competence_month: competenceInfo?.month || null,
+          competence_source: competenceInfo?.source || null,
+          forecast_mismatch: !!competenceInfo?.forecastMismatch,
+          imported_label: row.import_state === 'active' ? 'Sim' : (row.import_state ? 'Excluída' : 'Não'),
+          imported_tone: row.import_state === 'active' ? 'success' : (row.import_state ? 'danger' : 'muted'),
+          import_reason: importReason(row, competenceInfo)
+        };
+      });
     return { rows, page, pages: Math.max(1, Math.ceil(count / 50)), count };
   }
   function runs(userId, itemId) {

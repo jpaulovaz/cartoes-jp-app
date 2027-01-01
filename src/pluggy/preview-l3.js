@@ -2,7 +2,7 @@
 const crypto=require('node:crypto');
 const {originalDate,formatBankDate}=require('./dates-l4a');
 const {createCompetenceResolver}=require('./competence-l79');
-const {MONTH,currentCalendarMonth,plusMonths,sourceDigest,err}=require('./policy-l3');
+const {MONTH,policyReferenceMonth,plusMonths,sourceDigest,err}=require('./policy-l3');
 const STATES=new Set(['all','ready','review','ignored','outside','blocked','selected']);
 const FINANCIAL_LABELS={purchase:'Compra',refund:'Estorno/crédito',cashback:'Cashback',fee:'Tarifa',financing:'Encargo financeiro',payment:'Pagamento de fatura',credit_review:'Crédito a revisar',unusual:'Transação a revisar'};
 function plain(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();}
@@ -32,11 +32,12 @@ function chooseCompetence(row){
   return {month:null,conflict:true,ambiguous:true,source:'db_resolution_required'};
 }
 function monthAnchor(row,policy,now){
-  return policy.reference_month||currentCalendarMonth(now);
+  return policyReferenceMonth(policy,now);
 }
 function characterize(row,policy,now=new Date(),competenceInfo=null){
   const kind=classify(row),info=competenceInfo||chooseCompetence(row), month=info.month;
   const anchor=monthAnchor(row,policy,now);
+  const original=originalDate(row);
   const reasons=[];
   let scopeEligible=true;
   if(policy.scope==='new')scopeEligible=!row.in_baseline;
@@ -44,6 +45,13 @@ function characterize(row,policy,now=new Date(),competenceInfo=null){
   else if(policy.scope==='current'||policy.scope==='next'){
     if(!anchor){scopeEligible=false;reasons.push('Informe uma fatura de referência válida');}
     else scopeEligible=!!month&&month>=(policy.scope==='next'?plusMonths(anchor,1):anchor);
+    // A "next" policy started in December must not automatically resurrect
+    // purchases originating before December, even if an old installment
+    // projects into January. Keep separately approved manual decisions intact.
+    if(policy.scope==='next'&&policy.activated_at&&anchor&&original&&original.slice(0,7)<anchor){
+      scopeEligible=false;
+      reasons.push('Compra anterior ao início autorizado da política');
+    }
   }
   if(!month)reasons.push(info.reason==='pending_before_latest_close'?'Transação pendente histórica sem ciclo confiável':'Mês da fatura bancária não conciliado com segurança');
   if(info.forecastMismatch&&month)reasons.push(`Mês da fatura conciliado em ${month}; origem informou ${info.forecastMonth}`);

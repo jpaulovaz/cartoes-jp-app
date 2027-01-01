@@ -9,7 +9,8 @@
 <% const monthLabel=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return ''; const [y,m]=String(value).split('-').map(Number); const text=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1,12))); return text.charAt(0).toUpperCase()+text.slice(1); }; %>
 <% const nowParts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit'}).formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value])); %>
 <% const automaticReferenceMonth=nowParts.year+'-'+nowParts.month; %>
-<% const effectiveReferenceMonth=policy?.reference_month||automaticReferenceMonth; %>
+<% const fixedOrCurrentReference=(typeof effectiveReferenceMonth !== 'undefined' && effectiveReferenceMonth)||automaticReferenceMonth; %>
+<% const referenceFixedAtActivation=!!(policy?.activated_at&&!policy?.reference_month); %>
 <% const selectedScope=policy?.scope||'current'; %>
 <% const selectedMode=policy?.mode||'auto'; %>
 <% const replacedConnection=!!(item.remote_item_id && String(item.remote_item_id).toLowerCase()!==String(item.item_id).toLowerCase()); %>
@@ -17,7 +18,7 @@
 <% const selectedScopeLabel=(scopeOptions.find(o=>o[0]===selectedScope)||scopeOptions[0])[1]; %>
 <% const selectedModeLabel=(modeOptions.find(o=>o[0]===selectedMode)||modeOptions[0])[1]; %>
 <% const plusOneMonth=value=>{ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return value; let [y,m]=String(value).split('-').map(Number); m+=1; if(m>12){m=1;y+=1;} return String(y)+'-'+String(m).padStart(2,'0'); }; %>
-<% const firstConsideredMonth=selectedScope==='next'?plusOneMonth(effectiveReferenceMonth):effectiveReferenceMonth; %>
+<% const firstConsideredMonth=selectedScope==='next'?plusOneMonth(fixedOrCurrentReference):fixedOrCurrentReference; %>
 
 <% if (!tabOnlyPage) { %>
 <div class="op-screen op-screen--pluggy op-pluggy-screen-v6 ap-of ap-of-detail ap-of-workspace mx-auto max-w-7xl pb-24 ap-ui-screen ap-ui-screen--pluggy-import" data-ap-of-workspace data-ap-of-item-id="<%= item.item_id %>">
@@ -62,7 +63,7 @@
           </div>
         </div>
       </div>
-      <div data-import-scope-options data-current-reference-month="<%= automaticReferenceMonth %>" class="space-y-3">
+      <div data-import-scope-options data-current-reference-month="<%= automaticReferenceMonth %>" data-fixed-reference-month="<%= fixedOrCurrentReference %>" data-saved-scope="<%= policy?.scope||'' %>" data-fixed-on-activation="<%= referenceFixedAtActivation?'1':'0' %>" class="space-y-3">
         <div data-import-initial-month class="hidden rounded-xl border border-ap-neutral-200 dark:border-ap-neutral-700 bg-ap-neutral-50/70 dark:bg-ap-neutral-900/40 p-4 ap-ui-card">
           <label class="block text-sm font-semibold text-ap-neutral-700 dark:text-ap-neutral-200">A partir de qual fatura?
             <input type="month" name="initial_month" value="<%= policy?.initial_month||'' %>" class="op-input mt-2 block w-full sm:max-w-sm">
@@ -72,7 +73,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div class="text-xs font-semibold uppercase tracking-[0.12em] text-ap-neutral-500 dark:text-ap-neutral-400">Primeira fatura considerada</div>
-              <p class="mt-1 text-sm text-ap-neutral-700 dark:text-ap-neutral-200"><strong data-reference-month-label><%= monthLabel(firstConsideredMonth) %></strong><%= policy?.reference_month ? ' · referência definida manualmente' : ' · automático' %></p>
+              <p class="mt-1 text-sm text-ap-neutral-700 dark:text-ap-neutral-200"><strong data-reference-month-label><%= monthLabel(firstConsideredMonth) %></strong><%= policy?.reference_month ? ' · referência definida manualmente' : (referenceFixedAtActivation ? ' · fixa desde a ativação' : ' · fixada ao ativar') %></p>
             </div>
             <button type="button" class="op-btn op-btn-ghost op-btn--compact" data-reference-month-toggle>Alterar</button>
           </div>
@@ -84,6 +85,7 @@
           </div>
         </div>
       </div>
+      <p class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">A primeira fatura autorizada permanece fixa após a ativação; a virada do mês ou do ano não altera esse limite.</p>
       <% if(policy?.scope==='new'&&policy.baseline_at){ %><p class="text-xs text-ap-neutral-500">Base inicial fixada em: <%= readable(policy.baseline_at) %>.</p><% } %>
       <div class="flex flex-wrap items-center justify-end gap-3"><button class="op-btn op-btn-primary op-btn--compact" type="submit">Salvar configuração</button></div>
     </form>
@@ -305,6 +307,9 @@
     const referenceAuto=form.querySelector('[data-reference-month-auto]');
     if(!scope||!holder||!initialWrap||!referenceWrap||!initialInput||!referenceInput)return;
     const automaticMonth=holder.dataset.currentReferenceMonth||'';
+    const fixedReferenceMonth=holder.dataset.fixedReferenceMonth||'';
+    const savedScope=holder.dataset.savedScope||'';
+    const fixedAtActivation=holder.dataset.fixedOnActivation==='1';
     const formatMonth=function(value){
       if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||'')))return 'Mês atual';
       const parts=String(value).split('-').map(Number);
@@ -318,13 +323,13 @@
       return String(date.getUTCFullYear())+'-'+String(date.getUTCMonth()+1).padStart(2,'0');
     };
     const firstConsideredMonth=function(){
-      const anchor=referenceInput.value||automaticMonth;
+      const anchor=referenceInput.value||(scope.value===savedScope?fixedReferenceMonth:automaticMonth)||automaticMonth;
       return scope.value==='next'?plusMonths(anchor,1):anchor;
     };
     const updateReferenceLabel=function(){
       if(!referenceLabel)return;
       referenceLabel.textContent=formatMonth(firstConsideredMonth());
-      const suffix=referenceInput.value?' · referência definida manualmente':' · automático';
+      const suffix=referenceInput.value?' · referência definida manualmente':(scope.value===savedScope&&fixedAtActivation?' · fixa desde a ativação':' · fixada ao ativar');
       const parent=referenceLabel.parentElement;
       if(parent){
         Array.from(parent.childNodes).filter(node=>node.nodeType===Node.TEXT_NODE).forEach(node=>node.remove());

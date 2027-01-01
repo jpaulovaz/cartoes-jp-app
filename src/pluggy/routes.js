@@ -6,7 +6,7 @@ const { createLinkService } = require('./links');
 const { makeClient, validateUuid, safeError } = require('./client');
 const { registerItem, syncItem } = require('./collector');
 const { masterKey } = require('./crypto');
-const { createPolicyService } = require('./policy-l3');
+const { createPolicyService, policyReferenceMonth } = require('./policy-l3');
 const { createPreviewService } = require('./preview-l3');
 const { createFinanceService } = require('./finance-l4');
 const { createL5Service } = require('./sync-l5');
@@ -729,6 +729,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     const preview=needsManualReview&&item.last_success_at?previewer.preview(req.user.id,itemId,policy,req.query):null;
     return renderTabPage(req,res,'pluggy-import',{
       title:'AcerttaPay | Política de importação',item,policy,preview,
+      effectiveReferenceMonth:policyReferenceMonth(policy),
       financeSummary:needsManualReview?finance.summary(req.user.id,itemId):null,
       financeDeleted:policy?finance.excluded(req.user.id,itemId):[],
       reconciliationIssues:l5.openIssues(req.user.id,itemId),

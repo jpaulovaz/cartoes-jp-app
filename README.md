@@ -1,12 +1,21 @@
-# AcerttaPay — 8.16.2
+# AcerttaPay — 8.16.3
 
-Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.2** adiciona diagnóstico opt-in de desempenho e concorrência, sem alterar contratos financeiros, schema, dependências npm ou assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.3** otimiza a reconciliação de compartilhamentos nas rotas de compras, preservando o diagnóstico de desempenho da 8.16.2, o schema, as dependências npm e os assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
 `00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
 continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
 da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Base:** 8.16.1 consolidada (após a limpeza 8.15.2). Pré-Produção até homologação explícita.
+**Base:** 8.16.2 instalada sobre 8.16.1 consolidada. Pré-Produção até homologação explícita.
 Sem alteração de centavos, regras de competência, schema SQLite ou dependências npm.
+
+### Reconciliação financeira direcionada (8.16.3)
+
+- As rotas de compras e rateios que conhecem as transações alteradas informam seus IDs **somente após confirmar a alteração**. Compras excluídas usam os IDs originais para tratar projeções órfãs; meses fechados continuam bloqueando remoções do destinatário e mantendo a pendência.
+- Rateios sincronizados explicitamente deixam de repetir a reconciliação global após a resposta. Rotas não mapeadas, como alterações mais amplas de cartões, importação e Pluggy, mantêm fallback global para preservar compatibilidade.
+- Materiais e projeções sem alteração de dados ou categoria não recebem novos UPDATEs/eventos de histórico repetidos. Mudanças reais (valor, cartão, competência, descrição, categoria, rateio, mapeamento) continuam sincronizadas; a soma dos rateios do destinatário é validada antes de pular uma atualização.
+- A telemetria passa a identificar `sharing.postResponse.targeted` e `sharing.postResponse.global` (em vez de um único `sharing.postResponse`). Sem flag, permanece desativada.
+- Não migra tabelas, não altera regras de cálculo, não aumenta a concorrência de gravação e não modifica interface/PWA. Testes com banco SQLite sintético cobrem idempotência, alteração, exclusão, fechamento, lote e redução de custo.
+- Ver [release 8.16.3](docs/releases/8.16.3.md) e [continuidade 8.16.3](docs/CONTINUIDADE_8.16.3.md).
 
 ### Desempenho e concorrência — instrumento de diagnóstico (8.16.2)
 
@@ -17,7 +26,7 @@ Sem alteração de centavos, regras de competência, schema SQLite ou dependênc
   manutenção SQLite, sincronizações Pluggy agendadas e Event Loop.
   Não incluem ID de usuário/compra, URL detalhada, texto SQL, parâmetros nem valores.
 - A métrica `postFinishTurnMs` mede atraso até a próxima iteração, **não** exclusivamente
-  tempo de reconciliação. Os spans `sharing.postResponse` e `attention.unassignedDiscovery`
+  tempo de reconciliação. Os spans `sharing.postResponse.targeted`, `sharing.postResponse.global` e `attention.unassignedDiscovery`
   identificam tempos específicos. SQL amostrado cobre a conexão principal e métodos
   `.prepare/.get/.all/.run/.iterate/.exec/.pragma`; conexões independentes não são cobertas.
 - `node scripts/perf-report.js logs.txt` resume amostras p50/p95/p99.
@@ -87,11 +96,11 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.2
+## Atualização na Pré-Produção — 8.16.3
 
-1. Aplicar o ZIP incremental sobre **8.16.1** e revisar o diff.
+1. Aplicar o ZIP incremental sobre **8.16.2** e revisar o diff.
 2. Commit/push da branch adequada; no servidor `git pull --ff-only`.
-3. Verificar `package.json` e lockfile em 8.16.2; `node --check server.runtime.js`.
+3. Verificar `package.json` e lockfile em 8.16.3; `node --check server.runtime.js`.
 4. Sem migration, `npm ci` ou mudança obrigatória de `.env`. Reiniciar o serviço
    via `pm2 restart acerttapay`. O PWA não mudou, sem nova versão de cache.
 5. Diagnóstico opt-in: adicionar `ACERTTAPAY_PERF_ENABLED=1` e opcionalmente
@@ -108,6 +117,7 @@ WhatsApp ou Gemini. Ver protocolo, metas e limites em `docs/releases/8.16.2.md`.
 ```bash
 npm test
 npm run test:performance   # Node 22+
+npm run test:sharing:reconcile  # Node 22+
 npm run verify:refactor
 npm run verify:deployment
 npm run verify:ui-theme

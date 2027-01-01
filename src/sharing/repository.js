@@ -128,10 +128,16 @@ function createPurchaseSharingRepository({ db }) {
 
   function listOwnerProjections(ownerUserId, ownerTxnIds = null) {
     const ids = Array.isArray(ownerTxnIds) ? [...new Set(ownerTxnIds.map(Number).filter(Boolean))] : [];
-    const sql = ids.length
-      ? `SELECT * FROM purchase_share_projections WHERE owner_user_id=? AND owner_txn_id IN (${ids.map(()=>'?').join(',')}) ORDER BY id`
-      : `SELECT * FROM purchase_share_projections WHERE owner_user_id=? ORDER BY id`;
-    return db.prepare(sql).all(ownerUserId, ...ids).map(decorateProjection);
+    if (!ids.length) return db.prepare('SELECT * FROM purchase_share_projections WHERE owner_user_id=? ORDER BY id')
+      .all(ownerUserId).map(decorateProjection);
+    const rows = [];
+    for (let i = 0; i < ids.length; i += 250) {
+      const chunk = ids.slice(i, i + 250);
+      rows.push(...db.prepare(`SELECT * FROM purchase_share_projections
+        WHERE owner_user_id=? AND owner_txn_id IN (${chunk.map(()=>'?').join(',')}) ORDER BY id`)
+        .all(ownerUserId, ...chunk));
+    }
+    return rows.sort((a, b) => Number(a.id) - Number(b.id)).map(decorateProjection);
   }
 
   // Uma consulta por grupo de compras, nunca uma consulta por avatar.
@@ -245,12 +251,18 @@ function createPurchaseSharingRepository({ db }) {
 
   function listSourceTransactions(ownerUserId, txnIds = null) {
     const ids = Array.isArray(txnIds) ? [...new Set(txnIds.map(Number).filter(Boolean))] : [];
-    const where = ids.length ? ` AND t.id IN (${ids.map(()=>'?').join(',')})` : '';
-    return db.prepare(`SELECT t.*, COALESCE(t.due_month,i.month) AS effective_month, COALESCE(t.due_year,i.year) AS effective_year,
-      c.name AS owner_card_name,c.due_day AS owner_card_due_day,c.holiday_scope AS owner_card_holiday_scope,c.last4 AS owner_card_last4
-      FROM transactions t LEFT JOIN imports i ON i.id=t.import_id AND i.user_id=t.user_id
-      JOIN cards c ON c.id=t.card_id AND c.user_id=t.user_id
-      WHERE t.user_id=?${where} ORDER BY t.id`).all(ownerUserId, ...ids);
+    const query = (chunk) => {
+      const where = chunk.length ? ` AND t.id IN (${chunk.map(()=>'?').join(',')})` : '';
+      return db.prepare(`SELECT t.*, COALESCE(t.due_month,i.month) AS effective_month, COALESCE(t.due_year,i.year) AS effective_year,
+        c.name AS owner_card_name,c.due_day AS owner_card_due_day,c.holiday_scope AS owner_card_holiday_scope,c.last4 AS owner_card_last4
+        FROM transactions t LEFT JOIN imports i ON i.id=t.import_id AND i.user_id=t.user_id
+        JOIN cards c ON c.id=t.card_id AND c.user_id=t.user_id
+        WHERE t.user_id=?${where} ORDER BY t.id`).all(ownerUserId, ...chunk);
+    };
+    if (!ids.length) return query([]);
+    const rows = [];
+    for (let i = 0; i < ids.length; i += 250) rows.push(...query(ids.slice(i, i + 250)));
+    return rows.sort((a, b) => Number(a.id) - Number(b.id));
   }
 
   function listAllocations(ownerUserId, txnId) {

@@ -243,8 +243,9 @@ function createPurchaseSharingService(deps = {}) {
       return stmt || null;
     }
     const computed = dueDates[0];
-    if (stmt) updateStatementComputed.run(computed, nowIso(), recipientUserId, cardId, m, y);
-    else insertStatement.run(recipientUserId, cardId, m, y, computed, nowIso(), nowIso());
+    if (stmt && String(stmt.computed_due_date || '') !== String(computed)) {
+      updateStatementComputed.run(computed, nowIso(), recipientUserId, cardId, m, y);
+    } else if (!stmt) insertStatement.run(recipientUserId, cardId, m, y, computed, nowIso(), nowIso());
     return stmtByCardMonth.get(recipientUserId, cardId, m, y);
   }
 
@@ -309,7 +310,7 @@ function createPurchaseSharingService(deps = {}) {
       href: null, relatedType: 'purchase_share', relatedId: projection.id, groupKey: 'sharing_activity' });
   }
 
-  function materializeProjection(projection, source, { notify = true, deferReceived = false, forceDuplicateReview = true, reuseTxnId = null } = {}) {
+  function materializeProjection(projection, source, { notify = true, deferReceived = false, forceDuplicateReview = true, reuseTxnId = null, forceUpdate = false } = {}) {
     const recipientUserId = Number(projection.recipient_user_id);
     const amount = Number(projection.shared_amount_cents || 0);
     const owner = repo.getUser(projection.owner_user_id);
@@ -330,7 +331,11 @@ function createPurchaseSharingService(deps = {}) {
         kind: projection.recipient_txn_id ? 'update' : 'create', sourceSnapshot: source, amountCents: amount,
         fromMonth: currentPeriod.month || null, fromYear: currentPeriod.year || null, toMonth: month, toYear: year
       };
-      const next = repo.updateProjection(projection.id, { state: projection.recipient_txn_id ? 'source_change_pending' : 'projection_pending_closed_month', pending });
+      const nextState = projection.recipient_txn_id ? 'source_change_pending' : 'projection_pending_closed_month';
+      if (projection.state === nextState && JSON.stringify(projection.pending) === JSON.stringify(pending)) {
+        return { projection, pending: true, created: false, updated: false };
+      }
+      const next = repo.updateProjection(projection.id, { state: nextState, pending });
       repo.addEvent(next, 'closed_month_pending', { after: pending });
       if (!projection.pending && notify) notifyClosed(next, source);
       return { projection: next, pending: true, created: false, updated: false };
@@ -339,6 +344,10 @@ function createPurchaseSharingService(deps = {}) {
     if (!projection.recipient_txn_id && forceDuplicateReview && !reuseTxnId) {
       const candidates = duplicateCandidates(recipientUserId, source, amount);
       if (candidates.length && projection.duplicate_decision !== 'show_both') {
+        if (projection.state === 'duplicate_pending' && !projection.pending &&
+            JSON.stringify(projection.duplicate_candidates || []) === JSON.stringify(candidates)) {
+          return { projection, duplicate: true, created: false, updated: false };
+        }
         const next = repo.updateProjection(projection.id, { state: 'duplicate_pending', duplicateCandidates: candidates, pending: null });
         repo.addEvent(next, 'duplicate_pending', { after: { candidates } });
         if (projection.state !== 'duplicate_pending' && notify) notifyDuplicate(next, source);
@@ -355,8 +364,35 @@ function createPurchaseSharingService(deps = {}) {
       throw fail('SHARE_RECIPIENT_TXN_MISSING', 'Compra de destino ausente antes da materializacao.');
     }
 
+    // Evita UPDATE de compra, rateios e evento de historico quando nada mudou.
+    // Comparar o destino completo (inclusive categoria, override e JSON de origem)
+    // e nao apenas o valor; preservar alteracoes locais no rateio do destinatario.
     return db.transaction(() => {
       const categoryId = recipientCategoryId(recipientUserId, source.id, projection);
+      const expectedLast4 = source.owner_card_last4 || source.card_number || null;
+      const recipientAllocations = currentRecipient ? allocationRows.all(recipientUserId, recipientTxnId) : [];
+      const validRecipientAllocations = recipientAllocations.length > 0 &&
+        recipientAllocations.reduce((sum, allocation) => sum + Number(allocation.share_cents || 0), 0) === amount;
+      const sameRecipient = !!currentRecipient && validRecipientAllocations && !forceUpdate &&
+        projection.state === 'active' && !projection.pending && !projection.resend_status
+        && Number(projection.recipient_card_id || 0) === Number(destination.cardId)
+        && Number(currentRecipient.card_id) === Number(destination.cardId)
+        && String(currentRecipient.txn_date || '') === String(source.txn_date || '')
+        && String(currentRecipient.description || '') === String(source.description || '')
+        && Number(currentRecipient.amount_cents || 0) === amount
+        && String(currentRecipient.card_number || '') === String(expectedLast4 || '')
+        && String(currentRecipient.raw_json || '') === String(raw || '')
+        && Number(currentRecipient.due_month || 0) === month
+        && Number(currentRecipient.due_year || 0) === year
+        && (projection.category_local_override || !hasPurchaseCategory ||
+            Number(currentRecipient.purchase_category_id || 0) === Number(categoryId || 0));
+      if (sameRecipient) {
+        // O vencimento do cartao de origem pode mudar sem mudar a compra.
+        // Manter o calculo do extrato sintetico, mas sem UPDATE se a data for igual.
+        if (projection.synthetic_card_id) refreshSyntheticStatement(recipientUserId, projection.synthetic_card_id, month, year);
+        return { projection, source, created: false, updated: false, skipped: 'unchanged', localId: recipientTxnId };
+      }
+
       if (!recipientTxnId) {
         const values = [recipientUserId, destination.cardId, source.txn_date, source.description, amount,
           source.owner_card_last4 || source.card_number || null, raw, month, year];
@@ -405,7 +441,11 @@ function createPurchaseSharingService(deps = {}) {
     const monthSource = recipientRow || source || repo.getSourceTransaction(projection.owner_user_id, projection.owner_txn_id) || projection.pending?.sourceSnapshot || {};
     const { month, year } = txMonth(monthSource);
     if (recipientTxnId && month && year && repo.isMonthClosed(projection.recipient_user_id, month, year)) {
-      const next = repo.updateProjection(projection.id, { state: 'source_removed_pending', pending: { kind: 'remove', nextState: state } });
+      const pending = { kind: 'remove', nextState: state };
+      if (projection.state === 'source_removed_pending' && JSON.stringify(projection.pending) === JSON.stringify(pending)) {
+        return { projection, pending: true };
+      }
+      const next = repo.updateProjection(projection.id, { state: 'source_removed_pending', pending });
       repo.addEvent(next, 'remove_pending_closed_month', { after: next.pending });
       return { projection: next, pending: true };
     }
@@ -532,7 +572,12 @@ function createPurchaseSharingService(deps = {}) {
     let projection = existing || repo.ensureProjection({ ownerUserId, ownerTxnId: source.id, recipientUserId, ownerPersonId: allocation.person_id,
       ownerCardId: source.card_id, sharedAmountCents: sharedAmount, state: 'eligible', effectiveAt: nowIso() });
     const before = { state: projection.state, amount: projection.shared_amount_cents, ownerCardId: projection.owner_card_id };
-    projection = repo.updateProjection(projection.id, { ownerPersonId: allocation.person_id, ownerCardId: source.card_id, sharedAmountCents: sharedAmount });
+    const projectionMetadataChanged = Number(projection.owner_person_id || 0) !== Number(allocation.person_id) ||
+      Number(projection.owner_card_id || 0) !== Number(source.card_id) ||
+      Number(projection.shared_amount_cents || 0) !== sharedAmount;
+    if (projectionMetadataChanged) {
+      projection = repo.updateProjection(projection.id, { ownerPersonId: allocation.person_id, ownerCardId: source.card_id, sharedAmountCents: sharedAmount });
+    }
 
     if (['friendship_ended', 'detached_legacy'].includes(projection.state)) return { skipped: projection.state };
     const forcedRecipient = options.forceRecipientIds?.has(recipientUserId);
@@ -562,7 +607,10 @@ function createPurchaseSharingService(deps = {}) {
       if (stillExists) return { skipped: 'duplicate_kept_existing' };
       projection = repo.updateProjection(projection.id, { state: 'eligible', duplicateDecision: null, duplicateCandidates: [] });
     }
-    const out = materializeProjection(projection, source, { notify: options.notify !== false, deferReceived: !!options.deferReceived });
+    const out = materializeProjection(projection, source, {
+      notify: options.notify !== false, deferReceived: !!options.deferReceived,
+      forceUpdate: projectionMetadataChanged
+    });
     if (before.amount !== sharedAmount || before.ownerCardId !== source.card_id) repo.addEvent(out.projection, 'source_changed', { before, after: { amount: sharedAmount, ownerCardId: source.card_id } });
     return out;
   }
@@ -603,8 +651,11 @@ function createPurchaseSharingService(deps = {}) {
       }
     }
 
-    if (!txnIds) {
-      for (const projection of repo.listOwnerProjections(ownerUserId)) {
+    // Uma exclusao direcionada nao aparece em listSourceTransactions. Verificar
+    // projecoes dos IDs apagados, preservando a regra de meses fechados/orfandade.
+    const missingIds = txnIds ? txnIds.filter((id) => !sourceById.has(id)) : null;
+    if (!txnIds || missingIds.length) {
+      for (const projection of repo.listOwnerProjections(ownerUserId, txnIds ? missingIds : null)) {
         if (sourceById.has(Number(projection.owner_txn_id))) continue;
         if (['active', 'source_change_pending', 'source_removed_pending', 'contested', 'contest_rejected', 'resend_pending', 'resend_rejected'].includes(projection.state)) {
           const nextState = projection.state === 'contested' ? 'contest_auto_resolved' : 'removed';
@@ -666,6 +717,7 @@ function createPurchaseSharingService(deps = {}) {
   function markCategoryOverride(recipientUserId, txnId) {
     const p = repo.getProjectionByRecipientTxn(recipientUserId, txnId);
     if (!p) return false;
+    if (p.category_local_override) return true;
     repo.updateProjection(p.id, { categoryLocalOverride: true });
     repo.addEvent(p, 'recipient_category_override', { actorUserId: recipientUserId });
     return true;

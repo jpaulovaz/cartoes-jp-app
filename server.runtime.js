@@ -8490,15 +8490,23 @@ function assertNoProtectedFinancialTargets(userId, rows) {
   }
 }
 // O motor 8.0.0 reconcilia alterações já materializadas após commits.
-// Novas atribuições históricas são tratadas explicitamente no ponto do rateio.
+// Escopos sao marcados somente depois de commits verificados pelo backend.
+// Rotas nao instrumentadas continuam no fallback global para preservar as regras.
+const { recordTouchedPurchases, recordSharingAlreadySynced, getRequestReconciliation } = require('./src/sharing/requestReconciliation');
 app.use((req,res,next)=>{
   if(!req.user?.id||!['POST','PUT','PATCH','DELETE'].includes(req.method)||
      !/^\/(?:month|txn|import|cards|pluggy|sharing)(?:\/|$)/.test(req.path))return next();
   const ownerUserId=Number(req.user.id);
   res.once('finish',performanceMonitor.bind(()=>{
     if(res.statusCode>=400)return;
-    try{performanceMonitor.measureSync('sharing.postResponse', () =>
-      purchaseSharingService.syncForOwner(ownerUserId,{notify:true}));}catch(error){
+    const reconciliation = getRequestReconciliation(req);
+    if(reconciliation.mode === 'handled')return;
+    try{performanceMonitor.measureSync(reconciliation.mode === 'targeted'
+      ? 'sharing.postResponse.targeted' : 'sharing.postResponse.global', () =>
+      purchaseSharingService.syncForOwner(ownerUserId, {
+        notify: true,
+        ...(reconciliation.mode === 'targeted' ? { txnIds: reconciliation.txnIds } : {})
+      }));}catch(error){
       console.error('Falha na sincronização de compartilhamentos:',error?.message||error);
     }
   }));
@@ -11380,7 +11388,7 @@ app.post("/txn/manual", ensureAuthenticated, (req, res) => {
     })();
 
     queueUnassignedPurchaseDiscovery(userId);
-
+    recordTouchedPurchases(req, allCreatedTxnIds);
 
     if (jsonMode) {
       return res.json({
@@ -11500,6 +11508,7 @@ app.post("/txn/:id/alloc", ensureAuthenticated, (req, res) => {
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
     savePluggyInstallmentRuleFromPlan(userId, txn, allocationPlan, applyScope);
     purchaseSharingService.syncAfterAllocationChange(userId, targetRows.map((row) => row.id), sharingBeforeAllocations, { notify: true });
+    recordSharingAlreadySynced(req);
 
     setFlash(req, 'success', 'Distribuição salva.');
 
@@ -11705,6 +11714,7 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     : false;
 
   if (!hasEditMutations && !recurringRuleNeedsUpdate) {
+    recordSharingAlreadySynced(req);
     return respondSuccess('Nenhuma alteração necessária. A compra já possui os dados informados.', {
       affected_count: 0,
       redirect_month: txn.month,
@@ -11789,6 +11799,7 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     return respondError(409, error.message || 'A compra e seus rateios não puderam ser atualizados com segurança.');
   }
 
+  recordTouchedPurchases(req, refreshedRows);
   const movedMonth = futureScope && dueShiftDelta !== 0;
   const message = futureScope
     ? (isRecurring
@@ -11832,6 +11843,7 @@ app.post("/txn/:id/category", ensureAuthenticated, (req, res) => {
 
     applyPurchaseCategoryToTransactions(userId, targetRows, purchaseCategoryId, { includeFutureRecurring: applyScope === 'future' });
     targetRows.forEach((row) => purchaseSharingService.markCategoryOverride(userId, row.id));
+    recordTouchedPurchases(req, targetRows);
 
     const categoryLabel = purchaseCategoryId
       ? (getPurchaseCategoryById(userId, purchaseCategoryId, { includeInactive: true })?.name || 'categoria escolhida')
@@ -11887,6 +11899,7 @@ app.post("/txn/:id", ensureAuthenticated, (req, res) => {
     replaceAllocationsForTransactions(userId, targetRows, allocationPlan);
     savePluggyInstallmentRuleFromPlan(userId, txn, allocationPlan, applyScope);
     purchaseSharingService.syncAfterAllocationChange(userId, targetRows.map((row) => row.id), sharingBeforeAllocations, { notify: true });
+    recordSharingAlreadySynced(req);
 
     setFlash(req, 'success', 'Distribuição salva.');
 
@@ -11919,6 +11932,7 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
     try {
       const removed=pluggyFinanceL4.deleteIndividual(userId,id);
       purchaseSharingService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true});
+      recordSharingAlreadySynced(req);
       setFlash(req,"success","Transação excluída. Ela não será reimportada automaticamente e poderá ser restaurada no Pluggy.");
     } catch(error) { setFlash(req,"error","Não foi possível excluir esta transação bancária."); }
     return res.redirect(`/month/${txn.year}/${txn.month}`);
@@ -11953,6 +11967,7 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
     return res.redirect(`/month/${txn.year}/${txn.month}`);
   }
 
+  recordTouchedPurchases(req, targetRows); // Os IDs apagados limpam projeções órfãs.
   const deletedCount = targetRows.length;
   setFlash(req, "success", deletedCount > 1 ? `${deletedCount} lançamento(s) excluído(s).` : "Lançamento excluído.");
   return res.redirect(`/month/${txn.year}/${txn.month}`);
@@ -12000,6 +12015,7 @@ app.post("/month/:year/:month/bulk/alloc", ensureAuthenticated, (req, res) => {
       sourceRows.forEach((sourceRow) => savePluggyInstallmentRuleFromPlan(userId, sourceRow, allocationPlan, applyScope));
     }
     purchaseSharingService.syncAfterAllocationChange(userId, targetRows.map((row) => row.id), sharingBeforeAllocations, { notify: true });
+    recordSharingAlreadySynced(req);
 
     const message = 'Distribuição salva.';
 
@@ -12046,6 +12062,7 @@ app.post("/month/:year/:month/bulk/category", ensureAuthenticated, (req, res) =>
     // Em compras recebidas a categoria pertence ao controle local da destinataria.
     // Marcar o override impede uma futura sincronizacao da origem de sobrescreve-la.
     targetRows.forEach((row) => purchaseSharingService.markCategoryOverride(userId, row.id));
+    recordTouchedPurchases(req, targetRows);
     const categoryLabel = purchaseCategoryId
       ? (getPurchaseCategoryById(userId, purchaseCategoryId, { includeInactive: true })?.name || 'categoria escolhida')
       : 'sem categoria';
@@ -12125,6 +12142,8 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
   for (const itemId of affectedPluggyItems) {
     purchaseSharingService.syncRecipientProjectionsForOwner(userId,itemId,{notifyDuplicates:true});
   }
+  if (affectedPluggyItems.size) recordSharingAlreadySynced(req);
+  else if (!pluggyRows.length) recordTouchedPurchases(req, targetRows);
 
   return res.json({
     ok: true,
@@ -12199,6 +12218,7 @@ app.post("/month/:year/:month/bulk/move", ensureAuthenticated, (req, res) => {
   })();
 
   const refreshedRows = getTransactionScopeRowsByIds(userId, moveTargets.map((targetTxn) => targetTxn.id));
+  recordTouchedPurchases(req, refreshedRows);
 
   return res.json({
     ok: true,

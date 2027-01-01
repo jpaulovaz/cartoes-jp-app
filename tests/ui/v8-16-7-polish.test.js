@@ -79,17 +79,17 @@ test('8.16.7: monthly blue ring and new selector CSS have explicit PWA cache bus
   const month=read('views/month.ejs');
   const pack=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.equal(pack.version,'8.16.7');
+  assert.match(pack.version,/^8\.16\.\d+$/);
   assert.equal(lock.version,pack.version);
   assert.equal(lock.packages[''].version,pack.version);
   assert.equal(pack.pwaAssetVersion,pack.version);
   assert.match(css,/\.op-month-participant-avatar--local\s*\{\s*border-color:/);
   assert.match(css,/html\.dark .op-month-concept .op-month-participant-avatar--local/);
-  for(const source of [sw,month]) assert.match(source,/month-concept\.css\?v=8\.16\.7/);
-  for(const source of [sw,header]) assert.match(source,/analytics-v813\.css\?v=8\.16\.7/);
+  for(const source of [sw,month]) assert.ok(source.includes(`/month-concept.css?v=${pack.version}`));
+  for(const source of [sw,header]) assert.ok(source.includes(`/analytics-v813.css?v=${pack.version}`));
   for(const source of [sw,header]) {
-    assert.match(source,/app\.css\?v=8\.16\.7/);
-    assert.match(source,/app\.js\?v=8\.16\.7/);
+    assert.ok(source.includes(`/app.css?v=${pack.version}`));
+    assert.ok(source.includes(`/app.js?v=${pack.version}`));
   }
-  assert.match(sw,/acerttapay-static-v8\.16\.7/);
+  assert.ok(sw.includes(`acerttapay-static-v${pack.version}`));
 });

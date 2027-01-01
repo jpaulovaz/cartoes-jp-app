@@ -122,9 +122,10 @@
                                const actualDelivery = (t.share_delivery_by_person || {})[Number(person.id)] || 'neutral';
                                const realDelivery = ['red', 'yellow', 'green', 'purple'].includes(actualDelivery) ? actualDelivery : 'neutral';
                                const isLocalParticipant = !isOwnParticipant && !person.has_app_user && !person.friendship_active && String(person.status || '') !== 'deleted';
-                               const deliveryStatus = isOwnParticipant ? 'green' : (realDelivery !== 'neutral' ? realDelivery : (isLocalParticipant ? 'blue' : 'neutral'));
-                               const deliveryLabels = { neutral: '', red: 'Não enviada', yellow: 'Aguardando', green: 'Recebida', purple: 'Contestada / bloqueada', blue: 'Cadastro local' };
-                               const deliveryBorders = { red: 'border-red-500 dark:border-red-400', yellow: 'border-amber-400 dark:border-amber-400', green: 'border-ap-positive-500 dark:border-ap-positive-400', purple: 'border-violet-500 dark:border-violet-400', blue: 'op-month-participant-avatar--local', neutral: 'border-ap-neutral-200 dark:border-ap-neutral-600' };
+                               const isSentInvitePending = !isOwnParticipant && !person.friendship_active && String(person.friendship_state || '') === 'pending_sent' && String(person.status || '') !== 'deleted';
+                               const deliveryStatus = isOwnParticipant ? 'green' : (realDelivery !== 'neutral' ? realDelivery : (isSentInvitePending ? 'orange' : (isLocalParticipant ? 'blue' : 'neutral')));
+                               const deliveryLabels = { neutral: '', red: 'Não enviada', yellow: 'Aguardando', green: 'Recebida', purple: 'Contestada / bloqueada', blue: 'Cadastro local', orange: 'Convite enviado · Aguardando resposta' };
+                               const deliveryBorders = { red: 'border-red-500 dark:border-red-400', yellow: 'border-amber-400 dark:border-amber-400', green: 'border-ap-positive-500 dark:border-ap-positive-400', purple: 'border-violet-500 dark:border-violet-400', blue: 'op-month-participant-avatar--local', orange: 'op-month-participant-avatar--invite-sent', neutral: 'border-ap-neutral-200 dark:border-ap-neutral-600' };
                                const deliveryBorderWidth = deliveryStatus === 'neutral' ? 'border-2' : 'border-4';
                                const deliveryLabel = isOwnParticipant ? 'Registrada' : deliveryLabels[deliveryStatus];
                                const participantTitle = participantFullName + (String(person.status || '') === 'deleted' ? ' · Excluído' : '') + (deliveryLabel ? ' · ' + deliveryLabel : '');

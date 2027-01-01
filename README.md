@@ -1,11 +1,17 @@
-# AcerttaPay — 8.16.7
+# AcerttaPay — 8.16.8
 
-Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.7** agrupa quatro refinamentos aprovados da interface e atualiza a continuidade da investigação de desempenho, sem alteração de schema, migração, dependências ou regras de importação Pluggy. A **8.16.6**, instalada, mostrou melhora real na sincronização sem movimentações alteradas. A **8.16.5, homologada pelo usuário** em Carrefour e Sam’s Club, corrigiu a política de importação e a competência bancária. A 8.16.4 ampliou o diagnóstico de operações em segundo plano; a 8.16.3 direcionou a reconciliação de alterações em compras. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.8** acrescenta um círculo laranja para convites de amizade enviados, ainda sem resposta, em `/month`. A **8.16.7** agrupou quatro refinamentos aprovados da interface e atualizou a continuidade da investigação de desempenho, sem alteração de schema, migração, dependências ou regras de importação Pluggy. A **8.16.6**, instalada, mostrou melhora real na sincronização sem movimentações alteradas. A **8.16.5, homologada pelo usuário** em Carrefour e Sam’s Club, corrigiu a política de importação e a competência bancária. A 8.16.4 ampliou o diagnóstico de operações em segundo plano; a 8.16.3 direcionou a reconciliação de alterações em compras. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
 `00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
 continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
 da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Baseline desta alteração:** 8.16.6 consolidada, com `package.json` e lockfile conferidos. A otimização da 8.16.6 foi validada operacionalmente para sincronização sem compras alteradas; a 8.16.7 precisa de homologação visual e financeira antes de Produção. Sem alteração de dados já gravados, schema SQLite ou dependências npm.
+**Baseline desta alteração:** 8.16.7 consolidada, com `package.json` e lockfile conferidos; usuário confirmou a aplicação dos refinamentos. A 8.16.8 exige validação visual do anel laranja para convite enviado. Sem alteração de dados já gravados, schema SQLite, regras financeiras ou dependências npm.
+
+### Convite de amizade enviado em `/month` (8.16.8)
+
+- Contato com `friendship_state = pending_sent`, sem amizade ativa e sem status histórico/excluído: círculo laranja de 4 px (`#EA580C`, claro; `#FB923C`, escuro) com indicação acessível **“Convite enviado · Aguardando resposta”**. Respeitar prioridade de qualquer estado real de entrega já existente; não interpretar convite como compra enviada.
+- Não muda os círculos de usuário próprio (verde), contato exclusivamente local (azul), entrega de compartilhamento (vermelho/amarelo/verde/roxo) ou histórico; `pending_received` permanece neutro. A aprovação da amizade elimina o laranja na próxima renderização.
+- **PWA:** CSS `/month-concept.css` e caches revisionados para 8.16.8; fechar e reabrir o app após instalação. Nenhuma migration, atualização npm, `.env` ou reconstrução. Veja [release 8.16.8](docs/releases/8.16.8.md) e [continuidade 8.16.8](docs/CONTINUIDADE_8.16.8.md).
 
 ### Refinamentos aprovados da interface e continuidade (8.16.7)
 
@@ -132,12 +138,12 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.7
+## Atualização na Pré-Produção — 8.16.8
 
-1. Aplicar o ZIP incremental **somente sobre a 8.16.6 consolidada**; conferir diff e dados do pacote antes de commit/push.
-2. `git pull --ff-only` no ambiente correto; confirmar `package.json` e `package-lock.json` em **8.16.7**; reiniciar `pm2 restart acerttapay --update-env`.
+1. Aplicar o ZIP incremental **somente sobre a 8.16.7 consolidada**; conferir diff e dados do pacote antes de commit/push.
+2. `git pull --ff-only` no ambiente correto; confirmar `package.json` e `package-lock.json` em **8.16.8**; reiniciar `pm2 restart acerttapay --update-env`.
 3. **Sem migration, dependências npm novas, `.env` nova ou rebuild de bundle.** Como os CSS foram alterados, o SW/cache PWA muda: fechar e reabrir/recarregar o app até atualizar os estilos.
-4. Em Pré-Produção, conferir avatares locais/self/rede/histórico em `/month`, foco/rolagem no seletor de `/analytics`, projeção de `/bank-account` para despesas pagas/pendentes/pausadas e modalidades de Item ID em `/pluggy`. Verificar claro/escuro e 320/360/390 px e Desktop. Teste sintético não substitui homologação visual e financeira.
+4. Em Pré-Produção, conferir convite de amizade enviado (laranja), aceito (estado de rede), sem convite (neutro), cadastro local (azul), usuário próprio (verde), histórico e cores reais de entrega em `/month`. Validar claro/escuro, 320/360/390 px e Desktop. Teste estático não substitui homologação visual.
 5. Produção somente após homologação. Rollback Git + restart (sem migration); quaisquer modificações financeiras ocorridas enquanto a versão operou não são desfeitas por rollback de código.
 
 ## Testes e verificações

@@ -1,12 +1,21 @@
-# AcerttaPay — 8.16.5
+# AcerttaPay — 8.16.6
 
-Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.5** corrige o marco inicial de políticas Pluggy, a exibição da competência e a projeção conservadora do ciclo bancário; a 8.16.4 aprimora o diagnóstico de bloqueios em segundo plano, preservando a reconciliação financeira direcionada da 8.16.3, o schema, as dependências npm e os assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.6** reduz bloqueios do Event Loop em reconciliações Pluggy e compartilhamentos, sem modificar regras financeiras, schema, dependências ou assets PWA. A **8.16.5, homologada pelo usuário** em Carrefour e Sam’s Club, corrigiu a política de importação e a competência bancária. A 8.16.4 ampliou o diagnóstico de operações em segundo plano; a 8.16.3 direcionou a reconciliação de alterações em compras. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
 `00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
 continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
 da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Base:** 8.16.4 consolidada reconstruída sobre a 8.16.1 completa + PATCHES 8.16.2, 8.16.3 e 8.16.4. Pré-Produção até homologação explícita.
+**Baseline desta alteração:** 8.16.5 homologada, obtida pela aplicação do PATCH 8.16.5 à baseline consolidada 8.16.4. Nova 8.16.6 destinada primeiro à Pré-Produção; sem homologação de desempenho ainda.
 Sem alteração de centavos, dados financeiros já gravados, schema SQLite ou dependências npm.
+
+### Redução de bloqueios do Pluggy e compartilhamentos (8.16.6)
+
+- Coleta real 8.16.5 evidenciou **4 reconciliações globais pós-HTTP** de aproximadamente 6 s cada e **2 reconciliações globais no Pluggy** de aproximadamente 5,9 s cada, com cerca de **53,7 mil operações SQL** por execução e atraso do Event Loop. A causa é local, não uma demora bancária: os snapshots ficaram em 393–621 ms e houve zero `SQLITE_BUSY` instrumentados.
+- Rotas que apenas agendam sincronização, modificam credenciais/configurações sem compras locais ou **já concluíram sua própria conciliação** agora sinalizam isso ao middleware pós-resposta; falhas e caminhos sem escopo comprovado mantêm o fallback global. Importações manuais propagam **IDs locais reais** ao reconciliador, sem confiar em IDs do cliente.
+- Durante sincronização bancária, as compras criadas/atualizadas/removidas são rastreadas e somente seus IDs são conciliados no compartilhamento. Um escopo **vazio não é global**. Há verificação independente para origem/destino órfãos, vínculos desfeitos e amizades revogadas; os gatilhos de configuração/política que podem afetar o histórico inteiro preservam a varredura segura.
+- O reconciliador de compartilhamentos lê rateios, destinatários e projeções em **lotes de até 200 fontes**, em vez de consultar linha a linha. Para cartões sintéticos, o vencimento de cada cartão/competência é recalculado **uma vez ao final do lote**, com limpeza garantida também se ocorrer erro; meses fechados, escolhas individuais, notificações, centavos e IDs permanecem protegidos.
+- No teste SQLite sintético com 60 compras compartilhadas, a varredura global caiu de cerca de **7.802 para 546 chamadas a `prepare`** (−93%), sem alterar lançamentos e vencimentos. Trata-se de benchmark artificial, **não de performance homologada em Produção**. Manter a instrumentação atual para comparação após instalação.
+- **Sem migration, npm novo, alterações `.env`, SW ou rebuild PWA.** Veja [continuidade 8.16.6](docs/CONTINUIDADE_8.16.6.md), [release 8.16.6](docs/releases/8.16.6.md) e [investigação de desempenho](docs/PERFORMANCE_CONCORRENCIA_CONTINUIDADE.md).
 
 ### Política Pluggy com competência inicial fixa (8.16.5)
 
@@ -16,7 +25,7 @@ Sem alteração de centavos, dados financeiros já gravados, schema SQLite ou de
 - `/pluggy/.../transacoes` agora usa o mesmo resolvedor da importação, apresenta competência calculada e a previsão informada pelo banco quando diferem, e informa motivos precisos de não importação. O contador da instituição esclarece **final a revisar**. As compras históricas já pagas continuam fora das políticas cujo marco inicial é posterior.
 - **Atenção na atualização:** políticas automáticas antigas com `reference_month` vazio poderão recuperar transações esquecidas **dentro de seu período originalmente autorizado** na próxima sincronização. Verificar políticas e simular em Pré-Produção antes de aplicar em Produção; rollback de código não desfaz compras já importadas.
 - **Sem migration, npm novo, nova flag `.env` ou asset/SW estático.** Continuidades em [8.16.5](docs/CONTINUIDADE_8.16.5.md) e [release 8.16.5](docs/releases/8.16.5.md).
-- O relatório de performance e concorrência das 8.16.1–8.16.4, solicitado para retomar a investigação em outro chat, está em [PERFORMANCE_CONCORRENCIA_CONTINUIDADE.md](docs/PERFORMANCE_CONCORRENCIA_CONTINUIDADE.md). A investigação segue pausada por decisão do usuário.
+- O relatório de performance e concorrência das 8.16.1–8.16.6 está em [PERFORMANCE_CONCORRENCIA_CONTINUIDADE.md](docs/PERFORMANCE_CONCORRENCIA_CONTINUIDADE.md). A investigação foi retomada em 01/01/2027 e resultou no PATCH 8.16.6, ainda pendente de homologação operacional.
 
 ### Diagnóstico de bloqueios de fundo e Pluggy (8.16.4)
 
@@ -114,13 +123,13 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.5
+## Atualização na Pré-Produção — 8.16.6
 
-1. Aplicar o ZIP incremental sobre **8.16.4**, revisar diff, conferir políticas afetadas pela nova referência fixa (consulta read-only em [`release 8.16.5`](docs/releases/8.16.5.md)).
+1. Aplicar o ZIP incremental **somente sobre a 8.16.5 homologada**, após revisar o diff; não reexecutar PATCH financeiro antigo nem alterar políticas/importações.
 2. Commit/push na branch correta; servidor de Pré-Produção: `git pull --ff-only`.
-3. Confirmar `package.json`/lockfile em 8.16.5; reiniciar `pm2 restart acerttapay --update-env`.
+3. Confirmar `package.json`/lockfile em **8.16.6**; reiniciar `pm2 restart acerttapay --update-env`.
 4. **Nenhuma migration, `npm ci`, `.env` nova ou rebuild PWA.** HTML/EJS é servido da rede; reabrir a página. A instrumentação 8.16.4 segue conforme flags já instaladas.
-5. Homologar compras `PENDING/POSTED`, data UTC 00, referência fixa, competência divergente do banco, faturas anteriores excluídas, ciclo incerto bloqueado, ausência de duplicidade, meses fechados e telas Desktop/Mobile/PWA **antes de aplicar em Produção**. Uma sincronização automática pode recuperar compras previamente excluídas pela janela móvel; revisar impacto primeiro.
+5. Em Pré-Produção, repetir uma sincronização Pluggy normal e navegar/salvar operações financeiras em paralelo. Comparar `eventloop.maxMs`, `sharing.origin`, duração/SQL de `pluggy.sync`, importações, destinatários, duplicidades, meses fechados e erros. Preservar os 3 lançamentos Carrefour/Sam’s Club homologados da 8.16.5 e os demais contratos financeiros; Produção somente após homologação.
 
 ## Testes e verificações
 
@@ -128,6 +137,7 @@ uploads, sessões, segredos, WAL/SHM ou backups reais.
 npm test
 npm run test:performance   # Node 22+
 npm run test:sharing:reconcile  # Node 22+
+node --test tests/pluggy/l5-sync.test.js tests/performance/v8-16-6-pluggy-requests.test.js
 node --test tests/pluggy/v8-16-5-policy-competence.test.js  # Node 22+
 npm run verify:refactor
 npm run verify:deployment

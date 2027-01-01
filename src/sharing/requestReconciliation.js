@@ -24,6 +24,13 @@ function recordSharingAlreadySynced(req) {
   req[REQUEST_SCOPE] = { ids: new Set(), alreadySynced: true };
 }
 
+// Só para rotas cujo backend comprova que nenhuma compra financeira local foi
+// criada, alterada ou removida (ex.: apenas enfileirar uma consulta Pluggy).
+// Não aceitar indicação de ausência de mutação do body/params do cliente.
+function recordNoPurchaseMutation(req) {
+  req[REQUEST_SCOPE] = { ids: new Set(), alreadySynced: true };
+}
+
 function getRequestReconciliation(req) {
   const state = req[REQUEST_SCOPE];
   if (state?.alreadySynced) return { mode: 'handled' };
@@ -31,4 +38,4 @@ function getRequestReconciliation(req) {
   return { mode: 'global' };
 }
 
-module.exports = { recordTouchedPurchases, recordSharingAlreadySynced, getRequestReconciliation };
+module.exports = { recordTouchedPurchases, recordSharingAlreadySynced, recordNoPurchaseMutation, getRequestReconciliation };

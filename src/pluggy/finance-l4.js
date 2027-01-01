@@ -157,12 +157,13 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
     // makes the workflow unnecessarily repetitive.
     if(!submittedDigest||submittedDigest!==view.digest)throw error('L3_PREVIEW_STALE');
     const rows=candidates(userId,itemId,policy);
-    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0,migrated:0};
+    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0,migrated:0,touchedTxnIds:[]};
     db.transaction(()=>{
       for(const row of rows){
         const outcomeOne=buildTxn(row,userId);
         if(outcomeOne.migrated)outcome.migrated++;
         else if(outcomeOne.localId)outcome.created++;
+        if(outcomeOne.localId)outcome.touchedTxnIds.push(Number(outcomeOne.localId));
         else { outcome[outcomeOne.reason]=(outcome[outcomeOne.reason]||0)+1; if(outcomeOne.duplicateCreated)outcome.duplicateNew++; }
       }
     })();
@@ -171,7 +172,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
   }
   function applyAutomatic(userId,itemId,{withinTransaction=false}={}){
     const policy=policies.getPolicy(userId,itemId);
-    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0,migrated:0};
+    const outcome={created:0,already:0,closed:0,suppressed:0,blocked:0,date:0,broken:0,duplicate_review:0,duplicate_kept:0,duplicateNew:0,migrated:0,touchedTxnIds:[]};
     if(!policy||policy.mode!=='auto'||!policy.activated_at)return outcome;
     const rows=candidates(userId,itemId,policy,{currentOnly:true});
     const work=()=>{
@@ -179,6 +180,7 @@ function createFinanceService(db,policies,previewer,{duplicateService=null,onDup
         const one=buildTxn(row,userId);
         if(one.migrated)outcome.migrated++;
         else if(one.localId)outcome.created++;
+        if(one.localId)outcome.touchedTxnIds.push(Number(one.localId));
         else { outcome[one.reason]=(outcome[one.reason]||0)+1; if(one.duplicateCreated)outcome.duplicateNew++; }
       }
       return outcome;

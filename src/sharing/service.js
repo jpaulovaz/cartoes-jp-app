@@ -224,9 +224,19 @@ function createPurchaseSharingService(deps = {}) {
     if (cleanDate(pluggyBill?.due_date)) return cleanDate(pluggyBill.due_date);
     return computeDueDate({ year: y, month: m, dueDay: Number(source.owner_card_due_day || source.card_due_day || 0) || null, holidayScope: source.owner_card_holiday_scope || source.card_holiday_scope || 'BR' });
   }
+  // A reconciliação de um lote não deve recalcular o mesmo extrato sintético
+  // depois de cada origem. Deduplicar por destinatário/cartão/competência e
+  // atualizar o vencimento com o estado FINAL das projeções no fim do lote.
+  // Fora de syncForOwner (edição individual/mapeamento), mantém efeito imediato.
+  let syntheticRefreshQueue = null;
   function refreshSyntheticStatement(recipientUserId, syntheticCardId, month, year) {
     const cardId = Number(syntheticCardId || 0), m = Number(month || 0), y = Number(year || 0);
     if (!cardId || !m || !y) return null;
+    if (syntheticRefreshQueue) {
+      const key = `${Number(recipientUserId)}:${cardId}:${y}:${m}`;
+      syntheticRefreshQueue.set(key, [recipientUserId, cardId, m, y]);
+      return null;
+    }
     const projections = repo.listActiveProjectionsForSynthetic(recipientUserId, cardId, m, y);
     const dueDates = projections.map((p) => {
       const src = repo.getSourceTransaction(p.owner_user_id, p.owner_txn_id) || {
@@ -620,17 +630,24 @@ function createPurchaseSharingService(deps = {}) {
   function syncForOwner(ownerUserId, options = {}) {
     return perf.measureSharing(Array.isArray(options.txnIds) ? 'targeted' : 'global',
       options.source, () => {
+    const parentRefreshQueue = syntheticRefreshQueue;
+    const refreshQueue = new Map();
+    syntheticRefreshQueue = refreshQueue;
+    try {
     const txnIds = Array.isArray(options.txnIds) ? uniqueIds(options.txnIds) : null;
-    const sources = repo.listSourceTransactions(ownerUserId, txnIds);
+    // [] significa escopo vazio, NUNCA uma varredura global.
+    const sources = txnIds && !txnIds.length ? [] : repo.listSourceTransactions(ownerUserId, txnIds);
     const sourceById = new Map(sources.map((r) => [Number(r.id), r]));
+    const reconcileInputs = repo.listReconcileInputs(ownerUserId, sources.map(r => Number(r.id)));
     const forceMap = options.forceRecipientsByTxn instanceof Map ? options.forceRecipientsByTxn : new Map();
     const totals = { sources: sources.length, projectionsExamined: 0, created: 0, updated: 0, pending: 0, duplicate: 0, removed: 0, skipped: 0 };
     const receivedNotices = [];
 
     for (const source of sources) {
       // Uma compra recebida pode ter rateio local, mas nunca cria um segundo salto de compartilhamento.
-      if (repo.getProjectionByRecipientTxn(ownerUserId, source.id)) { totals.skipped += 1; continue; }
-      const allocations = repo.listAllocations(ownerUserId, source.id).filter((a) => Number(a.share_cents || 0) !== 0 && Number(a.linked_user_id || 0) > 0);
+      if (reconcileInputs.receivedTxnIds.has(Number(source.id))) { totals.skipped += 1; continue; }
+      const allocations = (reconcileInputs.allocationsByTxn.get(Number(source.id)) || [])
+        .filter((a) => Number(a.share_cents || 0) !== 0 && Number(a.linked_user_id || 0) > 0);
       const currentRecipients = new Set(allocations.map((a) => Number(a.linked_user_id)));
       for (const allocation of allocations) {
         const result = syncOneRecipient(ownerUserId, source, allocation, {
@@ -646,7 +663,9 @@ function createPurchaseSharingService(deps = {}) {
         else if (result.duplicate) totals.duplicate += 1;
         else totals.skipped += 1;
       }
-      const existingProjections = repo.listOwnerProjections(ownerUserId, [source.id]);
+      // As projeções anteriores à passagem bastam para remoções: uma projeção
+      // recém-criada tem destinatário em currentRecipients e não pode ser órfã.
+      const existingProjections = reconcileInputs.projectionsByTxn.get(Number(source.id)) || [];
       totals.projectionsExamined += existingProjections.length;
       for (const projection of existingProjections) {
         if (!currentRecipients.has(Number(projection.recipient_user_id)) && !['removed', 'contest_accepted', 'friendship_ended', 'detached_legacy'].includes(projection.state)) {
@@ -688,6 +707,12 @@ function createPurchaseSharingService(deps = {}) {
       }
     }
     return totals;
+    } finally {
+      // Atualizar mesmo em falha para preservar extratos se alguma origem foi
+      // conciliada antes da exceção. Em chamadas aninhadas, unir ao lote pai.
+      syntheticRefreshQueue = parentRefreshQueue;
+      for (const args of refreshQueue.values()) refreshSyntheticStatement(...args);
+    }
     }, Array.isArray(options.txnIds) ? options.txnIds.length : 0);
   }
 
@@ -718,10 +743,15 @@ function createPurchaseSharingService(deps = {}) {
   }
 
   function syncRecipientProjectionsForOwner(ownerUserId, itemId = null, options = {}) {
-    // A sincronização precisa enxergar também compras que desapareceram do snapshot Pluggy.
-    // Por isso o itemId serve apenas como contexto do chamador; o reconciliador financeiro
-    // percorre todas as origens do titular e remove/pendencia projeções órfãs de forma segura.
+    // Se o produtor conhece todos os IDs locais gravados, não percorremos o
+    // histórico inteiro. A verificação independente de projeções órfãs e de
+    // compras de destino ausentes mantém a proteção de integridade do global.
+    // Chamadores sem escopo comprovado continuam no fallback global.
+    const scoped = Array.isArray(options.txnIds);
+    const scopedIds = scoped ? uniqueIds(options.txnIds) : null;
+    const attentionIds = scoped ? repo.listOutstandingProjectionOwnerTxnIds(ownerUserId) : [];
     return syncForOwner(ownerUserId, {
+      ...(scoped ? { txnIds: uniqueIds([...scopedIds, ...attentionIds]) } : {}),
       notify: options.notifyDuplicates !== false,
       source: options.source || 'sharing.manual'
     });

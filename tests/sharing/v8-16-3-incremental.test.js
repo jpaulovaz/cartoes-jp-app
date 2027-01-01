@@ -235,7 +235,10 @@ test('8.16.3: varredura direcionada toca menos statements que varredura global',
   f.service.syncForOwner(1, { notify: false });
   const global = prepares;
   if (process.env.ACERTTAPAY_TEST_DIAGNOSTIC === '1') console.log(`SQL_PREPARES_SYNTHETIC focused=${focused} global=${global}`);
-  assert.ok(global > focused * 10, `direcionado=${focused}, global=${global}`);
+  // 8.16.6 eliminou o recálculo quadrático do vencimento sintético.
+  // Global continua mais caro que escopo por ID, mas não deve voltar ao N².
+  assert.ok(global > focused * 2, `direcionado=${focused}, global=${global}`);
+  assert.ok(global < 1500, `varredura global com SQL repetitivo: ${global}`);
   f.db.close();
 });
 
@@ -288,4 +291,163 @@ test('8.16.4: service reports scoped/global source and projection counts without
   const projection=f.service.repo.getProjection(1,txn,2);
   assert.equal(f.db.prepare('SELECT amount_cents FROM transactions WHERE user_id=2 AND id=?').get(projection.recipient_txn_id).amount_cents,15555);
   f.db.close();perf.stop();
+});
+
+// 8.16.6 — Escopos de Pluggy e batch read-only de reconciliacao.
+test('8.16.6: escopo vazio do Pluggy nao equivale a sync global nem relê compras', () => {
+  const f=createFixture();
+  const first=f.addSource({amount:12000}), other=f.addSource({amount:7200});
+  f.service.syncForOwner(1,{txnIds:[first,other],notify:false});
+  const beforeEvents=eventCount(f.db);
+  const baseline=f.service.repo.getProjection(1,first,2);
+  let queries=0;
+  const orig=f.db.prepare.bind(f.db);
+  f.db.prepare=(sql)=>{queries++;return orig(sql);};
+  const result=f.service.syncRecipientProjectionsForOwner(1,'pluggy-item',{txnIds:[],source:'pluggy.sync',notifyDuplicates:false});
+  const emptySql=queries;
+  queries=0;
+  f.service.syncForOwner(1,{notify:false,source:'recurrence.sweep'});
+  const fullSql=queries;
+  assert.equal(result.sources,0);
+  assert.equal(result.removed,0);
+  assert.equal(result.created,0);
+  assert.equal(eventCount(f.db),beforeEvents);
+  assert.equal(f.service.repo.getProjectionById(baseline.id).state,'active');
+  assert.ok(emptySql<fullSql/10,`empty=${emptySql}, full=${fullSql}`);
+  f.db.close();
+});
+
+test('8.16.6: alteracao Pluggy direcionada atualiza somente a origem modificada', () => {
+  const f=createFixture();
+  const changed=f.addSource({amount:20101}), untouched=f.addSource({amount:10202});
+  f.service.syncForOwner(1,{txnIds:[changed,untouched],notify:false});
+  const unmodifiedProjection=f.service.repo.getProjection(1,untouched,2);
+  const unmodifiedBefore=f.db.prepare('SELECT * FROM transactions WHERE id=?').get(unmodifiedProjection.recipient_txn_id);
+  const priorEvents=eventCount(f.db);
+  f.db.prepare('UPDATE transactions SET amount_cents=? WHERE id=?').run(20102,changed);
+  f.db.prepare('UPDATE allocations SET share_cents=? WHERE transaction_id=?').run(20102,changed);
+  const result=f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[changed],source:'pluggy.sync'});
+  assert.equal(result.sources,1);
+  assert.equal(result.updated,1);
+  assert.equal(f.db.prepare('SELECT amount_cents FROM transactions WHERE id=?').get(f.service.repo.getProjection(1,changed,2).recipient_txn_id).amount_cents,20102);
+  assert.deepEqual(f.db.prepare('SELECT * FROM transactions WHERE id=?').get(unmodifiedProjection.recipient_txn_id),unmodifiedBefore);
+  assert.ok(eventCount(f.db)>priorEvents);
+  f.db.close();
+});
+
+test('8.16.6: exclusao bancaria sem txnId recupera orfao mesmo com escopo vazio', () => {
+  const f=createFixture();
+  const removed=f.addSource({amount:18799}), unrelated=f.addSource({amount:22500});
+  f.service.syncForOwner(1,{txnIds:[removed,unrelated],notify:false});
+  const p=f.service.repo.getProjection(1,removed,2), other=f.service.repo.getProjection(1,unrelated,2);
+  f.db.prepare('DELETE FROM allocations WHERE user_id=1 AND transaction_id=?').run(removed);
+  f.db.prepare('DELETE FROM transactions WHERE user_id=1 AND id=?').run(removed);
+  const result=f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[],source:'pluggy.sync',notifyDuplicates:false});
+  assert.equal(result.removed,1);
+  assert.equal(f.service.repo.getProjectionById(p.id).state,'removed');
+  assert.equal(f.service.repo.getProjectionById(other.id).state,'active');
+  f.db.close();
+});
+
+test('8.16.6: projecao orfa em mes fechado continua como pendencia e resolve depois', () => {
+  const f=createFixture();
+  const id=f.addSource({amount:17333});
+  f.service.syncForOwner(1,{txnIds:[id],notify:false});
+  const p=f.service.repo.getProjection(1,id,2);
+  f.db.prepare("INSERT INTO closed_months(user_id,month,year,closed_at) VALUES(2,12,2026,'x')").run();
+  f.db.prepare('DELETE FROM allocations WHERE user_id=1 AND transaction_id=?').run(id);
+  f.db.prepare('DELETE FROM transactions WHERE user_id=1 AND id=?').run(id);
+  assert.equal(f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[],source:'pluggy.sync'}).pending,1);
+  assert.equal(f.service.repo.getProjectionById(p.id).state,'source_removed_pending');
+  const before=eventCount(f.db);
+  f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[],source:'pluggy.sync'});
+  assert.equal(eventCount(f.db),before);
+  f.db.prepare('DELETE FROM closed_months WHERE user_id=2 AND month=12 AND year=2026').run();
+  assert.equal(f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[],source:'pluggy.sync'}).removed,1);
+  assert.equal(f.service.repo.getProjectionById(p.id).state,'removed');
+  f.db.close();
+});
+
+test('8.16.6: compra de destino ausente permanece falha de integridade bloqueante', () => {
+  const f=createFixture();
+  const id=f.addSource({amount:8002});
+  f.service.syncForOwner(1,{txnIds:[id],notify:false});
+  const p=f.service.repo.getProjection(1,id,2);
+  f.db.prepare('DELETE FROM allocations WHERE user_id=2 AND transaction_id=?').run(p.recipient_txn_id);
+  f.db.prepare('DELETE FROM transactions WHERE user_id=2 AND id=?').run(p.recipient_txn_id);
+  assert.throws(()=>f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[],source:'pluggy.sync'}),
+    e=>e?.code==='SHARE_RECIPIENT_TXN_MISSING');
+  f.db.close();
+});
+
+test('8.16.6: recalcula vencimento sintetico uma vez por competencia, preserva resultado final', () => {
+  const f=createFixture();
+  const ids=[f.addSource({amount:3011}),f.addSource({amount:4011}),f.addSource({amount:5011})];
+  f.service.syncForOwner(1,{txnIds:ids,notify:false});
+  const syn=f.db.prepare('SELECT card_id FROM purchase_share_synthetic_cards WHERE recipient_user_id=2 AND owner_user_id=1').get();
+  assert.ok(syn?.card_id);
+  const current=()=>f.db.prepare('SELECT computed_due_date FROM card_statements WHERE user_id=2 AND card_id=? AND month=12 AND year=2026').get(syn.card_id)?.computed_due_date;
+  const initial=current();
+  assert.ok(initial);
+  const beforeEvents=eventCount(f.db);
+  f.service.syncForOwner(1,{notify:false,source:'recurrence.sweep'});
+  assert.equal(current(),initial);
+  assert.equal(eventCount(f.db),beforeEvents);
+  f.db.prepare('UPDATE cards SET due_day=20 WHERE user_id=1 AND id=?').run(f.ownerCard);
+  f.service.syncForOwner(1,{notify:false,source:'recurrence.sweep'});
+  const changed=current();
+  assert.ok(changed && changed!==initial,`antes=${initial} depois=${changed}`);
+  // O novo vencimento decorre exclusivamente do cartão/banco de origem;
+  // valores e IDs dos compartilhamentos não podem mudar por causa da otimização.
+  for (const id of ids) {
+    const p=f.service.repo.getProjection(1,id,2);
+    assert.equal(p.state,'active');
+    const source=f.db.prepare('SELECT amount_cents FROM transactions WHERE id=?').get(id);
+    const dest=f.db.prepare('SELECT amount_cents FROM transactions WHERE id=?').get(p.recipient_txn_id);
+    assert.equal(dest.amount_cents,source.amount_cents);
+  }
+  assert.equal(eventCount(f.db),beforeEvents);
+  f.db.close();
+});
+
+test('8.16.6: lote com falha posterior ainda atualiza vencimento de projeções anteriores', () => {
+  const f=createFixture();
+  const first=f.addSource({amount:2221}),second=f.addSource({amount:3331});
+  f.service.syncForOwner(1,{txnIds:[first,second],notify:false});
+  const syn=f.db.prepare('SELECT card_id FROM purchase_share_synthetic_cards WHERE recipient_user_id=2 AND owner_user_id=1').get();
+  const stmt=()=>f.db.prepare('SELECT computed_due_date FROM card_statements WHERE user_id=2 AND card_id=? AND month=12 AND year=2026').get(syn.card_id)?.computed_due_date;
+  const before=stmt();
+  f.db.prepare('UPDATE cards SET due_day=20 WHERE user_id=1 AND id=?').run(f.ownerCard);
+  const broken=f.service.repo.getProjection(1,second,2);
+  f.db.prepare('DELETE FROM allocations WHERE user_id=2 AND transaction_id=?').run(broken.recipient_txn_id);
+  f.db.prepare('DELETE FROM transactions WHERE user_id=2 AND id=?').run(broken.recipient_txn_id);
+  assert.throws(()=>f.service.syncForOwner(1,{notify:false}),err=>err.code==='SHARE_RECIPIENT_TXN_MISSING');
+  assert.notEqual(stmt(),before); // refresh acumulado executado no finally
+  f.db.close();
+});
+
+
+test('8.16.6: amizade revogada aciona reconciliação direcionada mesmo sem mudança bancária', () => {
+  const f=createFixture();
+  const id=f.addSource({amount:9211}), untouched=f.addSource({amount:7144});
+  f.service.syncForOwner(1,{txnIds:[id,untouched],notify:false});
+  const p=f.service.repo.getProjection(1,id,2);
+  f.db.prepare("UPDATE friendships SET status='ended' WHERE user_low_id=1 AND user_high_id=2").run();
+  const out=f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[],source:'pluggy.sync'});
+  assert.equal(out.sources,2); // ambas as projeções ativas perderam autorização
+  assert.equal(f.service.repo.getProjectionById(p.id).state,'friendship_ended');
+  f.db.close();
+});
+
+test('8.16.6: vínculo de pessoa retirado não mantém projeção ativa em sincronização sem compras novas', () => {
+  const f=createFixture();
+  const id=f.addSource({amount:6222});
+  f.service.syncForOwner(1,{txnIds:[id],notify:false});
+  const p=f.service.repo.getProjection(1,id,2);
+  f.db.prepare('DELETE FROM person_app_links WHERE owner_user_id=1 AND person_id=11').run();
+  const out=f.service.syncRecipientProjectionsForOwner(1,null,{txnIds:[],source:'pluggy.sync'});
+  assert.equal(out.sources,1);
+  assert.equal(out.removed,1);
+  assert.equal(f.service.repo.getProjectionById(p.id).state,'removed');
+  f.db.close();
 });

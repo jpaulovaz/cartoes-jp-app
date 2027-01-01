@@ -58,7 +58,10 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
   const discovery=tableExists(db,'pluggy_seen_transactions')?createDiscoveryService(db):null;
   const bankAccounts=bankAccountService||(tableExists(db,'pluggy_bank_accounts')?createBankAccountsService({db,...(fetchImpl?{fetchImpl}:{}),...(env?{env}:{})}):null);
   const intervalMs=Math.max(1,Number(intervalHours)||6)*60*60*1000;
-  const syncShared=(userId,itemId,source='sync')=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{notifyDuplicates:true,source:'pluggy.sync'})||null;
+  const syncShared=(userId,itemId,txnIds=null)=>shareService?.syncRecipientProjectionsForOwner?.(userId,itemId,{
+    notifyDuplicates:true,source:'pluggy.sync',
+    ...(Array.isArray(txnIds)?{txnIds}: {})
+  })||null;
   const hasPayments=tableExists(db,'person_payments');
   const remoteById=db.prepare(`SELECT t.*,b.due_date AS bill_due_date,b.closing_date AS bill_closing_date,
       l.card_id,c.close_day,c.due_day
@@ -188,7 +191,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
     WHERE user_id=? AND local_item_id=? AND kind='credit'
       AND local_account_id=? AND local_record_id=?`):null;
   function reconcileExisting(userId,itemId,runId){
-    const result={updated:0,confirmed:0,removed:0,review:0,changes:[],protectedChanges:[]};
+    const result={updated:0,confirmed:0,removed:0,review:0,changes:[],protectedChanges:[],touchedTxnIds:[]};
     for(const link of activeLinks.all(userId,itemId)){
       if(!link.found_local){queueIssue(link,'broken_local_link',link.source_digest,{localTxnId:link.local_txn_id});result.review++;continue;}
       // A recreated Item may have a shorter remote history. Preserve every
@@ -216,7 +219,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
         audit(link,'bank_deleted',before,{state:'bank_deleted'},null);
         absenceDelete.run(userId,itemId,link.account_id,link.transaction_id);
         resolveIssue(link,'remote_missing_unconfirmed');resolveIssue(link,'remote_missing_protected');
-        result.removed++;continue;
+        result.removed++;result.touchedTxnIds.push(Number(link.local_txn_id));continue;
       }
       if(absenceDelete.run(userId,itemId,link.account_id,link.transaction_id).changes){
         resolveIssue(link,'remote_missing_unconfirmed');resolveIssue(link,'remote_missing_protected');
@@ -266,6 +269,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
       }
       const confirmed=link.bank_status==='PENDING'&&remote.status==='POSTED';
       const applied=guardedUpdate(link,remote,kind,digest,desired,{confirmed});
+      result.touchedTxnIds.push(Number(link.local_txn_id));
       resolveIssue(link,'protected_financial_change');resolveIssue(link,'source_incomplete');resolveIssue(link,'status_regression');resolveIssue(link,'classification_changed');
       if(confirmed)result.confirmed++;
       if(sensitive||!confirmed)result.updated++;
@@ -310,7 +314,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
       if(existingNew)duplicates.emitNewCases(userId,existingNew);
       duplicates.scanRecipientSharesForOwner(userId,itemId,{notify:true});
     }
-    syncShared(userId,itemId);
+    syncShared(userId,itemId); // Ativacao da politica pode modificar vinculos anteriores; manter fallback global.
     return result;
   }
   function hasPriorActivationEvidence(userId,itemId,policy,item){
@@ -344,7 +348,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
       if(existingNew)duplicates.emitNewCases(userId,existingNew);
       duplicates.scanRecipientSharesForOwner(userId,itemId,{notify:true});
     }
-    syncShared(userId,itemId);
+    syncShared(userId,itemId); // Ativacao da politica pode modificar vinculos anteriores; manter fallback global.
     return result;
   }
   function nextSchedule(userId,itemId,{success=true}={}){
@@ -384,6 +388,7 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           const review=existing.review+Number(imported.closed||0)+Number(imported.blocked||0)+Number(imported.date||0)+Number(imported.broken||0)+Number(imported.duplicate_review||0);
           const next=nextSchedule(userId,itemId,{success:true});
           return {...snapshot,imported:imported.created||0,updated:existing.updated||0,confirmed:existing.confirmed||0,removed:existing.removed||0,review,
+            touchedTxnIds:[...(existing.touchedTxnIds||[]),...(imported.touchedTxnIds||[])],
             duplicateNew:Number(imported.duplicateNew||0),changes:existing.changes||[],protectedChanges:existing.protectedChanges||[],nextSyncAt:next,installmentGrouping};
         })());
         if(duplicates)performanceMonitor.measureSync('pluggy.duplicates',()=>{
@@ -392,7 +397,9 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           if(existingNew)duplicates.emitNewCases(userId,existingNew);
           duplicates.scanRecipientSharesForOwner(userId,itemId,{notify:true});
         });
-        syncShared(userId,itemId,'bank_sync');
+        // O resultado comprometido define o escopo; IDs excluídos também são
+        // enviados para a verificação das projeções órfãs e meses fechados.
+        syncShared(userId,itemId,outcome.touchedTxnIds);
         if(typeof onTransactionChanges==='function'&&(outcome.changes?.length||outcome.protectedChanges?.length)){
           try{onTransactionChanges({userId,itemId,item:repo.getItem(userId,itemId),changes:outcome.changes||[],protectedChanges:outcome.protectedChanges||[],runId,triggerKind});}
           catch(notificationError){console.error('Falha ao registrar alerta de transacoes Pluggy atualizadas:',notificationError?.message||notificationError);}

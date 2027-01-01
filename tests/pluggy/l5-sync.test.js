@@ -417,3 +417,80 @@ test('status reconciliation does not silently repair historical midnight dates f
     assert.equal(local(x).due_year,2027);
   }finally{x.db.close();}
 });
+
+// 8.16.6 — diffs financeiros confiáveis para a reconciliação direcionada.
+test('8.16.6: sync sem novas transacoes entrega escopo vazio ao compartilhamento',async()=>{
+  const x=fixture();const env={PLUGGY_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
+  const scopes=[];
+  try{
+    x.repo.saveCredentials(1,'client-test','secret-test',env);
+    const service=createL5Service(x.db,{fetchImpl:v837MockFetch(),env,
+      shareService:{syncRecipientProjectionsForOwner(uid,item,options){scopes.push({uid,item,options});return {sources:0};}}});
+    const out=await service.syncAndReconcile(1,ITEM,{triggerKind:'manual'});
+    assert.equal(out.imported,0);
+    assert.equal(scopes.length,1);
+    assert.equal(scopes[0].options.source,'pluggy.sync');
+    assert.deepEqual(scopes[0].options.txnIds,[]);
+  }finally{x.db.close();}
+});
+
+test('8.16.6: compra bancária nova gera somente o ID local recém importado',async()=>{
+  const x=fixture();const env={PLUGGY_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
+  const scopes=[];
+  try{
+    x.repo.saveCredentials(1,'client-test','secret-test',env);
+    const base=v837MockFetch();
+    const fetchImpl=async(url,...args)=>{
+      if(new URL(url).pathname==='/v2/transactions')return {ok:true,status:200,json:async()=>({results:[txn(1),txn(2,{status:'POSTED',billId:BILL.id,description:'NOVA'})],next:null})};
+      return base(url,...args);
+    };
+    const service=createL5Service(x.db,{fetchImpl,env,
+      shareService:{syncRecipientProjectionsForOwner(uid,item,options){scopes.push(options.txnIds);return {sources:0};}}});
+    const out=await service.syncAndReconcile(1,ITEM,{triggerKind:'manual'});
+    assert.equal(out.imported,1);
+    assert.equal(scopes.length,1);
+    assert.equal(scopes[0].length,1);
+    const inserted=x.db.prepare('SELECT id FROM transactions WHERE user_id=1 ORDER BY id DESC LIMIT 1').get().id;
+    assert.deepEqual(scopes[0],[inserted]);
+    assert.deepEqual(out.touchedTxnIds,[inserted]);
+  }finally{x.db.close();}
+});
+
+test('8.16.6: alteracao de valor existente entrega ID local, sem copiar financeiro remoto',async()=>{
+  const x=fixture();const env={PLUGGY_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
+  const scopes=[];const original=local(x).id;
+  try{
+    x.repo.saveCredentials(1,'client-test','secret-test',env);
+    const base=v837MockFetch();
+    const fetchImpl=async(url,...args)=>{
+      if(new URL(url).pathname==='/bills')return {ok:true,status:200,json:async()=>({results:[{...BILL,dueDate:'2027-02-12'}],totalPages:1})};
+      if(new URL(url).pathname==='/v2/transactions')return {ok:true,status:200,json:async()=>({results:[txn(1,{status:'POSTED',amount:15,month:'2027-02',purchaseDate:'2026-12-12T10:00:00Z',billId:BILL.id})],next:null})};
+      return base(url,...args);
+    };
+    const service=createL5Service(x.db,{fetchImpl,env,
+      shareService:{syncRecipientProjectionsForOwner(uid,item,options){scopes.push(options.txnIds);return {sources:0};}}});
+    const out=await service.syncAndReconcile(1,ITEM,{triggerKind:'manual'});
+    assert.equal(out.updated,1);
+    assert.deepEqual(scopes,[[original]]);
+    assert.equal(local(x).amount_cents,1500);
+  }finally{x.db.close();}
+});
+
+test('8.16.6: alteração protegida por mês fechado não propaga ID ao compartilhamento',async()=>{
+  const x=fixture();const env={PLUGGY_ENCRYPTION_KEY:crypto.randomBytes(32).toString('base64')};
+  const scopes=[];
+  try{
+    x.db.prepare('INSERT INTO closed_months(user_id,month,year) VALUES(1,1,2027)').run();
+    x.repo.saveCredentials(1,'client-test','secret-test',env);
+    const base=v837MockFetch();
+    const fetchImpl=async(url,...args)=>new URL(url).pathname==='/v2/transactions'
+      ? {ok:true,status:200,json:async()=>({results:[txn(1,{status:'POSTED',amount:25,billId:BILL.id})],next:null})}
+      : base(url,...args);
+    const service=createL5Service(x.db,{fetchImpl,env,
+      shareService:{syncRecipientProjectionsForOwner(uid,item,options){scopes.push(options.txnIds);return {sources:0};}}});
+    const out=await service.syncAndReconcile(1,ITEM,{triggerKind:'manual'});
+    assert.equal(out.protectedChanges.length,1);
+    assert.deepEqual(scopes,[[]]);
+    assert.equal(local(x).amount_cents,1000);
+  }finally{x.db.close();}
+});

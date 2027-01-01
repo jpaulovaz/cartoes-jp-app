@@ -272,6 +272,64 @@ function createPurchaseSharingRepository({ db }) {
       LEFT JOIN person_app_links pal ON pal.owner_user_id=a.user_id AND pal.person_id=a.person_id
       WHERE a.user_id=? AND a.transaction_id=? ORDER BY a.id`).all(ownerUserId, txnId);
   }
+  // Prefetch apenas dos dados de origem. A verificação/autorização permanece no service.
+  // A ordem de allocations (a.id) e projections (p.id) é preservada por compra.
+  function listReconcileInputs(ownerUserId, transactionIds) {
+    const ids = [...new Set((Array.isArray(transactionIds) ? transactionIds : [])
+      .map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
+    const receivedTxnIds = new Set(), allocationsByTxn = new Map(), projectionsByTxn = new Map();
+    for (let offset = 0; offset < ids.length; offset += 200) {
+      const chunk = ids.slice(offset, offset + 200), marks = chunk.map(() => '?').join(',');
+      for (const row of db.prepare(`SELECT DISTINCT recipient_txn_id FROM purchase_share_projections
+        WHERE recipient_user_id=? AND recipient_txn_id IN (${marks})`).all(ownerUserId, ...chunk)) {
+        receivedTxnIds.add(Number(row.recipient_txn_id));
+      }
+      for (const row of db.prepare(`SELECT a.transaction_id,a.person_id,a.share_cents,p.name AS person_name,pal.linked_user_id
+        FROM allocations a JOIN people p ON p.id=a.person_id AND p.user_id=a.user_id
+        LEFT JOIN person_app_links pal ON pal.owner_user_id=a.user_id AND pal.person_id=a.person_id
+        WHERE a.user_id=? AND a.transaction_id IN (${marks}) ORDER BY a.id`).all(ownerUserId, ...chunk)) {
+        const id = Number(row.transaction_id);
+        if (!allocationsByTxn.has(id)) allocationsByTxn.set(id, []);
+        allocationsByTxn.get(id).push(row);
+      }
+      for (const row of db.prepare(`SELECT * FROM purchase_share_projections
+        WHERE owner_user_id=? AND owner_txn_id IN (${marks}) ORDER BY id`).all(ownerUserId, ...chunk)) {
+        const id = Number(row.owner_txn_id);
+        if (!projectionsByTxn.has(id)) projectionsByTxn.set(id, []);
+        projectionsByTxn.get(id).push(decorateProjection(row));
+      }
+    }
+    return {receivedTxnIds, allocationsByTxn, projectionsByTxn};
+  }
+
+  // Verificação barata independente do item: exclusão de origem e perda de
+  // compra de destino também precisam ser detectadas após uma sincronização
+  // que não alterou compras locais. Evita varrer todas as origens para isso.
+  function listOutstandingProjectionOwnerTxnIds(ownerUserId) {
+    return db.prepare(`SELECT DISTINCT p.owner_txn_id AS id
+      FROM purchase_share_projections p
+      LEFT JOIN transactions source_tx ON source_tx.user_id=p.owner_user_id AND source_tx.id=p.owner_txn_id
+      LEFT JOIN transactions recipient_tx ON recipient_tx.user_id=p.recipient_user_id AND recipient_tx.id=p.recipient_txn_id
+      WHERE p.owner_user_id=? AND (
+        (source_tx.id IS NULL AND p.state IN ('active','source_change_pending','source_removed_pending','contested','contest_rejected','resend_pending','resend_rejected'))
+        OR (p.recipient_txn_id IS NOT NULL AND recipient_tx.id IS NULL
+          AND p.state IN ('active','source_change_pending','source_removed_pending','eligible'))
+        -- Revogação de amizade, troca de vínculo ou retirada do rateio:
+        -- sem esta cláusula uma sincronização Pluggy sem compras modificadas
+        -- poderia adiar a revogação até a próxima varredura periódica.
+        OR (source_tx.id IS NOT NULL AND p.state IN ('active','source_change_pending','source_removed_pending','eligible')
+          AND (
+            NOT EXISTS (SELECT 1 FROM allocations a WHERE a.user_id=p.owner_user_id
+              AND a.transaction_id=p.owner_txn_id AND a.person_id=p.owner_person_id AND a.share_cents<>0)
+            OR NOT EXISTS (SELECT 1 FROM person_app_links pal WHERE pal.owner_user_id=p.owner_user_id
+              AND pal.person_id=p.owner_person_id AND pal.linked_user_id=p.recipient_user_id)
+            OR NOT EXISTS (SELECT 1 FROM friendships f WHERE f.user_low_id=MIN(p.owner_user_id,p.recipient_user_id)
+              AND f.user_high_id=MAX(p.owner_user_id,p.recipient_user_id) AND f.status='active')
+          ))
+      ) ORDER BY p.owner_txn_id`).all(ownerUserId)
+      .map(row => Number(row.id)).filter(id => Number.isSafeInteger(id) && id > 0);
+  }
+
 
   // /month: prefetch the same read-only data used by getSendCapabilities.
   // Small IN batches avoid SQLite variable limits on months with many purchases.
@@ -606,7 +664,7 @@ function createPurchaseSharingRepository({ db }) {
     getSenderAvatarForRecipient,
     listOwnerProjections, listRecipientProjections, getRecipientDuplicateAttentionSummary, listOwnerDeliveryRows, listExistingRecipientTransactions,
     listContestGroup, listPendingDecisionGroupIds, countPendingDecisionGroups, addEvent,
-    getSourceTransaction, listSourceTransactions, listAllocations, getSendCapabilityInputs, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
+    getSourceTransaction, listSourceTransactions, listAllocations, listReconcileInputs, listOutstandingProjectionOwnerTxnIds, getSendCapabilityInputs, getPersonLink, activeFriendship, isMonthClosed, getSelfPerson, getUser,
     getSyntheticCard, getSyntheticByCard, insertSyntheticCard, listSyntheticCardsForRecipient,
     getMapping, setMapping, listMappingsByRecipientCard, clearMappingsForFriendship, listOwnerCardsForSynthetic, listRecipientLocalCards,
     upsertPluggyRule, deactivatePluggyRule, deactivatePluggyRulesForItem, getPluggyRule, listPluggyRules, listPluggyRulesForAccount, getPluggyIdentityForLocalTxn,

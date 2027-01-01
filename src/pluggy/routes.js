@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
+const { recordTouchedPurchases, recordNoPurchaseMutation } = require('../sharing/requestReconciliation');
 const { createRepository } = require('./repository');
 const { createLinkService } = require('./links');
 const { makeClient, validateUuid, safeError } = require('./client');
@@ -315,6 +316,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     });
   });
   router.post('/credentials',csrfCheck,async(req,res)=>{
+    recordNoPurchaseMutation(req);
     const userId=req.user.id,clientId=String(req.body.client_id||'').trim(),secret=String(req.body.client_secret||'').trim();
     if(clientId.length<8||clientId.length>180||secret.length<8||secret.length>1000){
       setFlash(req,'error','Informe Client ID e Client Secret válidos.');return res.redirect('/settings#pluggy');
@@ -325,11 +327,13 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return res.redirect('/settings#pluggy');
   });
   router.post('/credentials/toggle',csrfCheck,(req,res)=>{
+    recordNoPurchaseMutation(req);
     const enabled=req.body.enabled==='1',changed=repo.setEnabled(req.user.id,enabled);
     setFlash(req,changed?'success':'error',changed?(enabled?'Pluggy ativado.':'Pluggy pausado.'):'Cadastre as credenciais primeiro.');
     return res.redirect('/settings#pluggy');
   });
   router.post('/credentials/remove',csrfCheck,(req,res)=>{
+    recordNoPurchaseMutation(req);
     const confirmed=String(req.body.confirm_remove||'')==='1';
     if(!confirmed){
       setFlash(req,'error','Confirme a remoção das credenciais antes de continuar.');
@@ -354,6 +358,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
         try {
           jobQueue.enqueue({ userId:req.user.id, kind:'pluggy_check',
             scopeKey:`pluggy:${req.user.id}:${itemId}`, payload:{ itemId, triggerKind:'initial' } });
+          recordNoPurchaseMutation(req); // A fila executa a conciliação, não esta resposta HTTP.
           setFlash(req,'success','Instituição adicionada. Atualização iniciada.');
         } catch (error) {
           setFlash(req,'error','Instituição adicionada. Não foi possível iniciar a atualização.');
@@ -361,6 +366,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       } else {
         try{
           const first=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'initial'});
+          recordNoPurchaseMutation(req); // O serviço já reconciliou os IDs afetados.
           setFlash(req,'success',`Instituição adicionada e primeira consulta concluida: ${first.accounts} conta(s), ${first.bills} fatura(s) e ${first.transactions} transação(ões). Configure os vinculos dos cartoes antes de definir como importar.`);
         }catch(syncError){
           setFlash(req,'error',`Instituição adicionada, mas a primeira consulta nao pode ser concluida. ${friendly(syncError)} A conexão foi preservada. Selecione Verificar agora para tentar novamente.`);
@@ -386,10 +392,12 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       try {
         const job = jobQueue.enqueue({ userId:req.user.id, kind:'pluggy_check',
           scopeKey:`pluggy:${req.user.id}:${itemId}`, payload:{ itemId, triggerKind:'manual' } });
+        recordNoPurchaseMutation(req); // Enfileirar não altera compras locais.
         setFlash(req,'success',job.status==='done'?'Atualização já concluída.':job.reused?'Atualização em andamento.':'Atualização iniciada.');
       } catch (error) {setFlash(req,'error','Não foi possível iniciar a atualização.');}
     } else {
       try {const s=await l5.syncAndReconcile(req.user.id,itemId,{triggerKind:'manual'});
+        recordNoPurchaseMutation(req); // Já tratado pela reconciliação do L5.
         const financeText=(s.imported||s.updated||s.confirmed||s.removed||s.review)
           ? ` Financeiro: ${s.imported||0} nova(s), ${s.updated||0} atualizada(s), ${s.confirmed||0} confirmada(s), ${s.removed||0} removida(s) e ${s.review||0} pendencia(s) para revisao.`
           : ' Nenhuma alteracao financeira foi necessaria.';
@@ -399,6 +407,8 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     return res.redirect(`/pluggy/items/${itemId}`);
   });
   router.post('/items/:itemId/sync/toggle',csrfCheck,(req,res)=>{
+    // Em testes legados, este handler e executado isoladamente via vm.
+    if (typeof recordNoPurchaseMutation === 'function') recordNoPurchaseMutation(req);
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
@@ -422,6 +432,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   // Item ID replacement lives in the existing institution edit modal. Validation
   // is read-only and never registers a second Item or changes financial rows.
   router.post('/items/:itemId/item-id/preview',csrfCheck,async(req,res)=>{
+    recordNoPurchaseMutation(req);
     let itemId,newId;
     try{[itemId]=itemFor(req);newId=validateUuid(req.body?.new_item_id);
       if(!repo.getItem(req.user.id,itemId))return res.status(404).json({ok:false,error:'Conexão não encontrada.'});
@@ -562,6 +573,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   });
 
   router.post('/items/:itemId/institution',csrfCheck,async(req,res)=>{
+    recordNoPurchaseMutation(req);
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
@@ -585,6 +597,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
   });
 
   router.post('/items/:itemId/name',csrfCheck,(req,res)=>{
+    recordNoPurchaseMutation(req);
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
@@ -755,6 +768,8 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       }
       const saved=policies.savePolicy(req.user.id,itemId,req.body);
       const applied=l5.activateConfiguredPolicy(req.user.id,itemId);
+      // O servico ja concluiu a conciliacao; a resposta nao deve repeti-la.
+      if (typeof recordNoPurchaseMutation === 'function') recordNoPurchaseMutation(req);
       const dup=applied.importResult?.duplicate_review||0;
       if(saved.mode==='auto'){
         const imported=applied.imported||0;
@@ -787,9 +802,11 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       policies.saveDecision(req.user.id,itemId,accountId,transactionId,req.body.decision,req.body.fingerprint);
       if(policy.mode==='auto'&&policy.activated_at&&req.body.decision==='include'){
         const applied=finance.applyAutomatic(req.user.id,itemId);
+        if(!recordTouchedPurchases(req,applied.touchedTxnIds))recordNoPurchaseMutation(req);
         const extra=applied.duplicate_review?` ${applied.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
         setFlash(req,'success',`${applied.created||0} transação(ões) importada(s) automaticamente após sua escolha.${extra}`);
       }else{
+        recordNoPurchaseMutation(req); // Apenas decisão de revisão; nenhum lançamento local.
         setFlash(req,'success',policy.mode==='auto'?'Decisão salva. A importação automática continuará processando as transações elegíveis.':'Decisão salva. Importe as selecionadas quando terminar sua revisão.');
       }
     }catch(error){setFlash(req,'error',friendly(error));}
@@ -804,6 +821,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
+    recordNoPurchaseMutation(req);
     setFlash(req,'success','A configuração já está ativa. Não é mais necessário confirmar uma prévia separadamente.');
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
   });
@@ -811,7 +829,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     let itemId,item;
     try{[itemId,item]=itemFor(req);}catch(_){return res.status(404).send('Conexao nao encontrada.');}
     if(!item)return res.status(404).send('Conexao nao encontrada.');
-    try{l5.activateConfiguredPolicy(req.user.id,itemId);setFlash(req,'success','A configuração já está ativa.');}
+    try{l5.activateConfiguredPolicy(req.user.id,itemId);recordNoPurchaseMutation(req);setFlash(req,'success','A configuração já está ativa.');}
     catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
   });
@@ -822,6 +840,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     if(!item)return res.status(404).send('Conexao nao encontrada.');
     try{
       const result=finance.apply(req.user.id,itemId,String(req.body.digest||''));
+      if(!recordTouchedPurchases(req,result.touchedTxnIds))recordNoPurchaseMutation(req);
       const duplicateText=result.duplicate_review?` ${result.duplicate_review} possível(is) duplicidade(s) ficaram para sua decisão.`:'';
       setFlash(req,'success',`${result.created} transação(ões) importada(s). Ignorados: ${result.already} já existentes, ${result.suppressed} excluídos anteriormente, ${result.closed} meses fechados, ${result.blocked} bloqueados e ${result.date} sem data.${duplicateText}`);
       if(result.duplicate_review)return res.redirect(`/pluggy/items/${itemId}/importacao?duplicidades=1`);
@@ -834,8 +853,11 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     if(!item)return res.status(404).send('Transação não encontrada.');
     try{
       const accountId=validateUuid(req.params.accountId),transactionId=validateUuid(req.params.transactionId);
-      finance.restore(req.user.id,itemId,accountId,transactionId);
-      purchaseSharingService?.syncRecipientProjectionsForOwner(req.user.id,itemId,{notifyDuplicates:true,source:'pluggy.route'});
+      const restored=finance.restore(req.user.id,itemId,accountId,transactionId);
+      purchaseSharingService?.syncRecipientProjectionsForOwner(req.user.id,itemId,{
+        notifyDuplicates:true,source:'pluggy.route',txnIds:restored?.localId?[Number(restored.localId)]:null
+      });
+      recordNoPurchaseMutation(req);
       setFlash(req,'success','Transação restaurada na fatura original informada pelo banco.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);

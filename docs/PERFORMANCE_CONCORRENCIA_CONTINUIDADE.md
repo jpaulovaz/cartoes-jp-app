@@ -1,8 +1,8 @@
 # AcerttaPay — Continuidade da investigação de desempenho e concorrência
 
-**Registro:** 01/01/2027 — pesquisa deliberadamente **pausada pelo usuário** para observar uso real.  
-**Versão em que o diagnóstico foi pausado:** 8.16.4.  
-**Versão deste documento:** 8.16.5 (documentação adicionada no PATCH Pluggy, sem reabrir ou alterar o trabalho de desempenho).  
+**Registro:** 01/01/2027 — investigação retomada com os travamentos Pluggy, otimização aplicada na 8.16.6 e acompanhamento novamente pausado a pedido do usuário.  
+**Versão em que o acompanhamento foi pausado:** 8.16.6, após homologação do cenário sem compras bancárias alteradas.  
+**Versão deste documento:** 8.16.7 (somente documentação e ajustes de interface; a correção de desempenho é da 8.16.6).  
 **Fontes de verdade para retomar:** código da baseline consolidada que estiver instalada, suas migrations, testes, documentos `docs/CONTINUIDADE_8.16.{1,2,3,4}.md`, releases dessas versões e novas medições. Nunca presumir que a versão entregue está instalada/homologada.
 
 ## Objetivo e problemas originais
@@ -20,7 +20,8 @@ Na auditoria 8.16.1, encontrou-se `better-sqlite3` síncrono no Event Loop e uma
 | **8.16.3** | `syncForOwner({txnIds})` direcionado nas rotas mapeadas; remoções tratam projeções órfãs; evita `UPDATE`/eventos no-op; fallback global mantido para caminhos sem escopo conhecido. | Implementada/testada; usuário relatou melhora perceptível e logs corroboraram redução grande de SQL nos salvamentos. Sem resolver conflito de gravação simultânea na mesma compra. |
 | **8.16.4** | Atribuição por origem de reconciliações (`recurrence.sweep`, Pluggy, HTTP, rateio), spans Pluggy/CPU/GC/PDF/PIN, correlação SQL sem dupla contagem, `perf-report.js` aprimorado. | Instalada e primeira coleta validada pelo usuário; **não** homologada para todos os cenários concorrentes. Nenhuma mudança financeira. |
 | **8.16.5** | Adição deste documento e correções financeiras Pluggy posteriormente **homologadas** pelo usuário. | **Nenhuma otimização de desempenho nesta versão**; coleta de 01/01/2027 reproduziu bloqueios de 6 s. |
-| **8.16.6** | Escopo Pluggy por IDs locais realmente modificados; descarte seguro da reconciliação global pós-HTTP quando não há mutação local; prefetch em lote; vencimento sintético ao fim de cada grupo; busca de projeções sem origem/destino ou autorização. | PATCH implementado/testado em SQLite sintético, **aguarda instalação e homologação**; dependências, DB e cálculos não alterados. |
+| **8.16.6** | Escopo Pluggy por IDs locais realmente modificados; descarte seguro do fallback global pós-HTTP sem mutação local; consultas em lote; limpeza de órfãs; vencimento sintético por grupo. | **Instalada e homologada pelo usuário no cenário de sincronização sem alterações**; logs reais confirmam redução de bloqueios/SQL. Cenários com compras modificadas e POST mutável permanecem não comprovados em Produção. |
+| **8.16.7** | Incorpora as medições reais posteriores à 8.16.6 neste documento; demais ajustes do pacote são de interface. | Documentação atualizada; nenhuma alteração adicional de desempenho. |
 
 ## Evidências da coleta e comparativos
 
@@ -65,7 +66,31 @@ Cada varredura avaliou cerca de 3.328–3.330 origens e 617 projeções; `create
 
 **Proposta aprovada e implementada em 8.16.6:** limitar compartilhamentos aos IDs locais realmente afetados e preservar consultas independentes de orfandade/autorização, suprimir apenas o fallback HTTP que comprovadamente não precisava reconciliar, agrupar leituras e adiar o cálculo repetitivo do vencimento sintético. Em teste SQLite sintético com 60 compras compartilhadas, as chamadas a `db.prepare` na varredura global passaram de aproximadamente **7.802 para 546** (−93%), sem alteração de valores/vencimento. Trata-se de teste de elaboração: ainda **não** comprova melhoria equivalente em Produção.
 
-**Homologação após instalação (pendente):** medir uma sincronização Pluggy normal na 8.16.6 comparando `sharing.mode`, `sharing.origin`, `sqlCount`, `durationMs`, `eventloop.maxMs`, `job.waitMs`, `job.handlerMs` e latência HTTP. Confirmar resultados financeiros, rateios, projeções, notificações, moedas/centavos e banco após exclusão remota/competência fechada. Sem novos dados reais nessa elaboração.
+**Homologação posterior:** coleta da 8.16.6 recebida e analisada em 01/01/2027, com evidência positiva no cenário sem alterações; ver seção seguinte. Os cenários de modificação/remoção real e POST mutável permanecem pendentes de verificação operacional.
+
+## Coleta operacional da 8.16.6 — melhora confirmada em 01/01/2027
+
+**Fontes:** `acerttapay-8.16.6-perf.log`, `acerttapay-8.16.6-report.json` e `acerttapay-8.16.6-pm2.log` enviados pelo usuário; são artefatos de diagnóstico, **não devem entrar no Git/ZIP**. O relatório foi filtrado pelo último início do PM2 `sinceUtc=2027-01-01T17:27:29.535Z` (14h27min29s de Brasília). O log completo do PM2 preserva entradas mais antigas: não atribuir erros históricos à 8.16.6 sem timestamp válido.
+
+| Indicador da janela filtrada | Resultado da 8.16.6 |
+|---|---|
+| Reconciliações `targeted / pluggy.sync` | **3 execuções, 0 falhas, 0,02–0,04 ms, 0 SQL, 0 escritas**; nenhuma compra exigia alteração de compartilhamento |
+| `recurrence.sweep` / compartilhamento global | **2 execuções**, máximo 9,83 ms / 70 SQL, sem escritas |
+| `background.handler` | **4 execuções**, máximo 1.326,46 ms, 0 falhas |
+| `pluggy.snapshot` | 4 execuções, máximo 1.324,19 ms |
+| Event Loop, atraso máximo observado | **464,78 ms** (4 amostras), contra episódios de ~6 s nos logs da 8.16.5 |
+| HTTP amostrado | **10 requisições, todas GET**, 102,38–246,64 ms; nenhuma requisição POST na janela filtrada |
+| `SQLITE_BUSY` | **zero** |
+
+**Interpretação:** na 8.16.5, seis varreduras globais (quatro fallback HTTP e duas Pluggy) somavam ~35,93 s e ~322.481 SQL, cada uma aproximadamente 6 s. Na 8.16.6, o cenário sem compras novas ou alteradas passou a usar reconciliação vazia direcionada; a navegação testada permaneceu responsiva. O máximo observado no Event Loop caiu de ~6.518 ms nos registros anteriores ao reinício para 464,78 ms, uma redução de ~92,9% **nas amostras comparadas**, sem garantia de equivalência de carga ou p99 sustentado.
+
+Na varredura periódica de ~445 compras, observou-se **1.865 SQL / 68,60 ms antes** e **70 SQL / 9,83 ms depois** (−96,2% de SQL e −85,7% de duração). A proteção global permanece, mas custa menos. Não extrapolar esses resultados para toda sincronização com compras efetivamente alteradas.
+
+O usuário confirmou melhora perceptível e homologou **esse cenário de uso** da 8.16.6. Também executou `sqlite3 -readonly data/app.db "PRAGMA quick_check;"` com resultado `ok` em 01/01/2027. Trata-se de checagem rápida bem-sucedida, não de auditoria forense do banco. Logs antigos incluem `SQLITE_CORRUPT` sem timestamps isolados; não foi possível datá-los na amostra atual, e não há evidência recente de corrupção.
+
+**Próximas evidências necessárias, quando aparecer oportunidade natural:** (1) importação/atualização que realmente altere uma compra com rateio; (2) requisição POST Pluggy mutável após reinício; (3) exclusão remota/projeção órfã ou mês fechado. Revalidar duplicidades, centavos e destinatários antes de declarar homologação abrangente.
+
+**Instrumentação:** a pedido do usuário, deixar as flags de telemetria opcionais desativadas no uso normal e reativá-las apenas se ocorrer nova lentidão; nenhuma alteração de `.env` é parte do PATCH 8.16.7. Não assumir a mudança de ambiente sem confirmação do operador. A investigação fica pausada, não descartada.
 
 ## Instrumentação já disponível (8.16.4)
 
@@ -81,7 +106,7 @@ Após mudança de flags: `pm2 restart acerttapay --update-env`.
 
 - **Pausar apenas gravação do arquivo de log:** `Ctrl+C` no comando `tee`; telemetria continua ligada no servidor.
 - **Desligar a instrumentação:** `ACERTTAPAY_PERF_ENABLED=0` e `ACERTTAPAY_PERF_SQL=0` e reiniciar PM2; `ACERTTAPAY_PERF_WORK_MIN_MS` pode ficar intacta.
-- **Decisão do usuário em 01/01/2027:** manter flags ativas temporariamente para observação de uso real, pausando a investigação. Isso não autoriza prolongar indefinidamente a coleta nem ampliar logs com dados pessoais.
+- **Decisão mais recente do usuário em 01/01/2027:** desativar temporariamente as variáveis de instrumentação após verificar a melhora da 8.16.6, e reativá-las somente se notar lentidão. A alteração real do `.env` é feita exclusivamente pelo operador, não por este PATCH; não presumir que já foi executada.
 
 Coleta de **novos eventos**, em um terminal:
 
@@ -113,7 +138,7 @@ Se capturou logs antigos, filtrar com `--since=AAAA-MM-DDTHH:MM:SSZ`. Enviar log
 1. Capturar **20–30 min** de uso real ou janela que reproduza pico, com hora UTC e relatório, sem ações financeiras artificiais em contas reais.
 2. Correlacionar pico de Event Loop com `sharing.origin`, `work.stage`, SQL, CPU, GC e Pluggy. Observar um `recurrence.sweep` e, se acontecer normalmente, sincronização Pluggy. Não acionar reconexão só por métrica.
 3. Ensaiar em Pré-Produção isolada com dados fictícios: rateio com destinatário ativo e projeção real, edição/remoção, competência fechada, duas abas independentes, dois usuários e conflito da **mesma** compra. Validar centavos, notificações, histórico, autonomia das duplicidades e nenhum `SQLITE_BUSY` novo.
-4. **Concluído em 8.16.6, aguardando homologação real:** investigar `syncRecipientProjectionsForOwner` e os gatilhos Pluggy; adotar escopo por IDs locais e salvaguarda para projeções órfãs/autorização; não remover fallback global dos caminhos ainda sem escopo comprovado.
+4. **Implementado em 8.16.6, homologado para sincronização sem alterações:** escopo por IDs locais com salvaguarda para projeções órfãs/autorização; fallback global preservado onde o escopo não é conhecido. Ainda observar os casos efetivamente mutáveis quando ocorrerem naturalmente.
 5. Só depois decidir por cache de logo/rede, desacoplamento de trabalho pesado, outbox durável, controle de versão por compra, workers ou outra arquitetura. SQLite/Redis/MariaDB/PM2 Cluster não foram aprovados como solução de performance.
 
 ## Riscos, estado e retomada
@@ -122,5 +147,5 @@ Se capturou logs antigos, filtrar com `--since=AAAA-MM-DDTHH:MM:SSZ`. Enviar log
 - `res.finish` com trabalho posterior não é fila durável; interrupção do processo pode deixar efeito secundário pendente. Verificar, não ocultar.
 - `better-sqlite3` no Event Loop e WAL com um escritor persistem; otimização por IDs não aumenta automaticamente paralelismo de escrita.
 - Tratar falhas `SQLITE_BUSY_SNAPSHOT`, `SYNC_ALREADY_RUNNING`, logos 404 e concorrência real em análises separadas, com evidência específica; não misturar com `recurrence.sweep` sem correlação.
-- **Status em 01/01/2027:** 8.16.5 instalada e correção financeira homologada; investigação de desempenho **retomada e aprovada**; medição 8.16.5 encontrou causa local concreta dos travamentos Pluggy. 8.16.6 implementada/testada, **pendente de instalação e homologação operacional**. Não declarar todos os travamentos resolvidos por testes sintéticos.
-- **Para outro chat:** localizar o pacote consolidado mais recente; ler este documento, `docs/CONTINUIDADE_8.16.5.md`, `docs/CONTINUIDADE_8.16.6.md` e o release 8.16.6; após instalação, coletar novas métricas e comparar com os 6 eventos de ~6 s. Não inferir homologação de testes locais. Próximos patches só com aprovação explícita.
+- **Status em 01/01/2027:** 8.16.5 financeira homologada; 8.16.6 de desempenho instalada e **homologada no cenário operacional sem alteração financeira**. `PRAGMA quick_check` retornou `ok`. A investigação está pausada a pedido do usuário, com flags opcionais de diagnóstico normalmente desligadas; isso não equivale a garantia de ausência de travamentos residuais.
+- **Para outro chat:** confirmar a baseline completa atual; ler este documento e `docs/CONTINUIDADE_8.16.6.md` / `docs/CONTINUIDADE_8.16.7.md`. Retomar telemetria somente quando houver problema observado, sem inventar causas nem refazer testes financeiros destrutivos. Próximos patches somente com aprovação explícita.

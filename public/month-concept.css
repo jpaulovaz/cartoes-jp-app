@@ -223,3 +223,7 @@ body.op-mobile-pro-v72 .op-month-concept .op-month-row__meta [data-month-partici
 .op-month-load-more__status { font-size:.8rem; color:var(--ap-text-muted, #64748b); }
 
 .op-month-load-more [data-month-load-more-button][hidden] { display:none; }
+
+/* Contato exclusivamente local: nao representa status de entrega pela rede. */
+.op-month-concept .op-month-participant-avatar--local { border-color: #3b82c4; }
+html.dark .op-month-concept .op-month-participant-avatar--local { border-color: #60a5fa; }

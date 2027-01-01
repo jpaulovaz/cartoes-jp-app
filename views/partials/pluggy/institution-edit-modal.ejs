@@ -53,7 +53,6 @@
               <h3 class="font-bold text-ap-neutral-900 dark:text-white">Conexão Pluggy</h3>
               <span class="text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Operação avançada</span>
             </div>
-            <p class="mb-3 text-sm text-ap-neutral-500 dark:text-ap-neutral-400">Vincule uma conexão recriada à instituição existente, preservando compras e rateios. Compras já existentes serão preservadas. Se houver dúvidas, use a Importação e as Duplicidades habituais.</p>
             <p class="mb-3 break-all rounded-lg bg-ap-neutral-50 p-3 text-xs text-ap-neutral-600 dark:bg-ap-neutral-800 dark:text-ap-neutral-300">Item ID atual: <strong><%= item.external_item_id || item.item_id %></strong></p>
             <form method="post" action="/pluggy/items/<%= item.item_id %>/item-id/preview" data-item-id-preview-form class="space-y-3">
               <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">

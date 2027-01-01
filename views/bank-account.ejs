@@ -114,13 +114,14 @@
       </section>
       <section class="ap-bank-section-block">
         <article class="ap-bank-position op-surface-card">
-          <div class="ap-bank-section-title"><h2>Posição após cartões</h2></div>
-          <div class="ap-bank-position__breakdown" aria-label="Composição da posição após cartões">
+          <div class="ap-bank-section-title"><h2>Saldo previsto após compromissos</h2></div>
+          <div class="ap-bank-position__breakdown" aria-label="Composição do saldo previsto após compromissos">
             <div><span>Saldo atual em contas</span><strong><%= fmtBank(bank.summary.totalBalanceCents) %></strong></div>
             <div><span>Cartões ainda em aberto</span><strong class="is-debit">− <%= fmtBank(bank.cardsOpenCents) %></strong></div>
             <div><span>Previsão de valores a receber</span><strong class="is-credit">+ <%= fmtBank(bank.expectedReceivableCents) %></strong></div>
+            <div><span>Fixas e variáveis a pagar</span><strong class="is-debit">− <%= fmtBank(bank.fixedVariablePendingCents) %></strong></div>
           </div>
-          <div class="ap-bank-position__value <%= bank.positionAfterCardsCents<0?'is-negative':'' %>"><%= fmtBank(bank.positionAfterCardsCents) %></div>
+          <div class="ap-bank-position__value <%= bank.positionAfterCommitmentsCents<0?'is-negative':'' %>"><%= fmtBank(bank.positionAfterCommitmentsCents) %></div>
         </article>
       </section>
     </section>

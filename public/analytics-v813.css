@@ -6,7 +6,8 @@
 .op-screen--analytics .ap-analytics-participants__label {font-size:.72rem; font-weight:700; color:var(--ap-muted);}
 .op-screen--analytics .ap-analytics-participants__toggle {display:flex; align-items:center; justify-content:space-between; gap:.55rem; min-width:11.5rem; max-width:16rem; border:1px solid var(--ap-line); border-radius:var(--ap-radius-control); background:var(--ap-surface); color:var(--ap-ink); padding:.63rem .75rem; font-size:.78rem; font-weight:750; box-shadow:0 1px 2px rgba(0,0,0,.025);}
 .op-screen--analytics .ap-analytics-participants__toggle:hover, .op-screen--analytics .ap-analytics-participants__toggle[aria-expanded=true] {border-color:var(--ap-teal); background:var(--ap-soft);}
-.op-screen--analytics .ap-analytics-participants__toggle:focus-visible, .op-screen--analytics .ap-analytics-participants__option:focus-within {outline:2px solid var(--ap-teal); outline-offset:2px;}
+.op-screen--analytics .ap-analytics-participants__toggle:focus-visible {outline:2px solid var(--ap-teal); outline-offset:2px;}
+.op-screen--analytics .ap-analytics-participants__option:focus-within {outline:2px solid var(--ap-teal); outline-offset:-2px;}
 .op-screen--analytics .ap-analytics-participants__toggle span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 .op-screen--analytics .ap-analytics-participants__toggle svg {width:1.1rem; height:1.1rem; flex:none;}
 .op-screen--analytics .ap-analytics-participants__toggle .ap-analytics-participants__chevron {width:.8rem; height:.8rem; color:var(--ap-muted);}

@@ -142,8 +142,11 @@ test('admin editor has insert-variable controls and matching PWA cache', () => {
   assert.match(view,/data-message-insert-token/);
   assert.match(view,/setRangeText\(token/);
   assert.match(css,/\.am-variable-token:focus-visible/);
-  assert.match(fs.readFileSync(path.join(ROOT,'public/sw.js'),'utf8'),/app\.css\?v=8\.16\.0/);
-  assert.match(fs.readFileSync(path.join(ROOT,'views/partials/header.ejs'),'utf8'),/app\.css\?v=8\.16\.0/);
+  const pkg=JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'),'utf8'));
+  const assetVersion=pkg.pwaAssetVersion||pkg.version;
+  const cssHref=`/app.css?v=${assetVersion}`;
+  assert.ok(fs.readFileSync(path.join(ROOT,'public/sw.js'),'utf8').includes(`'${cssHref}'`));
+  assert.ok(fs.readFileSync(path.join(ROOT,'views/partials/header.ejs'),'utf8').includes(cssHref));
 });
 
 test('8.15.2 cleanup checks the exact manifest with tolerant CRLF/LF representation only', () => {

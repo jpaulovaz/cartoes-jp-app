@@ -8452,7 +8452,7 @@ const purchaseSharingService = createPurchaseSharingService({
   resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId
 });
 const pluggyInstallmentService = createInstallmentGroupService(db);
-const bankAccountService = createBankAccountsService({ db, buildMonthlyReviewViewModel });
+const bankAccountService = createBankAccountsService({ db, buildMonthlyReviewViewModel, financeControlService });
 const pluggyFinanceL4 = createFinanceService(db, createPolicyService(db), createPreviewService(db), { duplicateService: pluggyDuplicateService, onDuplicateCases: notifyPluggyDuplicateCases, installmentGroupService: pluggyInstallmentService, resolvePurchaseCategoryId: resolvePluggyPurchaseCategoryId });
 try { purchaseSharingService.bootstrapPluggyRulesFromEndings(); } catch (error) { console.error('[sharing] Falha ao preparar regras Pluggy existentes:', error?.message || error); }
 

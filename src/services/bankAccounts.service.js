@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const { createBankAccountsRepository } = require('../repositories/bankAccounts.repository');
+const { createFinanceControlService } = require('./financeControl.service');
 const { createRepository: createPluggyRepository } = require('../pluggy/repository');
 const { createClientForUser } = require('../pluggy/collector');
 const { validateUuid, safeError } = require('../pluggy/client');
@@ -99,7 +100,16 @@ function isSelfSummaryPerson(person){
   const kind=String(person?.profile_kind||'').trim().toLowerCase();
   return kind==='self' || Number(person?.is_owner||0)===1 || Number(person?.is_self||0)===1;
 }
-function cardPositionFromSummary(viewModel={},totalBalanceCents=0){
+function pendingControlsFromSummary(financeView={}) {
+  const summary=financeView?.summary||{};
+  const fixed=Number(summary.fixed?.pending??0);
+  const variables=Number(summary.variables?.pending??0);
+  if(!Number.isSafeInteger(fixed)||fixed<0||!Number.isSafeInteger(variables)||variables<0||!Number.isSafeInteger(fixed+variables)) {
+    throw new Error('INVALID_FINANCE_CONTROL_PENDING_CENTS');
+  }
+  return fixed+variables;
+}
+function cardPositionFromSummary(viewModel={},totalBalanceCents=0,financePendingCents=0){
   const cards=Array.isArray(viewModel?.cardsPanel)?viewModel.cardsPanel:[];
   const people=Array.isArray(viewModel?.people)?viewModel.people:[];
   const personPanel=Array.isArray(viewModel?.personPanel)?viewModel.personPanel:[];
@@ -122,12 +132,17 @@ function cardPositionFromSummary(viewModel={},totalBalanceCents=0){
     expectedReceivableCents+=Math.max(0,total-paid);
   }
   const balance=Number(totalBalanceCents||0);
+  const pending=Number(financePendingCents||0);
+  if(!Number.isSafeInteger(pending)||pending<0)throw new Error('INVALID_FINANCE_CONTROL_PENDING_CENTS');
+  const positionAfterCardsCents=balance-cardsOpenCents+expectedReceivableCents;
   return {
     cardsTotalCents,
     cardsPaidCents,
     cardsOpenCents,
     expectedReceivableCents,
-    positionAfterCardsCents:balance-cardsOpenCents+expectedReceivableCents
+    positionAfterCardsCents,
+    fixedVariablePendingCents:pending,
+    positionAfterCommitmentsCents:positionAfterCardsCents-pending
   };
 }
 
@@ -136,6 +151,7 @@ function createBankAccountsService(deps = {}) {
   if (!db) throw new Error('DB_REQUIRED');
   const repository = deps.repository || createBankAccountsRepository({ db });
   const pluggyRepository = deps.pluggyRepository || createPluggyRepository(db);
+  const financeControl = deps.financeControlService || createFinanceControlService({db});
 
   function itemInstitutionName(userId,itemId){
     const item=pluggyRepository.getItem(userId,itemId)||{};
@@ -272,7 +288,8 @@ function createBankAccountsService(deps = {}) {
     const monthlyReview=typeof buildMonthlyReviewViewModel==='function'
       ? buildMonthlyReviewViewModel(userId,mon,year,{includeAnalytics:false})
       : {cardsPanel:[],personPanel:[],people:[]};
-    const cardPosition=cardPositionFromSummary(monthlyReview,summary.totalBalanceCents);
+    const financeMonth=financeControl.monthView(userId,year,mon);
+    const cardPosition=cardPositionFromSummary(monthlyReview,summary.totalBalanceCents,pendingControlsFromSummary(financeMonth));
     const direction=['credit','debit'].includes(String(query.direction))?String(query.direction):'';
     const q=compact(query.q,100);
     const category=compact(query.category,160);
@@ -319,4 +336,4 @@ function createBankAccountsService(deps = {}) {
   return {repository,discoverAccounts,processSnapshot,activateAccounts,deactivateAccount,handleItemRemoved,hasActiveAccounts,getItemView,accountsToday,pageView,reconcileOwnAccountPairs,categoryLabel,operationLabel};
 }
 
-module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, currentBankMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty, cardPositionFromSummary, titleCaseLoose, requestedAccountIds };
+module.exports = { createBankAccountsService, categoryLabel, operationLabel, normalizeMonth, currentBankMonth, bankHistoryStart, directSelfTransferSignal, creditCardPaymentSignal, counterparty, cardPositionFromSummary, pendingControlsFromSummary, titleCaseLoose, requestedAccountIds };

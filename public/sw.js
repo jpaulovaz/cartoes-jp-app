@@ -1,10 +1,10 @@
-const STATIC_CACHE = 'acerttapay-static-v8.16.0-message-variables';
-const RUNTIME_CACHE = 'acerttapay-runtime-v8.16.0-message-variables';
+const STATIC_CACHE = 'acerttapay-static-v8.16.7-interface';
+const RUNTIME_CACHE = 'acerttapay-runtime-v8.16.7-interface';
 const OFFLINE_FALLBACK_URL = '/offline.html';
 const PRECACHE_URLS = [
   OFFLINE_FALLBACK_URL,
   '/tailwind-utilities-v3.css?v=8.1.4',
-  '/app.css?v=8.16.0',
+  '/app.css?v=8.16.7',
   '/rebrand.css?v=8.6.1',
   '/people-social.css',
   '/settings-prototype.css',
@@ -30,7 +30,7 @@ const PRECACHE_URLS = [
   '/cards-wallet.js?v=8.1.1',
   '/auth-access.css',
   '/final-screens.css',
-  '/month-concept.css?v=8.6.0',
+  '/month-concept.css?v=8.16.7',
   '/month-live.css?v=8.12.1',
   '/purchase-unified-v835.css?v=8.6.0',
   '/financial-indicators-v836.css?v=8.6.0',
@@ -38,10 +38,10 @@ const PRECACHE_URLS = [
   '/month-filter-session.js',
   '/brand-mark.svg',
   '/brand-wallet.png',
-  '/app.js?v=8.16.0',
+  '/app.js?v=8.16.7',
   '/pluggy-institution-edit.js?v=8.15.1',
   '/pluggy-item-replacement-v8141.css?v=8.15.1',
-  '/analytics-v813.css?v=8.13.2',
+  '/analytics-v813.css?v=8.16.7',
   '/acertta.css?v=8.11.1',
   '/acertta.js?v=8.11.1',
   '/acertta-personagem.png?v=8.10.2',

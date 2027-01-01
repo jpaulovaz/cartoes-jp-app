@@ -13,7 +13,7 @@ test('8.0.85 retains original bank icons, navigation, layout classes and finance
  for(const tab of ['overview','flow','accounts']) assert.ok(bank.includes(`bankTabHref('${tab}')`));
  assert.match(bank,/ap-bank-heading__icon/);
  for(const cls of ['ap-bank-kpis','ap-bank-flow-kpis','ap-bank-account-summary','ap-bank-balance-grid','ap-bank-overview-grid','ap-bank-two-columns','ap-bank-account-list','ap-bank-account-row','ap-bank-distribution','ap-bank-position']) assert.ok(bank.includes(`class="${cls}`),cls);
- for(const key of ['bank.summary.totalBalanceCents','bank.metrics.raw_credits','bank.metrics.raw_debits','bank.positionAfterCardsCents','bank.cardToEntriesPct','bank.accountDistribution','bank.grouped','bank.futurePending','pluggyUpdateLabel','a.logoPath','t.logoPath']) assert.ok(bank.includes(key),key);
+ for(const key of ['bank.summary.totalBalanceCents','bank.metrics.raw_credits','bank.metrics.raw_debits','bank.positionAfterCommitmentsCents','bank.fixedVariablePendingCents','bank.cardToEntriesPct','bank.accountDistribution','bank.grouped','bank.futurePending','pluggyUpdateLabel','a.logoPath','t.logoPath']) assert.ok(bank.includes(key),key);
 });
 
 test('8.0.85 places panel headings inside the existing card, retaining a single surface',()=>{

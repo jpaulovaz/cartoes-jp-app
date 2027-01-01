@@ -834,7 +834,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
     try{
       const accountId=validateUuid(req.params.accountId),transactionId=validateUuid(req.params.transactionId);
       finance.restore(req.user.id,itemId,accountId,transactionId);
-      purchaseSharingService?.syncRecipientProjectionsForOwner(req.user.id,itemId,{notifyDuplicates:true});
+      purchaseSharingService?.syncRecipientProjectionsForOwner(req.user.id,itemId,{notifyDuplicates:true,source:'pluggy.route'});
       setFlash(req,'success','Transação restaurada na fatura original informada pelo banco.');
     }catch(error){setFlash(req,'error',friendly(error));}
     return res.redirect(`/pluggy/items/${itemId}/importacao`);
@@ -848,14 +848,14 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       if(decision==='keep_existing'){
         if(current.pluggy_local_txn_id){
           finance.deleteIndividual(userId,Number(current.pluggy_local_txn_id));
-          purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+          purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true,source:'pluggy.route'});
         }
         return duplicates.resolve(userId,current.id,'keep_existing');
       }
       if(decision==='overwrite_existing'){
         targetId=Number(targetId||0);
         const result=finance.overwriteRemote(userId,current.item_id,current.account_id,current.transaction_id,targetId,current.id);
-        purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+        purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true,source:'pluggy.route'});
         return result;
       }
       if(decision==='import_anyway'){
@@ -867,7 +867,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
             duplicates.reopen(userId,current.id);
             throw Object.assign(new Error('DUPLICATE_IMPORT_BLOCKED'),{code:'DUPLICATE_IMPORT_BLOCKED'});
           }
-          purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true});
+          purchaseSharingService?.syncRecipientProjectionsForOwner(userId,current.item_id,{notifyDuplicates:true,source:'pluggy.route'});
           return duplicates.getCase(userId,current.id);
         }catch(error){
           const latest=duplicates.getCase(userId,current.id);

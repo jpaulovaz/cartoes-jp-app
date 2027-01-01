@@ -2,7 +2,7 @@
 
 // Opt-in instrumentation. No user IDs, SQL text, payloads, query strings, or raw paths are logged.
 const { AsyncLocalStorage, AsyncResource } = require('node:async_hooks');
-const { performance, monitorEventLoopDelay } = require('node:perf_hooks');
+const { performance, monitorEventLoopDelay, PerformanceObserver } = require('node:perf_hooks');
 
 const ROUTE_GROUPS = new Set([
   'month', 'txn', 'import', 'cards', 'cards-overview', 'detalhamento',
@@ -13,10 +13,19 @@ const ROUTE_GROUPS = new Set([
 const SQL_VERBS = new Set(['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'REPLACE', 'WITH', 'PRAGMA', 'CREATE', 'ALTER', 'DROP']);
 const KNOWN_JOB_KINDS = new Set(['whatsapp_summary', 'monthly_email', 'manual_backup', 'pluggy_check']);
 const STAGES = new Set([
-  'sharing.postResponse', 'attention.unassignedDiscovery', 'background.claim',
-  'background.handler', 'background.complete',
-  'pluggy.scheduledItem', 'recurrence.sweep', 'db.maintenance', 'attention.sweep'
+  'sharing.postResponse', 'sharing.postResponse.targeted', 'sharing.postResponse.global',
+  'sharing.reconcile.targeted', 'sharing.reconcile.global',
+  'attention.unassignedDiscovery', 'background.claim', 'background.handler', 'background.complete',
+  'pluggy.scheduledItem', 'pluggy.snapshot', 'pluggy.cardSharing', 'pluggy.installments', 'pluggy.localReconcile', 'pluggy.duplicates',
+  'pluggy.discovery', 'recurrence.sweep', 'db.maintenance', 'attention.sweep',
+  'pdf.pdftotext', 'pin.scrypt'
 ]);
+// Fixed, public diagnostic categories only; never accept raw item/user/transaction IDs.
+const SHARING_ORIGINS = new Set([
+  'http.fallback', 'http.targeted', 'pluggy.sync', 'pluggy.route',
+  'recurrence.sweep', 'finance.import', 'sharing.allocations', 'sharing.manual'
+]);
+const count = (value) => Number.isFinite(Number(value)) ? Math.min(1000000000, Math.max(0, Math.trunc(Number(value)))) : 0;
 
 const n = (value, fallback, min, max) => {
   const candidate = Number(value);
@@ -54,9 +63,15 @@ function createPerformanceMonitor(options = {}) {
   const workMinMs = n(options.workMinMs ?? process.env.ACERTTAPAY_PERF_WORK_MIN_MS ?? 20, 20, 0, 60000);
   const reportIntervalMs = n(options.reportIntervalMs ?? process.env.ACERTTAPAY_PERF_INTERVAL_MS ?? 30000, 30000, 1000, 600000);
   const store = new AsyncLocalStorage();
+  const workStore = new AsyncLocalStorage();
   let timer = null;
   let histogram = null;
   let utilization = null;
+  let lastCpu = null;
+  let gcObserver = null;
+  let gcCount = 0;
+  let gcTotalMs = 0;
+  let gcMaxMs = 0;
   let backgroundSqlCount = 0;
   let backgroundSqlMs = 0;
   let backgroundSqlBusyCount = 0;
@@ -114,16 +129,25 @@ function createPerformanceMonitor(options = {}) {
     return store.run(ctx, next);
   }
 
-  function recordSpan(stage, elapsed, success) {
+  function newWorkSpan() {
+    return { parent: workStore.getStore() || null, active: true, sqlCount: 0, sqlMs: 0, sqliteBusyCount: 0 };
+  }
+
+  function recordSpan(stage, elapsed, success, span, cpu = null) {
     if (!enabled) return;
     const name = STAGES.has(stage) ? stage : 'other';
     const ctx = store.getStore();
-    if (ctx) ctx.work[name] = (ctx.work[name] || 0) + elapsed;
+    // Nested spans are inclusive; count only outer spans in the HTTP total.
+    if (ctx && !span?.parent) ctx.work[name] = (ctx.work[name] || 0) + elapsed;
     if (elapsed >= workMinMs) {
       emit('work', {
         requestId: ctx?.requestId || null,
         stage: name, afterHttpFinish: !!ctx?.finished,
-        durationMs: ms(elapsed), success: !!success
+        durationMs: ms(elapsed), success: !!success,
+        sqlInstrumented: sqlEnabled,
+        sqlCount: span?.sqlCount || 0, sqlMs: ms(span?.sqlMs || 0),
+        sqliteBusyCount: span?.sqliteBusyCount || 0,
+        ...(cpu ? { cpuUserMs: ms(cpu.user / 1000), cpuSystemMs: ms(cpu.system / 1000) } : {})
       });
     }
   }
@@ -133,18 +157,57 @@ function createPerformanceMonitor(options = {}) {
 
   function measureSync(stage, callback) {
     if (!enabled) return callback();
-    const start = now();
-    let success = false;
-    try { const result = callback(); success = true; return result; }
-    finally { recordSpan(stage, now() - start, success); }
+    const span = newWorkSpan();
+    return workStore.run(span, () => {
+      const start = now(), startCpu = process.cpuUsage();
+      let success = false;
+      try { const result = callback(); success = true; return result; }
+      finally { recordSpan(stage, now() - start, success, span, process.cpuUsage(startCpu)); span.active = false; }
+    });
   }
 
   async function measureAsync(stage, callback) {
     if (!enabled) return callback();
-    const start = now();
-    let success = false;
-    try { const result = await callback(); success = true; return result; }
-    finally { recordSpan(stage, now() - start, success); }
+    const span = newWorkSpan();
+    return workStore.run(span, async () => {
+      const start = now();
+      let success = false;
+      try { const result = await callback(); success = true; return result; }
+      finally { recordSpan(stage, now() - start, success, span); span.active = false; }
+    });
+  }
+
+  function measureSharing(mode, origin, callback, scopedIds = 0) {
+    if (!enabled) return callback();
+    const label = mode === 'targeted' ? 'targeted' : 'global';
+    const span = newWorkSpan();
+    return workStore.run(span, () => {
+      const start = now(), startCpu = process.cpuUsage();
+      const ctx = store.getStore();
+      const safeOrigin = SHARING_ORIGINS.has(origin) ? origin
+        : ctx ? `http.${ctx.route}` : 'background.unknown';
+      let success = false, result;
+      try { result = callback(); success = true; return result; }
+      finally {
+        const elapsed = now() - start;
+        const cpu = process.cpuUsage(startCpu);
+        recordSpan(`sharing.reconcile.${label}`, elapsed, success, span, cpu);
+        // Emit even for fast reconciliations, so every global scan is attributable.
+        emit('sharing', {
+          requestId: ctx?.requestId || null, mode: label, origin: safeOrigin,
+          afterHttpFinish: !!ctx?.finished, durationMs: ms(elapsed), success,
+          sqlInstrumented: sqlEnabled, sqlCount: span.sqlCount,
+          sqlMs: ms(span.sqlMs), sqliteBusyCount: span.sqliteBusyCount,
+          cpuUserMs: ms(cpu.user / 1000), cpuSystemMs: ms(cpu.system / 1000),
+          scopedIds: count(scopedIds), sourceTransactions: count(result?.sources),
+          projectionsExamined: count(result?.projectionsExamined),
+          created: count(result?.created), updated: count(result?.updated),
+          removed: count(result?.removed), pending: count(result?.pending),
+          duplicate: count(result?.duplicate), skipped: count(result?.skipped)
+        });
+        span.active = false;
+      }
+    });
   }
 
   function measureSql(verb, callback) {
@@ -159,6 +222,16 @@ function createPerformanceMonitor(options = {}) {
     finally {
       const elapsed = now() - start;
       const label = SQL_VERBS.has(verb) ? verb : (verb === 'PREPARE' || verb === 'EXEC' ? verb : 'OTHER');
+      // Inclusive attribution through parent spans (Pluggy > Sharing, Recurrence > Sharing).
+      let span = workStore.getStore();
+      while (span) {
+        if (span.active) {
+          span.sqlCount += 1;
+          span.sqlMs += elapsed;
+          if (busy) span.sqliteBusyCount += 1;
+        }
+        span = span.parent;
+      }
       const ctx = store.getStore();
       if (ctx) {
         ctx.sqlCount += 1;
@@ -190,13 +263,20 @@ function createPerformanceMonitor(options = {}) {
     const p95 = histogram.count ? histogram.percentile(95) / 1e6 : 0;
     const p99 = histogram.count ? histogram.percentile(99) / 1e6 : 0;
     const max = histogram.count ? histogram.max / 1e6 : 0;
+    const currentCpu = process.cpuUsage();
+    const cpuUserMs = lastCpu ? ms((currentCpu.user - lastCpu.user) / 1000) : 0;
+    const cpuSystemMs = lastCpu ? ms((currentCpu.system - lastCpu.system) / 1000) : 0;
+    lastCpu = currentCpu;
     emit('eventloop', {
       p95Ms: ms(p95), p99Ms: ms(p99), maxMs: ms(max),
       utilizationPct: ms(delta.utilization * 100),
+      cpuUserMs, cpuSystemMs,
+      gcCount, gcTotalMs: ms(gcTotalMs), gcMaxMs: ms(gcMaxMs),
       rssMiB: ms(process.memoryUsage().rss / 1048576),
       backgroundSqlCount, backgroundSqlMs: ms(backgroundSqlMs), backgroundSqlBusyCount
     });
     histogram.reset();
+    gcCount = 0; gcTotalMs = 0; gcMaxMs = 0;
     backgroundSqlCount = 0;
     backgroundSqlMs = 0;
     backgroundSqlBusyCount = 0;
@@ -207,6 +287,17 @@ function createPerformanceMonitor(options = {}) {
     histogram = monitorEventLoopDelay({ resolution: 20 });
     histogram.enable();
     utilization = performance.eventLoopUtilization();
+    lastCpu = process.cpuUsage();
+    try {
+      gcObserver = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          gcCount += 1;
+          gcTotalMs += Number(entry.duration) || 0;
+          gcMaxMs = Math.max(gcMaxMs, Number(entry.duration) || 0);
+        }
+      });
+      gcObserver.observe({ entryTypes: ['gc'] });
+    } catch (_) { gcObserver = null; /* Never interrupt startup for diagnostics. */ }
     timer = setInterval(reportEventLoop, reportIntervalMs);
     timer.unref?.();
   }
@@ -216,11 +307,14 @@ function createPerformanceMonitor(options = {}) {
     timer = null;
     histogram?.disable();
     histogram = null;
+    gcObserver?.disconnect();
+    gcObserver = null;
+    lastCpu = null;
   }
 
   start();
   return { enabled, sqlEnabled, middleware, bind, routeGroup, sqlVerb, measureSync, measureAsync,
-    measureSql, jobFinished, reportEventLoop, stop, start };
+    measureSharing, measureSql, jobFinished, reportEventLoop, stop, start };
 }
 
 const singleton = createPerformanceMonitor();

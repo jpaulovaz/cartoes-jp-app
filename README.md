@@ -1,12 +1,20 @@
-# AcerttaPay — 8.16.3
+# AcerttaPay — 8.16.4
 
-Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.3** otimiza a reconciliação de compartilhamentos nas rotas de compras, preservando o diagnóstico de desempenho da 8.16.2, o schema, as dependências npm e os assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.4** aprimora o diagnóstico de bloqueios em segundo plano, preservando a reconciliação financeira direcionada da 8.16.3, o schema, as dependências npm e os assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
 `00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
 continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
 da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Base:** 8.16.2 instalada sobre 8.16.1 consolidada. Pré-Produção até homologação explícita.
+**Base:** 8.16.3 instalada sobre 8.16.1 consolidada + PATCH 8.16.2. Pré-Produção até homologação explícita.
 Sem alteração de centavos, regras de competência, schema SQLite ou dependências npm.
+
+### Diagnóstico de bloqueios de fundo e Pluggy (8.16.4)
+
+- A reconciliação financeira global **não foi desativada nem modificada**; cada execução agora informa origem segura, quantidade de compras e visitas a projeções, duração, SQL e CPU. O serviço segue protegendo rateios, meses fechados e projeções órfãs.
+- A telemetria reconhece `sharing.postResponse.targeted/global`, atribui SQL a etapas Pluggy, recorrência e compartilhamentos e acompanha CPU e pausas de coleta de lixo (GC) do processo. Nenhum identificador bancário, URL completa, SQL ou valor financeiro entra nos novos registros.
+- O relatório `node scripts/perf-report.js [--since=...Z] arquivo.log` separa reconciliações globais e direcionadas, identifica suas fontes e ignora linhas PM2 duplicadas. A coleta continua opt-in e desligada por padrão.
+- Instalação, comandos, roteiro de ações e **resultados esperados por cenário de medição** em [release 8.16.4](docs/releases/8.16.4.md); continuidade em [continuidade 8.16.4](docs/CONTINUIDADE_8.16.4.md).
+- Não altera funções financeiras, ordem de commit, agendamentos, API, interface/PWA, banco, migrations, dependências ou cache.
 
 ### Reconciliação financeira direcionada (8.16.3)
 
@@ -96,11 +104,11 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.3
+## Atualização na Pré-Produção — 8.16.4
 
-1. Aplicar o ZIP incremental sobre **8.16.2** e revisar o diff.
+1. Aplicar o ZIP incremental sobre **8.16.3** e revisar o diff.
 2. Commit/push da branch adequada; no servidor `git pull --ff-only`.
-3. Verificar `package.json` e lockfile em 8.16.3; `node --check server.runtime.js`.
+3. Verificar `package.json` e lockfile em 8.16.4; `node --check server.runtime.js`.
 4. Sem migration, `npm ci` ou mudança obrigatória de `.env`. Reiniciar o serviço
    via `pm2 restart acerttapay`. O PWA não mudou, sem nova versão de cache.
 5. Diagnóstico opt-in: adicionar `ACERTTAPAY_PERF_ENABLED=1` e opcionalmente
@@ -110,7 +118,7 @@ uploads, sessões, segredos, WAL/SHM ou backups reais.
 
 Antes de testar duas ações financeiras simultâneas, usar dados fictícios em banco isolado,
 sem integrações reais. Não executar testes de carga contra Produção, Pluggy, n8n,
-WhatsApp ou Gemini. Ver protocolo, metas e limites em `docs/releases/8.16.2.md`.
+WhatsApp ou Gemini. Ver protocolo de coleta, comandos e testes esperados em `docs/releases/8.16.4.md`.
 
 ## Testes e verificações
 

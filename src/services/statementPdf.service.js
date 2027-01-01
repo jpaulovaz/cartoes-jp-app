@@ -2,6 +2,7 @@ const axios = require('axios');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+const performanceMonitor = require('../observability/performance');
 const repository = require('../repositories/statementPdf.repository');
 
 const WORKER_STATE = {
@@ -872,10 +873,11 @@ async function enrichValidatedRowsInstallments({ rows = [], config, providerKey,
 
 function extractPdfText(pdfPath) {
   try {
-    const raw = execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', pdfPath, '-'], {
-      encoding: 'utf8',
-      maxBuffer: 50 * 1024 * 1024
-    });
+    const raw = performanceMonitor.measureSync('pdf.pdftotext', () =>
+      execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', pdfPath, '-'], {
+        encoding: 'utf8',
+        maxBuffer: 50 * 1024 * 1024
+      }));
     return String(raw || '').replace(/\f/g, '\n\n=== PAGE BREAK ===\n\n').trim();
   } catch (error) {
     if (error && error.code === 'ENOENT') {

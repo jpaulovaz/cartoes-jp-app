@@ -3,11 +3,13 @@
 const crypto = require('crypto');
 const { computeDueDate } = require('../dueDate');
 const { createPurchaseSharingRepository } = require('./repository');
+const defaultPerformanceMonitor = require('../observability/performance');
 
 function createPurchaseSharingService(deps = {}) {
   const db = deps.db;
   if (!db) throw new Error('PURCHASE_SHARING_DB_REQUIRED');
   const repo = deps.repository || createPurchaseSharingRepository({ db });
+  const perf = deps.performanceMonitor || defaultPerformanceMonitor;
   const nowIso = deps.nowIso || (() => new Date().toISOString());
   const createNotification = typeof deps.createNotification === 'function' ? deps.createNotification : (() => null);
   const resolveCatalogText = typeof deps.resolveCatalogText === 'function' ? deps.resolveCatalogText : ((key, vars, fallback) => ({ title: fallback?.fallbackTitle || '', body: fallback?.fallbackBody || '' }));
@@ -616,11 +618,13 @@ function createPurchaseSharingService(deps = {}) {
   }
 
   function syncForOwner(ownerUserId, options = {}) {
+    return perf.measureSharing(Array.isArray(options.txnIds) ? 'targeted' : 'global',
+      options.source, () => {
     const txnIds = Array.isArray(options.txnIds) ? uniqueIds(options.txnIds) : null;
     const sources = repo.listSourceTransactions(ownerUserId, txnIds);
     const sourceById = new Map(sources.map((r) => [Number(r.id), r]));
     const forceMap = options.forceRecipientsByTxn instanceof Map ? options.forceRecipientsByTxn : new Map();
-    const totals = { sources: sources.length, created: 0, updated: 0, pending: 0, duplicate: 0, removed: 0, skipped: 0 };
+    const totals = { sources: sources.length, projectionsExamined: 0, created: 0, updated: 0, pending: 0, duplicate: 0, removed: 0, skipped: 0 };
     const receivedNotices = [];
 
     for (const source of sources) {
@@ -642,7 +646,9 @@ function createPurchaseSharingService(deps = {}) {
         else if (result.duplicate) totals.duplicate += 1;
         else totals.skipped += 1;
       }
-      for (const projection of repo.listOwnerProjections(ownerUserId, [source.id])) {
+      const existingProjections = repo.listOwnerProjections(ownerUserId, [source.id]);
+      totals.projectionsExamined += existingProjections.length;
+      for (const projection of existingProjections) {
         if (!currentRecipients.has(Number(projection.recipient_user_id)) && !['removed', 'contest_accepted', 'friendship_ended', 'detached_legacy'].includes(projection.state)) {
           const result = removeMaterializedProjection(projection, source, { state: projection.state === 'contested' ? 'contest_auto_resolved' : 'removed', notify: true });
           if (result.removed) totals.removed += 1;
@@ -655,7 +661,9 @@ function createPurchaseSharingService(deps = {}) {
     // projecoes dos IDs apagados, preservando a regra de meses fechados/orfandade.
     const missingIds = txnIds ? txnIds.filter((id) => !sourceById.has(id)) : null;
     if (!txnIds || missingIds.length) {
-      for (const projection of repo.listOwnerProjections(ownerUserId, txnIds ? missingIds : null)) {
+      const orphanCandidates = repo.listOwnerProjections(ownerUserId, txnIds ? missingIds : null);
+      totals.projectionsExamined += orphanCandidates.length;
+      for (const projection of orphanCandidates) {
         if (sourceById.has(Number(projection.owner_txn_id))) continue;
         if (['active', 'source_change_pending', 'source_removed_pending', 'contested', 'contest_rejected', 'resend_pending', 'resend_rejected'].includes(projection.state)) {
           const nextState = projection.state === 'contested' ? 'contest_auto_resolved' : 'removed';
@@ -680,6 +688,7 @@ function createPurchaseSharingService(deps = {}) {
       }
     }
     return totals;
+    }, Array.isArray(options.txnIds) ? options.txnIds.length : 0);
   }
 
   function syncAfterAllocationChange(ownerUserId, targetTxnIds, beforeAllocationsByTxn = new Map(), options = {}) {
@@ -703,7 +712,8 @@ function createPurchaseSharingService(deps = {}) {
       forceRecipientsByTxn,
       newAssignmentGroupIdsByRecipient,
       newAssignmentScope: targetIds.length > 1 ? 'future' : 'single',
-      notify: options.notify !== false
+      notify: options.notify !== false,
+      source: 'sharing.allocations'
     });
   }
 
@@ -711,7 +721,10 @@ function createPurchaseSharingService(deps = {}) {
     // A sincronização precisa enxergar também compras que desapareceram do snapshot Pluggy.
     // Por isso o itemId serve apenas como contexto do chamador; o reconciliador financeiro
     // percorre todas as origens do titular e remove/pendencia projeções órfãs de forma segura.
-    return syncForOwner(ownerUserId, { notify: options.notifyDuplicates !== false });
+    return syncForOwner(ownerUserId, {
+      notify: options.notifyDuplicates !== false,
+      source: options.source || 'sharing.manual'
+    });
   }
 
   function markCategoryOverride(recipientUserId, txnId) {

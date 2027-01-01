@@ -1,4 +1,5 @@
 'use strict';
+const performanceMonitor = require('../observability/performance');
 
 const nowIso=()=>new Date().toISOString();
 function err(code){const e=new Error(code);e.code=code;return e;}
@@ -290,6 +291,7 @@ function createSharedFinanceService(db,{duplicateService=null,notifySharedTransa
   }
 
   function syncRecipientProjectionsForOwner(ownerUserId,itemId=null,{notifyDuplicates=true,source='sync'}={}){
+    return performanceMonitor.measureSync('pluggy.cardSharing',()=>{
     const sql=`SELECT id FROM pluggy_card_ending_shares WHERE owner_user_id=? AND status='accepted' ${itemId?'AND item_id=?':''} ORDER BY id`;
     const shares=itemId?db.prepare(sql).all(ownerUserId,itemId):db.prepare(sql).all(ownerUserId);
     const total={shares:shares.length,created:0,updated:0,removed:0,duplicates:0,events:0};
@@ -298,6 +300,7 @@ function createSharedFinanceService(db,{duplicateService=null,notifySharedTransa
       for(const k of ['created','updated','removed','duplicates','events'])total[k]+=Number(one[k]||0);
     }
     return total;
+    });
   }
 
   return {recipientCards,getByLocalId,resolveRecipientCard,configureRecipientCard,syncShare,syncRecipientProjectionsForOwner,removeShare};

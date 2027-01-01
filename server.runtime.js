@@ -2125,7 +2125,7 @@ async function runRecurringTransactionSweep(referenceDate = dayjs()) {
       try {
         syncRecurringTransactionsForUserOpenPeriod(targetUserId, currentDate);
         // Novas ocorrencias recorrentes entram no motor unico de compartilhamento por compra.
-        if (typeof purchaseSharingService !== 'undefined') purchaseSharingService.syncRecipientProjectionsForOwner(targetUserId, null, { notifyDuplicates: true });
+        if (typeof purchaseSharingService !== 'undefined') purchaseSharingService.syncRecipientProjectionsForOwner(targetUserId, null, { notifyDuplicates: true, source: 'recurrence.sweep' });
       } catch (error) {
         console.error(`[recurring-scheduler] Falha ao sincronizar o usuario ${targetUserId}:`, error?.message || error);
       }
@@ -8505,6 +8505,7 @@ app.use((req,res,next)=>{
       ? 'sharing.postResponse.targeted' : 'sharing.postResponse.global', () =>
       purchaseSharingService.syncForOwner(ownerUserId, {
         notify: true,
+        source: reconciliation.mode === 'targeted' ? 'http.targeted' : 'http.fallback',
         ...(reconciliation.mode === 'targeted' ? { txnIds: reconciliation.txnIds } : {})
       }));}catch(error){
       console.error('Falha na sincronização de compartilhamentos:',error?.message||error);
@@ -11931,7 +11932,7 @@ app.post("/txn/:id/delete", ensureAuthenticated, (req, res) => {
   if (isPluggyFinancialTxn(userId,id)) {
     try {
       const removed=pluggyFinanceL4.deleteIndividual(userId,id);
-      purchaseSharingService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true});
+      purchaseSharingService.syncRecipientProjectionsForOwner(userId,removed?.item_id||null,{notifyDuplicates:true,source:'finance.import'});
       recordSharingAlreadySynced(req);
       setFlash(req,"success","Transação excluída. Ela não será reimportada automaticamente e poderá ser restaurada no Pluggy.");
     } catch(error) { setFlash(req,"error","Não foi possível excluir esta transação bancária."); }
@@ -12140,7 +12141,7 @@ app.post("/month/:year/:month/bulk/delete", ensureAuthenticated, (req, res) => {
   }
 
   for (const itemId of affectedPluggyItems) {
-    purchaseSharingService.syncRecipientProjectionsForOwner(userId,itemId,{notifyDuplicates:true});
+    purchaseSharingService.syncRecipientProjectionsForOwner(userId,itemId,{notifyDuplicates:true,source:'finance.import'});
   }
   if (affectedPluggyItems.size) recordSharingAlreadySynced(req);
   else if (!pluggyRows.length) recordTouchedPurchases(req, targetRows);

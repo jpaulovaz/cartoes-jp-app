@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const performanceMonitor = require('./observability/performance');
 
 const APP_PIN_MIN_LENGTH = 4;
 const APP_PIN_MAX_LENGTH = 6;
@@ -101,7 +102,8 @@ function createPinHash(pin, { salt, pepper = '' }) {
   const safeSalt = String(salt || '').trim();
   const safePepper = String(pepper || '');
   if (!safePin || !safeSalt) return '';
-  return crypto.scryptSync(`${safePepper}:${safePin}`, safeSalt, 64).toString('hex');
+  return performanceMonitor.measureSync('pin.scrypt', () =>
+    crypto.scryptSync(`${safePepper}:${safePin}`, safeSalt, 64).toString('hex'));
 }
 
 function buildStoredPinPayload(pin, { pepper = '' } = {}) {

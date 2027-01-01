@@ -19,6 +19,8 @@ catch (_) {
 }
 const { migratePurchaseSharingV800 } = require('../../src/sharing/schema-v800');
 const { createPurchaseSharingService } = require('../../src/sharing/service');
+const { createPerformanceMonitor } = require('../../src/observability/performance');
+const { instrumentSqlite } = require('../../src/observability/sqliteMetrics');
 if (restoreLoader) restoreLoader();
 
 const EFFECTIVE = '2026-12-18T12:00:00.000Z';
@@ -89,8 +91,10 @@ function createFixture(options = {}) {
   const ownerCard = Number(db.prepare("INSERT INTO cards(user_id,name,due_day,close_day,holiday_scope,brand,last4) VALUES(1,'Nubank',12,5,'BR','visa','1111')").run().lastInsertRowid);
   const recipientCard = Number(db.prepare("INSERT INTO cards(user_id,name,due_day,close_day,holiday_scope,brand,last4) VALUES(2,'Meu Nubank',20,10,'BR','visa','2222')").run().lastInsertRowid);
   const notifications = [];
+  if (options.perf) instrumentSqlite(db, options.perf);
   const service = createPurchaseSharingService({
     db,
+    ...(options.perf ? { performanceMonitor: options.perf } : {}),
     nowIso: () => EFFECTIVE,
     createNotification: (notification) => { notifications.push(notification); return notification; },
     resolveCatalogText: (_key, _vars, fallback) => ({ title: fallback.fallbackTitle, body: fallback.fallbackBody }),
@@ -260,4 +264,28 @@ test('8.16.3: trocar vinculo da pessoa para mesmo destinatario gera atualizacao 
   assert.equal(f.service.repo.getProjection(1, id, 2).owner_person_id, 12);
   assert.equal(f.service.syncForOwner(1, { txnIds: [id], notify: false }).updated, 0);
   f.db.close();
+});
+
+// 8.16.4 - diagnostico observa efeitos da mesma reconciliacao, sem mudar centavos ou historico.
+test('8.16.4: service reports scoped/global source and projection counts without changing ledger', () => {
+  const logs=[];
+  const perf=createPerformanceMonitor({enabled:true,sqlEnabled:true,monitorEventLoop:false,
+    logger:{info:row=>logs.push(row)},workMinMs:0});
+  const f=createFixture({perf});
+  const txn=f.addSource({amount:15555});
+  const first=f.service.syncForOwner(1,{txnIds:[txn],notify:false,source:'http.targeted'});
+  assert.equal(first.created,1);
+  const second=f.service.syncForOwner(1,{notify:false,source:'recurrence.sweep'});
+  assert.equal(second.updated,0);
+  const rows=logs.map(x=>JSON.parse(x.slice(x.indexOf('{')))).filter(x=>x.event==='sharing');
+  assert.equal(rows.length,2);
+  assert.deepEqual(rows.map(x=>x.mode),['targeted','global']);
+  assert.deepEqual(rows.map(x=>x.origin),['http.targeted','recurrence.sweep']);
+  assert.equal(rows[0].sourceTransactions,1);
+  assert.equal(rows[1].sourceTransactions,1); // apenas as compras do titular sao examinadas
+  assert.ok(rows[0].sqlCount>0 && rows[1].sqlCount>0);
+  assert.equal(rows[1].projectionsExamined,2); // uma projecao visitada nos dois caminhos da varredura global
+  const projection=f.service.repo.getProjection(1,txn,2);
+  assert.equal(f.db.prepare('SELECT amount_cents FROM transactions WHERE user_id=2 AND id=?').get(projection.recipient_txn_id).amount_cents,15555);
+  f.db.close();perf.stop();
 });

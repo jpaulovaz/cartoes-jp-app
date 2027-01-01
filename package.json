@@ -1,6 +1,6 @@
 {
   "name": "acerttapay-app",
-  "version": "8.16.3",
+  "version": "8.16.4",
   "pwaAssetVersion": "8.16.0",
   "main": "server.js",
   "scripts": {
@@ -21,7 +21,7 @@
     "pluggy:backfill-categories": "node scripts/backfill-pluggy-categories.js",
     "verify:rebrand": "node scripts/verify-rebrand-v73.js",
     "pluggy:reset-preprod": "node scripts/reset-pluggy-preprod.js",
-    "test:performance": "node --test tests/performance/v8-16-2-telemetry.test.js tests/performance/v8-16-2-sqlite-concurrency-synthetic.test.js",
+    "test:performance": "node --test tests/performance/v8-16-2-telemetry.test.js tests/performance/v8-16-2-sqlite-concurrency-synthetic.test.js tests/performance/v8-16-4-diagnostic.test.js tests/performance/v8-16-4-report.test.js",
     "test:sharing:reconcile": "node --test tests/sharing/v8-16-3-incremental.test.js tests/sharing/v8-16-3-request-scope.test.js"
   },
   "dependencies": {

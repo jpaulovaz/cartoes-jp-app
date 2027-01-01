@@ -80,19 +80,20 @@ test('8.16.8: anel laranja mantem geometria e utiliza contraste em claro e escur
 test('8.16.8: package, lockfile, arquivos CSS e cache PWA com a mesma revisao', () => {
   const pack = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
-  assert.equal(pack.version, '8.16.8');
+  assert.match(pack.version, /^\d+\.\d+\.\d+$/);
   assert.equal(pack.version, pack.pwaAssetVersion);
   assert.equal(lock.version, pack.version);
   assert.equal(lock.packages[''].version, pack.version);
+  const version = pack.pwaAssetVersion;
   const sw = read('public/sw.js');
   const head = read('views/partials/header.ejs');
   const month = read('views/month.ejs');
   for (const asset of ['app.css', 'app.js', 'analytics-v813.css']) {
-    assert.ok(sw.includes(`/${asset}?v=8.16.8`));
-    assert.ok(head.includes(`/${asset}?v=8.16.8`));
+    assert.ok(sw.includes(`/${asset}?v=${version}`));
+    assert.ok(head.includes(`/${asset}?v=${version}`));
   }
-  assert.ok(month.includes('/month-concept.css?v=8.16.8'));
-  assert.ok(sw.includes('/month-concept.css?v=8.16.8'));
-  assert.ok(sw.includes('acerttapay-static-v8.16.8-interface'));
-  assert.ok(sw.includes('acerttapay-runtime-v8.16.8-interface'));
+  assert.ok(month.includes(`/month-concept.css?v=${version}`));
+  assert.ok(sw.includes(`/month-concept.css?v=${version}`));
+  assert.ok(sw.includes(`acerttapay-static-v${version}-interface`));
+  assert.ok(sw.includes(`acerttapay-runtime-v${version}-interface`));
 });

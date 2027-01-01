@@ -1,13 +1,6 @@
+'use strict';
 const { resolveMessage } = require('./messageResolver');
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+const { COLORS, paragraphs, safeHttpUrl, renderEmailLayout } = require('./emailLayout');
 
 function buildRoleLabel(role) {
   return String(role || '').trim().toLowerCase() === 'admin'
@@ -15,27 +8,17 @@ function buildRoleLabel(role) {
     : 'Usuário do app';
 }
 
-function buildEmailHtml({ eyebrow, heading, bodyText, ctaHref = '', ctaLabel = '' } = {}) {
-  const safeBodyHtml = escapeHtml(String(bodyText || '').trim()).replace(/\n/g, '<br>');
-  const safeCtaHref = String(ctaHref || '').trim();
-  const safeCtaLabel = String(ctaLabel || '').trim();
-
-  return `<!doctype html>
-<html lang="pt-BR">
-  <body style="margin:0;padding:24px;background:#f1f5f9;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;">
-    <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:28px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 20px 45px rgba(15,23,42,.08);">
-      <div style="padding:28px 28px 20px;background:linear-gradient(135deg,#0f172a,#2563eb);color:#ffffff;">
-        <div style="font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.8;">${escapeHtml(eyebrow || 'Mensagem do app')}</div>
-        <h1 style="margin:14px 0 0;font-size:28px;line-height:1.15;">${escapeHtml(heading || 'Oi!')}</h1>
-      </div>
-      <div style="padding:28px;">
-        <div style="font-size:15px;line-height:1.8;color:#334155;">${safeBodyHtml || '&nbsp;'}</div>
-        ${safeCtaHref && safeCtaLabel ? `<a href="${escapeHtml(safeCtaHref)}" style="display:inline-block;margin-top:22px;padding:14px 22px;border-radius:16px;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:800;font-size:15px;">${escapeHtml(safeCtaLabel)}</a>` : ''}
-        ${safeCtaHref ? `<div style="margin-top:24px;padding-top:18px;border-top:1px solid #e2e8f0;color:#64748b;font-size:13px;line-height:1.7;"><div>Se precisar copiar o link na mão, segue ele aqui:</div><div style="margin-top:8px;word-break:break-all;color:#0f172a;">${escapeHtml(safeCtaHref)}</div></div>` : ''}
-      </div>
-    </div>
-  </body>
-</html>`;
+// The catalog (including administrator overrides) remains authoritative for
+// subject and body. Only a duplicated stand-alone login URL is omitted from
+// HTML, since the same address is already available through a CTA/fallback.
+function bodyForHtml(bodyText, loginUrl) {
+  const url = safeHttpUrl(loginUrl);
+  if (!url) return String(bodyText || '');
+  return String(bodyText || '').split(/\r?\n/).filter((line) => {
+    const trimmed = line.trim();
+    if (trimmed === url) return false;
+    return !(/^(?:entrar no\b|acessar\b|link (?:de entrada|atual de entrada)\b)/i.test(trimmed) && trimmed.endsWith(url));
+  }).join('\n');
 }
 
 function buildWelcomeEmailTemplate({
@@ -54,24 +37,23 @@ function buildWelcomeEmailTemplate({
   const safeCustomMessage = String(customMessage || '').trim();
   const safeSubject = String(subject || '').trim();
   const roleLabel = buildRoleLabel(role);
-  const fallbackSubject = safeSubject || `Seu acesso ao ${safeAppName} já está liberado 🎉`;
+  const fallbackSubject = safeSubject || `Seu acesso ao ${safeAppName} foi liberado`;
   const fallbackBody = [
-    safeRecipientName ? `Oi, ${safeRecipientName}!` : 'Oi!',
+    safeRecipientName ? `Olá, ${safeRecipientName}!` : 'Olá!',
     '',
     safeAdminName
-      ? `${safeAdminName} liberou o seu acesso ao ${safeAppName}.`
-      : `Seu acesso ao ${safeAppName} já está liberado 🎉.`,
-    `Seu perfil entrou como ${roleLabel}.`,
-    'Para entrar, use a mesma conta Google deste e-mail.',
-    safeLoginUrl ? `Link de entrada: ${safeLoginUrl}` : '',
-    safeCustomMessage ? '' : '',
-    safeCustomMessage ? `Recado de quem te chamou: ${safeCustomMessage}` : ''
+      ? `${safeAdminName} liberou seu acesso ao ${safeAppName}.`
+      : `Seu acesso ao ${safeAppName} está disponível.`,
+    `Perfil: ${roleLabel}.`,
+    'Entre com a conta Google associada a este e-mail.',
+    safeLoginUrl ? `Acessar: ${safeLoginUrl}` : '',
+    safeCustomMessage ? `Recado do administrador: ${safeCustomMessage}` : ''
   ].filter(Boolean).join('\n');
 
   const resolved = resolveMessage('email.admin_access.welcome', {
     app: safeAppName,
     nome: safeRecipientName,
-    admin_ou_sistema: safeAdminName || 'O admin do app',
+    admin_ou_sistema: safeAdminName || 'O administrador',
     perfil: roleLabel,
     link_login: safeLoginUrl || '(link não informado)',
     recado_admin: safeCustomMessage
@@ -81,21 +63,21 @@ function buildWelcomeEmailTemplate({
   });
 
   const bodyText = resolved.body || fallbackBody;
-  const subjectLine = resolved.title || fallbackSubject;
-  const html = buildEmailHtml({
-    eyebrow: 'Acesso liberado',
-    heading: safeRecipientName ? `Oi, ${safeRecipientName}!` : 'Oi!',
-    bodyText,
+  const subjectLine = safeSubject || resolved.title || fallbackSubject;
+  const preview = `Seu acesso ao ${safeAppName} está disponível. Entre com sua conta Google.`;
+  const html = renderEmailLayout({
+    appName: safeAppName,
+    appUrl: safeLoginUrl,
+    eyebrow: 'Boas-vindas',
+    heading: 'Seu acesso foi liberado',
+    preheader: preview,
+    contentHtml: `<div style="padding-top:7px;">${paragraphs(bodyForHtml(bodyText, safeLoginUrl))}</div>`,
     ctaHref: safeLoginUrl,
-    ctaLabel: safeLoginUrl ? `Entrar no ${safeAppName}` : ''
+    ctaLabel: `Acessar ${safeAppName}`,
+    footer: 'Esta mensagem informa a liberação de acesso. Se você não reconhece o convite, entre em contato com o responsável.'
   });
 
-  return {
-    subject: subjectLine,
-    html,
-    text: bodyText,
-    preview: bodyText.split('\n').find((line) => String(line || '').trim()) || bodyText
-  };
+  return { subject: subjectLine, html, text: bodyText, preview };
 }
 
 function buildTestEmailTemplate({
@@ -108,21 +90,19 @@ function buildTestEmailTemplate({
   const safeRecipientName = String(recipientName || '').trim();
   const safeAdminName = String(adminName || '').trim();
   const safeLoginUrl = String(loginUrl || '').trim();
-  const fallbackSubject = `Teste de e-mail do ${safeAppName} ✉️`;
+  const fallbackSubject = `Teste de envio de e-mail do ${safeAppName}`;
   const fallbackBody = [
-    safeRecipientName ? `Oi, ${safeRecipientName}!` : 'Oi!',
+    safeRecipientName ? `Olá, ${safeRecipientName}!` : 'Olá!',
     '',
-    safeAdminName
-      ? `${safeAdminName} acabou de testar a trilha de e-mail do ${safeAppName}.`
-      : `Alguém do time acabou de testar a trilha de e-mail do ${safeAppName}.`,
-    'Se esta mensagem chegou, o SMTP já está respirando bem e pronto para mandar os boas-vindas do Admin.',
-    safeLoginUrl ? `Link atual de entrada: ${safeLoginUrl}` : ''
+    safeAdminName ? `${safeAdminName} solicitou um teste de envio pelo ${safeAppName}.` : `Este é um teste de envio do ${safeAppName}.`,
+    'O recebimento desta mensagem confirma que o envio de e-mails está funcionando.',
+    safeLoginUrl ? `Acessar: ${safeLoginUrl}` : ''
   ].filter(Boolean).join('\n');
 
   const resolved = resolveMessage('email.admin_access.test', {
     app: safeAppName,
     nome: safeRecipientName,
-    admin_ou_time: safeAdminName || 'Alguém do time',
+    admin_ou_time: safeAdminName || 'O administrador',
     link_login: safeLoginUrl || '(link não informado)'
   }, {
     fallbackTitle: fallbackSubject,
@@ -130,25 +110,23 @@ function buildTestEmailTemplate({
   });
 
   const bodyText = resolved.body || fallbackBody;
-  const subjectLine = resolved.title || fallbackSubject;
-  const html = buildEmailHtml({
-    eyebrow: 'Teste de conexão',
-    heading: safeRecipientName ? `Oi, ${safeRecipientName}!` : 'Oi!',
-    bodyText,
+  const preview = 'Esta mensagem confirma a entrega de um e-mail de teste do AcerttaPay.';
+  const html = renderEmailLayout({
+    appName: safeAppName,
+    appUrl: safeLoginUrl,
+    eyebrow: 'Teste administrativo',
+    heading: 'Teste de envio realizado',
+    preheader: preview,
+    contentHtml: `<div style="padding-top:7px;">${paragraphs(bodyForHtml(bodyText, safeLoginUrl))}</div>
+      <div style="margin-top:12px;padding:14px 16px;border:1px solid ${COLORS.line};border-radius:10px;background:${COLORS.surface};font-size:13px;line-height:1.5;color:${COLORS.primary};font-weight:700;">
+        Nenhuma ação é necessária.
+      </div>`,
     ctaHref: safeLoginUrl,
-    ctaLabel: safeLoginUrl ? `Abrir ${safeAppName}` : ''
+    ctaLabel: safeLoginUrl ? `Abrir ${safeAppName}` : '',
+    footer: 'Mensagem de teste enviada pelo recurso de e-mail transacional do AcerttaPay.'
   });
 
-  return {
-    subject: subjectLine,
-    html,
-    text: bodyText,
-    preview: bodyText.split('\n').find((line) => String(line || '').trim()) || bodyText
-  };
+  return { subject: resolved.title || fallbackSubject, html, text: bodyText, preview };
 }
 
-module.exports = {
-  buildRoleLabel,
-  buildWelcomeEmailTemplate,
-  buildTestEmailTemplate
-};
+module.exports = { buildRoleLabel, buildWelcomeEmailTemplate, buildTestEmailTemplate };

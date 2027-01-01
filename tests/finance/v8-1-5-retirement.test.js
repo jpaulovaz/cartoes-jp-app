@@ -92,6 +92,7 @@ test('resumo mensal por e-mail não recalcula saldo a partir do módulo retirado
   const source = read('src/emailMonthlySummaryTemplates.js');
   const sandbox = { module: { exports: {} }, Intl, Date, Number, String, Math, Array, Object,
     require(name) {
+      if (name === './emailLayout') return require('../../src/emailLayout');
       assert.equal(name, './utils');
       return { formatBRLFromCents: (cents) => (Number(cents || 0) / 100).toLocaleString('pt-BR', {style:'currency',currency:'BRL'}) };
     }
@@ -104,7 +105,7 @@ test('resumo mensal por e-mail não recalcula saldo a partir do módulo retirado
     cardsPanel: [{ card_name: 'Cartão', total_cents: 5000, paid_cents: 3000 }], personPanel: []
   };
   const summary = buildMonthlySummaryEmailTemplate({viewModel:model, recipientName:'Teste'});
-  assert.match(summary.html, /Cartoes no mes/);
-  assert.match(summary.html, /Meu mes/);
+  assert.match(summary.html, /Total das faturas/);
+  assert.match(summary.html, /Sua parte nas compras e rateios/);
   assert.doesNotMatch(summary.text, /Saldo previsto|Entradas - despesas/);
 });

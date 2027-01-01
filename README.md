@@ -1,11 +1,24 @@
-# AcerttaPay — 8.16.8
+# AcerttaPay — 8.16.9
+
+**Novidade 8.16.9:** e-mails de resumo financeiro mensal, boas-vindas e teste administrativo redesenhados com identidade verde/neutra do aplicativo e leitura responsiva em Gmail/SOGo/Outlook. O resumo agora apresenta Controle Financeiro (Recebimentos do mês; Fixas e Variáveis pendentes) ao lado dos cartões, com perspectivas pessoais separadas. CSV de compras passou a ser **opt-in**: desmarcado por padrão. Mensagens editáveis do catálogo e restrição de destinatário do resumo preservadas. Sem migration, mudança de SMTP/Pluggy, dependências novas ou alteração financeira. Consulte [release 8.16.9](docs/releases/8.16.9.md) e [continuidade 8.16.9](docs/CONTINUIDADE_8.16.9.md).
+
+**Baseline desta alteração:** 8.16.8 consolidada; `package.json` e lockfile conferidos. O usuário homologou as alterações da 8.16.8. Versão 8.16.9 implementada/testada localmente, aguardando instalação e homologação real dos e-mails.
+
+### E-mails transacionais (8.16.9)
+
+- Três famílias HTML com base visual única em `src/emailLayout.js`: cabeçalho do AcerttaPay, tabelas HTML + estilos inline, pré-header oculto, CTA seguro, texto puro equivalente e layout adaptado a celulares. Logo oficial remoto quando disponível, com texto alternativo para bloqueio de imagens.
+- Resumo: cartões totais/pagos/em aberto, parte própria em compras/rateios, Controle Financeiro no mês selecionado, categorias/histórico e distribuição por pessoa, sem somar duas vezes o mesmo valor. Indicadores de Controle Financeiro vêm de `financeControlService.monthView` em centavos, sem cálculos novos em EJS/HTML.
+- Boas-vindas e teste preservam a Central de Mensagens, textos personalizados, recado/assunto de admin e auditoria existente. O CSV opcional continua disponível por escolha explícita; nunca enviar resumo a outro destinatário.
+- `public/app.js`, cabeçalho, SW e revisão PWA atualizados para 8.16.9; fechar/reabrir o PWA após instalação. Testar os três modelos em Gmail/SOGo/Outlook, Desktop/Mobile e modo escuro.
+
+### Histórico 8.16.8 e anteriores
 
 Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.8** acrescenta um círculo laranja para convites de amizade enviados, ainda sem resposta, em `/month`. A **8.16.7** agrupou quatro refinamentos aprovados da interface e atualizou a continuidade da investigação de desempenho, sem alteração de schema, migração, dependências ou regras de importação Pluggy. A **8.16.6**, instalada, mostrou melhora real na sincronização sem movimentações alteradas. A **8.16.5, homologada pelo usuário** em Carrefour e Sam’s Club, corrigiu a política de importação e a competência bancária. A 8.16.4 ampliou o diagnóstico de operações em segundo plano; a 8.16.3 direcionou a reconciliação de alterações em compras. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
 `00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
 continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
 da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Baseline desta alteração:** 8.16.7 consolidada, com `package.json` e lockfile conferidos; usuário confirmou a aplicação dos refinamentos. A 8.16.8 exige validação visual do anel laranja para convite enviado. Sem alteração de dados já gravados, schema SQLite, regras financeiras ou dependências npm.
+**Contexto histórico da 8.16.8:** baseline 8.16.7 consolidada, versões conferidas; o usuário já confirmou a aplicação e homologação do anel laranja. Sem alteração de dados já gravados, schema SQLite, regras financeiras ou dependências npm.
 
 ### Convite de amizade enviado em `/month` (8.16.8)
 
@@ -138,13 +151,15 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.8
+## Atualização na Pré-Produção — 8.16.9
 
-1. Aplicar o ZIP incremental **somente sobre a 8.16.7 consolidada**; conferir diff e dados do pacote antes de commit/push.
-2. `git pull --ff-only` no ambiente correto; confirmar `package.json` e `package-lock.json` em **8.16.8**; reiniciar `pm2 restart acerttapay --update-env`.
-3. **Sem migration, dependências npm novas, `.env` nova ou rebuild de bundle.** Como os CSS foram alterados, o SW/cache PWA muda: fechar e reabrir/recarregar o app até atualizar os estilos.
-4. Em Pré-Produção, conferir convite de amizade enviado (laranja), aceito (estado de rede), sem convite (neutro), cadastro local (azul), usuário próprio (verde), histórico e cores reais de entrega em `/month`. Validar claro/escuro, 320/360/390 px e Desktop. Teste estático não substitui homologação visual.
-5. Produção somente após homologação. Rollback Git + restart (sem migration); quaisquer modificações financeiras ocorridas enquanto a versão operou não são desfeitas por rollback de código.
+1. Aplicar o ZIP incremental **somente sobre a 8.16.8 consolidada**, conferir diff e fazer commit/push.
+2. `git pull --ff-only` no ambiente correto; confirmar `package.json` e `package-lock.json` em **8.16.9**; reiniciar `pm2 restart acerttapay --update-env`.
+3. **Sem migration, dependências npm novas, `.env` nova ou rebuild de bundle.** `app.js` e os caches PWA foram revisionados: fechar e reabrir o app.
+4. Em Pré-Produção, enviar os três tipos de e-mail. Confirmar total pessoal versus fatura integral, Controle Financeiro (pagos, pendentes e pausados) e anexos CSV somente sob opt-in. Verificar textos personalizados do catálogo, assuntos/recados administrativos e restrição de destinatário.
+5. Homologar Gmail/SOGo/Outlook em celular e Desktop, tema claro/escuro e imagens bloqueadas. Produção apenas após confirmação; rollback Git + restart + cache. Não se recuperam e-mails já enviados.
+
+**Resultado local da 8.16.9:** 1.225 testes (1.100 aprovados, 124 falhas preexistentes, 1 ignorado), versus baseline 8.16.8 (1.216, 1.091, 124, 1); nenhum nome novo de falha. E-mails 9/9, desempenho 25/25, compartilhamentos 23/23 e Controle Financeiro 17/17. Verificadores `summary`, `summary-ui`, `import-edit` OK; legados `refactor`, `deployment`, `ui-theme`, `import-edit-route` permanecem falhando. Chromium não pôde renderizar capturas; homologar clientes reais.
 
 ## Testes e verificações
 

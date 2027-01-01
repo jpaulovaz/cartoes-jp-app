@@ -1,13 +1,6 @@
+'use strict';
 const { formatBRLFromCents } = require('./utils');
-
-function escapeHtml(value) {
-  return String(value == null ? '' : value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
+const { COLORS, escapeHtml, safeHttpUrl, panel, section, renderEmailLayout } = require('./emailLayout');
 
 function toSafeNumber(value) {
   const parsed = Number(value || 0);
@@ -19,7 +12,7 @@ function monthLongLabel(month, year) {
     const date = new Date(Date.UTC(Number(year), Number(month) - 1, 1));
     const label = date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
     return label.charAt(0).toUpperCase() + label.slice(1);
-  } catch (error) {
+  } catch (_error) {
     return `${String(month).padStart(2, '0')}/${year}`;
   }
 }
@@ -32,14 +25,12 @@ function formatDateBR(value) {
   const raw = String(value || '').trim();
   if (!raw) return '-';
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) return `${match[3]}/${match[2]}/${match[1]}`;
-  return raw;
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : raw;
 }
 
 function formatPct(value) {
   const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return '-';
-  return `${Math.round(parsed)}%`;
+  return Number.isFinite(parsed) ? `${Math.round(parsed)}%` : '';
 }
 
 function summarizeCards(cardsPanel = []) {
@@ -58,236 +49,173 @@ function summarizePeople(personPanel = []) {
   const people = Array.isArray(personPanel) ? personPanel : [];
   const totalCents = people.reduce((acc, item) => acc + toSafeNumber(item.total_cents), 0);
   const paidCents = people.reduce((acc, item) => acc + toSafeNumber(item.paid_cents), 0);
+  return { totalCents, paidCents, remainingCents: Math.max(0, totalCents - paidCents) };
+}
+
+function row(label, value, note = '') {
+  return `<tr>
+    <td style="padding:11px 0;border-bottom:1px solid ${COLORS.line};font-size:13px;line-height:1.5;color:${COLORS.ink};overflow-wrap:anywhere;word-break:break-word;vertical-align:top;">
+      ${escapeHtml(label)}${note ? `<div style="font-size:11px;color:${COLORS.muted};">${escapeHtml(note)}</div>` : ''}
+    </td>
+    <td align="right" style="padding:11px 0 11px 12px;border-bottom:1px solid ${COLORS.line};font-size:13px;line-height:1.5;font-weight:700;color:${COLORS.ink};white-space:nowrap;vertical-align:top;">${escapeHtml(value)}</td>
+  </tr>`;
+}
+
+function compactRows(rows, empty = 'Nenhum lançamento neste período.') {
+  if (!rows.length) return `<p style="margin:2px 0 8px;font-size:13px;color:${COLORS.muted};">${escapeHtml(empty)}</p>`;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;">${rows.join('')}</table>`;
+}
+
+function financialControlSummary(financeControl, month, year) {
+  const correctMonth = `${year}-${String(month).padStart(2, '0')}`;
+  if (!financeControl || financeControl.month !== correctMonth) return null;
+  // Month totals are calculated by the financial service, not the e-mail HTML.
+  const cents = (value) => {
+    const number = Number(value);
+    if (!Number.isSafeInteger(number) || number < 0) throw new Error('INVALID_MONTHLY_EMAIL_FINANCE_CENTS');
+    return number;
+  };
   return {
-    totalCents,
-    paidCents,
-    remainingCents: Math.max(0, totalCents - paidCents),
-    count: people.length
+    receiptsCents: cents(financeControl.receiptsCents),
+    pendingCents: cents(financeControl.pendingCents)
   };
 }
 
-function buildKpiCard(label, value, caption) {
-  return `<td style="width:50%;padding:6px;vertical-align:top;">
-    <div style="min-height:96px;border:1px solid #e2e8f0;border-radius:18px;background:#f8fafc;padding:16px;">
-      <div style="font-size:11px;line-height:1.25;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.08em;">${escapeHtml(label)}</div>
-      <div style="margin-top:8px;font-size:22px;line-height:1.12;font-weight:900;color:#0f172a;">${escapeHtml(value)}</div>
-      <div style="margin-top:7px;font-size:12px;line-height:1.5;color:#64748b;">${escapeHtml(caption || '')}</div>
-    </div>
-  </td>`;
-}
-
-function buildKpiGrid(cards = []) {
-  const safeCards = Array.isArray(cards) ? cards : [];
-  const rows = [];
-  for (let index = 0; index < safeCards.length; index += 2) {
-    rows.push(`<tr>${safeCards[index] || '<td style="width:50%;padding:6px;"></td>'}${safeCards[index + 1] || '<td style="width:50%;padding:6px;"></td>'}</tr>`);
-  }
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 -6px;width:calc(100% + 12px);">${rows.join('')}</table>`;
-}
-
-function renderSection(title, subtitle, bodyHtml) {
-  if (!String(bodyHtml || '').trim()) return '';
-  return `<section style="margin-top:22px;padding-top:22px;border-top:1px solid #e2e8f0;">
-    <h2 style="margin:0;color:#0f172a;font-size:20px;line-height:1.25;font-weight:900;">${escapeHtml(title)}</h2>
-    ${subtitle ? `<p style="margin:6px 0 0;color:#64748b;font-size:13px;line-height:1.6;">${escapeHtml(subtitle)}</p>` : ''}
-    <div style="margin-top:14px;">${bodyHtml}</div>
-  </section>`;
-}
-
-function renderSimpleTable(headers = [], rows = []) {
-  const safeRows = Array.isArray(rows) ? rows : [];
-  if (!safeRows.length) {
-    return `<div style="border:1px dashed #cbd5e1;border-radius:16px;padding:14px;color:#64748b;font-size:13px;line-height:1.6;background:#f8fafc;">Nada para listar nesse bloco por enquanto. O radar esta limpo.</div>`;
-  }
-
-  const headerHtml = headers.map((header) => `<th align="left" style="padding:10px 8px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.08em;">${escapeHtml(header)}</th>`).join('');
-  const bodyHtml = safeRows.map((row) => `<tr>${row.map((cell) => `<td style="padding:10px 8px;border-bottom:1px solid #f1f5f9;color:#0f172a;font-size:13px;line-height:1.45;vertical-align:top;">${escapeHtml(cell)}</td>`).join('')}</tr>`).join('');
-  return `<div style="overflow:hidden;border:1px solid #e2e8f0;border-radius:16px;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;background:#ffffff;">
-      <thead><tr style="background:#f8fafc;">${headerHtml}</tr></thead>
-      <tbody>${bodyHtml}</tbody>
-    </table>
-  </div>`;
-}
-
-function renderBarList(items = [], { emptyText = 'Dados insuficientes para exibir o gráfico.' } = {}) {
-  const safeItems = (Array.isArray(items) ? items : [])
-    .filter((item) => toSafeNumber(item.total_cents) > 0)
-    .slice(0, 5);
-  if (!safeItems.length) {
-    return `<div style="border:1px dashed #cbd5e1;border-radius:16px;padding:14px;color:#64748b;font-size:13px;line-height:1.6;background:#f8fafc;">${escapeHtml(emptyText)}</div>`;
-  }
-  const maxCents = safeItems.reduce((best, item) => Math.max(best, toSafeNumber(item.total_cents)), 0);
-  return safeItems.map((item, index) => {
-    const width = maxCents > 0 ? Math.max(8, Math.round((toSafeNumber(item.total_cents) / maxCents) * 100)) : 8;
-    const label = item.label || item.name || `Item ${index + 1}`;
-    const share = Number.isFinite(Number(item.share_pct)) ? ` - ${formatPct(item.share_pct)}` : '';
-    return `<div style="margin-bottom:12px;">
-      <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:6px;font-size:13px;line-height:1.4;color:#0f172a;font-weight:800;">
-        <span>${escapeHtml(label)}</span>
-        <span>${escapeHtml(formatBRLFromCents(item.total_cents))}${escapeHtml(share)}</span>
-      </div>
-      <div style="height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;">
-        <div style="height:10px;border-radius:999px;background:#2563eb;width:${width}%;"></div>
-      </div>
-    </div>`;
-  }).join('');
-}
-
-function buildTextLines(title, rows = []) {
-  const safeRows = Array.isArray(rows) ? rows.filter(Boolean) : [];
-  if (!safeRows.length) return [];
-  return ['', title, ...safeRows];
-}
-
-function buildMonthlySummaryEmailTemplate({ viewModel = {}, sections = {}, attachments = {}, recipientName = '', appUrl = '', analyticsUrl = '', generatedAt = new Date(), csvMeta = null } = {}) {
+function buildMonthlySummaryEmailTemplate({ viewModel = {}, financeControl = null, sections = {}, attachments = {}, recipientName = '', appUrl = '', analyticsUrl = '', generatedAt = new Date(), csvMeta = null } = {}) {
   const month = Number(viewModel.month || 0);
   const year = Number(viewModel.year || 0);
   const monthLabel = monthLongLabel(month, year);
   const shortLabel = shortMonthLabel(month, year);
-  const cardsSummary = summarizeCards(viewModel.cardsPanel);
-  const peopleSummary = summarizePeople(viewModel.personPanel);
   const analytics = viewModel.analyticsCharts || {};
   const kpis = analytics.kpis || {};
+  const cards = summarizeCards(viewModel.cardsPanel);
+  const people = summarizePeople(viewModel.personPanel);
   const personalSpentCents = toSafeNumber(kpis.totalSpentCents);
   const personalRemainingCents = toSafeNumber(kpis.totalRemainingCardsCents);
-  const statusLabel = viewModel.isClosed ? 'Mes fechado' : 'Mes aberto';
-  const safeRecipientName = String(recipientName || '').trim();
-  const headingName = safeRecipientName ? `Oi, ${safeRecipientName}!` : 'Oi!';
+  const controls = financialControlSummary(financeControl, month, year);
+  const periodStatus = viewModel.isClosed ? 'Mês fechado' : 'Mês aberto';
   const subject = `Seu resumo financeiro de ${shortLabel} chegou`;
-  const preview = `O raio-x de ${shortLabel} esta pronto: totais, cartoes, categorias e CSV se voce pediu.`;
-  const generatedAtLabel = generatedAt instanceof Date && !Number.isNaN(generatedAt.getTime())
-    ? generatedAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+  const preview = `Resumo de ${shortLabel}: sua parte nas compras, cartões e compromissos do mês.`;
+  const generatedLabel = generatedAt instanceof Date && !Number.isNaN(generatedAt.getTime())
+    ? generatedAt.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
     : '';
-
-  const enabledSections = {
+  const enabled = {
     overview: sections.overview !== false,
     cards: sections.cards !== false,
     analytics: sections.analytics !== false,
     people: sections.people !== false
   };
+  const csvAttached = attachments.transactionsCsv === true && !!csvMeta;
 
-  const introCardItems = [
-    buildKpiCard('Cartoes no mes', formatBRLFromCents(cardsSummary.totalCents), `${cardsSummary.count} cartao(oes) proprio(s) no radar`),
-    buildKpiCard('Ja pago', formatBRLFromCents(cardsSummary.paidCents), `${formatBRLFromCents(cardsSummary.remainingCents)} ainda falta`),
-    buildKpiCard('Meu mes', formatBRLFromCents(personalSpentCents), `${formatBRLFromCents(personalRemainingCents)} pendente para voce`)
-  ];
-  const introCards = buildKpiGrid(introCardItems);
+  const intro = `<p style="margin:0 0 17px;font-size:13px;line-height:1.65;color:${COLORS.muted};">${escapeHtml(monthLabel)} · ${escapeHtml(periodStatus)}${generatedLabel ? ` · Atualizado em ${escapeHtml(generatedLabel)}` : ''}</p>`;
+  const hero = `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#e9f5ef" style="width:100%;border-radius:12px;background:#e9f5ef;border:1px solid #d2e9dc;">
+    <tr><td style="padding:18px 20px;">
+      <div style="font-size:12px;font-weight:700;color:${COLORS.primary};">Sua parte nas compras e rateios</div>
+      <div style="margin-top:5px;font-size:29px;line-height:1.25;font-weight:800;color:${COLORS.primary};">${escapeHtml(formatBRLFromCents(personalSpentCents))}</div>
+      <div style="margin-top:6px;font-size:12px;line-height:1.5;color:${COLORS.muted};">${escapeHtml(formatBRLFromCents(personalRemainingCents))} pendente na sua parte</div>
+    </td></tr>
+  </table>`;
 
-  const overviewHtml = enabledSections.overview ? renderSection(
-    'Retrato do mes',
-    'Um resumo executivo para bater o olho antes de encarar a planilha.',
-    `${introCards}
-    <div style="margin-top:14px;padding:14px;border-radius:16px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:13px;line-height:1.6;">
-      ${escapeHtml(csvMeta && attachments.transactionsCsv ? `CSV anexado com ${csvMeta.rowCount} linha(s).` : 'CSV nao foi anexado neste envio.')}
-      ${analyticsUrl ? ` <a href="${escapeHtml(analyticsUrl)}" style="color:#1d4ed8;font-weight:900;text-decoration:none;">Abrir analises no app</a>` : ''}
-    </div>`
-  ) : '';
+  const cardsOverview = panel('Cartões do período', [
+    { label: 'Total das faturas', value: formatBRLFromCents(cards.totalCents) },
+    { label: 'Já pago', value: formatBRLFromCents(cards.paidCents), color: COLORS.positive },
+    { label: 'Ainda em aberto', value: formatBRLFromCents(cards.remainingCents), color: COLORS.attention }
+  ], { subtitle: 'Valores integrais dos cartões, não apenas sua parte.' });
+  const controlsOverview = controls ? panel('Controle financeiro', [
+    { label: 'Recebimentos do mês', value: formatBRLFromCents(controls.receiptsCents), color: COLORS.positive },
+    { label: 'Fixas e variáveis a pagar', value: formatBRLFromCents(controls.pendingCents), color: COLORS.attention }
+  ], { subtitle: 'Despesas fora dos cartões.' }) : '';
+  const overview = enabled.overview ? hero + `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin-top:14px;"><tr>
+    <td class="ap-mail-col" width="50%" style="width:50%;vertical-align:top;padding-right:6px;">${cardsOverview}</td>
+    <td class="ap-mail-col" width="50%" style="width:50%;vertical-align:top;padding-left:6px;">${controlsOverview || panel('Seu mês', [{ label: 'Pendente na sua parte', value: formatBRLFromCents(personalRemainingCents) }])}</td>
+  </tr></table>` : '';
 
   const cardRows = (Array.isArray(viewModel.cardsPanel) ? viewModel.cardsPanel : [])
-    .filter((item) => toSafeNumber(item.total_cents) > 0 || toSafeNumber(item.paid_cents) > 0)
+    .filter(item => toSafeNumber(item.total_cents) > 0 || toSafeNumber(item.paid_cents) > 0)
     .slice(0, 8)
-    .map((item) => [
-      item.card_name || 'Cartao',
-      formatBRLFromCents(item.total_cents),
-      formatBRLFromCents(item.paid_cents),
-      formatBRLFromCents(Math.max(0, toSafeNumber(item.total_cents) - toSafeNumber(item.paid_cents))),
-      formatDateBR(item.due_date)
-    ]);
-  const cardsHtml = enabledSections.cards ? renderSection(
-    'Compras por cartao',
-    'Total, o que ja saiu e o que ainda esta na fila de cada cartao.',
-    renderSimpleTable(['Cartao', 'Total', 'Pago', 'Falta', 'Vencimento'], cardRows)
-  ) : '';
+    .map(item => {
+      const total = toSafeNumber(item.total_cents);
+      const paid = toSafeNumber(item.paid_cents);
+      const due = formatDateBR(item.due_date);
+      return row(item.card_name || 'Cartão', formatBRLFromCents(Math.max(0, total - paid)), `Total ${formatBRLFromCents(total)} · Pago ${formatBRLFromCents(paid)}${due !== '-' ? ` · Vence ${due}` : ''}`);
+    });
+  const cardsHtml = enabled.cards ? section('Compras por cartão', compactRows(cardRows, 'Sem faturas neste período.'), 'Valor pendente por cartão. O total inclui todas as partes da fatura.') : '';
 
-  const categoryHtml = renderBarList(analytics.categories || [], { emptyText: 'Ainda nao tem categorias suficientes nesse mes.' });
-  const trendRows = (Array.isArray(analytics.monthlyTrend) ? analytics.monthlyTrend : [])
-    .slice(-5)
-    .map((point) => [point.label || shortMonthLabel(point.month, point.year), formatBRLFromCents(point.total_cents), point.is_current ? 'Mes atual' : 'Historico']);
-  const analyticsHtml = enabledSections.analytics ? renderSection(
-    'Gastos e categorias',
-    'Versao compacta das analises do periodo.',
-    `${categoryHtml}<div style="margin-top:14px;">${renderSimpleTable(['Mes', 'Gastos', 'Status'], trendRows)}</div>`
-  ) : '';
+  const categories = (Array.isArray(analytics.categories) ? analytics.categories : [])
+    .filter(item => toSafeNumber(item.total_cents) > 0).slice(0, 5);
+  const categoryRows = categories.map(item => row(item.label || 'Categoria', formatBRLFromCents(item.total_cents), item.share_pct == null ? '' : `${formatPct(item.share_pct)} dos gastos`));
+  const trend = (Array.isArray(analytics.monthlyTrend) ? analytics.monthlyTrend : []).slice(-5);
+  const trendRows = trend.map(point => row(point.label || shortMonthLabel(point.month, point.year), formatBRLFromCents(point.total_cents), point.is_current ? 'Mês selecionado' : 'Histórico'));
+  const analyticsBody = `${compactRows(categoryRows, 'Sem categorias com gastos neste mês.')}${trendRows.length ? `<div style="margin-top:14px;font-size:12px;color:${COLORS.muted};font-weight:700;">Últimos períodos</div>${compactRows(trendRows)}` : ''}`;
+  const analyticsHtml = enabled.analytics ? section('Categorias e histórico de gastos', analyticsBody, 'Categorias principais e tendência dos últimos períodos.') : '';
 
   const peopleRows = (Array.isArray(viewModel.personPanel) ? viewModel.personPanel : [])
-    .filter((item) => toSafeNumber(item.total_cents) > 0)
-    .slice(0, 10)
-    .map((item) => [item.person_name || 'Pessoa', formatBRLFromCents(item.total_cents)]);
-  const peopleHtml = enabledSections.people ? renderSection(
-    'Divisão por pessoa',
-    'Distribuição local das compras, sem controle de recebimentos.',
-    renderSimpleTable(['Pessoa', 'Total atribuído'], peopleRows)
-  ) : '';
+    .filter(item => toSafeNumber(item.total_cents) > 0).slice(0, 10)
+    .map(item => row(item.person_name || 'Pessoa', formatBRLFromCents(item.total_cents)));
+  const peopleHtml = enabled.people ? section('Distribuição por pessoa', compactRows(peopleRows, 'Sem valores distribuídos neste período.'), 'Valores atribuídos nas compras; não representam recebimentos.') : '';
 
-  const ctaHtml = analyticsUrl
-    ? `<a href="${escapeHtml(analyticsUrl)}" style="display:inline-block;margin-top:22px;padding:14px 20px;border-radius:16px;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:900;font-size:15px;">Abrir analises no AcerttaPay</a>`
+  const csvHtml = csvAttached
+    ? `<p style="margin:18px 0 0;font-size:12px;line-height:1.5;color:${COLORS.muted};">CSV de compras anexado: ${escapeHtml(csvMeta.filename || 'compras.csv')} · ${escapeHtml(csvMeta.rowCount)} linha(s).</p>`
     : '';
-  const appLinkHtml = appUrl
-    ? `<div style="margin-top:18px;color:#64748b;font-size:12px;line-height:1.6;word-break:break-all;">Link do app: ${escapeHtml(appUrl)}</div>`
-    : '';
+  const html = renderEmailLayout({
+    eyebrow: 'Resumo mensal',
+    heading: `Seu resumo de ${monthLabel.toLocaleLowerCase('pt-BR')}`,
+    preheader: preview,
+    appUrl,
+    ctaHref: safeHttpUrl(analyticsUrl) || safeHttpUrl(appUrl),
+    ctaLabel: 'Abrir resumo no AcerttaPay',
+    contentHtml: intro + overview + cardsHtml + analyticsHtml + peopleHtml + csvHtml,
+    footer: 'Resumo automático do AcerttaPay. Consulte o aplicativo para detalhes e valores atualizados.'
+  });
 
-  const html = `<!doctype html>
-<html lang="pt-BR">
-  <body style="margin:0;padding:24px;background:#f1f5f9;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a;">
-    <div style="max-width:680px;margin:0 auto;background:#ffffff;border-radius:28px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 20px 45px rgba(15,23,42,.08);">
-      <div style="padding:28px 28px 20px;background:linear-gradient(135deg,#0f172a,#2563eb);color:#ffffff;">
-        <div style="font-size:12px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;opacity:.82;">Resumo financeiro mensal</div>
-        <h1 style="margin:14px 0 0;font-size:30px;line-height:1.15;">${escapeHtml(headingName)}</h1>
-        <p style="margin:12px 0 0;font-size:15px;line-height:1.65;color:#dbeafe;">Seu raio-x de ${escapeHtml(monthLabel)} chegou. Sem bronca, sem susto: so o mapa para decidir o proximo passo.</p>
-      </div>
-      <div style="padding:28px;">
-        <div style="display:inline-block;border-radius:999px;background:#e0f2fe;color:#075985;padding:8px 12px;font-size:12px;font-weight:900;">${escapeHtml(statusLabel)} - gerado em ${escapeHtml(generatedAtLabel)}</div>
-        ${overviewHtml}
-        ${cardsHtml}
-        ${analyticsHtml}
-        ${peopleHtml}
-        ${ctaHtml}
-        ${appLinkHtml}
-        <p style="margin:24px 0 0;color:#64748b;font-size:12px;line-height:1.7;">Dica de bolso: se o email cair em Promocoes ou Spam, ele so foi passear. Marque como confiavel para o proximo resumo chegar mais rapido.</p>
-      </div>
-    </div>
-  </body>
-</html>`;
-
-  const textLines = [
-    headingName,
-    `Seu resumo financeiro de ${monthLabel} chegou.`,
-    `${statusLabel} - gerado em ${generatedAtLabel}`,
-    ...buildTextLines('Retrato do mes', enabledSections.overview ? [
-      `Cartoes proprios: ${formatBRLFromCents(cardsSummary.totalCents)}`,
-      `Ja pago: ${formatBRLFromCents(cardsSummary.paidCents)}`,
-      `Meu mes: ${formatBRLFromCents(personalSpentCents)}`
+  const text = [
+    `Seu resumo de ${monthLabel}`,
+    `${periodStatus}${generatedLabel ? ` · Atualizado em ${generatedLabel}` : ''}`,
+    ...(enabled.overview ? [
+      '', 'Visão geral',
+      `Sua parte nas compras e rateios: ${formatBRLFromCents(personalSpentCents)}`,
+      `Pendente na sua parte: ${formatBRLFromCents(personalRemainingCents)}`,
+      `Total das faturas: ${formatBRLFromCents(cards.totalCents)}`,
+      `Já pago: ${formatBRLFromCents(cards.paidCents)}`,
+      `Faturas em aberto: ${formatBRLFromCents(cards.remainingCents)}`,
+      ...(controls ? [
+        `Recebimentos do mês (fora dos cartões): ${formatBRLFromCents(controls.receiptsCents)}`,
+        `Fixas e variáveis a pagar: ${formatBRLFromCents(controls.pendingCents)}`
+      ] : [])
     ] : []),
-    ...buildTextLines('Cartoes', enabledSections.cards ? cardRows.map((row) => `${row[0]} - total ${row[1]}, pago ${row[2]}, falta ${row[3]}`) : []),
-    ...buildTextLines('Categorias', enabledSections.analytics ? (analytics.categories || []).slice(0, 5).map((item) => `${item.label}: ${formatBRLFromCents(item.total_cents)}`) : []),
-    ...buildTextLines('Divisão por pessoa', enabledSections.people ? peopleRows.map((row) => `${row[0]} - total ${row[1]}`) : []),
-    attachments.transactionsCsv && csvMeta ? '' : '',
-    attachments.transactionsCsv && csvMeta ? `CSV anexado: ${csvMeta.filename} com ${csvMeta.rowCount} linha(s).` : '',
-    analyticsUrl ? `Abrir analises: ${analyticsUrl}` : '',
-    appUrl ? `Abrir app: ${appUrl}` : ''
-  ].filter((line) => line !== false && line != null).join('\n');
+    ...(enabled.cards ? ['', 'Compras por cartão', ...cardRows.map((_, i) => {
+      const item = (viewModel.cardsPanel || []).filter(card => toSafeNumber(card.total_cents) > 0 || toSafeNumber(card.paid_cents) > 0)[i];
+      return `${item?.card_name || 'Cartão'}: total ${formatBRLFromCents(item?.total_cents)}, pago ${formatBRLFromCents(item?.paid_cents)}, pendente ${formatBRLFromCents(Math.max(0, toSafeNumber(item?.total_cents) - toSafeNumber(item?.paid_cents)))}`;
+    })] : []),
+    ...(enabled.analytics ? ['', 'Categorias', ...categories.map(item => `${item.label}: ${formatBRLFromCents(item.total_cents)}`),
+      'Últimos períodos', ...trend.map(point => `${point.label || shortMonthLabel(point.month, point.year)}: ${formatBRLFromCents(point.total_cents)}`)] : []),
+    ...(enabled.people ? ['', 'Distribuição por pessoa', ...peopleRows.map((_, i) => {
+      const item = (viewModel.personPanel || []).filter(p => toSafeNumber(p.total_cents) > 0)[i];
+      return `${item?.person_name || 'Pessoa'}: ${formatBRLFromCents(item?.total_cents)}`;
+    })] : []),
+    ...(csvAttached ? ['', `CSV anexado: ${csvMeta.filename} (${csvMeta.rowCount} linha(s)).`] : []),
+    ...(safeHttpUrl(analyticsUrl) ? ['', `Abrir resumo: ${analyticsUrl}`] : []),
+    ...(safeHttpUrl(appUrl) ? [`Abrir aplicativo: ${appUrl}`] : [])
+  ].join('\n');
 
   return {
     subject,
     preview,
     html,
-    text: textLines,
+    text,
     audit: {
-      month,
-      year,
-      statusLabel,
-      cardsTotalCents: cardsSummary.totalCents,
+      month, year, statusLabel: periodStatus,
+      cardsTotalCents: cards.totalCents,
+      cardsPaidCents: cards.paidCents,
+      peopleTotalCents: people.totalCents,
       personalSpentCents,
-      csvAttached: !!(attachments.transactionsCsv && csvMeta),
-      csvRowCount: csvMeta ? csvMeta.rowCount : 0,
-      sections: enabledSections
+      financeReceiptsCents: controls?.receiptsCents ?? null,
+      financePendingCents: controls?.pendingCents ?? null,
+      csvAttached,
+      csvRowCount: csvAttached ? Number(csvMeta.rowCount || 0) : 0,
+      sections: enabled
     }
   };
 }
 
-module.exports = {
-  buildMonthlySummaryEmailTemplate,
-  monthLongLabel,
-  shortMonthLabel
-};
+module.exports = { buildMonthlySummaryEmailTemplate, monthLongLabel, shortMonthLabel };

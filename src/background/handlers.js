@@ -8,7 +8,7 @@ function registerBackgroundHandlers(queue,deps) {
     parseMonthYear,buildMonthlyReviewViewModel,buildMonthTransactionsCsvExport,getEmailRuntimeConfig,
     isEmailConfigured,normalizeEmail,buildAppUrl,createEmailDeliveryEvent,finalizeEmailDeliveryEvent,
     getNextEmailAttemptNo,sendEmail,logEmailFlowError,buildEmailTransportLogContext,
-    createServerBackup,pluggyL5SchedulerService} = deps;
+    createServerBackup,pluggyL5SchedulerService,financeControlService} = deps;
 
   queue.register('whatsapp_summary',async ({userId,payload}) => {
     if (!getUserRecord(userId,{includeDeleted:false}) || !isAdminUser(userId))
@@ -30,7 +30,7 @@ function registerBackgroundHandlers(queue,deps) {
     const service = createMonthlyEmailSummaryService({parseMonthYear,buildMonthlyReviewViewModel,
       buildMonthTransactionsCsvExport,getEmailRuntimeConfig,isEmailConfigured,normalizeEmail,
       buildAppUrl,createEmailDeliveryEvent,finalizeEmailDeliveryEvent,getNextEmailAttemptNo,
-      sendEmail,logEmailFlowError,buildEmailTransportLogContext});
+      sendEmail,logEmailFlowError,buildEmailTransportLogContext,financeControlService});
     await service.sendMonthlySummaryEmail({user:currentUser,
       params:{year:payload.year,month:payload.month},body:payload.body,urlsOverride:payload.urls});
     return {message:'Resumo enviado por e-mail.',result:{href:'/geral'}};

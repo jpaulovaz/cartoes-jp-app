@@ -1919,7 +1919,7 @@
   function resetMonthlyEmailForm(form) {
     if (!(form instanceof HTMLFormElement)) return;
     form.querySelectorAll('input[type="checkbox"]').forEach((input) => {
-      if (input instanceof HTMLInputElement) input.checked = true;
+      if (input instanceof HTMLInputElement) input.checked = input.defaultChecked;
     });
   }
 

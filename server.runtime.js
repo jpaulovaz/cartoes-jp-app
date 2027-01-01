@@ -12921,7 +12921,8 @@ registerMonthlyEmailSummaryRoutes(app, {
   getNextEmailAttemptNo,
   sendEmail,
   logEmailFlowError,
-  buildEmailTransportLogContext
+  buildEmailTransportLogContext,
+  financeControlService
 });
 
 function getPersonStatementExportData(userId, month, year, personId, itemOrder = "oldest") {
@@ -13082,7 +13083,7 @@ require('./src/background/handlers').registerBackgroundHandlers(backgroundJobQue
   getEmailRuntimeConfig,isEmailConfigured,normalizeEmail,buildAppUrl,
   createEmailDeliveryEvent,finalizeEmailDeliveryEvent,getNextEmailAttemptNo,
   sendEmail,logEmailFlowError,buildEmailTransportLogContext,
-  createServerBackup,pluggyL5SchedulerService
+  createServerBackup,pluggyL5SchedulerService,financeControlService
 });
 app.use(createBackgroundRoutes({ queue:backgroundJobQueue, ensureAuthenticated }));
 

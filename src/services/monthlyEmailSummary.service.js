@@ -48,8 +48,26 @@ function normalizeSections(rawSections = {}) {
 function normalizeAttachments(rawAttachments = {}) {
   const source = rawAttachments && typeof rawAttachments === 'object' ? rawAttachments : {};
   return {
-    transactionsCsv: source.transactionsCsv !== false
+    // Financial transaction exports are explicit opt-in, never implicit.
+    transactionsCsv: source.transactionsCsv === true
   };
+}
+
+function financeControlForEmail(view, month, year) {
+  if (!view) return null;
+  const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+  if (view.month !== monthKey) throw new Error('MONTHLY_EMAIL_FINANCE_MONTH_MISMATCH');
+  const cents = (value) => {
+    const number = Number(value ?? 0);
+    if (!Number.isSafeInteger(number) || number < 0) throw new Error('INVALID_MONTHLY_EMAIL_FINANCE_CENTS');
+    return number;
+  };
+  const receipts = cents(view.summary?.receipts?.total);
+  const fixedPending = cents(view.summary?.fixed?.pending);
+  const variablePending = cents(view.summary?.variables?.pending);
+  const pending = fixedPending + variablePending;
+  if (!Number.isSafeInteger(pending)) throw new Error('INVALID_MONTHLY_EMAIL_FINANCE_CENTS');
+  return {month: monthKey, receiptsCents: receipts, pendingCents: pending};
 }
 
 function validateSelfOnlyPayload(body = {}) {
@@ -85,6 +103,7 @@ function buildSafePayloadForAudit({ month, year, sections, attachments, csvMeta,
 
 function createMonthlyEmailSummaryService(deps = {}) {
   const repository = deps.repository || createMonthlyEmailSummaryRepository(deps);
+  const financeControlService = deps.financeControlService || null;
 
   async function sendMonthlySummaryEmail({ user = {}, params = {}, body = {}, req = null, urlsOverride = null, validateOnly = false } = {}) {
     const parsed = repository.parseMonthYear(params.month, params.year);
@@ -121,6 +140,9 @@ function createMonthlyEmailSummaryService(deps = {}) {
     assertCooldown(cooldownKey);
 
     const viewModel = repository.buildMonthlyReviewViewModel(userId, month, year);
+    const financeControl = financeControlService && typeof financeControlService.monthView === 'function'
+      ? financeControlForEmail(financeControlService.monthView(userId, year, month), month, year)
+      : null;
     let csvExport = null;
     let csvMeta = null;
     const mailAttachments = [];
@@ -150,6 +172,7 @@ function createMonthlyEmailSummaryService(deps = {}) {
 
     const template = buildMonthlySummaryEmailTemplate({
       viewModel,
+      financeControl,
       sections,
       attachments,
       recipientName: currentUser.name || safeRecipientEmail.split('@')[0],

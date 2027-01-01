@@ -128,7 +128,7 @@ const BASE_MESSAGE_CATALOG = [
     flow: 'Admin / convite',
     purpose: 'Boas-vindas / acesso liberado',
     defaultTitle: 'Seu acesso ao {app} foi liberado',
-    defaultBody: 'Oi[, {nome}]!\n\n{admin_ou_sistema} liberou o seu acesso ao {app}.\nSeu perfil entrou como {perfil}.\n\nPara entrar, use a mesma conta Google deste e-mail.\nNada de senha por e-mail nem código temporário: é só entrar com a conta Google certa.\n\nEntrar no {app}: {link_login}[\n\nRecado do admin:\n{recado_admin}]',
+    defaultBody: 'Olá[, {nome}]!\n\n{admin_ou_sistema} liberou seu acesso ao {app}.\nSeu perfil é {perfil}.\n\nPara entrar, use a conta Google vinculada a este e-mail.\nAcessar o {app}: {link_login}[\n\nRecado do administrador:\n{recado_admin}]',
     variables: [
       { name: 'app', required: true, fields: ['title', 'body'] },
       { name: 'nome', required: false, fields: ['body'] },
@@ -147,7 +147,7 @@ const BASE_MESSAGE_CATALOG = [
     flow: 'Admin / teste SMTP',
     purpose: 'Teste técnico de e-mail',
     defaultTitle: 'Teste de e-mail do {app}',
-    defaultBody: 'Oi[, {nome}]!\n\n{admin_ou_time} acabou de testar a trilha de e-mail do {app}.\n\nSe esta mensagem chegou, o SMTP já está pronto para mandar os boas-vindas do Admin.[\n\nLink atual de entrada: {link_login}]',
+    defaultBody: 'Olá[, {nome}]!\n\n{admin_ou_time} solicitou um teste de envio pelo {app}.\n\nSe você recebeu esta mensagem, o envio de e-mails está funcionando.[\n\nLink de entrada: {link_login}]',
     variables: [
       { name: 'app', required: true, fields: ['title', 'body'] },
       { name: 'nome', required: false, fields: ['body'] },

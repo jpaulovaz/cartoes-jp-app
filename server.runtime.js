@@ -4,6 +4,7 @@ const fs = require("fs");
 const fsp = fs.promises;
 const os = require("os");
 const crypto = require('crypto');
+const performanceMonitor = require('./src/observability/performance');
 const express = require("express");
 const multer = require("multer");
 const axios = require('axios');
@@ -2080,7 +2081,8 @@ async function runDatabaseMaintenanceSweep() {
   if (databaseMaintenanceRunning) return null;
   databaseMaintenanceRunning = true;
   try {
-    const result = databaseMaintenanceService.run({ vacuum: false });
+    const result = performanceMonitor.measureSync('db.maintenance', () =>
+      databaseMaintenanceService.run({ vacuum: false }));
     return result;
   } catch (error) {
     console.error('[db-maintenance] Falha na manutenção automática:', error?.message || error);
@@ -2139,11 +2141,13 @@ function restartRecurringScheduler() {
   const intervalMs = RECURRING_SYNC_INTERVAL_MINUTES * 60 * 1000;
 
   recurringSchedulerInitialHandle = setTimeout(() => {
-    runRecurringTransactionSweep().catch((err) => console.error('Falha no aquecimento das recorrentes do mês:', err?.message || err));
+    performanceMonitor.measureAsync('recurrence.sweep', () => runRecurringTransactionSweep())
+      .catch((err) => console.error('Falha no aquecimento das recorrentes do mês:', err?.message || err));
   }, RECURRING_SYNC_INITIAL_DELAY_MS);
 
   recurringSchedulerIntervalHandle = setInterval(() => {
-    runRecurringTransactionSweep().catch((err) => console.error('Falha no job automático das recorrentes do mês:', err?.message || err));
+    performanceMonitor.measureAsync('recurrence.sweep', () => runRecurringTransactionSweep())
+      .catch((err) => console.error('Falha no job automático das recorrentes do mês:', err?.message || err));
   }, intervalMs);
 }
 
@@ -4480,6 +4484,8 @@ app.use((req, res, next) => {
   }
   next();
 });
+// Opt-in diagnostic scope: after X-Request-Id, before sessions and financial routes.
+app.use(performanceMonitor.middleware);
 
 // --- CONFIGURAÇÃO DE SESSÃO E AUTH ---
 app.use(session({
@@ -4752,7 +4758,7 @@ app.use((req, res, next) => {
   res.once('finish', () => {
     const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1e6;
     if (elapsedMs < thresholdMs) return;
-    const pathName = String(req.path || '/');
+    const pathName = performanceMonitor.routeGroup(req.path);
     console.warn(`[slow-request] ${String(req.method || 'GET').toUpperCase()} ${pathName} ${Math.round(elapsedMs)}ms status=${res.statusCode}`);
   });
   return next();
@@ -6870,8 +6876,10 @@ function queueUnassignedPurchaseDiscovery(userId) {
   const safeUserId = Number(userId || 0);
   if (!safeUserId) return;
   setImmediate(() => {
-    try { runUnassignedPurchaseDiscovery({ userIds: [safeUserId] }); }
-    catch (error) { console.error('[purchase-attention] Falha no aviso imediato:', error?.message || error); }
+    try {
+      performanceMonitor.measureSync('attention.unassignedDiscovery', () =>
+        runUnassignedPurchaseDiscovery({ userIds: [safeUserId] }));
+    } catch (error) { console.error('[purchase-attention] Falha no aviso imediato:', error?.message || error); }
   });
 }
 
@@ -6879,7 +6887,8 @@ async function runPurchaseAttentionSweep(options = {}) {
   if (purchaseAttentionSweepRunning) return null;
   purchaseAttentionSweepRunning = true;
   try {
-    return await purchaseAttentionService.runPurchaseAttentionSweep(options);
+    return await performanceMonitor.measureAsync('attention.sweep', () =>
+      purchaseAttentionService.runPurchaseAttentionSweep(options));
   } finally {
     purchaseAttentionSweepRunning = false;
   }
@@ -8486,12 +8495,13 @@ app.use((req,res,next)=>{
   if(!req.user?.id||!['POST','PUT','PATCH','DELETE'].includes(req.method)||
      !/^\/(?:month|txn|import|cards|pluggy|sharing)(?:\/|$)/.test(req.path))return next();
   const ownerUserId=Number(req.user.id);
-  res.once('finish',()=>{
+  res.once('finish',performanceMonitor.bind(()=>{
     if(res.statusCode>=400)return;
-    try{purchaseSharingService.syncForOwner(ownerUserId,{notify:true});}catch(error){
+    try{performanceMonitor.measureSync('sharing.postResponse', () =>
+      purchaseSharingService.syncForOwner(ownerUserId,{notify:true}));}catch(error){
       console.error('Falha na sincronização de compartilhamentos:',error?.message||error);
     }
-  });
+  }));
   next();
 });
 app.use(createSettingsPluggyMiddleware(db));

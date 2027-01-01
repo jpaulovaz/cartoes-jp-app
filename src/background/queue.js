@@ -1,6 +1,7 @@
 'use strict';
 const { createBackgroundJobRepository } = require('./repository');
 const { createJobCipher } = require('./crypto');
+const performanceMonitor = require('../observability/performance');
 const MAX_PAYLOAD_BYTES = 25 * 1024 * 1024;
 const ALLOWED = new Set(['whatsapp_summary','monthly_email','manual_backup','pluggy_check']);
 
@@ -47,14 +48,18 @@ function createBackgroundQueue(db, { cipher, logger = console, onCompleted = nul
     if (working) return;
     working = true;
     try {
-      const row = repository.claimOne();
+      const row = performanceMonitor.measureSync('background.claim', () => repository.claimOne());
       if (!row) return;
+      const claimedAt = Date.now();
+      const waitMs = Math.max(0, claimedAt - new Date(row.created_at).getTime()) || 0;
+      const handlerStart = process.hrtime.bigint();
       let status = 'done', result = null, message = '';
       try {
         const handler = handlers.get(row.kind);
         if (!handler) throw new Error('BACKGROUND_JOB_HANDLER_MISSING');
         const payload = payloadCipher.decrypt(row.payload_json,`${row.user_id}:${row.kind}:${row.scope_key}`);
-        const outcome = await handler({userId:row.user_id,payload,jobId:row.id});
+        const outcome = await performanceMonitor.measureAsync('background.handler', () =>
+          handler({userId:row.user_id,payload,jobId:row.id}));
         result = outcome?.result || null;
         message = String(outcome?.message || 'Operação concluída.').slice(0,280);
       } catch (error) {
@@ -62,8 +67,14 @@ function createBackgroundQueue(db, { cipher, logger = console, onCompleted = nul
         message = String(error?.publicMessage || 'Não foi possível concluir a operação.').slice(0,280);
         logger.error?.('[background-job] failed',row.kind,row.id,error?.code||error?.message||'UNKNOWN');
       }
-      if (repository.complete(row.id,status,message,result) === 1) {
-        await notify({id:row.id,userId:row.user_id,kind:row.kind,status,message,result});
+      const handlerMs = Number(process.hrtime.bigint() - handlerStart) / 1e6;
+      try {
+        if (performanceMonitor.measureSync('background.complete', () =>
+          repository.complete(row.id,status,message,result)) === 1) {
+          await notify({id:row.id,userId:row.user_id,kind:row.kind,status,message,result});
+        }
+      } finally {
+        performanceMonitor.jobFinished({kind:row.kind,status,waitMs,handlerMs});
       }
     } finally {working = false;}
   }

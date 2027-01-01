@@ -1,12 +1,33 @@
-# AcerttaPay — 8.16.1
+# AcerttaPay — 8.16.2
 
-Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.1** corrige a interpretação de transações Pluggy com horário artificial
+Aplicativo financeiro Node.js, Express, EJS, SQLite e PWA. **Versão 8.16.2** adiciona diagnóstico opt-in de desempenho e concorrência, sem alterar contratos financeiros, schema, dependências npm ou assets PWA. A 8.16.1 corrige a interpretação de transações Pluggy com horário artificial
 `00:00:00Z`, preservando o dia bancário sem exceções por instituição. Outros instantes
 continuam convertidos para São Paulo. A versão 8.16.0 havia ampliado as variáveis
 da Central de Mensagens, mantendo os 60 modelos e os nomes personalizados.
 
-**Base:** 8.16.0 (após a limpeza 8.15.2). Pré-Produção até homologação explícita.
+**Base:** 8.16.1 consolidada (após a limpeza 8.15.2). Pré-Produção até homologação explícita.
 Sem alteração de centavos, regras de competência, schema SQLite ou dependências npm.
+
+### Desempenho e concorrência — instrumento de diagnóstico (8.16.2)
+
+- Opt-in em `.env`: `ACERTTAPAY_PERF_ENABLED=1`; SQL principal adicional:
+  `ACERTTAPAY_PERF_SQL=1`. **Ambos permanecem desligados por padrão**.
+- Logs estruturados `[ap-perf]` medem HTTP (por grupo de rota), SQL agregado (incluindo contagens `SQLITE_BUSY`),
+  reconciliação após resposta, descoberta de compras sem pessoa, fila, recorrências,
+  manutenção SQLite, sincronizações Pluggy agendadas e Event Loop.
+  Não incluem ID de usuário/compra, URL detalhada, texto SQL, parâmetros nem valores.
+- A métrica `postFinishTurnMs` mede atraso até a próxima iteração, **não** exclusivamente
+  tempo de reconciliação. Os spans `sharing.postResponse` e `attention.unassignedDiscovery`
+  identificam tempos específicos. SQL amostrado cobre a conexão principal e métodos
+  `.prepare/.get/.all/.run/.iterate/.exec/.pragma`; conexões independentes não são cobertas.
+- `node scripts/perf-report.js logs.txt` resume amostras p50/p95/p99.
+- `npm run test:performance` (Node 22+, banco SQLite **sintético** em diretório temporário)
+  testa a instrumentação e concorrência SQLite isolada; **não** valida automaticamente os
+  fluxos financeiros HTTP reais. A coleta desses fluxos precisa ocorrer em Pré-Produção
+  controlada, com cópia fictícia dos dados e revisão de integridade.
+- Não instalar cluster, Workers, migrar banco, mudar tela ou rateios nesta fase.
+- Ver [release 8.16.2](docs/releases/8.16.2.md) e
+  [continuidade 8.16.2](docs/CONTINUIDADE_8.16.2.md).
 
 ### Pluggy — data bancária sem horário (8.16.1)
 
@@ -52,7 +73,7 @@ exigem rastreabilidade. Não deduplicar compras somente por igualdade de descri�
 ## Instalação nova
 
 Requisitos: Node.js compatível com `better-sqlite3`, npm, SQLite e acesso aos provedores
-configurados. Recomenda-se Node.js 20 LTS ou superior compatível com as dependências.
+configurados. Recomenda-se uma linha LTS suportada e compatível com as dependências nativas. Node 20 está fora de suporte; a atualização de runtime requer validação separada.
 
 ```bash
 npm ci
@@ -66,27 +87,27 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.1
+## Atualização na Pré-Produção — 8.16.2
 
-1. Aplicar o ZIP incremental sobre **8.16.0**, conferir diff e versões `package.json`/lockfile;
-   commit/push na branch `desenvolvimento`.
-2. No servidor, após confirmar que não há sincronização/reconexão em andamento:
+1. Aplicar o ZIP incremental sobre **8.16.1** e revisar o diff.
+2. Commit/push da branch adequada; no servidor `git pull --ff-only`.
+3. Verificar `package.json` e lockfile em 8.16.2; `node --check server.runtime.js`.
+4. Sem migration, `npm ci` ou mudança obrigatória de `.env`. Reiniciar o serviço
+   via `pm2 restart acerttapay`. O PWA não mudou, sem nova versão de cache.
+5. Diagnóstico opt-in: adicionar `ACERTTAPAY_PERF_ENABLED=1` e opcionalmente
+   `ACERTTAPAY_PERF_SQL=1` apenas no ambiente de Pré-Produção e executar
+   `pm2 restart acerttapay --update-env` após configuração. Reverter ambas a zero
+   e reiniciar ao encerrar a janela de coleta.
 
-```bash
-cd /opt/cartoes-jp-app
-git pull --ff-only
-sh scripts/install-preprod-8.16.1.sh --dry-run
-sh scripts/install-preprod-8.16.1.sh --execute
-```
-
-O instalador verifica versão, sintaxe e regressões de data, faz backup SQLite consistente
-em WAL e reinicia o PM2. Não há migration, `npm ci`, mudança de `.env` nem cache PWA novo.
-Para atualizar o catálogo de mensagens, ver [notas 8.16.0](docs/releases/8.16.0.md).
+Antes de testar duas ações financeiras simultâneas, usar dados fictícios em banco isolado,
+sem integrações reais. Não executar testes de carga contra Produção, Pluggy, n8n,
+WhatsApp ou Gemini. Ver protocolo, metas e limites em `docs/releases/8.16.2.md`.
 
 ## Testes e verificações
 
 ```bash
 npm test
+npm run test:performance   # Node 22+
 npm run verify:refactor
 npm run verify:deployment
 npm run verify:ui-theme

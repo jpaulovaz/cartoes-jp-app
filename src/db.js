@@ -2,6 +2,8 @@ const path = require('path');
 const fs = require('fs');
 const Database = require('better-sqlite3');
 const { getRuntimeConfig } = require('./bootstrap/runtimeConfig');
+const performanceMonitor = require('./observability/performance');
+const { instrumentSqlite } = require('./observability/sqliteMetrics');
 
 const { dbPath } = getRuntimeConfig();
 
@@ -20,5 +22,6 @@ ensureDatabaseDirectory(dbPath);
 
 const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
+instrumentSqlite(db, performanceMonitor);
 
 module.exports = db;

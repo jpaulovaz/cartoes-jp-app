@@ -1,6 +1,6 @@
 {
   "name": "acerttapay-app",
-  "version": "8.16.1",
+  "version": "8.16.2",
   "pwaAssetVersion": "8.16.0",
   "main": "server.js",
   "scripts": {
@@ -20,7 +20,8 @@
     "db:vacuum": "node scripts/database-maintenance.js --vacuum",
     "pluggy:backfill-categories": "node scripts/backfill-pluggy-categories.js",
     "verify:rebrand": "node scripts/verify-rebrand-v73.js",
-    "pluggy:reset-preprod": "node scripts/reset-pluggy-preprod.js"
+    "pluggy:reset-preprod": "node scripts/reset-pluggy-preprod.js",
+    "test:performance": "node --test tests/performance/v8-16-2-telemetry.test.js tests/performance/v8-16-2-sqlite-concurrency-synthetic.test.js"
   },
   "dependencies": {
     "@simplewebauthn/server": "^8.3.5",

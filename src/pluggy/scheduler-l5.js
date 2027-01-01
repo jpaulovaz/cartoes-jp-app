@@ -1,4 +1,5 @@
 'use strict';
+const performanceMonitor = require('../observability/performance');
 function createPluggyScheduler(service,{initialDelayMs=20000,checkIntervalMs=5*60*1000,logger=console}={}){
   let initialHandle=null,intervalHandle=null,running=false;
   async function sweep(at=new Date()){
@@ -8,7 +9,8 @@ function createPluggyScheduler(service,{initialDelayMs=20000,checkIntervalMs=5*6
     try{
       for(const item of service.dueItems(at)){
         try{
-          const out=await service.syncAndReconcile(item.user_id,item.item_id,{triggerKind:'scheduled'});
+          const out=await performanceMonitor.measureAsync('pluggy.scheduledItem', () =>
+            service.syncAndReconcile(item.user_id,item.item_id,{triggerKind:'scheduled'}));
           result.processed++;result.items.push({userId:item.user_id,itemId:item.item_id,ok:true,...out});
         }catch(error){
           result.failed++;result.items.push({userId:item.user_id,itemId:item.item_id,ok:false,error:error?.code||error?.message||'SYNC_FAILED'});

@@ -1,0 +1,11 @@
+# Continuidade — AcerttaPay 8.16.2 (Fase A de desempenho)
+
+- **Baseline consolidada recebida:** 8.16.1, package.json e lockfile conferidos. **Nova entrega:** PATCH incremental 8.16.2. Instalação/homologação ainda não confirmadas.
+- **Aprovado nesta etapa:** instrumentação causal de concorrência e ensaio reproduzível de banco sintético. Nenhuma alteração de semântica financeira, interface, arquitetura multi-processo, migrations ou dependências.
+- **Diagnóstico anterior:** após responder, algumas rotas disparam `syncForOwner()` global; `/month` recalcula todo o mês; fila e rotinas partilham Event Loop; há controles de edição no frontend. Não presumir que todas as rotas passem pelo middleware de compartilhamento: ordem de registro importa.
+- **Arquivos:** `src/observability/{performance,sqliteMetrics}.js`, `src/db.js`, `server.runtime.js`, `src/background/queue.js`, `src/pluggy/scheduler-l5.js`, scripts/tests e docs; .env.example documenta flags desativadas. `pwaAssetVersion` continua 8.16.0.
+- **O que a telemetria confirma:** latências e eventloop quando ativada em Pré-Produção; contagem e duração de SQL na conexão principal; duração do pós-resposta, da fila, dos agendamentos Pluggy, recorrências e manutenção do banco. Sem dados reais, os logs serão somente do ensaio do ambiente.
+- **Próxima investigação:** medições comparativas em ambiente clonado/sintético, com fluxos reais autenticados do AcerttaPay e observação do frontend; mapear cada rota atendida pelo middleware. Só depois aprovar otimização direcionada de `syncForOwner`, alterações de rateio/pós-commit e consulta mensal.
+- **Pendência já existente:** `verify:refactor`, `verify:deployment` e `verify:ui-theme` contêm contratos/versões antigas e devem ser revisados de forma fundamentada; não maquiar falhas. Teste de refresh baseado em LF falha com o CRLF original, que foi mantido.
+- **Limitação do ambiente da geração:** npm ci não concluiu por falta de resolução DNS (`EAI_AGAIN`); suíte que requer dependências nativas não equivale a teste de integração executado. Testes `node:sqlite` requerem Node 22+; servidor com Node 20 mantém essa limitação de teste.
+- **Rollback:** desabilitar flags do diagnóstico/restart, ou reverter 8.16.2 para 8.16.1/restart. Nenhuma migração ou rollback de dados.

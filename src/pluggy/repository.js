@@ -192,7 +192,9 @@ function createRepository(db) {
     const stagedReplacement=replacement&&(!Number(remoteItem.auto_sync_enabled)||Number(remoteItem.replacement_review_required)===1);
     const markLegacySeen=replacement?db.prepare(`UPDATE pluggy_item_replacement_legacy SET last_seen_run_id=?
       WHERE user_id=? AND local_item_id=? AND kind=? AND local_account_id=? AND local_record_id=?`):null;
-    const hasAvailableCreditLimit = tableColumns('pluggy_accounts').has('available_credit_limit_cents');
+    const creditColumns = tableColumns('pluggy_accounts');
+    const hasAvailableCreditLimit = creditColumns.has('available_credit_limit_cents');
+    const hasCreditLimit = creditColumns.has('credit_limit_cents');
     const transactionColumns = tableColumns('pluggy_transactions');
     const hasCategoryMetadata = ['category_name','category_id'].every(name => transactionColumns.has(name));
     const hasMerchantMetadata = ['merchant_cnpj','merchant_name','merchant_business_name'].every(name => transactionColumns.has(name));
@@ -203,16 +205,16 @@ function createRepository(db) {
     if (hasCategoryMetadata) transactionInsertColumns.push('category_name','category_id');
     if (hasMerchantMetadata) transactionInsertColumns.push('merchant_cnpj','merchant_name','merchant_business_name');
     const statements = {
-      accounts: hasAvailableCreditLimit
-        ? db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json,available_credit_limit_cents) VALUES (?,?,?,?,?,?,?,?,?,?)
-          ON CONFLICT(user_id,item_id,account_id) DO UPDATE SET
-          name=excluded.name,last4=excluded.last4,brand=excluded.brand,level=excluded.level,
-          account_status=excluded.account_status,additional_cards_json=excluded.additional_cards_json,
-          available_credit_limit_cents=excluded.available_credit_limit_cents`)
-        : db.prepare(`INSERT INTO pluggy_accounts(user_id,item_id,account_id,name,last4,brand,level,account_status,additional_cards_json) VALUES (?,?,?,?,?,?,?,?,?)
-          ON CONFLICT(user_id,item_id,account_id) DO UPDATE SET
-          name=excluded.name,last4=excluded.last4,brand=excluded.brand,level=excluded.level,
-          account_status=excluded.account_status,additional_cards_json=excluded.additional_cards_json`),
+      // The optional limits belong to the remote CREDIT Account; a bill's
+      // total/balance must never replace either one.
+      accounts: (() => {
+        const columns = ['user_id','item_id','account_id','name','last4','brand','level','account_status','additional_cards_json'];
+        if (hasAvailableCreditLimit) columns.push('available_credit_limit_cents');
+        if (hasCreditLimit) columns.push('credit_limit_cents');
+        const updates = columns.slice(3).map(name => `${name}=excluded.${name}`).join(',');
+        return db.prepare(`INSERT INTO pluggy_accounts(${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})
+          ON CONFLICT(user_id,item_id,account_id) DO UPDATE SET ${updates}`);
+      })(),
       bills: db.prepare(`INSERT INTO pluggy_bills(user_id,item_id,account_id,bill_id,due_date,closing_date,total_cents) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,item_id,account_id,bill_id) DO UPDATE SET
           due_date=excluded.due_date,closing_date=excluded.closing_date,total_cents=excluded.total_cents`),
       transactions: db.prepare(`INSERT INTO pluggy_transactions(${transactionInsertColumns.join(',')})
@@ -254,6 +256,7 @@ function createRepository(db) {
         const accountArgs=[userId, itemId, accountId, shortText(a.name || a.marketingName, 100),
           last4(a.number), shortText(a.creditData?.brand, 50), shortText(a.creditData?.level, 50), shortText(a.creditData?.status, 40), JSON.stringify([...new Set(extras)])];
         if(hasAvailableCreditLimit)accountArgs.push(cents(a.creditData?.availableCreditLimit));
+        if(hasCreditLimit)accountArgs.push(cents(a.creditData?.creditLimit));
         statements.accounts.run(...accountArgs);
         counts.accounts += 1;
         for (const b of entry.bills) {

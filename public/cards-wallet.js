@@ -24,7 +24,7 @@
   function drawResults() {
     const phrase = normalize(search?.value);
     const source = origin?.value || 'all';
-    const ordering = sort?.value || 'name';
+    const ordering = sort?.value || 'linked';
     const shown = cards.filter((card) => {
       const matches = !phrase || normalize(card.dataset.walletName).includes(phrase);
       const allowedStatus = status === 'all' || card.dataset.walletActive === status;
@@ -33,6 +33,13 @@
     });
     const byName = (a, b) => String(a.dataset.walletName || '').localeCompare(String(b.dataset.walletName || ''), 'pt-BR', {sensitivity: 'base'});
     shown.sort((a, b) => {
+      const category = node => node.dataset.walletOrigin === 'pluggy' ? 0 : (node.dataset.walletOrigin === 'shared' ? 2 : 1);
+      const priority = category(a) - category(b);
+      if (priority) return priority;
+      if (ordering === 'linked') {
+        const active = Number(b.dataset.walletActive === 'active') - Number(a.dataset.walletActive === 'active');
+        if (active) return active;
+      }
       if (ordering === 'due') {
         const d = Number(a.dataset.walletDue || 999) - Number(b.dataset.walletDue || 999);
         if (d) return d;
@@ -47,7 +54,7 @@
     for (const card of shown) grid?.append(card);
     if (count) count.textContent = `${shown.length} ${shown.length === 1 ? 'cartão encontrado' : 'cartões encontrados'}`;
     if (empty) empty.hidden = shown.length !== 0 || cards.length === 0;
-    if (clear) clear.hidden = !phrase && status === 'all' && source === 'all' && ordering === 'name';
+    if (clear) clear.hidden = !phrase && status === 'all' && source === 'all' && ordering === 'linked';
   }
   search?.addEventListener('input', drawResults);
   origin?.addEventListener('change', drawResults);
@@ -64,7 +71,7 @@
   clear?.addEventListener('click', () => {
     if (search) search.value = '';
     if (origin) {origin.value = 'all'; origin.dispatchEvent(new Event('change', {bubbles:true})); origin.__opRichSync?.();}
-    if (sort) {sort.value = 'name'; sort.dispatchEvent(new Event('change', {bubbles:true})); sort.__opRichSync?.();}
+    if (sort) {sort.value = 'linked'; sort.dispatchEvent(new Event('change', {bubbles:true})); sort.__opRichSync?.();}
     statuses.find((button) => button.dataset.walletStatus === 'all')?.click();
   });
   drawResults();

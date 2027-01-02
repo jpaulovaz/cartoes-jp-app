@@ -22,7 +22,7 @@
     <div class="af-diag-metric"><span>Consultas registradas</span><strong><%= availableRuns.length %></strong></div>
   </section>
   <section class="af-diag-card af-diag-update">
-    <div><h2>Atualiza&ccedil;&atilde;o da fonte</h2><p>Verifique o estado da integra&ccedil;&atilde;o sem alterar compras ou rateios.</p></div>
+    <div><h2>Atualiza&ccedil;&atilde;o da fonte</h2><p>Verifique o estado da integra&ccedil;&atilde;o sem alterar compras ou a distribuição dos valores.</p></div>
     <form method="post" action="/pluggy/items/<%= encodeURIComponent(item.item_id) %>/check"><input type="hidden" name="_csrf" value="<%= pluggyCSRF %>"><button type="submit" class="op-btn op-btn-primary op-btn--compact af-diag-button af-diag-button--primary" onclick="this.disabled=true;this.textContent='Consultando...';this.form.submit()">Verificar agora</button></form>
     <div class="af-diag-times"><div><span>Atualiza&ccedil;&atilde;o Pluggy</span><strong><%= readable(item.remote_updated_at) %></strong></div><div><span>&Uacute;ltima coleta &iacute;ntegra</span><strong><%= readable(item.last_success_at) %></strong></div><div><span>Consentimento at&eacute;</span><strong><%= readable(item.consent_expires_at) %></strong></div></div>
     <% if (item.last_error) { %><div class="af-diag-alert" role="status">A &uacute;ltima consulta falhou: <%= item.last_error %>. A coleta &iacute;ntegra anterior permanece dispon&iacute;vel.</div><% } %>

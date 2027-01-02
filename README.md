@@ -1,8 +1,20 @@
-# AcerttaPay — 8.16.9
+# AcerttaPay — 8.17.0
+
+**Novidade 8.17.0 (MINOR):** `/cards` mostra **limite total, utilizado e disponível** dos cartões com vínculo real à Pluggy em um bloco compacto, com barra proporcional quando os dados estão completos. A grade existente passa a exibir **Fechamento, Vencimento e Status**, sem repetir o limite disponível. A ordem da página é **vinculados à Pluggy → manuais → cartões especiais recebidos**, preservando ativos primeiro e nome em cada grupo. Não existe nova tela, nem adoção de valores de fatura/balance da Pluggy. O limite utilizado só é calculado com o total e disponível válidos, em centavos. Campos não informados permanecem não informados.
+
+A linguagem exibida no aplicativo foi harmonizada: termos técnicos de divisão de compras e de mês de referência foram substituídos por expressões naturais em telas, mensagens financeiras, notificações visíveis, e-mail mensal e ferramentas da Acertta IA. **Identificadores técnicos, banco, variáveis de mensagens personalizadas (`{competencia}`) e regras financeiras permanecem inalterados.** Consulte [release 8.17.0](docs/releases/8.17.0.md) e [continuidade 8.17.0](docs/CONTINUIDADE_8.17.0.md).
+
+**Instalação:** aplicar ZIP incremental somente sobre **8.16.9 consolidada**. Após commit/push e `git pull --ff-only`, fazer backup SQLite consistente antes de executar **`npm run migrate`** (migration aditiva `pluggy_accounts.credit_limit_cents`), e em seguida `pm2 restart acerttapay --update-env`. **Sem `npm install` / `npm ci`, alteração de `.env` nem rebuild.** Limites totais serão preenchidos na próxima sincronização válida de cada instituição, caso a Pluggy os forneça. Fechar e reabrir o PWA. Não declarar homologado antes de conferir dados reais dos cartões e UI Desktop/Mobile.
+
+**Estado:** implementado e testado em ambiente local; aguardando instalação e homologação. Baseline 8.16.9 homologada pelo usuário.
+
+---
+
+### Histórico 8.16.9 — E-mails transacionais
 
 **Novidade 8.16.9:** e-mails de resumo financeiro mensal, boas-vindas e teste administrativo redesenhados com identidade verde/neutra do aplicativo e leitura responsiva em Gmail/SOGo/Outlook. O resumo agora apresenta Controle Financeiro (Recebimentos do mês; Fixas e Variáveis pendentes) ao lado dos cartões, com perspectivas pessoais separadas. CSV de compras passou a ser **opt-in**: desmarcado por padrão. Mensagens editáveis do catálogo e restrição de destinatário do resumo preservadas. Sem migration, mudança de SMTP/Pluggy, dependências novas ou alteração financeira. Consulte [release 8.16.9](docs/releases/8.16.9.md) e [continuidade 8.16.9](docs/CONTINUIDADE_8.16.9.md).
 
-**Baseline desta alteração:** 8.16.8 consolidada; `package.json` e lockfile conferidos. O usuário homologou as alterações da 8.16.8. Versão 8.16.9 implementada/testada localmente, aguardando instalação e homologação real dos e-mails.
+**Baseline desta alteração:** 8.16.8 consolidada; `package.json` e lockfile conferidos. O usuário homologou as alterações da 8.16.8. Versão 8.16.9 instalada e homologada pelo usuário. Estas funcionalidades permanecem preservadas na 8.17.0.
 
 ### E-mails transacionais (8.16.9)
 

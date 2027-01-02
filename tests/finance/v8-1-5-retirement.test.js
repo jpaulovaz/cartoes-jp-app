@@ -106,6 +106,6 @@ test('resumo mensal por e-mail não recalcula saldo a partir do módulo retirado
   };
   const summary = buildMonthlySummaryEmailTemplate({viewModel:model, recipientName:'Teste'});
   assert.match(summary.html, /Total das faturas/);
-  assert.match(summary.html, /Sua parte nas compras e rateios/);
+  assert.match(summary.html, /Sua parte nas compras/);
   assert.doesNotMatch(summary.text, /Saldo previsto|Entradas - despesas/);
 });

@@ -30,6 +30,8 @@ function createCardsRepository(deps = {}) {
     return prepared.sort((a, b) => b._key.localeCompare(a._key))[0];
   }
 
+  const hasCreditLimit = db.prepare("PRAGMA table_info(pluggy_accounts)").all().some(row => row.name === 'credit_limit_cents');
+
   const pluggyLinkStmt = db.prepare(`
     SELECT
       l.item_id,
@@ -41,6 +43,7 @@ function createCardsRepository(deps = {}) {
       a.level AS pluggy_level,
       a.account_status AS pluggy_account_status,
       a.available_credit_limit_cents,
+      ${hasCreditLimit ? 'a.credit_limit_cents' : 'NULL AS credit_limit_cents'},
       i.label AS pluggy_item_label,
       i.owner_name AS pluggy_owner_name,
       i.connector_name AS pluggy_connector_name,
@@ -124,8 +127,11 @@ function createCardsRepository(deps = {}) {
       pluggy_logo_path: `/pluggy/items/${encodeURIComponent(link.item_id)}/logo`,
       pluggy_last4: cleanLast4(link.pluggy_last4),
       pluggy_brand: normalizeCardBrand(link.pluggy_brand) || '',
-      available_credit_limit_cents: link.available_credit_limit_cents !== null && link.available_credit_limit_cents !== undefined && Number.isFinite(Number(link.available_credit_limit_cents))
+      available_credit_limit_cents: link.available_credit_limit_cents !== null && link.available_credit_limit_cents !== undefined && Number.isSafeInteger(Number(link.available_credit_limit_cents))
         ? Number(link.available_credit_limit_cents)
+        : null,
+      credit_limit_cents: link.credit_limit_cents !== null && link.credit_limit_cents !== undefined && Number.isSafeInteger(Number(link.credit_limit_cents))
+        ? Number(link.credit_limit_cents)
         : null,
       pluggy_due_date: bill?.due_date || null,
       pluggy_closing_date: bill?.closing_date || null,
@@ -144,7 +150,14 @@ function createCardsRepository(deps = {}) {
       WHERE user_id=?
       ORDER BY COALESCE(active,1) DESC,name,id
     `).all(userId);
-    return cards.map(card => decorateCard(card, userId));
+    const rows = cards.map(card => decorateCard(card, userId));
+    // Only real Pluggy Account links count as linked. Synthetic shared cards
+    // retain their independent category and never gain Pluggy priority.
+    const category = row => row.pluggy_linked ? 0 : (row.synthetic_card ? 2 : 1);
+    return rows.sort((a, b) => category(a) - category(b)
+      || Number(!!b.active) - Number(!!a.active)
+      || String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR', { sensitivity: 'base' })
+      || Number(a.id) - Number(b.id));
   }
 
   function findCardById(userId, cardId) {

@@ -47,6 +47,15 @@ function createCardsService(deps = {}) {
 
   function presentCard(card) {
     const last4 = card.effective_last4 || '';
+    const creditTotal = Number(card.credit_limit_cents);
+    const creditAvailable = Number(card.available_credit_limit_cents);
+    const totalKnown = card.pluggy_linked && card.credit_limit_cents != null && Number.isSafeInteger(creditTotal) && creditTotal >= 0;
+    const availableKnown = card.pluggy_linked && card.available_credit_limit_cents != null && Number.isSafeInteger(creditAvailable) && creditAvailable >= 0;
+    const limitsConsistent = totalKnown && availableKnown && creditAvailable <= creditTotal;
+    const used = limitsConsistent ? creditTotal - creditAvailable : null;
+    const usedPercent = limitsConsistent && creditTotal > 0
+      ? Math.round(used * 10000 / creditTotal) / 100
+      : (limitsConsistent && creditTotal === 0 ? 0 : null);
     const dynamicDue = !!card.pluggy_due_date;
     const dynamicClose = !!card.pluggy_closing_date;
     return {
@@ -60,7 +69,12 @@ function createCardsService(deps = {}) {
       display_due: (card.due_day || dayFromDate(card.pluggy_due_date)) ? `Dia ${card.due_day || dayFromDate(card.pluggy_due_date)}` : 'A definir',
       close_is_dynamic: dynamicClose,
       due_is_dynamic: dynamicDue,
-      available_limit_label: card.pluggy_linked ? brl(card.available_credit_limit_cents) : '',
+      available_limit_label: availableKnown ? brl(creditAvailable) : '',
+      credit_total_label: totalKnown ? brl(creditTotal) : '',
+      credit_used_label: limitsConsistent ? brl(used) : '',
+      credit_used_percent: usedPercent,
+      credit_limit_complete: limitsConsistent,
+      credit_limit_inconsistent: totalKnown && availableKnown && !limitsConsistent,
       pluggy_subtitle: card.pluggy_account_name || card.pluggy_level || '',
       holder_name: card.synthetic_card ? (card.name || '') : (card.pluggy_linked ? (card.pluggy_owner_name || '') : ''),
       synthetic_card: !!card.synthetic_card

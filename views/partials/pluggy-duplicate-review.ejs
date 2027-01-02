@@ -100,7 +100,7 @@
               </form>
               <% const manualCandidates=dupManualCandidates(row); %>
               <% if(!shared && manualCandidates.length && !row.details?.bankIdentityMatch){
-                   const overwritePrompt=`A compra local “${row.local_description || manualCandidates[0].description || 'Transação local'}” será atualizada com os dados bancários de “${row.pluggy_description || 'Transação Pluggy'}”. O ID local, a categoria manual e os rateios serão preservados, e a compra ficará vinculada à Pluggy.`;
+                   const overwritePrompt=`A compra local “${row.local_description || manualCandidates[0].description || 'Transação local'}” será atualizada com os dados bancários de “${row.pluggy_description || 'Transação Pluggy'}”. O ID local, a categoria manual e a divisão da compra serão preservados, e a compra ficará vinculada à Pluggy.`;
               %>
               <form method="post" action="/pluggy/duplicidades/<%= row.id %>/resolve" class="flex flex-wrap items-center gap-2"
                 data-confirm-title="Importar e sobrescrever esta compra?"
@@ -140,7 +140,7 @@
           <form method="post" action="/pluggy/duplicidades/resolve-bulk"
             data-confirm-title="Importar e sobrescrever todas as compras elegíveis?"
             data-confirm-action-label="Importar e sobrescrever todas"
-            data-confirm-prompt="<%= dupBulkOverwriteRows.length %> <%= dupBulkOverwriteRows.length===1?'compra local elegível será atualizada':'compras locais elegíveis serão atualizadas' %> com os dados bancários da Pluggy. IDs locais, categorias manuais e rateios serão preservados. Casos ambíguos, compartilhados ou protegidos continuarão na fila.">
+            data-confirm-prompt="<%= dupBulkOverwriteRows.length %> <%= dupBulkOverwriteRows.length===1?'compra local elegível será atualizada':'compras locais elegíveis serão atualizadas' %> com os dados bancários da Pluggy. IDs locais, categorias manuais e divisões das compras serão preservados. Casos ambíguos, compartilhados ou protegidos continuarão na fila.">
             <input type="hidden" name="_csrf" value="<%= pluggyCSRF %>">
             <input type="hidden" name="action" value="overwrite_all">
             <button class="op-btn op-btn-danger op-btn--compact" type="submit" <%= dupBulkOverwriteRows.length ? '' : 'disabled' %>

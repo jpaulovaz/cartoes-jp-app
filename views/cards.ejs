@@ -37,7 +37,7 @@
     <div class="ap-wallet-select-wrap">
       <label class="sr-only" for="ap-wallet-sort">Ordenação</label>
       <select id="ap-wallet-sort" data-wallet-sort data-op-rich-select aria-label="Ordenar cartões">
-        <option value="name">Nome A–Z</option><option value="due">Vencimento</option><option value="status">Ativos primeiro</option>
+        <option value="linked">Vinculados primeiro</option><option value="name">Nome A–Z</option><option value="due">Vencimento</option><option value="status">Ativos primeiro</option>
       </select>
     </div>
   </section>
@@ -57,12 +57,29 @@
             <%- include("partials/credit-card-front", { c, editable: true, enlargedLogos: true }) %>
           </div>
         </div>
-        <div class="ap-wallet-meta op-credit-card-meta <%= c.available_limit_label ? 'has-limit' : '' %>">
+        <div class="ap-wallet-meta op-credit-card-meta">
           <div><span>Fechamento</span><strong><%= c.display_close %></strong></div>
           <div><span>Vencimento</span><strong><%= c.display_due %></strong></div>
-          <% if (c.available_limit_label) { %><div><span>Limite disponível</span><strong><%= c.available_limit_label %></strong></div><% } %>
           <div><span>Status</span><strong class="<%= c.active ? 'is-active' : 'is-paused' %>"><%= c.active ? 'Ativo' : 'Em pausa' %></strong></div>
         </div>
+        <% if (c.pluggy_linked) { %>
+        <section class="ap-wallet-limit" aria-label="Limite de crédito de <%= c.name %>">
+          <div class="ap-wallet-limit-head"><strong>Limite de crédito</strong><span>Via Pluggy</span></div>
+          <div class="ap-wallet-limit-values">
+            <div><span>Disponível</span><strong class="ap-wallet-limit-available"><%= c.available_limit_label || 'Não informado' %></strong></div>
+            <div><span>Utilizado</span><strong><%= c.credit_used_label || 'Não informado' %></strong></div>
+          </div>
+          <% if (c.credit_limit_complete) { %>
+            <div class="ap-wallet-limit-track" role="img" aria-label="<%= c.credit_used_percent %>% do limite utilizado">
+              <span style="width:<%= c.credit_used_percent %>%"></span>
+            </div>
+          <% } %>
+          <div class="ap-wallet-limit-footer">
+            <span><%= c.credit_limit_complete ? c.credit_used_percent.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '% utilizado' : (c.credit_limit_inconsistent ? 'Limites divergentes' : 'Dados parciais da instituição') %></span>
+            <span>Total: <strong><%= c.credit_total_label || 'Não informado' %></strong></span>
+          </div>
+        </section>
+        <% } %>
       </article>
     <% }); %>
   </section>
@@ -158,5 +175,5 @@
     </div>
   </aside>
 </div>
-<script defer src="/cards-wallet.js?v=8.1.1"></script>
+<script defer src="/cards-wallet.js?v=8.17.0"></script>
 <%- include('partials/footer') %>

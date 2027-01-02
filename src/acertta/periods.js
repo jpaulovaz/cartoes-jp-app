@@ -11,7 +11,7 @@ function shift(month,year,offset) {
 }
 function rangeMonths(first,last) {
   const len=(last.ano-first.ano)*12+last.mes-first.mes+1;
-  if (len<1 || len>MAX_MONTHS) return {error:`Posso comparar até ${MAX_MONTHS} competências por consulta. Informe um intervalo menor.`,periods:[]};
+  if (len<1 || len>MAX_MONTHS) return {error:`Posso comparar até ${MAX_MONTHS} meses por consulta. Informe um intervalo menor.`,periods:[]};
   return {periods:Array.from({length:len},(_,i)=>shift(first.mes,first.ano,i))};
 }
 function localToday(now) {

@@ -27,10 +27,10 @@ test('8.1.1: the external save button has a dedicated busy state', () => {
 test('8.1.1: assets and release version are synchronized', () => {
   const pkg = require(path.join(root, 'package.json'));
   const lock = require(path.join(root, 'package-lock.json'));
-  assert.equal(pkg.version, '8.1.4');
+  assert.equal(pkg.version, pkg.pwaAssetVersion);
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(read('views/cards.ejs'), /cards-wallet\.js\?v=8\.1\.1/);
-  assert.match(read('views/partials/header.ejs'), /cards-wallet\.css\?v=8\.1\.1/);
-  assert.match(read('public/sw.js'), /v8\.1\.4-tailwind-static1/);
+  assert.ok(read('views/cards.ejs').includes('cards-wallet.js?v=' + require('../../package.json').pwaAssetVersion));
+  assert.ok(read('views/partials/header.ejs').includes('cards-wallet.css?v=' + require('../../package.json').pwaAssetVersion));
+  assert.ok(read('public/sw.js').includes('acerttapay-static-v' + pkg.pwaAssetVersion));
 });

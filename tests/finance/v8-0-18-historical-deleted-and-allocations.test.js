@@ -135,6 +135,6 @@ test('manual unequal split and previously divergent split block value editing', 
   set.run(5000,1);set.run(3850,44);
   assert.throws(()=>vm.runInNewContext('ensureAmountEditDoesNotBreakAllocations(1,[{id:3012,amount_cents:8850}],8650)',api),/valores definidos/);
   set.run(4425,1);set.run(4425,44);
-  assert.throws(()=>vm.runInNewContext('ensureAmountEditDoesNotBreakAllocations(1,[{id:3012,amount_cents:8650}],8650+100)',api),/diferença nos rateios/);
+  assert.throws(()=>vm.runInNewContext('ensureAmountEditDoesNotBreakAllocations(1,[{id:3012,amount_cents:8650}],8650+100)',api),/valores distribuídos.*diferença/);
   db.close();
 });

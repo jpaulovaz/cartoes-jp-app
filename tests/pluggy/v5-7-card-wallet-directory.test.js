@@ -144,7 +144,8 @@ test('5.7 UI uses official-directory picker and contextual card editor without i
   assert.match(cards,/data-wallet-drawer/);
   assert.match(cards,/data-op-rich-select/);
   assert.match(read('src/services/cards.service.js'),/XXXX XXXX XXXX/);
-  assert.match(cards,/Limite disponível/);
+  assert.match(cards,/Limite de crédito/);
+  assert.match(cards,/Disponível/);
   assert.match(read('public/app.css'),/prefers-reduced-motion/);
   assert.doesNotMatch(cards,/data-card-edit-button/);
   assert.match(item,/partials\/pluggy\/institution-edit-modal/);

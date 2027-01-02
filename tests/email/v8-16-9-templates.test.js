@@ -61,7 +61,7 @@ test('monthly HTML uses new brand and readable mobile layout with separate finan
   inspectMarkup(result.html);
   assert.match(result.html, /#066c5d/);
   assert.match(result.html, /logo\.png/);
-  assert.match(result.html, /Sua parte nas compras e rateios/);
+  assert.match(result.html, /Sua parte nas compras/);
   assert.match(result.html, /R\$\s*2\.439,60/);
   assert.match(result.html, /Total das faturas/);
   assert.match(result.html, /R\$\s*5\.120,90/);
@@ -72,7 +72,7 @@ test('monthly HTML uses new brand and readable mobile layout with separate finan
   assert.match(result.html, /não representam recebimentos/);
   assert.match(result.html, /Categorias e histórico de gastos/);
   assert.doesNotMatch(result.html, /CSV de compras anexado/);
-  assert.match(result.text, /Sua parte nas compras e rateios/);
+  assert.match(result.text, /Sua parte nas compras/);
   assert.equal(result.audit.financePendingCents, 72050);
   assert.equal(result.audit.csvAttached, false);
 });

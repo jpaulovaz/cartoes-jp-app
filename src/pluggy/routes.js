@@ -136,7 +136,7 @@ const messages = {
   DUPLICATE_DECISION_INVALID: 'Escolha uma ação válida para essa possível duplicidade.',
   DUPLICATE_IMPORT_BLOCKED: 'A transação continua bloqueada por outra regra financeira. Ela permaneceu na fila para revisão.',
   DUPLICATE_OVERWRITE_TARGET_INVALID: 'Selecione uma compra manual compatível para substituir.',
-  DUPLICATE_OVERWRITE_UNSAFE: 'Não é seguro substituir esta compra. Confira mês da fatura, parcelas, rateios e vínculos.',
+  DUPLICATE_OVERWRITE_UNSAFE: 'Não é seguro substituir esta compra. Confira mês da fatura, parcelas, divisões e vínculos.',
   LOCAL_SHARE_CARD_NOT_FOUND: 'Selecione um cartão local ativo.',
   LOCAL_SHARE_FRIEND_REQUIRED: 'O destinatário deve estar vinculado a uma amizade ativa.',
   LOCAL_SHARE_LEGACY_ACTIVE: 'Encerre primeiro o compartilhamento antigo por final do cartão.',
@@ -937,7 +937,7 @@ function createPluggyRouter({db,ensureAuthenticated,setFlash,safeRenderView,fetc
       const remaining=failed+skipped;
       if(ok){
         const pendingText=remaining?` ${remaining} item(ns) permaneceram na fila por ambiguidade, compartilhamento ou proteção financeira.`:'';
-        setFlash(req,'success',`${ok} compra(s) importada(s) e sobrescrita(s). IDs locais, categorias manuais e rateios foram preservados.${pendingText}`);
+        setFlash(req,'success',`${ok} compra(s) importada(s) e sobrescrita(s). IDs locais, categorias manuais e divisões foram preservadas.${pendingText}`);
       }else if(remaining){
         setFlash(req,'error',`${remaining} item(ns) permaneceram na fila por ambiguidade, compartilhamento ou proteção financeira.`);
       }

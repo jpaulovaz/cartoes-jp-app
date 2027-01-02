@@ -110,7 +110,7 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, financeControl = nul
   const intro = `<p style="margin:0 0 17px;font-size:13px;line-height:1.65;color:${COLORS.muted};">${escapeHtml(monthLabel)} · ${escapeHtml(periodStatus)}${generatedLabel ? ` · Atualizado em ${escapeHtml(generatedLabel)}` : ''}</p>`;
   const hero = `<table role="presentation" cellspacing="0" cellpadding="0" border="0" width="100%" bgcolor="#e9f5ef" style="width:100%;border-radius:12px;background:#e9f5ef;border:1px solid #d2e9dc;">
     <tr><td style="padding:18px 20px;">
-      <div style="font-size:12px;font-weight:700;color:${COLORS.primary};">Sua parte nas compras e rateios</div>
+      <div style="font-size:12px;font-weight:700;color:${COLORS.primary};">Sua parte nas compras</div>
       <div style="margin-top:5px;font-size:29px;line-height:1.25;font-weight:800;color:${COLORS.primary};">${escapeHtml(formatBRLFromCents(personalSpentCents))}</div>
       <div style="margin-top:6px;font-size:12px;line-height:1.5;color:${COLORS.muted};">${escapeHtml(formatBRLFromCents(personalRemainingCents))} pendente na sua parte</div>
     </td></tr>
@@ -173,7 +173,7 @@ function buildMonthlySummaryEmailTemplate({ viewModel = {}, financeControl = nul
     `${periodStatus}${generatedLabel ? ` · Atualizado em ${generatedLabel}` : ''}`,
     ...(enabled.overview ? [
       '', 'Visão geral',
-      `Sua parte nas compras e rateios: ${formatBRLFromCents(personalSpentCents)}`,
+      `Sua parte nas compras: ${formatBRLFromCents(personalSpentCents)}`,
       `Pendente na sua parte: ${formatBRLFromCents(personalRemainingCents)}`,
       `Total das faturas: ${formatBRLFromCents(cards.totalCents)}`,
       `Já pago: ${formatBRLFromCents(cards.paidCents)}`,

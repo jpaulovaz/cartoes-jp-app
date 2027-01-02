@@ -97,5 +97,5 @@ test('comparativo de 24 meses reaproveita series de analytics e evita 24 view-mo
   const periods=Array.from({length:24},(_,i)=>{const d=new Date(Date.UTC(2025,0+i,1));return {mes:d.getUTCMonth()+1,ano:d.getUTCFullYear()};});
   const tool=createAdvancedTools({getAnalytics:analytics,getSummary:()=>({personPanel:[],cardsPanel:[]}),insights:{}});
   const result=tool.execute('consultar_comparativo',{periodos:periods,tipo:'gastos'},{userId:1,period:base});
-  assert.equal(result.ok,true);assert.equal(calls,2);assert.match(result.response,/24 competências/);
+  assert.equal(result.ok,true);assert.equal(calls,2);assert.match(result.response,/24 meses/);
 });

@@ -1,5 +1,5 @@
 <%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
-<link rel="stylesheet" href="/month-concept.css?v=8.16.9">
+<link rel="stylesheet" href="/month-concept.css?v=8.17.0">
 <link rel="stylesheet" href="/month-live.css?v=8.12.1">
 <script defer src="/month-action-continuity.js?v=8.12.1"></script>
 
@@ -79,7 +79,7 @@
       <div class="op-month-concept-hero__identity">
         <div>
           <h1 id="monthConceptTitle">Compras do mês</h1>
-          <p>Lançamentos, rateios e recorr&ecirc;ncias do per&iacute;odo.</p>
+          <p>Compras, participantes e recorr&ecirc;ncias do per&iacute;odo.</p>
         </div>
       </div>
       <div class="op-month-concept-hero__controls">
@@ -1869,7 +1869,7 @@ Tente novamente em instantes.`,
         selectionHeader.innerHTML = `
           <div>
             <div class="text-sm font-bold text-ap-neutral-900 dark:text-ap-neutral-100">Quem entra nessa divisão?</div>
-            <p class="mt-1 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Selecione quem participa do rateio deste lançamento.</p>
+            <p class="mt-1 text-sm font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Selecione as pessoas que participam desta compra.</p>
           </div>
         `;
         selectionSection.appendChild(selectionHeader);
@@ -2666,7 +2666,7 @@ Tente novamente em instantes.`,
             <div class="op-month-historical-detail__total"><span>Valor da compra</span><strong>${formatMoney(item.amount_cents)}</strong></div>
             ${origin}
             <div class="op-month-historical-detail__grid">${details}</div>
-            <h4>Participantes e rateios</h4>
+            <h4>Participantes e distribuição</h4>
             <div class="op-month-historical-detail__participants">${participants.join('') || '<p class="op-month-historical-detail__empty">Sem distribuição</p>'}</div>
           </section>`,
           actions: [{ label: 'Fechar', tone: 'secondary' }]

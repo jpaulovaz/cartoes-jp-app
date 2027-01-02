@@ -9,10 +9,10 @@ function createAdvancedTools({getSummary,getAnalytics,insights}) {
     const person=String(args?.pessoa||'').trim().slice(0,80);
     if (name==='consultar_comparativo') {
       const periods=Array.isArray(args?.periodos)?args.periodos:[];
-      if (!periods.length||periods.length>24||periods.some(p=>!Number.isInteger(p.mes)||p.mes<1||p.mes>12||!Number.isInteger(p.ano)||p.ano<2000||p.ano>2100)) return {ok:false,response:'Informe um intervalo de até 24 competências.'};
+      if (!periods.length||periods.length>24||periods.some(p=>!Number.isInteger(p.mes)||p.mes<1||p.mes>12||!Number.isInteger(p.ano)||p.ano<2000||p.ano>2100)) return {ok:false,response:'Informe um intervalo de até 24 meses.'};
       const metric=['gastos','faturas','acertos','categorias','completo'].includes(args.tipo)?args.tipo:'completo';
       const needAnalytics=metric==='gastos'||metric==='categorias'||metric==='completo';
-      if(metric==='categorias'&&periods.length>12)return {ok:false,response:'Para comparar categorias, selecione até 12 competências por consulta, para manter a resposta rápida.'};
+      if(metric==='categorias'&&periods.length>12)return {ok:false,response:'Para comparar categorias, selecione até 12 meses por consulta, para manter a resposta rápida.'};
       const needSummary=metric==='faturas'||metric==='acertos'||metric==='completo'||!!person;
       const monthly=[];
       let foundPerson=false;
@@ -64,7 +64,7 @@ function createAdvancedTools({getSummary,getAnalytics,insights}) {
       if (metric==='categorias') {
         const list=[...aggregateCategories].sort((a,b)=>b[1]-a[1]).slice(0,12);
         const deltas=[...new Set([...firstCategories.keys(),...lastCategories.keys()])].map(name=>[name,(lastCategories.get(name)||0)-(firstCategories.get(name)||0)]).sort((a,b)=>b[1]-a[1]);
-        return {ok:true,response:`Categorias da sua parte nos gastos entre ${label(periods[0])} e ${label(periods.at(-1))}:\n${list.map(([name,cents])=>`${name}: ${money(cents)}`).join('\n')||'Nenhum gasto categorizado.'}\nVariação das categorias (primeiro vs. último mês):\n${deltas.slice(0,5).map(([name,cents])=>`${name}: ${cents>=0?'+':''}${money(cents)}`).join('\n')||'Sem variação.'}\nPeríodo de ${periods.length} competências.`};
+        return {ok:true,response:`Categorias da sua parte nos gastos entre ${label(periods[0])} e ${label(periods.at(-1))}:\n${list.map(([name,cents])=>`${name}: ${money(cents)}`).join('\n')||'Nenhum gasto categorizado.'}\nVariação das categorias (primeiro vs. último mês):\n${deltas.slice(0,5).map(([name,cents])=>`${name}: ${cents>=0?'+':''}${money(cents)}`).join('\n')||'Sem variação.'}\nPeríodo de ${periods.length} meses.`};
       }
       let key=metric==='gastos'?'spent':metric==='faturas'?'due':metric==='acertos'?'attributed':'spent';
       const summaryLine=r => metric==='faturas' ? `${label(r.period)}: faturas ${money(r.due)} · pagas ${money(r.paid)} · restantes ${money(r.due-r.paid)}`
@@ -78,7 +78,7 @@ function createAdvancedTools({getSummary,getAnalytics,insights}) {
       const caption=person?`Acertos de ${person}`:metric==='faturas'?'Faturas':metric==='acertos'?'Acertos':metric==='gastos'?'Gastos pessoais':'Comparativo financeiro';
       const maxRow=monthly.reduce((best,row)=>!best||row[key]>best[key]?row:best,null);
       const minRow=monthly.reduce((best,row)=>!best||row[key]<best[key]?row:best,null);
-      return {ok:true,response:`${caption}: ${label(periods[0])} a ${label(periods.at(-1))} (${periods.length} competências)\n${monthly.map(summaryLine).join('\n')}\n\n${key==='spent'?'Total da minha parte':key==='due'?'Total das faturas':'Total atribuído'}: ${money(total)}\nMédia mensal: ${money(avg)}\nMaior mês: ${label(maxRow.period)} (${money(maxRow[key])}). Menor mês: ${label(minRow.period)} (${money(minRow[key])}).\nVariação do primeiro para o último mês: ${money(difference)} (${percentage}).${metric==='completo'?'\nGastos pessoais e faturas são indicadores diferentes; não devem ser somados.':''}`};
+      return {ok:true,response:`${caption}: ${label(periods[0])} a ${label(periods.at(-1))} (${periods.length} meses)\n${monthly.map(summaryLine).join('\n')}\n\n${key==='spent'?'Total da minha parte':key==='due'?'Total das faturas':'Total atribuído'}: ${money(total)}\nMédia mensal: ${money(avg)}\nMaior mês: ${label(maxRow.period)} (${money(maxRow[key])}). Menor mês: ${label(minRow.period)} (${money(minRow[key])}).\nVariação do primeiro para o último mês: ${money(difference)} (${percentage}).${metric==='completo'?'\nGastos pessoais e faturas são indicadores diferentes; não devem ser somados.':''}`};
     }
     if (name==='consultar_gastos_dia') {
       const date=String(args?.dia||'');
@@ -86,22 +86,22 @@ function createAdvancedTools({getSummary,getAnalytics,insights}) {
       const rows=insights.byDay(context.userId,date);
       if (!rows.length) return {ok:true,response:`Nenhuma compra com data registrada em ${date.slice(8,10)}/${date.slice(5,7)}/${date.slice(0,4)} na sua conta.`};
       const total=SUM(rows,'amount_cents');const self=SUM(rows,'self_cents');const noAllocation=rows.filter(r=>Number(r.allocations_count)===0).length;
-      return {ok:true,response:`Compras registradas em ${date.slice(8,10)}/${date.slice(5,7)}/${date.slice(0,4)} (data da compra, não competência da fatura):\n${rows.length} compra(s), total integral ${money(total)}.\nSua parte identificada nos rateios: ${money(self)}.${noAllocation?` ${noAllocation} compra(s) sem rateio registrado; não somei essas compras à sua parte.`:''}\n${rows.slice(0,12).map(r=>`${r.description} · ${r.card_name}: ${money(r.amount_cents)} (sua parte: ${money(r.self_cents)})`).join('\n')}${rows.length>12?`\nOutras ${rows.length-12} compras não listadas.`:''}`};
+      return {ok:true,response:`Compras registradas em ${date.slice(8,10)}/${date.slice(5,7)}/${date.slice(0,4)} (data da compra, não o mês da fatura):\n${rows.length} compra(s), total integral ${money(total)}.\nSua parte identificada nas compras: ${money(self)}.${noAllocation?` ${noAllocation} compra(s) sem divisão registrada; não somei essas compras à sua parte.`:''}\n${rows.slice(0,12).map(r=>`${r.description} · ${r.card_name}: ${money(r.amount_cents)} (sua parte: ${money(r.self_cents)})`).join('\n')}${rows.length>12?`\nOutras ${rows.length-12} compras não listadas.`:''}`};
     }
     if (name==='consultar_gastos_por_dia') {
       const p=args?.periodo;
-      if (!p||!Number.isInteger(p.mes)||p.mes<1||p.mes>12||!Number.isInteger(p.ano)||p.ano<2000||p.ano>2100) return {ok:false,response:'Informe uma competência válida.'};
+      if (!p||!Number.isInteger(p.mes)||p.mes<1||p.mes>12||!Number.isInteger(p.ano)||p.ano<2000||p.ano>2100) return {ok:false,response:'Informe um mês válido.'};
       const rows=insights.byDaysInMonth(context.userId,p.mes,p.ano);
       if(!rows.length)return {ok:true,response:`Não há compras registradas por data em ${label(p)}.`};
-      return {ok:true,response:`Compras por data registrada em ${label(p)} (não são datas de competência):\n${rows.map(r=>`${r.date.slice(8,10)}: ${money(r.total_cents)} integral · sua parte ${money(r.self_cents)} (${r.count} compras)`).join('\n')}\nTotal integral: ${money(SUM(rows,'total_cents'))}; sua parte identificada: ${money(SUM(rows,'self_cents'))}. Valores sem rateio próprio não entram na sua parte.`};
+      return {ok:true,response:`Compras por data registrada em ${label(p)} (não representam o mês da fatura):\n${rows.map(r=>`${r.date.slice(8,10)}: ${money(r.total_cents)} integral · sua parte ${money(r.self_cents)} (${r.count} compras)`).join('\n')}\nTotal integral: ${money(SUM(rows,'total_cents'))}; sua parte identificada: ${money(SUM(rows,'self_cents'))}. Compras sem parte atribuída a você não entram na sua parte.`};
     }
     if (name==='consultar_media_diaria') {
       const p=args?.periodo;
-      if (!p||!Number.isInteger(p.mes)||p.mes<1||p.mes>12||!Number.isInteger(p.ano)||p.ano<2000||p.ano>2100) return {ok:false,response:'Informe uma competência válida.'};
+      if (!p||!Number.isInteger(p.mes)||p.mes<1||p.mes>12||!Number.isInteger(p.ano)||p.ano<2000||p.ano>2100) return {ok:false,response:'Informe um mês válido.'};
       const total=getAnalytics(context.userId,p.mes,p.ano)?.analyticsCharts?.kpis?.totalSpentCents;
       if (!Number.isSafeInteger(Number(total))) return {ok:false,response:'Não foi possível calcular essa média.'};
       const days=new Date(Date.UTC(p.ano,p.mes,0)).getUTCDate();
-      return {ok:true,response:`Sua parte nos gastos de ${label(p)}: ${money(total)}.\nMédia por dia do calendário (${days} dias): ${money(Math.round(Number(total)/days))}.\nEssa média é por competência de fatura, não representa a soma exata das compras em cada data.`};
+      return {ok:true,response:`Sua parte nos gastos de ${label(p)}: ${money(total)}.\nMédia por dia do calendário (${days} dias): ${money(Math.round(Number(total)/days))}.\nEssa média é pelo mês da fatura, não representa a soma exata das compras em cada data.`};
     }
     if (name==='consultar_parcelas_futuras') {
       const rawRows=insights.installments(context.userId);
@@ -122,24 +122,24 @@ function createAdvancedTools({getSummary,getAnalytics,insights}) {
       }).sort((a,b)=>(b.last.year*12+b.last.month)-(a.last.year*12+a.last.month));
       if (!valid.length) return {ok:true,response:'Não encontrei famílias de parcelas ligadas por `parent_txn_id` na sua conta.'};
       const latest=valid[0].last;
-      return {ok:true,response:`Pelas parcelas já registradas nos seus cartões, o ${truncated?'maior vencimento encontrado (levantamento parcial)':'último vencimento de competência'} é ${label({mes:latest.month,ano:latest.year})}.\n${valid.length} grupo(s) de parcelas, ${SUM(valid,'futureCount')} parcelas da competência atual em diante, total integral ${money(SUM(valid,'futureTotal'))}.\n\nÚltimos parcelamentos:\n${valid.slice(0,12).map(g=>`${g.name} · ${g.card}: até ${label({mes:g.last.month,ano:g.last.year})} (${g.futureCount} parcelas atuais/futuras)`).join('\n')}\n\nNão inclui recorrências nem parcelas que ainda não estejam registradas. Valores são integrais, antes de rateios.`};
+      return {ok:true,response:`Pelas parcelas já registradas nos seus cartões, o ${truncated?'maior vencimento encontrado (levantamento parcial)':'último vencimento de fatura'} é ${label({mes:latest.month,ano:latest.year})}.\n${valid.length} grupo(s) de parcelas, ${SUM(valid,'futureCount')} parcelas do mês atual em diante, total integral ${money(SUM(valid,'futureTotal'))}.\n\nÚltimos parcelamentos:\n${valid.slice(0,12).map(g=>`${g.name} · ${g.card}: até ${label({mes:g.last.month,ano:g.last.year})} (${g.futureCount} parcelas atuais/futuras)`).join('\n')}\n\nNão inclui recorrências nem parcelas que ainda não estejam registradas. Valores são integrais, antes da divisão entre pessoas.`};
     }
     if (name==='consultar_compras_historicas') {
       const periods=Array.isArray(args?.periodos)?args.periodos:[];
-      if (!periods.length||periods.length>24)return {ok:false,response:'Informe até 24 competências para pesquisar.'};
+      if (!periods.length||periods.length>24)return {ok:false,response:'Informe até 24 meses para pesquisar.'};
       const text=String(args?.descricao||'').slice(0,70);
       const rows=insights.history(context.userId,periods[0],periods.at(-1),text);
-      return {ok:true,response:rows.length?`Compras registradas nas suas competências entre ${label(periods[0])} e ${label(periods.at(-1))}${text?` contendo “${text}”`:''}:\n${rows.length}${rows.length>=5000?' ou mais':''} registros, ${rows.length>=5000?'subtotal das primeiras 5.000 compras':'valor integral total'} ${money(SUM(rows,'amount_cents'))}.\n${rows.slice(0,18).map(r=>`${label({mes:r.month,ano:r.year})} · ${r.description} · ${r.card_name}: ${money(r.amount_cents)}`).join('\n')}${rows.length>18?'\nExibindo as primeiras 18 compras.':''}\nValores integrais, não necessariamente apenas sua parte.`:`Não encontrei compras nas competências informadas.`};
+      return {ok:true,response:rows.length?`Compras registradas nos meses entre ${label(periods[0])} e ${label(periods.at(-1))}${text?` contendo “${text}”`:''}:\n${rows.length}${rows.length>=5000?' ou mais':''} registros, ${rows.length>=5000?'subtotal das primeiras 5.000 compras':'valor integral total'} ${money(SUM(rows,'amount_cents'))}.\n${rows.slice(0,18).map(r=>`${label({mes:r.month,ano:r.year})} · ${r.description} · ${r.card_name}: ${money(r.amount_cents)}`).join('\n')}${rows.length>18?'\nExibindo as primeiras 18 compras.':''}\nValores integrais, não necessariamente apenas sua parte.`:`Não encontrei compras nos meses informados.`};
     }
     return {ok:false,response:'Consulta ainda não disponível.'};
   }
   const descriptions={
-    consultar_comparativo:'Compara gastos pessoais, faturas e acertos em ate 24 competencias, inclusive por pessoa e categorias.',
-    consultar_gastos_dia:'Consulta compras na data exata da compra e sua parte nos rateios.',
+    consultar_comparativo:'Compara gastos pessoais, faturas e acertos em ate 24 meses, inclusive por pessoa e categorias.',
+    consultar_gastos_dia:'Consulta compras na data exata da compra e sua parte nas compras divididas.',
     consultar_gastos_por_dia:'Mostra gastos agrupados pelo dia de compra em um mes.',
-    consultar_media_diaria:'Calcula a media diaria dos gastos pessoais de uma competencia.',
+    consultar_media_diaria:'Calcula a media diaria dos gastos pessoais de um mes.',
     consultar_parcelas_futuras:'Mostra ate quando se estendem os parcelamentos ja registrados nos seus cartoes.',
-    consultar_compras_historicas:'Pesquisa compras de ate 24 competencias por descricao.'
+    consultar_compras_historicas:'Pesquisa compras de ate 24 meses por descricao.'
   };
   const definitions=Object.entries(descriptions).map(([name,description])=>({type:'function',function:{name,description,parameters:{type:'object',properties:{pessoa:{type:'string'},tipo:{type:'string'},descricao:{type:'string'}},additionalProperties:false}}}));
   return {execute,definitions};

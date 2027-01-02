@@ -281,7 +281,7 @@ function normalizeAllocationPersonIds(rawPersonIds, validPeople) {
   if (!Array.isArray(personIds)) personIds = [personIds];
   const normalized = Array.from(new Set(personIds.map(Number).filter(Number.isInteger).filter(pid => pid > 0)));
   if (normalized.some(pid => !validPeople.has(pid))) {
-    throw new Error('Uma das pessoas selecionadas não está disponível para novos rateios. Atualize a lista antes de salvar.');
+    throw new Error('Uma das pessoas selecionadas não está disponível para dividir novas compras. Atualize a lista antes de salvar.');
   }
   return normalized;
 }
@@ -7462,7 +7462,7 @@ function assertNoExcludedAllocationParticipants(userId, txnRows) {
       AND COALESCE(p.status, CASE WHEN COALESCE(p.active, 1) = 0 THEN 'inactive' ELSE 'active' END) = 'deleted'
     LIMIT 1
   `).get(userId, ...ids);
-  if (found) throw new Error('Esta compra possui rateio histórico de contato excluído. A distribuição está preservada somente para consulta.');
+  if (found) throw new Error('Esta compra mantém uma divisão antiga com um contato excluído. A distribuição está preservada somente para consulta.');
 }
 
 function getAllocationRowsByTransactionIds(userId, txnIds) {
@@ -7507,7 +7507,7 @@ function ensureAmountEditDoesNotBreakAllocations(userId, originalRows, nextAmoun
     const previousCents = Number(row.amount_cents || 0);
     const allocatedCents = allocationRows.reduce((sum, a) => sum + Number(a.share_cents || 0), 0);
     if (allocatedCents !== previousCents) {
-      throw new Error('Esta compra já possui uma diferença nos rateios. Revise essa divergência antes de alterar o valor.');
+      throw new Error('Os valores distribuídos desta compra já apresentam uma diferença. Revise essa divergência antes de alterar o valor.');
     }
     if (inferAllocationMode(previousCents, allocationRows) === 'exact' && allocationRows.length > 1) {
       throw new Error('Essa compra já tem divisão com valores definidos entre pessoas. Para trocar o valor com segurança, ajuste a divisão primeiro.');
@@ -7546,7 +7546,7 @@ function syncEqualAllocationsForEditedTransactions(userId, updatedRows, original
 
     const previousTotal = allocationRows.reduce((sum, a) => sum + Number(a.share_cents || 0), 0);
     if (previousTotal !== beforeCents) {
-      throw new Error('O rateio anterior já estava divergente. Nenhum valor foi alterado.');
+      throw new Error('A distribuição anterior já apresentava diferença. Nenhum valor foi alterado.');
     }
     const participantIds = allocationRows.map((allocation) => Number(allocation.person_id || 0)).filter(Boolean);
     if (inferAllocationMode(beforeCents, allocationRows) === 'exact' && participantIds.length > 1) {
@@ -7559,7 +7559,7 @@ function syncEqualAllocationsForEditedTransactions(userId, updatedRows, original
     const saved = db.prepare(`SELECT COALESCE(SUM(share_cents), 0) AS total FROM allocations WHERE user_id = ? AND transaction_id = ?`)
       .get(userId, row.id);
     if (Number(saved.total || 0) !== afterCents) {
-      throw new Error('O novo rateio não corresponde ao valor da compra. Todas as alterações foram canceladas.');
+      throw new Error('A nova distribuição não corresponde ao valor da compra. Todas as alterações foram canceladas.');
     }
   });
 }
@@ -9986,7 +9986,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
   const baseSummary = {
     eyebrow: 'Saúde dos cartões',
     title: 'Saúde dos cartões',
-    subtitle: 'Fatura, próximos meses e rateios em um só lugar.',
+    subtitle: 'Fatura, próximos meses e divisões de compras em um só lugar.',
     primaryCta: {
       href: `/summary/${safeYear}/${safeMonth}`,
       label: 'Resumo'
@@ -10002,7 +10002,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     compact: {
       tone: 'default',
       title: 'Seu painel de cartão está quietinho.',
-      description: 'Quando entrar fatura, mês futuro ou rateio com terceiros, esse bloco acorda sem bagunçar o topo.',
+      description: 'Quando houver fatura, compras de outros meses ou divisões com outras pessoas, esse bloco apresentará as informações necessárias.',
       badges: [
         { tone: 'default', label: 'Sem fatura aberta' },
         { tone: 'default', label: 'Sem próximo mês puxando' },
@@ -10445,7 +10445,7 @@ function buildCardHealthDetailModuleSummary(userId, month, year, {
     baseSummary.compact = {
       tone: 'default',
       title: 'Seu painel de cartão está quietinho.',
-      description: 'Quando entrar fatura, mês futuro ou rateio com terceiros, esse bloco acorda sem bagunçar o topo.',
+      description: 'Quando houver fatura, compras de outros meses ou divisões com outras pessoas, esse bloco apresentará as informações necessárias.',
       badges: [
         { tone: 'default', label: 'Sem fatura aberta' },
         { tone: 'default', label: 'Sem próximo mês puxando' },
@@ -11797,7 +11797,7 @@ app.post("/txn/:id/edit", ensureAuthenticated, (req, res) => {
     syncEqualAllocationsForEditedTransactions(userId, refreshedRows, targetRows);
     })();
   } catch (error) {
-    return respondError(409, error.message || 'A compra e seus rateios não puderam ser atualizados com segurança.');
+    return respondError(409, error.message || 'A compra e sua distribuição não puderam ser atualizadas com segurança.');
   }
 
   recordTouchedPurchases(req, refreshedRows);

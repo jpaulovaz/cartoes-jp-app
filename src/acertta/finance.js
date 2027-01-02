@@ -42,7 +42,7 @@ function createFinancialTools({ getSummary, getAnalytics, getPurchases }) {
       const description=String(args?.descricao||'').trim().slice(0,70);
       const rows=getPurchases(context.userId,period.month,period.year,description);
       return {ok:true,response:rows.length
-        ? `Compras registradas na sua conta em ${period.label}${description ? ` contendo “${description}”` : ''} (até 12):\n${rows.map(r=>`${r.description} · ${r.card_name}: ${money(r.amount_cents)}${r.txn_date ? ` (${String(r.txn_date).slice(0,10)})` : ''}`).join('\n')}\n\nOs valores são das compras completas, não necessariamente apenas da sua parte do rateio.`
+        ? `Compras registradas na sua conta em ${period.label}${description ? ` contendo “${description}”` : ''} (até 12):\n${rows.map(r=>`${r.description} · ${r.card_name}: ${money(r.amount_cents)}${r.txn_date ? ` (${String(r.txn_date).slice(0,10)})` : ''}`).join('\n')}\n\nOs valores são das compras completas, não necessariamente apenas da sua parte na compra.`
         : `Não encontrei compras na sua conta em ${period.label}${description ? ` contendo “${description}”` : ''}.`};
     }
     if (name === 'consultar_acertos') {
@@ -79,7 +79,7 @@ function createFinancialTools({ getSummary, getAnalytics, getPurchases }) {
       const paid = m.cardsPanel.reduce((sum,r)=>sum+Number(r.paid_cents||0),0);
       const received = m.personPanel.reduce((sum,r)=>sum+Number(r.paid_cents||0),0);
       const pending = m.personPanel.reduce((sum,r)=>sum+Math.max(0,Number(r.total_cents||0)-Number(r.paid_cents||0)),0);
-      return { ok:true, response: `Resumo de ${period.label}:\nFaturas: ${money(due)}\nFaturas pagas: ${money(paid)}\nRestante das faturas: ${money(due-paid)}\nRecebimentos registrados: ${money(received)}\nFalta receber dos acertos: ${money(pending)}\nCompetência ${m.isClosed ? 'fechada' : 'aberta'}.` };
+      return { ok:true, response: `Resumo de ${period.label}:\nFaturas: ${money(due)}\nFaturas pagas: ${money(paid)}\nRestante das faturas: ${money(due-paid)}\nRecebimentos registrados: ${money(received)}\nFalta receber dos acertos: ${money(pending)}\nMês ${m.isClosed ? 'fechada' : 'aberta'}.` };
     }
     if (name === 'consultar_gastos_pessoais') {
       if (typeof getAnalytics !== 'function') return { ok:false, response:'A consulta de gastos pessoais não está disponível no momento.' };
@@ -99,12 +99,12 @@ function createFinancialTools({ getSummary, getAnalytics, getPurchases }) {
     return { ok:false, response:'Esta consulta ainda não está disponível na Acertta.' };
   }
   const definitions = [
-    { name: 'consultar_acertos', description: 'Consultar quanto uma pessoa pagou/recebeu, quanto deve, quanto falta receber nos acertos e rateios do usuário autenticado. Para pessoa especificada use pessoa.', properties: { pessoa:{type:'string',description:'Nome da pessoa no AcerttaPay; vazio para todas.'}, mes:{type:'integer'}, ano:{type:'integer'} } },
+    { name: 'consultar_acertos', description: 'Consultar quanto uma pessoa pagou/recebeu, quanto deve, quanto falta receber nos acertos e divisões de compras do usuário autenticado. Para pessoa especificada use pessoa.', properties: { pessoa:{type:'string',description:'Nome da pessoa no AcerttaPay; vazio para todas.'}, mes:{type:'integer'}, ano:{type:'integer'} } },
     { name: 'consultar_faturas', description: 'Consultar cartão, fatura, pago e restante de um ou de todos os cartões do usuário autenticado.', properties: { cartao:{type:'string'}, mes:{type:'integer'}, ano:{type:'integer'} } },
-    { name: 'consultar_resumo', description: 'Consultar totais financeiros e saldo de faturas e acertos da competência do usuário autenticado.', properties: {mes:{type:'integer'}, ano:{type:'integer'} } },
-    { name: 'consultar_gastos_pessoais', description: 'Consultar quanto o próprio usuário gastou nos cartões, considerando somente sua parte atribuída e a competência.', properties: {mes:{type:'integer'}, ano:{type:'integer'} } },
-    { name: 'consultar_compras', description: 'Listar até 12 compras do usuário autenticado numa competência, opcionalmente pelo nome/descrição do estabelecimento. Os valores são da compra integral.', properties: {descricao:{type:'string'},mes:{type:'integer'}, ano:{type:'integer'} } },
-    { name: 'consultar_categorias', description: 'Consultar gastos do próprio usuário por categoria em uma competência.', properties: {mes:{type:'integer'}, ano:{type:'integer'} } }
+    { name: 'consultar_resumo', description: 'Consultar totais financeiros e saldo de faturas e acertos do mês do usuário autenticado.', properties: {mes:{type:'integer'}, ano:{type:'integer'} } },
+    { name: 'consultar_gastos_pessoais', description: 'Consultar quanto o próprio usuário gastou nos cartões, considerando somente sua parte atribuída e o mês da fatura.', properties: {mes:{type:'integer'}, ano:{type:'integer'} } },
+    { name: 'consultar_compras', description: 'Listar até 12 compras do usuário autenticado em um mês, opcionalmente pelo nome/descrição do estabelecimento. Os valores são da compra integral.', properties: {descricao:{type:'string'},mes:{type:'integer'}, ano:{type:'integer'} } },
+    { name: 'consultar_categorias', description: 'Consultar gastos do próprio usuário por categoria em um mês.', properties: {mes:{type:'integer'}, ano:{type:'integer'} } }
   ].map(({name,description,properties})=>({type:'function',function:{name,description,parameters:{type:'object',properties,additionalProperties:false}}}));
   return { execute, definitions };
 }

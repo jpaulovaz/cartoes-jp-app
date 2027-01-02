@@ -95,7 +95,7 @@
     queued:['Substituição confirmada','Preparando a operação no servidor. Não é necessário manter esta página aberta.'],
     validating:['Validando a conexão','Reconferindo dados e correspondências antes de gravar.'],
     backing_up:['Protegendo os dados','Criando e verificando o backup SQLite.'],
-    committing:['Gravando a substituição','Associando os novos identificadores e preservando compras, rateios e parcelas.'],
+    committing:['Gravando a substituição','Associando os novos identificadores e preservando compras, divisões e parcelas.'],
     completed:['Substituição concluída','O novo Item ID foi registrado. A sincronização automática permanece pausada para revisão. Recarregue a página para conferir.'],
     failed:['Substituição não concluída','A operação falhou. Confira o estado da conexão antes de validar novamente.'],
     interrupted:['Operação interrompida','O processo foi interrompido. Confira o Item ID atual e valide novamente apenas se ele continuar antigo.']

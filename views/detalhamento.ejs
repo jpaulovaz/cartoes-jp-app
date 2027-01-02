@@ -102,7 +102,7 @@
                         <% [
                             ['Entradas', financeControl.summary.receipts.total, 'Recebido neste mês', 'income'],
                             ['Despesas do mês', financeControl.summary.fixed.total + financeControl.summary.variables.total, 'Fora dos cartões', 'expense'],
-                            ['Cartões · sua parte', cardTotalCents, 'Rateios considerados', 'card'],
+                            ['Cartões · sua parte', cardTotalCents, 'Sua parte considerada', 'card'],
                             ['Total comprometido', financialCommittedCents, 'Despesas + sua parte nos cartões', 'pending']
                         ].forEach(([label, valueCents, description, tone]) => { const available = valueCents !== null; const visibleValue = available ? formatBRLFromCents(valueCents) : '—'; %>
                             <div class="dv80-metric ap-indicator ap-indicator--<%= tone %>">

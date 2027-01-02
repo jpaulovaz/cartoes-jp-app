@@ -325,9 +325,9 @@
                       <div class="am-placeholders" aria-label="Variáveis disponíveis nesta mensagem">
                         <% item.placeholderSpec.forEach((placeholder) => { %>
                           <button type="button" class="am-variable-token" data-message-insert-token="<%= placeholder.name %>"
-                                  title="Inserir {<%= placeholder.name %>} — <%= placeholder.required ? 'obrigatória' : 'opcional' %>"
-                                  aria-label="Inserir variável <%= placeholder.name %>">
-                            {<%= placeholder.name %>}
+                                  title="Inserir <%= placeholder.name === 'competencia' ? 'Mês da fatura' : '{' + placeholder.name + '}' %> — <%= placeholder.required ? 'obrigatória' : 'opcional' %>"
+                                  aria-label="Inserir variável <%= placeholder.name === 'competencia' ? 'Mês da fatura' : placeholder.name %>">
+                            <%= placeholder.name === 'competencia' ? 'Mês da fatura' : '{' + placeholder.name + '}' %>
                           </button>
                           <% if (placeholder.required) { %><span class="am-placeholder-note">obrigatória</span><% } %>
                         <% }) %>

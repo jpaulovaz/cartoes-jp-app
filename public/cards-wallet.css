@@ -30,7 +30,6 @@
 .ap-wallet .op-credit-card-institution{font-size:clamp(.88rem,1.15vw,1.02rem)}
 .ap-wallet .op-credit-card-subtitle{font-size:.7rem}
 .ap-wallet .op-credit-card-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:8px 0 0;border:1px solid var(--ap-line);background:var(--ap-surface);border-radius:10px;box-shadow:none;overflow:hidden}
-.ap-wallet .op-credit-card-meta.has-limit{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ap-wallet .op-credit-card-meta>div{border-right:1px solid var(--ap-line);padding:9px 10px;min-width:0}
 .ap-wallet .op-credit-card-meta>div:last-child{border-right:0}
 .ap-wallet .op-credit-card-meta span{font-size:.62rem;color:var(--ap-muted)}
@@ -93,11 +92,7 @@ body.ap-wallet-modal-open{overflow:hidden}
   .ap-wallet{padding:21px 16px 105px}.ap-wallet-head{align-items:flex-start}.ap-wallet-head h1{font-size:1.55rem}.ap-wallet-head p{font-size:.73rem}
   .ap-wallet-primary{font-size:.73rem;padding:8px 10px;min-height:38px}.ap-wallet-toolbar{padding:12px;gap:10px}.ap-wallet-search{flex:1 1 100%;max-width:none}.ap-wallet-segmented{width:100%;justify-content:space-between}.ap-wallet-segmented button{flex:1}
   .ap-wallet-select-wrap{flex:1 1 calc(50% - 6px);min-width:0}.ap-wallet .op-credit-card-meta>div{padding:8px 7px}.ap-wallet .op-credit-card-meta span{font-size:.6rem}.ap-wallet .op-credit-card-meta strong{font-size:.7rem}
-  /* Four financial fields need two columns on phones: show full BRL cents. */
-  .ap-wallet .ap-wallet-entry .op-credit-card-meta.has-limit{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .ap-wallet .ap-wallet-entry .op-credit-card-meta.has-limit>div:nth-child(2){border-right:0}
-  .ap-wallet .ap-wallet-entry .op-credit-card-meta.has-limit>div:nth-child(-n+2){border-bottom:1px solid var(--ap-line)}
-  .ap-wallet .ap-wallet-entry .op-credit-card-meta.has-limit strong{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  .ap-wallet .op-credit-card-meta strong{white-space:normal;overflow-wrap:anywhere}
 
   .ap-wallet-overlay{z-index:10050}.ap-wallet-drawer{width:100%;border:0;height:100dvh;max-height:100dvh}.ap-wallet-drawer-head{padding:calc(env(safe-area-inset-top) + 16px) 18px 14px}.ap-wallet-drawer-scroll{padding:16px 18px calc(env(safe-area-inset-bottom) + 24px)}
   .ap-wallet-preview{max-width:350px}.ap-wallet-sticky-actions{bottom:calc(-1 * (env(safe-area-inset-bottom) + 24px));padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
@@ -114,3 +109,20 @@ body.ap-wallet-modal-open{overflow:hidden}
 .ap-wallet-save-spinner{display:inline-block;flex:none;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:apWalletSaveSpin .7s linear infinite}
 @keyframes apWalletSaveSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.ap-wallet-save-spinner{animation:none;border-right-color:currentColor}}
+
+/* 8.17.0 — Account-linked limits, never inferred from local invoices. */
+.ap-wallet-limit{margin:8px 0 0;padding:12px 13px;border:1px solid var(--ap-line);background:var(--ap-surface);border-radius:10px;min-width:0;display:grid;gap:9px}
+.ap-wallet-limit-head,.ap-wallet-limit-footer{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
+.ap-wallet-limit-head>strong{font-size:.78rem;color:var(--ap-ink);font-weight:800}
+.ap-wallet-limit-head>span{font-size:.62rem;color:var(--ap-muted)}
+.ap-wallet-limit-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ap-wallet-limit-values>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ap-wallet-limit-values span,.ap-wallet-limit-footer{font-size:.65rem;color:var(--ap-muted)}
+.ap-wallet-limit-values strong{font-size:clamp(.74rem,1vw,.93rem);font-weight:820;color:var(--ap-ink);line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ap-wallet-limit-values .ap-wallet-limit-available{color:var(--ap-teal-deep,var(--ap-teal))}
+.ap-wallet-limit-track{height:7px;background:var(--ap-line);border-radius:999px;overflow:hidden}
+.ap-wallet-limit-track>span{display:block;height:100%;border-radius:999px;background:var(--ap-teal);min-width:0}
+.ap-wallet-limit-footer>span{min-width:0;overflow-wrap:anywhere}
+.ap-wallet-limit-footer>span:last-child{text-align:right}
+.ap-wallet-limit-footer strong{font-weight:750;color:var(--ap-ink)}
+@media(max-width:390px){.ap-wallet-limit{padding:11px}.ap-wallet-limit-values strong{font-size:.81rem}}

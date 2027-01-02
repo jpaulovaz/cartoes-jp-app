@@ -79,7 +79,7 @@ test('8.16.7: monthly blue ring and new selector CSS have explicit PWA cache bus
   const month=read('views/month.ejs');
   const pack=JSON.parse(read('package.json'));
   const lock=JSON.parse(read('package-lock.json'));
-  assert.match(pack.version,/^8\.16\.\d+$/);
+  assert.match(pack.version,/^\d+\.\d+\.\d+$/);
   assert.equal(lock.version,pack.version);
   assert.equal(lock.packages[''].version,pack.version);
   assert.equal(pack.pwaAssetVersion,pack.version);

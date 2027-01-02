@@ -47,6 +47,8 @@
   const stopLoading = () => {
     if (feedbackTimer !== null) { clearTimeout(feedbackTimer); feedbackTimer = null; }
     workspace.dataset.apOfLoading = 'false';
+    content.removeAttribute('data-ap-micro-loading');
+    content.querySelector('[data-ap-micro-skeleton]')?.remove();
     content.removeAttribute('aria-busy');
     nav.querySelectorAll('[data-ap-of-tab-link]').forEach(link => link.classList.remove('is-loading'));
     if (feedback) feedback.textContent = '';
@@ -58,6 +60,14 @@
     feedbackTimer = setTimeout(() => {
       feedbackTimer = null;
       workspace.dataset.apOfLoading = 'true';
+      content.dataset.apMicroLoading = '1';
+      const placeholder = document.createElement('div');
+      placeholder.className = 'ap-micro-skeleton';
+      placeholder.setAttribute('data-ap-micro-skeleton', '');
+      placeholder.setAttribute('aria-hidden', 'true');
+      placeholder.innerHTML = '<span class="ap-micro-skeleton__bar is-heading"></span>' +
+        Array.from({length: 3}, (_, i) => '<span class="ap-micro-skeleton__row"><span class="ap-micro-skeleton__bar"></span><span class="ap-micro-skeleton__bar' + (i === 2 ? ' is-short' : '') + '"></span></span>').join('');
+      content.appendChild(placeholder);
       nav.querySelectorAll('[data-ap-of-tab-link]').forEach(link => link.classList.toggle('is-loading', link.dataset.tab === tab));
       if (feedback) feedback.textContent = 'Carregando ' + names[tab] + '…';
     }, 120);
@@ -116,6 +126,10 @@
       content.replaceChildren(...Array.from(copy.childNodes));
       content.className = copy.className;
       content.dataset.apOfView = copy.dataset.apOfView || tab;
+      if (!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
+        content.classList.add('ap-micro-reveal');
+        content.addEventListener('animationend', () => content.classList.remove('ap-micro-reveal'), { once: true });
+      }
       setActive(content.dataset.apOfView);
       // EJS scripts for filters and picklists are reinitialized after rendering.
       Array.from(content.querySelectorAll('script')).forEach((source) => { runInline(source, content); source.remove(); });

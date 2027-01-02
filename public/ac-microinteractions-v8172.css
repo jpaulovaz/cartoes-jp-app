@@ -1,0 +1,141 @@
+/* AcerttaPay 8.17.2 - shared microinteractions. No business or form behavior. */
+/* A single tactile contract covers native buttons and visually equivalent links.
+   Independent `scale` avoids overwriting page-specific transform/transition rules. */
+:where(button, input[type="submit"], input[type="button"], input[type="reset"], a.btn, a[class*="-btn"], a[class*="btn-"], a[class*="-button"], a[class*="-action"], a[role="button"], a.ap-access-google, a.af-button):not(:disabled):not([aria-disabled="true"]):not([class*="shade"]):not([class*="backdrop"]):not([data-ap-no-micro]):not(.disabled):not(.is-disabled):active {
+  scale: .978;
+}
+:where(button, input[type="submit"], input[type="button"], input[type="reset"], a.btn, a[class*="-btn"], a[class*="btn-"], a[class*="-button"], a[class*="-action"], a[role="button"], a.ap-access-google, a.af-button):not([class*="shade"]):not([class*="backdrop"]) {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Existing POST/redirect feedback is authoritative: no fabricated completion. */
+.op-button-loading,
+.ap-wallet-btn.is-saving,
+.ap-micro-feedback--busy { cursor: progress; }
+.op-button-loading .op-submit-spinner,
+.ap-wallet-btn.is-saving .ap-wallet-save-spinner,
+.ap-micro-feedback__spinner {
+  flex: 0 0 auto;
+}
+.ap-micro-feedback--busy,
+.ap-micro-feedback--success { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+.ap-micro-feedback__spinner {
+  width: 1rem; height: 1rem; border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: ap-micro-rotate .75s linear infinite;
+}
+.ap-micro-feedback__check { display: inline-grid; place-items: center; width: 1rem; height: 1rem; }
+.ap-micro-feedback__check svg { width: 100%; height: 100%; }
+.ap-micro-feedback--success { color: var(--ap-teal-deep, #087d6b); }
+@keyframes ap-micro-rotate { to { transform: rotate(360deg); } }
+
+/* Segmented controls retain their dimensions, keyboard semantics and colors.
+   The moving indicator is decorative and never intercepts clicks or swipes. */
+.ap-micro-segment { position: relative; isolation: isolate; }
+.ap-micro-segment::before {
+  content: ''; position: absolute; left: 0; top: 0;
+  width: var(--ap-micro-w, 0px); height: var(--ap-micro-h, 0px);
+  transform: translate3d(var(--ap-micro-x, 0px), var(--ap-micro-y, 0px), 0);
+  border-radius: var(--ap-micro-radius, 7px);
+  background: var(--ap-micro-bg, var(--ap-surface, #fff));
+  box-shadow: var(--ap-micro-shadow, 0 1px 5px rgba(5,15,17,.10));
+  opacity: var(--ap-micro-visible, 0); z-index: 0; pointer-events: none;
+}
+.ap-micro-segment[data-ap-micro-animated="1"]::before {
+  transition: transform .24s cubic-bezier(.2,.8,.25,1), width .24s cubic-bezier(.2,.8,.25,1),
+    height .24s cubic-bezier(.2,.8,.25,1);
+}
+.ap-micro-segment :where(button, label, a) { position: relative; z-index: 1; }
+/* Wallet's status selector */
+.ap-wallet-segmented.ap-micro-segment { --ap-micro-radius: 8px; }
+.ap-wallet-segmented.ap-micro-segment button.is-active {
+  background: transparent; box-shadow: none;
+}
+/* Analytics' two kinds of segmented ranges */
+.op-analytics-v7__range.ap-micro-segment { --ap-micro-radius: 7px; }
+body.op-rebrand-v73 .op-analytics-v7__range.ap-micro-segment button.is-active {
+  background: transparent; box-shadow: none;
+}
+.ap-analytics-flow__chart-range.ap-micro-segment {
+  --ap-micro-bg: var(--ap-teal, #078c78);
+  --ap-micro-shadow: none;
+  --ap-micro-radius: 7px;
+}
+.op-screen--analytics .ap-analytics-flow__chart-range.ap-micro-segment button.is-active {
+  background: transparent; box-shadow: none;
+}
+/* /bank-account: radio inputs stay native and submit the existing GET form. */
+body.op-rebrand-v73 .ap-bank-segmented.ap-micro-segment input:checked + span {
+  background: transparent; box-shadow: none;
+}
+/* Analytics main tabs use a sliding underline, not a pill. */
+body.op-rebrand-v73 .op-screen--analytics .op-analytics-v7__tabs.ap-micro-segment {
+  --ap-micro-bg: var(--ap-teal, #078c78);
+  --ap-micro-shadow: none;
+  --ap-micro-radius: 99px;
+}
+.op-analytics-v7__tabs.ap-micro-segment .op-analytics-v7__tab.is-active::after { display: none; }
+
+/* Pluggy desktop institution navigation is an async tab strip, unlike the
+   GET-only bank tab links and the large import-review cards. */
+.ap-of .ap-of-page-nav.ap-micro-segment {
+  --ap-micro-bg: var(--of-green, var(--ap-teal, #078c78));
+  --ap-micro-shadow: none;
+  --ap-micro-radius: 99px;
+}
+.ap-of .ap-of-page-nav.ap-micro-segment a.is-active { border-bottom-color: transparent; }
+
+/* Pluggy's asynchronous panels: skeleton appears only after real wait >120ms.
+   It is removed on success, abort, error or navigation. */
+.ap-of-tab-content[data-ap-micro-loading="1"] { position: relative; min-height: 195px; }
+.ap-of-tab-content[data-ap-micro-loading="1"] > :not([data-ap-micro-skeleton]) {
+  visibility: hidden;
+}
+.ap-micro-skeleton {
+  position: absolute; top: 0; left: 0; right: 0; min-height: 184px;
+  padding: clamp(12px, 2.4vw, 24px); display: grid; gap: 15px;
+  border: 1px solid var(--ap-line, #dce5e0); border-radius: 12px;
+  background: var(--ap-surface, #fff); pointer-events: none;
+}
+.ap-micro-skeleton__row { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; }
+.ap-micro-skeleton__bar {
+  height: 13px; max-width: 100%; border-radius: 7px;
+  background: var(--ap-soft, #ecf3f0); overflow: hidden; position: relative;
+}
+.ap-micro-skeleton__bar.is-heading { width: 43%; height: 18px; }
+.ap-micro-skeleton__bar.is-short { width: 56%; }
+.ap-micro-skeleton__bar::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(132,167,158,.16), transparent);
+  transform: translateX(-100%); animation: ap-micro-shimmer 1.7s ease-in-out infinite;
+}
+@keyframes ap-micro-shimmer { to { transform: translateX(100%); } }
+.ap-micro-reveal { animation: ap-micro-reveal .2s ease-out both; }
+@keyframes ap-micro-reveal { from { opacity: .4; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+
+/* Quick-action sheet preserves its approved geometry and safe-area handling. */
+.ac-quick-menu:not([hidden]) .ac-quick-shade { animation: ap-micro-shade .2s ease-out both; }
+.ac-quick-menu:not([hidden]) .ac-quick-sheet:not(.is-closing) {
+  animation: ap-micro-sheet .26s cubic-bezier(.19,.85,.26,1) both;
+}
+.ac-quick-menu:not([hidden]) .ac-quick-sheet:not(.is-closing) [data-quick-action] {
+  animation: ap-micro-row .21s ease-out both;
+  animation-delay: calc(var(--ap-quick-order, 0) * 32ms + 35ms);
+}
+.ac-quick-sheet [data-quick-action="purchase"] { --ap-quick-order: 0; }
+.ac-quick-sheet [data-quick-action="receipt"] { --ap-quick-order: 1; }
+.ac-quick-sheet [data-quick-action="fixed"] { --ap-quick-order: 2; }
+.ac-quick-sheet [data-quick-action="variable"] { --ap-quick-order: 3; }
+.ac-quick-sheet [data-quick-action="acertta"] { --ap-quick-order: 4; }
+@keyframes ap-micro-shade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ap-micro-sheet { from { transform: translateY(18px); opacity: .76; } to { transform: translateY(0); opacity: 1; } }
+@keyframes ap-micro-row { from { opacity: .4; translate: 0 7px; } to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, input[type="submit"], input[type="button"], input[type="reset"], a.btn, a[class*="-btn"], a[class*="btn-"], a[class*="-button"], a[class*="-action"], a[role="button"], a.ap-access-google, a.af-button):active { scale: 1; }
+  .ap-micro-segment[data-ap-micro-animated="1"]::before { transition: none; }
+  .ap-micro-skeleton__bar::after,
+  .ap-micro-reveal,
+  .ac-quick-menu:not([hidden]) .ac-quick-shade,
+  .ac-quick-menu:not([hidden]) .ac-quick-sheet:not(.is-closing),
+  .ac-quick-menu:not([hidden]) .ac-quick-sheet:not(.is-closing) [data-quick-action] { animation: none; }
+  .ap-micro-feedback__spinner { animation-duration: 1.6s; }
+}

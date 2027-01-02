@@ -1,4 +1,14 @@
-# AcerttaPay — 8.17.1
+# AcerttaPay — 8.17.2
+
+**Microinterações consistentes (PATCH 8.17.1 → 8.17.2):** retorno tátil discreto para botões e links com aparência de botão, inclusive componentes criados dinamicamente e administração; indicador deslizante nos seletores de `/cards`, `/bank-account`, `/analytics` e nas abas assíncronas de `/pluggy` (Desktop); processamento com confirmação real no salvamento inline de `/settings` (os formulários tradicionais preservam o indicador existente); carregamento estrutural discreto das abas assíncronas de `/pluggy` após espera real; abertura refinada do menu `+` no PWA mantendo suas ações e seu desenho. Modo claro/escuro, redução de movimento, teclado e toque preservados. **Somente apresentação, sem mudança em compra, centavos, rateios, competência, Pluggy Finance, SQL ou migrations.**
+
+**Distribuição:** incremental 8.17.2 deve ser aplicado sobre a baseline completa 8.17.1. `git pull --ff-only` → `pm2 restart acerttapay --update-env` → fechar/reabrir PWA. **Sem `npm install`/`npm ci`, `npm run migrate`, `.env` ou rebuild**. Testes específicos: **7/7**; UI total: **420/524** aprovados (**104 falhas prévias**), comparados a **413/517** na baseline (**104 falhas prévias**); sem falhas novas. Ensaios Chromium de componentes em 320/360/390/1366 px e menu claro/escuro com acessibilidade. Instalação e homologação reais pendentes. Consulte [release 8.17.2](docs/releases/8.17.2.md) e [continuidade 8.17.2](docs/CONTINUIDADE_8.17.2.md).
+
+**8.18.0 não integra esta baseline:** a experiência de classificação de cartões físicos/virtuais/adicionais foi descartada por decisão do usuário; não retomar sem aprovação.
+
+---
+
+## Histórico — 8.17.1
 
 **Correção 8.17.1 (PATCH):** o limite disponível informado pela Pluggy pode ser **negativo** quando o cartão excede seu limite. `/cards` agora preserva o valor assinado e exibe o utilizado calculado em centavos (total − disponível); a barra é limitada visualmente a 100%, mas o percentual real (inclusive acima de 100%) permanece visível, junto do excedente destacado. Exemplo fictício: total R$ 10.000,00, disponível −R$ 525,00, utilizado R$ 10.525,00, 105,25% de utilização. O diagnóstico real do usuário foi utilizado somente durante a investigação e não faz parte do pacote. Total ausente ou dados inconsistentes continuam sem barra calculada; limite total zero não produz porcentagem infinita. **Não houve mudança no JSON, nas faturas, nas sincronizações, no banco ou nas autorizações.** Consulte [release 8.17.1](docs/releases/8.17.1.md) e [continuidade 8.17.1](docs/CONTINUIDADE_8.17.1.md).
 

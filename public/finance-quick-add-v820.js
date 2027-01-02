@@ -5,7 +5,9 @@
  if(!opener)return;
  let bypass=false,lastFocus=null;
  const menu=document.createElement('div');
- menu.className='ac-quick-menu';menu.hidden=true;
+ menu.className='ac-quick-menu';menu.id='ac-quick-menu';menu.hidden=true;
+ opener.setAttribute('aria-controls',menu.id);
+ opener.setAttribute('aria-expanded','false');
  const quickIcon = (kind) => {
   const paths = {
     purchase:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
@@ -22,7 +24,7 @@ menu.innerHTML=`<button type="button" class="ac-quick-shade" data-quick-close ar
  const close=(next=null)=>{
   if(closing)return;closing=true;menu.querySelector('.ac-quick-sheet')?.classList.add('is-closing');
   const done=()=>{menu.hidden=true;menu.querySelector('.ac-quick-sheet')?.classList.remove('is-closing');
-   document.body.classList.remove('ac-quick-open');closing=false;
+   document.body.classList.remove('ac-quick-open');opener.setAttribute('aria-expanded','false');closing=false;
    if(typeof next==='function')next();else lastFocus?.focus?.({preventScroll:true})};
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)done();else window.setTimeout(done,195);
  };
@@ -30,7 +32,7 @@ menu.innerHTML=`<button type="button" class="ac-quick-shade" data-quick-close ar
   const add=e.target.closest('[data-global-purchase-open]');
   if(!add||bypass||!document.body.classList.contains('op-device-phone'))return;
   e.preventDefault();e.stopImmediatePropagation();e.stopPropagation();
-  if(closing)return;lastFocus=add;menu.hidden=false;document.body.classList.add('ac-quick-open');menu.querySelector('[data-quick-action]')?.focus({preventScroll:true});
+  if(closing)return;lastFocus=add;menu.hidden=false;opener.setAttribute('aria-expanded','true');document.body.classList.add('ac-quick-open');menu.querySelector('[data-quick-action]')?.focus({preventScroll:true});
  },true);
  menu.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;

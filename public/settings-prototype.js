@@ -276,6 +276,8 @@ async function submitInlineEditor(form,kind){
  const entry=data.get('name')?.trim();
  if(kind==='category'&&!entry){if(error){error.textContent='Informe o nome da categoria.';error.hidden=false}return}
  form.dataset.busy='1';controls.forEach(el=>el.disabled=true);
+ const saveButton=form.querySelector('button[type="submit"]');
+ window.AcMicroFeedback?.busy(saveButton,'Salvando...');
  const controller=new AbortController();const timeout=window.setTimeout(()=>controller.abort(),20000);
  try{
   const response=await fetch(form.action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8','Accept':'application/json','X-Requested-With':'acerttapay','X-AcerttaPay-Async':'1'},body:data.toString(),signal:controller.signal});
@@ -290,11 +292,17 @@ async function submitInlineEditor(form,kind){
    const row=form.closest('[data-category-row]');const item=state.categories.find(c=>String(c.id)===String(row?.dataset.categoryRow));
    if(item)item.name=entry;
   }
+  window.AcMicroFeedback?.success(saveButton,'Salvo');
+  if(!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches){
+   await new Promise(resolve=>window.setTimeout(resolve,220));
+  }
   render();toast(result.message||'Alteração salva.');
  }catch(err){
   if(error){error.textContent=err?.name==='AbortError'?'A operação demorou demais. Tente novamente.':(err.message||'Não foi possível salvar.');error.hidden=false}
  }finally{
-  window.clearTimeout(timeout);form.dataset.busy='0';controls.forEach(el=>el.disabled=false);
+  window.clearTimeout(timeout);
+  window.AcMicroFeedback?.reset(saveButton);
+  form.dataset.busy='0';controls.forEach(el=>el.disabled=false);
  }
 }
 function secretClearControl(action,clearField){

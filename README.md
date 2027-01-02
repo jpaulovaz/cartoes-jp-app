@@ -1,4 +1,12 @@
-# AcerttaPay — 8.17.2
+# AcerttaPay — 8.17.3
+
+**PATCH de reconexão Pluggy (8.17.2 → 8.17.3):** corrige a reativação indevida de `replacement_review_required=1` pelo coletor de conta bancária quando chegam movimentações antigas após troca de Item ID. As retenções por lançamento continuam preservadas e o Pix bancário retido não é inserido no extrato automaticamente. Mesmo quando há bloqueio legítimo da conciliação financeira, a consulta automática avança para a próxima janela de seis horas, evitando coletas de cinco em cinco minutos. A tela da instituição diferencia coleta bem-sucedida de conciliação financeira pausada. Adicionado diagnóstico e regularização explícita da instituição afetada, com **dry-run por padrão**, escopo por Item, validações, backup SQLite consistente (WAL) e transação. Sem importação automática das 12 retenções nem mudança em compras existentes, competências, rateios ou compartilhamentos.
+
+**Distribuição:** ZIP incremental 8.17.3 sobre **8.17.2 completa** (ou 8.17.1 completa + incremental 8.17.2). `git pull --ff-only`, `pm2 restart acerttapay --update-env`; sem `npm install`/`npm ci`, migration ou edição de `.env`. Para corrigir `replacement_review_required=1` já persistido no Banco Inter, executar **separadamente** o diagnóstico `node scripts/repair-pluggy-replacement-schedule-v8173.js --item 9a50e31a`; somente depois, com confirmação do Item completo e backup, autorizar a aplicação do reparo no servidor. Atualize a página após o deploy (os recursos estáticos e o cache PWA da 8.17.2 não foram alterados). Consulte [release 8.17.3](docs/releases/8.17.3.md) e [continuidade 8.17.3](docs/CONTINUIDADE_8.17.3.md). Não declarar instalada/homologada sem confirmação.
+
+---
+
+## Histórico — 8.17.2
 
 **Microinterações consistentes (PATCH 8.17.1 → 8.17.2):** retorno tátil discreto para botões e links com aparência de botão, inclusive componentes criados dinamicamente e administração; indicador deslizante nos seletores de `/cards`, `/bank-account`, `/analytics` e nas abas assíncronas de `/pluggy` (Desktop); processamento com confirmação real no salvamento inline de `/settings` (os formulários tradicionais preservam o indicador existente); carregamento estrutural discreto das abas assíncronas de `/pluggy` após espera real; abertura refinada do menu `+` no PWA mantendo suas ações e seu desenho. Modo claro/escuro, redução de movimento, teclado e toque preservados. **Somente apresentação, sem mudança em compra, centavos, rateios, competência, Pluggy Finance, SQL ou migrations.**
 

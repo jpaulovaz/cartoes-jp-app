@@ -44,6 +44,9 @@
       </form>
     </div>
     <dl class="ap-of-kv ap-of-sync-kv"><div><dt>Última coleta completa</dt><dd><%= readable(item.last_success_at) %></dd></div><div><dt>Próxima consulta</dt><dd><%= item.auto_sync_enabled && importPolicy?.activated_at && importPolicy?.mode!=='manual' ? readable(item.next_sync_at) : 'Não agendada' %></dd></div><div><dt>Consulta automática</dt><dd><%= item.auto_sync_enabled ? 'Ativada' : 'Pausada ou manual' %></dd></div></dl>
+    <% if (item.remote_item_id && String(item.remote_item_id).toLowerCase()!==String(item.item_id).toLowerCase() && Number(item.replacement_review_required)===1) { %>
+      <p class="text-sm text-amber-700 dark:text-amber-300" role="status">Coleta bancária disponível; conciliação financeira pausada por revisão da reconexão. Consulte a Importação normal e as duplicidades. Nenhuma compra será alterada enquanto esse bloqueio estiver ativo.</p>
+    <% } %>
     <% if (remoteDeleted) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">Esta conexão foi desativada na Pluggy. As sincronizações foram interrompidas, mas o histórico, os vínculos e os dados já importados permanecem preservados.</p><% } else if (item.last_error) { %><p class="rounded-lg bg-amber-50 dark:bg-amber-950/20 p-3 text-sm text-amber-700 dark:text-amber-300">A última consulta falhou. Os dados anteriores continuam armazenados.</p><% } %>
   </section>
   <% if ((bankAccountModule?.accounts || []).length) { %>

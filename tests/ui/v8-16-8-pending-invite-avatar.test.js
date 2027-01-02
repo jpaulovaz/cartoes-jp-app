@@ -3,6 +3,7 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const {assertReleaseMetadata}=require('../helpers/releaseMetadata');
 const root = path.resolve(__dirname, '../..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
 
@@ -81,10 +82,10 @@ test('8.16.8: package, lockfile, arquivos CSS e cache PWA com a mesma revisao', 
   const pack = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   assert.match(pack.version, /^\d+\.\d+\.\d+$/);
-  assert.equal(pack.version, pack.pwaAssetVersion);
+  const {pwa}=assertReleaseMetadata();
   assert.equal(lock.version, pack.version);
   assert.equal(lock.packages[''].version, pack.version);
-  const version = pack.pwaAssetVersion;
+  const version = pwa;
   const sw = read('public/sw.js');
   const head = read('views/partials/header.ejs');
   const month = read('views/month.ejs');

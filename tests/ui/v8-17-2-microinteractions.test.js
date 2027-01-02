@@ -12,10 +12,13 @@ test('8.17.2: version and PWA asset contract match package, lock and SW', () => 
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json'));
   const sw = read('public/sw.js');
-  assert.equal(pkg.version, '8.17.2');
+  // A backend-only PATCH may advance package version without changing
+  // the 8.17.2 microinteraction assets or their PWA cache revision.
+  assert.match(pkg.version, /^8\.17\.\d+$/);
+  assert.ok(Number(pkg.version.split('.')[2])>=2);
   assert.equal(pkg.pwaAssetVersion, '8.17.2');
-  assert.equal(lock.version, '8.17.2');
-  assert.equal(lock.packages[''].version, '8.17.2');
+  assert.equal(lock.version, pkg.version);
+  assert.equal(lock.packages[''].version, pkg.version);
   assert.match(sw, /acerttapay-static-v8\.17\.2-interface/);
   for (const url of ['ac-microinteractions-v8172.css?v=8.17.2',
     'ac-microinteractions-v8172.js?v=8.17.2', 'settings-prototype.js?v=8.17.2',

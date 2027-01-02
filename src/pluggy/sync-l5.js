@@ -371,13 +371,18 @@ function createL5Service(db,{fetchImpl,directoryFetchImpl,env,intervalHours=6,on
           // notifications stay frozen until explicit owner reactivation.
           const pending=db.prepare(`SELECT COUNT(*) AS n FROM pluggy_item_replacement_holds
             WHERE user_id=? AND local_item_id=? AND reviewed_at IS NULL`).get(userId,itemId)?.n||0;
+          // Even while financial writes are paused, a permitted automatic
+          // collection must advance its schedule. NULL made a resumed Item
+          // eligible again at every five-minute scheduler sweep. Never
+          // override an explicit manual/off toggle (nextSchedule returns NULL).
+          const next=nextSchedule(userId,itemId,{success:true});
           db.transaction(()=>{
-            itemSchedule.run(null,nowIso(),null,userId,itemId);
+            itemSchedule.run(next,nowIso(),null,userId,itemId);
             runFinish.run('SUCCESS',nowIso(),0,0,0,0,pending,runId,userId,itemId);
           })();
           return {...snapshot,imported:0,updated:0,confirmed:0,removed:0,review:pending,
             duplicateNew:0,changes:[],protectedChanges:[],newTransactions:0,
-            nextSyncAt:null,financialWritesPaused:true};
+            nextSyncAt:next,financialWritesPaused:true};
         }
         const installmentGrouping=performanceMonitor.measureSync('pluggy.installments',()=>
           installmentGroups?installmentGroups.reconcileItem(userId,itemId):{groupsCreated:0,membersLinked:0,ambiguous:0});

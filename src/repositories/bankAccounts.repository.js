@@ -203,10 +203,13 @@ function createBankAccountsRepository({ db } = {}) {
         const insert=db.prepare(`INSERT OR IGNORE INTO pluggy_item_replacement_holds
           (user_id,local_item_id,remote_account_id,remote_transaction_id,kind,reason,change_history_id,
            created_at,transaction_date,amount_cents,description,status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
-        let added=0;
-        for(const row of newHolds)added+=insert.run(userId,itemId,row.remoteAccountId,row.remoteTransactionId,
-          'bank',row.reason,hist.id,now,row.transactionDate,row.amountCents,row.description,row.status).changes;
-        if(added)db.prepare('UPDATE pluggy_items SET replacement_review_required=1 WHERE user_id=? AND item_id=?').run(userId,itemId);
+        for(const row of newHolds)insert.run(userId,itemId,row.remoteAccountId,row.remoteTransactionId,
+          'bank',row.reason,hist.id,now,row.transactionDate,row.amountCents,row.description,row.status);
+        // 8.15+: review is per transaction in the standard import flow. A
+        // bank-history hold must NOT reinstate the obsolete Item-wide pause,
+        // particularly after the owner has explicitly re-enabled auto-sync.
+        // Keep the hold and its existing decision untouched for audit; held
+        // bank movements remain outside the bank snapshot in syncOne().
       }
       return rows.length;
     })();

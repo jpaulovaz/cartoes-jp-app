@@ -3,6 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const {assertReleaseMetadata}=require('../helpers/releaseMetadata');
 const root=path.resolve(__dirname,'../..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 
@@ -82,14 +83,14 @@ test('8.16.7: monthly blue ring and new selector CSS have explicit PWA cache bus
   assert.match(pack.version,/^\d+\.\d+\.\d+$/);
   assert.equal(lock.version,pack.version);
   assert.equal(lock.packages[''].version,pack.version);
-  assert.equal(pack.pwaAssetVersion,pack.version);
+  const {pwa}=assertReleaseMetadata();
   assert.match(css,/\.op-month-participant-avatar--local\s*\{\s*border-color:/);
   assert.match(css,/html\.dark .op-month-concept .op-month-participant-avatar--local/);
-  for(const source of [sw,month]) assert.ok(source.includes(`/month-concept.css?v=${pack.version}`));
-  for(const source of [sw,header]) assert.ok(source.includes(`/analytics-v813.css?v=${pack.version}`));
+  for(const source of [sw,month]) assert.ok(source.includes(`/month-concept.css?v=${pwa}`));
+  for(const source of [sw,header]) assert.ok(source.includes(`/analytics-v813.css?v=${pwa}`));
   for(const source of [sw,header]) {
-    assert.ok(source.includes(`/app.css?v=${pack.version}`));
-    assert.ok(source.includes(`/app.js?v=${pack.version}`));
+    assert.ok(source.includes(`/app.css?v=${pwa}`));
+    assert.ok(source.includes(`/app.js?v=${pwa}`));
   }
-  assert.ok(sw.includes(`acerttapay-static-v${pack.version}`));
+  assert.ok(sw.includes(`acerttapay-static-v${pwa}`));
 });

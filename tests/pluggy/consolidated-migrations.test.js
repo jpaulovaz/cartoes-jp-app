@@ -28,7 +28,7 @@ test('migratePluggyAll aplica a cadeia final na ordem e e idempotente',()=>{
     const first=migratePluggyAll(db);
     const second=migratePluggyAll(db);
     assert.deepEqual(first.steps,second.steps);
-    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1','7.1','7.3.4','7.4.0','7.8.0','7.11.0','7.13.0','7.13.1','8.12.0','8.14.0','8.14.1','8.14.5','8.17.0']);
+    assert.deepEqual(first.steps,['L1','L2','L3','L4','L4A','L5','L5.1','L5.2','L6.1','FIN-07B1','FIN-07C1','UI-07E','5.6','5.7','6.1','7.1','7.3.4','7.4.0','7.8.0','7.11.0','7.13.0','7.13.1','8.12.0','8.14.0','8.14.1','8.14.5','8.17.0','8.18.0']);
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_financial_bank_identity'").get());
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_txn_duplicate_lookup'").get());
     assert.ok(db.prepare("SELECT 1 FROM sqlite_master WHERE type='index' AND name='idx_pluggy_webhook_events_pending'").get());
@@ -48,6 +48,7 @@ test('migratePluggyAll aplica a cadeia final na ordem e e idempotente',()=>{
     assert.ok(accountCols.includes('level'));
     assert.ok(accountCols.includes('available_credit_limit_cents'));
     assert.ok(accountCols.includes('credit_limit_cents'));
+    assert.ok(accountCols.includes('holder_type')); // 8.18.0: bank-declared holder type
     const cardCols=db.prepare('PRAGMA table_info(cards)').all().map(r=>r.name);
     assert.ok(cardCols.includes('last4'));
     for(const name of ['institution_manual_organisation_id','institution_manual_authorisation_server_id','institution_manual_registration_number','institution_manual_legal_name','institution_manual_friendly_name','institution_manual_logo_url','institution_manual_updated_at']) assert.ok(itemCols.includes(name),name);

@@ -1,4 +1,12 @@
-# AcerttaPay — 8.17.1
+# AcerttaPay — 8.18.0
+
+**Novidade 8.18.0 (MINOR):** na área da instituição Pluggy, **Contas e cartões financeiros / Gerenciar vínculos** passam a identificar a conta de crédito como **Principal** ou **Adicional** somente quando a instituição informar `creditData.holderType`. A lista de finais detectados destaca cartões adicionais declarados pelo banco. Em `/month`, a coluna **Nº** identifica discretamente **Adicional** na compra quando o vínculo ativo com a transação Pluggy, os finais remoto/local e o cadastro de adicional da **mesma conta** comprovarem a classificação. Para finais sem evidência, contas sem tipo, compras manuais ou recebidas de outra pessoa, não há rótulo; **físico/virtual** não é inferido. Nenhuma compra, cálculo de fatura, pessoa ou distribuição foi alterada. Veja [release 8.18.0](docs/releases/8.18.0.md) e [continuidade 8.18.0](docs/CONTINUIDADE_8.18.0.md).
+
+**Instalação 8.18.0:** aplicar ZIP incremental somente sobre a **8.17.1 homologada**. Depois de Git commit/push e `git pull --ff-only` na Pré-Produção, fazer **backup consistente SQLite**, executar **`npm run migrate`** (nova coluna aditiva `pluggy_accounts.holder_type`) e `pm2 restart acerttapay --update-env`. A nova informação da conta será preenchida após sincronização válida da instituição, quando o campo estiver disponível. Reabrir o PWA. Sem dependências ou `.env` novos. **Estado:** implementada e em validação local; instalação/homologação pelo usuário pendentes.
+
+---
+
+### Histórico 8.17.1 — Limite negativo bancário
 
 **Correção 8.17.1 (PATCH):** o limite disponível informado pela Pluggy pode ser **negativo** quando o cartão excede seu limite. `/cards` agora preserva o valor assinado e exibe o utilizado calculado em centavos (total − disponível); a barra é limitada visualmente a 100%, mas o percentual real (inclusive acima de 100%) permanece visível, junto do excedente destacado. Exemplo fictício: total R$ 10.000,00, disponível −R$ 525,00, utilizado R$ 10.525,00, 105,25% de utilização. O diagnóstico real do usuário foi utilizado somente durante a investigação e não faz parte do pacote. Total ausente ou dados inconsistentes continuam sem barra calculada; limite total zero não produz porcentagem infinita. **Não houve mudança no JSON, nas faturas, nas sincronizações, no banco ou nas autorizações.** Consulte [release 8.17.1](docs/releases/8.17.1.md) e [continuidade 8.17.1](docs/CONTINUIDADE_8.17.1.md).
 
@@ -171,15 +179,34 @@ Consulte [instalação completa](docs/deployment/FULL_INSTALL.md) e `.env.exampl
 configuração inicial, autenticação, diretórios e permissões. Nunca versionar `.env`, bancos,
 uploads, sessões, segredos, WAL/SHM ou backups reais.
 
-## Atualização na Pré-Produção — 8.16.9
+## Atualização na Pré-Produção — 8.18.0
 
-1. Aplicar o ZIP incremental **somente sobre a 8.16.8 consolidada**, conferir diff e fazer commit/push.
-2. `git pull --ff-only` no ambiente correto; confirmar `package.json` e `package-lock.json` em **8.16.9**; reiniciar `pm2 restart acerttapay --update-env`.
-3. **Sem migration, dependências npm novas, `.env` nova ou rebuild de bundle.** `app.js` e os caches PWA foram revisionados: fechar e reabrir o app.
-4. Em Pré-Produção, enviar os três tipos de e-mail. Confirmar total pessoal versus fatura integral, Controle Financeiro (pagos, pendentes e pausados) e anexos CSV somente sob opt-in. Verificar textos personalizados do catálogo, assuntos/recados administrativos e restrição de destinatário.
-5. Homologar Gmail/SOGo/Outlook em celular e Desktop, tema claro/escuro e imagens bloqueadas. Produção apenas após confirmação; rollback Git + restart + cache. Não se recuperam e-mails já enviados.
+1. Aplicar o ZIP incremental **somente sobre a 8.17.1 completa e homologada**.
+   No Termux, usar `/data/data/com.termux/files/home/cartoes-jp-app` e baixar o ZIP
+   para `/sdcard/download`. Conferir branch, arquivos e diff antes de commit/push.
+2. No servidor `/opt/cartoes-jp-app`, executar `git pull --ff-only` e confirmar
+   `package.json` e `package-lock.json` em **8.18.0**. Fazer um **backup SQLite
+   consistente, incluindo o estado do WAL**, antes da migration.
+3. Executar **`npm run migrate`** para adicionar de forma aditiva e idempotente
+   `pluggy_accounts.holder_type`. Depois executar `pm2 restart acerttapay --update-env`.
+4. Reabrir o PWA para atualizar CSS e cache. Fazer uma sincronização normal da
+   instituição: o tipo principal/adicional só aparece quando o banco informa
+   `creditData.holderType`; os finais adicionais já guardados continuam válidos.
+5. Homologar `/pluggy` (Contas e vínculos) e `/month` (final bancário com
+   indicação de adicional apenas quando confirmado). Compras manuais, recebidas
+   ou de final desconhecido não devem ter essa indicação. **Não classificar
+   automaticamente físico/virtual**, nem alterar faturas, compras ou destinatários.
+6. Nenhum `npm install`/`npm ci`, `.env` nova ou rebuild é necessário; o rollback
+   usa reversão do commit e restart, mantendo a coluna SQLite adicionada.
 
-**Resultado local da 8.16.9:** 1.225 testes (1.100 aprovados, 124 falhas preexistentes, 1 ignorado), versus baseline 8.16.8 (1.216, 1.091, 124, 1); nenhum nome novo de falha. E-mails 9/9, desempenho 25/25, compartilhamentos 23/23 e Controle Financeiro 17/17. Verificadores `summary`, `summary-ui`, `import-edit` OK; legados `refactor`, `deployment`, `ui-theme`, `import-edit-route` permanecem falhando. Chromium não pôde renderizar capturas; homologar clientes reais.
+**Validação local da 8.18.0:** 1.248 testes (1.123 aprovados, 124 falhas
+preexistentes, 1 ignorado), comparados aos 1.240 da 8.17.1 (1.113 aprovados,
+126 falhas, 1 ignorado). **Zero nomes novos de falha**; 8/8 novos testes de
+identidade bancária, desempenho 25/25 e compartilhamentos 23/23. Os verificadores
+`summary`, `summary-ui` e `import-edit` passaram; `refactor`, `deployment`,
+`ui-theme` e `import-edit-route` repetiram falhas antigas. QA visual **isolado**
+em Chromium, claro/escuro, 320/360/390/1366/1536 px, sem overflow. Ainda é
+necessária homologação no PWA e em instituições reais.
 
 ## Testes e verificações
 

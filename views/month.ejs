@@ -1,5 +1,5 @@
 <%- include("partials/header", { title: `AcerttaPay | Compras ${String(month).padStart(2,'0')}/${year}` }) %>
-<link rel="stylesheet" href="/month-concept.css?v=8.17.1">
+<link rel="stylesheet" href="/month-concept.css?v=8.18.0">
 <link rel="stylesheet" href="/month-live.css?v=8.12.1">
 <script defer src="/month-action-continuity.js?v=8.12.1"></script>
 
@@ -828,6 +828,7 @@
         card_id: t.card_id ? Number(t.card_id) : null,
         card_name: t.card_name || '',
         card_number: t.card_number || '',
+        pluggy_card_role: t.pluggy_card_role || '',
         description: t.description,
         amount_cents: Number(t.amount_cents || 0),
         alloc_count: Number(t.alloc_count || 0),
@@ -885,6 +886,7 @@
         card_id: item.card_id ? Number(item.card_id) : null,
         card_name: item.card_name || '',
         card_number: item.card_number || '',
+        pluggy_card_role: item.pluggy_card_role || '',
         month: Number(item.month || currentMonth),
         year: Number(item.year || currentYear),
         selected_ids: Array.isArray(item.selected_ids) ? item.selected_ids.map(Number) : [],
@@ -2652,7 +2654,7 @@ Tente novamente em instantes.`,
         const details = [
           ['Data', item.txn_date ? item.txn_date.split('-').reverse().join('/') : '—'],
           ['Cartão', item.card_name || '—'],
-          ['Final', item.card_number || '—'],
+          ['Final', item.card_number ? `${item.card_number}${item.pluggy_card_role === 'additional' ? ' · Cartão adicional' : ''}` : '—'],
           ['Categoria', item.purchase_category_name || 'Sem categoria'],
           ['Mês da fatura', `${String(item.month).padStart(2, '0')}/${item.year}`]
         ].map(([label, value]) => `<div class="op-month-historical-detail__field"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');

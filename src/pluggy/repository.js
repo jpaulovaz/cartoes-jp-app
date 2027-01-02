@@ -5,6 +5,7 @@ const { characterize } = require('./preview-l3');
 const { createCompetenceResolver } = require('./competence-l79');
 const ISO = () => new Date().toISOString();
 const {createRemoteIdBridge}=require('./remote-id-bridge');
+const {holderType}=require('./card-identity');
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 function cents(amount) {
   if (amount === null || amount === undefined || amount === '') return null;
@@ -195,6 +196,7 @@ function createRepository(db) {
     const creditColumns = tableColumns('pluggy_accounts');
     const hasAvailableCreditLimit = creditColumns.has('available_credit_limit_cents');
     const hasCreditLimit = creditColumns.has('credit_limit_cents');
+    const hasHolderType = creditColumns.has('holder_type');
     const transactionColumns = tableColumns('pluggy_transactions');
     const hasCategoryMetadata = ['category_name','category_id'].every(name => transactionColumns.has(name));
     const hasMerchantMetadata = ['merchant_cnpj','merchant_name','merchant_business_name'].every(name => transactionColumns.has(name));
@@ -211,6 +213,7 @@ function createRepository(db) {
         const columns = ['user_id','item_id','account_id','name','last4','brand','level','account_status','additional_cards_json'];
         if (hasAvailableCreditLimit) columns.push('available_credit_limit_cents');
         if (hasCreditLimit) columns.push('credit_limit_cents');
+        if (hasHolderType) columns.push('holder_type');
         const updates = columns.slice(3).map(name => `${name}=excluded.${name}`).join(',');
         return db.prepare(`INSERT INTO pluggy_accounts(${columns.join(',')}) VALUES (${columns.map(() => '?').join(',')})
           ON CONFLICT(user_id,item_id,account_id) DO UPDATE SET ${updates}`);
@@ -257,6 +260,7 @@ function createRepository(db) {
           last4(a.number), shortText(a.creditData?.brand, 50), shortText(a.creditData?.level, 50), shortText(a.creditData?.status, 40), JSON.stringify([...new Set(extras)])];
         if(hasAvailableCreditLimit)accountArgs.push(cents(a.creditData?.availableCreditLimit));
         if(hasCreditLimit)accountArgs.push(cents(a.creditData?.creditLimit));
+        if(hasHolderType)accountArgs.push(holderType(a.creditData?.holderType));
         statements.accounts.run(...accountArgs);
         counts.accounts += 1;
         for (const b of entry.bills) {

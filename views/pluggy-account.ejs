@@ -76,6 +76,8 @@
     <dl class="ap-of-kv">
       <div><dt>Bandeira</dt><dd><%= accountBrandMeta ? accountBrandMeta.label : (account.brand || 'Não identificada') %></dd></div>
       <div><dt>Final bancário</dt><dd><%= account.last4 || 'Não informado' %></dd></div>
+      <div><dt>Tipo pelo banco</dt><dd><%= account.bank_holder_label || 'Não informado' %></dd></div>
+      <% if (account.additional_card_endings.length) { %><div><dt>Cartões adicionais</dt><dd><%= account.additional_card_endings.length %> informado(s)</dd></div><% } %>
       <div><dt>Finais detectados</dt><dd><%= endings.length %></dd></div>
       <div><dt>Cartão local</dt><dd><%= selectedLocalCard ? selectedLocalCard.name : 'Não vinculado' %></dd></div>
     </dl>
@@ -103,6 +105,7 @@
               </div>
 
               <div class="op-pluggy-ending-controls space-y-3">
+                <% if(e.bank_role==='additional'){ %><p class="text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Cartão adicional informado pelo banco</p><% } else if(e.bank_role==='main'){ %><p class="text-xs font-medium text-ap-neutral-500 dark:text-ap-neutral-400">Cartão principal informado pelo banco</p><% } %>
                 <div class="text-sm font-semibold text-ap-neutral-600 dark:text-ap-neutral-300">
                   <span>Tipo</span>
                   <div class="mt-1" data-pluggy-classification-picker>

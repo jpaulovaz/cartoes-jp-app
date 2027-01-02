@@ -112,7 +112,8 @@
             <div>
             <h3 class="font-bold text-ap-neutral-900 dark:text-white"><%= a.display_name || 'Cartão de crédito' %></h3>
             <% if(a.display_level){ %><p class="mt-0.5 ap-ui-meta font-semibold text-ap-neutral-400 dark:text-ap-neutral-500"><%= a.display_level %></p><% } %>
-            <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= accountBrandMeta ? accountBrandMeta.label : (a.brand || 'Bandeira não identificada') %><% if(a.last4){ %> · final <%= a.last4 %><% } %></p>
+            <p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400"><%= accountBrandMeta ? accountBrandMeta.label : (a.brand || 'Bandeira não identificada') %><% if(a.last4){ %> · final <%= a.last4 %><% } %><% if(a.bank_holder_label){ %> · <%= a.bank_holder_label %><% } %></p>
+            <% if(a.additional_card_endings.length){ %><p class="mt-1 text-xs text-ap-neutral-500 dark:text-ap-neutral-400">Adicionais informados: <%= a.additional_card_endings.length %></p><% } %>
             <p class="mt-2 text-sm <%= a.linked_card_name && a.linked_card_active ? 'text-ap-neutral-600 dark:text-ap-neutral-300' : 'text-amber-700 dark:text-amber-300' %>">
               <% if (a.linked_card_name && a.linked_card_active) { %>Carteira: <strong><%= a.linked_card_name %></strong><% } else { %>Sem vínculo com um cartão ativo da carteira<% } %>
             </p>

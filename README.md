@@ -1,4 +1,12 @@
-# AcerttaPay — 8.17.0
+# AcerttaPay — 8.17.1
+
+**Correção 8.17.1 (PATCH):** o limite disponível informado pela Pluggy pode ser **negativo** quando o cartão excede seu limite. `/cards` agora preserva o valor assinado e exibe o utilizado calculado em centavos (total − disponível); a barra é limitada visualmente a 100%, mas o percentual real (inclusive acima de 100%) permanece visível, junto do excedente destacado. Exemplo fictício: total R$ 10.000,00, disponível −R$ 525,00, utilizado R$ 10.525,00, 105,25% de utilização. O diagnóstico real do usuário foi utilizado somente durante a investigação e não faz parte do pacote. Total ausente ou dados inconsistentes continuam sem barra calculada; limite total zero não produz porcentagem infinita. **Não houve mudança no JSON, nas faturas, nas sincronizações, no banco ou nas autorizações.** Consulte [release 8.17.1](docs/releases/8.17.1.md) e [continuidade 8.17.1](docs/CONTINUIDADE_8.17.1.md).
+
+**Instalação 8.17.1:** aplicar ZIP incremental apenas sobre **8.17.0**. Após commit/push e `git pull --ff-only`, reiniciar `pm2 restart acerttapay --update-env` e reabrir PWA para atualizar o CSS. **Não exige migration, npm install/ci, alteração de `.env`, reconexão ou sincronização Pluggy.** Conferir `/cards` no Inter, nos demais bancos, Desktop e PWA, em tema claro/escuro. **Estado:** implementada e testada localmente; instalação/homologação pendentes.
+
+---
+
+### Histórico 8.17.0 — Limites dos cartões e linguagem
 
 **Novidade 8.17.0 (MINOR):** `/cards` mostra **limite total, utilizado e disponível** dos cartões com vínculo real à Pluggy em um bloco compacto, com barra proporcional quando os dados estão completos. A grade existente passa a exibir **Fechamento, Vencimento e Status**, sem repetir o limite disponível. A ordem da página é **vinculados à Pluggy → manuais → cartões especiais recebidos**, preservando ativos primeiro e nome em cada grupo. Não existe nova tela, nem adoção de valores de fatura/balance da Pluggy. O limite utilizado só é calculado com o total e disponível válidos, em centavos. Campos não informados permanecem não informados.
 
@@ -6,7 +14,7 @@ A linguagem exibida no aplicativo foi harmonizada: termos técnicos de divisão 
 
 **Instalação:** aplicar ZIP incremental somente sobre **8.16.9 consolidada**. Após commit/push e `git pull --ff-only`, fazer backup SQLite consistente antes de executar **`npm run migrate`** (migration aditiva `pluggy_accounts.credit_limit_cents`), e em seguida `pm2 restart acerttapay --update-env`. **Sem `npm install` / `npm ci`, alteração de `.env` nem rebuild.** Limites totais serão preenchidos na próxima sincronização válida de cada instituição, caso a Pluggy os forneça. Fechar e reabrir o PWA. Não declarar homologado antes de conferir dados reais dos cartões e UI Desktop/Mobile.
 
-**Estado:** implementado e testado em ambiente local; aguardando instalação e homologação. Baseline 8.16.9 homologada pelo usuário.
+**Estado histórico 8.17.0:** instalada pelo usuário e parcialmente validada com bancos reais; a regressão de limite negativo no Inter é corrigida pela 8.17.1. Baseline anterior 8.16.9 homologada pelo usuário.
 
 ---
 

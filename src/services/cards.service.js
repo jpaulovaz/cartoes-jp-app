@@ -50,12 +50,23 @@ function createCardsService(deps = {}) {
     const creditTotal = Number(card.credit_limit_cents);
     const creditAvailable = Number(card.available_credit_limit_cents);
     const totalKnown = card.pluggy_linked && card.credit_limit_cents != null && Number.isSafeInteger(creditTotal) && creditTotal >= 0;
-    const availableKnown = card.pluggy_linked && card.available_credit_limit_cents != null && Number.isSafeInteger(creditAvailable) && creditAvailable >= 0;
-    const limitsConsistent = totalKnown && availableKnown && creditAvailable <= creditTotal;
-    const used = limitsConsistent ? creditTotal - creditAvailable : null;
+    // The institution can report a negative available limit when the card has
+    // exceeded its credit line. Keep that value; absence is not zero.
+    const availableKnown = card.pluggy_linked && card.available_credit_limit_cents != null && Number.isSafeInteger(creditAvailable);
+    const availableNegative = availableKnown && creditAvailable < 0;
+    const comparable = totalKnown && availableKnown && creditAvailable <= creditTotal;
+    const calculatedUsed = comparable ? creditTotal - creditAvailable : null;
+    const limitsConsistent = comparable && Number.isSafeInteger(calculatedUsed) && calculatedUsed >= 0;
+    const used = limitsConsistent ? calculatedUsed : null;
+    const limitExceeded = limitsConsistent && availableNegative;
+    // A percentage is undefined for a zero limit with outstanding usage.
+    // Keep the actual percentage in the label, but cap the visual bar at 100%.
     const usedPercent = limitsConsistent && creditTotal > 0
-      ? Math.round(used * 10000 / creditTotal) / 100
-      : (limitsConsistent && creditTotal === 0 ? 0 : null);
+      ? Math.round((used / creditTotal) * 10000) / 100
+      : (limitsConsistent && used === 0 ? 0 : null);
+    const usedBarPercent = limitsConsistent
+      ? (creditTotal === 0 && limitExceeded ? 100 : Math.min(100, Math.max(0, usedPercent)))
+      : null;
     const dynamicDue = !!card.pluggy_due_date;
     const dynamicClose = !!card.pluggy_closing_date;
     return {
@@ -73,6 +84,10 @@ function createCardsService(deps = {}) {
       credit_total_label: totalKnown ? brl(creditTotal) : '',
       credit_used_label: limitsConsistent ? brl(used) : '',
       credit_used_percent: usedPercent,
+      credit_used_bar_percent: usedBarPercent,
+      credit_available_negative: availableNegative,
+      credit_limit_exceeded: limitExceeded,
+      credit_limit_overage_label: limitExceeded ? brl(-creditAvailable) : '',
       credit_limit_complete: limitsConsistent,
       credit_limit_inconsistent: totalKnown && availableKnown && !limitsConsistent,
       pluggy_subtitle: card.pluggy_account_name || card.pluggy_level || '',

@@ -120,8 +120,12 @@ body.ap-wallet-modal-open{overflow:hidden}
 .ap-wallet-limit-values span,.ap-wallet-limit-footer{font-size:.65rem;color:var(--ap-muted)}
 .ap-wallet-limit-values strong{font-size:clamp(.74rem,1vw,.93rem);font-weight:820;color:var(--ap-ink);line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .ap-wallet-limit-values .ap-wallet-limit-available{color:var(--ap-teal-deep,var(--ap-teal))}
+.ap-wallet-limit-values .ap-wallet-limit-available.is-negative{color:var(--ap-danger)}
 .ap-wallet-limit-track{height:7px;background:var(--ap-line);border-radius:999px;overflow:hidden}
 .ap-wallet-limit-track>span{display:block;height:100%;border-radius:999px;background:var(--ap-teal);min-width:0}
+.ap-wallet-limit.is-exceeded .ap-wallet-limit-track>span{background:var(--ap-danger)}
+.ap-wallet-limit-overage{margin:0;font-size:.65rem;font-weight:650;color:var(--ap-danger)}
+.ap-wallet-limit-overage strong{font-weight:800;font-variant-numeric:tabular-nums}
 .ap-wallet-limit-footer>span{min-width:0;overflow-wrap:anywhere}
 .ap-wallet-limit-footer>span:last-child{text-align:right}
 .ap-wallet-limit-footer strong{font-weight:750;color:var(--ap-ink)}

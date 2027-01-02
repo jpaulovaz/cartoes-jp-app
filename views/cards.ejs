@@ -63,21 +63,24 @@
           <div><span>Status</span><strong class="<%= c.active ? 'is-active' : 'is-paused' %>"><%= c.active ? 'Ativo' : 'Em pausa' %></strong></div>
         </div>
         <% if (c.pluggy_linked) { %>
-        <section class="ap-wallet-limit" aria-label="Limite de crédito de <%= c.name %>">
+        <section class="ap-wallet-limit<%= c.credit_limit_exceeded ? ' is-exceeded' : '' %>" aria-label="Limite de crédito de <%= c.name %>">
           <div class="ap-wallet-limit-head"><strong>Limite de crédito</strong><span>Via Pluggy</span></div>
           <div class="ap-wallet-limit-values">
-            <div><span>Disponível</span><strong class="ap-wallet-limit-available"><%= c.available_limit_label || 'Não informado' %></strong></div>
+            <div><span>Disponível</span><strong class="ap-wallet-limit-available<%= c.credit_available_negative ? ' is-negative' : '' %>"><%= c.available_limit_label || 'Não informado' %></strong></div>
             <div><span>Utilizado</span><strong><%= c.credit_used_label || 'Não informado' %></strong></div>
           </div>
-          <% if (c.credit_limit_complete) { %>
-            <div class="ap-wallet-limit-track" role="img" aria-label="<%= c.credit_used_percent %>% do limite utilizado">
-              <span style="width:<%= c.credit_used_percent %>%"></span>
+          <% if (c.credit_limit_complete && c.credit_used_bar_percent != null) { %>
+            <div class="ap-wallet-limit-track" role="img" aria-label="<%= c.credit_used_percent != null ? c.credit_used_percent.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '% do limite utilizado' : 'Limite excedido; barra totalmente preenchida' %>">
+              <span style="width:<%= c.credit_used_bar_percent %>%"></span>
             </div>
           <% } %>
           <div class="ap-wallet-limit-footer">
-            <span><%= c.credit_limit_complete ? c.credit_used_percent.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '% utilizado' : (c.credit_limit_inconsistent ? 'Limites divergentes' : 'Dados parciais da instituição') %></span>
+            <span><%= c.credit_limit_complete ? (c.credit_used_percent != null ? c.credit_used_percent.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '% utilizado' : 'Limite excedido') : (c.credit_limit_inconsistent ? 'Limites divergentes' : 'Dados parciais da instituição') %></span>
             <span>Total: <strong><%= c.credit_total_label || 'Não informado' %></strong></span>
           </div>
+          <% if (c.credit_limit_exceeded) { %>
+            <p class="ap-wallet-limit-overage">Limite excedido em <strong><%= c.credit_limit_overage_label %></strong></p>
+          <% } %>
         </section>
         <% } %>
       </article>
@@ -175,5 +178,5 @@
     </div>
   </aside>
 </div>
-<script defer src="/cards-wallet.js?v=8.17.0"></script>
+<script defer src="/cards-wallet.js?v=8.17.1"></script>
 <%- include('partials/footer') %>

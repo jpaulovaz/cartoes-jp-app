@@ -10886,7 +10886,6 @@ app.get("/detalhamento/:year/:month", ensureAuthenticated, (req, res) => {
 
 const { MONTH_LEDGER_PAGE_SIZE, monthRowsSignature, parseOffset, monthPage, monthLedgerRowHelpers } = require('./src/services/monthLedgerPaging.service');
 const { parseLiveVisibleCount, liveMonthSlice } = require('./src/services/monthLiveRefresh.service');
-const { linkedPurchaseRole } = require('./src/pluggy/card-identity');
 
 let monthOverviewRepository = null;
 function monthOverviewForKpis(userId, month, year) {
@@ -11015,10 +11014,6 @@ function renderMonthWithProgressiveRows(req, res) {
     SELECT t.id, t.import_id, t.card_id, t.txn_date, t.description, t.amount_cents, t.card_number, c.name AS card_name,
            t.parent_txn_id, t.recurring_rule_id, t.due_month, t.due_year,
            COALESCE(pfl.bank_status,psfl.bank_status) AS pluggy_status,
-           pfl.transaction_id AS direct_pluggy_transaction_id,
-           pt.card_last4 AS bank_card_last4,
-           pca.last4 AS bank_account_last4, pca.holder_type AS bank_holder_type,
-           pca.additional_cards_json AS bank_additional_cards_json,
            CASE WHEN psfl.id IS NULL THEN 0 ELSE 1 END AS shared_pluggy,
            psfl.share_id AS shared_share_id,
            psfl.owner_user_id AS shared_owner_user_id,
@@ -11038,8 +11033,6 @@ function renderMonthWithProgressiveRows(req, res) {
     LEFT JOIN imports i ON i.id = t.import_id AND i.user_id = t.user_id
     LEFT JOIN purchase_categories pc ON pc.id = t.purchase_category_id AND pc.user_id = t.user_id
     LEFT JOIN pluggy_financial_links pfl ON pfl.user_id=t.user_id AND pfl.local_txn_id=t.id AND pfl.state='active'
-    LEFT JOIN pluggy_transactions pt ON pt.user_id=pfl.user_id AND pt.item_id=pfl.item_id AND pt.account_id=pfl.account_id AND pt.transaction_id=pfl.transaction_id
-    LEFT JOIN pluggy_accounts pca ON pca.user_id=pfl.user_id AND pca.item_id=pfl.item_id AND pca.account_id=pfl.account_id
     LEFT JOIN pluggy_shared_financial_links psfl ON psfl.recipient_user_id=t.user_id AND psfl.recipient_local_txn_id=t.id AND psfl.state='active'
     LEFT JOIN users ps_owner ON ps_owner.id=psfl.owner_user_id
     LEFT JOIN purchase_share_projections psp ON psp.recipient_user_id=t.user_id AND psp.recipient_txn_id=t.id
@@ -11049,15 +11042,6 @@ function renderMonthWithProgressiveRows(req, res) {
   `).all(userId, ...params);
   markPhase('monthSql');
   applyCardDisplayNames(userId, txns);
-  for (const txn of txns) {
-    txn.pluggy_card_role = linkedPurchaseRole({
-      hasFinancialLink: !!txn.direct_pluggy_transaction_id,
-      receivedShare: !!txn.received_share || !!txn.shared_pluggy,
-      bankCardLast4: txn.bank_card_last4, localCardNumber: txn.card_number,
-      accountLast4: txn.bank_account_last4, bankHolderType: txn.bank_holder_type,
-      additionalCards: txn.bank_additional_cards_json
-    });
-  }
 
   const futureScopeFlags = getFutureScopeFlagsForTransactions(userId, txns, month, year);
   const shareCapabilitiesByTxn = purchaseSharingService.getSendCapabilities(userId, txns.map((row) => row.id));
@@ -11184,7 +11168,6 @@ function renderMonthWithProgressiveRows(req, res) {
       share_resend_groups: Array.isArray(t.share_resend_groups) ? t.share_resend_groups : [],
       txn_date: t.txn_date || '', card_id: t.card_id ? Number(t.card_id) : null,
       card_name: t.card_name || '', card_number: t.card_number || '',
-      pluggy_card_role: t.pluggy_card_role || '',
       description: t.description, amount_cents: Number(t.amount_cents || 0),
       alloc_count: Number(t.alloc_count || 0), selected_ids: (t.selected_ids || []).map(Number),
       selected_shares: Object.fromEntries(Object.entries(t.selected_shares || {}).map(([key, value]) => [Number(key), Number(value || 0)])),

@@ -230,16 +230,3 @@ html.dark .op-month-concept .op-month-participant-avatar--local { border-color: 
 /* Convite de amizade enviado, ainda sem resposta: nao representa entrega de compra. */
 .op-month-concept .op-month-participant-avatar--invite-sent { border-color: #ea580c; }
 html.dark .op-month-concept .op-month-participant-avatar--invite-sent { border-color: #fb923c; }
-
-/* 8.18.0: bank-confirmed additional ending, attached to the existing Nº cell. */
-.op-month-bank-card-identity { display: inline-block; min-width: 0; text-align: inherit; }
-.op-month-bank-card-role {
-  display: block;
-  margin-top: 2px;
-  font: 600 11px/1.25 ui-sans-serif, system-ui, sans-serif;
-  white-space: normal;
-  color: #5b7180;
-  letter-spacing: 0;
-}
-.dark .op-month-bank-card-identity { display: inline-block; min-width: 0; text-align: inherit; }
-html.dark .op-month-bank-card-role { color: #a9bac8; }

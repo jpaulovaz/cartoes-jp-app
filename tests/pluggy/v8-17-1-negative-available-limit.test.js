@@ -102,9 +102,7 @@ test('8.17.1: view caps CSS width, shows overage, and marks negative available i
   assert.match(view, /Limite excedido em/);
   assert.match(css, /\.ap-wallet-limit\.is-exceeded \.ap-wallet-limit-track>span\{background:var\(--ap-danger\)\}/);
   assert.match(css, /\.ap-wallet-limit-available\.is-negative\{color:var\(--ap-danger\)\}/);
-  // Verify the active bundle version (also after subsequent compatible releases).
-  const version = require('../../package.json').pwaAssetVersion;
-  assert.ok(sw.includes(`acerttapay-static-v${version}-interface`));
-  assert.ok(sw.includes(`/cards-wallet.css?v=${version}`));
-  assert.ok(head.includes(`/cards-wallet.css?v=${version}`));
+  assert.match(sw, /acerttapay-static-v8\.17\.1-interface/);
+  assert.match(sw, /cards-wallet\.css\?v=8\.17\.1/);
+  assert.match(head, /cards-wallet\.css\?v=8\.17\.1/);
 });

@@ -64,11 +64,8 @@
                 <td class="op-month-cell-number block md:table-cell px-0 md:px-4 py-1.5 md:py-3 font-mono text-xs text-ap-neutral-500 dark:text-ap-neutral-400 md:max-w-[9rem] xl:max-w-[8rem] whitespace-normal break-words">
                   <div class="flex items-center justify-between gap-3 md:block">
                     <span class="md:hidden ap-ui-meta font-bold uppercase tracking-wide text-ap-neutral-400 dark:text-ap-neutral-500 not-italic font-sans">Nº</span>
-                    <span class="op-month-bank-card-identity">
-                      <span class="op-month-card-number-desktop"><%= t.card_number || '-' %></span>
-                      <span class="op-month-card-number-mobile" aria-label="<%= t.card_number ? `Final do cartao ${String(t.card_number).slice(-4)}` : 'Final do cartao indisponivel' %>"><% if (t.card_number) { %><span aria-hidden="true">&bull;&bull;&bull;&bull;</span> <%= String(t.card_number).slice(-4) %><% } else { %>&mdash;<% } %></span>
-                      <% if(t.pluggy_card_role==='additional'){ %><span class="op-month-bank-card-role" title="Cartão adicional confirmado pela instituição">Adicional</span><% } %>
-                    </span>
+                    <span class="op-month-card-number-desktop"><%= t.card_number || '-' %></span>
+                    <span class="op-month-card-number-mobile" aria-label="<%= t.card_number ? `Final do cartao ${String(t.card_number).slice(-4)}` : 'Final do cartao indisponivel' %>"><% if (t.card_number) { %><span aria-hidden="true">&bull;&bull;&bull;&bull;</span> <%= String(t.card_number).slice(-4) %><% } else { %>&mdash;<% } %></span>
                   </div>
                 </td>
                 <td class="op-month-cell-amount block md:table-cell px-0 md:px-4 py-1.5 md:py-3 text-right font-bold text-ap-neutral-900 dark:text-white">

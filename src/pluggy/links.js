@@ -1,7 +1,6 @@
 'use strict';
 const { last4 } = require('./repository');
 const { normalizePluggyDisplayText } = require('./display');
-const {holderLabel, additionalEndings, endingRole} = require('./card-identity');
 const ISO = () => new Date().toISOString();
 const VALID_END = /^\d{4}$/;
 const CLASSIFICATIONS = new Set(['review', 'card', 'administrative', 'ignored']);
@@ -44,9 +43,7 @@ function createLinkService(db) {
   const decorateAccount = row => row ? {
     ...row,
     display_name: normalizePluggyDisplayText(row.name || ''),
-    display_level: normalizePluggyDisplayText(row.level || ''),
-    bank_holder_label: holderLabel(row.holder_type),
-    additional_card_endings: additionalEndings(row.additional_cards_json)
+    display_level: normalizePluggyDisplayText(row.level || '')
   } : row;
   const getAccount = (userId,itemId,accountId) => decorateAccount(db.prepare(`
     SELECT a.*, l.card_id, c.name AS linked_card_name, c.active AS linked_card_active
@@ -146,10 +143,7 @@ function createLinkService(db) {
     const byEnd = new Map(links.map(l=>[l.last4,l]));
     return [...found.values()].map(x=>{
       const link=byEnd.get(x.last4);
-      return {...x,sources:[...x.sources],
-        bank_role: endingRole({cardLast4:x.last4,accountLast4:account.last4,
-          bankHolderType:account.holder_type,additionalCards:account.additional_cards_json}),
-        classification:link?.classification||'review',
+      return {...x,sources:[...x.sources],classification:link?.classification||'review',
         person_id:link?.person_id??null,person_name:link?.person_name||null,
         manually_added:!!link?.manually_added,
         possibleAdministrative:x.credits>0 && x.credits>x.debits};
